@@ -1,0 +1,8 @@
+{
+  "name": "VectorMotion Studio",
+  "description": "Commercial Stock Vector & Motion Studio with live SVG-as-source-of-truth editing, unified command bus, online open-source vector gallery, stock readiness auditing, and browser-native SVG, 4K image, and video export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

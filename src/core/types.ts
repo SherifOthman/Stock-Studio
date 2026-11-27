@@ -1,0 +1,346 @@
+export type StudioMode = 'vector' | 'motion';
+
+export type StudioTool =
+  | 'select'
+  | 'pan'
+  | 'pen'
+  | 'rect'
+  | 'ellipse'
+  | 'polygon'
+  | 'star'
+  | 'line'
+  | 'eyedropper';
+
+export type ArtboardPresetId =
+  | '16:9-4k'
+  | '9:16-4k'
+  | '1:1-3k'
+  | '4:3-4k'
+  | '4k-uhd'
+  | '1080p'
+  | '4k-vertical'
+  | '1080p-vertical';
+
+export type ArtboardBackgroundMode = 'solid' | 'black' | 'chroma-green' | 'transparent';
+
+export interface ArtboardPreset {
+  id: ArtboardPresetId;
+  label: string;
+  shortLabel: string;
+  width: number;
+  height: number;
+  aspectLabel: string;
+  category: 'stock' | 'video';
+}
+
+export interface ArtboardConfig {
+  preset: ArtboardPresetId;
+  width: number;
+  height: number;
+  backgroundMode: ArtboardBackgroundMode;
+  backgroundColor: string;
+}
+
+export interface LayerTransform {
+  x: number;
+  y: number;
+  scaleX: number;
+  scaleY: number;
+  rotation: number;
+  originX: number;
+  originY: number;
+}
+
+export type MotionPreset =
+  | 'none'
+  | 'float'
+  | 'pulse'
+  | 'rotate'
+  | 'orbit'
+  | 'drift'
+  | 'scale-in';
+
+export type EasingType = 'linear' | 'ease-in-out' | 'ease-out' | 'sine';
+
+export interface MotionKeyframe {
+  t: number; // normalized [0, 1]
+  x?: number;
+  y?: number;
+  scale?: number;
+  rotation?: number;
+  opacity?: number;
+}
+
+export interface LayerMotionConfig {
+  preset: MotionPreset;
+  enabled: boolean;
+  intensity: number;
+  speed: number;
+  phaseOffset: number;
+  easing: EasingType;
+  customKeyframes?: MotionKeyframe[];
+}
+
+export interface EvaluatedMotionDelta {
+  dx: number;
+  dy: number;
+  scaleMult: number;
+  dRotation: number;
+  opacityMult: number;
+}
+
+export type ParametricShapeKind = 'rect' | 'ellipse' | 'polygon' | 'star' | 'line';
+
+export interface ShapeMeta {
+  kind: ParametricShapeKind;
+  rx?: number;
+  maxRx?: number;
+  sides?: number;
+  points?: number;
+  innerRatio?: number;
+  strokeWidth?: number;
+}
+
+export interface VectorLayerMeta {
+  id: string;
+  name: string;
+  parentId: string | null;
+  depth: number;
+  isGroup: boolean;
+  childIds: string[];
+  visible: boolean;
+  locked: boolean;
+  transform: LayerTransform;
+  colors: string[];
+  elementCount: number;
+  motion: LayerMotionConfig;
+  shapeMeta?: ShapeMeta;
+  /** Serialized <g> outer markup for live mini-thumbnail rendering */
+  thumbnailMarkup: string;
+}
+
+export interface BackdropGeneratorState {
+  generatorId:
+    | 'solid'
+    | 'clean-gradient'
+    | 'isometric-grid'
+    | 'geometric-waves'
+    | 'concentric-rings'
+    | 'tech-mesh';
+  seed: number;
+  density: number;
+  angle: number;
+  palette: {
+    bg: string;
+    primary: string;
+    secondary: string;
+    accent: string;
+  };
+}
+
+export interface StudioDocument {
+  id: string;
+  name: string;
+  artboard: ArtboardConfig;
+  svgString: string;
+  motions: Record<string, LayerMotionConfig>;
+  lockedLayers: Record<string, boolean>;
+  backdropGenerator?: BackdropGeneratorState;
+  updatedAt: number;
+}
+
+export type AssetSource = 'user' | 'ai' | 'gallery';
+
+export interface LibraryAsset {
+  id: string;
+  name: string;
+  svg: string;
+  width: number;
+  height: number;
+  source: AssetSource;
+  sourceRef?: string;
+  tags: string[];
+  createdAt: number;
+}
+
+export type GalleryCollectionKind = 'flat' | 'color';
+
+export interface OnlineAssetResult {
+  id: string;
+  prefix: string;
+  name: string;
+  title: string;
+  collection: string;
+  kind: GalleryCollectionKind;
+  previewUrl: string;
+  license: string;
+}
+
+export type AuditSeverity = 'FAIL' | 'WARN';
+
+export type AuditHazardCode =
+  | 'EMBEDDED_RASTER_IMAGE'
+  | 'LIVE_TEXT_ELEMENT'
+  | 'SVG_FILTER_EFFECT'
+  | 'SEMI_TRANSPARENT_OPACITY'
+  | 'CLIP_OR_MASK_COMPLEXITY'
+  | 'OUT_OF_BOUNDS_GEOMETRY';
+
+export interface AuditIssue {
+  id: string;
+  code: AuditHazardCode;
+  severity: AuditSeverity;
+  layerId?: string;
+  elementTag: string;
+  message: string;
+  autoFixable: boolean;
+}
+
+export interface AuditReport {
+  status: 'PASS' | 'WARN' | 'FAIL';
+  issues: AuditIssue[];
+  summary: string;
+  checkedAt: number;
+  canAutoFlatten: boolean;
+  hazardCount: {
+    fail: number;
+    warn: number;
+  };
+}
+
+export interface LayerBoundingBox {
+  layerId: string;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  outOfBounds: boolean;
+}
+
+export interface SceneInspectionReport {
+  documentId: string;
+  documentName: string;
+  artboard: ArtboardConfig;
+  layerCount: number;
+  layers: VectorLayerMeta[];
+  boundingBoxes: LayerBoundingBox[];
+  audit: AuditReport;
+  snapshotBase64: string;
+  timestamp: number;
+}
+
+export interface PlaybackState {
+  isPlaying: boolean;
+  currentTime: number;
+  duration: number;
+  fps: 30 | 60;
+  seamlessLoop: boolean;
+}
+
+export interface CommandExecutionResult<T = unknown> {
+  ok: boolean;
+  commandType: string;
+  data?: T;
+  error?: string;
+  durationMs: number;
+}
+
+export interface CommandLogEntry {
+  id: string;
+  timestamp: number;
+  source: 'ui' | 'playground' | 'bridge';
+  commandType: string;
+  ok: boolean;
+  summary: string;
+  durationMs: number;
+}
+
+export type BridgeConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
+
+export const DEFAULT_LAYER_MOTION: LayerMotionConfig = {
+  preset: 'none',
+  enabled: false,
+  intensity: 1,
+  speed: 1,
+  phaseOffset: 0,
+  easing: 'sine',
+};
+
+export const ARTBOARD_PRESETS: Record<ArtboardPresetId, ArtboardPreset> = {
+  // Vector Studio Presets (Stock Commercial)
+  '16:9-4k': {
+    id: '16:9-4k',
+    label: '16:9 Landscape',
+    shortLabel: '16:9',
+    width: 4000,
+    height: 2250,
+    aspectLabel: '4000×2250',
+    category: 'stock',
+  },
+  '9:16-4k': {
+    id: '9:16-4k',
+    label: '9:16 Vertical',
+    shortLabel: '9:16',
+    width: 2250,
+    height: 4000,
+    aspectLabel: '2250×4000',
+    category: 'stock',
+  },
+  '1:1-3k': {
+    id: '1:1-3k',
+    label: '1:1 Square',
+    shortLabel: '1:1',
+    width: 3000,
+    height: 3000,
+    aspectLabel: '3000×3000',
+    category: 'stock',
+  },
+  '4:3-4k': {
+    id: '4:3-4k',
+    label: '4:3 Standard',
+    shortLabel: '4:3',
+    width: 4000,
+    height: 3000,
+    aspectLabel: '4000×3000',
+    category: 'stock',
+  },
+
+  // Motion Studio Presets (Video)
+  '4k-uhd': {
+    id: '4k-uhd',
+    label: '4K UHD 16:9',
+    shortLabel: '4K',
+    width: 3840,
+    height: 2160,
+    aspectLabel: '3840×2160',
+    category: 'video',
+  },
+  '1080p': {
+    id: '1080p',
+    label: 'Full HD 16:9',
+    shortLabel: '1080p',
+    width: 1920,
+    height: 1080,
+    aspectLabel: '1920×1080',
+    category: 'video',
+  },
+  '4k-vertical': {
+    id: '4k-vertical',
+    label: '4K Vertical 9:16',
+    shortLabel: '4K 9:16',
+    width: 2160,
+    height: 3840,
+    aspectLabel: '2160×3840',
+    category: 'video',
+  },
+  '1080p-vertical': {
+    id: '1080p-vertical',
+    label: 'Full HD Vertical 9:16',
+    shortLabel: 'HD 9:16',
+    width: 1080,
+    height: 1920,
+    aspectLabel: '1080×1920',
+    category: 'video',
+  },
+};
