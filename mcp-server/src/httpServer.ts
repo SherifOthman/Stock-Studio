@@ -480,7 +480,7 @@ export async function startHttpServer(): Promise<void> {
 
           const mcpServer = new McpServer(
             {
-              name: 'vectormotion-studio',
+              name: 'VectorMotion Studio',
               version: '1.0.0',
             },
             {

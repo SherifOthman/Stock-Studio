@@ -17,25 +17,34 @@ const KIT_DIR = path.join(REPO_ROOT, 'workspace', 'my-kit');
  */
 export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in pure Adobe Illustrator Vector Mode (static commercial SVG / EPS-10 illustration). Do NOT treat this as video or animation work — all tools create and refine static, print- and stock-ready vector artwork.
 
-## 1. Safe Tab Discipline
+## 1. Safe Tab & Universal 16 MP Stock Artboard Rule
 - Before starting a brand-new scene, check the active canvas (\`list_document_tabs\` / \`inspect_scene\`). If the active tab already contains user artwork, call \`create_document_tab\` first instead of wiping the active canvas with \`clear_canvas\` or \`set_document_svg\`.
+- Always default to **16 MP+** stock presets so a single file passes Adobe Stock (>= 15 MP), Shutterstock/Vecteezy (4–25 MP), and Freepik (>= 2000px short side):
+  - \`16:9-4k\` = \`5334×3000\` (~16.0 MP)
+  - \`3:2-stock\` = \`5000×3334\` (~16.67 MP)
+  - \`1:1-3k\` = \`4000×4000\` (16.0 MP)
+  - \`9:16-4k\` = \`3000×5334\` (~16.0 MP)
+  - NEVER shrink to \`3840×2160\`.
 
-## 2. Commercial Illustrator Quality Standards
+## 2. Commercial Illustrator Quality, Contrast & Zero Invisible Clutter
 - Author 100% original vector geometry using clean SVG primitives and Bézier paths (never rely on third-party icon libraries; you may reuse the user's private components from workspace/my-kit/ via \`list_kit\` & \`insert_from_kit\`).
-- Build rich multi-plane flat vector shading on every hero subject: base form + darker shadow facet + lighter highlight edge + crisp structural/architectural sub-details + subtle solid ground shadow (aim for >= 25 thoughtful vector elements across the scene).
-- Use 100% solid \`#RRGGBB\` hex colors (or clean EPS-10 solid-stop gradients via \`update_layer_paint\`).
+- Contrast & separation: NEVER place dark foreground objects against dark backgrounds without a clear tonal step or rim highlight (>= 25% luminance separation).
+- Zero invisible clutter: NEVER add near-invisible background shadow/recess rectangles whose color barely differs from the backdrop (avoids bloated selection boxes).
+- Flat shading + real EPS-10 gradients: Actively combine crisp multi-plane flat shading (base form + darker shadow facet + lighter highlight edge + structural sub-details + solid ground shadow) with smooth EPS-10 opaque-stop gradients (\`stop-opacity="1"\` via \`update_layer_paint\` or \`<defs>\`). Keep matching corner radii (\`rx\`/\`ry\`) on stacked bevel/highlight rectangles.
 - STRICT PROHIBITIONS: NO humans or human figures, NO live \`<text>\` or \`<tspan>\` elements, NO embedded \`<image>\` rasters, NO \`opacity\` / \`fill-opacity\` / \`stroke-opacity\` / \`stop-opacity\` < 1 (no rgba transparency), NO SVG \`<filter>\`, blur, or drop-shadow effects, and NO alpha \`<mask>\` hazards.
 
-## 3. Clean Illustrator Hierarchy & Naming
-- Organize every independent subject into its own cleanly named semantic parent group (e.g., \`BG_Sky\`, \`BG_Landscape\`, \`Eco_Home\`, \`Solar_Panels\`, \`Accents_Atmosphere\` — NEVER prefix IDs with \`Layer_\` or \`Asset_\`, and never over-fragment into dozens of unnecessary tiny layers).
-- Use the optional \`parentId\` parameter on \`upsert_layer\` (or nested \`<g id="..." data-name="...">\` sub-groups) to build logical child sub-layers inside each subject group.
+## 3. Human-Like Naming & Zero Unnecessary Clipping
+- Use natural, clean English layer names without numeric prefixes (e.g., \`Background\`, \`Twilight_Window\`, \`Desk_Lamp\`, \`Solar_Panels\` — NEVER \`00_Background\`, \`Layer_1\`, \`Asset_\`, or \`Group_2\`).
+- Use \`parentId\` on \`upsert_layer\` (or nested \`<g id="..." data-name="...">\` sub-groups) to build logical child sub-layers inside each subject group.
+- Keep all geometry cleanly inside the artboard bounds so no \`<clipPath>\` is needed (\`export_clean_svg\` \`clipToArtboard: false\`).
+- Prefer \`batch_upsert_layers\` when creating or updating multiple related layers for 3x faster building.
 
 ## 4. Mandatory Multi-Pass Visual Critique Loop
 Never settle for a first draft. Before finishing ANY illustration, you MUST complete this iterative review loop:
 1. **Incremental Build**: Construct the composition layer-by-layer and group-by-group (background -> midground -> hero subjects -> foreground accents).
 2. **Full-Canvas Visual Review**: Call \`inspect_scene()\` to inspect the rendered PNG, \`spatialDiagnostics\` (\`overlaps\`, \`occlusions\`, \`outOfBounds\`), and \`audit.compositionHints\`.
 3. **Mandatory Zoomed-In Hero Inspection**: Call \`inspect_scene({ region: { layerId: "<HeroGroupId>", padding: 80 } })\` on EVERY major hero object to catch seams, floating parts, misalignment, or simplistic silhouettes up close.
-4. **Surgical Refinement**: Fix every defect using \`get_layer_svg\`, \`upsert_layer\`, \`update_layer_path\`, \`update_layer_paint\`, \`align_layers\`, \`batch_update_transforms\`, \`recolor_layer\`, and \`move_layer_in_tree\`.
+4. **Surgical Refinement**: Fix every defect using \`get_layer_svg\`, \`upsert_layer\`, \`batch_upsert_layers\`, \`update_layer_path\`, \`update_layer_paint\`, \`align_layers\`, \`batch_update_transforms\`, \`recolor_layer\`, and \`move_layer_in_tree\`.
 5. **Final Verification & Audit Gate**: Re-run \`inspect_scene()\` after your final edits and confirm \`run_stock_audit()\` returns \`status === "PASS"\` (0 hard EPS-10 blockers).`;
 
 const NonZeroScaleSchema = z
@@ -56,6 +65,7 @@ const LayerTransformPartialSchema = z.object({
 
 const ArtboardPresetSchema = z.enum([
   '16:9-4k',
+  '3:2-stock',
   '9:16-4k',
   '1:1-3k',
   '4:3-4k',
@@ -64,6 +74,21 @@ const ArtboardPresetSchema = z.enum([
   '4k-vertical',
   '1080p-vertical',
 ]);
+
+const UpsertLayerShape = {
+  id: z.string().min(1).max(80),
+  name: z.string().min(1).max(80).optional(),
+  parentId: z
+    .string()
+    .min(1)
+    .max(80)
+    .optional()
+    .describe('Optional existing parent group ID to nest this layer inside (true Illustrator sub-layer).'),
+  innerSvg: z.string(),
+  defsSvg: z.string().optional(),
+  transform: LayerTransformPartialSchema.optional(),
+  insertIndex: z.number().int().min(0).optional(),
+};
 
 function ensureKitDir(): void {
   fs.mkdirSync(KIT_DIR, { recursive: true });
@@ -244,15 +269,23 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'set_artboard',
-    'Resize or configure the vector artboard preset, dimensions, and solid/transparent background settings.',
+    'Resize or configure the vector artboard preset, dimensions, solid/transparent background settings, and optional recenterLayers (defaults to false).',
     {
       preset: ArtboardPresetSchema.optional(),
       width: z.number().int().min(100).max(10000).optional(),
       height: z.number().int().min(100).max(10000).optional(),
       backgroundMode: z.enum(['solid', 'transparent']).optional(),
       backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+      recenterLayers: z.boolean().optional(),
     },
-    async (args) => formatToolResult(await bridge.executeCommand({ type: 'set_artboard', ...args }))
+    async (args) =>
+      formatToolResult(
+        await bridge.executeCommand({
+          type: 'set_artboard',
+          ...args,
+          recenterLayers: args.recenterLayers ?? false,
+        })
+      )
   );
 
   studioServer.tool(
@@ -270,21 +303,18 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   studioServer.tool(
     'upsert_layer',
     'Create or update an Illustrator <g> layer or sub-layer with clean 100% solid #RRGGBB SVG geometry (multi-plane flat shading, NO opacity<1, NO filters, NO text, NO Layer_/Asset_ prefixes). Use parentId for true nested groups.',
-    {
-      id: z.string().min(1).max(80),
-      name: z.string().min(1).max(80).optional(),
-      parentId: z
-        .string()
-        .min(1)
-        .max(80)
-        .optional()
-        .describe('Optional existing parent group ID to nest this layer inside (true Illustrator sub-layer).'),
-      innerSvg: z.string(),
-      defsSvg: z.string().optional(),
-      transform: LayerTransformPartialSchema.optional(),
-      insertIndex: z.number().int().min(0).optional(),
-    },
+    UpsertLayerShape,
     async (args) => formatToolResult(await bridge.executeCommand({ type: 'upsert_layer', ...args }))
+  );
+
+  studioServer.tool(
+    'batch_upsert_layers',
+    'Create or update multiple Illustrator <g> layers/sub-layers atomically in a single command (3x faster building; returns per-layer bboxes).',
+    {
+      layers: z.array(z.object(UpsertLayerShape)).min(1),
+    },
+    async (args) =>
+      formatToolResult(await bridge.executeCommand({ type: 'batch_upsert_layers', ...args }))
   );
 
   studioServer.tool(
@@ -569,8 +599,9 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'inspect_scene',
-    'Visually inspect the live Vector canvas: returns a real PNG image preview (full artboard or zoomed-in region crop via { layerId, padding } or { x, y, width, height }), spatialDiagnostics, audit.compositionHints, bounding boxes, and nested layer hierarchy. ALWAYS zoom in on hero objects before finalizing.',
+    'Visually inspect the live Vector canvas: returns a standard MCP image/png preview (full artboard or zoomed-in region crop via { layerId, padding } or { x, y, width, height }), spatialDiagnostics, audit.compositionHints, bounding boxes, and optional layer tree (includeLayerTree defaults to false when region is set).',
     {
+      includeLayerTree: z.boolean().optional(),
       region: z
         .object({
           layerId: z.string().min(1).optional(),
@@ -583,10 +614,15 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .optional(),
     },
     async (args) => {
+      const includeLayerTree = args?.includeLayerTree ?? !args?.region;
       const res = await bridge.executeCommand<{
         snapshotBase64?: string;
         [key: string]: unknown;
-      }>({ type: 'inspect_scene', ...(args?.region ? { region: args.region } : {}) });
+      }>({
+        type: 'inspect_scene',
+        includeLayerTree,
+        ...(args?.region ? { region: args.region } : {}),
+      });
 
       if (!res.ok) {
         return {
@@ -604,9 +640,9 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       > = [];
 
       if (typeof snapshotBase64 === 'string' && snapshotBase64.length > 0) {
-        const cleanBase64 = snapshotBase64.replace(/^data:image\/\w+;base64,/, '');
+        const cleanBase64 = snapshotBase64.replace(/^data:image\/[^;]+;base64,/, '');
         try {
-          const snapshotPath = path.join(os.tmpdir(), 'vectormotion-studio-preview.jpg');
+          const snapshotPath = path.join(os.tmpdir(), 'vectormotion-studio-preview.png');
           fs.writeFileSync(snapshotPath, Buffer.from(cleanBase64, 'base64'));
         } catch {
           // Non-fatal on restricted filesystems
@@ -614,7 +650,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         content.push({
           type: 'image',
           data: cleanBase64,
-          mimeType: 'image/jpeg',
+          mimeType: 'image/png',
         });
       }
 
@@ -647,7 +683,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'export_clean_svg',
-    'Export the current Vector document as a clean, Adobe Illustrator-compatible SVG string preserving exact nested group IDs, pure transforms, and solid #RRGGBB colors.',
+    'Export the current Vector document as a clean, Adobe Illustrator-compatible SVG string preserving exact nested group IDs, pure transforms, and solid #RRGGBB colors (clipToArtboard defaults to false).',
     {
       backgroundMode: z.enum(['solid', 'transparent']).optional(),
       flattenOpacity: z.boolean().optional(),
@@ -655,7 +691,13 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       clipToArtboard: z.boolean().optional(),
     },
     async (args) =>
-      formatToolResult(await bridge.executeCommand({ type: 'export_clean_svg', ...args }))
+      formatToolResult(
+        await bridge.executeCommand({
+          type: 'export_clean_svg',
+          ...args,
+          clipToArtboard: args.clipToArtboard ?? false,
+        })
+      )
   );
 
   // 4. Private Reusable Local Kit Tools (workspace/my-kit/)

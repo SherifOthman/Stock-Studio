@@ -203,8 +203,9 @@ export class StudioWebSocketBridge {
             console.error(`[MCP] -> ${cmdType} (${elapsed}ms, ERR: ${result.error || 'failed'})`);
           } else if (cmdType === 'inspect_scene' && result.data && typeof result.data === 'object') {
             const snap = (result.data as { snapshotBase64?: string }).snapshotBase64;
-            const kb = typeof snap === 'string' ? Math.round((snap.length * 3) / 4 / 1024) : 0;
-            console.error(`[MCP] -> ${cmdType} (${elapsed}ms, ${kb}KB)`);
+            const clean = typeof snap === 'string' ? snap.replace(/^data:image\/[^;]+;base64,/, '') : '';
+            const bytes = clean ? Buffer.byteLength(clean, 'base64') : 0;
+            console.error(`[MCP] -> ${cmdType} (${elapsed}ms, ${bytes} bytes PNG)`);
           } else {
             console.error(`[MCP] -> ${cmdType} (${elapsed}ms, OK)`);
           }

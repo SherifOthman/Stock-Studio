@@ -9,7 +9,7 @@ export async function startStdioServer(): Promise<void> {
 
   const server = new McpServer(
     {
-      name: 'vectormotion-studio',
+      name: 'VectorMotion Studio',
       version: '1.0.0',
     },
     {
