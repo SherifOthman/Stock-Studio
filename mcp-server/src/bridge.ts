@@ -17,8 +17,8 @@ interface PendingRequest {
 
 /**
  * Lightweight WebSocket bridge matching src/adapters/bridgeAdapter.ts.
- * Forwards StudioCommandBus commands to the active VectorMotion Studio browser tab
- * and maintains a ping/pong heartbeat so stale connections recover cleanly.
+ * Forwards StudioCommandBus commands through a strict FIFO serial queue
+ * with a hard 15s timeout and live terminal logging.
  */
 export class StudioWebSocketBridge {
   private wss: WebSocketServer | null = null;
@@ -27,6 +27,7 @@ export class StudioWebSocketBridge {
   private port: number;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private pongTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
+  private queueTail: Promise<void> = Promise.resolve();
 
   constructor(port = Number(process.env.STUDIO_BRIDGE_PORT || 4110)) {
     this.port = port;
@@ -150,11 +151,31 @@ export class StudioWebSocketBridge {
     }
   }
 
-  executeCommand<T = unknown>(command: Record<string, unknown>, timeoutMs = 20_000): Promise<BridgeCommandResult<T>> {
+  executeCommand<T = unknown>(
+    command: Record<string, unknown>,
+    timeoutMs = 15_000
+  ): Promise<BridgeCommandResult<T>> {
+    const runTask = () => this.executeCommandDirect<T>(command, timeoutMs);
+    const resultPromise = this.queueTail.then(runTask, runTask);
+    this.queueTail = resultPromise.then(
+      () => undefined,
+      () => undefined
+    );
+    return resultPromise;
+  }
+
+  private executeCommandDirect<T = unknown>(
+    command: Record<string, unknown>,
+    timeoutMs: number
+  ): Promise<BridgeCommandResult<T>> {
+    const cmdType = String(command.type ?? 'unknown');
+    const startedAt = Date.now();
+
     if (!this.activeClient || this.activeClient.readyState !== WebSocket.OPEN) {
+      console.error(`[MCP] -> ${cmdType} (0ms, ERROR: no browser tab connected)`);
       return Promise.resolve({
         ok: false,
-        commandType: String(command.type ?? 'unknown'),
+        commandType: cmdType,
         error:
           `No VectorMotion Studio browser tab is connected on ws://localhost:${this.port}. ` +
           `Open the Studio web app in your browser (it auto-connects on localhost).`,
@@ -166,26 +187,52 @@ export class StudioWebSocketBridge {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(requestId);
+        const elapsed = Date.now() - startedAt;
+        console.error(`[MCP] -> ${cmdType} (${elapsed}ms, TIMEOUT after ${timeoutMs}ms)`);
         resolve({
           ok: false,
-          commandType: String(command.type ?? 'unknown'),
-          error: `Command "${String(command.type)}" timed out after ${timeoutMs}ms`,
+          commandType: cmdType,
+          error: `Command "${cmdType}" timed out after ${timeoutMs}ms waiting for Studio browser tab.`,
         });
       }, timeoutMs);
 
       this.pending.set(requestId, {
-        resolve: resolve as (r: BridgeCommandResult) => void,
+        resolve: (result) => {
+          const elapsed = Date.now() - startedAt;
+          if (!result.ok) {
+            console.error(`[MCP] -> ${cmdType} (${elapsed}ms, ERR: ${result.error || 'failed'})`);
+          } else if (cmdType === 'inspect_scene' && result.data && typeof result.data === 'object') {
+            const snap = (result.data as { snapshotBase64?: string }).snapshotBase64;
+            const kb = typeof snap === 'string' ? Math.round((snap.length * 3) / 4 / 1024) : 0;
+            console.error(`[MCP] -> ${cmdType} (${elapsed}ms, ${kb}KB)`);
+          } else {
+            console.error(`[MCP] -> ${cmdType} (${elapsed}ms, OK)`);
+          }
+          resolve(result as BridgeCommandResult<T>);
+        },
         reject,
         timer,
       });
 
-      this.activeClient!.send(
-        JSON.stringify({
-          requestId,
-          kind: 'execute_command',
-          payload: command,
-        })
-      );
+      try {
+        this.activeClient!.send(
+          JSON.stringify({
+            requestId,
+            kind: 'execute_command',
+            payload: command,
+          })
+        );
+      } catch (err) {
+        clearTimeout(timer);
+        this.pending.delete(requestId);
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error(`[MCP] -> ${cmdType} (${Date.now() - startedAt}ms, SEND_ERR: ${msg})`);
+        resolve({
+          ok: false,
+          commandType: cmdType,
+          error: `WebSocket send failed: ${msg}`,
+        });
+      }
     });
   }
 

@@ -780,7 +780,7 @@ function getCommandBus(): StudioCommandBus {
       getLayerVisualCenter: (targetDoc, layerId, transform) =>
         measureLayerVisualCenterForDoc(targetDoc, layerId, transform),
       captureSnapshotBase64: (doc, crop) =>
-        defaultBrowserRenderAdapter.renderSnapshotBase64(doc, 1280, crop),
+        defaultBrowserRenderAdapter.renderSnapshotBase64(doc, 960, crop),
     },
     tabs: {
       createTab: (input) => useStudioStore.getState().createDocumentTab(input),

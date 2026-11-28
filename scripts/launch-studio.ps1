@@ -21,10 +21,16 @@ if ($PortListeners) {
   $OwnerPid = ($PortListeners | Select-Object -First 1).OwningProcess
   $OwnerProc = Get-Process -Id $OwnerPid -ErrorAction SilentlyContinue
   $ProcName = if ($OwnerProc) { $OwnerProc.ProcessName } else { 'unknown' }
-  Write-Host "[ERROR] Port 4110 is already in use by '$ProcName' (PID $OwnerPid)." -ForegroundColor Red
-  Write-Host 'Close the existing process (e.g. local Antigravity stdio MCP bridge) and try again.' -ForegroundColor Yellow
-  Read-Host 'Press Enter to exit'
-  exit 1
+  if ($ProcName -eq 'node') {
+    Write-Host "[INFO] Stopping stale node process on port 4110 (PID $OwnerPid)..." -ForegroundColor Yellow
+    Stop-Process -Id $OwnerPid -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 300
+  } else {
+    Write-Host "[ERROR] Port 4110 is already in use by '$ProcName' (PID $OwnerPid)." -ForegroundColor Red
+    Write-Host 'Close the existing process and try again.' -ForegroundColor Yellow
+    Read-Host 'Press Enter to exit'
+    exit 1
+  }
 }
 
 $LogDir = Join-Path $RepoRoot '.tmp'

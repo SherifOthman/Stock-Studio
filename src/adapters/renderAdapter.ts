@@ -192,7 +192,7 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
 
   async renderSnapshotBase64(
     doc: StudioDocument,
-    maxWidth = 1280,
+    maxWidth = 960,
     crop?: SnapshotCropRegion
   ): Promise<string> {
     const srcWidth = crop ? Math.max(1, crop.width) : doc.artboard.width;
@@ -231,7 +231,7 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
       doc.artboard.backgroundMode,
       doc.artboard.backgroundColor
     );
-    return canvas.toDataURL('image/png');
+    return canvas.toDataURL('image/jpeg', 0.82);
   }
 
   async exportVideo(

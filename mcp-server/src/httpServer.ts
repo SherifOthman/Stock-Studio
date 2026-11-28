@@ -240,8 +240,6 @@ export async function startHttpServer(): Promise<void> {
     redirect_uris: [],
   });
 
-  const sessions = new Map<string, { transport: StreamableHTTPServerTransport; server: McpServer }>();
-
   const httpServer = http.createServer(async (req, res) => {
     setCorsHeaders(res);
     if (req.method === 'OPTIONS') {
@@ -476,25 +474,10 @@ export async function startHttpServer(): Promise<void> {
           return;
         }
 
-        const sessionIdHeader = req.headers['mcp-session-id'];
-        const sessionId = Array.isArray(sessionIdHeader) ? sessionIdHeader[0] : sessionIdHeader;
-
-        let parsedBody: unknown;
         if (req.method === 'POST') {
           const raw = await readRawBody(req);
-          parsedBody = raw ? JSON.parse(raw) : undefined;
-        }
+          const parsedBody = raw ? JSON.parse(raw) : undefined;
 
-        if (sessionId && sessions.has(sessionId)) {
-          const existing = sessions.get(sessionId)!;
-          await existing.transport.handleRequest(req, res, parsedBody);
-          if (req.method === 'DELETE') {
-            sessions.delete(sessionId);
-          }
-          return;
-        }
-
-        if (req.method === 'POST') {
           const mcpServer = new McpServer(
             {
               name: 'vectormotion-studio',
@@ -506,25 +489,29 @@ export async function startHttpServer(): Promise<void> {
           );
           registerStudioTools(mcpServer, bridge);
 
+          // Stateless mode prevents stale-session deadlocks on parallel tool calls or Cloudflare Tunnel hiccups
           const transport = new StreamableHTTPServerTransport({
-            sessionIdGenerator: () => crypto.randomUUID(),
-            onsessioninitialized: (newSessionId) => {
-              sessions.set(newSessionId, { transport, server: mcpServer });
-            },
+            sessionIdGenerator: undefined,
           });
 
-          transport.onclose = () => {
-            if (transport.sessionId) {
-              sessions.delete(transport.sessionId);
-            }
-          };
+          res.on('close', () => {
+            void transport.close().catch(() => {});
+            void mcpServer.close().catch(() => {});
+          });
 
           await mcpServer.connect(transport);
           await transport.handleRequest(req, res, parsedBody);
           return;
         }
 
-        sendJson(res, 400, { error: 'Bad Request: Missing valid mcp-session-id' });
+        res.writeHead(405, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            error: { code: -32000, message: 'Method not allowed in stateless mode.' },
+            id: null,
+          })
+        );
         return;
       }
 
@@ -548,9 +535,6 @@ export async function startHttpServer(): Promise<void> {
   });
 
   const shutdown = async () => {
-    for (const s of sessions.values()) {
-      await s.transport.close().catch(() => {});
-    }
     bridge.close();
     httpServer.close();
     process.exit(0);
