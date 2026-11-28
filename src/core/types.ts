@@ -296,6 +296,41 @@ export interface AuditReport {
   };
 }
 
+export type SeamDefectType =
+  | 'PROTRUSION_OR_STRAY_CORNER'
+  | 'DISCONNECTED_GAP'
+  | 'OUT_OF_BOUNDS'
+  | 'LOW_CONTRAST';
+
+export type SeamDefectSeverity = 'high' | 'medium' | 'low';
+
+export interface SeamDefect {
+  type: SeamDefectType;
+  severity: SeamDefectSeverity;
+  groupId?: string;
+  layerId: string;
+  relatedLayerId?: string;
+  approxCoords: string;
+  bbox: { x: number; y: number; width: number; height: number };
+  detail: string;
+  suggestedFix: string;
+  metrics?: Record<string, number | string>;
+}
+
+export interface SeamAuditReport {
+  scope: 'scene' | 'layer';
+  targetLayerId?: string;
+  artboard: { width: number; height: number };
+  checkedGroupCount: number;
+  checkedLayerCount: number;
+  defectCount: number;
+  highCount: number;
+  mediumCount: number;
+  lowCount: number;
+  defects: SeamDefect[];
+  summary: string;
+}
+
 export interface LayerBoundingBox {
   layerId: string;
   name: string;
@@ -366,7 +401,9 @@ export interface SceneInspectionReport {
   spatialDiagnostics?: SpatialDiagnostics;
   inspectedRegion?: SnapshotCropRegion;
   audit: AuditReport;
+  seamAudit?: SeamAuditReport;
   snapshotBase64?: string;
+  criticSnapshotBase64?: string;
   timestamp: number;
 }
 

@@ -1,0 +1,99 @@
+[
+  {
+    "provider": "mistral",
+    "label": "Mistral AI Key #6529",
+    "apiKey": "mstrl_LzrUbqVXB1ijWvALbohe0aK040Gr05zW_1EEmZt",
+    "modelId": "mistral-small-latest",
+    "rpmLimit": 15,
+    "rpdLimit": 1500
+  },
+  {
+    "provider": "openrouter",
+    "label": "OpenRouter Key #1959",
+    "apiKey": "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",
+    "modelId": "openrouter/free",
+    "rpmLimit": 15,
+    "rpdLimit": 1500
+  },
+  {
+    "provider": "groq",
+    "label": "Groq Cloud Key #7049",
+    "apiKey": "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",
+    "modelId": "qwen/qwen3.8-27b",
+    "rpmLimit": 15,
+    "rpdLimit": 1500
+  },
+  {
+    "provider": "gemini",
+    "label": "Gemini Key 5",
+    "apiKey": "AQ.Ab8RN6J0texOcO_Cqip2Z_wuXHtAZxqhN0EPBCDhgWJOnlX4iw",
+    "modelId": "gemini-3.5-flash-lite",
+    "rpmLimit": 15,
+    "rpdLimit": 1500
+  },
+  {
+    "provider": "gemini",
+    "label": "Gemini Key 2",
+    "apiKey": "AQ.Ab8RN6LWbPh6ooN0t0n8u6KT10u4qwMrTp_mwb70k_zX5rC7TA",
+    "modelId": "gemini-3.5-flash-lite",
+    "rpmLimit": 15,
+    "rpdLimit": 1500
+  },
+  {
+    "provider": "gemini",
+    "label": "Gemini Key 4",
+    "apiKey": "AQ.Ab8RN6LvytFBtJW4eCN9Hwub0Jyyly1JyZpsLJViQwi8RWQfFQ",
+    "modelId": "gemini-3.5-flash-lite",
+    "rpmLimit": 15,
+    "rpdLimit": 1500
+  },
+  {
+    "provider": "gemini",
+    "label": "Gemini Key 1",
+    "apiKey": "AQ.Ab8RN6LYFaIyhARSI-02vySPgivS2qpzYJq0ufXuBH31UW2BKw",
+    "modelId": "gemini-3.5-flash-lite",
+    "rpmLimit": 15,
+    "rpdLimit": 1500
+  },
+  {
+    "provider": "cloudflare",
+    "label": "Cloudflare Workers AI Key #8227",
+    "apiKey": "cfut_i5ebhx4XNiK4Lf0HHs5cog9uDUFIKjPau3tu47Gtb79a7549",
+    "modelId": "@cf/meta/llama-3.2-11b-vision-instruct",
+    "accountId": "724b4f792d39b271ed1b3b15364f1ce2",
+    "rpmLimit": 15,
+    "rpdLimit": 1500
+  },
+  {
+    "provider": "gemini",
+    "label": "Gemini Key 3",
+    "apiKey": "AQ.Ab8RN6JgLwrUnLXKO_uSQJwsh4QuMralHeJuq5onTRkux3c4LQ",
+    "modelId": "gemini-3.5-flash-lite",
+    "rpmLimit": 15,
+    "rpdLimit": 1500
+  },
+  {
+    "provider": "mistral",
+    "label": "Mistral Key #2 (..JEA7)",
+    "apiKey": "mstrl_I779UmzVzwaHtFxa7kTeClxNSl3JmkbE_3jJEA7",
+    "modelId": "mistral-small-latest",
+    "rpmLimit": 15,
+    "rpdLimit": 1500
+  },
+  {
+    "provider": "zai",
+    "label": "Z.ai Key #1 (..yRqe)",
+    "apiKey": "2888e91b4da44251aebc37e947971418.pnpGBmIaCmyDyRqe",
+    "modelId": "glm-4.6v-flash",
+    "rpmLimit": 15,
+    "rpdLimit": 1500
+  },
+  {
+    "provider": "nvidia",
+    "label": "NVIDIA NIM Key #1 (..s2PJ)",
+    "apiKey": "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",
+    "modelId": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "rpmLimit": 15,
+    "rpdLimit": 1500
+  }
+]

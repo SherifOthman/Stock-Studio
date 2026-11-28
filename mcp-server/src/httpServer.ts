@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { StudioWebSocketBridge } from './bridge.js';
+import { loadMcpServerEnv } from './envLoader.js';
 import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from './tools.js';
+
+loadMcpServerEnv();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

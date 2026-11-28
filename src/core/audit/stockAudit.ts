@@ -215,7 +215,7 @@ function estimatePrimitiveAreaWeight(el: Element): number {
   return 10_000;
 }
 
-function extractDominantLayerFill(
+export function extractDominantLayerFill(
   svg: Element,
   groupEl: Element
 ): { rgb: RgbColor; hex: string } | null {

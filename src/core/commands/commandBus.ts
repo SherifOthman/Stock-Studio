@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { runSeamAudit } from '../audit/seamAudit';
 import {
   computeSpatialDiagnostics,
   flattenSvgForIllustrator,
@@ -377,6 +378,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     includeLayerTree: z.boolean().optional(),
     format: z.enum(['jpeg', 'png']).optional(),
     includeImage: z.boolean().optional(),
+    includeCriticSnapshot: z.boolean().optional(),
     region: z
       .object({
         layerId: z.string().min(1).optional(),
@@ -387,6 +389,10 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
         height: z.number().positive().optional(),
       })
       .optional(),
+  }),
+  z.object({
+    type: z.literal('audit_seams'),
+    layerId: z.string().min(1).optional(),
   }),
   z.object({
     type: z.literal('run_stock_audit'),
@@ -1386,6 +1392,12 @@ export class StudioCommandBus {
         return { tab };
       }
 
+      case 'audit_seams': {
+        const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
+        const boundingBoxes = this.deps.scene.measureBoundingBoxes(doc);
+        return runSeamAudit(doc.svgString, doc.artboard, layers, boundingBoxes, cmd.layerId);
+      }
+
       case 'inspect_scene': {
         const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
         const boundingBoxes = this.deps.scene.measureBoundingBoxes(doc);
@@ -1453,6 +1465,21 @@ export class StudioCommandBus {
               maxDim: 960,
             })
           : undefined;
+        // High-clarity 1280px JPEG (0.90) exclusively for the server-side Vision Critic
+        const criticSnapshotBase64 = cmd.includeCriticSnapshot
+          ? await this.deps.scene.captureSnapshotBase64(doc, crop, {
+              format: 'jpeg',
+              quality: 0.9,
+              maxDim: 1280,
+            })
+          : undefined;
+        const seamAudit = runSeamAudit(
+          doc.svgString,
+          doc.artboard,
+          layers,
+          boundingBoxes,
+          cmd.region?.layerId
+        );
         const isVectorMode = (this.deps.getMode?.() ?? 'vector') === 'vector';
 
         // Strict Vector Studio isolation & lean payload: completely omit `thumbnailMarkup` and strip `motion` in Vector mode
@@ -1519,7 +1546,9 @@ export class StudioCommandBus {
           boundingBoxes: reportBoxes,
           spatialDiagnostics: reportSpatial,
           audit,
+          seamAudit,
           ...(snapshotBase64 !== undefined ? { snapshotBase64 } : {}),
+          ...(criticSnapshotBase64 !== undefined ? { criticSnapshotBase64 } : {}),
           timestamp: Date.now(),
         };
         return report;

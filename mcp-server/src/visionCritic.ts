@@ -1,0 +1,444 @@
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { loadMcpServerEnv } from './envLoader.js';
+
+export interface VisionCriticDefect {
+  severity: 'high' | 'medium' | 'low';
+  layerId: string;
+  approxCoords: string;
+  visualFlaw: string;
+  exactSvgFix: string;
+}
+
+export interface VisionCritiqueSuccess {
+  enabled: true;
+  status: 'ok';
+  model: string;
+  latencyMs: number;
+  verdict: 'PASS' | 'NEEDS_FIXES';
+  score: number;
+  defects: VisionCriticDefect[];
+}
+
+export interface VisionCritiqueFallback {
+  enabled: boolean;
+  status: 'disabled' | 'fallback_math_only';
+  note: string;
+  latencyMs?: number;
+}
+
+export type VisionCritiqueResult = VisionCritiqueSuccess | VisionCritiqueFallback;
+
+export interface VisionCriticInput {
+  imageDataUrl: string;
+  artboard: { width: number; height: number };
+  inspectedRegion?: { x: number; y: number; width: number; height: number };
+  boundingBoxes?: Array<{
+    layerId: string;
+    name?: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }>;
+  seamAuditSummary?: string;
+  focus?: string;
+}
+
+const FAILOVER_MODELS = [
+  'gemini-4-hydrogen',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
+] as const;
+
+const CALL_TIMEOUT_MS = 25_000;
+const COOLDOWN_RATE_LIMIT_MS = 60_000;
+const COOLDOWN_FORBIDDEN_MS = 5 * 60_000;
+
+let roundRobinIndex = 0;
+const keyCooldownUntil = new Map<string, number>();
+
+function getConfiguredApiKeys(): string[] {
+  loadMcpServerEnv();
+  const raw = process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY || '';
+  return raw
+    .split(',')
+    .map((k) => k.trim())
+    .filter((k) => k.length > 0 && !k.startsWith('your_gemini_key'));
+}
+
+export function hasVisionCriticKeys(): boolean {
+  return getConfiguredApiKeys().length > 0;
+}
+
+function getOrderedCandidateKeys(allKeys: string[]): string[] {
+  if (allKeys.length === 0) return [];
+  const now = Date.now();
+  const start = roundRobinIndex % allKeys.length;
+  roundRobinIndex = (roundRobinIndex + 1) % allKeys.length;
+
+  const ready: string[] = [];
+  const cooling: Array<{ key: string; until: number }> = [];
+
+  for (let offset = 0; offset < allKeys.length; offset++) {
+    const key = allKeys[(start + offset) % allKeys.length];
+    const until = keyCooldownUntil.get(key) ?? 0;
+    if (until <= now) {
+      ready.push(key);
+    } else {
+      cooling.push({ key, until });
+    }
+  }
+
+  // If every key is currently cooling, fall back to the one closest to expiring
+  if (ready.length === 0 && cooling.length > 0) {
+    cooling.sort((a, b) => a.until - b.until);
+    return cooling.map((c) => c.key);
+  }
+  return ready;
+}
+
+function extractHttpStatus(err: unknown): number | null {
+  if (!err || typeof err !== 'object') return null;
+  const anyErr = err as {
+    status?: number;
+    code?: number;
+    statusCode?: number;
+    message?: string;
+  };
+  if (typeof anyErr.status === 'number') return anyErr.status;
+  if (typeof anyErr.code === 'number') return anyErr.code;
+  if (typeof anyErr.statusCode === 'number') return anyErr.statusCode;
+  const msg = String(anyErr.message ?? err);
+  const m = msg.match(/\b(400|401|403|404|429|500|502|503|504)\b/);
+  return m ? Number(m[1]) : null;
+}
+
+function maskKey(key: string): string {
+  if (key.length <= 8) return '***';
+  return `${key.slice(0, 4)}...${key.slice(-4)}`;
+}
+
+const DEFECT_HUNTER_SYSTEM_INSTRUCTION = `You are a ruthless Commercial Microstock Vector QA Defect Hunter inspecting an Adobe Illustrator / EPS-10 vector artwork render.
+
+STRICT RULES:
+- FORBID generic scene descriptions, summaries, praise, or compliments.
+- Return ONLY strict JSON matching the schema listing every concrete visual defect you spot.
+- Map EVERY defect to the nearest SVG layerId from the provided bounding-box list and estimate its exact artboard coordinates "(x, y)" using the supplied region/artboard coordinate grid.
+- Be surgical and actionable: every defect MUST include a concrete "exactSvgFix" (e.g., "Pull upper-left anchor inward by ~25px", "Extend sleeve path right +18px to close wrist gap", "Lighten fill from #262A2E to #465063 for clear edge separation").
+
+SPECIFICALLY HUNT FOR THESE DEFECTS:
+1. Protruding corners, stray triangles, sharp bevel overhangs, or clipped shape edges jutting out of silhouettes.
+2. Abrupt neck, hair, collar, sleeve, or clothing cuts and unblended seams.
+3. Misaligned limbs, handles, stems, shadows, or disconnected/floating parts.
+4. Awkward, overly thick, fused, or malformed hands/fingers or distorted geometry.
+5. Harsh unblended blush circles, awkward flat patches, or mismatched corner radii on stacked shapes.
+6. Low-contrast foreground objects melting into dark/matching backgrounds without tonal separation or rim highlights.
+7. Messy unintended overlaps, z-order mistakes, or elements clipping awkwardly against the artboard edge.
+
+If the render is truly commercial-stock clean with zero defects, return verdict "PASS", score 9 or 10, and an empty defects array.`;
+
+const CRITIQUE_RESPONSE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    verdict: {
+      type: Type.STRING,
+      enum: ['PASS', 'NEEDS_FIXES'],
+      description: 'PASS only if zero high/medium defects exist; otherwise NEEDS_FIXES.',
+    },
+    score: {
+      type: Type.NUMBER,
+      description: 'Strict commercial stock QA score from 1 to 10.',
+    },
+    defects: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          severity: {
+            type: Type.STRING,
+            enum: ['high', 'medium', 'low'],
+          },
+          layerId: {
+            type: Type.STRING,
+            description: 'Closest matching SVG layer ID from the bounding-box table, or "Scene" if global.',
+          },
+          approxCoords: {
+            type: Type.STRING,
+            description: 'Estimated artboard coordinate string like "(1840, 920)".',
+          },
+          visualFlaw: {
+            type: Type.STRING,
+            description: 'Concise factual description of the exact visual defect.',
+          },
+          exactSvgFix: {
+            type: Type.STRING,
+            description: 'Concrete vector coordinate/path/color fix.',
+          },
+        },
+        required: ['severity', 'layerId', 'approxCoords', 'visualFlaw', 'exactSvgFix'],
+      },
+    },
+  },
+  required: ['verdict', 'score', 'defects'],
+};
+
+function buildCoordinatePrompt(input: VisionCriticInput): string {
+  const reg = input.inspectedRegion ?? {
+    x: 0,
+    y: 0,
+    width: input.artboard.width,
+    height: input.artboard.height,
+  };
+  const isZoomed =
+    reg.x !== 0 ||
+    reg.y !== 0 ||
+    reg.width !== input.artboard.width ||
+    reg.height !== input.artboard.height;
+
+  const visibleBoxes = (input.boundingBoxes ?? [])
+    .filter((b) => b.width > 0 && b.height > 0)
+    .slice(0, 60)
+    .map(
+      (b) =>
+        `- ${b.layerId}: x=${Math.round(b.x)}, y=${Math.round(b.y)}, w=${Math.round(b.width)}, h=${Math.round(b.height)} (center ${Math.round(b.x + b.width / 2)}, ${Math.round(b.y + b.height / 2)})`
+    );
+
+  const lines: string[] = [
+    `ARTBOARD: ${input.artboard.width} x ${input.artboard.height} px`,
+    `IMAGE VIEWPORT (${isZoomed ? 'ZOOMED CROP' : 'FULL ARTBOARD'}):`,
+    `- Top-left pixel of this image maps to artboard (${Math.round(reg.x)}, ${Math.round(reg.y)})`,
+    `- Bottom-right pixel of this image maps to artboard (${Math.round(reg.x + reg.width)}, ${Math.round(reg.y + reg.height)})`,
+    `- Center of this image maps to artboard (${Math.round(reg.x + reg.width / 2)}, ${Math.round(reg.y + reg.height / 2)})`,
+  ];
+
+  if (visibleBoxes.length > 0) {
+    lines.push('', 'LAYER BOUNDING BOXES (artboard coords):', ...visibleBoxes);
+  }
+  if (input.seamAuditSummary) {
+    lines.push('', `MATH SEAM AUDIT CONTEXT: ${input.seamAuditSummary}`);
+  }
+  if (input.focus && input.focus.trim()) {
+    lines.push('', `PRIORITY QA FOCUS: ${input.focus.trim()}`);
+  }
+
+  lines.push(
+    '',
+    'Inspect the rendered vector pixels critically and return ONLY the defect-hunter JSON.'
+  );
+
+  return lines.join('\n');
+}
+
+function parseCritiqueJson(rawText: string): {
+  verdict: 'PASS' | 'NEEDS_FIXES';
+  score: number;
+  defects: VisionCriticDefect[];
+} {
+  const cleaned = rawText
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
+
+  const parsed = JSON.parse(cleaned) as {
+    verdict?: string;
+    score?: number;
+    defects?: Array<Partial<VisionCriticDefect>>;
+  };
+
+  const defects: VisionCriticDefect[] = Array.isArray(parsed.defects)
+    ? parsed.defects
+        .filter((d) => d && typeof d.visualFlaw === 'string' && d.visualFlaw.trim().length > 0)
+        .map((d) => ({
+          severity:
+            d.severity === 'high' || d.severity === 'medium' || d.severity === 'low'
+              ? d.severity
+              : 'medium',
+          layerId: typeof d.layerId === 'string' && d.layerId.trim() ? d.layerId.trim() : 'Scene',
+          approxCoords:
+            typeof d.approxCoords === 'string' && d.approxCoords.trim()
+              ? d.approxCoords.trim()
+              : '(0, 0)',
+          visualFlaw: String(d.visualFlaw).trim(),
+          exactSvgFix:
+            typeof d.exactSvgFix === 'string' && d.exactSvgFix.trim()
+              ? d.exactSvgFix.trim()
+              : 'Adjust path geometry or fill contrast to resolve the flaw.',
+        }))
+    : [];
+
+  const hasMajorDefects = defects.some((d) => d.severity === 'high' || d.severity === 'medium');
+  const verdict: 'PASS' | 'NEEDS_FIXES' =
+    parsed.verdict === 'PASS' && !hasMajorDefects ? 'PASS' : 'NEEDS_FIXES';
+  const rawScore = typeof parsed.score === 'number' && Number.isFinite(parsed.score) ? parsed.score : verdict === 'PASS' ? 9 : 6;
+  const score = Math.max(1, Math.min(10, Math.round(rawScore * 10) / 10));
+
+  return { verdict, score, defects };
+}
+
+async function callSingleModelWithTimeout(
+  apiKey: string,
+  model: (typeof FAILOVER_MODELS)[number],
+  mimeType: string,
+  cleanBase64: string,
+  promptText: string,
+  remainingMs: number
+): Promise<string> {
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
+      },
+    },
+  });
+
+  const isHydrogen = model === 'gemini-4-hydrogen';
+
+  const requestPromise = ai.models.generateContent({
+    model,
+    contents: {
+      parts: [
+        {
+          inlineData: {
+            mimeType,
+            data: cleanBase64,
+          },
+        },
+        {
+          text: promptText,
+        },
+      ],
+    },
+    config: {
+      systemInstruction: DEFECT_HUNTER_SYSTEM_INSTRUCTION,
+      responseMimeType: 'application/json',
+      responseSchema: CRITIQUE_RESPONSE_SCHEMA,
+      // On gemini-4-hydrogen, use ThinkingLevel.MEDIUM and NEVER pass temperature/topP/topK/thinkingBudget
+      ...(isHydrogen ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM } } : {}),
+    },
+  });
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`Vision Critic timed out after ${Math.round(remainingMs / 1000)}s`));
+    }, Math.max(1000, remainingMs));
+  });
+
+  try {
+    const response = await Promise.race([requestPromise, timeoutPromise]);
+    const text = response.text;
+    if (!text || !text.trim()) {
+      throw new Error(`Empty response from ${model}`);
+    }
+    return text;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+/**
+ * Multi-key, strong-to-safe failover Server-Side Vision Critic.
+ * Runs in Node.js (outside the browser WS timeout) with a strict 25s total deadline,
+ * Round-Robin API key rotation with 429/503/403 cooldown, and NEVER throws.
+ */
+export async function runVisionCritic(input: VisionCriticInput): Promise<VisionCritiqueResult> {
+  const startedAt = Date.now();
+  const keys = getConfiguredApiKeys();
+
+  if (keys.length === 0) {
+    return {
+      enabled: false,
+      status: 'disabled',
+      note: 'GEMINI_API_KEYS not configured in mcp-server/.env; relying on deterministic math seam & stock audit.',
+    };
+  }
+
+  if (!input.imageDataUrl) {
+    return {
+      enabled: true,
+      status: 'fallback_math_only',
+      note: 'No snapshot image available for visual review; relying on math seam & stock audit.',
+      latencyMs: Date.now() - startedAt,
+    };
+  }
+
+  const mimeMatch = input.imageDataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,/i);
+  const mimeType = mimeMatch ? mimeMatch[1].toLowerCase() : 'image/jpeg';
+  const cleanBase64 = input.imageDataUrl.replace(/^data:image\/[^;]+;base64,/i, '');
+  const promptText = buildCoordinatePrompt(input);
+
+  const deadline = startedAt + CALL_TIMEOUT_MS;
+  const failureNotes: string[] = [];
+
+  for (const model of FAILOVER_MODELS) {
+    const candidateKeys = getOrderedCandidateKeys(keys);
+
+    for (const apiKey of candidateKeys) {
+      const remainingMs = deadline - Date.now();
+      if (remainingMs < 1500) {
+        return {
+          enabled: true,
+          status: 'fallback_math_only',
+          note: `Vision Critic exceeded 25s total timeout (${failureNotes.slice(-2).join('; ') || 'slow upstream'}). Use seamAudit + stockAudit to continue.`,
+          latencyMs: Date.now() - startedAt,
+        };
+      }
+
+      try {
+        const rawText = await callSingleModelWithTimeout(
+          apiKey,
+          model,
+          mimeType,
+          cleanBase64,
+          promptText,
+          remainingMs
+        );
+        const parsed = parseCritiqueJson(rawText);
+        const latencyMs = Date.now() - startedAt;
+        console.error(
+          `[VisionCritic] ${model} (${maskKey(apiKey)}) -> ${parsed.verdict} ${parsed.score}/10, ${parsed.defects.length} defect(s) (${latencyMs}ms)`
+        );
+        return {
+          enabled: true,
+          status: 'ok',
+          model,
+          latencyMs,
+          verdict: parsed.verdict,
+          score: parsed.score,
+          defects: parsed.defects,
+        };
+      } catch (err) {
+        const status = extractHttpStatus(err);
+        const msg = err instanceof Error ? err.message : String(err);
+        const shortErr = `${model}@${maskKey(apiKey)}: ${status ?? 'ERR'} ${msg.slice(0, 90)}`;
+        failureNotes.push(shortErr);
+        console.error(`[VisionCritic] Failed (${shortErr})`);
+
+        if (status === 429 || status === 503) {
+          keyCooldownUntil.set(apiKey, Date.now() + COOLDOWN_RATE_LIMIT_MS);
+          continue; // Rotate immediately to next key on same model
+        }
+        if (status === 403 || status === 401) {
+          keyCooldownUntil.set(apiKey, Date.now() + COOLDOWN_FORBIDDEN_MS);
+          continue; // Rotate immediately to next key
+        }
+        if (status === 404 || status === 400) {
+          // Model not available or parameter incompatibility -> advance immediately to next model in chain
+          break;
+        }
+        // Transient network / JSON parse failure -> try next key
+        continue;
+      }
+    }
+  }
+
+  return {
+    enabled: true,
+    status: 'fallback_math_only',
+    note: `All Vision Critic keys/models failed (${failureNotes.slice(-3).join(' | ')}). Proceeding with deterministic seamAudit + stockAudit.`,
+    latencyMs: Date.now() - startedAt,
+  };
+}

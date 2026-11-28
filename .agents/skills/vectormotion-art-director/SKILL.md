@@ -30,8 +30,8 @@ Operate **VectorMotion Studio** strictly in **pure Adobe Illustrator Vector Mode
 - Prefer `batch_upsert_layers` when creating/updating multiple related layers for 3× faster building.
 
 ## 4. Mandatory Multi-Pass Visual Critique Loop
-1. **Incremental Build:** Background (`apply_generator` or `upsert_layer`) → Midground → Hero Subjects (`batch_upsert_layers`) → Foreground Accents.
-2. **Full-Canvas Review:** Call `inspect_scene()` to inspect the rendered PNG, `spatialDiagnostics` (`overlaps`, `occlusions`, `outOfBounds`), and `audit.compositionHints`.
-3. **Zoomed-In Hero Inspection:** Call `inspect_scene({ region: { layerId: "<HeroGroupId>", padding: 80 } })` on **every** major hero object to catch seams, floating parts, misalignment, or flat silhouettes up close.
-4. **Surgical Refinement:** Fix all issues using `get_layer_svg`, `upsert_layer`, `batch_upsert_layers`, `update_layer_path`, `update_layer_paint`, `align_layers`, `batch_update_transforms`, `recolor_layer`, and `move_layer_in_tree`.
-5. **Final Gate:** Re-run `inspect_scene()` after final edits and confirm `run_stock_audit()` returns `status === "PASS"` (0 hard EPS-10 blockers).
+1. **Incremental Build:** Build on the default 16 MP artboard (`5334×3000`, unless explicitly asked otherwise): Background (`apply_generator` or `upsert_layer`) → Midground → Hero Subjects (`batch_upsert_layers`) → Foreground Accents.
+2. **Full-Canvas Visual & Math QA Review:** Call `inspect_scene()` AND `audit_seams()`. Always read `visualCritique.defects`, `seamAudit.defects`, `spatialDiagnostics` (`overlaps`, `occlusions`, `outOfBounds`), and `audit.compositionHints` (including WCAG contrast checks).
+3. **Zoomed-In Hero Inspection:** Call `inspect_scene({ region: { layerId: "<HeroGroupId>", padding: 80 } })` on **every** major hero object or problem group flagged by `visualCritique` / `audit_seams` to inspect seams, protruding corners, floating parts, contrast, or rough silhouettes up close.
+4. **Surgical Refinement (Same Turn):** Fix **all** `high` and `medium` defects immediately in the same turn using `get_layer_svg`, `upsert_layer`, `batch_upsert_layers`, `update_layer_path`, `update_layer_paint`, `align_layers`, `batch_update_transforms`, `recolor_layer`, and `move_layer_in_tree`.
+5. **Final Gate:** Re-run `inspect_scene()` + `audit_seams()` after final edits and confirm `run_stock_audit()` returns `status === "PASS"` (0 hard EPS-10 blockers) and `visualCritique.verdict === "PASS"`.

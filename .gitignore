@@ -4,8 +4,10 @@ dist/
 coverage/
 .DS_Store
 *.log
+.env
 .env*
 !.env.example
+!mcp-server/.env.example
 workspace/my-kit/
 .mcp-tokens.json
 .tmp/

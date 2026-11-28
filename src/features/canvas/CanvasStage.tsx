@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Camera,
   ChevronRight,
+  Crop,
   FolderOpen,
   Grid3x3,
   Magnet,
@@ -50,6 +52,7 @@ import { DirectSelectionOverlay } from './tools/DirectSelectionOverlay';
 import { LiveCornerWidgets } from './tools/LiveCornerWidgets';
 import { computeSmartGuidesSnap, SnapBox } from './tools/smartGuides';
 import { useDirectSelection } from './tools/useDirectSelection';
+import { useDragToCrop } from './tools/useDragToCrop';
 import { usePenAndPencil } from './tools/usePenAndPencil';
 
 type ResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
@@ -257,6 +260,7 @@ export const CanvasStage: React.FC = () => {
   const setLayerBBoxes = useStudioStore((s) => s.setLayerBBoxes);
   const refreshLiveAudit = useStudioStore((s) => s.refreshLiveAudit);
   const openContextMenu = useStudioStore((s) => s.openContextMenu);
+  const showToast = useStudioStore((s) => s.showToast);
   const showGrid = useStudioStore((s) => s.showGrid);
   const snapToGrid = useStudioStore((s) => s.snapToGrid);
   const gridSize = useStudioStore((s) => s.gridSize);
@@ -362,6 +366,13 @@ export const CanvasStage: React.FC = () => {
     },
     [document.artboard.width, document.artboard.height]
   );
+
+  // Interactive Copy Preview & Drag-to-Crop Copy Zoom (1280px PNG to clipboard)
+  const dragCrop = useDragToCrop({
+    document,
+    clientToSvgCoords,
+    showToast,
+  });
 
   // Modular Pen (P) & Freehand Pencil (N) tool hook
   const {
@@ -1063,6 +1074,8 @@ export const CanvasStage: React.FC = () => {
       stageRef.current?.setPointerCapture(e.pointerId);
       return;
     }
+
+    if (dragCrop.isCropMode) return;
 
     // Eyedropper Tool (I): sample hex from clicked element and recolor selected layer(s)
     if (activeTool === 'eyedropper') {
@@ -1938,8 +1951,9 @@ export const CanvasStage: React.FC = () => {
       ? { backgroundColor: document.artboard.backgroundColor }
       : undefined;
 
-  const stageCursorClass =
-    activeTool === 'pan' || spaceDown
+  const stageCursorClass = dragCrop.isCropMode
+    ? 'cursor-crosshair'
+    : activeTool === 'pan' || spaceDown
       ? 'cursor-grab active:cursor-grabbing'
       : isShapeTool(activeTool) ||
           activeTool === 'pen' ||
@@ -2110,6 +2124,49 @@ export const CanvasStage: React.FC = () => {
             </button>
           </StudioTooltip>
         </div>
+
+        {/* Clipboard Snapshot Controls (Copy Preview + Interactive Drag-to-Crop Copy Zoom) */}
+        <div className="flex items-center gap-0.5 pl-2 border-l border-[#242B3D]">
+          <StudioTooltip
+            content="Copy crisp 1280px PNG of the full artboard to clipboard"
+            side="bottom"
+          >
+            <button
+              type="button"
+              aria-label="Copy Preview"
+              disabled={dragCrop.isCopyingPreview}
+              onClick={() => void dragCrop.copyFullPreview()}
+              className="h-7 px-2 rounded text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap text-[#8B97B4] hover:text-white hover:bg-[#1A1F2E] disabled:opacity-50 transition-colors cursor-pointer"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span>Copy Preview</span>
+            </button>
+          </StudioTooltip>
+          <StudioTooltip
+            content={
+              dragCrop.isCropMode
+                ? 'Drag any region on canvas to copy 1280px PNG (Esc to cancel)'
+                : 'Drag-to-Crop: drag any rectangle to copy a 1280px PNG zoom'
+            }
+            shortcut={dragCrop.isCropMode ? 'Esc' : undefined}
+            side="bottom"
+          >
+            <button
+              type="button"
+              aria-label="Copy Zoom"
+              aria-pressed={dragCrop.isCropMode}
+              onClick={dragCrop.toggleCropMode}
+              className={`h-7 px-2 rounded text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
+                dragCrop.isCropMode
+                  ? 'bg-[#4F7CFF] text-white border border-[#60A5FA] shadow-sm'
+                  : 'text-[#8B97B4] hover:text-white hover:bg-[#1A1F2E]'
+              }`}
+            >
+              <Crop className="w-3.5 h-3.5" />
+              <span>{dragCrop.isCropMode ? 'Cropping…' : 'Copy Zoom'}</span>
+            </button>
+          </StudioTooltip>
+        </div>
       </div>
 
       {/* Illustrator Group Isolation Breadcrumb Bar */}
@@ -2184,17 +2241,22 @@ export const CanvasStage: React.FC = () => {
       )}
 
       {/* Subtle Active Tool Hint Bars */}
-      {activeTool === 'pen' && (
+      {dragCrop.isCropMode && (
+        <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-40 px-3 py-1.5 rounded-md bg-[#12151E]/95 border border-[#4F7CFF]/70 shadow-lg text-[11px] text-[#E6ECF8] whitespace-nowrap">
+          Drag any rectangle across the canvas to copy a 1280px PNG crop · Press <span className="font-mono text-[#93C5FD]">Esc</span> to cancel
+        </div>
+      )}
+      {!dragCrop.isCropMode && activeTool === 'pen' && (
         <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-md bg-[#12151E]/90 border border-[#242B3D] text-[11px] text-[#9BA6C0] whitespace-nowrap">
           Click: anchor · Drag: curve · Alt+Drag: corner handle · Ctrl/Cmd: adjust · Enter: finish
         </div>
       )}
-      {activeTool === 'direct-select' && (
+      {!dragCrop.isCropMode && activeTool === 'direct-select' && (
         <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-md bg-[#12151E]/90 border border-[#242B3D] text-[11px] text-[#9BA6C0] whitespace-nowrap">
           Drag anchor/handle · Alt+Drag handle: break symmetry · Alt+Click anchor: sharp/smooth · Del: remove
         </div>
       )}
-      {activeTool === 'pencil' && (
+      {!dragCrop.isCropMode && activeTool === 'pencil' && (
         <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-md bg-[#12151E]/90 border border-[#242B3D] text-[11px] text-[#9BA6C0] whitespace-nowrap">
           Draw freehand stroke · Release near start point to auto-close smooth Bézier shape
         </div>
@@ -2466,6 +2528,75 @@ export const CanvasStage: React.FC = () => {
                   )}
                 </div>
               )}
+            {/* Interactive Drag-to-Crop Overlay (captures pointer cleanly without disturbing vector selection) */}
+            {dragCrop.isCropMode && (
+              <div
+                onPointerDown={dragCrop.handleCropPointerDown}
+                onPointerMove={dragCrop.handleCropPointerMove}
+                onPointerUp={(e) => void dragCrop.handleCropPointerUp(e)}
+                onPointerCancel={dragCrop.cancelCropMode}
+                className="absolute inset-0 z-50 cursor-crosshair select-none"
+              >
+                {!dragCrop.cropRect || (dragCrop.cropRect.width === 0 && dragCrop.cropRect.height === 0) ? (
+                  <div className="absolute inset-0 bg-black/35" />
+                ) : (
+                  (() => {
+                    const leftPx = dragCrop.cropRect.x * cssPerSvgX;
+                    const topPx = dragCrop.cropRect.y * cssPerSvgY;
+                    const widthPx = dragCrop.cropRect.width * cssPerSvgX;
+                    const heightPx = dragCrop.cropRect.height * cssPerSvgY;
+                    return (
+                      <>
+                        {/* 4 translucent dim panels leaving the active crop cutout crystal clear */}
+                        <div
+                          style={{ top: 0, left: 0, right: 0, height: topPx }}
+                          className="pointer-events-none absolute bg-black/50"
+                        />
+                        <div
+                          style={{
+                            top: topPx + heightPx,
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                          }}
+                          className="pointer-events-none absolute bg-black/50"
+                        />
+                        <div
+                          style={{ top: topPx, left: 0, width: leftPx, height: heightPx }}
+                          className="pointer-events-none absolute bg-black/50"
+                        />
+                        <div
+                          style={{
+                            top: topPx,
+                            left: leftPx + widthPx,
+                            right: 0,
+                            height: heightPx,
+                          }}
+                          className="pointer-events-none absolute bg-black/50"
+                        />
+                        {/* Active Crop Box Border + Live SVG Pixel Dimensions Badge */}
+                        <div
+                          style={{
+                            left: leftPx,
+                            top: topPx,
+                            width: widthPx,
+                            height: heightPx,
+                          }}
+                          className="pointer-events-none absolute border-2 border-[#60A5FA] shadow-[0_0_0_1px_rgba(12,17,28,0.85)]"
+                        >
+                          <div
+                            style={{ transform: `scale(${1 / Math.max(0.25, zoom)})`, transformOrigin: 'top left' }}
+                            className="absolute -top-7 left-0 px-2 py-0.5 rounded bg-[#0F131D]/95 border border-[#4F7CFF]/70 text-[11px] font-mono tabular-nums text-white whitespace-nowrap shadow-md"
+                          >
+                            {dragCrop.cropRect.width} × {dragCrop.cropRect.height} px · ({dragCrop.cropRect.x}, {dragCrop.cropRect.y})
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()
+                )}
+              </div>
+            )}
           </div>
         </div>
 

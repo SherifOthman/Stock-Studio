@@ -4,15 +4,58 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $RepoRoot
 
-$CloudflaredExe = (Get-Command cloudflared -ErrorAction SilentlyContinue).Source
-if (-not $CloudflaredExe) {
-  $FallbackCf = 'C:\Program Files (x86)\cloudflared\cloudflared.exe'
-  if (Test-Path $FallbackCf) { $CloudflaredExe = $FallbackCf }
+# Optional: Read NGROK_DOMAIN from mcp-server/.env for permanent HTTPS tunnel support
+$McpServerEnvPath = Join-Path $RepoRoot 'mcp-server\.env'
+$NgrokDomain = ''
+if (Test-Path $McpServerEnvPath) {
+  foreach ($line in Get-Content $McpServerEnvPath) {
+    $trimmed = $line.Trim()
+    if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
+    if ($trimmed -match '^NGROK_DOMAIN\s*=\s*(.+)$') {
+      $val = $Matches[1].Trim().Trim('"').Trim("'")
+      $val = $val -replace '^https?://', ''
+      $val = $val.TrimEnd('/')
+      if ($val) { $NgrokDomain = $val }
+    }
+  }
 }
-if (-not $CloudflaredExe) {
-  Write-Host '[ERROR] cloudflared is not installed. Run: winget install --id Cloudflare.cloudflared -e' -ForegroundColor Red
-  Read-Host 'Press Enter to exit'
-  exit 1
+
+$UseNgrok = $false
+$NgrokExe = $null
+$CloudflaredExe = $null
+
+if ($NgrokDomain) {
+  $NgrokExe = (Get-Command ngrok -ErrorAction SilentlyContinue).Source
+  if (-not $NgrokExe) {
+    foreach ($candidate in @(
+      "$env:LOCALAPPDATA\Microsoft\WinGet\Links\ngrok.exe",
+      'C:\Program Files\ngrok\ngrok.exe',
+      "$env:USERPROFILE\scoop\shims\ngrok.exe"
+    )) {
+      if (Test-Path $candidate) { $NgrokExe = $candidate; break }
+    }
+  }
+  if ($NgrokExe) {
+    $UseNgrok = $true
+  } else {
+    Write-Host "[WARN] NGROK_DOMAIN ($NgrokDomain) is configured in mcp-server\.env, but 'ngrok' is not installed." -ForegroundColor Yellow
+    Write-Host '       Falling back to Cloudflare Quick Tunnel (cloudflared)...' -ForegroundColor Yellow
+  }
+}
+
+if (-not $UseNgrok) {
+  $CloudflaredExe = (Get-Command cloudflared -ErrorAction SilentlyContinue).Source
+  if (-not $CloudflaredExe) {
+    $FallbackCf = 'C:\Program Files (x86)\cloudflared\cloudflared.exe'
+    if (Test-Path $FallbackCf) { $CloudflaredExe = $FallbackCf }
+  }
+  if (-not $CloudflaredExe) {
+    Write-Host '[ERROR] Neither ngrok (with NGROK_DOMAIN) nor cloudflared is available.' -ForegroundColor Red
+    Write-Host '        Install cloudflared: winget install --id Cloudflare.cloudflared -e' -ForegroundColor Yellow
+    Write-Host '        Or install ngrok:    winget install --id Ngrok.Ngrok -e' -ForegroundColor Yellow
+    Read-Host 'Press Enter to exit'
+    exit 1
+  }
 }
 
 # Check if port 4110 is already occupied before starting httpServer.js
@@ -41,8 +84,10 @@ $McpOut  = Join-Path $LogDir 'mcp.out.log'
 $McpErr  = Join-Path $LogDir 'mcp.err.log'
 $CfOut   = Join-Path $LogDir 'cloudflared.out.log'
 $CfErr   = Join-Path $LogDir 'cloudflared.err.log'
+$NgrokOut = Join-Path $LogDir 'ngrok.out.log'
+$NgrokErr = Join-Path $LogDir 'ngrok.err.log'
 
-foreach ($f in @($ViteOut, $ViteErr, $McpOut, $McpErr, $CfOut, $CfErr)) {
+foreach ($f in @($ViteOut, $ViteErr, $McpOut, $McpErr, $CfOut, $CfErr, $NgrokOut, $NgrokErr)) {
   if (Test-Path $f) { Remove-Item $f -Force -ErrorAction SilentlyContinue }
 }
 
@@ -61,7 +106,8 @@ function Stop-AllChildren {
 }
 
 try {
-  Write-Host 'Starting Vite, MCP HTTP Bridge, and Cloudflare Tunnel in parallel...' -ForegroundColor Cyan
+  $TunnelLabel = if ($UseNgrok) { "Permanent ngrok ($NgrokDomain)" } else { 'Cloudflare Quick Tunnel' }
+  Write-Host "Starting Vite, MCP HTTP Bridge, and $TunnelLabel in parallel..." -ForegroundColor Cyan
 
   $ViteProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm run dev' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $ViteOut -RedirectStandardError $ViteErr -PassThru
   $ChildProcs += $ViteProc
@@ -69,12 +115,18 @@ try {
   $McpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm --prefix mcp-server run start:http' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $McpOut -RedirectStandardError $McpErr -PassThru
   $ChildProcs += $McpProc
 
-  $CfProc = Start-Process -FilePath $CloudflaredExe -ArgumentList 'tunnel', '--url', 'http://127.0.0.1:4110' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $CfOut -RedirectStandardError $CfErr -PassThru
-  $ChildProcs += $CfProc
+  $TunnelProc = $null
+  if ($UseNgrok) {
+    $TunnelProc = Start-Process -FilePath $NgrokExe -ArgumentList 'http', "--url=$NgrokDomain", '4110' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $NgrokOut -RedirectStandardError $NgrokErr -PassThru
+  } else {
+    $TunnelProc = Start-Process -FilePath $CloudflaredExe -ArgumentList 'tunnel', '--url', 'http://127.0.0.1:4110' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $CfOut -RedirectStandardError $CfErr -PassThru
+  }
+  $ChildProcs += $TunnelProc
 
   $viteOk = $false
   $mcpOk = $false
-  $TunnelUrl = $null
+  $TunnelUrl = if ($UseNgrok) { "https://$NgrokDomain" } else { $null }
+  $ngrokReady = $false
 
   for ($i = 0; $i -lt 80; $i++) {
     if ($McpProc.HasExited) {
@@ -86,6 +138,20 @@ try {
       if (Test-Path $McpOut) {
         Write-Host '--- mcp.out.log ---' -ForegroundColor Yellow
         Get-Content $McpOut -Raw | Write-Host
+      }
+      Read-Host 'Press Enter to exit'
+      exit 1
+    }
+
+    if ($UseNgrok -and $TunnelProc.HasExited) {
+      Write-Host '[ERROR] ngrok tunnel exited on startup!' -ForegroundColor Red
+      if (Test-Path $NgrokErr) {
+        Write-Host '--- ngrok.err.log ---' -ForegroundColor Yellow
+        Get-Content $NgrokErr -Raw | Write-Host
+      }
+      if (Test-Path $NgrokOut) {
+        Write-Host '--- ngrok.out.log ---' -ForegroundColor Yellow
+        Get-Content $NgrokOut -Raw | Write-Host
       }
       Read-Host 'Press Enter to exit'
       exit 1
@@ -105,7 +171,14 @@ try {
       } catch {}
     }
 
-    if (-not $TunnelUrl) {
+    if ($UseNgrok -and -not $ngrokReady) {
+      try {
+        $r3 = Invoke-WebRequest -Uri 'http://127.0.0.1:4040/api/tunnels' -UseBasicParsing -TimeoutSec 1
+        if ($r3.StatusCode -eq 200) { $ngrokReady = $true }
+      } catch {}
+    }
+
+    if (-not $UseNgrok -and -not $TunnelUrl) {
       foreach ($logFile in @($CfErr, $CfOut)) {
         if (Test-Path $logFile) {
           $text = Get-Content $logFile -Raw -ErrorAction SilentlyContinue
@@ -117,7 +190,7 @@ try {
       }
     }
 
-    if ($viteOk -and $mcpOk -and $TunnelUrl) { break }
+    if ($viteOk -and $mcpOk -and ($TunnelUrl -and (-not $UseNgrok -or $ngrokReady -or $i -ge 12))) { break }
     Start-Sleep -Milliseconds 300
   }
 
@@ -151,6 +224,7 @@ try {
   Write-Host '======================================================================' -ForegroundColor Green
   Write-Host ''
   Write-Host '  Studio Local URL      : http://localhost:3000/' -ForegroundColor White
+  Write-Host "  Tunnel Mode           : $TunnelLabel" -ForegroundColor White
   Write-Host "  Gemini MCP Server URL : $McpUrl" -ForegroundColor Cyan
   if ($TunnelUrl) {
     Write-Host '  (Copied MCP URL to clipboard!)' -ForegroundColor DarkGray
@@ -171,6 +245,6 @@ try {
   }
 } finally {
   Write-Host ''
-  Write-Host 'Shutting down Studio, MCP Server, and Cloudflare Tunnel...' -ForegroundColor Yellow
+  Write-Host "Shutting down Studio, MCP Server, and $TunnelLabel..." -ForegroundColor Yellow
   Stop-AllChildren
 }

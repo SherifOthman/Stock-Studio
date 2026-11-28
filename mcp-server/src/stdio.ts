@@ -1,7 +1,10 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StudioWebSocketBridge } from './bridge.js';
+import { loadMcpServerEnv } from './envLoader.js';
 import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from './tools.js';
+
+loadMcpServerEnv();
 
 export async function startStdioServer(): Promise<void> {
   const bridge = new StudioWebSocketBridge();

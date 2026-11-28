@@ -12,6 +12,7 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@google/genai": "^3.6.1",
     "@modelcontextprotocol/sdk": "^1.12.1",
     "tsx": "^4.21.0",
     "ws": "^8.18.2",

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { StudioWebSocketBridge } from './bridge.js';
+import { hasVisionCriticKeys, runVisionCritic } from './visionCritic.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -41,12 +42,12 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in
 - Prefer \`batch_upsert_layers\` when creating or updating multiple related layers for 3x faster building.
 
 ## 4. Mandatory Multi-Pass Visual Critique Loop
-Never settle for a first draft. Before finishing ANY illustration, you MUST complete this iterative review loop:
-1. **Incremental Build**: Construct the composition layer-by-layer and group-by-group (background -> midground -> hero subjects -> foreground accents).
-2. **Full-Canvas Visual Review**: Call \`inspect_scene()\` to inspect the rendered PNG, \`spatialDiagnostics\` (\`overlaps\`, \`occlusions\`, \`outOfBounds\`), and \`audit.compositionHints\`.
-3. **Mandatory Zoomed-In Hero Inspection**: Call \`inspect_scene({ region: { layerId: "<HeroGroupId>", padding: 80 } })\` on EVERY major hero object to catch seams, floating parts, misalignment, or simplistic silhouettes up close.
-4. **Surgical Refinement**: Fix every defect using \`get_layer_svg\`, \`upsert_layer\`, \`batch_upsert_layers\`, \`update_layer_path\`, \`update_layer_paint\`, \`align_layers\`, \`batch_update_transforms\`, \`recolor_layer\`, and \`move_layer_in_tree\`.
-5. **Final Verification & Audit Gate**: Re-run \`inspect_scene()\` after your final edits and confirm \`run_stock_audit()\` returns \`status === "PASS"\` (0 hard EPS-10 blockers).`;
+Never settle for a first draft. Before finishing ANY illustration, you MUST complete this iterative review loop in the SAME turn:
+1. **Incremental Build**: Construct the composition on the default 16 MP artboard (\`5334×3000\`, unless explicitly told otherwise) layer-by-layer and group-by-group (background -> midground -> hero subjects -> foreground accents).
+2. **Full-Canvas QA Review**: Call \`inspect_scene()\` AND \`audit_seams()\`. Carefully read \`visualCritique.defects\`, \`seamAudit.defects\`, \`spatialDiagnostics\` (\`overlaps\`, \`occlusions\`, \`outOfBounds\`), and \`audit.compositionHints\` (including WCAG contrast checks).
+3. **Mandatory Zoomed-In Hero Inspection**: Call \`inspect_scene({ region: { layerId: "<HeroGroupId>", padding: 80 } })\` on EVERY major hero object or problem group flagged by \`visualCritique\` / \`audit_seams\` to inspect seams, floating parts, protruding corners, contrast, or rough silhouettes up close.
+4. **Surgical Refinement (Same Turn)**: Fix EVERY \`high\` and \`medium\` defect reported by \`visualCritique\` and \`audit_seams\` immediately in the same turn using \`get_layer_svg\`, \`upsert_layer\`, \`batch_upsert_layers\`, \`update_layer_path\`, \`update_layer_paint\`, \`align_layers\`, \`batch_update_transforms\`, \`recolor_layer\`, and \`move_layer_in_tree\`.
+5. **Final Verification & Audit Gate**: Re-run \`inspect_scene()\` + \`audit_seams()\` after your final edits and confirm \`run_stock_audit()\` returns \`status === "PASS"\` (0 hard EPS-10 blockers) and \`visualCritique.verdict === "PASS"\`.`;
 
 const NonZeroScaleSchema = z
   .number()
@@ -600,11 +601,20 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'inspect_scene',
-    'Visually inspect the live Vector canvas: returns a real JPEG (default, compact ~60-130KB) or PNG image preview (full artboard or zoomed-in region crop via { layerId, padding } or { x, y, width, height }), spatialDiagnostics, audit.compositionHints (including WCAG contrast hints), bounding boxes, and optional layer tree (includeLayerTree defaults to false when region is set).',
+    'Visually inspect the live Vector canvas: returns a compact JPEG/PNG image block PLUS structured `visualCritique` (server-side Vision QA Defect Hunter), `seamAudit` (0ms math geometry defects), `spatialDiagnostics`, `audit.compositionHints` (WCAG contrast), bounding boxes, and optional layer tree (includeLayerTree defaults to false when region is set).',
     {
       includeLayerTree: z.boolean().optional(),
       format: z.enum(['jpeg', 'png']).optional(),
       includeImage: z.boolean().optional(),
+      visualReview: z
+        .boolean()
+        .optional()
+        .describe('Run server-side Vision Critic QA defect hunter (defaults to true when GEMINI_API_KEYS is configured).'),
+      focus: z
+        .string()
+        .max(400)
+        .optional()
+        .describe('Optional specific visual QA focus note for the Vision Critic (e.g. "check collar seam and wrist alignment").'),
       region: z
         .object({
           layerId: z.string().min(1).optional(),
@@ -620,13 +630,29 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       const includeLayerTree = args?.includeLayerTree ?? !args?.region;
       const includeImage = args?.includeImage ?? true;
       const format = args?.format ?? 'jpeg';
+      const wantsVisualReview = args?.visualReview !== false;
+      const shouldRunVisionCritic = wantsVisualReview && hasVisionCriticKeys();
+
       const res = await bridge.executeCommand<{
         snapshotBase64?: string;
+        criticSnapshotBase64?: string;
+        artboard?: { width: number; height: number };
+        inspectedRegion?: { x: number; y: number; width: number; height: number };
+        boundingBoxes?: Array<{
+          layerId: string;
+          name?: string;
+          x: number;
+          y: number;
+          width: number;
+          height: number;
+        }>;
+        seamAudit?: { summary?: string };
         [key: string]: unknown;
       }>({
         type: 'inspect_scene',
         includeLayerTree,
         includeImage,
+        includeCriticSnapshot: shouldRunVisionCritic,
         format,
         ...(args?.region ? { region: args.region } : {}),
       });
@@ -639,8 +665,32 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       }
 
       const data = res.data ?? {};
-      const { snapshotBase64, ...rawMeta } = data;
+      const { snapshotBase64, criticSnapshotBase64, ...rawMeta } = data;
       const cleanMeta = stripMotionFromSceneData(rawMeta);
+
+      // Run Server-Side Vision Critic in Node.js (outside the browser WS timeout!)
+      // Never throws or breaks inspect_scene if keys fail or time out.
+      if (wantsVisualReview) {
+        const criticImage =
+          (typeof criticSnapshotBase64 === 'string' && criticSnapshotBase64.length > 0
+            ? criticSnapshotBase64
+            : undefined) ??
+          (typeof snapshotBase64 === 'string' && snapshotBase64.length > 0
+            ? snapshotBase64
+            : undefined);
+
+        const artboard = data.artboard ?? { width: 5334, height: 3000 };
+        const visualCritique = await runVisionCritic({
+          imageDataUrl: criticImage ?? '',
+          artboard,
+          inspectedRegion: data.inspectedRegion,
+          boundingBoxes: data.boundingBoxes,
+          seamAuditSummary: data.seamAudit?.summary,
+          focus: args?.focus,
+        });
+        cleanMeta.visualCritique = visualCritique;
+      }
+
       const content: Array<
         | { type: 'image'; data: string; mimeType: string }
         | { type: 'text'; text: string }
@@ -676,6 +726,25 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
       return { content };
     }
+  );
+
+  studioServer.tool(
+    'audit_seams',
+    'Zero-cost deterministic mathematical SVG seam & geometry auditor (0ms, no external APIs). Detects protruding corners/edges, 2px–45px disconnected gaps/floating parts within groups, out-of-bounds geometry, and low WCAG luminance contrast (< 1.8:1) across the full scene or a specific layerId group.',
+    {
+      layerId: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Optional semantic group ID to inspect exclusively (omit to audit the entire active scene).'),
+    },
+    async (args) =>
+      formatToolResult(
+        await bridge.executeCommand({
+          type: 'audit_seams',
+          ...(args?.layerId ? { layerId: args.layerId } : {}),
+        })
+      )
   );
 
   studioServer.tool(
