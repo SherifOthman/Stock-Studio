@@ -50,7 +50,9 @@ const FAILOVER_MODELS = [
   'gemini-3.6-flash',
 ] as const;
 
-const CALL_TIMEOUT_MS = 25_000;
+const HYDROGEN_TIMEOUT_MS = 45_000;
+const FLASH_TIMEOUT_MS = 30_000;
+const TRANSIENT_RETRY_DELAY_MS = 1_500;
 const COOLDOWN_RATE_LIMIT_MS = 60_000;
 const COOLDOWN_FORBIDDEN_MS = 5 * 60_000;
 
@@ -341,8 +343,9 @@ async function callSingleModelWithTimeout(
 
 /**
  * Multi-key, strong-to-safe failover Server-Side Vision Critic.
- * Runs in Node.js (outside the browser WS timeout) with a strict 25s total deadline,
- * Round-Robin API key rotation with 429/503/403 cooldown, and NEVER throws.
+ * Runs in Node.js (outside the browser WS timeout) with per-attempt timeouts
+ * (45s for gemini-4-hydrogen, 30s for Flash fallbacks), brief 1.5s retry on transient
+ * 503/timeout errors, Round-Robin API key rotation, and NEVER throws.
  */
 export async function runVisionCritic(input: VisionCriticInput): Promise<VisionCritiqueResult> {
   const startedAt = Date.now();
@@ -370,67 +373,76 @@ export async function runVisionCritic(input: VisionCriticInput): Promise<VisionC
   const cleanBase64 = input.imageDataUrl.replace(/^data:image\/[^;]+;base64,/i, '');
   const promptText = buildCoordinatePrompt(input);
 
-  const deadline = startedAt + CALL_TIMEOUT_MS;
   const failureNotes: string[] = [];
 
   for (const model of FAILOVER_MODELS) {
     const candidateKeys = getOrderedCandidateKeys(keys);
+    const attemptTimeoutMs =
+      model === 'gemini-4-hydrogen' ? HYDROGEN_TIMEOUT_MS : FLASH_TIMEOUT_MS;
 
     for (const apiKey of candidateKeys) {
-      const remainingMs = deadline - Date.now();
-      if (remainingMs < 1500) {
-        return {
-          enabled: true,
-          status: 'fallback_math_only',
-          note: `Vision Critic exceeded 25s total timeout (${failureNotes.slice(-2).join('; ') || 'slow upstream'}). Use seamAudit + stockAudit to continue.`,
-          latencyMs: Date.now() - startedAt,
-        };
-      }
+      let retriedTransient = false;
 
-      try {
-        const rawText = await callSingleModelWithTimeout(
-          apiKey,
-          model,
-          mimeType,
-          cleanBase64,
-          promptText,
-          remainingMs
-        );
-        const parsed = parseCritiqueJson(rawText);
-        const latencyMs = Date.now() - startedAt;
-        console.error(
-          `[VisionCritic] ${model} (${maskKey(apiKey)}) -> ${parsed.verdict} ${parsed.score}/10, ${parsed.defects.length} defect(s) (${latencyMs}ms)`
-        );
-        return {
-          enabled: true,
-          status: 'ok',
-          model,
-          latencyMs,
-          verdict: parsed.verdict,
-          score: parsed.score,
-          defects: parsed.defects,
-        };
-      } catch (err) {
-        const status = extractHttpStatus(err);
-        const msg = err instanceof Error ? err.message : String(err);
-        const shortErr = `${model}@${maskKey(apiKey)}: ${status ?? 'ERR'} ${msg.slice(0, 90)}`;
-        failureNotes.push(shortErr);
-        console.error(`[VisionCritic] Failed (${shortErr})`);
+      while (true) {
+        try {
+          const rawText = await callSingleModelWithTimeout(
+            apiKey,
+            model,
+            mimeType,
+            cleanBase64,
+            promptText,
+            attemptTimeoutMs
+          );
+          const parsed = parseCritiqueJson(rawText);
+          const latencyMs = Date.now() - startedAt;
+          console.error(
+            `[VisionCritic] ${model} (${maskKey(apiKey)}) -> ${parsed.verdict} ${parsed.score}/10, ${parsed.defects.length} defect(s) (${latencyMs}ms)`
+          );
+          return {
+            enabled: true,
+            status: 'ok',
+            model,
+            latencyMs,
+            verdict: parsed.verdict,
+            score: parsed.score,
+            defects: parsed.defects,
+          };
+        } catch (err) {
+          const status = extractHttpStatus(err);
+          const msg = err instanceof Error ? err.message : String(err);
+          const isTimeout = /timed out/i.test(msg);
+          const shortErr = `${model}@${maskKey(apiKey)}: ${status ?? (isTimeout ? 'TIMEOUT' : 'ERR')} ${msg.slice(0, 90)}`;
+          failureNotes.push(shortErr);
+          console.error(`[VisionCritic] Failed (${shortErr})`);
 
-        if (status === 429 || status === 503) {
-          keyCooldownUntil.set(apiKey, Date.now() + COOLDOWN_RATE_LIMIT_MS);
-          continue; // Rotate immediately to next key on same model
-        }
-        if (status === 403 || status === 401) {
-          keyCooldownUntil.set(apiKey, Date.now() + COOLDOWN_FORBIDDEN_MS);
-          continue; // Rotate immediately to next key
-        }
-        if (status === 404 || status === 400) {
-          // Model not available or parameter incompatibility -> advance immediately to next model in chain
+          // Brief 1.5s backoff retry once on transient 503 or timeout before rotating key
+          if ((status === 503 || isTimeout) && !retriedTransient) {
+            retriedTransient = true;
+            await new Promise((resolve) => setTimeout(resolve, TRANSIENT_RETRY_DELAY_MS));
+            continue;
+          }
+
+          if (status === 429 || status === 503) {
+            keyCooldownUntil.set(apiKey, Date.now() + COOLDOWN_RATE_LIMIT_MS);
+            break; // Rotate to next key on same model
+          }
+          if (status === 403 || status === 401) {
+            keyCooldownUntil.set(apiKey, Date.now() + COOLDOWN_FORBIDDEN_MS);
+            break; // Rotate to next key
+          }
+          if (status === 404 || status === 400) {
+            // Model not available or parameter incompatibility -> advance immediately to next model in chain
+            break;
+          }
+          // Transient network / JSON parse failure -> rotate to next key
           break;
         }
-        // Transient network / JSON parse failure -> try next key
-        continue;
+      }
+
+      // If 404/400 occurred on this model, skip remaining keys and step down to next model
+      const lastErr = failureNotes[failureNotes.length - 1] ?? '';
+      if (lastErr.includes(': 404 ') || lastErr.includes(': 400 ')) {
+        break;
       }
     }
   }
