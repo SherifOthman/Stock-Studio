@@ -779,8 +779,13 @@ function getCommandBus(): StudioCommandBus {
         measureLiveLayerBoundingBoxes(targetDoc ?? useStudioStore.getState().document),
       getLayerVisualCenter: (targetDoc, layerId, transform) =>
         measureLayerVisualCenterForDoc(targetDoc, layerId, transform),
-      captureSnapshotBase64: (doc, crop) =>
-        defaultBrowserRenderAdapter.renderSnapshotBase64(doc, 960, crop),
+      captureSnapshotBase64: (doc, crop, options) =>
+        defaultBrowserRenderAdapter.renderSnapshotBase64(
+          doc,
+          options?.maxDim ?? 960,
+          crop,
+          options
+        ),
     },
     tabs: {
       createTab: (input) => useStudioStore.getState().createDocumentTab(input),
@@ -1106,14 +1111,25 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
           : state.document.artboard.backgroundMode;
 
       const presetChanged = targetPresetId !== state.document.artboard.preset;
+      const hasCustomDimensions =
+        curPreset !== undefined &&
+        (state.document.artboard.width !== curPreset.width ||
+          state.document.artboard.height !== curPreset.height);
 
       if (presetChanged || nextBgMode !== state.document.artboard.backgroundMode) {
         const targetPreset = ARTBOARD_PRESETS[targetPresetId];
+        const nextWidth = hasCustomDimensions ? state.document.artboard.width : targetPreset.width;
+        const nextHeight = hasCustomDimensions
+          ? state.document.artboard.height
+          : targetPreset.height;
+        const dimensionsChanged =
+          nextWidth !== state.document.artboard.width ||
+          nextHeight !== state.document.artboard.height;
         let nextSvg = state.document.svgString;
 
-        if (presetChanged) {
+        if (presetChanged && dimensionsChanged) {
           shouldResetViewport = true;
-          nextSvg = resizeArtboardSvg(nextSvg, targetPreset.width, targetPreset.height, {
+          nextSvg = resizeArtboardSvg(nextSvg, nextWidth, nextHeight, {
             recenterLayers: true,
           });
 
@@ -1128,7 +1144,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
             );
             const hasBg = existingLayers.some((l) => l.id.startsWith('BG_'));
             if (gen && hasBg) {
-              const output = gen.generate(targetPreset.width, targetPreset.height, {
+              const output = gen.generate(nextWidth, nextHeight, {
                 generatorId: state.document.backdropGenerator.generatorId,
                 seed: state.document.backdropGenerator.seed,
                 density: state.document.backdropGenerator.density,
@@ -1156,8 +1172,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
           artboard: {
             ...state.document.artboard,
             preset: targetPresetId,
-            width: targetPreset.width,
-            height: targetPreset.height,
+            width: nextWidth,
+            height: nextHeight,
             backgroundMode: nextBgMode,
           },
           svgString: nextSvg,
@@ -1355,23 +1371,37 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     });
 
     const targetCategory = state.mode === 'motion' ? 'video' : 'stock';
-    const matchedPresetBySize =
-      !options?.preset && options?.width !== undefined && options?.height !== undefined
-        ? (Object.values(ARTBOARD_PRESETS).find(
-            (p) =>
-              p.category === targetCategory &&
-              p.width === options.width &&
-              p.height === options.height
-          )?.id as ArtboardPresetId | undefined)
-        : undefined;
+    const requestedPresetObj = options?.preset ? ARTBOARD_PRESETS[options.preset] : undefined;
+    const defaultPresetId: ArtboardPresetId = state.mode === 'motion' ? '4k-uhd' : '16:9-4k';
+    const defaultPresetObj = ARTBOARD_PRESETS[defaultPresetId];
 
+    // Preserve explicit custom width/height OR requested preset dimensions without ever overwriting them
+    const width = Math.max(
+      100,
+      Math.min(
+        10000,
+        Math.round(options?.width ?? requestedPresetObj?.width ?? defaultPresetObj.width)
+      )
+    );
+    const height = Math.max(
+      100,
+      Math.min(
+        10000,
+        Math.round(options?.height ?? requestedPresetObj?.height ?? defaultPresetObj.height)
+      )
+    );
+
+    const matchedPresetBySize = Object.values(ARTBOARD_PRESETS).find(
+      (p) => p.category === targetCategory && p.width === width && p.height === height
+    )?.id as ArtboardPresetId | undefined;
+
+    // Never silently switch from Vector Studio to Motion Studio when creating a tab.
+    // Keep preset metadata aligned with the active workspace category while preserving exact width × height.
     const presetId: ArtboardPresetId =
-      options?.preset ??
-      matchedPresetBySize ??
-      (state.mode === 'motion' ? '4k-uhd' : '16:9-4k');
-    const presetObj = ARTBOARD_PRESETS[presetId];
-    const width = Math.max(100, Math.min(10000, Math.round(options?.width ?? presetObj.width)));
-    const height = Math.max(100, Math.min(10000, Math.round(options?.height ?? presetObj.height)));
+      options?.preset && requestedPresetObj?.category === targetCategory
+        ? options.preset
+        : matchedPresetBySize ?? defaultPresetId;
+
     const backgroundColor = options?.backgroundColor ?? '#0D1220';
     const docId = `doc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     const nextIndex = syncedTabs.length + 1;
@@ -1394,11 +1424,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       updatedAt: Date.now(),
     };
 
-    const newMode: StudioMode = options?.preset
-      ? ARTBOARD_PRESETS[presetId]?.category === 'video'
-        ? 'motion'
-        : 'vector'
-      : state.mode;
+    const newMode: StudioMode = state.mode;
     const newTab: DocumentTabState = {
       id: docId,
       document: newDoc,

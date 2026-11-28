@@ -1022,7 +1022,10 @@ export function extractLayers(
 
     const rawRole = g.getAttribute('data-vm-role');
     const role: LayerSemanticRole | undefined =
-      rawRole === 'backdrop' || rawRole === 'lighting' || rawRole === 'subject'
+      rawRole === 'backdrop' ||
+      rawRole === 'lighting' ||
+      rawRole === 'foreground' ||
+      rawRole === 'subject'
         ? rawRole
         : undefined;
 
@@ -1305,6 +1308,31 @@ export function upsertLayerSvg(
     actualParent && actualParent !== svg && isManagedLayerGroup(actualParent)
       ? actualParent.getAttribute('id') || null
       : null;
+
+  // Whenever child geometry is inserted/updated inside parent groups, refresh any identity-transformed
+  // ancestor group's originX/originY to its children's combined bounding-box center so previously empty
+  // groups do not remain pinned to the artboard center.
+  let ancestor: Element | null = actualParent;
+  while (ancestor && ancestor !== svg && isManagedLayerGroup(ancestor)) {
+    const ancestorTransform = parseLayerTransform(ancestor, width, height);
+    const ancestorIsIdentity =
+      Math.abs(ancestorTransform.x) < 1e-4 &&
+      Math.abs(ancestorTransform.y) < 1e-4 &&
+      Math.abs(ancestorTransform.scaleX - 1) < 1e-4 &&
+      Math.abs(ancestorTransform.scaleY - 1) < 1e-4 &&
+      Math.abs(ancestorTransform.rotation) < 1e-4;
+    if (ancestorIsIdentity) {
+      const ancestorCenter = measureGroupLocalBBoxCenter(svg, ancestor, width, height);
+      if (ancestorCenter) {
+        writeLayerTransform(ancestor, {
+          ...ancestorTransform,
+          originX: ancestorCenter.x,
+          originY: ancestorCenter.y,
+        });
+      }
+    }
+    ancestor = ancestor.parentElement;
+  }
 
   pruneOrphanedDefs(svg);
   return { svgString: serializeSvgRoot(svg), layerId, parentId: finalParentId };

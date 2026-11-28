@@ -19,12 +19,13 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in
 
 ## 1. Safe Tab & Universal 16 MP Stock Artboard Rule
 - Before starting a brand-new scene, check the active canvas (\`list_document_tabs\` / \`inspect_scene\`). If the active tab already contains user artwork, call \`create_document_tab\` first instead of wiping the active canvas with \`clear_canvas\` or \`set_document_svg\`.
-- Always default to **16 MP+** stock presets so a single file passes Adobe Stock (>= 15 MP), Shutterstock/Vecteezy (4–25 MP), and Freepik (>= 2000px short side):
-  - \`16:9-4k\` = \`5334×3000\` (~16.0 MP)
+- Always use the default **16 MP+** stock presets unless the user explicitly asks for another size so a single file passes Adobe Stock (>= 15 MP), Shutterstock/Vecteezy (4–25 MP), and Freepik (>= 2000px short side):
+  - \`16:9-4k\` = \`5334×3000\` (~16.0 MP, default)
   - \`3:2-stock\` = \`5000×3334\` (~16.67 MP)
+  - \`4:3-4k\` = \`4800×3600\` (~17.28 MP)
   - \`1:1-3k\` = \`4000×4000\` (16.0 MP)
   - \`9:16-4k\` = \`3000×5334\` (~16.0 MP)
-  - NEVER shrink to \`3840×2160\`.
+  - NEVER shrink to \`3840×2160\` unless explicitly requested by the user.
 
 ## 2. Commercial Illustrator Quality, Contrast & Zero Invisible Clutter
 - Author 100% original vector geometry using clean SVG primitives and Bézier paths (never rely on third-party icon libraries; you may reuse the user's private components from workspace/my-kit/ via \`list_kit\` & \`insert_from_kit\`).
@@ -66,13 +67,9 @@ const LayerTransformPartialSchema = z.object({
 const ArtboardPresetSchema = z.enum([
   '16:9-4k',
   '3:2-stock',
-  '9:16-4k',
-  '1:1-3k',
   '4:3-4k',
-  '4k-uhd',
-  '1080p',
-  '4k-vertical',
-  '1080p-vertical',
+  '1:1-3k',
+  '9:16-4k',
 ]);
 
 const UpsertLayerShape = {
@@ -84,6 +81,10 @@ const UpsertLayerShape = {
     .max(80)
     .optional()
     .describe('Optional existing parent group ID to nest this layer inside (true Illustrator sub-layer).'),
+  role: z
+    .enum(['backdrop', 'lighting', 'foreground'])
+    .optional()
+    .describe('Optional semantic layer role for overlap/contrast audits (backdrop, lighting, or foreground).'),
   innerSvg: z.string(),
   defsSvg: z.string().optional(),
   transform: LayerTransformPartialSchema.optional(),
@@ -599,9 +600,11 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'inspect_scene',
-    'Visually inspect the live Vector canvas: returns a standard MCP image/png preview (full artboard or zoomed-in region crop via { layerId, padding } or { x, y, width, height }), spatialDiagnostics, audit.compositionHints, bounding boxes, and optional layer tree (includeLayerTree defaults to false when region is set).',
+    'Visually inspect the live Vector canvas: returns a real JPEG (default, compact ~60-130KB) or PNG image preview (full artboard or zoomed-in region crop via { layerId, padding } or { x, y, width, height }), spatialDiagnostics, audit.compositionHints (including WCAG contrast hints), bounding boxes, and optional layer tree (includeLayerTree defaults to false when region is set).',
     {
       includeLayerTree: z.boolean().optional(),
+      format: z.enum(['jpeg', 'png']).optional(),
+      includeImage: z.boolean().optional(),
       region: z
         .object({
           layerId: z.string().min(1).optional(),
@@ -615,12 +618,16 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     },
     async (args) => {
       const includeLayerTree = args?.includeLayerTree ?? !args?.region;
+      const includeImage = args?.includeImage ?? true;
+      const format = args?.format ?? 'jpeg';
       const res = await bridge.executeCommand<{
         snapshotBase64?: string;
         [key: string]: unknown;
       }>({
         type: 'inspect_scene',
         includeLayerTree,
+        includeImage,
+        format,
         ...(args?.region ? { region: args.region } : {}),
       });
 
@@ -639,10 +646,18 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         | { type: 'text'; text: string }
       > = [];
 
-      if (typeof snapshotBase64 === 'string' && snapshotBase64.length > 0) {
-        const cleanBase64 = snapshotBase64.replace(/^data:image\/[^;]+;base64,/, '');
+      if (includeImage && typeof snapshotBase64 === 'string' && snapshotBase64.length > 0) {
+        const mimeMatch = snapshotBase64.match(/^data:(image\/(?:jpeg|png|webp));base64,/i);
+        const detectedMimeType = mimeMatch ? mimeMatch[1].toLowerCase() : 'image/jpeg';
+        const cleanBase64 = snapshotBase64.replace(/^data:image\/[^;]+;base64,/i, '');
+        const ext =
+          detectedMimeType === 'image/png'
+            ? 'png'
+            : detectedMimeType === 'image/webp'
+              ? 'webp'
+              : 'jpg';
         try {
-          const snapshotPath = path.join(os.tmpdir(), 'vectormotion-studio-preview.png');
+          const snapshotPath = path.join(os.tmpdir(), `vectormotion-studio-preview.${ext}`);
           fs.writeFileSync(snapshotPath, Buffer.from(cleanBase64, 'base64'));
         } catch {
           // Non-fatal on restricted filesystems
@@ -650,7 +665,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         content.push({
           type: 'image',
           data: cleanBase64,
-          mimeType: 'image/png',
+          mimeType: detectedMimeType,
         });
       }
 

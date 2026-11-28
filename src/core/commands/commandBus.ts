@@ -54,6 +54,7 @@ import {
   SceneInspectionLayer,
   SceneInspectionReport,
   SnapshotCropRegion,
+  SnapshotRenderOptions,
   StudioDocument,
   StudioMode,
   VectorLayerMeta,
@@ -108,7 +109,7 @@ const LayerTransformPartialSchema = z.object({
   originY: z.number().optional(),
 });
 
-const LayerSemanticRoleSchema = z.enum(['backdrop', 'lighting', 'subject']);
+const LayerSemanticRoleSchema = z.enum(['backdrop', 'lighting', 'foreground', 'subject']);
 
 const UpsertLayerItemSchema = z.object({
   id: z.string().min(1).max(80),
@@ -374,6 +375,8 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('inspect_scene'),
     includeLayerTree: z.boolean().optional(),
+    format: z.enum(['jpeg', 'png']).optional(),
+    includeImage: z.boolean().optional(),
     region: z
       .object({
         layerId: z.string().min(1).optional(),
@@ -431,7 +434,11 @@ export interface CommandBusScenePort {
     layerId: string,
     transform: LayerTransform
   ) => { x: number; y: number; localCenterX: number; localCenterY: number } | undefined;
-  captureSnapshotBase64: (doc: StudioDocument, crop?: SnapshotCropRegion) => Promise<string>;
+  captureSnapshotBase64: (
+    doc: StudioDocument,
+    crop?: SnapshotCropRegion,
+    options?: SnapshotRenderOptions
+  ) => Promise<string>;
 }
 
 export interface CommandBusTabsPort {
@@ -1438,7 +1445,14 @@ export class StudioCommandBus {
           };
         }
 
-        const snapshotBase64 = await this.deps.scene.captureSnapshotBase64(doc, crop);
+        const shouldIncludeImage = cmd.includeImage !== false;
+        const snapshotBase64 = shouldIncludeImage
+          ? await this.deps.scene.captureSnapshotBase64(doc, crop, {
+              format: cmd.format ?? 'jpeg',
+              quality: 0.88,
+              maxDim: 960,
+            })
+          : undefined;
         const isVectorMode = (this.deps.getMode?.() ?? 'vector') === 'vector';
 
         // Strict Vector Studio isolation & lean payload: completely omit `thumbnailMarkup` and strip `motion` in Vector mode
@@ -1454,15 +1468,15 @@ export class StudioCommandBus {
           height: doc.artboard.height,
         };
 
-        // Compact zoom mode: when `region` is provided, default `includeLayerTree` to `false`
-        // so only layers intersecting the zoomed region are returned alongside image + audit summary.
-        const includeFullLayerTree = cmd.includeLayerTree ?? !crop;
+        // Compact mode: honor `includeLayerTree: false` on BOTH full-canvas AND zoomed `region` calls.
+        // Defaults to `false` when `region` is provided, and `true` on full-canvas calls unless explicitly set to `false`.
+        const includeLayerTree = cmd.includeLayerTree ?? !crop;
 
-        let reportLayers = allSanitizedLayers;
         let reportBoxes = boundingBoxes;
         let reportSpatial = spatialDiagnostics;
+        let reportLayerCount = layers.length;
 
-        if (!includeFullLayerTree && crop) {
+        if (!includeLayerTree && crop) {
           const cropRight = crop.x + crop.width;
           const cropBottom = crop.y + crop.height;
           const intersectingIds = new Set<string>();
@@ -1480,8 +1494,8 @@ export class StudioCommandBus {
               intersectingIds.add(b.layerId);
             }
           }
-          reportLayers = allSanitizedLayers.filter((l) => intersectingIds.has(l.id));
           reportBoxes = boundingBoxes.filter((b) => intersectingIds.has(b.layerId));
+          reportLayerCount = reportBoxes.length;
           reportSpatial = {
             layers: spatialDiagnostics.layers.filter((l) => intersectingIds.has(l.id)),
             overlaps: spatialDiagnostics.overlaps.filter(
@@ -1499,13 +1513,13 @@ export class StudioCommandBus {
           documentName: doc.name,
           artboard: doc.artboard,
           inspectedRegion,
-          layerCount: reportLayers.length,
-          ...(reportLayers.length !== layers.length ? { totalLayerCount: layers.length } : {}),
-          layers: reportLayers,
+          layerCount: reportLayerCount,
+          ...(reportLayerCount !== layers.length ? { totalLayerCount: layers.length } : {}),
+          ...(includeLayerTree ? { layers: allSanitizedLayers } : {}),
           boundingBoxes: reportBoxes,
           spatialDiagnostics: reportSpatial,
           audit,
-          snapshotBase64,
+          ...(snapshotBase64 !== undefined ? { snapshotBase64 } : {}),
           timestamp: Date.now(),
         };
         return report;

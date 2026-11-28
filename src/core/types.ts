@@ -137,7 +137,7 @@ export interface LayerPaintStyle {
   hasEditableShapes: boolean;
 }
 
-export type LayerSemanticRole = 'backdrop' | 'lighting' | 'subject';
+export type LayerSemanticRole = 'backdrop' | 'lighting' | 'foreground' | 'subject';
 
 export interface VectorLayerMeta {
   id: string;
@@ -219,6 +219,7 @@ export type AuditHazardCode =
 export type CompositionHintCode =
   | 'FOREGROUND_OVERLAP'
   | 'FOREGROUND_OCCLUSION'
+  | 'LOW_CONTRAST'
   | 'SPARSE_SCENE'
   | 'FLAT_HIERARCHY';
 
@@ -312,6 +313,12 @@ export interface SnapshotCropRegion {
   height: number;
 }
 
+export interface SnapshotRenderOptions {
+  format?: 'jpeg' | 'png';
+  quality?: number;
+  maxDim?: number;
+}
+
 export interface SpatialLayerBox {
   id: string;
   x: number;
@@ -354,12 +361,12 @@ export interface SceneInspectionReport {
   artboard: ArtboardConfig;
   layerCount: number;
   totalLayerCount?: number;
-  layers: SceneInspectionLayer[];
+  layers?: SceneInspectionLayer[];
   boundingBoxes: LayerBoundingBox[];
   spatialDiagnostics?: SpatialDiagnostics;
   inspectedRegion?: SnapshotCropRegion;
   audit: AuditReport;
-  snapshotBase64: string;
+  snapshotBase64?: string;
   timestamp: number;
 }
 

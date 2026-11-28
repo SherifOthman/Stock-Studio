@@ -203,9 +203,15 @@ export class StudioWebSocketBridge {
             console.error(`[MCP] -> ${cmdType} (${elapsed}ms, ERR: ${result.error || 'failed'})`);
           } else if (cmdType === 'inspect_scene' && result.data && typeof result.data === 'object') {
             const snap = (result.data as { snapshotBase64?: string }).snapshotBase64;
-            const clean = typeof snap === 'string' ? snap.replace(/^data:image\/[^;]+;base64,/, '') : '';
-            const bytes = clean ? Buffer.byteLength(clean, 'base64') : 0;
-            console.error(`[MCP] -> ${cmdType} (${elapsed}ms, ${bytes} bytes PNG)`);
+            if (typeof snap === 'string' && snap.length > 0) {
+              const mimeMatch = snap.match(/^data:(image\/(?:jpeg|png|webp));base64,/i);
+              const detectedMime = mimeMatch ? mimeMatch[1].toLowerCase() : 'image/jpeg';
+              const clean = snap.replace(/^data:image\/[^;]+;base64,/i, '');
+              const kb = Math.max(1, Math.round(Buffer.byteLength(clean, 'base64') / 1024));
+              console.error(`[MCP] -> ${cmdType} (${elapsed}ms, ${detectedMime} ${kb}KB)`);
+            } else {
+              console.error(`[MCP] -> ${cmdType} (${elapsed}ms, no image)`);
+            }
           } else {
             console.error(`[MCP] -> ${cmdType} (${elapsed}ms, OK)`);
           }

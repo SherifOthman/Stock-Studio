@@ -127,6 +127,127 @@ export function blendOverSolidHex(fg: RgbColor, effectiveAlpha: number, bgHex: s
   return rgbToHex(r, g, b);
 }
 
+function srgbChannelToLinear(channel: number): number {
+  const v = Math.max(0, Math.min(1, channel / 255));
+  return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+}
+
+/** WCAG 2.1 relative luminance in [0, 1]. */
+export function computeRelativeLuminance(color: RgbColor): number {
+  return (
+    0.2126 * srgbChannelToLinear(color.r) +
+    0.7152 * srgbChannelToLinear(color.g) +
+    0.0722 * srgbChannelToLinear(color.b)
+  );
+}
+
+/** WCAG 2.1 contrast ratio in [1, 21]. */
+export function computeWcagContrastRatio(c1: RgbColor, c2: RgbColor): number {
+  const l1 = computeRelativeLuminance(c1);
+  const l2 = computeRelativeLuminance(c2);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function resolveFillToRepresentativeRgb(
+  svg: Element,
+  rawFill: string | null | undefined
+): { rgb: RgbColor; hex: string } | null {
+  if (!rawFill) return null;
+  const trimmed = rawFill.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'none' || trimmed.toLowerCase() === 'transparent') {
+    return null;
+  }
+  const direct = parseColorToRgba(trimmed);
+  if (direct && direct.a > 0.05) {
+    return { rgb: direct, hex: rgbToHex(direct.r, direct.g, direct.b) };
+  }
+  const urlMatch = trimmed.match(/^url\(\s*['"]?#([^'")\s]+)['"]?\s*\)$/i);
+  if (urlMatch?.[1]) {
+    const grad = svg.querySelector(`[id="${CSS.escape(urlMatch[1])}"]`);
+    if (grad) {
+      const stops = Array.from(grad.querySelectorAll('stop'));
+      let rSum = 0;
+      let gSum = 0;
+      let bSum = 0;
+      let count = 0;
+      for (const stop of stops) {
+        const stStyle = parseInlineStyle(stop.getAttribute('style'));
+        const stopColor = parseColorToRgba(
+          stStyle.get('stop-color') ?? stop.getAttribute('stop-color')
+        );
+        if (stopColor) {
+          rSum += stopColor.r;
+          gSum += stopColor.g;
+          bSum += stopColor.b;
+          count++;
+        }
+      }
+      if (count > 0) {
+        const avg: RgbColor = {
+          r: Math.round(rSum / count),
+          g: Math.round(gSum / count),
+          b: Math.round(bSum / count),
+          a: 1,
+        };
+        return { rgb: avg, hex: rgbToHex(avg.r, avg.g, avg.b) };
+      }
+    }
+  }
+  return null;
+}
+
+function estimatePrimitiveAreaWeight(el: Element): number {
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'rect') {
+    const w = parseFloat(el.getAttribute('width') || '0');
+    const h = parseFloat(el.getAttribute('height') || '0');
+    if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) return w * h;
+  } else if (tag === 'circle') {
+    const r = parseFloat(el.getAttribute('r') || '0');
+    if (Number.isFinite(r) && r > 0) return Math.PI * r * r;
+  } else if (tag === 'ellipse') {
+    const rx = parseFloat(el.getAttribute('rx') || '0');
+    const ry = parseFloat(el.getAttribute('ry') || '0');
+    if (Number.isFinite(rx) && Number.isFinite(ry) && rx > 0 && ry > 0) return Math.PI * rx * ry;
+  }
+  return 10_000;
+}
+
+function extractDominantLayerFill(
+  svg: Element,
+  groupEl: Element
+): { rgb: RgbColor; hex: string } | null {
+  const buckets = new Map<string, { rgb: RgbColor; weight: number }>();
+  const shapes = Array.from(
+    groupEl.querySelectorAll('path, rect, circle, ellipse, polygon')
+  ).filter((el) => !el.closest('defs') && el.getAttribute('display') !== 'none');
+
+  for (const shape of shapes) {
+    const fillStr = resolveEffectiveFill(shape);
+    const resolved = resolveFillToRepresentativeRgb(svg, fillStr);
+    if (!resolved) continue;
+    const weight = estimatePrimitiveAreaWeight(shape);
+    const prev = buckets.get(resolved.hex);
+    if (prev) {
+      prev.weight += weight;
+    } else {
+      buckets.set(resolved.hex, { rgb: resolved.rgb, weight });
+    }
+  }
+
+  let bestHex: string | null = null;
+  let best: { rgb: RgbColor; weight: number } | null = null;
+  for (const [hex, entry] of buckets.entries()) {
+    if (!best || entry.weight > best.weight) {
+      bestHex = hex;
+      best = entry;
+    }
+  }
+  return best && bestHex ? { rgb: best.rgb, hex: bestHex } : null;
+}
+
 function parseInlineStyle(styleStr: string | null): Map<string, string> {
   const map = new Map<string, string>();
   if (!styleStr) return map;
@@ -251,7 +372,7 @@ export function computeSpatialDiagnostics(
     id: string;
     name?: string;
     parentId?: string | null;
-    role?: 'backdrop' | 'lighting' | 'subject';
+    role?: 'backdrop' | 'lighting' | 'foreground' | 'subject';
   }>,
   boundingBoxes: LayerBoundingBox[],
   artboard: { width: number; height: number }
@@ -704,6 +825,78 @@ export function runStockAudit(
       code: 'FLAT_HIERARCHY',
       message: `Only ${topLevelManagedGroups.length} top-level semantic group(s) detected (< 3). Group independent subjects cleanly.`,
     });
+  }
+
+  // Deterministic Zero-Cost WCAG 2.1 Relative Luminance Contrast Check (non-blocking compositionHint)
+  const artboardArea = Math.max(1, artboard.width * artboard.height);
+  const boxById = new Map<string, LayerBoundingBox>();
+  if (boundingBoxes) {
+    for (const b of boundingBoxes) {
+      boxById.set(b.layerId, b);
+    }
+  }
+
+  const topGroupInfos = topLevelManagedGroups
+    .filter((g) => g.getAttribute('display') !== 'none')
+    .map((g, zIndex) => {
+      const id = g.getAttribute('id') || '';
+      const name = g.getAttribute('data-name') || id;
+      const role = g.getAttribute('data-vm-role') || undefined;
+      const box = boxById.get(id);
+      const area = box ? Math.max(0, box.width * box.height) : 0;
+      const isBackdrop =
+        role === 'backdrop' ||
+        /^(?:(?:Layer|Asset)(?:_\d+)?_+)?(?:\d+_)?(?:BG|Background)(?:_|\s|$)/i.test(id) ||
+        /^(?:BG|Background)(?:_|\s|$)/i.test(name.trim()) ||
+        area >= artboardArea * 0.88;
+      const isLightingOrShadow =
+        role === 'lighting' ||
+        /^(?:(?:Layer|Asset)(?:_\d+)?_+)?(?:\d+_)?(?:Light|Glow|Shadow|Atmosphere)(?:_|\s|$)/i.test(id) ||
+        /^(?:Light|Glow|Shadow|Atmosphere)(?:_|\s|$)/i.test(name.trim());
+      const fill = extractDominantLayerFill(svg, g);
+      return { id, name, role, zIndex, box, isBackdrop, isLightingOrShadow, fill };
+    });
+
+  const backdropInfo =
+    topGroupInfos.find((g) => g.isBackdrop && g.fill) ??
+    topGroupInfos.find((g) => g.fill);
+
+  const MIN_FIGURE_GROUND_CONTRAST = 1.8;
+  for (const fg of topGroupInfos) {
+    if (fg.isBackdrop || fg.isLightingOrShadow || !fg.fill) continue;
+    // Find the nearest lower layer directly behind this foreground layer (>= 50% coverage),
+    // falling back to the primary backdrop layer when boxes are unavailable or uncovered.
+    let underlying = backdropInfo;
+    if (fg.box && fg.box.width > 0 && fg.box.height > 0) {
+      const fgArea = fg.box.width * fg.box.height;
+      for (let i = fg.zIndex - 1; i >= 0; i--) {
+        const lower = topGroupInfos[i];
+        if (!lower || !lower.fill || lower.isLightingOrShadow) continue;
+        if (!lower.box || lower.box.width <= 0 || lower.box.height <= 0) continue;
+        const ix = Math.max(fg.box.x, lower.box.x);
+        const iy = Math.max(fg.box.y, lower.box.y);
+        const ir = Math.min(fg.box.x + fg.box.width, lower.box.x + lower.box.width);
+        const ib = Math.min(fg.box.y + fg.box.height, lower.box.y + lower.box.height);
+        if (ir > ix && ib > iy) {
+          const overlapRatio = ((ir - ix) * (ib - iy)) / fgArea;
+          if (overlapRatio >= 0.5) {
+            underlying = lower;
+            break;
+          }
+        }
+      }
+    }
+
+    if (!underlying || !underlying.fill || underlying.id === fg.id) continue;
+    const ratio = computeWcagContrastRatio(fg.fill.rgb, underlying.fill.rgb);
+    if (ratio < MIN_FIGURE_GROUND_CONTRAST) {
+      compositionHints.push({
+        id: nextHintId(),
+        code: 'LOW_CONTRAST',
+        layerId: fg.id,
+        message: `Low figure-ground contrast (${ratio.toFixed(2)}:1 < ${MIN_FIGURE_GROUND_CONTRAST}:1): foreground "${fg.id}" (${fg.fill.hex}) blends into "${underlying.id}" (${underlying.fill.hex}). Add tonal separation or a rim highlight.`,
+      });
+    }
   }
 
   const failCount = issues.filter((i) => i.severity === 'FAIL').length;

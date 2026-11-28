@@ -1,6 +1,11 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { buildAnimatedSvgFrame, prepareExportSvg } from '../core/document/svgEngine';
-import { ArtboardBackgroundMode, SnapshotCropRegion, StudioDocument } from '../core/types';
+import {
+  ArtboardBackgroundMode,
+  SnapshotCropRegion,
+  SnapshotRenderOptions,
+  StudioDocument,
+} from '../core/types';
 
 export interface SvgExportOptions {
   filename: string;
@@ -40,8 +45,9 @@ export interface StudioRenderAdapter {
   ): Promise<{ blob: Blob; mimeType: string; extension: string }>;
   renderSnapshotBase64(
     doc: StudioDocument,
-    maxWidth?: number,
-    crop?: SnapshotCropRegion
+    maxDim?: number,
+    crop?: SnapshotCropRegion,
+    options?: SnapshotRenderOptions
   ): Promise<string>;
 }
 
@@ -192,15 +198,28 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
 
   async renderSnapshotBase64(
     doc: StudioDocument,
-    maxWidth = 960,
-    crop?: SnapshotCropRegion
+    maxDim = 960,
+    crop?: SnapshotCropRegion,
+    options?: SnapshotRenderOptions
   ): Promise<string> {
+    const format = options?.format ?? 'jpeg';
+    const quality = options?.quality ?? 0.88;
+    const targetMaxDim = Math.max(64, Math.min(4096, Math.round(options?.maxDim ?? maxDim ?? 960)));
+
     const srcWidth = crop ? Math.max(1, crop.width) : doc.artboard.width;
     const srcHeight = crop ? Math.max(1, crop.height) : doc.artboard.height;
-    const dims = computeTargetDimensions(srcWidth, srcHeight, maxWidth);
+    const dims = computeTargetDimensions(srcWidth, srcHeight, targetMaxDim);
+
+    // JPEG has no alpha channel: paint solid document background so transparent regions never turn black
+    const effectiveBgMode: ArtboardBackgroundMode =
+      format === 'jpeg' && doc.artboard.backgroundMode === 'transparent'
+        ? 'solid'
+        : doc.artboard.backgroundMode;
+    const effectiveBgColor = doc.artboard.backgroundColor || '#0D1220';
+
     let preparedSvg = prepareExportSvg(doc.svgString, {
-      backgroundMode: doc.artboard.backgroundMode,
-      backgroundColor: doc.artboard.backgroundColor,
+      backgroundMode: effectiveBgMode,
+      backgroundColor: effectiveBgColor,
       flattenOpacity: false,
       includeHiddenLayers: false,
     });
@@ -228,10 +247,14 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
       preparedSvg,
       dims.width,
       dims.height,
-      doc.artboard.backgroundMode,
-      doc.artboard.backgroundColor
+      effectiveBgMode,
+      effectiveBgColor
     );
-    return canvas.toDataURL('image/png');
+
+    if (format === 'png') {
+      return canvas.toDataURL('image/png');
+    }
+    return canvas.toDataURL('image/jpeg', Math.max(0.1, Math.min(1, quality)));
   }
 
   async exportVideo(
