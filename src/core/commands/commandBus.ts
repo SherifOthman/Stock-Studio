@@ -61,6 +61,7 @@ import {
 
 const ArtboardPresetSchema = z.enum([
   '16:9-4k',
+  '3:2-stock',
   '9:16-4k',
   '1:1-3k',
   '4:3-4k',
@@ -107,6 +108,40 @@ const LayerTransformPartialSchema = z.object({
   originY: z.number().optional(),
 });
 
+const LayerSemanticRoleSchema = z.enum(['backdrop', 'lighting', 'subject']);
+
+const UpsertLayerItemSchema = z.object({
+  id: z.string().min(1).max(80),
+  name: z.string().min(1).max(80).optional(),
+  parentId: z.string().min(1).max(80).optional(),
+  innerSvg: z.string(),
+  defsSvg: z.string().optional(),
+  transform: LayerTransformPartialSchema.optional(),
+  insertIndex: z.number().int().min(0).optional(),
+  role: LayerSemanticRoleSchema.optional(),
+});
+
+function toCompactBBox(box?: LayerBoundingBox): {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  right: number;
+  bottom: number;
+} {
+  if (!box) {
+    return { x: 0, y: 0, width: 0, height: 0, right: 0, bottom: 0 };
+  }
+  return {
+    x: box.x,
+    y: box.y,
+    width: box.width,
+    height: box.height,
+    right: box.x + box.width,
+    bottom: box.y + box.height,
+  };
+}
+
 export const StudioCommandSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('set_artboard'),
@@ -115,6 +150,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     height: z.number().int().min(100).max(10000).optional(),
     backgroundMode: BackgroundModeSchema.optional(),
     backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    recenterLayers: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('set_document_svg'),
@@ -129,15 +165,12 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     name: z.string().min(1).max(120).optional(),
   }),
-  z.object({
+  UpsertLayerItemSchema.extend({
     type: z.literal('upsert_layer'),
-    id: z.string().min(1).max(80),
-    name: z.string().min(1).max(80).optional(),
-    parentId: z.string().min(1).max(80).optional(),
-    innerSvg: z.string(),
-    defsSvg: z.string().optional(),
-    transform: LayerTransformPartialSchema.optional(),
-    insertIndex: z.number().int().min(0).optional(),
+  }),
+  z.object({
+    type: z.literal('batch_upsert_layers'),
+    layers: z.array(UpsertLayerItemSchema).min(1),
   }),
   z.object({
     type: z.literal('get_layer_svg'),
@@ -340,6 +373,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('inspect_scene'),
+    includeLayerTree: z.boolean().optional(),
     region: z
       .object({
         layerId: z.string().min(1).optional(),
@@ -507,15 +541,25 @@ export class StudioCommandBus {
 
     switch (cmd.type) {
       case 'set_artboard': {
-        const presetId: ArtboardPresetId = cmd.preset ?? doc.artboard.preset;
-        const presetObj = ARTBOARD_PRESETS[presetId];
-        const width = cmd.width ?? (cmd.preset ? presetObj.width : doc.artboard.width);
-        const height = cmd.height ?? (cmd.preset ? presetObj.height : doc.artboard.height);
+        const targetCategory = (this.deps.getMode?.() ?? 'vector') === 'motion' ? 'video' : 'stock';
+        const basePresetId: ArtboardPresetId = cmd.preset ?? doc.artboard.preset;
+        const basePresetObj = ARTBOARD_PRESETS[basePresetId];
+        const width = cmd.width ?? (cmd.preset ? basePresetObj.width : doc.artboard.width);
+        const height = cmd.height ?? (cmd.preset ? basePresetObj.height : doc.artboard.height);
+        const matchedPresetId =
+          !cmd.preset && (cmd.width !== undefined || cmd.height !== undefined)
+            ? (Object.values(ARTBOARD_PRESETS).find(
+                (p) => p.category === targetCategory && p.width === width && p.height === height
+              )?.id as ArtboardPresetId | undefined)
+            : undefined;
+        const presetId: ArtboardPresetId = cmd.preset ?? matchedPresetId ?? doc.artboard.preset;
         const backgroundMode: ArtboardBackgroundMode =
           cmd.backgroundMode ?? doc.artboard.backgroundMode;
         const backgroundColor = cmd.backgroundColor ?? doc.artboard.backgroundColor;
 
-        let nextSvg = resizeArtboardSvg(doc.svgString, width, height);
+        let nextSvg = resizeArtboardSvg(doc.svgString, width, height, {
+          recenterLayers: cmd.recenterLayers ?? false,
+        });
 
         // If a procedural backdrop is active and dimensions changed, regenerate BG_* crisp at exact new dimensions
         if (
@@ -626,6 +670,7 @@ export class StudioCommandBus {
           defsSvg: cmd.defsSvg,
           transform: cmd.transform,
           insertIndex: cmd.insertIndex,
+          role: cmd.role,
         });
         const nextDoc: StudioDocument = {
           ...doc,
@@ -634,8 +679,51 @@ export class StudioCommandBus {
         };
         this.deps.commitDocument(nextDoc, true);
         this.deps.setSelectedLayerIds([layerId]);
+        const boxes = this.deps.scene.measureBoundingBoxes(nextDoc);
+        const bbox = toCompactBBox(boxes.find((b) => b.layerId === layerId));
         const audit = this.dispatchAudit(nextDoc);
-        return { layerId, parentId, auditStatus: audit.status };
+        return { layerId, parentId, bbox, auditStatus: audit.status };
+      }
+
+      case 'batch_upsert_layers': {
+        let workingSvg = doc.svgString;
+        const upserted: Array<{ layerId: string; parentId: string | null }> = [];
+        for (const item of cmd.layers) {
+          const res = upsertLayerSvg(workingSvg, {
+            id: item.id,
+            name: item.name,
+            parentId: item.parentId,
+            innerSvg: item.innerSvg,
+            defsSvg: item.defsSvg,
+            transform: item.transform,
+            insertIndex: item.insertIndex,
+            role: item.role,
+          });
+          workingSvg = res.svgString;
+          upserted.push({ layerId: res.layerId, parentId: res.parentId });
+        }
+
+        const nextDoc: StudioDocument = {
+          ...doc,
+          svgString: workingSvg,
+          updatedAt: Date.now(),
+        };
+        this.deps.commitDocument(nextDoc, true);
+        const lastId = upserted[upserted.length - 1]?.layerId;
+        if (lastId) {
+          this.deps.setSelectedLayerIds([lastId]);
+        }
+        const boxes = this.deps.scene.measureBoundingBoxes(nextDoc);
+        const boxById = new Map(boxes.map((b) => [b.layerId, b]));
+        const audit = this.dispatchAudit(nextDoc);
+        return {
+          results: upserted.map((entry) => ({
+            layerId: entry.layerId,
+            parentId: entry.parentId,
+            bbox: toCompactBBox(boxById.get(entry.layerId)),
+          })),
+          auditStatus: audit.status,
+        };
       }
 
       case 'get_layer_svg': {
@@ -1354,7 +1442,7 @@ export class StudioCommandBus {
         const isVectorMode = (this.deps.getMode?.() ?? 'vector') === 'vector';
 
         // Strict Vector Studio isolation & lean payload: completely omit `thumbnailMarkup` and strip `motion` in Vector mode
-        const sanitizedLayers: SceneInspectionLayer[] = layers.map(
+        const allSanitizedLayers: SceneInspectionLayer[] = layers.map(
           ({ thumbnailMarkup: _omitThumb, motion, ...rest }) =>
             isVectorMode ? rest : { ...rest, motion }
         );
@@ -1366,15 +1454,56 @@ export class StudioCommandBus {
           height: doc.artboard.height,
         };
 
+        // Compact zoom mode: when `region` is provided, default `includeLayerTree` to `false`
+        // so only layers intersecting the zoomed region are returned alongside image + audit summary.
+        const includeFullLayerTree = cmd.includeLayerTree ?? !crop;
+
+        let reportLayers = allSanitizedLayers;
+        let reportBoxes = boundingBoxes;
+        let reportSpatial = spatialDiagnostics;
+
+        if (!includeFullLayerTree && crop) {
+          const cropRight = crop.x + crop.width;
+          const cropBottom = crop.y + crop.height;
+          const intersectingIds = new Set<string>();
+          if (cmd.region?.layerId) {
+            intersectingIds.add(cmd.region.layerId);
+          }
+          for (const b of boundingBoxes) {
+            if (b.width <= 0 && b.height <= 0) continue;
+            const intersects =
+              b.x < cropRight &&
+              b.x + b.width > crop.x &&
+              b.y < cropBottom &&
+              b.y + b.height > crop.y;
+            if (intersects) {
+              intersectingIds.add(b.layerId);
+            }
+          }
+          reportLayers = allSanitizedLayers.filter((l) => intersectingIds.has(l.id));
+          reportBoxes = boundingBoxes.filter((b) => intersectingIds.has(b.layerId));
+          reportSpatial = {
+            layers: spatialDiagnostics.layers.filter((l) => intersectingIds.has(l.id)),
+            overlaps: spatialDiagnostics.overlaps.filter(
+              (o) => intersectingIds.has(o.layerA) || intersectingIds.has(o.layerB)
+            ),
+            occlusions: spatialDiagnostics.occlusions.filter(
+              (o) => intersectingIds.has(o.upperLayer) || intersectingIds.has(o.lowerLayer)
+            ),
+            outOfBounds: spatialDiagnostics.outOfBounds.filter((id) => intersectingIds.has(id)),
+          };
+        }
+
         const report: SceneInspectionReport = {
           documentId: doc.id,
           documentName: doc.name,
           artboard: doc.artboard,
           inspectedRegion,
-          layerCount: layers.length,
-          layers: sanitizedLayers,
-          boundingBoxes,
-          spatialDiagnostics,
+          layerCount: reportLayers.length,
+          ...(reportLayers.length !== layers.length ? { totalLayerCount: layers.length } : {}),
+          layers: reportLayers,
+          boundingBoxes: reportBoxes,
+          spatialDiagnostics: reportSpatial,
           audit,
           snapshotBase64,
           timestamp: Date.now(),

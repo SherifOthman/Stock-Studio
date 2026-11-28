@@ -247,13 +247,38 @@ function pruneOrphanedGradientsInSvg(svg: Element): number {
  * (ignoring parent-child nested sub-layers within the same semantic Illustrator group).
  */
 export function computeSpatialDiagnostics(
-  layers: Array<{ id: string; parentId?: string | null }>,
+  layers: Array<{
+    id: string;
+    name?: string;
+    parentId?: string | null;
+    role?: 'backdrop' | 'lighting' | 'subject';
+  }>,
   boundingBoxes: LayerBoundingBox[],
   artboard: { width: number; height: number }
 ): SpatialDiagnostics {
   const artboardArea = Math.max(1, artboard.width * artboard.height);
-  const isBgLayer = (id: string, area: number) =>
-    /^((Layer|Asset)_\d+_)?(00_)?(BG|bg|Background)(_|$)/i.test(id) || area >= artboardArea * 0.88;
+  const layerMetaById = new Map(layers.map((l) => [l.id, l]));
+
+  const isBgLayer = (id: string, area: number) => {
+    const meta = layerMetaById.get(id);
+    if (meta?.role === 'backdrop') return true;
+    const name = meta?.name ?? '';
+    return (
+      /^(?:(?:Layer|Asset)(?:_\d+)?_+)?(?:\d+_)?(?:BG|Background)(?:_|\s|$)/i.test(id) ||
+      /^(?:BG|Background)(?:_|\s|$)/i.test(name.trim()) ||
+      area >= artboardArea * 0.88
+    );
+  };
+
+  const isAmbientOrArchitecturalLayer = (id: string, area: number) => {
+    if (isBgLayer(id, area)) return true;
+    const meta = layerMetaById.get(id);
+    if (meta?.role === 'lighting') return true;
+    const name = meta?.name ?? '';
+    const ambientRe =
+      /^(?:(?:Layer|Asset)(?:_\d+)?_+)?(?:\d+_)?(?:BG|Background|Room|Light|Shadow)(?:_|\s|$)/i;
+    return ambientRe.test(id) || ambientRe.test(name.trim());
+  };
 
   const spatialLayers: SpatialLayerBox[] = boundingBoxes.map((b) => ({
     id: b.layerId,
@@ -274,11 +299,11 @@ export function computeSpatialDiagnostics(
     parentMap.set(l.id, l.parentId ?? null);
   });
 
-  // Only compare top-level foreground groups against each other so intentional sub-layers inside a subject don't false-positive
+  // Only compare top-level foreground subjects against each other (exclude backdrop, room, lighting & shadow layers)
   const fgBoxes = spatialLayers.filter((b) => {
     const area = b.width * b.height;
     const isTopLevel = (parentMap.get(b.id) ?? null) === null;
-    return isTopLevel && area > 0 && !isBgLayer(b.id, area);
+    return isTopLevel && area > 0 && !isAmbientOrArchitecturalLayer(b.id, area);
   });
 
   const overlaps: SpatialOverlapWarning[] = [];
@@ -467,7 +492,23 @@ export function runStockAudit(
       });
     }
 
-    // 4. Semi-Transparent Opacity Hazards
+    // 3b. CSS mix-blend-mode (non-EPS-10 rasterized blend modes)
+    const blendMode = (styleMap.get('mix-blend-mode') ?? el.getAttribute('mix-blend-mode') ?? '')
+      .trim()
+      .toLowerCase();
+    if (blendMode && blendMode !== 'normal') {
+      issues.push({
+        id: nextId(),
+        code: 'BLEND_MODE_EFFECT',
+        severity: 'WARN',
+        layerId,
+        elementTag: tag,
+        message: `Blend mode "${blendMode}" on <${tag}>${layerId ? ` in ${layerId}` : ''}. EPS-10 flattens blend modes unpredictably; use solid colors instead.`,
+        autoFixable: true,
+      });
+    }
+
+    // 4. Semi-Transparent Opacity Hazards (opacity, fill-opacity, stroke-opacity, stop-opacity, rgba)
     const op = getNumericAttr(el, 'opacity', styleMap);
     const fillOp = getNumericAttr(el, 'fill-opacity', styleMap);
     const strokeOp = getNumericAttr(el, 'stroke-opacity', styleMap);
@@ -522,33 +563,69 @@ export function runStockAudit(
       });
     }
 
-    // 6. Open Filled Path Check (filled <path> missing closing Z)
+    // 6. Empty & Open Filled Path Checks
     if (tag === 'path' && !el.closest('defs')) {
-      const effectiveFill = resolveEffectiveFill(el).toLowerCase();
-      if (effectiveFill !== 'none' && effectiveFill !== 'transparent') {
-        const d = el.getAttribute('d');
-        if (isOpenFilledPathData(d)) {
-          issues.push({
-            id: nextId(),
-            code: 'OPEN_FILLED_PATH',
-            severity: 'WARN',
-            layerId,
-            elementTag: 'path',
-            message: `Filled <path> is not closed with Z${layerId ? ` in ${layerId}` : ''}. Close filled paths or set fill="none" for EPS 10 safety.`,
-            autoFixable: false,
-          });
+      const d = el.getAttribute('d');
+      if (!d || !d.trim()) {
+        issues.push({
+          id: nextId(),
+          code: 'EMPTY_PATH_GEOMETRY',
+          severity: 'WARN',
+          layerId,
+          elementTag: 'path',
+          message: `Stray empty <path> with missing or empty "d" attribute${layerId ? ` in ${layerId}` : ''}. Remove empty paths before Illustrator export.`,
+          autoFixable: true,
+        });
+      } else {
+        const effectiveFill = resolveEffectiveFill(el).toLowerCase();
+        if (effectiveFill !== 'none' && effectiveFill !== 'transparent') {
+          if (isOpenFilledPathData(d)) {
+            issues.push({
+              id: nextId(),
+              code: 'OPEN_FILLED_PATH',
+              severity: 'WARN',
+              layerId,
+              elementTag: 'path',
+              message: `Filled <path> is not closed with Z${layerId ? ` in ${layerId}` : ''}. Close filled paths or set fill="none" for EPS 10 safety.`,
+              autoFixable: false,
+            });
+          }
         }
       }
+    }
+
+    // 6b. XML-Invalid IDs Starting With Digits
+    const elId = el.getAttribute('id');
+    if (elId && /^[0-9]/.test(elId.trim())) {
+      issues.push({
+        id: nextId(),
+        code: 'INVALID_XML_ID',
+        severity: 'WARN',
+        layerId: layerId ?? elId,
+        elementTag: tag,
+        message: `Element <${tag} id="${elId}"> starts with a digit, which is invalid XML NCName syntax for Illustrator SVG import.`,
+        autoFixable: false,
+      });
     }
   }
 
   // 7. Out-of-Bounds Geometry Check (Technical EPS-10 artboard check)
   const reportedOob = new Set<string>();
+  const backdropIds = new Set<string>();
+  for (const g of Array.from(svg.querySelectorAll('g[data-vm-role="backdrop"]'))) {
+    const gid = g.getAttribute('id');
+    if (gid) backdropIds.add(gid);
+  }
   if (boundingBoxes && boundingBoxes.length > 0) {
     const margin = Math.max(artboard.width, artboard.height) * 0.02;
     for (const box of boundingBoxes) {
       if (box.width === 0 && box.height === 0) continue;
-      if (/^((Layer|Asset)_\d+_)?(00_)?(BG|bg|Background)(_|$)/i.test(box.layerId)) continue;
+      if (
+        backdropIds.has(box.layerId) ||
+        /^(?:(?:Layer|Asset)(?:_\d+)?_+)?(?:\d+_)?(?:BG|Background)(?:_|\s|$)/i.test(box.layerId)
+      ) {
+        continue;
+      }
       const exceeds =
         box.x < -margin ||
         box.y < -margin ||
@@ -745,6 +822,21 @@ export function flattenSvgForIllustrator(
       el.removeAttribute('filter');
       styleMap.delete('filter');
       removedFiltersCount++;
+    }
+
+    if (el.hasAttribute('mix-blend-mode') || styleMap.has('mix-blend-mode')) {
+      el.removeAttribute('mix-blend-mode');
+      styleMap.delete('mix-blend-mode');
+      flattenedCount++;
+    }
+
+    if (tag === 'path' && !el.closest('defs')) {
+      const d = el.getAttribute('d');
+      if (!d || !d.trim()) {
+        el.remove();
+        flattenedCount++;
+        return;
+      }
     }
 
     if (stripInternal) {

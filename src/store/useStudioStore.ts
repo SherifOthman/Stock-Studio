@@ -1113,7 +1113,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
         if (presetChanged) {
           shouldResetViewport = true;
-          nextSvg = resizeArtboardSvg(nextSvg, targetPreset.width, targetPreset.height);
+          nextSvg = resizeArtboardSvg(nextSvg, targetPreset.width, targetPreset.height, {
+            recenterLayers: true,
+          });
 
           // Regenerate active procedural backdrop at exact new dimensions
           if (state.document.backdropGenerator) {
@@ -1352,11 +1354,24 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       panY: state.panY,
     });
 
+    const targetCategory = state.mode === 'motion' ? 'video' : 'stock';
+    const matchedPresetBySize =
+      !options?.preset && options?.width !== undefined && options?.height !== undefined
+        ? (Object.values(ARTBOARD_PRESETS).find(
+            (p) =>
+              p.category === targetCategory &&
+              p.width === options.width &&
+              p.height === options.height
+          )?.id as ArtboardPresetId | undefined)
+        : undefined;
+
     const presetId: ArtboardPresetId =
-      options?.preset ?? (state.mode === 'motion' ? '4k-uhd' : '16:9-4k');
+      options?.preset ??
+      matchedPresetBySize ??
+      (state.mode === 'motion' ? '4k-uhd' : '16:9-4k');
     const presetObj = ARTBOARD_PRESETS[presetId];
-    const width = options?.width ?? presetObj.width;
-    const height = options?.height ?? presetObj.height;
+    const width = Math.max(100, Math.min(10000, Math.round(options?.width ?? presetObj.width)));
+    const height = Math.max(100, Math.min(10000, Math.round(options?.height ?? presetObj.height)));
     const backgroundColor = options?.backgroundColor ?? '#0D1220';
     const docId = `doc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     const nextIndex = syncedTabs.length + 1;
@@ -1379,8 +1394,11 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       updatedAt: Date.now(),
     };
 
-    const newMode: StudioMode =
-      ARTBOARD_PRESETS[presetId]?.category === 'video' ? 'motion' : 'vector';
+    const newMode: StudioMode = options?.preset
+      ? ARTBOARD_PRESETS[presetId]?.category === 'video'
+        ? 'motion'
+        : 'vector'
+      : state.mode;
     const newTab: DocumentTabState = {
       id: docId,
       document: newDoc,
@@ -1396,7 +1414,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     };
 
     const layers = extractLayers(newDoc.svgString, newDoc.motions, newDoc.lockedLayers);
-    const auditReport = runStockAudit(newDoc.svgString, newDoc.artboard);
+    const auditReport = runConsistentAudit(newDoc);
     void defaultStorageAdapter.saveProject(newDoc);
 
     set({
@@ -1451,7 +1469,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     const validSelected = target.selectedLayerIds.filter((id) =>
       layers.some((l) => l.id === id)
     );
-    const auditReport = runStockAudit(target.document.svgString, target.document.artboard);
+    const auditReport = runConsistentAudit(target.document);
 
     set({
       tabs: syncedTabs,
@@ -1533,7 +1551,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         activeTabId: blankTab.id,
         document: blankDoc,
         layers,
-        auditReport: runStockAudit(blankDoc.svgString, blankDoc.artboard),
+        auditReport: runConsistentAudit(blankDoc),
         historyPast: [],
         historyFuture: [],
         selectedLayerIds: [],
@@ -1568,7 +1586,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       activeTabId: nextActive.id,
       document: nextActive.document,
       layers,
-      auditReport: runStockAudit(nextActive.document.svgString, nextActive.document.artboard),
+      auditReport: runConsistentAudit(nextActive.document),
       selectedLayerIds: validSelected,
       selectedLayerId: validSelected[validSelected.length - 1] ?? null,
       isolatedGroupId: nextActive.isolatedGroupId,
@@ -1650,7 +1668,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       activeTabId: newTab.id,
       document: newDoc,
       layers,
-      auditReport: runStockAudit(newDoc.svgString, newDoc.artboard),
+      auditReport: runConsistentAudit(newDoc),
       historyPast: [],
       historyFuture: [],
       selectedLayerIds: newTab.selectedLayerIds,
@@ -1852,7 +1870,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       name: state.document.name,
     };
     const layers = extractLayers(fresh.svgString, fresh.motions, fresh.lockedLayers);
-    const auditReport = runStockAudit(fresh.svgString, fresh.artboard);
+    const auditReport = runConsistentAudit(fresh);
     schedulePersistDocument(fresh);
     const nextPast = [...state.historyPast.slice(-(MAX_HISTORY - 1)), makeHistorySnapshot(state)];
     const nextTabs = syncActiveTabInList(state.tabs, state.activeTabId, {

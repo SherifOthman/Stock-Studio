@@ -132,7 +132,7 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
       backgroundColor: doc.artboard.backgroundColor,
       flattenOpacity: options.flattenOpacity,
       includeHiddenLayers: options.includeHiddenLayers,
-      clipToArtboard: options.clipToArtboard,
+      clipToArtboard: options.clipToArtboard ?? false,
     });
     return new Blob([prepared], { type: 'image/svg+xml;charset=utf-8' });
   }
@@ -231,7 +231,7 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
       doc.artboard.backgroundMode,
       doc.artboard.backgroundColor
     );
-    return canvas.toDataURL('image/jpeg', 0.82);
+    return canvas.toDataURL('image/png');
   }
 
   async exportVideo(

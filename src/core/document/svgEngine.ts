@@ -13,6 +13,7 @@ import {
   LayerFillStyle,
   LayerMotionConfig,
   LayerPaintStyle,
+  LayerSemanticRole,
   LayerStrokeStyle,
   LayerSvgDetails,
   LayerTransform,
@@ -30,12 +31,20 @@ import {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export function sanitizeLayerId(raw: string): string {
-  const cleaned = raw
-    .trim()
-    .replace(/^(?:Layer|Asset)(?:_\d+)?_+/i, '')
+  let stripped = raw.trim();
+  // Strip repeated Layer_/Asset_ and leading numeric prefixes (e.g. "00_Background", "01_Layer_Hero")
+  let prev = '';
+  while (stripped !== prev) {
+    prev = stripped;
+    stripped = stripped
+      .replace(/^(?:Layer|Asset)(?:_\d+)?[_\s-]+/i, '')
+      .replace(/^\d+[_\s-]+/, '');
+  }
+  const cleaned = stripped
     .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/_+/g, '_')
     .replace(/^_+|_+$/g, '');
-  if (!cleaned) return 'Untitled';
+  if (!cleaned) return 'Artwork';
   return /^[0-9-]/.test(cleaned) ? `Item_${cleaned}` : cleaned;
 }
 
@@ -43,9 +52,177 @@ export function displayNameFromId(id: string): string {
   return (
     id
       .replace(/^(?:Layer|Asset)(?:_\d+)?_+/i, '')
+      .replace(/^\d+_+/, '')
       .replace(/_/g, ' ')
       .trim() || id
   );
+}
+
+let svgEngineMeasureHost: HTMLDivElement | null = null;
+
+function getSvgEngineMeasureHost(): HTMLDivElement | null {
+  if (typeof document === 'undefined' || !document.body) return null;
+  if (svgEngineMeasureHost && document.body.contains(svgEngineMeasureHost)) {
+    return svgEngineMeasureHost;
+  }
+  const host = document.createElement('div');
+  host.setAttribute('data-vm-svg-measure', 'true');
+  host.style.cssText =
+    'position:fixed;left:-99999px;top:-99999px;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;';
+  document.body.appendChild(host);
+  svgEngineMeasureHost = host;
+  return host;
+}
+
+function measureGroupLocalBBoxCenter(
+  svg: Element,
+  g: Element,
+  artboardWidth: number,
+  artboardHeight: number
+): { x: number; y: number } | null {
+  const host = getSvgEngineMeasureHost();
+  if (!host) return null;
+
+  try {
+    const tempSvg = document.createElementNS(SVG_NS, 'svg');
+    tempSvg.setAttribute('viewBox', `0 0 ${artboardWidth} ${artboardHeight}`);
+    tempSvg.setAttribute('width', String(artboardWidth));
+    tempSvg.setAttribute('height', String(artboardHeight));
+    tempSvg.style.width = `${artboardWidth}px`;
+    tempSvg.style.height = `${artboardHeight}px`;
+
+    const defs = Array.from(svg.children).find((c) => c.tagName.toLowerCase() === 'defs');
+    if (defs) {
+      tempSvg.appendChild(document.importNode(defs, true));
+    }
+
+    const clonedG = document.importNode(g, true) as unknown as SVGGElement;
+    clonedG.removeAttribute('transform');
+    clonedG.removeAttribute('display');
+    clonedG.removeAttribute('visibility');
+    tempSvg.appendChild(clonedG);
+
+    host.textContent = '';
+    host.appendChild(tempSvg);
+
+    const raw = clonedG.getBBox();
+    if (
+      !Number.isFinite(raw.x) ||
+      !Number.isFinite(raw.y) ||
+      !Number.isFinite(raw.width) ||
+      !Number.isFinite(raw.height) ||
+      (raw.width === 0 && raw.height === 0)
+    ) {
+      return null;
+    }
+
+    return {
+      x: Math.round((raw.x + raw.width / 2) * 100) / 100,
+      y: Math.round((raw.y + raw.height / 2) * 100) / 100,
+    };
+  } catch {
+    return null;
+  } finally {
+    host.textContent = '';
+  }
+}
+
+function measureTopLevelOverflowingGroupIndices(
+  svg: Element,
+  width: number,
+  height: number
+): Set<number> {
+  const overflowing = new Set<number>();
+  const host = getSvgEngineMeasureHost();
+  const topGroups = Array.from(svg.children).filter((c) => c.tagName.toLowerCase() === 'g');
+  if (topGroups.length === 0) return overflowing;
+  if (!host) return overflowing;
+
+  try {
+    const imported = document.importNode(svg, true) as unknown as SVGSVGElement;
+    imported.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    imported.setAttribute('width', String(width));
+    imported.setAttribute('height', String(height));
+    imported.style.width = `${width}px`;
+    imported.style.height = `${height}px`;
+
+    host.textContent = '';
+    host.appendChild(imported);
+
+    const rootCtm = imported.getCTM();
+    let invRootCtm: DOMMatrix | null = null;
+    if (rootCtm) {
+      const det = rootCtm.a * rootCtm.d - rootCtm.b * rootCtm.c;
+      if (Math.abs(det) > 1e-8) {
+        invRootCtm = rootCtm.inverse();
+      }
+    }
+
+    const importedTopGroups = Array.from(imported.children).filter(
+      (c) => c.tagName.toLowerCase() === 'g'
+    );
+
+    const tolerance = 0.5;
+    importedTopGroups.forEach((gEl, idx) => {
+      const leaves = Array.from(
+        gEl.querySelectorAll('path,rect,circle,ellipse,polygon,polyline,line,text,image,use')
+      );
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+
+      for (const leaf of leaves) {
+        if (leaf.closest('defs')) continue;
+        try {
+          const gfx = leaf as SVGGraphicsElement;
+          const raw = gfx.getBBox();
+          if (
+            !Number.isFinite(raw.x) ||
+            !Number.isFinite(raw.y) ||
+            !Number.isFinite(raw.width) ||
+            !Number.isFinite(raw.height) ||
+            (raw.width === 0 && raw.height === 0)
+          ) {
+            continue;
+          }
+          const leafCtm = gfx.getCTM();
+          const rel = invRootCtm && leafCtm ? invRootCtm.multiply(leafCtm) : new DOMMatrix();
+          const pts = [
+            new DOMPoint(raw.x, raw.y).matrixTransform(rel),
+            new DOMPoint(raw.x + raw.width, raw.y).matrixTransform(rel),
+            new DOMPoint(raw.x, raw.y + raw.height).matrixTransform(rel),
+            new DOMPoint(raw.x + raw.width, raw.y + raw.height).matrixTransform(rel),
+          ];
+          for (const pt of pts) {
+            if (pt.x < minX) minX = pt.x;
+            if (pt.x > maxX) maxX = pt.x;
+            if (pt.y < minY) minY = pt.y;
+            if (pt.y > maxY) maxY = pt.y;
+          }
+        } catch {
+          // Skip non-measurable leaf
+        }
+      }
+
+      if (
+        Number.isFinite(minX) &&
+        Number.isFinite(minY) &&
+        (minX < -tolerance ||
+          minY < -tolerance ||
+          maxX > width + tolerance ||
+          maxY > height + tolerance)
+      ) {
+        overflowing.add(idx);
+      }
+    });
+  } catch {
+    // Fallback to no extra clip paths if DOM measurement is unavailable
+  } finally {
+    host.textContent = '';
+  }
+
+  return overflowing;
 }
 
 export function sanitizeSvgMarkup(rawSvg: string): string {
@@ -843,6 +1020,12 @@ export function extractLayers(
     const isGroup = g.getAttribute('data-vm-group') === 'true' || childGroups.length > 0;
     const shapeMeta = isGroup ? undefined : extractShapeMeta(g);
 
+    const rawRole = g.getAttribute('data-vm-role');
+    const role: LayerSemanticRole | undefined =
+      rawRole === 'backdrop' || rawRole === 'lighting' || rawRole === 'subject'
+        ? rawRole
+        : undefined;
+
     const previewClone = g.cloneNode(true) as Element;
     previewClone.removeAttribute('display');
     const thumbnailMarkup = serializer.serializeToString(previewClone);
@@ -856,6 +1039,7 @@ export function extractLayers(
       childIds,
       visible,
       locked: Boolean(lockedLayers[id]),
+      ...(role ? { role } : {}),
       transform,
       colors,
       elementCount,
@@ -980,6 +1164,7 @@ export function upsertLayerSvg(
     defsSvg?: string;
     transform?: Partial<LayerTransform>;
     insertIndex?: number;
+    role?: LayerSemanticRole;
   }
 ): { svgString: string; layerId: string; parentId: string | null } {
   const { doc, svg } = parseSvgRoot(svgString);
@@ -1029,6 +1214,9 @@ export function upsertLayerSvg(
     'data-name',
     input.name?.trim() || g.getAttribute('data-name') || displayNameFromId(layerId)
   );
+  if (input.role) {
+    g.setAttribute('data-vm-role', input.role);
+  }
 
   while (g.firstChild) g.removeChild(g.firstChild);
   appendMarkupInto(doc, g, input.innerSvg);
@@ -1045,11 +1233,46 @@ export function upsertLayerSvg(
     }
   }
 
-  if (input.transform) {
-    const current = parseLayerTransform(g, width, height);
-    writeLayerTransform(g, { ...current, ...input.transform });
-  } else if (!existing) {
-    writeLayerTransform(g, getDefaultTransform(width, height));
+  // Default originX/originY of newly authored layers to their own bounding-box center (fallback: artboard center)
+  const needsAutoOrigin =
+    input.transform?.originX === undefined && input.transform?.originY === undefined;
+  const existingTransform = existing ? parseLayerTransform(g, width, height) : null;
+  const isIdentityTransform =
+    existingTransform !== null &&
+    Math.abs(existingTransform.x) < 1e-4 &&
+    Math.abs(existingTransform.y) < 1e-4 &&
+    Math.abs(existingTransform.scaleX - 1) < 1e-4 &&
+    Math.abs(existingTransform.scaleY - 1) < 1e-4 &&
+    Math.abs(existingTransform.rotation) < 1e-4;
+
+  if (!existing) {
+    const localCenter = needsAutoOrigin
+      ? measureGroupLocalBBoxCenter(svg, g, width, height)
+      : null;
+    const base = {
+      ...getDefaultTransform(width, height),
+      ...(localCenter ? { originX: localCenter.x, originY: localCenter.y } : {}),
+    };
+    writeLayerTransform(g, { ...base, ...(input.transform ?? {}) });
+  } else if (input.transform) {
+    const localCenter =
+      needsAutoOrigin && isIdentityTransform
+        ? measureGroupLocalBBoxCenter(svg, g, width, height)
+        : null;
+    const base = {
+      ...existingTransform!,
+      ...(localCenter ? { originX: localCenter.x, originY: localCenter.y } : {}),
+    };
+    writeLayerTransform(g, { ...base, ...input.transform });
+  } else if (isIdentityTransform) {
+    const localCenter = measureGroupLocalBBoxCenter(svg, g, width, height);
+    if (localCenter) {
+      writeLayerTransform(g, {
+        ...existingTransform!,
+        originX: localCenter.x,
+        originY: localCenter.y,
+      });
+    }
   }
 
   const shouldReparent =
@@ -2040,7 +2263,8 @@ export function pasteLayerMarkupSvg(
 export function resizeArtboardSvg(
   svgString: string,
   newWidth: number,
-  newHeight: number
+  newHeight: number,
+  options?: { recenterLayers?: boolean }
 ): string {
   const { svg } = parseSvgRoot(svgString);
   const { width: oldW, height: oldH } = getViewBoxDimensions(svg);
@@ -2053,14 +2277,19 @@ export function resizeArtboardSvg(
     return serializeSvgRoot(svg);
   }
 
+  const recenterLayers = options?.recenterLayers ?? false;
   const dxCenter = Math.round(((newWidth - oldW) / 2) * 10) / 10;
   const dyCenter = Math.round(((newHeight - oldH) / 2) * 10) / 10;
 
   for (const child of Array.from(svg.children)) {
     if (!isManagedLayerGroup(child)) continue;
     const id = child.getAttribute('id') || '';
+    const isBackdrop =
+      id.startsWith('BG_') ||
+      /^Background(?:_|$)/i.test(id) ||
+      child.getAttribute('data-vm-role') === 'backdrop';
 
-    if (id.startsWith('BG_')) {
+    if (isBackdrop) {
       // Re-fit dedicated background layer to cover the new artboard cleanly
       const rects = Array.from(child.querySelectorAll('rect'));
       for (const r of rects) {
@@ -2123,13 +2352,15 @@ export function resizeArtboardSvg(
       continue;
     }
 
-    // NEVER shrink or rescale user/foreground layers — only preserve relative center!
-    const t = parseLayerTransform(child, oldW, oldH);
-    writeLayerTransform(child, {
-      ...t,
-      x: Math.round((t.x + dxCenter) * 10) / 10,
-      y: Math.round((t.y + dyCenter) * 10) / 10,
-    });
+    // Only shift foreground layers when recenterLayers is explicitly requested
+    if (recenterLayers) {
+      const t = parseLayerTransform(child, oldW, oldH);
+      writeLayerTransform(child, {
+        ...t,
+        x: Math.round((t.x + dxCenter) * 10) / 10,
+        y: Math.round((t.y + dyCenter) * 10) / 10,
+      });
+    }
   }
 
   return serializeSvgRoot(svg);
@@ -2529,7 +2760,7 @@ function insertBackgroundGroup(
   fillHex: string
 ): void {
   const bgGroup = doc.createElementNS(SVG_NS, 'g');
-  bgGroup.setAttribute('id', '00_Background');
+  bgGroup.setAttribute('id', 'Background');
 
   const bgRect = doc.createElementNS(SVG_NS, 'rect');
   bgRect.setAttribute('x', '0');
@@ -2668,7 +2899,8 @@ export function prepareExportSvg(
   // Prune any empty <g> groups bottom-up before assigning clean Illustrator IDs
   pruneEmptyGroups(svg);
 
-  // Normalize exported <g> IDs from friendly `data-name` (zero `Layer_` or `Asset_` prefixes)
+  // Normalize exported <g> IDs into 100% clean, XML-valid human Illustrator names
+  // (no numeric prefixes like 00_, no Layer_/Asset_ prefixes, and no generic Group_2..9 on unnamed sub-groups)
   const usedExportIds = new Set<string>();
   for (const defEl of Array.from(svg.querySelectorAll('defs [id]'))) {
     const did = defEl.getAttribute('id');
@@ -2676,22 +2908,34 @@ export function prepareExportSvg(
   }
   for (const g of Array.from(svg.querySelectorAll('g'))) {
     if (g.closest('defs')) continue;
-    const rawId = g.getAttribute('id') || '';
-    const isTopLevelBg = g.parentElement === svg && isExportBackgroundGroup(g);
+    const rawId = (g.getAttribute('id') || '').trim();
+    const rawDataName = (g.getAttribute('data-name') || '').trim();
+    const isTopLevel = g.parentElement === svg;
+    const isTopLevelBg = isTopLevel && isExportBackgroundGroup(g);
 
-    if (rawId === '00_Background' || (isTopLevelBg && !usedExportIds.has('00_Background'))) {
-      let bgId = '00_Background';
+    if (
+      rawId === '00_Background' ||
+      rawId === 'Background' ||
+      (isTopLevelBg && !usedExportIds.has('Background'))
+    ) {
+      let bgId = 'Background';
       let suffix = 2;
       while (usedExportIds.has(bgId)) {
-        bgId = `00_Background_${suffix++}`;
+        bgId = `Background_${suffix++}`;
       }
       usedExportIds.add(bgId);
       g.setAttribute('id', bgId);
       continue;
     }
 
-    const friendlyName = g.getAttribute('data-name') || rawId;
-    const cleanBase = sanitizeLayerId(friendlyName || 'Group');
+    // Do not stamp generic Group_2..Group_9 IDs onto unnamed internal <g> wrapper nodes
+    if (!isTopLevel && !rawId && !rawDataName) {
+      g.removeAttribute('id');
+      continue;
+    }
+
+    const friendlyName = rawDataName || rawId;
+    const cleanBase = sanitizeLayerId(friendlyName || 'Artwork');
     let finalId = cleanBase;
     let suffix = 2;
     while (usedExportIds.has(finalId)) {
@@ -2701,25 +2945,31 @@ export function prepareExportSvg(
     g.setAttribute('id', finalId);
   }
 
-  // Optional Illustrator artboard clipping mask
-  if (options.clipToArtboard) {
-    const defs = getOrCreateDefs(doc, svg);
-    const existingClip = defs.querySelector('#Artboard_Clip');
-    if (existingClip) existingClip.remove();
-    const clipPath = doc.createElementNS(SVG_NS, 'clipPath');
-    clipPath.setAttribute('id', 'Artboard_Clip');
-    const clipRect = doc.createElementNS(SVG_NS, 'rect');
-    clipRect.setAttribute('x', '0');
-    clipRect.setAttribute('y', '0');
-    clipRect.setAttribute('width', String(width));
-    clipRect.setAttribute('height', String(height));
-    clipPath.appendChild(clipRect);
-    defs.appendChild(clipPath);
+  // Selective Illustrator artboard clipping mask: ONLY clip top-level layers that actually overflow [0, width] x [0, height]
+  if (options.clipToArtboard === true) {
+    const topLevelGroups = Array.from(svg.children).filter(
+      (child) => child.tagName.toLowerCase() === 'g'
+    );
+    const overflowingIndices = measureTopLevelOverflowingGroupIndices(svg, width, height);
+    if (overflowingIndices.size > 0) {
+      const defs = getOrCreateDefs(doc, svg);
+      const existingClip = defs.querySelector('#Artboard_Clip');
+      if (existingClip) existingClip.remove();
+      const clipPath = doc.createElementNS(SVG_NS, 'clipPath');
+      clipPath.setAttribute('id', 'Artboard_Clip');
+      const clipRect = doc.createElementNS(SVG_NS, 'rect');
+      clipRect.setAttribute('x', '0');
+      clipRect.setAttribute('y', '0');
+      clipRect.setAttribute('width', String(width));
+      clipRect.setAttribute('height', String(height));
+      clipPath.appendChild(clipRect);
+      defs.appendChild(clipPath);
 
-    for (const child of Array.from(svg.children)) {
-      if (child.tagName.toLowerCase() === 'g') {
-        child.setAttribute('clip-path', 'url(#Artboard_Clip)');
-      }
+      topLevelGroups.forEach((child, idx) => {
+        if (overflowingIndices.has(idx)) {
+          child.setAttribute('clip-path', 'url(#Artboard_Clip)');
+        }
+      });
     }
   }
 

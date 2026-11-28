@@ -15,6 +15,7 @@ export type StudioTool =
 
 export type ArtboardPresetId =
   | '16:9-4k'
+  | '3:2-stock'
   | '9:16-4k'
   | '1:1-3k'
   | '4:3-4k'
@@ -136,6 +137,8 @@ export interface LayerPaintStyle {
   hasEditableShapes: boolean;
 }
 
+export type LayerSemanticRole = 'backdrop' | 'lighting' | 'subject';
+
 export interface VectorLayerMeta {
   id: string;
   name: string;
@@ -145,6 +148,7 @@ export interface VectorLayerMeta {
   childIds: string[];
   visible: boolean;
   locked: boolean;
+  role?: LayerSemanticRole;
   transform: LayerTransform;
   colors: string[];
   elementCount: number;
@@ -204,9 +208,12 @@ export type AuditHazardCode =
   | 'EMBEDDED_RASTER_IMAGE'
   | 'LIVE_TEXT_ELEMENT'
   | 'SVG_FILTER_EFFECT'
+  | 'BLEND_MODE_EFFECT'
   | 'SEMI_TRANSPARENT_OPACITY'
   | 'CLIP_OR_MASK_COMPLEXITY'
   | 'OPEN_FILLED_PATH'
+  | 'EMPTY_PATH_GEOMETRY'
+  | 'INVALID_XML_ID'
   | 'OUT_OF_BOUNDS_GEOMETRY';
 
 export type CompositionHintCode =
@@ -346,6 +353,7 @@ export interface SceneInspectionReport {
   documentName: string;
   artboard: ArtboardConfig;
   layerCount: number;
+  totalLayerCount?: number;
   layers: SceneInspectionLayer[];
   boundingBoxes: LayerBoundingBox[];
   spatialDiagnostics?: SpatialDiagnostics;
@@ -401,6 +409,15 @@ export const ARTBOARD_PRESETS: Record<ArtboardPresetId, ArtboardPreset> = {
     width: 5334,
     height: 3000,
     aspectLabel: '5334×3000',
+    category: 'stock',
+  },
+  '3:2-stock': {
+    id: '3:2-stock',
+    label: '3:2 Stock',
+    shortLabel: '3:2',
+    width: 5000,
+    height: 3334,
+    aspectLabel: '5000×3334',
     category: 'stock',
   },
   '9:16-4k': {

@@ -51,10 +51,18 @@ export const StudioHeader: React.FC = () => {
   const toggleRightDock = useStudioStore((s) => s.toggleRightDock);
 
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
+  const [widthDraft, setWidthDraft] = useState(String(artboard.width));
+  const [heightDraft, setHeightDraft] = useState(String(artboard.height));
+  const cancelNextBlurRef = useRef(false);
   const fileMenuRef = useRef<HTMLDivElement>(null);
   const svgFileInputRef = useRef<HTMLInputElement>(null);
   const jsonFileInputRef = useRef<HTMLInputElement>(null);
   const shortcutsAnchorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setWidthDraft(String(artboard.width));
+    setHeightDraft(String(artboard.height));
+  }, [artboard.width, artboard.height]);
 
   useEffect(() => {
     if (!fileMenuOpen) return;
@@ -75,20 +83,63 @@ export const StudioHeader: React.FC = () => {
   }, [fileMenuOpen]);
 
   // Strictly separate Vector presets (stock) vs Motion presets (video)
-  const presetOptions = useMemo(() => {
+  const { presetOptions, activePresetValue } = useMemo(() => {
     const targetCategory = mode === 'vector' ? 'stock' : 'video';
-    return (Object.keys(ARTBOARD_PRESETS) as ArtboardPresetId[])
+    const basePresets = (Object.keys(ARTBOARD_PRESETS) as ArtboardPresetId[])
       .map((key) => ARTBOARD_PRESETS[key])
-      .filter((p) => p.category === targetCategory)
-      .map((p) => ({
+      .filter((p) => p.category === targetCategory);
+
+    const exactMatch = basePresets.find(
+      (p) => p.width === artboard.width && p.height === artboard.height
+    );
+
+    const opts: Array<{ value: ArtboardPresetId | 'custom'; label: string; meta: string }> =
+      basePresets.map((p) => ({
         value: p.id,
         label: p.label,
         meta: p.aspectLabel,
       }));
-  }, [mode]);
 
-  const handleArtboardChange = async (preset: ArtboardPresetId) => {
-    await dispatchCommand({ type: 'set_artboard', preset }, 'ui');
+    if (!exactMatch) {
+      opts.push({
+        value: 'custom',
+        label: 'Custom Size',
+        meta: `${artboard.width}×${artboard.height}`,
+      });
+    }
+
+    return {
+      presetOptions: opts,
+      activePresetValue: (exactMatch ? exactMatch.id : 'custom') as ArtboardPresetId | 'custom',
+    };
+  }, [mode, artboard.width, artboard.height]);
+
+  const megapixels = (artboard.width * artboard.height) / 1_000_000;
+  const isStockSafeMp = megapixels >= 15 && megapixels <= 25;
+
+  const handleArtboardChange = async (preset: ArtboardPresetId | 'custom') => {
+    if (preset === 'custom') return;
+    await dispatchCommand({ type: 'set_artboard', preset, recenterLayers: true }, 'ui');
+    resetViewport();
+  };
+
+  const commitArtboardDimensions = async (rawW: string, rawH: string) => {
+    if (cancelNextBlurRef.current) {
+      cancelNextBlurRef.current = false;
+      return;
+    }
+    const parsedW = parseInt(rawW, 10);
+    const parsedH = parseInt(rawH, 10);
+    const nextW = Number.isFinite(parsedW)
+      ? Math.max(100, Math.min(10000, parsedW))
+      : artboard.width;
+    const nextH = Number.isFinite(parsedH)
+      ? Math.max(100, Math.min(10000, parsedH))
+      : artboard.height;
+    setWidthDraft(String(nextW));
+    setHeightDraft(String(nextH));
+    if (nextW === artboard.width && nextH === artboard.height) return;
+    await dispatchCommand({ type: 'set_artboard', width: nextW, height: nextH }, 'ui');
     resetViewport();
   };
 
@@ -321,17 +372,83 @@ export const StudioHeader: React.FC = () => {
           </button>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <CustomSelect
             ariaLabel="Artboard Preset"
-            value={artboard.preset}
+            value={activePresetValue}
             options={presetOptions}
             onChange={(preset) => void handleArtboardChange(preset)}
-            className="w-40"
+            className="w-36"
           />
-          <span className="text-[11px] font-mono tabular-nums text-[#6F7C9B] whitespace-nowrap hidden xl:inline">
-            {artboard.width}×{artboard.height}
-          </span>
+
+          <div className="hidden lg:flex items-center gap-1 bg-[#0B0D12] border border-[#242B3D] rounded-md h-8 px-1.5">
+            <label className="flex items-center gap-1 text-[10px] text-[#6F7C9B]">
+              <span>W</span>
+              <input
+                type="number"
+                min={100}
+                max={10000}
+                step={1}
+                aria-label="Artboard Width"
+                value={widthDraft}
+                onChange={(e) => setWidthDraft(e.target.value)}
+                onBlur={() => void commitArtboardDimensions(widthDraft, heightDraft)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.currentTarget.blur();
+                  } else if (e.key === 'Escape') {
+                    cancelNextBlurRef.current = true;
+                    setWidthDraft(String(artboard.width));
+                    e.currentTarget.blur();
+                  }
+                }}
+                className="w-12 bg-transparent text-[11px] font-mono tabular-nums text-[#E6ECF8] focus:outline-none focus:text-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              />
+            </label>
+            <span className="text-[10px] text-[#4C5875]">×</span>
+            <label className="flex items-center gap-1 text-[10px] text-[#6F7C9B]">
+              <span>H</span>
+              <input
+                type="number"
+                min={100}
+                max={10000}
+                step={1}
+                aria-label="Artboard Height"
+                value={heightDraft}
+                onChange={(e) => setHeightDraft(e.target.value)}
+                onBlur={() => void commitArtboardDimensions(widthDraft, heightDraft)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.currentTarget.blur();
+                  } else if (e.key === 'Escape') {
+                    cancelNextBlurRef.current = true;
+                    setHeightDraft(String(artboard.height));
+                    e.currentTarget.blur();
+                  }
+                }}
+                className="w-12 bg-transparent text-[11px] font-mono tabular-nums text-[#E6ECF8] focus:outline-none focus:text-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              />
+            </label>
+          </div>
+
+          <StudioTooltip
+            content={
+              isStockSafeMp
+                ? `${megapixels.toFixed(2)} MP — Universal stock-safe (15–25 MP)`
+                : `${megapixels.toFixed(2)} MP — Outside 15–25 MP microstock sweet spot`
+            }
+            side="bottom"
+          >
+            <span
+              className={`hidden xl:inline-flex items-center h-6 px-1.5 rounded text-[10px] font-mono tabular-nums font-medium border whitespace-nowrap ${
+                isStockSafeMp
+                  ? 'bg-[#0F291E] border-[#1E5B42] text-[#34D399]'
+                  : 'bg-[#291E0F] border-[#5C4118] text-[#FBBF24]'
+              }`}
+            >
+              {megapixels.toFixed(1)} MP
+            </span>
+          </StudioTooltip>
         </div>
       </div>
 
