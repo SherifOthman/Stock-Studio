@@ -453,13 +453,22 @@ export function flattenSvgForIllustrator(
       const fillRgba = parseColorToRgba(fillRaw);
       const totalFillAlpha = effectiveOpacity * (fillOp ?? 1);
 
-      if (fillRgba && (totalFillAlpha < 0.999 || fillRgba.a < 0.999)) {
-        const solidHex = blendOverSolidHex(fillRgba, totalFillAlpha, canvasBgHex);
-        if (styleMap.has('fill')) {
-          styleMap.set('fill', solidHex);
-        } else {
-          el.setAttribute('fill', solidHex);
+      if (fillRgba) {
+        const needsBlend = totalFillAlpha < 0.999 || fillRgba.a < 0.999;
+        const solidHex = needsBlend
+          ? blendOverSolidHex(fillRgba, totalFillAlpha, canvasBgHex)
+          : rgbToHex(fillRgba.r, fillRgba.g, fillRgba.b);
+        if (needsBlend || (fillRaw && !/^#[0-9A-F]{6}$/.test(fillRaw.trim().toUpperCase()))) {
+          if (styleMap.has('fill')) {
+            styleMap.set('fill', solidHex);
+          } else {
+            el.setAttribute('fill', solidHex);
+          }
+          if (needsBlend) flattenedCount++;
         }
+      } else if (fillRaw && fillRaw.trim().toLowerCase() === 'currentcolor') {
+        el.setAttribute('fill', '#F8FAFC');
+        styleMap.delete('fill');
         flattenedCount++;
       }
 
@@ -467,13 +476,22 @@ export function flattenSvgForIllustrator(
       const strokeRgba = parseColorToRgba(strokeRaw);
       const totalStrokeAlpha = effectiveOpacity * (strokeOp ?? 1);
 
-      if (strokeRgba && (totalStrokeAlpha < 0.999 || strokeRgba.a < 0.999)) {
-        const solidHex = blendOverSolidHex(strokeRgba, totalStrokeAlpha, canvasBgHex);
-        if (styleMap.has('stroke')) {
-          styleMap.set('stroke', solidHex);
-        } else {
-          el.setAttribute('stroke', solidHex);
+      if (strokeRgba) {
+        const needsBlend = totalStrokeAlpha < 0.999 || strokeRgba.a < 0.999;
+        const solidHex = needsBlend
+          ? blendOverSolidHex(strokeRgba, totalStrokeAlpha, canvasBgHex)
+          : rgbToHex(strokeRgba.r, strokeRgba.g, strokeRgba.b);
+        if (needsBlend || (strokeRaw && !/^#[0-9A-F]{6}$/.test(strokeRaw.trim().toUpperCase()))) {
+          if (styleMap.has('stroke')) {
+            styleMap.set('stroke', solidHex);
+          } else {
+            el.setAttribute('stroke', solidHex);
+          }
+          if (needsBlend) flattenedCount++;
         }
+      } else if (strokeRaw && strokeRaw.trim().toLowerCase() === 'currentcolor') {
+        el.setAttribute('stroke', '#F8FAFC');
+        styleMap.delete('stroke');
         flattenedCount++;
       }
 

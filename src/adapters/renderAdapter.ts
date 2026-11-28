@@ -1,6 +1,6 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { buildAnimatedSvgFrame, prepareExportSvg } from '../core/document/svgEngine';
-import { ArtboardBackgroundMode, StudioDocument } from '../core/types';
+import { ArtboardBackgroundMode, SnapshotCropRegion, StudioDocument } from '../core/types';
 import { StudioBridgeAdapter } from './bridgeAdapter';
 
 export interface SvgExportOptions {
@@ -38,7 +38,11 @@ export interface StudioRenderAdapter {
     doc: StudioDocument,
     options: VideoExportOptions
   ): Promise<{ blob: Blob; mimeType: string; extension: string }>;
-  renderSnapshotBase64(doc: StudioDocument, maxWidth?: number): Promise<string>;
+  renderSnapshotBase64(
+    doc: StudioDocument,
+    maxWidth?: number,
+    crop?: SnapshotCropRegion
+  ): Promise<string>;
 }
 
 function computeTargetDimensions(
@@ -183,14 +187,30 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
     });
   }
 
-  async renderSnapshotBase64(doc: StudioDocument, maxWidth = 960): Promise<string> {
-    const dims = computeTargetDimensions(doc.artboard.width, doc.artboard.height, maxWidth);
-    const preparedSvg = prepareExportSvg(doc.svgString, {
+  async renderSnapshotBase64(
+    doc: StudioDocument,
+    maxWidth = 1280,
+    crop?: SnapshotCropRegion
+  ): Promise<string> {
+    const srcWidth = crop ? Math.max(1, crop.width) : doc.artboard.width;
+    const srcHeight = crop ? Math.max(1, crop.height) : doc.artboard.height;
+    const dims = computeTargetDimensions(srcWidth, srcHeight, maxWidth);
+    let preparedSvg = prepareExportSvg(doc.svgString, {
       backgroundMode: doc.artboard.backgroundMode,
       backgroundColor: doc.artboard.backgroundColor,
       flattenOpacity: false,
       includeHiddenLayers: false,
     });
+
+    if (crop) {
+      preparedSvg = preparedSvg.replace(/<svg\b([^>]*)>/i, (_full, attrs: string) => {
+        const cleaned = attrs
+          .replace(/\s+viewBox\s*=\s*"[^"]*"/gi, '')
+          .replace(/\s+width\s*=\s*"[^"]*"/gi, '')
+          .replace(/\s+height\s*=\s*"[^"]*"/gi, '');
+        return `<svg${cleaned} viewBox="${crop.x} ${crop.y} ${srcWidth} ${srcHeight}" width="${dims.width}" height="${dims.height}">`;
+      });
+    }
 
     const canvas = document.createElement('canvas');
     canvas.width = dims.width;
@@ -477,8 +497,12 @@ export class NativeDesktopRenderAdapter implements StudioRenderAdapter {
     return this.fallback.exportImage(doc, options);
   }
 
-  renderSnapshotBase64(doc: StudioDocument, maxWidth?: number): Promise<string> {
-    return this.fallback.renderSnapshotBase64(doc, maxWidth);
+  renderSnapshotBase64(
+    doc: StudioDocument,
+    maxWidth?: number,
+    crop?: SnapshotCropRegion
+  ): Promise<string> {
+    return this.fallback.renderSnapshotBase64(doc, maxWidth, crop);
   }
 
   async exportVideo(

@@ -1248,7 +1248,7 @@ export function insertAssetAsLayer(
   svgString: string,
   asset: { name: string; svg: string; defaultColor?: string },
   artboard: { width: number; height: number; backgroundColor?: string },
-  options?: { x?: number; y?: number; scale?: number }
+  options?: { x?: number; y?: number; scale?: number; targetSize?: number }
 ): { svgString: string; layerId: string } {
   const { doc, svg } = parseSvgRoot(svgString);
   const sanitizedAsset = sanitizeSvgMarkup(asset.svg);
@@ -1341,7 +1341,8 @@ export function insertAssetAsLayer(
     layerId = `${baseId}_${suffix++}`;
   }
 
-  const targetSize = Math.min(artboard.width, artboard.height) * 0.28 * (options?.scale ?? 1);
+  const targetSize =
+    options?.targetSize ?? Math.min(artboard.width, artboard.height) * 0.28 * (options?.scale ?? 1);
   const fitScale = targetSize / Math.max(vw, vh);
   const centerX = options?.x ?? artboard.width / 2;
   const centerY = options?.y ?? artboard.height / 2;
@@ -1494,6 +1495,9 @@ export function prepareExportSvg(
 
   const { doc, svg } = parseSvgRoot(working);
   const { width, height } = getViewBoxDimensions(svg);
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.setAttribute('width', String(width));
+  svg.setAttribute('height', String(height));
 
   applyBackgroundOverride(
     doc,
@@ -1509,6 +1513,17 @@ export function prepareExportSvg(
       if (attr.name.startsWith('data-vm-') || attr.name === 'data-name') {
         el.removeAttribute(attr.name);
       }
+    }
+    const styleAttr = el.getAttribute('style');
+    if (styleAttr && (styleAttr.includes('transform') || styleAttr.includes('currentColor'))) {
+      const cleaned = styleAttr
+        .split(';')
+        .map((s) => s.trim())
+        .filter((s) => s && !/^transform(-origin)?\s*:/i.test(s))
+        .map((s) => s.replaceAll('currentColor', '#F8FAFC'))
+        .join(';');
+      if (cleaned) el.setAttribute('style', cleaned);
+      else el.removeAttribute('style');
     }
   }
 

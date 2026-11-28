@@ -1,0 +1,560 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http, { IncomingMessage, ServerResponse } from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { StudioWebSocketBridge } from './bridge.js';
+import { registerStudioTools } from './tools.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const ENV_MCP_PATH = path.join(REPO_ROOT, '.env.mcp');
+const TOKENS_PATH = path.join(REPO_ROOT, '.mcp-tokens.json');
+
+interface McpEnvConfig {
+  OAUTH_CLIENT_ID: string;
+  OAUTH_CLIENT_SECRET: string;
+  OAUTH_PASSCODE: string;
+  MCP_HTTP_PORT: number;
+}
+
+interface AuthCodeRecord {
+  clientId: string;
+  redirectUri: string;
+  codeChallenge?: string;
+  codeChallengeMethod?: string;
+  scope: string;
+  expiresAt: number;
+}
+
+interface TokenRecord {
+  token: string;
+  clientId: string;
+  scope: string;
+  expiresAt: number;
+}
+
+function loadOrCreateEnvMcp(): McpEnvConfig {
+  const existing: Record<string, string> = {};
+  if (fs.existsSync(ENV_MCP_PATH)) {
+    const lines = fs.readFileSync(ENV_MCP_PATH, 'utf8').split(/\r?\n/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eq = trimmed.indexOf('=');
+      if (eq > 0) {
+        existing[trimmed.slice(0, eq).trim()] = trimmed.slice(eq + 1).trim();
+      }
+    }
+  }
+
+  let dirty = !fs.existsSync(ENV_MCP_PATH);
+  const clientId = existing.OAUTH_CLIENT_ID || (() => {
+    dirty = true;
+    return `vm_${crypto.randomBytes(8).toString('hex')}`;
+  })();
+  const clientSecret = existing.OAUTH_CLIENT_SECRET || (() => {
+    dirty = true;
+    return crypto.randomBytes(24).toString('hex');
+  })();
+  const passcode = existing.OAUTH_PASSCODE || (() => {
+    dirty = true;
+    return `vm-${crypto.randomBytes(3).toString('hex')}`;
+  })();
+  const port = Number(process.env.MCP_HTTP_PORT || existing.MCP_HTTP_PORT || 4110);
+
+  if (dirty) {
+    const content = [
+      '# Auto-generated local OAuth 2.1 credentials for VectorMotion Studio MCP',
+      `OAUTH_CLIENT_ID=${clientId}`,
+      `OAUTH_CLIENT_SECRET=${clientSecret}`,
+      `OAUTH_PASSCODE=${passcode}`,
+      `MCP_HTTP_PORT=${port}`,
+      '',
+    ].join('\n');
+    fs.writeFileSync(ENV_MCP_PATH, content, 'utf8');
+  }
+
+  return {
+    OAUTH_CLIENT_ID: process.env.OAUTH_CLIENT_ID || clientId,
+    OAUTH_CLIENT_SECRET: process.env.OAUTH_CLIENT_SECRET || clientSecret,
+    OAUTH_PASSCODE: process.env.OAUTH_PASSCODE || passcode,
+    MCP_HTTP_PORT: port,
+  };
+}
+
+function loadTokens(): Map<string, TokenRecord> {
+  const map = new Map<string, TokenRecord>();
+  if (!fs.existsSync(TOKENS_PATH)) return map;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(TOKENS_PATH, 'utf8')) as TokenRecord[];
+    const now = Date.now();
+    for (const rec of parsed) {
+      if (rec && rec.token && rec.expiresAt > now) {
+        map.set(rec.token, rec);
+      }
+    }
+  } catch {
+    // Ignore corrupt token store
+  }
+  return map;
+}
+
+function saveTokens(map: Map<string, TokenRecord>): void {
+  const now = Date.now();
+  const valid = Array.from(map.values()).filter((t) => t.expiresAt > now);
+  fs.writeFileSync(TOKENS_PATH, JSON.stringify(valid, null, 2) + '\n', 'utf8');
+}
+
+function getBaseUrl(req: IncomingMessage, port: number): string {
+  const xfProto = req.headers['x-forwarded-proto'];
+  const xfHost = req.headers['x-forwarded-host'];
+  const proto = Array.isArray(xfProto) ? xfProto[0] : xfProto;
+  const host = Array.isArray(xfHost) ? xfHost[0] : xfHost || req.headers.host;
+  if (proto && host) {
+    return `${proto.split(',')[0].trim()}://${host.split(',')[0].trim()}`;
+  }
+  if (host) {
+    const inferredProto = host.includes('trycloudflare.com') ? 'https' : 'http';
+    return `${inferredProto}://${host}`;
+  }
+  return process.env.PUBLIC_URL || `http://127.0.0.1:${port}`;
+}
+
+function setCorsHeaders(res: ServerResponse): void {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+  res.setHeader(
+    'Access-Control-Allow-Headers',
+    'Authorization, Content-Type, Accept, mcp-session-id, mcp-protocol-version'
+  );
+  res.setHeader('Access-Control-Expose-Headers', 'mcp-session-id');
+}
+
+function sendJson(res: ServerResponse, status: number, payload: unknown): void {
+  const body = JSON.stringify(payload, null, 2);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  res.end(body);
+}
+
+function sendHtml(res: ServerResponse, status: number, html: string): void {
+  res.writeHead(status, {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  res.end(html);
+}
+
+async function readRawBody(req: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function verifyPkceS256(verifier: string, challenge: string): boolean {
+  const digest = crypto.createHash('sha256').update(verifier).digest('base64url');
+  return digest === challenge;
+}
+
+function renderAuthorizeHtml(params: {
+  clientId: string;
+  redirectUri: string;
+  state: string;
+  scope: string;
+  codeChallenge: string;
+  codeChallengeMethod: string;
+  error?: string;
+}): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Authorize VectorMotion Studio MCP</title>
+  <style>
+    body { margin:0; min-height:100vh; display:grid; place-items:center; background:#0b132b; color:#f8fafc; font-family:system-ui,-apple-system,sans-serif; }
+    .card { width:100%; max-width:420px; background:#1c2541; border:1px solid #2d3a66; border-radius:16px; padding:28px; box-shadow:0 20px 50px rgba(0,0,0,.45); }
+    h1 { margin:0 0 8px; font-size:20px; color:#f8fafc; }
+    p { margin:0 0 20px; font-size:14px; color:#cbd5e1; line-height:1.5; }
+    .meta { background:#0b132b; border:1px solid #253256; border-radius:10px; padding:12px; font-size:12px; color:#94a3b8; margin-bottom:18px; word-break:break-all; }
+    label { display:block; font-size:13px; font-weight:600; margin-bottom:8px; color:#e2e8f0; }
+    input[type=password] { width:100%; box-sizing:border-box; padding:11px 12px; border-radius:10px; border:1px solid #334155; background:#0b132b; color:#f8fafc; font-size:15px; outline:none; }
+    input[type=password]:focus { border-color:#06b6d4; }
+    button { width:100%; margin-top:16px; padding:12px; border:0; border-radius:10px; background:#10b981; color:#052e16; font-weight:700; font-size:15px; cursor:pointer; }
+    button:hover { background:#34d399; }
+    .err { background:#7f1d1d; color:#fecaca; padding:10px 12px; border-radius:8px; font-size:13px; margin-bottom:14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>VectorMotion Studio MCP</h1>
+    <p>Enter your local approval passcode to grant access to your Studio canvas.</p>
+    ${params.error ? `<div class="err">${escapeHtml(params.error)}</div>` : ''}
+    <div class="meta">
+      <div><strong>Client:</strong> ${escapeHtml(params.clientId)}</div>
+      <div><strong>Scope:</strong> ${escapeHtml(params.scope || 'mcp:tools')}</div>
+    </div>
+    <form method="POST" action="/authorize">
+      <input type="hidden" name="client_id" value="${escapeHtml(params.clientId)}" />
+      <input type="hidden" name="redirect_uri" value="${escapeHtml(params.redirectUri)}" />
+      <input type="hidden" name="state" value="${escapeHtml(params.state)}" />
+      <input type="hidden" name="scope" value="${escapeHtml(params.scope)}" />
+      <input type="hidden" name="code_challenge" value="${escapeHtml(params.codeChallenge)}" />
+      <input type="hidden" name="code_challenge_method" value="${escapeHtml(params.codeChallengeMethod)}" />
+      <label for="passcode">Approval Passcode</label>
+      <input id="passcode" name="passcode" type="password" required autofocus placeholder="Enter passcode from .env.mcp" />
+      <button type="submit">Approve &amp; Connect</button>
+    </form>
+  </div>
+</body>
+</html>`;
+}
+
+export async function startHttpServer(): Promise<void> {
+  const cfg = loadOrCreateEnvMcp();
+  const bridge = new StudioWebSocketBridge(cfg.MCP_HTTP_PORT);
+  const authCodes = new Map<string, AuthCodeRecord>();
+  const tokens = loadTokens();
+  const registeredClients = new Map<string, { client_id: string; client_secret?: string; redirect_uris: string[] }>();
+  registeredClients.set(cfg.OAUTH_CLIENT_ID, {
+    client_id: cfg.OAUTH_CLIENT_ID,
+    client_secret: cfg.OAUTH_CLIENT_SECRET,
+    redirect_uris: [],
+  });
+
+  const sessions = new Map<string, { transport: StreamableHTTPServerTransport; server: McpServer }>();
+
+  const httpServer = http.createServer(async (req, res) => {
+    setCorsHeaders(res);
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204);
+      res.end();
+      return;
+    }
+
+    const url = new URL(req.url || '/', `http://127.0.0.1:${cfg.MCP_HTTP_PORT}`);
+    const pathname = url.pathname;
+    const baseUrl = getBaseUrl(req, cfg.MCP_HTTP_PORT);
+
+    try {
+      if (req.method === 'GET' && pathname === '/health') {
+        sendJson(res, 200, { ok: true, bridgeConnected: bridge.isConnected() });
+        return;
+      }
+
+      // RFC 9728 Protected Resource Metadata
+      if (
+        req.method === 'GET' &&
+        (pathname === '/.well-known/oauth-protected-resource' ||
+          pathname === '/.well-known/oauth-protected-resource/mcp')
+      ) {
+        sendJson(res, 200, {
+          resource: `${baseUrl}/mcp`,
+          authorization_servers: [baseUrl],
+          bearer_methods_supported: ['header'],
+          scopes_supported: ['mcp:tools'],
+        });
+        return;
+      }
+
+      // RFC 8414 Authorization Server Metadata
+      if (
+        req.method === 'GET' &&
+        (pathname === '/.well-known/oauth-authorization-server' ||
+          pathname === '/.well-known/openid-configuration')
+      ) {
+        sendJson(res, 200, {
+          issuer: baseUrl,
+          authorization_endpoint: `${baseUrl}/authorize`,
+          token_endpoint: `${baseUrl}/token`,
+          registration_endpoint: `${baseUrl}/register`,
+          response_types_supported: ['code'],
+          grant_types_supported: ['authorization_code'],
+          code_challenge_methods_supported: ['S256'],
+          token_endpoint_auth_methods_supported: ['client_secret_basic', 'client_secret_post', 'none'],
+          scopes_supported: ['mcp:tools'],
+        });
+        return;
+      }
+
+      // RFC 7591 Dynamic Client Registration
+      if (req.method === 'POST' && pathname === '/register') {
+        const raw = await readRawBody(req);
+        const body = raw ? (JSON.parse(raw) as { redirect_uris?: string[]; client_name?: string }) : {};
+        const clientId = `vm_dyn_${crypto.randomBytes(6).toString('hex')}`;
+        const clientSecret = crypto.randomBytes(20).toString('hex');
+        const redirectUris = Array.isArray(body.redirect_uris) ? body.redirect_uris : [];
+        registeredClients.set(clientId, {
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uris: redirectUris,
+        });
+        sendJson(res, 201, {
+          client_id: clientId,
+          client_secret: clientSecret,
+          client_name: body.client_name || 'Gemini MCP Client',
+          redirect_uris: redirectUris,
+          grant_types: ['authorization_code'],
+          response_types: ['code'],
+          token_endpoint_auth_method: 'client_secret_post',
+        });
+        return;
+      }
+
+      // OAuth 2.1 Authorization Endpoint (GET)
+      if (req.method === 'GET' && pathname === '/authorize') {
+        const clientId = url.searchParams.get('client_id') || '';
+        const redirectUri = url.searchParams.get('redirect_uri') || '';
+        const state = url.searchParams.get('state') || '';
+        const scope = url.searchParams.get('scope') || 'mcp:tools';
+        const codeChallenge = url.searchParams.get('code_challenge') || '';
+        const codeChallengeMethod = url.searchParams.get('code_challenge_method') || 'S256';
+
+        if (!clientId || !redirectUri) {
+          sendJson(res, 400, { error: 'invalid_request', error_description: 'Missing client_id or redirect_uri' });
+          return;
+        }
+        sendHtml(
+          res,
+          200,
+          renderAuthorizeHtml({ clientId, redirectUri, state, scope, codeChallenge, codeChallengeMethod })
+        );
+        return;
+      }
+
+      // OAuth 2.1 Authorization Endpoint (POST)
+      if (req.method === 'POST' && pathname === '/authorize') {
+        const raw = await readRawBody(req);
+        const form = new URLSearchParams(raw);
+        const clientId = form.get('client_id') || '';
+        const redirectUri = form.get('redirect_uri') || '';
+        const state = form.get('state') || '';
+        const scope = form.get('scope') || 'mcp:tools';
+        const codeChallenge = form.get('code_challenge') || '';
+        const codeChallengeMethod = form.get('code_challenge_method') || 'S256';
+        const passcode = form.get('passcode') || '';
+
+        if (passcode !== cfg.OAUTH_PASSCODE) {
+          sendHtml(
+            res,
+            403,
+            renderAuthorizeHtml({
+              clientId,
+              redirectUri,
+              state,
+              scope,
+              codeChallenge,
+              codeChallengeMethod,
+              error: 'Invalid passcode. Check .env.mcp for OAUTH_PASSCODE.',
+            })
+          );
+          return;
+        }
+
+        const code = crypto.randomBytes(24).toString('base64url');
+        authCodes.set(code, {
+          clientId,
+          redirectUri,
+          codeChallenge: codeChallenge || undefined,
+          codeChallengeMethod: codeChallengeMethod || undefined,
+          scope,
+          expiresAt: Date.now() + 5 * 60_000,
+        });
+
+        const dest = new URL(redirectUri);
+        dest.searchParams.set('code', code);
+        if (state) dest.searchParams.set('state', state);
+        res.writeHead(302, { Location: dest.toString() });
+        res.end();
+        return;
+      }
+
+      // OAuth 2.1 Token Endpoint
+      if (req.method === 'POST' && pathname === '/token') {
+        const raw = await readRawBody(req);
+        const contentType = req.headers['content-type'] || '';
+        const params = contentType.includes('application/json')
+          ? new URLSearchParams(JSON.parse(raw || '{}') as Record<string, string>)
+          : new URLSearchParams(raw);
+
+        let clientId = params.get('client_id') || '';
+        let clientSecret = params.get('client_secret') || '';
+        const authHeader = req.headers.authorization;
+        if (authHeader?.startsWith('Basic ')) {
+          const decoded = Buffer.from(authHeader.slice(6), 'base64').toString('utf8');
+          const sep = decoded.indexOf(':');
+          if (sep >= 0) {
+            clientId = decodeURIComponent(decoded.slice(0, sep));
+            clientSecret = decodeURIComponent(decoded.slice(sep + 1));
+          }
+        }
+
+        const grantType = params.get('grant_type');
+        const code = params.get('code') || '';
+        const redirectUri = params.get('redirect_uri') || '';
+        const codeVerifier = params.get('code_verifier') || '';
+
+        if (grantType !== 'authorization_code') {
+          sendJson(res, 400, { error: 'unsupported_grant_type' });
+          return;
+        }
+
+        const record = authCodes.get(code);
+        authCodes.delete(code);
+        if (!record || record.expiresAt < Date.now()) {
+          sendJson(res, 400, { error: 'invalid_grant', error_description: 'Invalid or expired code' });
+          return;
+        }
+
+        if (record.redirectUri !== redirectUri) {
+          sendJson(res, 400, { error: 'invalid_grant', error_description: 'redirect_uri mismatch' });
+          return;
+        }
+
+        if (record.codeChallenge) {
+          if (!codeVerifier || !verifyPkceS256(codeVerifier, record.codeChallenge)) {
+            sendJson(res, 400, { error: 'invalid_grant', error_description: 'PKCE code_verifier mismatch' });
+            return;
+          }
+        }
+
+        const registered = registeredClients.get(clientId || record.clientId);
+        if (registered?.client_secret && clientSecret && registered.client_secret !== clientSecret) {
+          sendJson(res, 401, { error: 'invalid_client' });
+          return;
+        }
+
+        const accessToken = crypto.randomBytes(32).toString('base64url');
+        const expiresIn = 86_400; // 24 hours
+        tokens.set(accessToken, {
+          token: accessToken,
+          clientId: clientId || record.clientId,
+          scope: record.scope,
+          expiresAt: Date.now() + expiresIn * 1000,
+        });
+        saveTokens(tokens);
+
+        sendJson(res, 200, {
+          access_token: accessToken,
+          token_type: 'Bearer',
+          expires_in: expiresIn,
+          scope: record.scope,
+        });
+        return;
+      }
+
+      // Protected MCP Streamable HTTP Endpoint
+      if (pathname === '/mcp') {
+        const authHeader = req.headers.authorization || '';
+        const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+        const tokenRecord = bearer ? tokens.get(bearer) : undefined;
+        if (!tokenRecord || tokenRecord.expiresAt < Date.now()) {
+          if (bearer) tokens.delete(bearer);
+          res.writeHead(401, {
+            'Content-Type': 'application/json; charset=utf-8',
+            'WWW-Authenticate': `Bearer resource_metadata="${baseUrl}/.well-known/oauth-protected-resource"`,
+          });
+          res.end(JSON.stringify({ error: 'unauthorized' }));
+          return;
+        }
+
+        const sessionIdHeader = req.headers['mcp-session-id'];
+        const sessionId = Array.isArray(sessionIdHeader) ? sessionIdHeader[0] : sessionIdHeader;
+
+        let parsedBody: unknown;
+        if (req.method === 'POST') {
+          const raw = await readRawBody(req);
+          parsedBody = raw ? JSON.parse(raw) : undefined;
+        }
+
+        if (sessionId && sessions.has(sessionId)) {
+          const existing = sessions.get(sessionId)!;
+          await existing.transport.handleRequest(req, res, parsedBody);
+          if (req.method === 'DELETE') {
+            sessions.delete(sessionId);
+          }
+          return;
+        }
+
+        if (req.method === 'POST') {
+          const mcpServer = new McpServer({
+            name: 'vectormotion-studio',
+            version: '1.0.0',
+          });
+          registerStudioTools(mcpServer, bridge);
+
+          const transport = new StreamableHTTPServerTransport({
+            sessionIdGenerator: () => crypto.randomUUID(),
+            onsessioninitialized: (newSessionId) => {
+              sessions.set(newSessionId, { transport, server: mcpServer });
+            },
+          });
+
+          transport.onclose = () => {
+            if (transport.sessionId) {
+              sessions.delete(transport.sessionId);
+            }
+          };
+
+          await mcpServer.connect(transport);
+          await transport.handleRequest(req, res, parsedBody);
+          return;
+        }
+
+        sendJson(res, 400, { error: 'Bad Request: Missing valid mcp-session-id' });
+        return;
+      }
+
+      sendJson(res, 404, { error: 'Not Found' });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (!res.headersSent) {
+        sendJson(res, 500, { error: message });
+      }
+    }
+  });
+
+  bridge.start(httpServer);
+
+  await new Promise<void>((resolve) => {
+    httpServer.listen(cfg.MCP_HTTP_PORT, () => {
+      console.error(`[vectormotion-mcp] HTTP + WebSocket Bridge listening on http://127.0.0.1:${cfg.MCP_HTTP_PORT}`);
+      console.error(`[vectormotion-mcp] OAuth Client ID: ${cfg.OAUTH_CLIENT_ID}`);
+      resolve();
+    });
+  });
+
+  const shutdown = async () => {
+    for (const s of sessions.values()) {
+      await s.transport.close().catch(() => {});
+    }
+    bridge.close();
+    httpServer.close();
+    process.exit(0);
+  };
+  process.on('SIGINT', () => void shutdown());
+  process.on('SIGTERM', () => void shutdown());
+}
+
+startHttpServer().catch((err) => {
+  console.error('[vectormotion-mcp] Fatal HTTP startup error:', err);
+  process.exit(1);
+});

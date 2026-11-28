@@ -12,6 +12,7 @@ import {
   groupLayersSvg,
   insertAssetAsLayer,
   moveLayerInTreeSvg,
+  prepareExportSvg,
   recolorLayerSvg,
   renameLayerSvg,
   reorderLayersSvg,
@@ -38,6 +39,11 @@ import {
   LibraryAsset,
   OnlineAssetResult,
   SceneInspectionReport,
+  SnapshotCropRegion,
+  SpatialDiagnostics,
+  SpatialLayerBox,
+  SpatialOcclusionWarning,
+  SpatialOverlapWarning,
   StudioDocument,
 } from '../types';
 
@@ -219,6 +225,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     x: z.number().optional(),
     y: z.number().optional(),
     scale: z.number().min(0.1).max(5).optional(),
+    targetSize: z.number().min(10).max(4000).optional(),
     color: z.string().optional(),
   }),
   z.object({
@@ -258,6 +265,16 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('inspect_scene'),
+    region: z
+      .object({
+        layerId: z.string().min(1).optional(),
+        padding: z.number().min(0).max(1000).optional(),
+        x: z.number().optional(),
+        y: z.number().optional(),
+        width: z.number().positive().optional(),
+        height: z.number().positive().optional(),
+      })
+      .optional(),
   }),
   z.object({
     type: z.literal('run_stock_audit'),
@@ -266,6 +283,12 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     type: z.literal('flatten_for_illustrator'),
     canvasBgHex: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     removeFilters: z.boolean().optional(),
+  }),
+  z.object({
+    type: z.literal('export_clean_svg'),
+    backgroundMode: BackgroundModeSchema.optional(),
+    flattenOpacity: z.boolean().optional(),
+    includeHiddenLayers: z.boolean().optional(),
   }),
 ]);
 
@@ -286,7 +309,7 @@ export interface CommandBusGalleryPort {
 
 export interface CommandBusScenePort {
   measureBoundingBoxes: () => LayerBoundingBox[];
-  captureSnapshotBase64: (doc: StudioDocument) => Promise<string>;
+  captureSnapshotBase64: (doc: StudioDocument, crop?: SnapshotCropRegion) => Promise<string>;
 }
 
 export interface StudioCommandBusDeps {
@@ -747,7 +770,7 @@ export class StudioCommandBus {
           doc.svgString,
           { name: found.name, svg: found.svg, defaultColor: contrastingColor },
           doc.artboard,
-          { x: cmd.x, y: cmd.y, scale: cmd.scale }
+          { x: cmd.x, y: cmd.y, scale: cmd.scale, targetSize: cmd.targetSize }
         );
         const nextDoc: StudioDocument = {
           ...doc,
@@ -869,12 +892,144 @@ export class StudioCommandBus {
         };
       }
 
+      case 'export_clean_svg': {
+        const svg = prepareExportSvg(doc.svgString, {
+          backgroundMode: cmd.backgroundMode ?? doc.artboard.backgroundMode,
+          backgroundColor: doc.artboard.backgroundColor,
+          flattenOpacity: cmd.flattenOpacity ?? true,
+          includeHiddenLayers: cmd.includeHiddenLayers ?? false,
+        });
+        return {
+          name: doc.name,
+          artboard: doc.artboard,
+          svg,
+        };
+      }
+
       case 'inspect_scene': {
         const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
         const boundingBoxes = this.deps.scene.measureBoundingBoxes();
         const audit = runStockAudit(doc.svgString, doc.artboard, boundingBoxes);
         this.deps.setAuditReport(audit);
-        const snapshotBase64 = await this.deps.scene.captureSnapshotBase64(doc);
+
+        // Resolve optional zoomed-in region crop
+        let crop: SnapshotCropRegion | undefined;
+        if (cmd.region?.layerId) {
+          const targetBox = boundingBoxes.find((b) => b.layerId === cmd.region?.layerId);
+          if (targetBox && targetBox.width > 0 && targetBox.height > 0) {
+            const pad = cmd.region.padding ?? 80;
+            const x = Math.max(0, Math.floor(targetBox.x - pad));
+            const y = Math.max(0, Math.floor(targetBox.y - pad));
+            const right = Math.min(doc.artboard.width, Math.ceil(targetBox.x + targetBox.width + pad));
+            const bottom = Math.min(doc.artboard.height, Math.ceil(targetBox.y + targetBox.height + pad));
+            crop = {
+              x,
+              y,
+              width: Math.max(1, right - x),
+              height: Math.max(1, bottom - y),
+            };
+          }
+        } else if (
+          cmd.region?.x !== undefined &&
+          cmd.region?.y !== undefined &&
+          cmd.region?.width !== undefined &&
+          cmd.region?.height !== undefined
+        ) {
+          crop = {
+            x: cmd.region.x,
+            y: cmd.region.y,
+            width: cmd.region.width,
+            height: cmd.region.height,
+          };
+        }
+
+        // Compute spatial & overlap diagnostics
+        const artboardArea = Math.max(1, doc.artboard.width * doc.artboard.height);
+        const isBgLayer = (id: string, area: number) =>
+          /^(Layer_\d+_)?(BG|bg)_/i.test(id) || area >= artboardArea * 0.88;
+
+        const spatialLayers: SpatialLayerBox[] = boundingBoxes.map((b) => ({
+          id: b.layerId,
+          x: Math.round(b.x),
+          y: Math.round(b.y),
+          width: Math.round(b.width),
+          height: Math.round(b.height),
+          right: Math.round(b.x + b.width),
+          bottom: Math.round(b.y + b.height),
+          cx: Math.round(b.x + b.width / 2),
+          cy: Math.round(b.y + b.height / 2),
+        }));
+
+        const layerOrderIndex = new Map<string, number>();
+        layers.forEach((l, idx) => layerOrderIndex.set(l.id, idx));
+
+        const fgBoxes = spatialLayers.filter((b) => {
+          const area = b.width * b.height;
+          return area > 0 && !isBgLayer(b.id, area);
+        });
+
+        const overlaps: SpatialOverlapWarning[] = [];
+        const occlusions: SpatialOcclusionWarning[] = [];
+
+        for (let i = 0; i < fgBoxes.length; i++) {
+          for (let j = i + 1; j < fgBoxes.length; j++) {
+            const a = fgBoxes[i];
+            const b = fgBoxes[j];
+            const ix = Math.max(a.x, b.x);
+            const iy = Math.max(a.y, b.y);
+            const ir = Math.min(a.right, b.right);
+            const ib = Math.min(a.bottom, b.bottom);
+            if (ir > ix && ib > iy) {
+              const iw = ir - ix;
+              const ih = ib - iy;
+              const interArea = iw * ih;
+              const areaA = Math.max(1, a.width * a.height);
+              const areaB = Math.max(1, b.width * b.height);
+              const overlapPct = Math.round((interArea / Math.min(areaA, areaB)) * 1000) / 10;
+              if (overlapPct >= 5) {
+                overlaps.push({
+                  layerA: a.id,
+                  layerB: b.id,
+                  overlapPct,
+                  intersectedBox: { x: ix, y: iy, width: iw, height: ih },
+                });
+              }
+
+              const idxA = layerOrderIndex.get(a.id) ?? i;
+              const idxB = layerOrderIndex.get(b.id) ?? j;
+              const upper = idxA > idxB ? a : b;
+              const lower = idxA > idxB ? b : a;
+              const lowerArea = Math.max(1, lower.width * lower.height);
+              const coveredPct = Math.round((interArea / lowerArea) * 1000) / 10;
+              if (coveredPct > 50) {
+                occlusions.push({
+                  upperLayer: upper.id,
+                  lowerLayer: lower.id,
+                  coveredPct,
+                });
+              }
+            }
+          }
+        }
+
+        const outOfBounds = spatialLayers
+          .filter(
+            (b) =>
+              b.x < 0 ||
+              b.y < 0 ||
+              b.right > doc.artboard.width ||
+              b.bottom > doc.artboard.height
+          )
+          .map((b) => b.id);
+
+        const spatialDiagnostics: SpatialDiagnostics = {
+          layers: spatialLayers,
+          overlaps,
+          occlusions,
+          outOfBounds,
+        };
+
+        const snapshotBase64 = await this.deps.scene.captureSnapshotBase64(doc, crop);
 
         const report: SceneInspectionReport = {
           documentId: doc.id,
@@ -886,6 +1041,7 @@ export class StudioCommandBus {
             thumbnailMarkup: '',
           })),
           boundingBoxes,
+          spatialDiagnostics,
           audit,
           snapshotBase64,
           timestamp: Date.now(),

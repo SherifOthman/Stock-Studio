@@ -447,8 +447,8 @@ function getCommandBus(): StudioCommandBus {
     scene: {
       measureBoundingBoxes: () =>
         measureLiveLayerBoundingBoxes(useStudioStore.getState().document),
-      captureSnapshotBase64: (doc) =>
-        defaultBrowserRenderAdapter.renderSnapshotBase64(doc, 960),
+      captureSnapshotBase64: (doc, crop) =>
+        defaultBrowserRenderAdapter.renderSnapshotBase64(doc, 1280, crop),
     },
   });
   return commandBusSingleton;
@@ -503,6 +503,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         bridgeDetail: detail ?? (status === 'disconnected' ? 'Browser-only mode' : ''),
       });
     });
+    defaultBridgeAdapter.startAutoConnect();
 
     try {
       const [projects, assets] = await Promise.all([

@@ -30,9 +30,9 @@ type StatusListener = (status: BridgeConnectionStatus, detail?: string) => void;
 type CommandHandler = (rawCommand: unknown) => Promise<CommandExecutionResult>;
 
 /**
- * Optional Local Companion Bridge (MCP + Native FFmpeg Server on ws://localhost:4110).
- * DISABLED by default — never auto-connects on mount, guaranteeing zero console errors
- * in browser-only environments (Google AI Studio, Vercel, static deployments).
+ * Local Companion Bridge (MCP + Native FFmpeg Server on ws://localhost:4110).
+ * Auto-connects silently on localhost/127.0.0.1 with exponential backoff,
+ * and stays disabled by default on remote hosts unless manually toggled on.
  */
 export class StudioBridgeAdapter {
   private url: string;
@@ -44,9 +44,19 @@ export class StudioBridgeAdapter {
     string,
     (resp: NativeRenderResponse) => void
   >();
+  private autoRetryEnabled = false;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private retryAttempt = 0;
+  private readonly maxAutoRetryAttempts = 6;
 
   constructor(url = 'ws://localhost:4110') {
     this.url = url;
+  }
+
+  static isLocalHost(): boolean {
+    if (typeof window === 'undefined') return false;
+    const host = window.location.hostname;
+    return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
   }
 
   getUrl(): string {
@@ -72,6 +82,33 @@ export class StudioBridgeAdapter {
     };
   }
 
+  private clearRetryTimer(): void {
+    if (this.retryTimer !== null) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+  }
+
+  private scheduleQuietReconnect(): void {
+    if (!this.autoRetryEnabled || this.retryTimer !== null) return;
+    if (this.retryAttempt >= this.maxAutoRetryAttempts) return;
+    const delayMs = Math.min(30_000, 4000 * Math.pow(1.6, this.retryAttempt));
+    this.retryAttempt += 1;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      if (this.autoRetryEnabled && !this.isConnected()) {
+        this.connect(undefined, { silent: true });
+      }
+    }, delayMs);
+  }
+
+  startAutoConnect(): void {
+    if (!StudioBridgeAdapter.isLocalHost()) return;
+    this.autoRetryEnabled = true;
+    this.retryAttempt = 0;
+    this.connect(undefined, { silent: true });
+  }
+
   private updateStatus(next: BridgeConnectionStatus, detail?: string): void {
     this.status = next;
     for (const listener of this.listeners) {
@@ -79,10 +116,16 @@ export class StudioBridgeAdapter {
     }
   }
 
-  connect(customUrl?: string): void {
+  connect(customUrl?: string, options?: { silent?: boolean }): void {
     if (customUrl) this.url = customUrl;
     if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
       return;
+    }
+    this.clearRetryTimer();
+    const silent = options?.silent ?? false;
+    if (!silent) {
+      this.autoRetryEnabled = StudioBridgeAdapter.isLocalHost();
+      this.retryAttempt = 0;
     }
 
     this.updateStatus('connecting', `Connecting to ${this.url}`);
@@ -92,6 +135,8 @@ export class StudioBridgeAdapter {
       this.ws = socket;
 
       socket.onopen = () => {
+        this.retryAttempt = 0;
+        this.clearRetryTimer();
         this.updateStatus('connected', 'Local MCP & FFmpeg Companion Active');
         socket.send(
           JSON.stringify({
@@ -139,10 +184,14 @@ export class StudioBridgeAdapter {
       };
 
       socket.onerror = () => {
-        this.updateStatus(
-          'error',
-          `Local Companion not running on ${this.url} (browser mode active)`
-        );
+        if (silent) {
+          this.updateStatus('disconnected', 'Local MCP companion offline');
+        } else {
+          this.updateStatus(
+            'error',
+            `Local Companion not running on ${this.url} (browser mode active)`
+          );
+        }
       };
 
       socket.onclose = () => {
@@ -150,13 +199,21 @@ export class StudioBridgeAdapter {
         if (this.status !== 'error') {
           this.updateStatus('disconnected');
         }
+        this.scheduleQuietReconnect();
       };
     } catch {
-      this.updateStatus('error', 'WebSocket unavailable');
+      if (silent) {
+        this.updateStatus('disconnected', 'Local MCP companion offline');
+        this.scheduleQuietReconnect();
+      } else {
+        this.updateStatus('error', 'WebSocket unavailable');
+      }
     }
   }
 
   disconnect(): void {
+    this.autoRetryEnabled = false;
+    this.clearRetryTimer();
     if (this.ws) {
       try {
         this.ws.close();

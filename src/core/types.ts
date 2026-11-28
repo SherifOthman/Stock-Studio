@@ -218,6 +218,45 @@ export interface LayerBoundingBox {
   outOfBounds: boolean;
 }
 
+export interface SnapshotCropRegion {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface SpatialLayerBox {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  right: number;
+  bottom: number;
+  cx: number;
+  cy: number;
+}
+
+export interface SpatialOverlapWarning {
+  layerA: string;
+  layerB: string;
+  overlapPct: number;
+  intersectedBox: { x: number; y: number; width: number; height: number };
+}
+
+export interface SpatialOcclusionWarning {
+  upperLayer: string;
+  lowerLayer: string;
+  coveredPct: number;
+}
+
+export interface SpatialDiagnostics {
+  layers: SpatialLayerBox[];
+  overlaps: SpatialOverlapWarning[];
+  occlusions: SpatialOcclusionWarning[];
+  outOfBounds: string[];
+}
+
 export interface SceneInspectionReport {
   documentId: string;
   documentName: string;
@@ -225,6 +264,7 @@ export interface SceneInspectionReport {
   layerCount: number;
   layers: VectorLayerMeta[];
   boundingBoxes: LayerBoundingBox[];
+  spatialDiagnostics?: SpatialDiagnostics;
   audit: AuditReport;
   snapshotBase64: string;
   timestamp: number;

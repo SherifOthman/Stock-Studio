@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+workspace/my-kit/
+.mcp-tokens.json
+.tmp/
