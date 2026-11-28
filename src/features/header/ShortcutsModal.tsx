@@ -1,37 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { STUDIO_SHORTCUTS } from '../../core/utils/shortcuts';
 import { useStudioStore } from '../../store/useStudioStore';
-
-const ESSENTIAL_SHORTCUTS: Array<{
-  title: string;
-  items: Array<{ keys: string[]; action: string }>;
-}> = [
-  {
-    title: 'Tools',
-    items: [
-      { keys: ['V'], action: 'Select & Transform' },
-      { keys: ['H'], action: 'Hand / Pan' },
-      { keys: ['P'], action: 'Pen (Bézier path)' },
-      { keys: ['M'], action: 'Rectangle' },
-      { keys: ['L'], action: 'Ellipse' },
-      { keys: ['\\'], action: 'Line Segment' },
-      { keys: ['I'], action: 'Eyedropper' },
-    ],
-  },
-  {
-    title: 'Canvas & Arrange',
-    items: [
-      { keys: ['⌘Z / ⌘⇧Z'], action: 'Undo / Redo (also Ctrl+Y)' },
-      { keys: ['Alt', 'Drag'], action: 'Duplicate on canvas' },
-      { keys: ['Shift', 'Drag'], action: 'Constrain / Aspect lock' },
-      { keys: ['⌘G / ⌘⇧G'], action: 'Group / Ungroup' },
-      { keys: ['⌘D'], action: 'Duplicate layer' },
-      { keys: ['] / ['], action: 'Forward / Backward' },
-      { keys: ['⌘⇧] / ['], action: 'To Front / To Back' },
-      { keys: ['⌘0 / ±'], action: 'Fit / Zoom In-Out' },
-      { keys: ['Arrows'], action: 'Nudge (Shift 10×)' },
-    ],
-  },
-];
 
 export const ShortcutsPopover: React.FC<{
   anchorRef: React.RefObject<HTMLDivElement | null>;
@@ -39,6 +8,63 @@ export const ShortcutsPopover: React.FC<{
   const open = useStudioStore((s) => s.shortcutsOpen);
   const setOpen = useStudioStore((s) => s.setShortcutsOpen);
   const popoverRef = useRef<HTMLDivElement>(null);
+
+  const essentialShortcuts = useMemo(
+    () => [
+      {
+        title: 'Tools',
+        items: [
+          { keys: ['V'], action: 'Select & Transform' },
+          { keys: ['A'], action: 'Direct Selection (Anchors)' },
+          { keys: ['H'], action: 'Hand / Pan' },
+          { keys: ['P'], action: 'Pen (Bézier path)' },
+          { keys: ['N'], action: 'Pencil (Freehand Bézier)' },
+          { keys: ['M'], action: 'Rectangle' },
+          { keys: ['L'], action: 'Ellipse' },
+          { keys: ['\\'], action: 'Line Segment' },
+          { keys: ['I'], action: 'Eyedropper' },
+        ],
+      },
+      {
+        title: 'Canvas & Arrange',
+        items: [
+          {
+            keys: [`${STUDIO_SHORTCUTS.undo()} / ${STUDIO_SHORTCUTS.redo()}`],
+            action: 'Undo / Redo',
+          },
+          {
+            keys: [`${STUDIO_SHORTCUTS.copy()} / ${STUDIO_SHORTCUTS.paste()}`],
+            action: 'Copy / Paste (across tabs)',
+          },
+          { keys: ['Alt', 'Drag'], action: 'Duplicate / Break handle' },
+          { keys: ['Alt', 'Click'], action: 'Toggle sharp / smooth anchor' },
+          { keys: ['Shift', 'Drag'], action: 'Constrain / Aspect lock' },
+          {
+            keys: [`${STUDIO_SHORTCUTS.group()} / ${STUDIO_SHORTCUTS.ungroup()}`],
+            action: 'Group / Ungroup',
+          },
+          { keys: [STUDIO_SHORTCUTS.duplicate()], action: 'Duplicate layer' },
+          {
+            keys: [`${STUDIO_SHORTCUTS.bringForward()} / ${STUDIO_SHORTCUTS.sendBackward()}`],
+            action: 'Bring Forward / Send Backward',
+          },
+          {
+            keys: [`${STUDIO_SHORTCUTS.bringToFront()} / ${STUDIO_SHORTCUTS.sendToBack()}`],
+            action: 'To Front / To Back',
+          },
+          {
+            keys: [`${STUDIO_SHORTCUTS.fitToView()} / ${STUDIO_SHORTCUTS.zoomIn()}`],
+            action: 'Fit / Zoom In-Out',
+          },
+          { keys: [STUDIO_SHORTCUTS.toggleGrid()], action: 'Toggle artboard grid' },
+          { keys: [STUDIO_SHORTCUTS.swapFillStroke()], action: 'Swap Fill & Stroke' },
+          { keys: ['Tab', STUDIO_SHORTCUTS.toggleRightDock()], action: 'Toggle panels / dock' },
+          { keys: ['Arrows'], action: 'Nudge (Shift 10×)' },
+        ],
+      },
+    ],
+    []
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -63,9 +89,9 @@ export const ShortcutsPopover: React.FC<{
       ref={popoverRef}
       role="dialog"
       aria-label="Essential Shortcuts"
-      className="absolute right-0 top-full mt-1.5 z-50 w-72 rounded-lg bg-[#12151E] border border-[#2C354D] shadow-[0_18px_48px_rgba(0,0,0,0.68)] p-3 flex flex-col gap-3 select-none"
+      className="absolute right-0 top-full mt-1.5 z-50 w-80 rounded-lg bg-[#12151E] border border-[#2C354D] shadow-[0_18px_48px_rgba(0,0,0,0.68)] p-3 flex flex-col gap-3 select-none"
     >
-      {ESSENTIAL_SHORTCUTS.map((group) => (
+      {essentialShortcuts.map((group) => (
         <div key={group.title} className="flex flex-col gap-1.5">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6F7C9B]">
             {group.title}

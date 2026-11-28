@@ -1,13 +1,13 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { buildAnimatedSvgFrame, prepareExportSvg } from '../core/document/svgEngine';
 import { ArtboardBackgroundMode, SnapshotCropRegion, StudioDocument } from '../core/types';
-import { StudioBridgeAdapter } from './bridgeAdapter';
 
 export interface SvgExportOptions {
   filename: string;
   backgroundMode: ArtboardBackgroundMode;
   flattenOpacity: boolean;
   includeHiddenLayers: boolean;
+  clipToArtboard?: boolean;
 }
 
 export interface ImageExportOptions {
@@ -60,10 +60,12 @@ function computeTargetDimensions(
     h = maxLongEdge;
     w = Math.round(maxLongEdge * aspect);
   }
-  // H.264 / WebCodecs requires even pixel dimensions
+  // H.264 / WebCodecs requires even pixel dimensions; clamp to >= 2 for ultra-thin crops
+  const evenW = Math.max(2, w % 2 === 0 ? w : w - 1);
+  const evenH = Math.max(2, h % 2 === 0 ? h : h - 1);
   return {
-    width: w % 2 === 0 ? w : w - 1,
-    height: h % 2 === 0 ? h : h - 1,
+    width: evenW,
+    height: evenH,
   };
 }
 
@@ -130,6 +132,7 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
       backgroundColor: doc.artboard.backgroundColor,
       flattenOpacity: options.flattenOpacity,
       includeHiddenLayers: options.includeHiddenLayers,
+      clipToArtboard: options.clipToArtboard,
     });
     return new Blob([prepared], { type: 'image/svg+xml;charset=utf-8' });
   }
@@ -202,15 +205,17 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
       includeHiddenLayers: false,
     });
 
-    if (crop) {
-      preparedSvg = preparedSvg.replace(/<svg\b([^>]*)>/i, (_full, attrs: string) => {
-        const cleaned = attrs
-          .replace(/\s+viewBox\s*=\s*"[^"]*"/gi, '')
-          .replace(/\s+width\s*=\s*"[^"]*"/gi, '')
-          .replace(/\s+height\s*=\s*"[^"]*"/gi, '');
-        return `<svg${cleaned} viewBox="${crop.x} ${crop.y} ${srcWidth} ${srcHeight}" width="${dims.width}" height="${dims.height}">`;
-      });
-    }
+    const viewBoxStr = crop
+      ? `${crop.x} ${crop.y} ${srcWidth} ${srcHeight}`
+      : `0 0 ${doc.artboard.width} ${doc.artboard.height}`;
+
+    preparedSvg = preparedSvg.replace(/<svg\b([^>]*)>/i, (_full, attrs: string) => {
+      const cleaned = attrs
+        .replace(/\s+viewBox\s*=\s*"[^"]*"/gi, '')
+        .replace(/\s+width\s*=\s*"[^"]*"/gi, '')
+        .replace(/\s+height\s*=\s*"[^"]*"/gi, '');
+      return `<svg${cleaned} viewBox="${viewBoxStr}" width="${dims.width}" height="${dims.height}">`;
+    });
 
     const canvas = document.createElement('canvas');
     canvas.width = dims.width;
@@ -470,67 +475,6 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
 
     recorder.stop();
     return stopped;
-  }
-}
-
-/**
- * Cleanly typed Desktop / Local Companion Render Adapter stub.
- * Automatically activates when `StudioBridgeAdapter` is connected to a Local Companion
- * Node.js server with Native FFmpeg (enabling 4K 60fps Apple ProRes 4444 MOV with alpha).
- */
-export class NativeDesktopRenderAdapter implements StudioRenderAdapter {
-  readonly kind = 'native-desktop' as const;
-  readonly supportsProRes4444 = true;
-  private bridge: StudioBridgeAdapter;
-  private fallback: BrowserRenderAdapter;
-
-  constructor(bridge: StudioBridgeAdapter, fallback: BrowserRenderAdapter) {
-    this.bridge = bridge;
-    this.fallback = fallback;
-  }
-
-  exportSvg(doc: StudioDocument, options: SvgExportOptions): Promise<Blob> {
-    return this.fallback.exportSvg(doc, options);
-  }
-
-  exportImage(doc: StudioDocument, options: ImageExportOptions): Promise<Blob> {
-    return this.fallback.exportImage(doc, options);
-  }
-
-  renderSnapshotBase64(
-    doc: StudioDocument,
-    maxWidth?: number,
-    crop?: SnapshotCropRegion
-  ): Promise<string> {
-    return this.fallback.renderSnapshotBase64(doc, maxWidth, crop);
-  }
-
-  async exportVideo(
-    doc: StudioDocument,
-    options: VideoExportOptions
-  ): Promise<{ blob: Blob; mimeType: string; extension: string }> {
-    if (!this.bridge.isConnected()) {
-      return this.fallback.exportVideo(doc, options);
-    }
-
-    options.onProgress?.(0.1, 'Dispatching 4K ProRes 4444 job to Local FFmpeg Companion...');
-    const response = await this.bridge.requestNativeRender({
-      document: doc,
-      fps: options.fps,
-      duration: options.duration,
-      resolutionPreset: options.resolutionPreset,
-      backgroundMode: options.backgroundMode,
-      codec: 'prores_4444',
-    });
-
-    if (response.downloadUrl) {
-      const res = await fetch(response.downloadUrl);
-      const blob = await res.blob();
-      options.onProgress?.(1, 'ProRes 4444 MOV ready');
-      return { blob, mimeType: 'video/quicktime', extension: 'mov' };
-    }
-
-    return this.fallback.exportVideo(doc, options);
   }
 }
 

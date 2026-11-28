@@ -8,7 +8,12 @@ import {
 import {
   ArtboardBackgroundMode,
   ArtboardConfig,
+  ClipboardLayerItem,
+  GradientStop,
+  LayerFillStyle,
   LayerMotionConfig,
+  LayerPaintStyle,
+  LayerStrokeStyle,
   LayerSvgDetails,
   LayerTransform,
   ParametricShapeKind,
@@ -16,20 +21,31 @@ import {
   StudioDocument,
   VectorLayerMeta,
 } from '../types';
+import {
+  decomposeMatrixToLayerTransform,
+  layerTransformToMatrix,
+  parseSvgTransformAttrToMatrix,
+} from './transformMatrix';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export function sanitizeLayerId(raw: string): string {
   const cleaned = raw
     .trim()
+    .replace(/^(?:Layer|Asset)(?:_\d+)?_+/i, '')
     .replace(/[^a-zA-Z0-9_-]+/g, '_')
     .replace(/^_+|_+$/g, '');
-  if (!cleaned) return 'Layer_Untitled';
-  return /^[0-9-]/.test(cleaned) ? `Layer_${cleaned}` : cleaned;
+  if (!cleaned) return 'Untitled';
+  return /^[0-9-]/.test(cleaned) ? `Item_${cleaned}` : cleaned;
 }
 
 export function displayNameFromId(id: string): string {
-  return id.replace(/_/g, ' ').trim() || id;
+  return (
+    id
+      .replace(/^(?:Layer|Asset)(?:_\d+)?_+/i, '')
+      .replace(/_/g, ' ')
+      .trim() || id
+  );
 }
 
 export function sanitizeSvgMarkup(rawSvg: string): string {
@@ -68,7 +84,7 @@ export function parseSvgRoot(svgString: string): { doc: Document; svg: Element }
   const svg = doc.documentElement;
   if (!svg || svg.tagName.toLowerCase() !== 'svg') {
     const fallbackDoc = parser.parseFromString(
-      `<svg xmlns="${SVG_NS}" viewBox="0 0 4000 2250" width="4000" height="2250"></svg>`,
+      `<svg xmlns="${SVG_NS}" viewBox="0 0 5334 3000" width="5334" height="3000"></svg>`,
       'image/svg+xml'
     );
     return { doc: fallbackDoc, svg: fallbackDoc.documentElement };
@@ -108,6 +124,110 @@ export function extractDefsMarkup(svgString: string): string {
   const defs = Array.from(svg.children).find((c) => c.tagName.toLowerCase() === 'defs');
   if (!defs) return '';
   return new XMLSerializer().serializeToString(defs);
+}
+
+/**
+ * Collects all `#id` references (via `url(#id)`, `href="#id"`, `xlink:href="#id"`) on `el` and its descendants.
+ */
+function collectIdReferences(root: Element): Set<string> {
+  const refs = new Set<string>();
+  const urlRegex = /url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/gi;
+  const nodes = [root, ...Array.from(root.querySelectorAll('*'))];
+
+  for (const el of nodes) {
+    for (const attr of Array.from(el.attributes)) {
+      const val = attr.value;
+      if (val.includes('url(')) {
+        urlRegex.lastIndex = 0;
+        let m: RegExpExecArray | null;
+        while ((m = urlRegex.exec(val)) !== null) {
+          if (m[1]) refs.add(m[1]);
+        }
+      }
+      const lowerName = attr.name.toLowerCase();
+      if ((lowerName === 'href' || lowerName === 'xlink:href') && val.startsWith('#')) {
+        refs.add(val.slice(1));
+      }
+    }
+  }
+  return refs;
+}
+
+/**
+ * Transitively removes unreferenced `<defs>` definitions (gradients, clipPaths, masks,
+ * patterns, filters, symbols, markers) that are not reachable from any non-`<defs>` element.
+ */
+export function pruneOrphanedDefs(svg: Element): number {
+  const defsList = Array.from(svg.querySelectorAll('defs'));
+  if (defsList.length === 0) return 0;
+
+  // Map every direct child of <defs> (and nested IDs) to its top-level <defs> entry
+  const defEntriesById = new Map<string, Element>();
+  const allDefsChildren: Element[] = [];
+  for (const defs of defsList) {
+    for (const child of Array.from(defs.children)) {
+      allDefsChildren.push(child);
+      const id = child.getAttribute('id');
+      if (id) defEntriesById.set(id, child);
+      for (const nested of Array.from(child.querySelectorAll('[id]'))) {
+        const nid = nested.getAttribute('id');
+        if (nid) defEntriesById.set(nid, child);
+      }
+    }
+  }
+
+  // Seed reachability strictly from elements outside <defs>
+  const seedRefs = new Set<string>();
+  const urlRegex = /url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/gi;
+  for (const el of Array.from(svg.querySelectorAll('*'))) {
+    if (el.closest('defs')) continue;
+    for (const attr of Array.from(el.attributes)) {
+      const val = attr.value;
+      if (val.includes('url(')) {
+        urlRegex.lastIndex = 0;
+        let m: RegExpExecArray | null;
+        while ((m = urlRegex.exec(val)) !== null) {
+          if (m[1]) seedRefs.add(m[1]);
+        }
+      }
+      const lowerName = attr.name.toLowerCase();
+      if ((lowerName === 'href' || lowerName === 'xlink:href') && val.startsWith('#')) {
+        seedRefs.add(val.slice(1));
+      }
+    }
+  }
+
+  // Transitive BFS through <defs> entries (e.g., gradient referencing another gradient via href)
+  const reachableEntries = new Set<Element>();
+  const visitedIds = new Set<string>();
+  const queue = Array.from(seedRefs);
+  while (queue.length > 0) {
+    const refId = queue.pop()!;
+    if (visitedIds.has(refId)) continue;
+    visitedIds.add(refId);
+    const entry = defEntriesById.get(refId);
+    if (!entry) continue;
+    if (!reachableEntries.has(entry)) {
+      reachableEntries.add(entry);
+      for (const nestedRef of collectIdReferences(entry)) {
+        if (!visitedIds.has(nestedRef)) {
+          queue.push(nestedRef);
+        }
+      }
+    }
+  }
+
+  let removed = 0;
+  for (const child of allDefsChildren) {
+    const tag = child.tagName.toLowerCase();
+    if (tag === 'style') continue;
+    const hasAnyId = Boolean(child.getAttribute('id')) || Boolean(child.querySelector('[id]'));
+    if (hasAnyId && !reachableEntries.has(child)) {
+      child.remove();
+      removed++;
+    }
+  }
+  return removed;
 }
 
 /* ============================================================================
@@ -251,11 +371,21 @@ function extractShapeMeta(g: Element): ShapeMeta | undefined {
   const explicitKind = el.getAttribute('data-vm-shape') as ParametricShapeKind | null;
 
   if (explicitKind === 'rect' || tag === 'rect') {
+    const x = parseFloat(el.getAttribute('x') || '0') || 0;
+    const y = parseFloat(el.getAttribute('y') || '0') || 0;
     const w = parseFloat(el.getAttribute('width') || '0') || 0;
     const h = parseFloat(el.getAttribute('height') || '0') || 0;
     const rx = parseFloat(el.getAttribute('rx') || '0') || 0;
     const maxRx = Math.max(0, Math.round(Math.min(w, h) / 2));
-    return { kind: 'rect', rx: Math.round(rx), maxRx };
+    return {
+      kind: 'rect',
+      rx: Math.round(rx),
+      maxRx,
+      rectX: x,
+      rectY: y,
+      rectWidth: w,
+      rectHeight: h,
+    };
   }
 
   if (explicitKind === 'polygon') {
@@ -288,12 +418,16 @@ export function updateShapeParamsSvg(
 ): string {
   const { svg } = parseSvgRoot(svgString);
   const g = findLayerGroup(svg, layerId);
-  if (!g) return svgString;
+  if (!g) {
+    throw new Error(`Layer "${layerId}" not found`);
+  }
 
   const directShapes = Array.from(g.children).filter(
     (c) => !isManagedLayerGroup(c) && c.tagName.toLowerCase() !== 'defs'
   );
-  if (directShapes.length !== 1) return svgString;
+  if (directShapes.length !== 1) {
+    throw new Error(`Layer "${layerId}" is not a single parametric shape`);
+  }
   const el = directShapes[0];
   const tag = el.tagName.toLowerCase();
   const explicitKind = el.getAttribute('data-vm-shape') as ParametricShapeKind | null;
@@ -361,7 +495,9 @@ export function flipLayerSvg(
   const { svg } = parseSvgRoot(svgString);
   const { width, height } = getViewBoxDimensions(svg);
   const g = findLayerGroup(svg, layerId);
-  if (!g) return svgString;
+  if (!g) {
+    throw new Error(`Layer "${layerId}" not found`);
+  }
 
   const t = parseLayerTransform(g, width, height);
   const nextScaleX = axis === 'horizontal' ? -t.scaleX : t.scaleX;
@@ -404,12 +540,16 @@ export function arrangeLayerSvg(
 ): string {
   const { svg } = parseSvgRoot(svgString);
   const g = findLayerGroup(svg, layerId);
-  if (!g || !g.parentElement) return svgString;
+  if (!g || !g.parentElement) {
+    throw new Error(`Layer "${layerId}" not found`);
+  }
 
   const parent = g.parentElement;
   const siblings = Array.from(parent.children).filter(isManagedLayerGroup);
   const idx = siblings.indexOf(g);
-  if (idx === -1) return svgString;
+  if (idx === -1) {
+    throw new Error(`Layer "${layerId}" is not a managed layer group`);
+  }
 
   // Remember SVG paint order: last sibling = front-most, first sibling = back-most
   if (action === 'front') {
@@ -444,7 +584,19 @@ export function ensureValidStudioSvg(
   width: number,
   height: number
 ): string {
-  const sanitized = sanitizeSvgMarkup(rawSvg);
+  const trimmed = rawSvg.trim();
+  if (!trimmed) {
+    throw new Error('SVG markup cannot be empty');
+  }
+  const parser = new DOMParser();
+  const probeDoc = parser.parseFromString(trimmed, 'image/svg+xml');
+  const parseErr = probeDoc.querySelector('parsererror');
+  if (parseErr || !probeDoc.documentElement || probeDoc.documentElement.tagName.toLowerCase() !== 'svg') {
+    const detail = parseErr?.textContent?.trim().slice(0, 140) || 'Root element must be <svg>';
+    throw new Error(`Invalid SVG markup: ${detail}`);
+  }
+
+  const sanitized = sanitizeSvgMarkup(trimmed);
   const { doc, svg } = parseSvgRoot(sanitized);
 
   svg.setAttribute('xmlns', SVG_NS);
@@ -455,32 +607,48 @@ export function ensureValidStudioSvg(
   const usedIds = new Set<string>();
   const strayChildren: Element[] = [];
 
+  const normalizeGroupTree = (g: Element, fallbackName: string) => {
+    const base = sanitizeLayerId(g.getAttribute('id') || fallbackName);
+    let id = base;
+    let suffix = 2;
+    while (usedIds.has(id)) {
+      id = `${base}_${suffix++}`;
+    }
+    usedIds.add(id);
+    g.setAttribute('id', id);
+    if (!g.getAttribute('data-name')) {
+      g.setAttribute('data-name', displayNameFromId(id));
+    }
+    const nestedGroups = Array.from(g.children).filter(
+      (c) => c.tagName.toLowerCase() === 'g' && c.getAttribute('data-vm-internal') !== 'true'
+    );
+    if (nestedGroups.length > 0) {
+      g.setAttribute('data-vm-group', 'true');
+      for (const childG of nestedGroups) {
+        if (childG.getAttribute('id')) {
+          normalizeGroupTree(childG, 'Subgroup');
+        }
+      }
+    }
+  };
+
   for (const child of Array.from(svg.children)) {
     const tag = child.tagName.toLowerCase();
     if (tag === 'defs' || tag === 'title' || tag === 'desc' || tag === 'metadata') {
       continue;
     }
     if (tag === 'g') {
-      let id = sanitizeLayerId(child.getAttribute('id') || 'Layer');
-      let suffix = 2;
-      while (usedIds.has(id)) {
-        id = `${sanitizeLayerId(child.getAttribute('id') || 'Layer')}_${suffix++}`;
-      }
-      usedIds.add(id);
-      child.setAttribute('id', id);
-      if (!child.getAttribute('data-name')) {
-        child.setAttribute('data-name', displayNameFromId(id));
-      }
+      normalizeGroupTree(child, 'Artwork');
     } else {
       strayChildren.push(child);
     }
   }
 
   if (strayChildren.length > 0) {
-    let mainId = 'Layer_Main';
+    let mainId = 'Artwork';
     let suffix = 2;
     while (usedIds.has(mainId)) {
-      mainId = `Layer_Main_${suffix++}`;
+      mainId = `Artwork_${suffix++}`;
     }
     const g = doc.createElementNS(SVG_NS, 'g');
     g.setAttribute('id', mainId);
@@ -491,10 +659,11 @@ export function ensureValidStudioSvg(
     svg.appendChild(g);
   }
 
+  pruneOrphanedDefs(svg);
   return serializeSvgRoot(svg);
 }
 
-function getDefaultTransform(artboardWidth = 4000, artboardHeight = 2250): LayerTransform {
+function getDefaultTransform(artboardWidth = 5334, artboardHeight = 3000): LayerTransform {
   return {
     x: 0,
     y: 0,
@@ -644,8 +813,8 @@ export function getViewBoxDimensions(svg: Element): { width: number; height: num
       return { width: parts[2], height: parts[3] };
     }
   }
-  const w = parseFloat(svg.getAttribute('width') || '4000') || 4000;
-  const h = parseFloat(svg.getAttribute('height') || '2250') || 2250;
+  const w = parseFloat(svg.getAttribute('width') || '5334') || 5334;
+  const h = parseFloat(svg.getAttribute('height') || '3000') || 3000;
   return { width: w, height: h };
 }
 
@@ -719,10 +888,21 @@ function getOrCreateDefs(doc: Document, svg: Element): Element {
 }
 
 function appendMarkupInto(doc: Document, target: Element, innerMarkup: string): void {
-  const wrapped = sanitizeSvgMarkup(`<svg xmlns="${SVG_NS}">${innerMarkup}</svg>`);
+  if (!innerMarkup.trim()) return;
+  const rawWrap = `<svg xmlns="${SVG_NS}">${innerMarkup}</svg>`;
+  const probeDoc = new DOMParser().parseFromString(rawWrap, 'image/svg+xml');
+  const parseErr = probeDoc.querySelector('parsererror');
+  if (parseErr || !probeDoc.documentElement || probeDoc.documentElement.tagName.toLowerCase() !== 'svg') {
+    const detail = parseErr?.textContent?.trim().slice(0, 140) || 'Malformed XML';
+    throw new Error(`Invalid innerSvg XML markup: ${detail}`);
+  }
+
+  const wrapped = sanitizeSvgMarkup(rawWrap);
   const fragDoc = new DOMParser().parseFromString(wrapped, 'image/svg+xml');
   const fragRoot = fragDoc.documentElement;
-  if (!fragRoot || fragRoot.tagName.toLowerCase() === 'parsererror') return;
+  if (!fragRoot || fragRoot.tagName.toLowerCase() === 'parsererror') {
+    throw new Error('Invalid innerSvg XML markup after sanitization');
+  }
 
   for (const node of Array.from(fragRoot.children)) {
     target.appendChild(doc.importNode(node, true));
@@ -808,7 +988,14 @@ export function upsertLayerSvg(
 
   if (input.defsSvg && input.defsSvg.trim()) {
     const defs = getOrCreateDefs(doc, svg);
-    const tempWrap = `<svg xmlns="${SVG_NS}">${sanitizeSvgMarkup(input.defsSvg)}</svg>`;
+    const rawDefsWrap = `<svg xmlns="${SVG_NS}">${input.defsSvg}</svg>`;
+    const probeDefs = new DOMParser().parseFromString(rawDefsWrap, 'image/svg+xml');
+    const defsErr = probeDefs.querySelector('parsererror');
+    if (defsErr || !probeDefs.documentElement || probeDefs.documentElement.tagName.toLowerCase() !== 'svg') {
+      const detail = defsErr?.textContent?.trim().slice(0, 140) || 'Malformed XML';
+      throw new Error(`Invalid defsSvg XML markup: ${detail}`);
+    }
+    const tempWrap = sanitizeSvgMarkup(rawDefsWrap);
     const tempDoc = new DOMParser().parseFromString(tempWrap, 'image/svg+xml');
     for (const defChild of Array.from(tempDoc.documentElement.children)) {
       const defId = defChild.getAttribute('id');
@@ -846,10 +1033,16 @@ export function upsertLayerSvg(
   while (g.firstChild) g.removeChild(g.firstChild);
   appendMarkupInto(doc, g, input.innerSvg);
 
-  // If the upserted innerSvg contains child managed <g id="..."> layers, mark this container as a group
-  const nestedManagedChildren = Array.from(g.children).filter(isManagedLayerGroup);
+  // Normalize any nested managed <g id="..."> children inside upserted innerSvg
+  const nestedManagedChildren = Array.from(g.querySelectorAll('g[id]')).filter(isManagedLayerGroup);
   if (nestedManagedChildren.length > 0) {
     g.setAttribute('data-vm-group', 'true');
+    for (const childG of nestedManagedChildren) {
+      const cid = childG.getAttribute('id') || 'Subgroup';
+      if (!childG.getAttribute('data-name')) {
+        childG.setAttribute('data-name', displayNameFromId(cid));
+      }
+    }
   }
 
   if (input.transform) {
@@ -890,6 +1083,7 @@ export function upsertLayerSvg(
       ? actualParent.getAttribute('id') || null
       : null;
 
+  pruneOrphanedDefs(svg);
   return { svgString: serializeSvgRoot(svg), layerId, parentId: finalParentId };
 }
 
@@ -901,7 +1095,9 @@ export function updateLayerTransformSvg(
   const { svg } = parseSvgRoot(svgString);
   const { width, height } = getViewBoxDimensions(svg);
   const g = findLayerGroup(svg, layerId);
-  if (!g) return svgString;
+  if (!g) {
+    throw new Error(`Layer "${layerId}" not found`);
+  }
 
   const current = parseLayerTransform(g, width, height);
   writeLayerTransform(g, { ...current, ...partial });
@@ -915,11 +1111,23 @@ export function batchUpdateTransformsSvg(
   const { svg } = parseSvgRoot(svgString);
   const { width, height } = getViewBoxDimensions(svg);
 
+  const missing: string[] = [];
+  const targets: Array<{ g: Element; transform: Partial<LayerTransform> }> = [];
   for (const item of updates) {
     const g = findLayerGroup(svg, item.layerId);
-    if (!g) continue;
+    if (!g) {
+      missing.push(item.layerId);
+    } else {
+      targets.push({ g, transform: item.transform });
+    }
+  }
+  if (missing.length > 0) {
+    throw new Error(`Layer(s) not found: ${missing.join(', ')}`);
+  }
+
+  for (const { g, transform } of targets) {
     const current = parseLayerTransform(g, width, height);
-    writeLayerTransform(g, { ...current, ...item.transform });
+    writeLayerTransform(g, { ...current, ...transform });
   }
   return serializeSvgRoot(svg);
 }
@@ -967,11 +1175,18 @@ export function recolorLayerSvg(
 ): string {
   const { svg } = parseSvgRoot(svgString);
   const g = findLayerGroup(svg, layerId);
-  if (!g) return svgString;
+  if (!g) {
+    throw new Error(`Layer "${layerId}" not found`);
+  }
 
   const fromParsed = parseColorToRgba(fromColor);
   const toParsed = parseColorToRgba(toColor);
-  if (!fromParsed || !toParsed) return svgString;
+  if (!fromParsed) {
+    throw new Error(`Invalid fromColor "${fromColor}"`);
+  }
+  if (!toParsed) {
+    throw new Error(`Invalid toColor "${toColor}"`);
+  }
 
   const fromHex = rgbToHex(fromParsed.r, fromParsed.g, fromParsed.b);
   const toHex = rgbToHex(toParsed.r, toParsed.g, toParsed.b);
@@ -994,6 +1209,430 @@ export function recolorLayerSvg(
   return serializeSvgRoot(svg);
 }
 
+const PAINTABLE_SHAPE_TAGS = new Set([
+  'path',
+  'rect',
+  'circle',
+  'ellipse',
+  'polygon',
+  'polyline',
+  'line',
+]);
+
+const EDITABLE_PATH_TAGS = new Set(['path', 'polygon', 'polyline']);
+
+function collectLayerShapeElements(g: Element, allowedTags: Set<string>): Element[] {
+  const direct: Element[] = [];
+  const walk = (node: Element, skipNestedManagedGroups: boolean) => {
+    for (const child of Array.from(node.children)) {
+      const tag = child.tagName.toLowerCase();
+      if (tag === 'defs') continue;
+      if (skipNestedManagedGroups && isManagedLayerGroup(child)) continue;
+      if (allowedTags.has(tag)) {
+        direct.push(child);
+      } else {
+        walk(child, skipNestedManagedGroups);
+      }
+    }
+  };
+  walk(g, true);
+  if (direct.length > 0) return direct;
+  walk(g, false);
+  return direct;
+}
+
+/**
+ * Updates the `d` attribute of the `pathIndex`-th editable path/polygon/polyline inside a layer.
+ * If the target element is a `<polygon>` or `<polyline>`, upgrades it seamlessly in-place to `<path>`
+ * while preserving all paint/stroke attributes.
+ */
+export function updateLayerPathSvg(
+  svgString: string,
+  layerId: string,
+  pathIndex: number,
+  d: string
+): string {
+  const trimmedD = d.trim();
+  if (!trimmedD) {
+    throw new Error('Path data "d" cannot be empty');
+  }
+
+  const { doc, svg } = parseSvgRoot(svgString);
+  const g = findLayerGroup(svg, layerId);
+  if (!g) {
+    throw new Error(`Layer "${layerId}" not found`);
+  }
+
+  const candidates = collectLayerShapeElements(g, EDITABLE_PATH_TAGS);
+  if (candidates.length === 0) {
+    throw new Error(`Layer "${layerId}" contains no editable <path>, <polygon>, or <polyline>`);
+  }
+  const idx = Math.floor(pathIndex);
+  if (idx < 0 || idx >= candidates.length) {
+    throw new Error(
+      `pathIndex ${idx} out of range for layer "${layerId}" (found ${candidates.length} editable path element(s))`
+    );
+  }
+  const target = candidates[idx];
+
+  const tag = target.tagName.toLowerCase();
+  if (tag === 'path') {
+    target.setAttribute('d', trimmedD);
+  } else {
+    const pathEl = doc.createElementNS(SVG_NS, 'path');
+    for (const attr of Array.from(target.attributes)) {
+      const name = attr.name.toLowerCase();
+      if (name === 'points' || name.startsWith('data-vm-')) continue;
+      pathEl.setAttribute(attr.name, attr.value);
+    }
+    pathEl.setAttribute('d', trimmedD);
+    target.replaceWith(pathEl);
+  }
+
+  return serializeSvgRoot(svg);
+}
+
+function normalizeSolidHex(color: string, fallback = '#3B82F6'): string {
+  const parsed = parseColorToRgba(color);
+  if (!parsed) return fallback;
+  return rgbToHex(parsed.r, parsed.g, parsed.b);
+}
+
+function parsePercentNum(raw: string | null, fallback: number): number {
+  if (!raw) return fallback;
+  const trimmed = raw.trim();
+  if (trimmed.endsWith('%')) {
+    const v = parseFloat(trimmed.slice(0, -1));
+    return Number.isFinite(v) ? v : fallback;
+  }
+  const v = parseFloat(trimmed);
+  if (!Number.isFinite(v)) return fallback;
+  return v <= 1 ? v * 100 : v;
+}
+
+function computeLinearGradientAngle(grad: Element): number {
+  const x1 = parsePercentNum(grad.getAttribute('x1'), 0);
+  const y1 = parsePercentNum(grad.getAttribute('y1'), 0);
+  const x2 = parsePercentNum(grad.getAttribute('x2'), 100);
+  const y2 = parsePercentNum(grad.getAttribute('y2'), 0);
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return 90;
+  const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return ((Math.round(deg) % 360) + 360) % 360;
+}
+
+function extractGradientStopsFromEl(grad: Element): GradientStop[] {
+  const stops = Array.from(grad.querySelectorAll('stop'));
+  if (stops.length < 2) {
+    return [
+      { offset: 0, color: '#3B82F6' },
+      { offset: 100, color: '#1D4ED8' },
+    ];
+  }
+  return stops
+    .map((s, idx) => {
+      const rawOffset = s.getAttribute('offset');
+      const fallbackOffset = Math.round((idx / Math.max(1, stops.length - 1)) * 100);
+      const offset = Math.max(0, Math.min(100, Math.round(parsePercentNum(rawOffset, fallbackOffset))));
+      let stopColor = s.getAttribute('stop-color') || '';
+      if (!stopColor) {
+        const style = s.getAttribute('style') || '';
+        const match = style.match(/stop-color\s*:\s*([^;]+)/i);
+        if (match) stopColor = match[1].trim();
+      }
+      return {
+        offset,
+        color: normalizeSolidHex(stopColor, idx === 0 ? '#3B82F6' : '#1D4ED8'),
+      };
+    })
+    .sort((a, b) => a.offset - b.offset);
+}
+
+function getInlineStyleProp(el: Element, propName: string): string | null {
+  const style = el.getAttribute('style');
+  if (!style) return null;
+  const target = propName.toLowerCase();
+  for (const part of style.split(';')) {
+    const idx = part.indexOf(':');
+    if (idx <= 0) continue;
+    if (part.slice(0, idx).trim().toLowerCase() === target) {
+      return part.slice(idx + 1).trim();
+    }
+  }
+  return null;
+}
+
+function stripInlineStyleProps(el: Element, propsToStrip: string[]): void {
+  const style = el.getAttribute('style');
+  if (!style) return;
+  const stripSet = new Set(propsToStrip.map((p) => p.toLowerCase()));
+  const kept = style
+    .split(';')
+    .map((s) => s.trim())
+    .filter((part) => {
+      if (!part) return false;
+      const idx = part.indexOf(':');
+      if (idx <= 0) return false;
+      return !stripSet.has(part.slice(0, idx).trim().toLowerCase());
+    });
+  if (kept.length === 0) {
+    el.removeAttribute('style');
+  } else {
+    el.setAttribute('style', kept.join(';'));
+  }
+}
+
+export function extractLayerPaintStyle(svgString: string, layerId: string): LayerPaintStyle {
+  const defaultStyle: LayerPaintStyle = {
+    fill: {
+      mode: 'solid',
+      color: '#3B82F6',
+      angle: 45,
+      stops: [
+        { offset: 0, color: '#3B82F6' },
+        { offset: 100, color: '#1D4ED8' },
+      ],
+    },
+    stroke: {
+      enabled: false,
+      color: '#F8FAFC',
+      width: 6,
+      linecap: 'round',
+      linejoin: 'round',
+    },
+    hasEditableShapes: false,
+  };
+
+  const { svg } = parseSvgRoot(svgString);
+  const g = findLayerGroup(svg, layerId);
+  if (!g) return defaultStyle;
+
+  const shapes = collectLayerShapeElements(g, PAINTABLE_SHAPE_TAGS);
+  if (shapes.length === 0) return defaultStyle;
+
+  const primary = shapes[0];
+  const rawFill = (
+    primary.getAttribute('fill') ??
+    getInlineStyleProp(primary, 'fill') ??
+    g.getAttribute('fill') ??
+    (primary.tagName.toLowerCase() === 'line' ? 'none' : '#000000')
+  ).trim();
+
+  const fill: LayerFillStyle = { ...defaultStyle.fill, stops: [...defaultStyle.fill.stops] };
+
+  if (!rawFill || rawFill.toLowerCase() === 'none' || rawFill.toLowerCase() === 'transparent') {
+    fill.mode = 'none';
+  } else {
+    const urlMatch = rawFill.match(/^url\(\s*['"]?#([^'")\s]+)['"]?\s*\)$/i);
+    if (urlMatch?.[1]) {
+      const grad = svg.querySelector(`[id="${CSS.escape(urlMatch[1])}"]`);
+      if (grad && grad.tagName.toLowerCase() === 'lineargradient') {
+        fill.mode = 'linear';
+        fill.gradientId = urlMatch[1];
+        fill.angle = computeLinearGradientAngle(grad);
+        fill.stops = extractGradientStopsFromEl(grad);
+        fill.color = fill.stops[0]?.color ?? '#3B82F6';
+      } else if (grad && grad.tagName.toLowerCase() === 'radialgradient') {
+        fill.mode = 'radial';
+        fill.gradientId = urlMatch[1];
+        fill.stops = extractGradientStopsFromEl(grad);
+        fill.color = fill.stops[0]?.color ?? '#3B82F6';
+      } else {
+        fill.mode = 'solid';
+        fill.color = '#3B82F6';
+      }
+    } else {
+      fill.mode = 'solid';
+      fill.color = normalizeSolidHex(rawFill, '#3B82F6');
+      fill.stops = [
+        { offset: 0, color: fill.color },
+        { offset: 100, color: '#1D4ED8' },
+      ];
+    }
+  }
+
+  const rawStroke = (
+    primary.getAttribute('stroke') ??
+    getInlineStyleProp(primary, 'stroke') ??
+    g.getAttribute('stroke') ??
+    'none'
+  ).trim();
+  const rawStrokeWidth =
+    primary.getAttribute('stroke-width') ??
+    getInlineStyleProp(primary, 'stroke-width') ??
+    g.getAttribute('stroke-width');
+  const parsedSw = parseFloat(rawStrokeWidth || '6');
+  const rawCap = (
+    primary.getAttribute('stroke-linecap') ??
+    getInlineStyleProp(primary, 'stroke-linecap') ??
+    'round'
+  )
+    .trim()
+    .toLowerCase();
+  const rawJoin = (
+    primary.getAttribute('stroke-linejoin') ??
+    getInlineStyleProp(primary, 'stroke-linejoin') ??
+    'round'
+  )
+    .trim()
+    .toLowerCase();
+
+  const strokeEnabled =
+    Boolean(rawStroke) &&
+    rawStroke.toLowerCase() !== 'none' &&
+    rawStroke.toLowerCase() !== 'transparent';
+
+  const stroke: LayerStrokeStyle = {
+    enabled: strokeEnabled,
+    color: strokeEnabled ? normalizeSolidHex(rawStroke, '#F8FAFC') : '#F8FAFC',
+    width: Number.isFinite(parsedSw) && parsedSw > 0 ? Math.round(parsedSw * 10) / 10 : 6,
+    linecap: rawCap === 'butt' ? 'butt' : 'round',
+    linejoin: rawJoin === 'miter' ? 'miter' : 'round',
+  };
+
+  return {
+    fill,
+    stroke,
+    hasEditableShapes: true,
+  };
+}
+
+function ensureSvgDefs(doc: Document, svg: Element): Element {
+  const existing = Array.from(svg.children).find((c) => c.tagName.toLowerCase() === 'defs');
+  if (existing) return existing;
+  const defs = doc.createElementNS(SVG_NS, 'defs');
+  svg.insertBefore(defs, svg.firstChild);
+  return defs;
+}
+
+export function updateLayerPaintSvg(
+  svgString: string,
+  layerId: string,
+  patch: {
+    fill?: Partial<LayerFillStyle>;
+    stroke?: Partial<LayerStrokeStyle>;
+  }
+): string {
+  const current = extractLayerPaintStyle(svgString, layerId);
+  const { doc, svg } = parseSvgRoot(svgString);
+  const g = findLayerGroup(svg, layerId);
+  if (!g) {
+    throw new Error(`Layer "${layerId}" not found`);
+  }
+
+  const shapes = collectLayerShapeElements(g, PAINTABLE_SHAPE_TAGS);
+  if (shapes.length === 0) {
+    throw new Error(`Layer "${layerId}" has no paintable vector shapes`);
+  }
+
+  if (patch.fill) {
+    const nextFill: LayerFillStyle = {
+      ...current.fill,
+      ...patch.fill,
+      stops:
+        patch.fill.stops && patch.fill.stops.length >= 2
+          ? patch.fill.stops.map((s) => ({
+              offset: Math.max(0, Math.min(100, Math.round(s.offset))),
+              color: normalizeSolidHex(s.color, '#3B82F6'),
+            }))
+          : current.fill.stops,
+    };
+
+    if (nextFill.mode === 'none') {
+      for (const el of shapes) {
+        stripInlineStyleProps(el, ['fill']);
+        el.setAttribute('fill', 'none');
+      }
+    } else if (nextFill.mode === 'solid') {
+      const hex = normalizeSolidHex(nextFill.color, '#3B82F6');
+      for (const el of shapes) {
+        if (el.tagName.toLowerCase() === 'line') continue;
+        stripInlineStyleProps(el, ['fill']);
+        el.setAttribute('fill', hex);
+      }
+    } else if (nextFill.mode === 'linear' || nextFill.mode === 'radial') {
+      const defs = ensureSvgDefs(doc, svg);
+      const gradId = `grad_${sanitizeLayerId(layerId)}`;
+      const existingGrad = svg.querySelector(`[id="${CSS.escape(gradId)}"]`);
+      if (existingGrad) existingGrad.remove();
+
+      const gradEl = doc.createElementNS(
+        SVG_NS,
+        nextFill.mode === 'linear' ? 'linearGradient' : 'radialGradient'
+      );
+      gradEl.setAttribute('id', gradId);
+
+      if (nextFill.mode === 'linear') {
+        const angle = Number.isFinite(nextFill.angle) ? nextFill.angle : 45;
+        const rad = (angle * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const x1 = Math.round((50 - cos * 50) * 10) / 10;
+        const y1 = Math.round((50 - sin * 50) * 10) / 10;
+        const x2 = Math.round((50 + cos * 50) * 10) / 10;
+        const y2 = Math.round((50 + sin * 50) * 10) / 10;
+        gradEl.setAttribute('x1', `${x1}%`);
+        gradEl.setAttribute('y1', `${y1}%`);
+        gradEl.setAttribute('x2', `${x2}%`);
+        gradEl.setAttribute('y2', `${y2}%`);
+      } else {
+        gradEl.setAttribute('cx', '50%');
+        gradEl.setAttribute('cy', '50%');
+        gradEl.setAttribute('r', '50%');
+      }
+
+      const sortedStops = [...nextFill.stops].sort((a, b) => a.offset - b.offset);
+      for (const stop of sortedStops) {
+        const stopEl = doc.createElementNS(SVG_NS, 'stop');
+        stopEl.setAttribute('offset', `${Math.max(0, Math.min(100, Math.round(stop.offset)))}%`);
+        stopEl.setAttribute('stop-color', normalizeSolidHex(stop.color, '#3B82F6'));
+        stopEl.setAttribute('stop-opacity', '1');
+        gradEl.appendChild(stopEl);
+      }
+
+      defs.appendChild(gradEl);
+
+      for (const el of shapes) {
+        if (el.tagName.toLowerCase() === 'line') continue;
+        stripInlineStyleProps(el, ['fill']);
+        el.setAttribute('fill', `url(#${gradId})`);
+      }
+    }
+  }
+
+  if (patch.stroke) {
+    const nextStroke: LayerStrokeStyle = {
+      ...current.stroke,
+      ...patch.stroke,
+    };
+
+    for (const el of shapes) {
+      stripInlineStyleProps(el, ['stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin']);
+      if (!nextStroke.enabled) {
+        el.setAttribute('stroke', 'none');
+        el.removeAttribute('stroke-width');
+      } else {
+        const hex = normalizeSolidHex(nextStroke.color, '#F8FAFC');
+        const sw = Math.max(0.5, Math.min(200, Math.round(nextStroke.width * 10) / 10));
+        el.setAttribute('stroke', hex);
+        el.setAttribute('stroke-width', String(sw));
+        el.setAttribute('stroke-linecap', nextStroke.linecap === 'butt' ? 'butt' : 'round');
+        el.setAttribute('stroke-linejoin', nextStroke.linejoin === 'miter' ? 'miter' : 'round');
+      }
+    }
+  }
+
+  pruneOrphanedDefs(svg);
+  for (const defs of Array.from(svg.querySelectorAll('defs'))) {
+    if (defs.children.length === 0) {
+      defs.remove();
+    }
+  }
+
+  return serializeSvgRoot(svg);
+}
+
 export function reorderLayersSvg(svgString: string, orderedLayerIds: string[]): string {
   const { svg } = parseSvgRoot(svgString);
   const layerMap = new Map<string, Element>();
@@ -1004,10 +1643,15 @@ export function reorderLayersSvg(svgString: string, orderedLayerIds: string[]): 
     if (id) layerMap.set(id, g);
   }
 
+  const missing = orderedLayerIds.filter((id) => !layerMap.has(id));
+  if (missing.length > 0) {
+    throw new Error(`Top-level layer(s) not found for reorder: ${missing.join(', ')}`);
+  }
+
   const seen = new Set<string>();
   for (const id of orderedLayerIds) {
     const g = layerMap.get(id);
-    if (g) {
+    if (g && !seen.has(id)) {
       svg.appendChild(g);
       seen.add(id);
     }
@@ -1028,20 +1672,31 @@ export function moveLayerInTreeSvg(
   targetLayerId: string,
   position: 'before' | 'after' | 'inside'
 ): string {
-  if (sourceLayerId === targetLayerId) return svgString;
+  if (sourceLayerId === targetLayerId) {
+    throw new Error(`Cannot move layer "${sourceLayerId}" relative to itself`);
+  }
   const { svg } = parseSvgRoot(svgString);
   const sourceEl = findLayerGroup(svg, sourceLayerId);
+  if (!sourceEl) {
+    throw new Error(`Source layer "${sourceLayerId}" not found`);
+  }
   const targetEl = findLayerGroup(svg, targetLayerId);
-  if (!sourceEl || !targetEl) return svgString;
+  if (!targetEl) {
+    throw new Error(`Target layer "${targetLayerId}" not found`);
+  }
 
-  if (sourceEl.contains(targetEl)) return svgString;
+  if (sourceEl.contains(targetEl)) {
+    throw new Error(`Cannot move layer "${sourceLayerId}" into its own descendant "${targetLayerId}"`);
+  }
 
   if (position === 'inside') {
     targetEl.setAttribute('data-vm-group', 'true');
     targetEl.appendChild(sourceEl);
   } else {
     const parent = targetEl.parentNode;
-    if (!parent) return svgString;
+    if (!parent) {
+      throw new Error(`Target layer "${targetLayerId}" has no parent container`);
+    }
     if (position === 'before') {
       parent.insertBefore(sourceEl, targetEl);
     } else {
@@ -1136,18 +1791,21 @@ export function ungroupLayerSvg(
   }
 
   const parentTransform = parseLayerTransform(groupEl, width, height);
+  const parentMat = layerTransformToMatrix(parentTransform);
   const hoistedIds: string[] = [];
 
   for (const child of childGroups) {
     const ct = parseLayerTransform(child, width, height);
-    writeLayerTransform(child, {
-      ...ct,
-      x: ct.x + parentTransform.x,
-      y: ct.y + parentTransform.y,
-      scaleX: ct.scaleX * parentTransform.scaleX,
-      scaleY: ct.scaleY * parentTransform.scaleY,
-      rotation: ct.rotation + parentTransform.rotation,
-    });
+    const childMat = layerTransformToMatrix(ct);
+    const combinedMat = parentMat.multiply(childMat);
+    const preferredSignX = Math.sign(parentTransform.scaleX * ct.scaleX) || 1;
+    const composed = decomposeMatrixToLayerTransform(
+      combinedMat,
+      ct.originX,
+      ct.originY,
+      preferredSignX
+    );
+    writeLayerTransform(child, composed);
     groupEl.parentNode.insertBefore(child, groupEl);
     hoistedIds.push(child.getAttribute('id') || '');
   }
@@ -1168,7 +1826,9 @@ export function setLayerVisibilitySvg(
 ): string {
   const { svg } = parseSvgRoot(svgString);
   const g = findLayerGroup(svg, layerId);
-  if (!g) return svgString;
+  if (!g) {
+    throw new Error(`Layer "${layerId}" not found`);
+  }
 
   if (visible) {
     g.removeAttribute('display');
@@ -1184,21 +1844,27 @@ export function renameLayerSvg(
   layerId: string,
   newName: string
 ): { svgString: string; newLayerId: string } {
+  const trimmedName = newName.trim();
+  if (!trimmedName) {
+    throw new Error('New layer name cannot be empty');
+  }
   const { svg } = parseSvgRoot(svgString);
   const g = findLayerGroup(svg, layerId);
-  if (!g) return { svgString, newLayerId: layerId };
+  if (!g) {
+    throw new Error(`Layer "${layerId}" not found`);
+  }
 
   const existingIds = getAllManagedLayerIds(svg);
   existingIds.delete(layerId);
 
-  let nextId = sanitizeLayerId(newName);
+  let nextId = sanitizeLayerId(trimmedName);
   let suffix = 2;
   while (existingIds.has(nextId)) {
-    nextId = `${sanitizeLayerId(newName)}_${suffix++}`;
+    nextId = `${sanitizeLayerId(trimmedName)}_${suffix++}`;
   }
 
   g.setAttribute('id', nextId);
-  g.setAttribute('data-name', newName.trim() || displayNameFromId(nextId));
+  g.setAttribute('data-name', trimmedName);
   return { svgString: serializeSvgRoot(svg), newLayerId: nextId };
 }
 
@@ -1272,9 +1938,103 @@ export function duplicateLayerSvg(
 export function deleteLayerSvg(svgString: string, layerId: string): string {
   const { svg } = parseSvgRoot(svgString);
   const g = findLayerGroup(svg, layerId);
-  if (!g) return svgString;
+  if (!g) {
+    throw new Error(`Layer "${layerId}" not found`);
+  }
   g.remove();
+  pruneOrphanedDefs(svg);
   return serializeSvgRoot(svg);
+}
+
+/**
+ * Pastes a serialized layer item (potentially copied from another document tab) into `svgString`,
+ * hoisting any referenced <defs> gradients and guaranteeing collision-free IDs.
+ */
+export function pasteLayerMarkupSvg(
+  svgString: string,
+  item: ClipboardLayerItem,
+  options?: {
+    offsetX?: number;
+    offsetY?: number;
+    parentId?: string | null;
+  }
+): { svgString: string; pastedLayerId: string | null } {
+  const { doc, svg } = parseSvgRoot(svgString);
+  const { width, height } = getViewBoxDimensions(svg);
+
+  const sanitizedOuter = sanitizeSvgMarkup(`<svg xmlns="${SVG_NS}">${item.outerSvg}</svg>`);
+  const tempDoc = new DOMParser().parseFromString(sanitizedOuter, 'image/svg+xml');
+  const sourceGroup = tempDoc.documentElement.firstElementChild;
+  if (!sourceGroup || sourceGroup.tagName.toLowerCase() !== 'g') {
+    return { svgString, pastedLayerId: null };
+  }
+
+  // Hoist any referenced <defs> (e.g. linearGradient / radialGradient) from source document
+  if (item.defsSvg && item.defsSvg.trim()) {
+    const neededGradIds = new Set(extractGradientIds(sourceGroup));
+    if (neededGradIds.size > 0) {
+      const studioDefs = getOrCreateDefs(doc, svg);
+      const defsDoc = new DOMParser().parseFromString(
+        `<svg xmlns="${SVG_NS}">${sanitizeSvgMarkup(item.defsSvg)}</svg>`,
+        'image/svg+xml'
+      );
+      const defNodes = Array.from(defsDoc.documentElement.querySelectorAll('[id]'));
+      for (const defNode of defNodes) {
+        const defId = defNode.getAttribute('id');
+        if (!defId || !neededGradIds.has(defId)) continue;
+        if (!studioDefs.querySelector(`[id="${CSS.escape(defId)}"]`)) {
+          studioDefs.appendChild(doc.importNode(defNode, true));
+        }
+      }
+    }
+  }
+
+  const existingIds = getAllManagedLayerIds(svg);
+  const baseId = sanitizeLayerId(item.name || item.id);
+  let nextId = baseId;
+  let suffix = 2;
+  while (existingIds.has(nextId)) {
+    nextId = `${baseId}_${suffix++}`;
+  }
+  existingIds.add(nextId);
+
+  const imported = doc.importNode(sourceGroup, true) as Element;
+  imported.setAttribute('id', nextId);
+  imported.setAttribute('data-name', item.name || displayNameFromId(nextId));
+
+  // Deduplicate nested managed group IDs inside the pasted group
+  for (const nested of Array.from(imported.querySelectorAll('g[id]'))) {
+    if (!isManagedLayerGroup(nested)) continue;
+    const oldChildId = sanitizeLayerId(nested.getAttribute('id') || 'Item');
+    let nextChildId = oldChildId;
+    let cSuffix = 2;
+    while (existingIds.has(nextChildId)) {
+      nextChildId = `${oldChildId}_${cSuffix++}`;
+    }
+    existingIds.add(nextChildId);
+    nested.setAttribute('id', nextChildId);
+  }
+
+  const dx = options?.offsetX ?? 0;
+  const dy = options?.offsetY ?? 0;
+  if (dx !== 0 || dy !== 0) {
+    const t = parseLayerTransform(imported, width, height);
+    writeLayerTransform(imported, { ...t, x: t.x + dx, y: t.y + dy });
+  }
+
+  if (options?.parentId) {
+    const targetParent = findLayerGroup(svg, options.parentId);
+    if (targetParent) {
+      targetParent.setAttribute('data-vm-group', 'true');
+      targetParent.appendChild(imported);
+    } else {
+      svg.appendChild(imported);
+    }
+  } else {
+    svg.appendChild(imported);
+  }
+
+  return { svgString: serializeSvgRoot(svg), pastedLayerId: nextId };
 }
 
 export function resizeArtboardSvg(
@@ -1472,7 +2232,7 @@ export function insertAssetAsLayer(
   }
 
   const existingIds = getAllManagedLayerIds(svg);
-  const baseId = sanitizeLayerId(`Asset_${asset.name}`);
+  const baseId = sanitizeLayerId(asset.name);
   let layerId = baseId;
   let suffix = 2;
   while (existingIds.has(layerId)) {
@@ -1574,6 +2334,219 @@ export function buildAnimatedSvgFrame(
   return serializeSvgRoot(svg);
 }
 
+function cleanFloat(n: number, decimals = 2): string {
+  if (!Number.isFinite(n)) return '0';
+  const factor = Math.pow(10, decimals);
+  const rounded = Math.round(n * factor) / factor;
+  const safe = Math.abs(rounded) < 1e-9 ? 0 : rounded;
+  return String(safe);
+}
+
+function formatMatrixAttr(m: DOMMatrix): string {
+  const isIdentity =
+    Math.abs(m.a - 1) < 1e-4 &&
+    Math.abs(m.b) < 1e-4 &&
+    Math.abs(m.c) < 1e-4 &&
+    Math.abs(m.d - 1) < 1e-4 &&
+    Math.abs(m.e) < 1e-2 &&
+    Math.abs(m.f) < 1e-2;
+  if (isIdentity) return '';
+  if (
+    Math.abs(m.a - 1) < 1e-4 &&
+    Math.abs(m.b) < 1e-4 &&
+    Math.abs(m.c) < 1e-4 &&
+    Math.abs(m.d - 1) < 1e-4
+  ) {
+    return `translate(${cleanFloat(m.e, 2)} ${cleanFloat(m.f, 2)})`;
+  }
+  return `matrix(${cleanFloat(m.a, 4)} ${cleanFloat(m.b, 4)} ${cleanFloat(m.c, 4)} ${cleanFloat(m.d, 4)} ${cleanFloat(m.e, 2)} ${cleanFloat(m.f, 2)})`;
+}
+
+const EXPORT_DRAWABLE_SELECTOR = 'path,rect,circle,ellipse,polygon,polyline,line,text,image,use';
+
+const SINGLE_NUMERIC_ATTRS = new Set([
+  'x',
+  'y',
+  'width',
+  'height',
+  'cx',
+  'cy',
+  'r',
+  'rx',
+  'ry',
+  'x1',
+  'y1',
+  'x2',
+  'y2',
+  'dx',
+  'dy',
+  'stroke-width',
+  'stroke-dashoffset',
+  'stroke-miterlimit',
+]);
+
+const LIST_NUMERIC_ATTRS = new Set(['points', 'stroke-dasharray']);
+
+function roundNoisyNumberToken(raw: string, decimals = 2): string {
+  if (!/(?:\.\d{3,}|[eE][+-]?\d+)/.test(raw)) return raw;
+  const num = parseFloat(raw);
+  if (!Number.isFinite(num)) return raw;
+  return cleanFloat(num, decimals);
+}
+
+/**
+ * Rounds noisy floating-point numbers (3+ decimal places or scientific notation) in SVG path `d`
+ * data to 2 decimal places while strictly preserving arc `large-arc-flag` and `sweep-flag` bits.
+ */
+function roundPathDataNumbers(d: string): string {
+  if (!/(?:\.\d{3,}|[eE][+-]?\d+)/.test(d)) return d;
+  return d.replace(/[+-]?(?:\d+\.\d+|\.\d+|\d+)(?:[eE][+-]?\d+)?/g, (token) =>
+    roundNoisyNumberToken(token, 2)
+  );
+}
+
+function roundTransformAttrNumbers(transform: string): string {
+  if (!/(?:\.\d{3,}|[eE][+-]?\d+)/.test(transform)) return transform;
+  return transform.replace(/([a-zA-Z]+)\(([^)]+)\)/g, (_full, fnName: string, args: string) => {
+    const lower = fnName.toLowerCase();
+    const tokens = args.trim().split(/[\s,]+/).filter(Boolean);
+    const rounded = tokens.map((tok, idx) => {
+      const decimals =
+        lower === 'scale' || (lower === 'matrix' && idx < 4) ? 4 : 2;
+      return roundNoisyNumberToken(tok, decimals);
+    });
+    return `${fnName}(${rounded.join(' ')})`;
+  });
+}
+
+function roundExportNumericAttributes(svg: Element): void {
+  const all = [svg, ...Array.from(svg.querySelectorAll('*'))];
+  for (const el of all) {
+    for (const attr of Array.from(el.attributes)) {
+      const name = attr.name.toLowerCase();
+      const val = attr.value;
+      if (SINGLE_NUMERIC_ATTRS.has(name)) {
+        const trimmed = val.trim();
+        if (/^[+-]?(?:\d+\.\d+|\.\d+|\d+)(?:[eE][+-]?\d+)?$/.test(trimmed)) {
+          const next = roundNoisyNumberToken(trimmed, 2);
+          if (next !== val) el.setAttribute(attr.name, next);
+        }
+      } else if (LIST_NUMERIC_ATTRS.has(name)) {
+        const next = val.replace(/[+-]?(?:\d+\.\d+|\.\d+|\d+)(?:[eE][+-]?\d+)?/g, (tok) =>
+          roundNoisyNumberToken(tok, 2)
+        );
+        if (next !== val) el.setAttribute(attr.name, next);
+      } else if (name === 'd') {
+        const next = roundPathDataNumbers(val);
+        if (next !== val) el.setAttribute(attr.name, next);
+      } else if (name === 'transform') {
+        const next = roundTransformAttrNumbers(val);
+        if (next !== val) el.setAttribute(attr.name, next);
+      }
+    }
+  }
+}
+
+/**
+ * Unwraps unnamed internal helper `<g data-vm-internal="true">` and `<g id="__VM_*">` wrappers
+ * cleanly before export so Illustrator never receives anonymous intermediate sub-groups.
+ */
+function unwrapInternalWrappers(svg: Element): void {
+  const INHERITED_PAINT_ATTRS = [
+    'fill',
+    'stroke',
+    'stroke-width',
+    'stroke-linecap',
+    'stroke-linejoin',
+    'stroke-dasharray',
+    'fill-rule',
+  ];
+
+  // Process deepest wrappers first
+  const wrappers = Array.from(
+    svg.querySelectorAll('g[data-vm-internal="true"], g[id^="__VM_"]')
+  ).reverse();
+  for (const wrap of wrappers) {
+    const parent = wrap.parentElement;
+    if (!parent) continue;
+
+    // Push inherited paint attrs down to direct children that don't explicitly set them
+    for (const attr of INHERITED_PAINT_ATTRS) {
+      const val = wrap.getAttribute(attr);
+      if (!val) continue;
+      for (const child of Array.from(wrap.children)) {
+        if (!child.hasAttribute(attr)) {
+          child.setAttribute(attr, val);
+        }
+      }
+    }
+
+    const wrapTransform = wrap.getAttribute('transform');
+    if (wrapTransform) {
+      const wrapMat = parseSvgTransformAttrToMatrix(wrapTransform);
+      const siblingElements = Array.from(parent.children).filter(
+        (c) => c.tagName.toLowerCase() !== 'defs'
+      );
+      if (parent.tagName.toLowerCase() === 'g' && siblingElements.length === 1) {
+        const parentMat = parseSvgTransformAttrToMatrix(parent.getAttribute('transform'));
+        const combined = parentMat.multiply(wrapMat);
+        const formatted = formatMatrixAttr(combined);
+        if (formatted) parent.setAttribute('transform', formatted);
+        else parent.removeAttribute('transform');
+      } else {
+        for (const child of Array.from(wrap.children)) {
+          const childMat = parseSvgTransformAttrToMatrix(child.getAttribute('transform'));
+          const combined = wrapMat.multiply(childMat);
+          const formatted = formatMatrixAttr(combined);
+          if (formatted) child.setAttribute('transform', formatted);
+          else child.removeAttribute('transform');
+        }
+      }
+    }
+
+    while (wrap.firstChild) {
+      parent.insertBefore(wrap.firstChild, wrap);
+    }
+    wrap.remove();
+  }
+}
+
+function isExportBackgroundGroup(el: Element): boolean {
+  if (el.tagName.toLowerCase() !== 'g') return false;
+  const id = el.getAttribute('id') || '';
+  const dataName = el.getAttribute('data-name') || '';
+  return (
+    /^(?:00_)?(?:BG|Background)(?:_|$)/i.test(id) ||
+    /^background$/i.test(dataName.trim())
+  );
+}
+
+function insertBackgroundGroup(
+  doc: Document,
+  svg: Element,
+  width: number,
+  height: number,
+  fillHex: string
+): void {
+  const bgGroup = doc.createElementNS(SVG_NS, 'g');
+  bgGroup.setAttribute('id', '00_Background');
+
+  const bgRect = doc.createElementNS(SVG_NS, 'rect');
+  bgRect.setAttribute('x', '0');
+  bgRect.setAttribute('y', '0');
+  bgRect.setAttribute('width', String(width));
+  bgRect.setAttribute('height', String(height));
+  bgRect.setAttribute('fill', fillHex);
+  bgGroup.appendChild(bgRect);
+
+  const defs = Array.from(svg.children).find((c) => c.tagName.toLowerCase() === 'defs');
+  if (defs && defs.nextSibling) {
+    svg.insertBefore(bgGroup, defs.nextSibling);
+  } else {
+    svg.insertBefore(bgGroup, svg.firstChild);
+  }
+}
+
 function applyBackgroundOverride(
   doc: Document,
   svg: Element,
@@ -1582,35 +2555,52 @@ function applyBackgroundOverride(
   backgroundMode: ArtboardBackgroundMode,
   backgroundColor: string
 ): void {
-  if (backgroundMode === 'solid') return;
+  const bgGroups = Array.from(svg.children).filter(isExportBackgroundGroup);
 
-  for (const child of Array.from(svg.children)) {
-    if (child.tagName.toLowerCase() === 'g') {
-      const id = child.getAttribute('id') || '';
-      if (id.startsWith('BG_')) {
-        child.setAttribute('display', 'none');
-      }
+  if (backgroundMode === 'solid') {
+    const hasVisibleBg = bgGroups.some(
+      (g) =>
+        g.getAttribute('display') !== 'none' &&
+        g.getAttribute('visibility') !== 'hidden' &&
+        Boolean(g.querySelector(EXPORT_DRAWABLE_SELECTOR))
+    );
+    if (!hasVisibleBg) {
+      insertBackgroundGroup(doc, svg, width, height, backgroundColor || '#0D1220');
     }
+    return;
+  }
+
+  for (const child of bgGroups) {
+    child.setAttribute('display', 'none');
   }
 
   if (backgroundMode === 'black' || backgroundMode === 'chroma-green') {
     const fillHex = backgroundMode === 'black' ? '#000000' : '#00FF00';
-    const bgRect = doc.createElementNS(SVG_NS, 'rect');
-    bgRect.setAttribute('id', '__VM_EXPORT_BG__');
-    bgRect.setAttribute('x', '0');
-    bgRect.setAttribute('y', '0');
-    bgRect.setAttribute('width', String(width));
-    bgRect.setAttribute('height', String(height));
-    bgRect.setAttribute('fill', fillHex);
+    insertBackgroundGroup(doc, svg, width, height, fillHex);
+  }
+}
 
-    const defs = Array.from(svg.children).find((c) => c.tagName.toLowerCase() === 'defs');
-    if (defs && defs.nextSibling) {
-      svg.insertBefore(bgRect, defs.nextSibling);
-    } else {
-      svg.insertBefore(bgRect, svg.firstChild);
+/**
+ * Removes empty `<g>` groups bottom-up until fixpoint (zero drawable descendants and zero child `<g>`).
+ */
+function pruneEmptyGroups(svg: Element): number {
+  let removed = 0;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const groups = Array.from(svg.querySelectorAll('g')).reverse();
+    for (const g of groups) {
+      if (g.closest('defs')) continue;
+      const hasChildGroup = Array.from(g.children).some((c) => c.tagName.toLowerCase() === 'g');
+      const hasDrawable = Boolean(g.querySelector(EXPORT_DRAWABLE_SELECTOR));
+      if (!hasChildGroup && !hasDrawable) {
+        g.remove();
+        removed++;
+        changed = true;
+      }
     }
   }
-  void backgroundColor;
+  return removed;
 }
 
 export function prepareExportSvg(
@@ -1620,6 +2610,7 @@ export function prepareExportSvg(
     backgroundColor: string;
     flattenOpacity: boolean;
     includeHiddenLayers?: boolean;
+    clipToArtboard?: boolean;
   }
 ): string {
   let working = svgString;
@@ -1627,15 +2618,34 @@ export function prepareExportSvg(
   if (options.flattenOpacity) {
     working = flattenSvgForIllustrator(working, options.backgroundColor, {
       removeFilters: true,
-      stripInternalAttrs: true,
+      stripInternalAttrs: false,
     }).svgString;
   }
 
   const { doc, svg } = parseSvgRoot(working);
   const { width, height } = getViewBoxDimensions(svg);
+  svg.setAttribute('xmlns', SVG_NS);
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('width', String(width));
   svg.setAttribute('height', String(height));
+
+  // Unwrap any internal helper wrappers cleanly before cleaning attributes
+  unwrapInternalWrappers(svg);
+
+  // Wrap any stray root-level drawable shapes under <svg> into a named <g> (never stray primitives)
+  const strayRootDrawables = Array.from(svg.children).filter((child) => {
+    const tag = child.tagName.toLowerCase();
+    return tag !== 'g' && tag !== 'defs' && tag !== 'title' && tag !== 'desc' && tag !== 'metadata';
+  });
+  if (strayRootDrawables.length > 0) {
+    const wrapG = doc.createElementNS(SVG_NS, 'g');
+    wrapG.setAttribute('id', 'Artwork');
+    wrapG.setAttribute('data-name', 'Artwork');
+    svg.insertBefore(wrapG, strayRootDrawables[0]);
+    for (const stray of strayRootDrawables) {
+      wrapG.appendChild(stray);
+    }
+  }
 
   applyBackgroundOverride(
     doc,
@@ -1646,9 +2656,94 @@ export function prepareExportSvg(
     options.backgroundColor
   );
 
+  // Remove hidden layers first if excluded so they don't claim clean IDs or <defs>
+  if (!options.includeHiddenLayers) {
+    for (const child of Array.from(
+      svg.querySelectorAll('g[display="none"], g[visibility="hidden"]')
+    )) {
+      child.remove();
+    }
+  }
+
+  // Prune any empty <g> groups bottom-up before assigning clean Illustrator IDs
+  pruneEmptyGroups(svg);
+
+  // Normalize exported <g> IDs from friendly `data-name` (zero `Layer_` or `Asset_` prefixes)
+  const usedExportIds = new Set<string>();
+  for (const defEl of Array.from(svg.querySelectorAll('defs [id]'))) {
+    const did = defEl.getAttribute('id');
+    if (did) usedExportIds.add(did);
+  }
+  for (const g of Array.from(svg.querySelectorAll('g'))) {
+    if (g.closest('defs')) continue;
+    const rawId = g.getAttribute('id') || '';
+    const isTopLevelBg = g.parentElement === svg && isExportBackgroundGroup(g);
+
+    if (rawId === '00_Background' || (isTopLevelBg && !usedExportIds.has('00_Background'))) {
+      let bgId = '00_Background';
+      let suffix = 2;
+      while (usedExportIds.has(bgId)) {
+        bgId = `00_Background_${suffix++}`;
+      }
+      usedExportIds.add(bgId);
+      g.setAttribute('id', bgId);
+      continue;
+    }
+
+    const friendlyName = g.getAttribute('data-name') || rawId;
+    const cleanBase = sanitizeLayerId(friendlyName || 'Group');
+    let finalId = cleanBase;
+    let suffix = 2;
+    while (usedExportIds.has(finalId)) {
+      finalId = `${cleanBase}_${suffix++}`;
+    }
+    usedExportIds.add(finalId);
+    g.setAttribute('id', finalId);
+  }
+
+  // Optional Illustrator artboard clipping mask
+  if (options.clipToArtboard) {
+    const defs = getOrCreateDefs(doc, svg);
+    const existingClip = defs.querySelector('#Artboard_Clip');
+    if (existingClip) existingClip.remove();
+    const clipPath = doc.createElementNS(SVG_NS, 'clipPath');
+    clipPath.setAttribute('id', 'Artboard_Clip');
+    const clipRect = doc.createElementNS(SVG_NS, 'rect');
+    clipRect.setAttribute('x', '0');
+    clipRect.setAttribute('y', '0');
+    clipRect.setAttribute('width', String(width));
+    clipRect.setAttribute('height', String(height));
+    clipPath.appendChild(clipRect);
+    defs.appendChild(clipPath);
+
+    for (const child of Array.from(svg.children)) {
+      if (child.tagName.toLowerCase() === 'g') {
+        child.setAttribute('clip-path', 'url(#Artboard_Clip)');
+      }
+    }
+  }
+
+  // Strip all internal editor attributes and redundant defaults
   for (const el of [svg, ...Array.from(svg.querySelectorAll('*'))]) {
     for (const attr of Array.from(el.attributes)) {
-      if (attr.name.startsWith('data-vm-') || attr.name === 'data-name') {
+      const lower = attr.name.toLowerCase();
+      if (
+        lower.startsWith('data-vm-') ||
+        lower.startsWith('data-layer-') ||
+        lower === 'data-name' ||
+        lower === 'data-locked' ||
+        lower === 'data-selected'
+      ) {
+        el.removeAttribute(attr.name);
+      } else if (
+        (lower === 'opacity' ||
+          lower === 'fill-opacity' ||
+          lower === 'stroke-opacity' ||
+          lower === 'stop-opacity') &&
+        attr.value.trim() === '1'
+      ) {
+        el.removeAttribute(attr.name);
+      } else if ((lower === 'transform' || lower === 'class' || lower === 'style') && !attr.value.trim()) {
         el.removeAttribute(attr.name);
       }
     }
@@ -1665,9 +2760,14 @@ export function prepareExportSvg(
     }
   }
 
-  if (!options.includeHiddenLayers) {
-    for (const child of Array.from(svg.querySelectorAll('g[display="none"]'))) {
-      child.remove();
+  // Round noisy floating-point numbers to 2 decimal places across geometry, paths & transforms
+  roundExportNumericAttributes(svg);
+
+  // Transitively prune orphaned <defs> entries and drop empty <defs>
+  pruneOrphanedDefs(svg);
+  for (const defs of Array.from(svg.querySelectorAll('defs'))) {
+    if (defs.children.length === 0) {
+      defs.remove();
     }
   }
 
@@ -1675,10 +2775,10 @@ export function prepareExportSvg(
 }
 
 export function createDefaultStudioDocument(): StudioDocument {
-  const width = 4000;
-  const height = 2250;
+  const width = 5334;
+  const height = 3000;
 
-  const svgString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4000 2250" width="4000" height="2250">
+  const svgString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5334 3000" width="5334" height="3000">
   <defs>
     <linearGradient id="bg_slate_grad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#0D1220" />
@@ -1699,55 +2799,55 @@ export function createDefaultStudioDocument(): StudioDocument {
     </linearGradient>
   </defs>
 
-  <g id="BG_Studio_Backdrop" data-name="Studio Backdrop" data-vm-x="0" data-vm-y="0" data-vm-sx="1" data-vm-sy="1" data-vm-rot="0" data-vm-ox="2000" data-vm-oy="1125">
-    <rect x="0" y="0" width="4000" height="2250" fill="url(#bg_slate_grad)" />
-    <line x1="220" y1="180" x2="3780" y2="180" stroke="#1E2942" stroke-width="3" />
-    <line x1="220" y1="2070" x2="3780" y2="2070" stroke="#1E2942" stroke-width="3" />
-    <line x1="220" y1="180" x2="220" y2="2070" stroke="#1E2942" stroke-width="3" />
-    <line x1="3780" y1="180" x2="3780" y2="2070" stroke="#1E2942" stroke-width="3" />
-    <line x1="2000" y1="180" x2="2000" y2="2070" stroke="#192338" stroke-width="2" stroke-dasharray="14 14" />
-    <line x1="220" y1="1125" x2="3780" y2="1125" stroke="#192338" stroke-width="2" stroke-dasharray="14 14" />
+  <g id="BG_Studio_Backdrop" data-name="Studio Backdrop" data-vm-x="0" data-vm-y="0" data-vm-sx="1" data-vm-sy="1" data-vm-rot="0" data-vm-ox="2667" data-vm-oy="1500">
+    <rect x="0" y="0" width="5334" height="3000" fill="url(#bg_slate_grad)" />
+    <line x1="293" y1="240" x2="5041" y2="240" stroke="#1E2942" stroke-width="4" />
+    <line x1="293" y1="2760" x2="5041" y2="2760" stroke="#1E2942" stroke-width="4" />
+    <line x1="293" y1="240" x2="293" y2="2760" stroke="#1E2942" stroke-width="4" />
+    <line x1="5041" y1="240" x2="5041" y2="2760" stroke="#1E2942" stroke-width="4" />
+    <line x1="2667" y1="240" x2="2667" y2="2760" stroke="#192338" stroke-width="3" stroke-dasharray="18 18" />
+    <line x1="293" y1="1500" x2="5041" y2="1500" stroke="#192338" stroke-width="3" stroke-dasharray="18 18" />
   </g>
 
-  <g id="Layer_Orbital_Tracks" data-name="Orbital Tracks" data-vm-x="0" data-vm-y="0" data-vm-sx="1" data-vm-sy="1" data-vm-rot="0" data-vm-ox="2000" data-vm-oy="1125">
-    <circle cx="2000" cy="1125" r="810" fill="none" stroke="#22304F" stroke-width="4" />
-    <circle cx="2000" cy="1125" r="640" fill="none" stroke="#2B3D66" stroke-width="4" stroke-dasharray="28 18" />
-    <circle cx="2000" cy="1125" r="460" fill="none" stroke="#365085" stroke-width="5" />
-    <path d="M 1190 1125 A 810 810 0 0 1 2000 315" fill="none" stroke="#4F7CFF" stroke-width="10" stroke-linecap="round" />
-    <path d="M 2810 1125 A 810 810 0 0 1 2000 1935" fill="none" stroke="#FF6B4A" stroke-width="10" stroke-linecap="round" />
+  <g id="Orbital_Tracks" data-name="Orbital Tracks" data-vm-x="0" data-vm-y="0" data-vm-sx="1" data-vm-sy="1" data-vm-rot="0" data-vm-ox="2667" data-vm-oy="1500">
+    <circle cx="2667" cy="1500" r="1080" fill="none" stroke="#22304F" stroke-width="5" />
+    <circle cx="2667" cy="1500" r="853" fill="none" stroke="#2B3D66" stroke-width="5" stroke-dasharray="36 24" />
+    <circle cx="2667" cy="1500" r="613" fill="none" stroke="#365085" stroke-width="6" />
+    <path d="M 1587 1500 A 1080 1080 0 0 1 2667 420" fill="none" stroke="#4F7CFF" stroke-width="14" stroke-linecap="round" />
+    <path d="M 3747 1500 A 1080 1080 0 0 1 2667 2580" fill="none" stroke="#FF6B4A" stroke-width="14" stroke-linecap="round" />
   </g>
 
-  <g id="Layer_Architectural_Planes" data-name="Architectural Planes" data-vm-x="0" data-vm-y="0" data-vm-sx="1" data-vm-sy="1" data-vm-rot="0" data-vm-ox="1950" data-vm-oy="1150">
-    <polygon points="940,1480 1620,660 2180,660 1500,1480" fill="#18243E" stroke="#2F4678" stroke-width="4" />
-    <polygon points="1540,1640 2260,780 2960,780 2240,1640" fill="url(#cobalt_slab_grad)" />
-    <polygon points="2260,780 2960,780 2960,840 2260,840" fill="#60A5FA" />
+  <g id="Architectural_Planes" data-name="Architectural Planes" data-vm-x="0" data-vm-y="0" data-vm-sx="1" data-vm-sy="1" data-vm-rot="0" data-vm-ox="2600" data-vm-oy="1533">
+    <polygon points="1253,1973 2160,880 2907,880 2000,1973" fill="#18243E" stroke="#2F4678" stroke-width="5" />
+    <polygon points="2053,2187 3013,1040 3947,1040 2987,2187" fill="url(#cobalt_slab_grad)" />
+    <polygon points="3013,1040 3947,1040 3947,1120 3013,1120" fill="#60A5FA" />
   </g>
 
-  <g id="Layer_Focal_Core" data-name="Focal Core" data-vm-x="0" data-vm-y="0" data-vm-sx="1" data-vm-sy="1" data-vm-rot="0" data-vm-ox="2000" data-vm-oy="1125">
-    <circle cx="2000" cy="1125" r="290" fill="url(#ivory_prism_grad)" />
-    <path d="M 2000 835 A 290 290 0 0 1 2290 1125 L 2000 1125 Z" fill="#0F172A" />
-    <circle cx="2000" cy="1125" r="140" fill="url(#coral_arc_grad)" />
-    <circle cx="2000" cy="1125" r="56" fill="#0D1220" />
+  <g id="Focal_Core" data-name="Focal Core" data-vm-x="0" data-vm-y="0" data-vm-sx="1" data-vm-sy="1" data-vm-rot="0" data-vm-ox="2667" data-vm-oy="1500">
+    <circle cx="2667" cy="1500" r="387" fill="url(#ivory_prism_grad)" />
+    <path d="M 2667 1113 A 387 387 0 0 1 3054 1500 L 2667 1500 Z" fill="#0F172A" />
+    <circle cx="2667" cy="1500" r="187" fill="url(#coral_arc_grad)" />
+    <circle cx="2667" cy="1500" r="75" fill="#0D1220" />
   </g>
 
-  <g id="Layer_Satellite_Nodes" data-name="Satellite Nodes" data-vm-x="0" data-vm-y="0" data-vm-sx="1" data-vm-sy="1" data-vm-rot="0" data-vm-ox="2000" data-vm-oy="1125">
-    <circle cx="2572" cy="553" r="58" fill="#F59E0B" />
-    <circle cx="2572" cy="553" r="24" fill="#0D1220" />
-    <circle cx="1360" cy="1580" r="44" fill="#38BDF8" />
-    <rect x="2750" y="1390" width="124" height="124" rx="20" fill="#F8FAFC" />
-    <rect x="2784" y="1424" width="56" height="56" rx="10" fill="#3B82F6" />
-    <polygon points="1160,640 1245,786 1075,786" fill="#FF6B4A" />
+  <g id="Satellite_Nodes" data-name="Satellite Nodes" data-vm-x="0" data-vm-y="0" data-vm-sx="1" data-vm-sy="1" data-vm-rot="0" data-vm-ox="2667" data-vm-oy="1500">
+    <circle cx="3429" cy="737" r="77" fill="#F59E0B" />
+    <circle cx="3429" cy="737" r="32" fill="#0D1220" />
+    <circle cx="1813" cy="2107" r="59" fill="#38BDF8" />
+    <rect x="3667" y="1853" width="165" height="165" rx="26" fill="#F8FAFC" />
+    <rect x="3712" y="1899" width="75" height="75" rx="14" fill="#3B82F6" />
+    <polygon points="1547,853 1660,1048 1433,1048" fill="#FF6B4A" />
   </g>
 
-  <g id="Layer_Precision_Accents" data-name="Precision Accents" data-vm-x="0" data-vm-y="0" data-vm-sx="1" data-vm-sy="1" data-vm-rot="0" data-vm-ox="2000" data-vm-oy="1125">
-    <rect x="3040" y="340" width="480" height="18" rx="9" fill="#3B82F6" />
-    <rect x="3040" y="384" width="320" height="18" rx="9" fill="#2A3B61" />
-    <rect x="3040" y="428" width="210" height="18" rx="9" fill="#FF6B4A" />
-    <circle cx="480" cy="1820" r="14" fill="#F8FAFC" />
-    <circle cx="536" cy="1820" r="14" fill="#4F7CFF" />
-    <circle cx="592" cy="1820" r="14" fill="#F59E0B" />
-    <circle cx="648" cy="1820" r="14" fill="#FF6B4A" />
-    <rect x="466" y="1874" width="340" height="12" rx="6" fill="#253454" />
+  <g id="Precision_Accents" data-name="Precision Accents" data-vm-x="0" data-vm-y="0" data-vm-sx="1" data-vm-sy="1" data-vm-rot="0" data-vm-ox="2667" data-vm-oy="1500">
+    <rect x="4053" y="453" width="640" height="24" rx="12" fill="#3B82F6" />
+    <rect x="4053" y="512" width="427" height="24" rx="12" fill="#2A3B61" />
+    <rect x="4053" y="571" width="280" height="24" rx="12" fill="#FF6B4A" />
+    <circle cx="640" cy="2427" r="19" fill="#F8FAFC" />
+    <circle cx="715" cy="2427" r="19" fill="#4F7CFF" />
+    <circle cx="790" cy="2427" r="19" fill="#F59E0B" />
+    <circle cx="865" cy="2427" r="19" fill="#FF6B4A" />
+    <rect x="621" y="2499" width="453" height="16" rx="8" fill="#253454" />
   </g>
 </svg>`;
 
@@ -1765,7 +2865,7 @@ export function createDefaultStudioDocument(): StudioDocument {
     artboard,
     svgString,
     motions: {
-      Layer_Orbital_Tracks: {
+      Orbital_Tracks: {
         preset: 'rotate',
         enabled: true,
         intensity: 1,
@@ -1773,7 +2873,7 @@ export function createDefaultStudioDocument(): StudioDocument {
         phaseOffset: 0,
         easing: 'linear',
       },
-      Layer_Focal_Core: {
+      Focal_Core: {
         preset: 'pulse',
         enabled: true,
         intensity: 0.9,
@@ -1781,7 +2881,7 @@ export function createDefaultStudioDocument(): StudioDocument {
         phaseOffset: 0,
         easing: 'sine',
       },
-      Layer_Satellite_Nodes: {
+      Satellite_Nodes: {
         preset: 'float',
         enabled: true,
         intensity: 1.1,
@@ -1789,7 +2889,7 @@ export function createDefaultStudioDocument(): StudioDocument {
         phaseOffset: 0.25,
         easing: 'sine',
       },
-      Layer_Architectural_Planes: {
+      Architectural_Planes: {
         preset: 'drift',
         enabled: true,
         intensity: 0.45,

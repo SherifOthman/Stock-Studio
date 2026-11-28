@@ -6,6 +6,8 @@ import {
   ArrowUp,
   ArrowUpToLine,
   ChevronRight,
+  ClipboardCopy,
+  ClipboardPaste,
   Copy,
   Eye,
   EyeOff,
@@ -18,6 +20,7 @@ import {
   Ungroup,
   Unlock,
 } from 'lucide-react';
+import { STUDIO_SHORTCUTS } from '../../core/utils/shortcuts';
 import { getLayerVisualCenter, useStudioStore } from '../../store/useStudioStore';
 
 export const LayerContextMenu: React.FC = () => {
@@ -28,6 +31,9 @@ export const LayerContextMenu: React.FC = () => {
   const dispatchCommand = useStudioStore((s) => s.dispatchCommand);
   const runAtomicAction = useStudioStore((s) => s.runAtomicAction);
   const toggleLayerLock = useStudioStore((s) => s.toggleLayerLock);
+  const copySelectedLayers = useStudioStore((s) => s.copySelectedLayers);
+  const pasteClipboardLayers = useStudioStore((s) => s.pasteClipboardLayers);
+  const hasClipboard = useStudioStore((s) => s.clipboardLayers.length > 0);
 
   const menuRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
@@ -36,12 +42,12 @@ export const LayerContextMenu: React.FC = () => {
 
   useLayoutEffect(() => {
     if (!contextMenu) return;
-    const menuW = 216;
-    const menuH = 310;
+    const menuW = 224;
+    const menuH = 372;
     const left = Math.max(8, Math.min(contextMenu.x, window.innerWidth - menuW - 8));
     const top = Math.max(8, Math.min(contextMenu.y, window.innerHeight - menuH - 8));
     setPos({ left, top });
-    setSubmenuLeft(left + menuW + 175 > window.innerWidth);
+    setSubmenuLeft(left + menuW + 230 > window.innerWidth);
     setArrangeOpen(false);
   }, [contextMenu]);
 
@@ -116,6 +122,16 @@ export const LayerContextMenu: React.FC = () => {
     });
   };
 
+  const handleCopy = () => {
+    closeContextMenu();
+    copySelectedLayers();
+  };
+
+  const handlePaste = async () => {
+    closeContextMenu();
+    await pasteClipboardLayers();
+  };
+
   const handleGroupOrUngroup = async () => {
     closeContextMenu();
     if (canUngroup) {
@@ -184,7 +200,7 @@ export const LayerContextMenu: React.FC = () => {
       role="menu"
       onContextMenu={(e) => e.preventDefault()}
       style={{ left: pos.left, top: pos.top }}
-      className="fixed z-[115] w-54 rounded-lg bg-[#131722] border border-[#2B3550] shadow-[0_18px_48px_rgba(0,0,0,0.75)] py-1 text-xs text-[#D5DDF0] select-none"
+      className="fixed z-[115] w-56 rounded-lg bg-[#131722] border border-[#2B3550] shadow-[0_18px_48px_rgba(0,0,0,0.75)] py-1 text-xs text-[#D5DDF0] select-none"
     >
       {/* Target Header */}
       <div className="px-2.5 py-1.5 border-b border-[#202739] flex items-center justify-between gap-2">
@@ -211,7 +227,7 @@ export const LayerContextMenu: React.FC = () => {
 
       <div className="h-px bg-[#202739] my-0.5" />
 
-      {/* Arrange Submenu */}
+      {/* Arrange Submenu with OS-Aware Shortcut Hints */}
       <div
         className="relative py-1"
         onMouseEnter={() => hasUnlocked && setArrangeOpen(true)}
@@ -234,26 +250,30 @@ export const LayerContextMenu: React.FC = () => {
           <div
             className={`absolute top-0 ${
               submenuLeft ? 'right-full mr-1' : 'left-full ml-1'
-            } w-44 rounded-lg bg-[#131722] border border-[#2B3550] shadow-[0_14px_36px_rgba(0,0,0,0.75)] py-1`}
+            } w-56 rounded-lg bg-[#131722] border border-[#2B3550] shadow-[0_14px_36px_rgba(0,0,0,0.75)] py-1`}
           >
             <MenuRow
               icon={<ArrowUpToLine className="w-3.5 h-3.5" />}
               label="Bring to Front"
+              shortcut={STUDIO_SHORTCUTS.bringToFront()}
               onClick={() => void handleArrange('front')}
             />
             <MenuRow
               icon={<ArrowUp className="w-3.5 h-3.5" />}
               label="Bring Forward"
+              shortcut={STUDIO_SHORTCUTS.bringForward()}
               onClick={() => void handleArrange('forward')}
             />
             <MenuRow
               icon={<ArrowDown className="w-3.5 h-3.5" />}
               label="Send Backward"
+              shortcut={STUDIO_SHORTCUTS.sendBackward()}
               onClick={() => void handleArrange('backward')}
             />
             <MenuRow
               icon={<ArrowDownToLine className="w-3.5 h-3.5" />}
               label="Send to Back"
+              shortcut={STUDIO_SHORTCUTS.sendToBack()}
               onClick={() => void handleArrange('back')}
             />
           </div>
@@ -262,18 +282,31 @@ export const LayerContextMenu: React.FC = () => {
 
       <div className="h-px bg-[#202739] my-0.5" />
 
-      {/* Group / Duplicate */}
+      {/* Copy / Paste / Group / Duplicate */}
       <div className="py-1">
+        <MenuRow
+          icon={<ClipboardCopy className="w-3.5 h-3.5" />}
+          label="Copy"
+          shortcut={STUDIO_SHORTCUTS.copy()}
+          onClick={handleCopy}
+        />
+        <MenuRow
+          icon={<ClipboardPaste className="w-3.5 h-3.5" />}
+          label="Paste"
+          shortcut={STUDIO_SHORTCUTS.paste()}
+          disabled={!hasClipboard}
+          onClick={() => void handlePaste()}
+        />
         <MenuRow
           icon={canUngroup ? <Ungroup className="w-3.5 h-3.5" /> : <Group className="w-3.5 h-3.5" />}
           label={canUngroup ? 'Ungroup' : 'Group'}
-          shortcut={canUngroup ? '⌘⇧G' : '⌘G'}
+          shortcut={canUngroup ? STUDIO_SHORTCUTS.ungroup() : STUDIO_SHORTCUTS.group()}
           onClick={() => void handleGroupOrUngroup()}
         />
         <MenuRow
           icon={<Copy className="w-3.5 h-3.5" />}
           label="Duplicate"
-          shortcut="⌘D"
+          shortcut={STUDIO_SHORTCUTS.duplicate()}
           onClick={() => void handleDuplicate()}
         />
       </div>
@@ -301,7 +334,7 @@ export const LayerContextMenu: React.FC = () => {
         <MenuRow
           icon={<Trash2 className="w-3.5 h-3.5" />}
           label="Delete"
-          shortcut="Del"
+          shortcut={STUDIO_SHORTCUTS.delete()}
           danger
           disabled={!hasUnlocked}
           onClick={() => void handleDelete()}

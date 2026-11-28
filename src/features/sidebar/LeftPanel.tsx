@@ -31,11 +31,16 @@ import {
   sanitizeSvgMarkup,
 } from '../../core/document/svgEngine';
 import {
+  getLayerWorldMatrix,
+  worldPointToLocalPoint,
+} from '../../core/document/transformMatrix';
+import {
   GeneratorId,
   PROCEDURAL_GENERATORS,
   STUDIO_PALETTES,
 } from '../../core/generators/proceduralRegistry';
 import { VectorLayerMeta } from '../../core/types';
+import { STUDIO_SHORTCUTS } from '../../core/utils/shortcuts';
 import { LeftPanelTab, useStudioStore } from '../../store/useStudioStore';
 
 export const LeftPanel: React.FC = () => {
@@ -128,7 +133,7 @@ const LayerThumbnail: React.FC<{
  *    - Drag-and-drop reorder & nest into/out of groups
  *    - Fixed bottom action footer
  * ========================================================================== */
-const LayersTab: React.FC = () => {
+export const LayersTab: React.FC<{ hideHeader?: boolean }> = ({ hideHeader = false }) => {
   const layers = useStudioStore((s) => s.layers);
   const svgString = useStudioStore((s) => s.document.svgString);
   const artboard = useStudioStore((s) => s.document.artboard);
@@ -196,16 +201,26 @@ const LayersTab: React.FC = () => {
   );
 
   const handleAddLayer = () => {
-    const cx = Math.round(artboard.width / 2);
-    const cy = Math.round(artboard.height / 2);
+    const worldCx = Math.round(artboard.width / 2);
+    const worldCy = Math.round(artboard.height / 2);
+    const center = isolatedGroupId
+      ? worldPointToLocalPoint(worldCx, worldCy, getLayerWorldMatrix(isolatedGroupId, layers))
+      : { x: worldCx, y: worldCy };
     const r = Math.round(Math.min(artboard.width, artboard.height) * 0.08);
-    const id = `Layer_Shape_${layers.length + 1}`;
+    const existingIds = new Set(layers.map((l) => l.id));
+    let idx = layers.length + 1;
+    let id = `Shape_${idx}`;
+    while (existingIds.has(id)) {
+      idx++;
+      id = `Shape_${idx}`;
+    }
     void dispatchCommand(
       {
         type: 'upsert_layer',
         id,
-        name: `Shape ${layers.length + 1}`,
-        innerSvg: `<rect x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" rx="${Math.round(r * 0.18)}" fill="#4F7CFF" />`,
+        name: `Shape ${idx}`,
+        parentId: isolatedGroupId ?? undefined,
+        innerSvg: `<rect x="${Math.round(center.x - r)}" y="${Math.round(center.y - r)}" width="${r * 2}" height="${r * 2}" rx="${Math.round(r * 0.18)}" fill="#4F7CFF" />`,
       },
       'ui'
     );
@@ -313,21 +328,24 @@ const LayersTab: React.FC = () => {
   return (
     <div className="flex-1 min-h-0 flex flex-col">
       {/* Compact Header Bar */}
-      <div className="h-8 px-3 border-b border-[#1E2434] flex items-center justify-between shrink-0">
-        <span className="text-[11px] font-medium text-[#8B97B4] font-mono tabular-nums">
-          {layers.length} layers{selectedLayerIds.length > 1 ? ` · ${selectedLayerIds.length} selected` : ''}
-        </span>
-        <StudioTooltip content="Reset to default scene" side="right">
-          <button
-            type="button"
-            aria-label="Reset to default scene"
-            onClick={resetToDefaultComposition}
-            className="h-6 w-6 rounded flex items-center justify-center text-[#7D89A6] hover:text-white hover:bg-[#1A1F2E] cursor-pointer"
-          >
-            <RefreshCw className="w-3 h-3" />
-          </button>
-        </StudioTooltip>
-      </div>
+      {!hideHeader && (
+        <div className="h-8 px-3 border-b border-[#1E2434] flex items-center justify-between shrink-0">
+          <span className="text-[11px] font-medium text-[#8B97B4] font-mono tabular-nums">
+            {layers.length} layers
+            {selectedLayerIds.length > 1 ? ` · ${selectedLayerIds.length} selected` : ''}
+          </span>
+          <StudioTooltip content="Reset to default scene" side="left">
+            <button
+              type="button"
+              aria-label="Reset to default scene"
+              onClick={resetToDefaultComposition}
+              className="h-6 w-6 rounded flex items-center justify-center text-[#7D89A6] hover:text-white hover:bg-[#1A1F2E] cursor-pointer"
+            >
+              <RefreshCw className="w-3 h-3" />
+            </button>
+          </StudioTooltip>
+        </div>
+      )}
 
       {/* Scrollable Fixed-Height Layer Rows */}
       <div
@@ -366,7 +384,7 @@ const LayersTab: React.FC = () => {
                 }
                 openContextMenu(e.clientX, e.clientY, layer.id);
               }}
-              style={{ paddingLeft: `${8 + layer.depth * 14}px` }}
+              style={{ paddingLeft: `${8 + layer.depth * 20}px` }}
               className={`relative h-10 pr-2 flex items-center gap-1.5 border-b border-[#181D2A] cursor-pointer transition-colors ${
                 isSelected
                   ? 'bg-[#1D2844] text-white'
@@ -381,6 +399,17 @@ const LayersTab: React.FC = () => {
                     : ''
               }`}
             >
+              {/* Subtle hierarchical vertical tree guide lines */}
+              {layer.depth > 0 &&
+                Array.from({ length: layer.depth }).map((_, levelIdx) => (
+                  <span
+                    key={levelIdx}
+                    aria-hidden="true"
+                    style={{ left: `${10 + levelIdx * 20}px` }}
+                    className="pointer-events-none absolute top-0 bottom-0 w-px bg-[#252E44]"
+                  />
+                ))}
+
               {/* Drag drop insertion line */}
               {isDropTarget && dropHint?.zone === 'above' && (
                 <div className="pointer-events-none absolute top-0 left-2 right-2 h-0.5 bg-[#4F7CFF] z-10" />
@@ -523,19 +552,6 @@ const LayersTab: React.FC = () => {
                   </div>
                 )}
               </div>
-
-              {/* Compact Color Dots */}
-              {layer.colors.length > 0 && (
-                <div className="flex items-center gap-0.5 shrink-0">
-                  {layer.colors.slice(0, 3).map((hex) => (
-                    <span
-                      key={hex}
-                      className="w-2.5 h-2.5 rounded-xs border border-white/15"
-                      style={{ backgroundColor: hex }}
-                    />
-                  ))}
-                </div>
-              )}
             </div>
           );
         })}
@@ -561,7 +577,7 @@ const LayersTab: React.FC = () => {
           </StudioTooltip>
           <StudioTooltip
             content={canUngroup ? 'Ungroup selected' : canGroup ? 'Group selected' : 'Wrap in group'}
-            shortcut={canUngroup ? '⌘⇧G' : '⌘G'}
+            shortcut={canUngroup ? STUDIO_SHORTCUTS.ungroup() : STUDIO_SHORTCUTS.group()}
             side="top"
           >
             <Button
@@ -578,7 +594,7 @@ const LayersTab: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-0.5">
-          <StudioTooltip content="Duplicate layer" shortcut="⌘D" side="top">
+          <StudioTooltip content="Duplicate layer" shortcut={STUDIO_SHORTCUTS.duplicate()} side="top">
             <button
               type="button"
               aria-label="Duplicate layer"
@@ -589,7 +605,7 @@ const LayersTab: React.FC = () => {
               <Copy className="w-3.5 h-3.5" />
             </button>
           </StudioTooltip>
-          <StudioTooltip content="Delete layer" shortcut="Del" side="top">
+          <StudioTooltip content="Delete layer" shortcut={STUDIO_SHORTCUTS.delete()} side="top">
             <button
               type="button"
               aria-label="Delete layer"
@@ -627,7 +643,7 @@ const KitPreviewImage: React.FC<{ svg: string; alt: string }> = ({ svg, alt }) =
     const trimmed = svg.trim();
     const wrapped = /^<svg\b/i.test(trimmed)
       ? trimmed
-      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4000 2250">${trimmed}</svg>`;
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5334 3000">${trimmed}</svg>`;
     return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(wrapped)}`;
   }, [svg]);
 
@@ -692,7 +708,7 @@ function extractInnerSvgFromMarkup(rawSvg: string): {
   };
 }
 
-const MyKitTab: React.FC = () => {
+export const MyKitTab: React.FC = () => {
   const dispatchCommand = useStudioStore((s) => s.dispatchCommand);
   const svgString = useStudioStore((s) => s.document.svgString);
   const artboard = useStudioStore((s) => s.document.artboard);
@@ -881,7 +897,7 @@ const MyKitTab: React.FC = () => {
 
     const parsed = extractInnerSvgFromMarkup(item.svg);
     const existingIds = new Set(layers.map((l) => l.id));
-    const baseId = sanitizeLayerId(`Kit_${item.id}`);
+    const baseId = sanitizeLayerId(item.name || item.id);
     let targetId = baseId;
     let suffix = 2;
     while (existingIds.has(targetId)) {
@@ -1083,7 +1099,7 @@ const MyKitTab: React.FC = () => {
 /* ============================================================================
  * 3. BACKDROPS TAB (Instant Live Procedural Backdrops — No Apply Button)
  * ========================================================================== */
-const BackdropsTab: React.FC = () => {
+export const BackdropsTab: React.FC = () => {
   const dispatchCommand = useStudioStore((s) => s.dispatchCommand);
   const savedBackdrop = useStudioStore((s) => s.document.backdropGenerator);
 

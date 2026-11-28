@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -18,16 +18,17 @@ type ExportTab = 'svg' | 'image' | 'video';
 export const ExportDialog: React.FC = () => {
   const open = useStudioStore((s) => s.exportOpen);
   const setOpen = useStudioStore((s) => s.setExportOpen);
+  const mode = useStudioStore((s) => s.mode);
   const doc = useStudioStore((s) => s.document);
   const auditReport = useStudioStore((s) => s.auditReport);
   const playback = useStudioStore((s) => s.playback);
-  const bridgeStatus = useStudioStore((s) => s.bridgeStatus);
   const getActiveRenderAdapter = useStudioStore((s) => s.getActiveRenderAdapter);
 
   const [tab, setTab] = useState<ExportTab>('svg');
 
   // SVG Options
   const [svgFlatten, setSvgFlatten] = useState(true);
+  const [svgClipToArtboard, setSvgClipToArtboard] = useState(false);
   const [svgIncludeHidden, setSvgIncludeHidden] = useState(false);
   const [svgBgMode, setSvgBgMode] = useState<ArtboardBackgroundMode>('solid');
 
@@ -36,7 +37,7 @@ export const ExportDialog: React.FC = () => {
   const [imgRes, setImgRes] = useState<'2k' | '4k' | 'native'>('4k');
   const [imgBgMode, setImgBgMode] = useState<ArtboardBackgroundMode>('solid');
 
-  // Video Options
+  // Video Options (Motion Studio only)
   const [vidRes, setVidRes] = useState<'1080p' | '4k'>('1080p');
   const [vidFps, setVidFps] = useState<30 | 60>(playback.fps);
   const [vidDuration, setVidDuration] = useState<number>(playback.duration);
@@ -48,6 +49,15 @@ export const ExportDialog: React.FC = () => {
   const [statusText, setStatusText] = useState<string | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  // Enforce strict Vector Studio isolation whenever mode or modal open state changes
+  useEffect(() => {
+    if (mode === 'vector') {
+      if (tab === 'video') setTab('svg');
+      if (svgBgMode === 'black' || svgBgMode === 'chroma-green') setSvgBgMode('solid');
+      if (imgBgMode === 'black' || imgBgMode === 'chroma-green') setImgBgMode('solid');
+    }
+  }, [mode, open, tab, svgBgMode, imgBgMode]);
 
   const safeBaseName =
     doc.name
@@ -66,6 +76,7 @@ export const ExportDialog: React.FC = () => {
         backgroundMode: svgBgMode,
         flattenOpacity: svgFlatten,
         includeHiddenLayers: svgIncludeHidden,
+        clipToArtboard: svgClipToArtboard,
       });
       triggerBlobDownload(blob, `${safeBaseName}.svg`);
       setStatusText(`Saved ${safeBaseName}.svg`);
@@ -146,13 +157,23 @@ export const ExportDialog: React.FC = () => {
       maxWidthClass="max-w-lg"
     >
       <div className="flex flex-col gap-4">
-        {/* Format Tabs */}
-        <div className="grid grid-cols-3 gap-1 p-1 bg-[#0B0D12] border border-[#242B3D] rounded-lg">
-          {[
-            { id: 'svg' as const, label: 'SVG Vector', icon: <FileCode2 className="w-3.5 h-3.5" /> },
-            { id: 'image' as const, label: '4K Image', icon: <ImageIcon className="w-3.5 h-3.5" /> },
-            { id: 'video' as const, label: 'Stock Video', icon: <Film className="w-3.5 h-3.5" /> },
-          ].map((item) => (
+        {/* Format Tabs (Strictly isolated: hide Stock Video in Vector Studio) */}
+        <div
+          className={`grid ${
+            mode === 'motion' ? 'grid-cols-3' : 'grid-cols-2'
+          } gap-1 p-1 bg-[#0B0D12] border border-[#242B3D] rounded-lg`}
+        >
+          {(mode === 'motion'
+            ? [
+                { id: 'svg' as const, label: 'SVG Vector', icon: <FileCode2 className="w-3.5 h-3.5" /> },
+                { id: 'image' as const, label: '4K Image', icon: <ImageIcon className="w-3.5 h-3.5" /> },
+                { id: 'video' as const, label: 'Stock Video', icon: <Film className="w-3.5 h-3.5" /> },
+              ]
+            : [
+                { id: 'svg' as const, label: 'SVG Vector', icon: <FileCode2 className="w-3.5 h-3.5" /> },
+                { id: 'image' as const, label: '4K Image', icon: <ImageIcon className="w-3.5 h-3.5" /> },
+              ]
+          ).map((item) => (
             <button
               key={item.id}
               type="button"
@@ -208,14 +229,26 @@ export const ExportDialog: React.FC = () => {
                   ariaLabel="SVG Backdrop"
                   align="right"
                   value={svgBgMode}
-                  options={[
-                    { value: 'solid', label: 'Solid Artboard' },
-                    { value: 'transparent', label: 'Transparent (No BG)' },
-                    { value: 'black', label: 'Pure Black' },
-                  ]}
+                  options={
+                    mode === 'motion'
+                      ? [
+                          { value: 'solid', label: 'Solid Artboard' },
+                          { value: 'transparent', label: 'Transparent (No BG)' },
+                          { value: 'black', label: 'Pure Black' },
+                        ]
+                      : [
+                          { value: 'solid', label: 'Solid Artboard' },
+                          { value: 'transparent', label: 'Transparent (No BG)' },
+                        ]
+                  }
                   onChange={setSvgBgMode}
                   className="w-44"
                 />
+              </div>
+
+              <div className="flex items-center justify-between pt-2.5 border-t border-[#242B3D]">
+                <span className="text-xs text-[#E6ECF8]">Clip to Artboard</span>
+                <Switch checked={svgClipToArtboard} onChange={setSvgClipToArtboard} />
               </div>
 
               <div className="flex items-center justify-between pt-2.5 border-t border-[#242B3D]">
@@ -278,18 +311,25 @@ export const ExportDialog: React.FC = () => {
                   ariaLabel="Image Backdrop"
                   value={imgBgMode}
                   options={
-                    imgFormat === 'png'
-                      ? [
-                          { value: 'solid', label: 'Solid Artboard' },
-                          { value: 'transparent', label: 'Transparent Alpha' },
-                          { value: 'black', label: 'Pure Black (#000000)' },
-                          { value: 'chroma-green', label: 'Chroma Green (#00FF00)' },
-                        ]
-                      : [
-                          { value: 'solid', label: 'Solid Artboard' },
-                          { value: 'black', label: 'Pure Black (#000000)' },
-                          { value: 'chroma-green', label: 'Chroma Green (#00FF00)' },
-                        ]
+                    mode === 'motion'
+                      ? imgFormat === 'png'
+                        ? [
+                            { value: 'solid', label: 'Solid Artboard' },
+                            { value: 'transparent', label: 'Transparent Alpha' },
+                            { value: 'black', label: 'Pure Black (#000000)' },
+                            { value: 'chroma-green', label: 'Chroma Green (#00FF00)' },
+                          ]
+                        : [
+                            { value: 'solid', label: 'Solid Artboard' },
+                            { value: 'black', label: 'Pure Black (#000000)' },
+                            { value: 'chroma-green', label: 'Chroma Green (#00FF00)' },
+                          ]
+                      : imgFormat === 'png'
+                        ? [
+                            { value: 'solid', label: 'Solid Artboard' },
+                            { value: 'transparent', label: 'Transparent Alpha' },
+                          ]
+                        : [{ value: 'solid', label: 'Solid Artboard' }]
                   }
                   onChange={setImgBgMode}
                 />
@@ -303,8 +343,8 @@ export const ExportDialog: React.FC = () => {
           </div>
         )}
 
-        {/* TAB 3: Stock Video */}
-        {tab === 'video' && (
+        {/* TAB 3: Stock Video (Motion Studio only) */}
+        {mode === 'motion' && tab === 'video' && (
           <div className="flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-3 bg-[#151924] border border-[#242B3D] rounded-lg p-3.5">
               <div className="flex flex-col gap-1.5">
@@ -368,13 +408,11 @@ export const ExportDialog: React.FC = () => {
               <div className="col-span-2 text-[11px] text-[#7D89A6] font-mono">
                 Encoder:{' '}
                 <span className="text-[#C5CFE4]">
-                  {bridgeStatus === 'connected'
-                    ? 'FFmpeg ProRes 4444 MOV'
-                    : vidBgMode === 'transparent'
-                      ? 'WebM VP9 Alpha'
-                      : hasWebCodecs
-                        ? 'WebCodecs H.264 MP4'
-                        : 'MediaRecorder WebM'}
+                  {vidBgMode === 'transparent'
+                    ? 'WebM VP9 Alpha'
+                    : hasWebCodecs
+                      ? 'WebCodecs H.264 MP4'
+                      : 'MediaRecorder WebM'}
                 </span>
               </div>
             </div>

@@ -1,6 +1,7 @@
 import {
   AuditIssue,
   AuditReport,
+  CompositionHint,
   LayerBoundingBox,
   SpatialDiagnostics,
   SpatialLayerBox,
@@ -164,6 +165,82 @@ function getNumericAttr(el: Element, attr: string, styleMap: Map<string, string>
   return Number.isFinite(num) ? num : null;
 }
 
+function resolveEffectiveFill(el: Element): string {
+  let curr: Element | null = el;
+  while (curr && curr.tagName.toLowerCase() !== 'svg') {
+    const styleMap = parseInlineStyle(curr.getAttribute('style'));
+    const raw = styleMap.get('fill') ?? curr.getAttribute('fill');
+    if (raw !== null && raw !== undefined && raw.trim() !== '' && raw.trim().toLowerCase() !== 'inherit') {
+      return raw.trim();
+    }
+    curr = curr.parentElement;
+  }
+  const svgRoot = el.ownerDocument?.documentElement;
+  if (svgRoot) {
+    const styleMap = parseInlineStyle(svgRoot.getAttribute('style'));
+    const raw = styleMap.get('fill') ?? svgRoot.getAttribute('fill');
+    if (raw !== null && raw !== undefined && raw.trim() !== '') {
+      return raw.trim();
+    }
+  }
+  return '#000000';
+}
+
+function isOpenFilledPathData(d: string | null): boolean {
+  if (!d) return false;
+  const trimmed = d.trim();
+  if (!trimmed) return false;
+  // Split into subpaths starting at M or m; ignore trivial move-only segments
+  const subpaths = trimmed.split(/(?=[Mm])/).map((s) => s.trim()).filter(Boolean);
+  if (subpaths.length === 0) return false;
+  for (const sp of subpaths) {
+    // Only consider subpaths that contain at least one drawing command beyond M/m
+    const withoutMove = sp.replace(/^[Mm]\s*[-+0-9.,eE\s]+/, '').trim();
+    if (!withoutMove) continue;
+    if (!/[Zz]\s*$/.test(sp)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function pruneOrphanedGradientsInSvg(svg: Element): number {
+  const defsList = Array.from(svg.querySelectorAll('defs'));
+  if (defsList.length === 0) return 0;
+
+  // Collect all referenced IDs outside <defs> and inside <defs> (e.g. xlink:href/href)
+  const referencedIds = new Set<string>();
+  const urlRegex = /url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/gi;
+
+  for (const el of Array.from(svg.querySelectorAll('*'))) {
+    for (const attr of Array.from(el.attributes)) {
+      const val = attr.value;
+      if (val.includes('url(')) {
+        urlRegex.lastIndex = 0;
+        let m: RegExpExecArray | null;
+        while ((m = urlRegex.exec(val)) !== null) {
+          if (m[1]) referencedIds.add(m[1]);
+        }
+      }
+      if ((attr.name === 'href' || attr.name === 'xlink:href') && val.startsWith('#')) {
+        referencedIds.add(val.slice(1));
+      }
+    }
+  }
+
+  let removed = 0;
+  for (const defs of defsList) {
+    for (const grad of Array.from(defs.querySelectorAll('linearGradient, radialGradient'))) {
+      const id = grad.getAttribute('id');
+      if (id && !referencedIds.has(id)) {
+        grad.remove();
+        removed++;
+      }
+    }
+  }
+  return removed;
+}
+
 /**
  * Shared spatial diagnostics calculator used by both inspect_scene and run_stock_audit.
  * Evaluates top-level foreground subjects for unexpected overlaps, occlusions, and out-of-bounds geometry
@@ -176,7 +253,7 @@ export function computeSpatialDiagnostics(
 ): SpatialDiagnostics {
   const artboardArea = Math.max(1, artboard.width * artboard.height);
   const isBgLayer = (id: string, area: number) =>
-    /^(Layer_\d+_)?(BG|bg)_/i.test(id) || area >= artboardArea * 0.88;
+    /^((Layer|Asset)_\d+_)?(00_)?(BG|bg|Background)(_|$)/i.test(id) || area >= artboardArea * 0.88;
 
   const spatialLayers: SpatialLayerBox[] = boundingBoxes.map((b) => ({
     id: b.layerId,
@@ -248,13 +325,17 @@ export function computeSpatialDiagnostics(
     }
   }
 
+  const oobMargin = Math.max(2, Math.round(Math.max(artboard.width, artboard.height) * 0.02));
   const outOfBounds = spatialLayers
     .filter(
       (b) =>
         b.width > 0 &&
         b.height > 0 &&
         !isBgLayer(b.id, b.width * b.height) &&
-        (b.x < 0 || b.y < 0 || b.right > artboard.width || b.bottom > artboard.height)
+        (b.x < -oobMargin ||
+          b.y < -oobMargin ||
+          b.right > artboard.width + oobMargin ||
+          b.bottom > artboard.height + oobMargin)
     )
     .map((b) => b.id);
 
@@ -267,15 +348,21 @@ export function computeSpatialDiagnostics(
 }
 
 /**
- * Commercial Stock Readiness & Structural Quality Validator.
- * Scans live SVG DOM for Illustrator / EPS-10 hazards + spatial & structural warnings:
+ * Commercial Stock Readiness & EPS-10 Validator.
+ * Strictly separates Illustrator / EPS-10 technical blockers (`issues`, `status`) from
+ * non-blocking editorial/AI composition guidance (`compositionHints`):
+ *
+ * Technical Blockers (`issues`):
  * - <image> embedded raster (FAIL)
  * - <text> / <tspan> live font glyphs (FAIL)
- * - <filter> / blur / drop-shadow rasterized effects (FAIL)
- * - opacity < 1, fill-opacity < 1, stroke-opacity < 1, stop-opacity < 1, rgba(alpha < 1) (WARN)
- * - <mask> hazards (WARN)
- * - Out-of-bounds geometry, foreground overlaps, foreground occlusions (WARN)
- * - Overly sparse scenes (< 25 drawable vector elements) & flat ungrouped hierarchies (< 3 top-level groups) (WARN)
+ * - <filter> / blur / drop-shadow rasterized effects (FAIL, auto-fixable)
+ * - opacity < 1, fill-opacity < 1, stroke-opacity < 1, stop-opacity < 1, rgba(alpha < 1) (WARN, auto-fixable)
+ * - <mask> / <clipPath> hazards (WARN)
+ * - Open filled <path> missing closing Z (WARN)
+ * - Out-of-bounds geometry (WARN)
+ *
+ * Non-Blocking Composition Hints (`compositionHints` — used by MCP `inspect_scene`, never triggers WARN):
+ * - FOREGROUND_OVERLAP, FOREGROUND_OCCLUSION, SPARSE_SCENE, FLAT_HIERARCHY
  */
 export function runStockAudit(
   svgString: string,
@@ -284,6 +371,7 @@ export function runStockAudit(
   spatialDiagnostics?: SpatialDiagnostics
 ): AuditReport {
   const issues: AuditIssue[] = [];
+  const compositionHints: CompositionHint[] = [];
   const parser = new DOMParser();
   const doc = parser.parseFromString(svgString, 'image/svg+xml');
   const svg = doc.documentElement;
@@ -301,6 +389,7 @@ export function runStockAudit(
           autoFixable: false,
         },
       ],
+      compositionHints: [],
       summary: 'Invalid SVG document',
       checkedAt: Date.now(),
       canAutoFlatten: false,
@@ -309,7 +398,9 @@ export function runStockAudit(
   }
 
   let issueSeq = 0;
+  let hintSeq = 0;
   const nextId = () => `audit_${++issueSeq}`;
+  const nextHintId = () => `hint_${++hintSeq}`;
 
   const allElements = Array.from(svg.querySelectorAll('*'));
   let drawableElementCount = 0;
@@ -407,27 +498,57 @@ export function runStockAudit(
       });
     }
 
-    // 5. Mask / ClipPath
-    if (tag === 'mask' || el.hasAttribute('mask')) {
+    // 5. Mask / ClipPath Complexity
+    const clipPathVal = (styleMap.get('clip-path') ?? el.getAttribute('clip-path') ?? '').trim();
+    const maskVal = (styleMap.get('mask') ?? el.getAttribute('mask') ?? '').trim();
+    const isArtboardClip =
+      (tag === 'clippath' && el.getAttribute('id') === 'Artboard_Clip') ||
+      clipPathVal === 'url(#Artboard_Clip)';
+
+    if (
+      tag === 'mask' ||
+      (maskVal !== '' && maskVal.toLowerCase() !== 'none') ||
+      (!isArtboardClip && (tag === 'clippath' || (clipPathVal !== '' && clipPathVal.toLowerCase() !== 'none')))
+    ) {
+      const kindLabel = tag === 'clippath' || clipPathVal ? '<clipPath>' : '<mask>';
       issues.push({
         id: nextId(),
         code: 'CLIP_OR_MASK_COMPLEXITY',
         severity: 'WARN',
         layerId,
         elementTag: tag,
-        message: `SVG <mask> detected${layerId ? ` in ${layerId}` : ''}. Prefer clean vector geometry over alpha masks.`,
+        message: `SVG ${kindLabel} detected${layerId ? ` in ${layerId}` : ''}. Prefer clean closed vector geometry over masks or nested clip paths.`,
         autoFixable: false,
       });
     }
+
+    // 6. Open Filled Path Check (filled <path> missing closing Z)
+    if (tag === 'path' && !el.closest('defs')) {
+      const effectiveFill = resolveEffectiveFill(el).toLowerCase();
+      if (effectiveFill !== 'none' && effectiveFill !== 'transparent') {
+        const d = el.getAttribute('d');
+        if (isOpenFilledPathData(d)) {
+          issues.push({
+            id: nextId(),
+            code: 'OPEN_FILLED_PATH',
+            severity: 'WARN',
+            layerId,
+            elementTag: 'path',
+            message: `Filled <path> is not closed with Z${layerId ? ` in ${layerId}` : ''}. Close filled paths or set fill="none" for EPS 10 safety.`,
+            autoFixable: false,
+          });
+        }
+      }
+    }
   }
 
-  // 6. Out-of-Bounds Geometry Check
+  // 7. Out-of-Bounds Geometry Check (Technical EPS-10 artboard check)
   const reportedOob = new Set<string>();
   if (boundingBoxes && boundingBoxes.length > 0) {
     const margin = Math.max(artboard.width, artboard.height) * 0.02;
     for (const box of boundingBoxes) {
       if (box.width === 0 && box.height === 0) continue;
-      if (/^(Layer_\d+_)?(BG|bg)_/i.test(box.layerId)) continue;
+      if (/^((Layer|Asset)_\d+_)?(00_)?(BG|bg|Background)(_|$)/i.test(box.layerId)) continue;
       const exceeds =
         box.x < -margin ||
         box.y < -margin ||
@@ -448,7 +569,6 @@ export function runStockAudit(
     }
   }
 
-  // 7. Spatial Overlaps, Occlusions & Out-of-Bounds Diagnostics
   if (spatialDiagnostics) {
     for (const id of spatialDiagnostics.outOfBounds) {
       if (reportedOob.has(id)) continue;
@@ -464,34 +584,29 @@ export function runStockAudit(
       });
     }
 
+    // Non-blocking Composition Hints (NOT EPS-10 warnings)
     for (const ov of spatialDiagnostics.overlaps) {
       if (ov.overlapPct >= 10) {
-        issues.push({
-          id: nextId(),
+        compositionHints.push({
+          id: nextHintId(),
           code: 'FOREGROUND_OVERLAP',
-          severity: 'WARN',
           layerId: ov.layerA,
-          elementTag: 'g',
-          message: `Foreground layers "${ov.layerA}" and "${ov.layerB}" overlap by ${ov.overlapPct}%. Verify placement or separate them.`,
-          autoFixable: false,
+          message: `Foreground layers "${ov.layerA}" and "${ov.layerB}" overlap by ${ov.overlapPct}%. Verify intentional layering.`,
         });
       }
     }
 
     for (const occ of spatialDiagnostics.occlusions) {
-      issues.push({
-        id: nextId(),
+      compositionHints.push({
+        id: nextHintId(),
         code: 'FOREGROUND_OCCLUSION',
-        severity: 'WARN',
         layerId: occ.upperLayer,
-        elementTag: 'g',
-        message: `Upper layer "${occ.upperLayer}" covers ${occ.coveredPct}% of "${occ.lowerLayer}". Check Z-order or reposition.`,
-        autoFixable: false,
+        message: `Upper layer "${occ.upperLayer}" covers ${occ.coveredPct}% of "${occ.lowerLayer}". Check Z-order if unintended.`,
       });
     }
   }
 
-  // 8. Structural Commercial Quality Checks (Sparse Scene & Flat Hierarchy)
+  // Non-blocking Structural Composition Hints (used by AI critique, not EPS-10 warnings)
   const topLevelManagedGroups = Array.from(svg.children).filter((child) => {
     if (child.tagName.toLowerCase() !== 'g') return false;
     const id = child.getAttribute('id') || '';
@@ -499,24 +614,18 @@ export function runStockAudit(
   });
 
   if (drawableElementCount < 25) {
-    issues.push({
-      id: nextId(),
+    compositionHints.push({
+      id: nextHintId(),
       code: 'SPARSE_SCENE',
-      severity: 'WARN',
-      elementTag: 'svg',
-      message: `Scene contains only ${drawableElementCount} vector elements (< 25). Add multi-plane shading, highlights, and fine structural details for commercial stock richness.`,
-      autoFixable: false,
+      message: `Scene contains ${drawableElementCount} vector elements (< 25). Consider adding shading planes, highlights, and fine details.`,
     });
   }
 
   if (topLevelManagedGroups.length < 3) {
-    issues.push({
-      id: nextId(),
+    compositionHints.push({
+      id: nextHintId(),
       code: 'FLAT_HIERARCHY',
-      severity: 'WARN',
-      elementTag: 'svg',
-      message: `Only ${topLevelManagedGroups.length} top-level semantic group(s) detected (< 3). Organize each independent subject into its own named Illustrator group with logical child sub-layers.`,
-      autoFixable: false,
+      message: `Only ${topLevelManagedGroups.length} top-level semantic group(s) detected (< 3). Group independent subjects cleanly.`,
     });
   }
 
@@ -529,16 +638,17 @@ export function runStockAudit(
 
   const summary =
     status === 'PASS'
-      ? 'Commercial Stock Ready — 0 EPS-10 or Illustrator hazards'
+      ? 'EPS-10 Ready — 0 technical Illustrator hazards'
       : status === 'FAIL'
         ? `${failCount} critical blocker${failCount > 1 ? 's' : ''}, ${warnCount} warning${warnCount !== 1 ? 's' : ''}`
         : canAutoFlatten
           ? `${warnCount} warning${warnCount !== 1 ? 's' : ''} — 1-click flatten available`
-          : `${warnCount} spatial/structural warning${warnCount !== 1 ? 's' : ''} — review before export`;
+          : `${warnCount} technical warning${warnCount !== 1 ? 's' : ''} — review before export`;
 
   return {
     status,
     issues,
+    compositionHints,
     summary,
     checkedAt: Date.now(),
     canAutoFlatten,
@@ -610,7 +720,24 @@ export function flattenSvgForIllustrator(
     }
   }
 
-  function walk(el: Element, inheritedOpacity: number): void {
+  interface InheritedPaintState {
+    opacity: number;
+    fillOp: number;
+    strokeOp: number;
+    /** Pre-blended solid hex (or 'none' / 'url(...)') inherited from an ancestor <g>, already flattened with ancestor opacity */
+    inheritedFillHex: string | null;
+    inheritedStrokeHex: string | null;
+  }
+
+  function applyPaintAttr(el: Element, styleMap: Map<string, string>, prop: 'fill' | 'stroke', value: string): void {
+    if (styleMap.has(prop)) {
+      styleMap.set(prop, value);
+    } else {
+      el.setAttribute(prop, value);
+    }
+  }
+
+  function walk(el: Element, inherited: InheritedPaintState): void {
     const tag = el.tagName.toLowerCase();
     const styleMap = parseInlineStyle(el.getAttribute('style'));
 
@@ -629,12 +756,20 @@ export function flattenSvgForIllustrator(
     }
 
     const ownOpacity = getNumericAttr(el, 'opacity', styleMap);
-    const effectiveOpacity = inheritedOpacity * (ownOpacity ?? 1);
+    const ownFillOp = getNumericAttr(el, 'fill-opacity', styleMap);
+    const ownStrokeOp = getNumericAttr(el, 'stroke-opacity', styleMap);
+
+    const effectiveOpacity = inherited.opacity * (ownOpacity ?? 1);
+    const effectiveFillOp = inherited.fillOp * (ownFillOp ?? 1);
+    const effectiveStrokeOp = inherited.strokeOp * (ownStrokeOp ?? 1);
 
     if (ownOpacity !== null && ownOpacity < 0.999) {
       el.removeAttribute('opacity');
       styleMap.delete('opacity');
       flattenedCount++;
+    } else if (ownOpacity !== null) {
+      el.removeAttribute('opacity');
+      styleMap.delete('opacity');
     }
 
     const isDrawable = [
@@ -647,63 +782,143 @@ export function flattenSvgForIllustrator(
       'line',
     ].includes(tag);
 
-    if (isDrawable) {
-      const fillOp = getNumericAttr(el, 'fill-opacity', styleMap);
-      const strokeOp = getNumericAttr(el, 'stroke-opacity', styleMap);
+    const fillRaw = styleMap.get('fill') ?? el.getAttribute('fill');
+    const strokeRaw = styleMap.get('stroke') ?? el.getAttribute('stroke');
+    const fillRgba = parseColorToRgba(fillRaw);
+    const strokeRgba = parseColorToRgba(strokeRaw);
 
-      const fillRaw = styleMap.get('fill') ?? el.getAttribute('fill');
-      const fillRgba = parseColorToRgba(fillRaw);
-      const totalFillAlpha = effectiveOpacity * (fillOp ?? 1);
+    let nextInheritedFill = inherited.inheritedFillHex;
+    let nextInheritedStroke = inherited.inheritedStrokeHex;
+    let nextFillOp = effectiveFillOp;
+    let nextStrokeOp = effectiveStrokeOp;
 
+    if (!isDrawable) {
+      // Container (<g>, etc.): flatten explicit rgba/fill-opacity/opacity on group paint attributes
+      if (fillRgba) {
+        const totalFillAlpha = effectiveOpacity * effectiveFillOp;
+        const needsBlend = totalFillAlpha < 0.999 || fillRgba.a < 0.999;
+        const solidHex = needsBlend
+          ? blendOverSolidHex(fillRgba, totalFillAlpha, canvasBgHex)
+          : rgbToHex(fillRgba.r, fillRgba.g, fillRgba.b);
+        if (needsBlend || (fillRaw && !/^#[0-9A-F]{6}$/.test(fillRaw.trim().toUpperCase()))) {
+          applyPaintAttr(el, styleMap, 'fill', solidHex);
+          if (needsBlend) flattenedCount++;
+        }
+        nextInheritedFill = solidHex;
+        // Group fill has already absorbed effectiveFillOp; reset fillOp for children inheriting it
+        nextFillOp = 1;
+      } else if (fillRaw && fillRaw.trim().toLowerCase() === 'none') {
+        nextInheritedFill = 'none';
+      } else if (fillRaw && fillRaw.trim().toLowerCase() === 'currentcolor') {
+        applyPaintAttr(el, styleMap, 'fill', '#F8FAFC');
+        nextInheritedFill = '#F8FAFC';
+        flattenedCount++;
+      }
+
+      if (strokeRgba) {
+        const totalStrokeAlpha = effectiveOpacity * effectiveStrokeOp;
+        const needsBlend = totalStrokeAlpha < 0.999 || strokeRgba.a < 0.999;
+        const solidHex = needsBlend
+          ? blendOverSolidHex(strokeRgba, totalStrokeAlpha, canvasBgHex)
+          : rgbToHex(strokeRgba.r, strokeRgba.g, strokeRgba.b);
+        if (needsBlend || (strokeRaw && !/^#[0-9A-F]{6}$/.test(strokeRaw.trim().toUpperCase()))) {
+          applyPaintAttr(el, styleMap, 'stroke', solidHex);
+          if (needsBlend) flattenedCount++;
+        }
+        nextInheritedStroke = solidHex;
+        nextStrokeOp = 1;
+      } else if (strokeRaw && strokeRaw.trim().toLowerCase() === 'none') {
+        nextInheritedStroke = 'none';
+      } else if (strokeRaw && strokeRaw.trim().toLowerCase() === 'currentcolor') {
+        applyPaintAttr(el, styleMap, 'stroke', '#F8FAFC');
+        nextInheritedStroke = '#F8FAFC';
+        flattenedCount++;
+      }
+
+      if (ownFillOp !== null) {
+        el.removeAttribute('fill-opacity');
+        styleMap.delete('fill-opacity');
+        if (ownFillOp < 0.999) flattenedCount++;
+      }
+      if (ownStrokeOp !== null) {
+        el.removeAttribute('stroke-opacity');
+        styleMap.delete('stroke-opacity');
+        if (ownStrokeOp < 0.999) flattenedCount++;
+      }
+    } else {
+      // Drawable primitive (<path>, <rect>, <circle>, etc.)
+      const totalFillAlpha = effectiveOpacity * effectiveFillOp;
       if (fillRgba) {
         const needsBlend = totalFillAlpha < 0.999 || fillRgba.a < 0.999;
         const solidHex = needsBlend
           ? blendOverSolidHex(fillRgba, totalFillAlpha, canvasBgHex)
           : rgbToHex(fillRgba.r, fillRgba.g, fillRgba.b);
         if (needsBlend || (fillRaw && !/^#[0-9A-F]{6}$/.test(fillRaw.trim().toUpperCase()))) {
-          if (styleMap.has('fill')) {
-            styleMap.set('fill', solidHex);
-          } else {
-            el.setAttribute('fill', solidHex);
-          }
+          applyPaintAttr(el, styleMap, 'fill', solidHex);
           if (needsBlend) flattenedCount++;
         }
       } else if (fillRaw && fillRaw.trim().toLowerCase() === 'currentcolor') {
         el.setAttribute('fill', '#F8FAFC');
         styleMap.delete('fill');
         flattenedCount++;
+      } else if (!fillRaw) {
+        // Inheriting fill from ancestor <g> or SVG default black (#000000)
+        if (inherited.inheritedFillHex && inherited.inheritedFillHex !== 'none') {
+          // Ancestor fill was already blended with ancestor opacity; apply only own delta opacity/fill-opacity
+          const ownDeltaAlpha = (ownOpacity ?? 1) * (ownFillOp ?? 1);
+          if (ownDeltaAlpha < 0.999) {
+            const parsedInh = parseColorToRgba(inherited.inheritedFillHex);
+            if (parsedInh) {
+              applyPaintAttr(el, styleMap, 'fill', blendOverSolidHex(parsedInh, ownDeltaAlpha, canvasBgHex));
+              flattenedCount++;
+            }
+          }
+        } else if (inherited.inheritedFillHex === null && totalFillAlpha < 0.999) {
+          // SVG default fill is black #000000
+          applyPaintAttr(
+            el,
+            styleMap,
+            'fill',
+            blendOverSolidHex({ r: 0, g: 0, b: 0, a: 1 }, totalFillAlpha, canvasBgHex)
+          );
+          flattenedCount++;
+        }
       }
 
-      const strokeRaw = styleMap.get('stroke') ?? el.getAttribute('stroke');
-      const strokeRgba = parseColorToRgba(strokeRaw);
-      const totalStrokeAlpha = effectiveOpacity * (strokeOp ?? 1);
-
+      const totalStrokeAlpha = effectiveOpacity * effectiveStrokeOp;
       if (strokeRgba) {
         const needsBlend = totalStrokeAlpha < 0.999 || strokeRgba.a < 0.999;
         const solidHex = needsBlend
           ? blendOverSolidHex(strokeRgba, totalStrokeAlpha, canvasBgHex)
           : rgbToHex(strokeRgba.r, strokeRgba.g, strokeRgba.b);
         if (needsBlend || (strokeRaw && !/^#[0-9A-F]{6}$/.test(strokeRaw.trim().toUpperCase()))) {
-          if (styleMap.has('stroke')) {
-            styleMap.set('stroke', solidHex);
-          } else {
-            el.setAttribute('stroke', solidHex);
-          }
+          applyPaintAttr(el, styleMap, 'stroke', solidHex);
           if (needsBlend) flattenedCount++;
         }
       } else if (strokeRaw && strokeRaw.trim().toLowerCase() === 'currentcolor') {
         el.setAttribute('stroke', '#F8FAFC');
         styleMap.delete('stroke');
         flattenedCount++;
+      } else if (!strokeRaw && inherited.inheritedStrokeHex && inherited.inheritedStrokeHex !== 'none') {
+        const ownDeltaAlpha = (ownOpacity ?? 1) * (ownStrokeOp ?? 1);
+        if (ownDeltaAlpha < 0.999) {
+          const parsedInh = parseColorToRgba(inherited.inheritedStrokeHex);
+          if (parsedInh) {
+            applyPaintAttr(el, styleMap, 'stroke', blendOverSolidHex(parsedInh, ownDeltaAlpha, canvasBgHex));
+            flattenedCount++;
+          }
+        }
       }
 
-      if (fillOp !== null) {
+      if (ownFillOp !== null) {
         el.removeAttribute('fill-opacity');
         styleMap.delete('fill-opacity');
+        if (ownFillOp < 0.999) flattenedCount++;
       }
-      if (strokeOp !== null) {
+      if (ownStrokeOp !== null) {
         el.removeAttribute('stroke-opacity');
         styleMap.delete('stroke-opacity');
+        if (ownStrokeOp < 0.999) flattenedCount++;
       }
     }
 
@@ -715,16 +930,31 @@ export function flattenSvgForIllustrator(
 
     for (const child of Array.from(el.children)) {
       if (child.tagName.toLowerCase() !== 'defs') {
-        walk(child, effectiveOpacity);
+        walk(child, {
+          opacity: effectiveOpacity,
+          fillOp: nextFillOp,
+          strokeOp: nextStrokeOp,
+          inheritedFillHex: nextInheritedFill,
+          inheritedStrokeHex: nextInheritedStroke,
+        });
       }
     }
   }
 
   for (const child of Array.from(svg.children)) {
     if (child.tagName.toLowerCase() !== 'defs') {
-      walk(child, 1);
+      walk(child, {
+        opacity: 1,
+        fillOp: 1,
+        strokeOp: 1,
+        inheritedFillHex: null,
+        inheritedStrokeHex: null,
+      });
     }
   }
+
+  // Prune any unused gradients left in <defs>
+  pruneOrphanedGradientsInSvg(svg);
 
   const serializer = new XMLSerializer();
   return {

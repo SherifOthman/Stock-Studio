@@ -1,13 +1,16 @@
 import { useEffect } from 'react';
 import { StudioTooltipProvider } from './components/ui/Primitives';
+import { extractLayerPaintStyle } from './core/document/svgEngine';
+import { getAncestorWorldMatrix, worldDeltaToLocalDelta } from './core/document/transformMatrix';
 import { CanvasStage } from './features/canvas/CanvasStage';
 import { LayerContextMenu } from './features/contextMenu/LayerContextMenu';
 import { ExportDialog } from './features/export/ExportDialog';
 import { StudioHeader } from './features/header/StudioHeader';
 import { RightInspector } from './features/inspector/RightInspector';
 import { CommandPlaygroundDrawer } from './features/playground/CommandPlaygroundDrawer';
-import { LeftPanel } from './features/sidebar/LeftPanel';
+import { DocumentTabsBar } from './features/tabs/DocumentTabsBar';
 import { MotionTimeline } from './features/timeline/MotionTimeline';
+import { LeftToolRail } from './features/toolbar/LeftToolRail';
 import { useStudioStore } from './store/useStudioStore';
 
 const NON_TEXT_INPUT_TYPES = new Set([
@@ -37,6 +40,9 @@ function isTextEntryTarget(target: EventTarget | null): boolean {
 export default function App() {
   const initialize = useStudioStore((s) => s.initialize);
   const mode = useStudioStore((s) => s.mode);
+  const toastNotice = useStudioStore((s) => s.toastNotice);
+  const showLeftRail = useStudioStore((s) => s.showLeftRail);
+  const showRightDock = useStudioStore((s) => s.showRightDock);
   const undo = useStudioStore((s) => s.undo);
   const redo = useStudioStore((s) => s.redo);
 
@@ -67,6 +73,75 @@ export default function App() {
         return;
       }
 
+      // Ctrl/Cmd + C : Copy selected layer(s) | Ctrl/Cmd + V : Paste layer(s) (works across document tabs!)
+      if (meta && !e.altKey && !e.shiftKey && code === 'KeyC') {
+        if (state.selectedLayerIds.length > 0) {
+          e.preventDefault();
+          state.copySelectedLayers();
+        }
+        return;
+      }
+      if (meta && !e.altKey && !e.shiftKey && code === 'KeyV') {
+        if (state.clipboardLayers.length > 0) {
+          e.preventDefault();
+          void state.pasteClipboardLayers();
+        }
+        return;
+      }
+
+      // Tab : Toggle all side panels | Shift + Tab : Toggle right dock only (Illustrator shortcut)
+      if (e.key === 'Tab' && !meta && !e.altKey) {
+        e.preventDefault();
+        if (e.shiftKey) state.toggleRightDock();
+        else state.toggleAllPanels();
+        return;
+      }
+
+      // Ctrl/Cmd + ' : Toggle Artboard Grid overlay
+      if (meta && !e.altKey && (code === 'Quote' || e.key === "'")) {
+        e.preventDefault();
+        state.toggleGrid();
+        return;
+      }
+
+      // Shift + X : Swap Fill & Stroke on single selected unlocked layer (Illustrator shortcut)
+      if (!meta && !e.altKey && e.shiftKey && code === 'KeyX') {
+        if (state.selectedLayerIds.length === 1) {
+          const primary = state.layers.find((l) => l.id === state.selectedLayerIds[0]);
+          if (primary && !primary.locked) {
+            const paint = extractLayerPaintStyle(state.document.svgString, primary.id);
+            if (paint.hasEditableShapes) {
+              e.preventDefault();
+              const prevFillEnabled = paint.fill.mode !== 'none';
+              const prevFillColor =
+                paint.fill.mode === 'solid'
+                  ? paint.fill.color
+                  : paint.fill.stops[0]?.color ?? '#4F7CFF';
+              const prevStrokeEnabled = paint.stroke.enabled;
+              const prevStrokeColor = paint.stroke.color;
+              void state.dispatchCommand(
+                {
+                  type: 'update_layer_paint',
+                  layerId: primary.id,
+                  fill: prevStrokeEnabled
+                    ? { mode: 'solid', color: prevStrokeColor }
+                    : { mode: 'none' },
+                  stroke: prevFillEnabled
+                    ? {
+                        enabled: true,
+                        color: prevFillColor,
+                        width: Math.max(2, paint.stroke.width || 6),
+                      }
+                    : { enabled: false },
+                },
+                'ui'
+              );
+              return;
+            }
+          }
+        }
+      }
+
       // ? : Toggle compact shortcuts popover
       if (e.key === '?') {
         e.preventDefault();
@@ -74,7 +149,7 @@ export default function App() {
         return;
       }
 
-      // Escape: respect defaultPrevented if Pen tool already consumed Esc
+      // Escape: respect defaultPrevented if Pen tool already consumed Esc; step up one isolation level at a time
       if (e.key === 'Escape') {
         if (e.defaultPrevented) return;
         if (state.contextMenu) state.closeContextMenu();
@@ -84,18 +159,24 @@ export default function App() {
         else if (state.activeTool !== 'select') state.setActiveTool('select');
         else if (state.isolatedGroupId) {
           const exitingGroupId = state.isolatedGroupId;
-          state.setIsolatedGroupId(null);
+          const exitingMeta = state.layers.find((l) => l.id === exitingGroupId);
+          state.setIsolatedGroupId(exitingMeta?.parentId ?? null);
           state.setSelectedLayerId(exitingGroupId);
         } else state.clearSelection();
         return;
       }
 
       // Authentic Illustrator Tool Shortcuts:
-      // V (Select), H (Hand), P (Pen), M (Rectangle), L (Ellipse), \ (Line), I (Eyedropper)
+      // V (Select), A (Direct Select), H (Hand), P (Pen), N (Pencil), M (Rectangle), L (Ellipse), \ (Line), I (Eyedropper)
       if (!meta && !e.altKey) {
         if (code === 'KeyV') {
           e.preventDefault();
           state.setActiveTool('select');
+          return;
+        }
+        if (code === 'KeyA') {
+          e.preventDefault();
+          state.setActiveTool('direct-select');
           return;
         }
         if (code === 'KeyH') {
@@ -106,6 +187,11 @@ export default function App() {
         if (code === 'KeyP') {
           e.preventDefault();
           state.setActiveTool('pen');
+          return;
+        }
+        if (code === 'KeyN') {
+          e.preventDefault();
+          state.setActiveTool('pencil');
           return;
         }
         if (code === 'KeyM') {
@@ -226,6 +312,7 @@ export default function App() {
 
       // Delete / Backspace : Atomic Delete selected unlocked layer(s)
       if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (e.defaultPrevented) return;
         const unlocked = state.selectedLayerIds.filter(
           (id) => !state.layers.find((l) => l.id === id)?.locked
         );
@@ -258,13 +345,20 @@ export default function App() {
           const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
           const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
 
-          const updates = unlocked.map((l) => ({
-            layerId: l.id,
-            transform: {
-              x: Math.round((l.transform.x + dx) * 10) / 10,
-              y: Math.round((l.transform.y + dy) * 10) / 10,
-            },
-          }));
+          const updates = unlocked.map((l) => {
+            const localDelta = worldDeltaToLocalDelta(
+              dx,
+              dy,
+              getAncestorWorldMatrix(l.id, state.layers)
+            );
+            return {
+              layerId: l.id,
+              transform: {
+                x: Math.round((l.transform.x + localDelta.dx) * 10) / 10,
+                y: Math.round((l.transform.y + localDelta.dy) * 10) / 10,
+              },
+            };
+          });
           const coalesceKey = `nudge:${unlocked.map((l) => l.id).join(',')}`;
 
           if (updates.length === 1) {
@@ -298,14 +392,25 @@ export default function App() {
         <StudioHeader />
 
         <div className="flex-1 min-h-0 flex overflow-hidden">
-          <LeftPanel />
+          {showLeftRail && <LeftToolRail />}
 
-          <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+          <div className="flex-1 min-w-0 flex flex-col overflow-hidden relative">
+            <DocumentTabsBar />
             <CanvasStage />
             {mode === 'motion' && <MotionTimeline />}
+
+            {toastNotice && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] px-3.5 py-1.5 rounded-md bg-[#12151E]/95 border border-[#4F7CFF]/55 shadow-[0_12px_36px_rgba(0,0,0,0.65)] text-xs font-medium text-[#F1F5FF] whitespace-nowrap"
+              >
+                {toastNotice}
+              </div>
+            )}
           </div>
 
-          <RightInspector />
+          {showRightDock && <RightInspector />}
         </div>
 
         <CommandPlaygroundDrawer />

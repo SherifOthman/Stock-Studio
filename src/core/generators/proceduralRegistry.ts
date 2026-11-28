@@ -106,6 +106,47 @@ function r2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+/** Exact Liang-Barsky 2D segment clipper to keep generated lines strictly inside [minX, maxX] x [minY, maxY] */
+function clipLineToRect(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  minX: number,
+  minY: number,
+  maxX: number,
+  maxY: number
+): [number, number, number, number] | null {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const p = [-dx, dx, -dy, dy];
+  const q = [x1 - minX, maxX - x1, y1 - minY, maxY - y1];
+  let u1 = 0;
+  let u2 = 1;
+
+  for (let i = 0; i < 4; i++) {
+    if (p[i] === 0) {
+      if (q[i] < 0) return null;
+    } else {
+      const t = q[i] / p[i];
+      if (p[i] < 0) {
+        if (t > u2) return null;
+        if (t > u1) u1 = t;
+      } else {
+        if (t < u1) return null;
+        if (t < u2) u2 = t;
+      }
+    }
+  }
+
+  const cx1 = x1 + u1 * dx;
+  const cy1 = y1 + u1 * dy;
+  const cx2 = x1 + u2 * dx;
+  const cy2 = y1 + u2 * dy;
+  if (Math.hypot(cx2 - cx1, cy2 - cy1) < 1) return null;
+  return [cx1, cy1, cx2, cy2];
+}
+
 export const PROCEDURAL_GENERATORS: Record<GeneratorId, ProceduralGeneratorDef> = {
   solid: {
     id: 'solid',
@@ -169,29 +210,39 @@ export const PROCEDURAL_GENERATORS: Record<GeneratorId, ProceduralGeneratorDef> 
       const dx = step * Math.cos(Math.PI / 6);
       const dy = step * Math.sin(Math.PI / 6);
       const lineStroke = solidTint(palette.primary, 0.2, palette.bg);
+      const vertStroke = solidTint(palette.secondary, 0.45, palette.bg);
       const strokeW = Math.max(2, Math.round(width * 0.0009));
       const lines: string[] = [];
       const tiles: string[] = [];
 
       const cols = Math.ceil(width / dx) + 2;
       const rows = Math.ceil(height / step) + 2;
+      const spanX = height / Math.tan(Math.PI / 6);
+      const extraCols = Math.ceil(spanX / dx) + 2;
 
-      // Isometric grid lines clipped cleanly to artboard using bounded endpoints
-      for (let i = -rows; i <= cols + rows; i++) {
+      // Isometric diagonal lines clipped mathematically to [0, width] x [0, height]
+      for (let i = -extraCols; i <= cols + extraCols; i++) {
         const xStart = i * dx;
-        lines.push(
-          `<line x1="${r2(xStart)}" y1="0" x2="${r2(xStart + height / Math.tan(Math.PI / 6))}" y2="${height}" stroke="${lineStroke}" stroke-width="${strokeW}" />`
-        );
-        lines.push(
-          `<line x1="${r2(xStart)}" y1="0" x2="${r2(xStart - height / Math.tan(Math.PI / 6))}" y2="${height}" stroke="${lineStroke}" stroke-width="${strokeW}" />`
-        );
+        const pos = clipLineToRect(xStart, 0, xStart + spanX, height, 0, 0, width, height);
+        if (pos) {
+          lines.push(
+            `<line x1="${r2(pos[0])}" y1="${r2(pos[1])}" x2="${r2(pos[2])}" y2="${r2(pos[3])}" stroke="${lineStroke}" stroke-width="${strokeW}" />`
+          );
+        }
+        const neg = clipLineToRect(xStart, 0, xStart - spanX, height, 0, 0, width, height);
+        if (neg) {
+          lines.push(
+            `<line x1="${r2(neg[0])}" y1="${r2(neg[1])}" x2="${r2(neg[2])}" y2="${r2(neg[3])}" stroke="${lineStroke}" stroke-width="${strokeW}" />`
+          );
+        }
       }
 
-      // Vertical grid lines
+      // Vertical grid lines strictly within [0, width]
       for (let c = 0; c <= cols; c++) {
-        const vx = r2(c * dx);
+        const vx = c * dx;
+        if (vx < 0 || vx > width) continue;
         lines.push(
-          `<line x1="${vx}" y1="0" x2="${vx}" y2="${height}" stroke="${solidTint(palette.secondary, 0.45, palette.bg)}" stroke-width="${strokeW}" />`
+          `<line x1="${r2(vx)}" y1="0" x2="${r2(vx)}" y2="${height}" stroke="${vertStroke}" stroke-width="${strokeW}" />`
         );
       }
 

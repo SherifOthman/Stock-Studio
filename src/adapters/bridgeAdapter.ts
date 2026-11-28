@@ -1,36 +1,19 @@
 import {
   BridgeConnectionStatus,
   CommandExecutionResult,
-  StudioDocument,
 } from '../core/types';
 
 export interface BridgeIncomingMessage {
   requestId: string;
-  kind: 'execute_command' | 'ping' | 'native_render_result';
+  kind: 'execute_command' | 'ping';
   payload?: unknown;
-  result?: NativeRenderResponse;
-}
-
-export interface NativeRenderRequest {
-  document: StudioDocument;
-  fps: 30 | 60;
-  duration: number;
-  resolutionPreset: '1080p' | '4k';
-  backgroundMode: string;
-  codec: 'prores_4444' | 'h264';
-}
-
-export interface NativeRenderResponse {
-  ok: boolean;
-  downloadUrl?: string;
-  error?: string;
 }
 
 type StatusListener = (status: BridgeConnectionStatus, detail?: string) => void;
 type CommandHandler = (rawCommand: unknown) => Promise<CommandExecutionResult>;
 
 /**
- * Local Companion Bridge (MCP + Native FFmpeg Server on ws://localhost:4110).
+ * Local Companion Bridge (MCP Server on ws://localhost:4110).
  * Auto-connects silently on localhost/127.0.0.1 with exponential backoff,
  * and stays disabled by default on remote hosts unless manually toggled on.
  */
@@ -40,10 +23,6 @@ export class StudioBridgeAdapter {
   private status: BridgeConnectionStatus = 'disconnected';
   private listeners = new Set<StatusListener>();
   private commandHandler: CommandHandler | null = null;
-  private pendingNativeRenders = new Map<
-    string,
-    (resp: NativeRenderResponse) => void
-  >();
   private autoRetryEnabled = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retryAttempt = 0;
@@ -137,7 +116,7 @@ export class StudioBridgeAdapter {
       socket.onopen = () => {
         this.retryAttempt = 0;
         this.clearRetryTimer();
-        this.updateStatus('connected', 'Local MCP & FFmpeg Companion Active');
+        this.updateStatus('connected', 'Local MCP Companion Active');
         socket.send(
           JSON.stringify({
             kind: 'hello',
@@ -149,22 +128,10 @@ export class StudioBridgeAdapter {
 
       socket.onmessage = async (event) => {
         try {
-          const msg = JSON.parse(String(event.data)) as BridgeIncomingMessage & {
-            kind: string;
-            result?: NativeRenderResponse;
-          };
+          const msg = JSON.parse(String(event.data)) as BridgeIncomingMessage;
 
           if (msg.kind === 'ping') {
             socket.send(JSON.stringify({ requestId: msg.requestId, kind: 'pong' }));
-            return;
-          }
-
-          if (msg.kind === 'native_render_result' && msg.requestId) {
-            const resolver = this.pendingNativeRenders.get(msg.requestId);
-            if (resolver) {
-              this.pendingNativeRenders.delete(msg.requestId);
-              resolver(msg.result ?? { ok: false, error: 'Empty render result' });
-            }
             return;
           }
 
@@ -223,29 +190,6 @@ export class StudioBridgeAdapter {
       this.ws = null;
     }
     this.updateStatus('disconnected');
-  }
-
-  requestNativeRender(req: NativeRenderRequest): Promise<NativeRenderResponse> {
-    if (!this.isConnected() || !this.ws) {
-      return Promise.resolve({ ok: false, error: 'Bridge not connected' });
-    }
-    const requestId = `render_${Date.now().toString(36)}`;
-    return new Promise((resolve) => {
-      this.pendingNativeRenders.set(requestId, resolve);
-      this.ws?.send(
-        JSON.stringify({
-          requestId,
-          kind: 'native_render',
-          payload: req,
-        })
-      );
-      setTimeout(() => {
-        if (this.pendingNativeRenders.has(requestId)) {
-          this.pendingNativeRenders.delete(requestId);
-          resolve({ ok: false, error: 'Local Companion render timeout' });
-        }
-      }, 15_000);
-    });
   }
 }
 

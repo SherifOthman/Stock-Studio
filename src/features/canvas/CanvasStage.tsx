@@ -1,22 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeftRight,
-  ArrowUpDown,
   ChevronRight,
-  Circle,
   FolderOpen,
-  GripHorizontal,
-  GripVertical,
-  Hand,
-  Hexagon,
+  Grid3x3,
+  Magnet,
   Maximize2,
-  Minus,
-  MousePointer2,
-  PenTool,
-  Pipette,
+  PanelLeftOpen,
+  PanelRightOpen,
   RotateCw,
-  Square,
-  Star,
   X,
   ZoomIn,
   ZoomOut,
@@ -30,6 +21,14 @@ import {
   getContrastingVectorColor,
 } from '../../core/document/svgEngine';
 import {
+  decomposeMatrixToLayerTransform,
+  getAncestorWorldMatrix,
+  getLayerWorldMatrix,
+  layerTransformToMatrix,
+  worldDeltaToLocalDelta,
+  worldPointToLocalPoint,
+} from '../../core/document/transformMatrix';
+import {
   combineTransformWithMotion,
   evaluateLayerMotion,
   formatSvgTransform,
@@ -40,11 +39,18 @@ import {
   ParametricShapeKind,
   StudioTool,
 } from '../../core/types';
+import { STUDIO_SHORTCUTS } from '../../core/utils/shortcuts';
 import {
   CachedLayerBox,
   registerLiveCanvasSvg,
   useStudioStore,
 } from '../../store/useStudioStore';
+import { BezierAnchor, serializeBezierToSvgPath } from './tools/bezierPath';
+import { DirectSelectionOverlay } from './tools/DirectSelectionOverlay';
+import { LiveCornerWidgets } from './tools/LiveCornerWidgets';
+import { computeSmartGuidesSnap, SnapBox } from './tools/smartGuides';
+import { useDirectSelection } from './tools/useDirectSelection';
+import { usePenAndPencil } from './tools/usePenAndPencil';
 
 type ResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 
@@ -81,15 +87,6 @@ interface DrawPreview {
   y1: number;
   x2: number;
   y2: number;
-}
-
-interface PenNode {
-  x: number;
-  y: number;
-  inX: number;
-  inY: number;
-  outX: number;
-  outY: number;
 }
 
 const VECTOR_BG_MODES: Array<{ id: ArtboardBackgroundMode; label: string; tip: string }> = [
@@ -176,29 +173,6 @@ function constrainSquare(
   };
 }
 
-function buildPenPathD(nodes: PenNode[], closed: boolean): string {
-  if (nodes.length === 0) return '';
-  const r = (n: number) => Math.round(n * 10) / 10;
-  let d = `M ${r(nodes[0].x)} ${r(nodes[0].y)}`;
-
-  const segment = (a: PenNode, b: PenNode) => {
-    const aHasHandle = Math.hypot(a.outX - a.x, a.outY - a.y) > 0.5;
-    const bHasHandle = Math.hypot(b.inX - b.x, b.inY - b.y) > 0.5;
-    if (aHasHandle || bHasHandle) {
-      return ` C ${r(a.outX)} ${r(a.outY)}, ${r(b.inX)} ${r(b.inY)}, ${r(b.x)} ${r(b.y)}`;
-    }
-    return ` L ${r(b.x)} ${r(b.y)}`;
-  };
-
-  for (let i = 1; i < nodes.length; i++) {
-    d += segment(nodes[i - 1], nodes[i]);
-  }
-  if (closed && nodes.length >= 3) {
-    d += segment(nodes[nodes.length - 1], nodes[0]) + ' Z';
-  }
-  return d;
-}
-
 type DragSession =
   | {
       kind: 'pan';
@@ -222,14 +196,11 @@ type DragSession =
       currSvgY: number;
     }
   | {
-      kind: 'pen-handle';
-      nodeIndex: number;
-    }
-  | {
       kind: 'move';
       startClientX: number;
       startClientY: number;
       startBox: SelectionBox | null;
+      siblingBoxes: SnapBox[];
       targets: Array<{ id: string; initial: LayerTransform }>;
       latestUpdates: Array<{ layerId: string; transform: Partial<LayerTransform> }>;
       hasMoved: boolean;
@@ -276,7 +247,6 @@ export const CanvasStage: React.FC = () => {
   const dispatchCommand = useStudioStore((s) => s.dispatchCommand);
   const runAtomicAction = useStudioStore((s) => s.runAtomicAction);
   const activeTool = useStudioStore((s) => s.activeTool);
-  const setActiveTool = useStudioStore((s) => s.setActiveTool);
   const zoom = useStudioStore((s) => s.zoom);
   const panX = useStudioStore((s) => s.panX);
   const panY = useStudioStore((s) => s.panY);
@@ -285,12 +255,21 @@ export const CanvasStage: React.FC = () => {
   const playback = useStudioStore((s) => s.playback);
   const setPlayback = useStudioStore((s) => s.setPlayback);
   const setLayerBBoxes = useStudioStore((s) => s.setLayerBBoxes);
+  const refreshLiveAudit = useStudioStore((s) => s.refreshLiveAudit);
   const openContextMenu = useStudioStore((s) => s.openContextMenu);
+  const showGrid = useStudioStore((s) => s.showGrid);
+  const snapToGrid = useStudioStore((s) => s.snapToGrid);
+  const gridSize = useStudioStore((s) => s.gridSize);
+  const toggleGrid = useStudioStore((s) => s.toggleGrid);
+  const toggleSnapToGrid = useStudioStore((s) => s.toggleSnapToGrid);
+  const showLeftRail = useStudioStore((s) => s.showLeftRail);
+  const showRightDock = useStudioStore((s) => s.showRightDock);
+  const toggleAllPanels = useStudioStore((s) => s.toggleAllPanels);
+  const setShowRightDock = useStudioStore((s) => s.setShowRightDock);
 
   const mainRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const svgHostRef = useRef<HTMLDivElement>(null);
-  const toolStripRef = useRef<HTMLDivElement>(null);
 
   const [spaceDown, setSpaceDown] = useState(false);
   const [stageSize, setStageSize] = useState({ width: 900, height: 600 });
@@ -299,14 +278,10 @@ export const CanvasStage: React.FC = () => {
   const [drawPreview, setDrawPreview] = useState<DrawPreview | null>(null);
   const [liveAngleReadout, setLiveAngleReadout] = useState<number | null>(null);
   const [isAltDragging, setIsAltDragging] = useState(false);
-  const [smartGuides, setSmartGuides] = useState<{ v: number | null; h: number | null }>({
-    v: null,
-    h: null,
+  const [smartGuides, setSmartGuides] = useState<{ vLines: number[]; hLines: number[] }>({
+    vLines: [],
+    hLines: [],
   });
-
-  // Pen Tool live draft state
-  const [penNodes, setPenNodes] = useState<PenNode[]>([]);
-  const [penHoverPt, setPenHoverPt] = useState<{ x: number; y: number } | null>(null);
 
   // Eyedropper feedback toast
   const [eyedropperNotice, setEyedropperNotice] = useState<{
@@ -314,21 +289,7 @@ export const CanvasStage: React.FC = () => {
     label: string;
   } | null>(null);
 
-  // Draggable & flippable floating tool strip (defaults cleanly near top-left)
-  const [toolStripPos, setToolStripPos] = useState({ x: 14, y: 14 });
-  const [toolStripOrientation, setToolStripOrientation] = useState<'vertical' | 'horizontal'>(
-    'vertical'
-  );
-
   const dragRef = useRef<DragSession | null>(null);
-
-  // Clear unfinished pen draft if switching away from Pen tool
-  useEffect(() => {
-    if (activeTool !== 'pen') {
-      setPenNodes([]);
-      setPenHoverPt(null);
-    }
-  }, [activeTool]);
 
   // Observe stage container size
   useEffect(() => {
@@ -402,78 +363,52 @@ export const CanvasStage: React.FC = () => {
     [document.artboard.width, document.artboard.height]
   );
 
-  // Commit finished Pen path (closed filled or open stroked) — stays on Pen tool!
-  const commitPenPath = useCallback(
-    (nodes: PenNode[], closed: boolean) => {
-      if (nodes.length < 2) {
-        setPenNodes([]);
-        return;
-      }
-      const d = buildPenPathD(nodes, closed);
-      const xs = nodes.map((n) => n.x);
-      const ys = nodes.map((n) => n.y);
-      const originX = Math.round(((Math.min(...xs) + Math.max(...xs)) / 2) * 10) / 10;
-      const originY = Math.round(((Math.min(...ys) + Math.max(...ys)) / 2) * 10) / 10;
+  // Modular Pen (P) & Freehand Pencil (N) tool hook
+  const {
+    penAnchors,
+    penHoverPt,
+    penCtrlHeld,
+    pencilPoints,
+    handlePenCanvasPointerDown,
+    handlePencilCanvasPointerDown,
+  } = usePenAndPencil({
+    activeTool,
+    document,
+    layers,
+    isolatedGroupId,
+    zoom,
+    clientToSvgPoint: clientToSvgCoords,
+    dispatchCommand,
+    setSelectedLayerIds,
+  });
 
-      const strokeCol = getContrastingVectorColor(document.artboard.backgroundColor);
-      const strokeW = Math.max(8, Math.round(document.artboard.width * 0.0035));
-      const innerSvg = closed
-        ? `<path d="${d}" fill="#4F7CFF" />`
-        : `<path d="${d}" fill="none" stroke="${strokeCol}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" />`;
+  const singleSelectedLayerId = selectedLayerIds.length === 1 ? selectedLayerIds[0] : null;
+  const singleSelectedLayerMeta = useMemo(
+    () => (singleSelectedLayerId ? layers.find((l) => l.id === singleSelectedLayerId) ?? null : null),
+    [layers, singleSelectedLayerId]
+  );
 
-      const existingIds = new Set(useStudioStore.getState().layers.map((l) => l.id));
-      let idx = 1;
-      let nextId = `Layer_Path_${idx}`;
-      while (existingIds.has(nextId)) {
-        idx++;
-        nextId = `Layer_Path_${idx}`;
-      }
+  // Modular Direct Selection Tool (A) hook for anchor & Bézier handle editing
+  const directSel = useDirectSelection({
+    activeTool,
+    selectedLayerId: singleSelectedLayerId,
+    layers,
+    svgString: document.svgString,
+    isLocked: Boolean(singleSelectedLayerMeta?.locked),
+    svgHostRef,
+    clientToSvgPoint: clientToSvgCoords,
+    dispatchCommand,
+  });
 
-      setPenNodes([]);
-      setPenHoverPt(null);
+  const handleCommitLiveCornerRx = useCallback(
+    (layerId: string, nextRx: number) => {
       void dispatchCommand(
-        {
-          type: 'upsert_layer',
-          id: nextId,
-          name: `Path ${idx}`,
-          innerSvg,
-          transform: {
-            x: 0,
-            y: 0,
-            scaleX: 1,
-            scaleY: 1,
-            rotation: 0,
-            originX,
-            originY,
-          },
-        },
+        { type: 'update_shape_params', layerId, params: { rx: nextRx } },
         'ui'
       );
     },
-    [dispatchCommand, document.artboard.backgroundColor, document.artboard.width]
+    [dispatchCommand]
   );
-
-  // Keyboard handling for active Pen path (Enter finishes, Ctrl/Cmd+Z undoes last anchor, Esc cancels)
-  useEffect(() => {
-    if (activeTool !== 'pen' || penNodes.length === 0) return;
-    const onPenKey = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target)) return;
-      const meta = e.metaKey || e.ctrlKey;
-      if (meta && !e.shiftKey && (e.code === 'KeyZ' || e.key.toLowerCase() === 'z')) {
-        e.preventDefault();
-        setPenNodes((prev) => prev.slice(0, -1));
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        commitPenPath(penNodes, false);
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        setPenNodes([]);
-        setPenHoverPt(null);
-      }
-    };
-    window.addEventListener('keydown', onPenKey, true);
-    return () => window.removeEventListener('keydown', onPenKey, true);
-  }, [activeTool, penNodes, commitPenPath]);
 
   // Measure live SVG-space AABB of a <g id="...">
   const measureGroupSvgBBox = useCallback(
@@ -564,39 +499,55 @@ export const CanvasStage: React.FC = () => {
     host.appendChild(imported);
     registerLiveCanvasSvg(imported);
 
-    const rafId = requestAnimationFrame(() => refreshThumbnailBBoxes());
+    const rafId = requestAnimationFrame(() => {
+      refreshThumbnailBBoxes();
+      refreshLiveAudit();
+    });
 
     return () => {
       cancelAnimationFrame(rafId);
       registerLiveCanvasSvg(null);
     };
-  }, [document.svgString, document.artboard.backgroundMode, refreshThumbnailBBoxes]);
+  }, [
+    document.id,
+    document.svgString,
+    document.artboard.backgroundMode,
+    refreshThumbnailBBoxes,
+    refreshLiveAudit,
+  ]);
 
-  // Illustrator Isolation Mode live-DOM visual dimming (never modifies SVG source-of-truth)
+  // Multi-level Illustrator Isolation Mode live-DOM visual dimming (never modifies SVG source-of-truth)
   useEffect(() => {
     const svgEl = svgHostRef.current?.querySelector('svg');
     if (!svgEl) return;
 
-    const topGroups = Array.from(svgEl.children).filter(
-      (c) => c.tagName.toLowerCase() === 'g' && c.hasAttribute('id')
-    );
-
-    if (!isolatedGroupId) {
-      for (const g of topGroups) {
-        (g as SVGGElement).style.opacity = '';
-      }
-      return;
+    const allGroups = Array.from(svgEl.querySelectorAll<SVGGElement>('g'));
+    for (const g of allGroups) {
+      g.style.opacity = '';
     }
+
+    if (!isolatedGroupId) return;
 
     const isolatedEl = svgEl.querySelector<SVGGElement>(
       `g[id="${CSS.escape(isolatedGroupId)}"]`
     );
-    for (const g of topGroups) {
-      const id = g.getAttribute('id') || '';
-      const isBg = id.startsWith('BG_');
-      const containsIsolated =
-        isolatedEl !== null && (g === isolatedEl || g.contains(isolatedEl));
-      (g as SVGGElement).style.opacity = isBg || containsIsolated ? '' : '0.28';
+    if (!isolatedEl) return;
+
+    // Walk up from isolatedEl to root <svg>, dimming siblings at EVERY ancestor level (excluding BG_*)
+    let curr: Element | null = isolatedEl;
+    while (curr && curr !== svgEl) {
+      const parent: Element | null = curr.parentElement;
+      if (!parent) break;
+      for (const sibling of Array.from(parent.children)) {
+        if (sibling === curr) continue;
+        if (sibling.tagName.toLowerCase() === 'g' && sibling.hasAttribute('id')) {
+          const sibId = sibling.getAttribute('id') || '';
+          if (!sibId.startsWith('BG_')) {
+            (sibling as SVGGElement).style.opacity = '0.24';
+          }
+        }
+      }
+      curr = parent;
     }
   }, [isolatedGroupId, document.svgString, document.artboard.backgroundMode]);
 
@@ -1147,38 +1098,45 @@ export const CanvasStage: React.FC = () => {
       return;
     }
 
-    // Pen Tool (P): click to add anchors, drag to pull Bézier handles, click start anchor to close
+    // Pen Tool (P): handled by modular usePenAndPencil hook (supports Alt break-handle & Ctrl/Cmd adjust)
     if (activeTool === 'pen') {
-      const pt = clientToSvgCoords(e.clientX, e.clientY);
-      const svgUnitsPerPx = document.artboard.width / Math.max(1, baseArtboardSize.width * zoom);
-      const closeThreshold = 22 * svgUnitsPerPx;
+      handlePenCanvasPointerDown(e);
+      return;
+    }
 
-      if (
-        penNodes.length >= 3 &&
-        Math.hypot(pt.x - penNodes[0].x, pt.y - penNodes[0].y) <= closeThreshold
-      ) {
-        commitPenPath(penNodes, true);
+    // Freehand Pencil Tool (N): handled by modular usePenAndPencil hook
+    if (activeTool === 'pencil') {
+      handlePencilCanvasPointerDown(e);
+      return;
+    }
+
+    // Direct Selection Tool (A): click a layer to inspect & edit its anchor points / live corners
+    if (activeTool === 'direct-select') {
+      const hitId = findTopUnlockedLayerAtPoint(e.clientX, e.clientY, false);
+      if (!hitId) {
+        directSel.setSelectedAnchorIndex(null);
+        clearSelection();
+        setSelectionBox(null);
         return;
       }
-
-      const nextNode: PenNode = {
-        x: pt.x,
-        y: pt.y,
-        inX: pt.x,
-        inY: pt.y,
-        outX: pt.x,
-        outY: pt.y,
-      };
-      const nodeIndex = penNodes.length;
-      setPenNodes((prev) => [...prev, nextNode]);
-      dragRef.current = { kind: 'pen-handle', nodeIndex };
-      stageRef.current?.setPointerCapture(e.pointerId);
+      if (!selectedLayerIds.includes(hitId)) {
+        setSelectedLayerId(hitId);
+        setSelectionBox(computeSelectionBoxForIds([hitId]));
+      } else {
+        directSel.setSelectedAnchorIndex(null);
+      }
       return;
     }
 
     // Illustrator Shape Drawing Tools (Rectangle, Ellipse, Polygon, Star, Line)
     if (isShapeTool(activeTool)) {
-      const pt = clientToSvgCoords(e.clientX, e.clientY);
+      let pt = clientToSvgCoords(e.clientX, e.clientY);
+      if (snapToGrid && !e.metaKey && !e.ctrlKey) {
+        pt = {
+          x: Math.round(pt.x / gridSize) * gridSize,
+          y: Math.round(pt.y / gridSize) * gridSize,
+        };
+      }
       dragRef.current = {
         kind: 'draw',
         shapeKind: activeTool,
@@ -1202,9 +1160,10 @@ export const CanvasStage: React.FC = () => {
     const hitId = findTopUnlockedLayerAtPoint(e.clientX, e.clientY, false);
 
     if (!hitId) {
-      // Clicking outside an isolated group exits isolation mode cleanly (Adobe Illustrator behavior)
+      // Clicking outside steps up one isolation level cleanly (multi-level Illustrator behavior)
       if (isolatedGroupId !== null) {
-        setIsolatedGroupId(null);
+        const isoMeta = layers.find((l) => l.id === isolatedGroupId);
+        setIsolatedGroupId(isoMeta?.parentId ?? null);
       }
       if (!e.shiftKey) {
         clearSelection();
@@ -1247,11 +1206,35 @@ export const CanvasStage: React.FC = () => {
 
     const targets = buildUnlockedTargets(nextIds);
     if (targets.length > 0) {
+      // Snapshot visible sibling layer bounding boxes for Illustrator Smart Guides
+      const targetIdSet = new Set(targets.map((t) => t.id));
+      const svgEl = svgHostRef.current?.querySelector('svg');
+      const siblingBoxes: SnapBox[] = [];
+      if (svgEl) {
+        for (const sib of layers) {
+          if (
+            sib.parentId !== isolatedGroupId ||
+            !sib.visible ||
+            sib.id.startsWith('BG_') ||
+            targetIdSet.has(sib.id)
+          ) {
+            continue;
+          }
+          const gEl = svgEl.querySelector<SVGGElement>(`g[id="${CSS.escape(sib.id)}"]`);
+          if (!gEl) continue;
+          const b = measureGroupSvgBBox(svgEl, gEl);
+          if (b && b.width > 0 && b.height > 0) {
+            siblingBoxes.push({ id: sib.id, x: b.x, y: b.y, width: b.width, height: b.height });
+          }
+        }
+      }
+
       dragRef.current = {
         kind: 'move',
         startClientX: e.clientX,
         startClientY: e.clientY,
         startBox: immediateBox ? { ...immediateBox } : null,
+        siblingBoxes,
         targets: targets.map((t) => ({ id: t.id, initial: t.initial })),
         latestUpdates: [],
         hasMoved: false,
@@ -1263,17 +1246,13 @@ export const CanvasStage: React.FC = () => {
 
   // Illustrator-style Double-Click: enter group isolation mode to edit individual child sub-layers
   const handleStageDoubleClick = (e: React.MouseEvent) => {
-    if (activeTool === 'pen' && penNodes.length >= 2) {
-      commitPenPath(penNodes, false);
-      return;
-    }
-
     if (activeTool !== 'select') return;
 
     const hitId = findTopUnlockedLayerAtPoint(e.clientX, e.clientY, false, isolatedGroupId);
     if (!hitId) {
       if (isolatedGroupId !== null) {
-        setIsolatedGroupId(null);
+        const isoMeta = layers.find((l) => l.id === isolatedGroupId);
+        setIsolatedGroupId(isoMeta?.parentId ?? null);
       }
       return;
     }
@@ -1298,10 +1277,6 @@ export const CanvasStage: React.FC = () => {
   };
 
   const handleStagePointerMove = (e: React.PointerEvent) => {
-    if (activeTool === 'pen' && !dragRef.current) {
-      setPenHoverPt(clientToSvgCoords(e.clientX, e.clientY));
-    }
-
     const drag = dragRef.current;
     if (!drag) return;
 
@@ -1316,27 +1291,14 @@ export const CanvasStage: React.FC = () => {
       return;
     }
 
-    if (drag.kind === 'pen-handle') {
-      const pt = clientToSvgCoords(e.clientX, e.clientY);
-      setPenNodes((prev) =>
-        prev.map((node, i) => {
-          if (i !== drag.nodeIndex) return node;
-          const dx = pt.x - node.x;
-          const dy = pt.y - node.y;
-          return {
-            ...node,
-            outX: pt.x,
-            outY: pt.y,
-            inX: node.x - dx,
-            inY: node.y - dy,
-          };
-        })
-      );
-      return;
-    }
-
     if (drag.kind === 'draw') {
       let pt = clientToSvgCoords(e.clientX, e.clientY);
+      if (snapToGrid && !e.metaKey && !e.ctrlKey) {
+        pt = {
+          x: Math.round(pt.x / gridSize) * gridSize,
+          y: Math.round(pt.y / gridSize) * gridSize,
+        };
+      }
       if (e.shiftKey) {
         if (drag.shapeKind === 'line') {
           const snapped = snapLine45(drag.startSvgX, drag.startSvgY, pt.x, pt.y);
@@ -1386,30 +1348,50 @@ export const CanvasStage: React.FC = () => {
       let svgDx = (e.clientX - drag.startClientX) * svgUnitsPerPx;
       let svgDy = (e.clientY - drag.startClientY) * svgUnitsPerPx;
 
-      // Magenta Smart Guides snapping to artboard center X/Y
-      let snapV: number | null = null;
-      let snapH: number | null = null;
+      // Grid Snapping (when enabled) or Magenta Smart Guides snapping
+      let vLines: number[] = [];
+      let hLines: number[] = [];
       if (drag.startBox && !e.metaKey && !e.ctrlKey) {
-        const snapTol = Math.max(18, document.artboard.width * 0.006);
-        const targetCx = document.artboard.width / 2;
-        const targetCy = document.artboard.height / 2;
-        if (Math.abs(drag.startBox.svgCx + svgDx - targetCx) <= snapTol) {
-          svgDx = targetCx - drag.startBox.svgCx;
-          snapV = targetCx;
-        }
-        if (Math.abs(drag.startBox.svgCy + svgDy - targetCy) <= snapTol) {
-          svgDy = targetCy - drag.startBox.svgCy;
-          snapH = targetCy;
+        if (snapToGrid) {
+          const rawLeft = drag.startBox.svgCx - drag.startBox.svgW / 2 + svgDx;
+          const rawTop = drag.startBox.svgCy - drag.startBox.svgH / 2 + svgDy;
+          const snappedLeft = Math.round(rawLeft / gridSize) * gridSize;
+          const snappedTop = Math.round(rawTop / gridSize) * gridSize;
+          svgDx += snappedLeft - rawLeft;
+          svgDy += snappedTop - rawTop;
+        } else {
+          const snapTol = Math.max(16, document.artboard.width * 0.0055);
+          const snapRes = computeSmartGuidesSnap(
+            drag.startBox,
+            svgDx,
+            svgDy,
+            { width: document.artboard.width, height: document.artboard.height },
+            drag.siblingBoxes,
+            snapTol
+          );
+          svgDx = snapRes.dx;
+          svgDy = snapRes.dy;
+          vLines = snapRes.vLines;
+          hLines = snapRes.hLines;
         }
       }
-      setSmartGuides((prev) =>
-        prev.v === snapV && prev.h === snapH ? prev : { v: snapV, h: snapH }
-      );
+      setSmartGuides((prev) => {
+        const sameV =
+          prev.vLines.length === vLines.length &&
+          prev.vLines.every((v, i) => Math.abs(v - vLines[i]) < 0.1);
+        const sameH =
+          prev.hLines.length === hLines.length &&
+          prev.hLines.every((h, i) => Math.abs(h - hLines[i]) < 0.1);
+        return sameV && sameH ? prev : { vLines, hLines };
+      });
 
       const updates: Array<{ layerId: string; transform: Partial<LayerTransform> }> = [];
       for (const t of drag.targets) {
-        const nextX = Math.round((t.initial.x + svgDx) * 10) / 10;
-        const nextY = Math.round((t.initial.y + svgDy) * 10) / 10;
+        // Exact 2D affine inverse mapping so dragging inside rotated/scaled parent groups tracks 1:1
+        const parentMat = getAncestorWorldMatrix(t.id, layers);
+        const localDelta = worldDeltaToLocalDelta(svgDx, svgDy, parentMat);
+        const nextX = Math.round((t.initial.x + localDelta.dx) * 10) / 10;
+        const nextY = Math.round((t.initial.y + localDelta.dy) * 10) / 10;
         const nextT: LayerTransform = { ...t.initial, x: nextX, y: nextY };
         const gEl = svgEl.querySelector<SVGGElement>(`g[id="${CSS.escape(t.id)}"]`);
         if (gEl) gEl.setAttribute('transform', formatSvgTransform(nextT));
@@ -1542,27 +1524,36 @@ export const CanvasStage: React.FC = () => {
         return;
       }
 
-      // Multi-layer AABB resize
+      // Multi-layer / transformed-ancestor AABB resize using exact 2D DOMMatrix composition
       const anchorX = box.svgCx - (dirX * startW) / 2;
       const anchorY = box.svgCy - (dirY * startH) / 2;
+      const worldScaleMat = new DOMMatrix()
+        .translate(anchorX, anchorY)
+        .scale(factorX, factorY)
+        .translate(-anchorX, -anchorY);
 
       const updates: Array<{ layerId: string; transform: Partial<LayerTransform> }> = [];
       for (const t of drag.targets) {
-        const signX = t.initial.scaleX < 0 ? -1 : 1;
-        const signY = t.initial.scaleY < 0 ? -1 : 1;
-        const nextScaleX =
-          Math.round(signX * clamp(Math.abs(t.initial.scaleX) * factorX, 0.05, 20) * 10000) /
-          10000;
-        const nextScaleY =
-          Math.round(signY * clamp(Math.abs(t.initial.scaleY) * factorY, 0.05, 20) * 10000) /
-          10000;
+        const parentMat = getAncestorWorldMatrix(t.id, layers);
+        const parentDet = parentMat.a * parentMat.d - parentMat.b * parentMat.c;
+        const nextWorld = worldScaleMat.multiply(parentMat).multiply(layerTransformToMatrix(t.initial));
+        const nextLocalMat = Math.abs(parentDet) > 1e-8 ? parentMat.inverse().multiply(nextWorld) : nextWorld;
+        const decomposed = decomposeMatrixToLayerTransform(
+          nextLocalMat,
+          t.initial.originX,
+          t.initial.originY,
+          t.initial.scaleX < 0 ? -1 : 1
+        );
 
-        const pivotWorldX = t.initial.originX + t.initial.x;
-        const pivotWorldY = t.initial.originY + t.initial.y;
-        const nextX =
-          Math.round((t.initial.x + (pivotWorldX - anchorX) * (factorX - 1)) * 10) / 10;
-        const nextY =
-          Math.round((t.initial.y + (pivotWorldY - anchorY) * (factorY - 1)) * 10) / 10;
+        const signX = decomposed.scaleX < 0 ? -1 : 1;
+        const signY = decomposed.scaleY < 0 ? -1 : 1;
+        const nextScaleX =
+          Math.round(signX * clamp(Math.abs(decomposed.scaleX), 0.05, 20) * 10000) / 10000;
+        const nextScaleY =
+          Math.round(signY * clamp(Math.abs(decomposed.scaleY), 0.05, 20) * 10000) / 10000;
+        const nextX = Math.round(decomposed.x * 10) / 10;
+        const nextY = Math.round(decomposed.y * 10) / 10;
+        const nextRot = Math.round(decomposed.rotation * 10) / 10;
 
         const nextT: LayerTransform = {
           ...t.initial,
@@ -1570,13 +1561,14 @@ export const CanvasStage: React.FC = () => {
           y: nextY,
           scaleX: nextScaleX,
           scaleY: nextScaleY,
+          rotation: nextRot,
         };
         const gEl = svgEl.querySelector<SVGGElement>(`g[id="${CSS.escape(t.id)}"]`);
         if (gEl) gEl.setAttribute('transform', formatSvgTransform(nextT));
 
         updates.push({
           layerId: t.id,
-          transform: { x: nextX, y: nextY, scaleX: nextScaleX, scaleY: nextScaleY },
+          transform: { x: nextX, y: nextY, scaleX: nextScaleX, scaleY: nextScaleY, rotation: nextRot },
         });
       }
 
@@ -1655,19 +1647,27 @@ export const CanvasStage: React.FC = () => {
         return;
       }
 
-      const rad = (deltaDeg * Math.PI) / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
+      // Multi-layer / transformed-ancestor rotation via exact 2D DOMMatrix composition
+      const worldRotMat = new DOMMatrix()
+        .translate(box.svgCx, box.svgCy)
+        .rotate(deltaDeg)
+        .translate(-box.svgCx, -box.svgCy);
 
       for (const t of drag.targets) {
-        const nextRot = Math.round((t.initial.rotation + deltaDeg) * 10) / 10;
-        const relX = t.initial.originX + t.initial.x - box.svgCx;
-        const relY = t.initial.originY + t.initial.y - box.svgCy;
-        const rotX = relX * cos - relY * sin;
-        const rotY = relX * sin + relY * cos;
+        const parentMat = getAncestorWorldMatrix(t.id, layers);
+        const parentDet = parentMat.a * parentMat.d - parentMat.b * parentMat.c;
+        const nextWorld = worldRotMat.multiply(parentMat).multiply(layerTransformToMatrix(t.initial));
+        const nextLocalMat = Math.abs(parentDet) > 1e-8 ? parentMat.inverse().multiply(nextWorld) : nextWorld;
+        const decomposed = decomposeMatrixToLayerTransform(
+          nextLocalMat,
+          t.initial.originX,
+          t.initial.originY,
+          t.initial.scaleX < 0 ? -1 : 1
+        );
 
-        const nextX = Math.round((box.svgCx + rotX - t.initial.originX) * 10) / 10;
-        const nextY = Math.round((box.svgCy + rotY - t.initial.originY) * 10) / 10;
+        const nextX = Math.round(decomposed.x * 10) / 10;
+        const nextY = Math.round(decomposed.y * 10) / 10;
+        const nextRot = Math.round(decomposed.rotation * 10) / 10;
 
         const nextT: LayerTransform = {
           ...t.initial,
@@ -1697,13 +1697,9 @@ export const CanvasStage: React.FC = () => {
     dragRef.current = null;
     setLiveAngleReadout(null);
     setIsAltDragging(false);
-    setSmartGuides({ v: null, h: null });
+    setSmartGuides({ vLines: [], hLines: [] });
 
     if (!drag) return;
-
-    if (drag.kind === 'pen-handle') {
-      return;
-    }
 
     if (drag.kind === 'draw') {
       setDrawPreview(null);
@@ -1732,19 +1728,34 @@ export const CanvasStage: React.FC = () => {
         }
       }
 
+      // If drawing inside an isolated group, map artboard coords into that group's local coordinate space
+      let drawX1 = x1;
+      let drawY1 = y1;
+      let drawX2 = x2;
+      let drawY2 = y2;
+      if (isolatedGroupId) {
+        const parentMat = getLayerWorldMatrix(isolatedGroupId, layers);
+        const p1 = worldPointToLocalPoint(x1, y1, parentMat);
+        const p2 = worldPointToLocalPoint(x2, y2, parentMat);
+        drawX1 = p1.x;
+        drawY1 = p1.y;
+        drawX2 = p2.x;
+        drawY2 = p2.y;
+      }
+
       const lineStroke = getContrastingVectorColor(document.artboard.backgroundColor);
       const built = buildDrawnShapeMarkup({
         kind: drag.shapeKind,
-        x1,
-        y1,
-        x2,
-        y2,
+        x1: drawX1,
+        y1: drawY1,
+        x2: drawX2,
+        y2: drawY2,
         fill: '#4F7CFF',
         stroke: lineStroke,
         strokeWidth: Math.max(8, Math.round(document.artboard.width * 0.0035)),
       });
 
-      const basePrefix = `Layer_${built.defaultName}`;
+      const basePrefix = built.defaultName;
       const existingIds = new Set(layers.map((l) => l.id));
       let idx = 1;
       let nextId = `${basePrefix}_${idx}`;
@@ -1758,6 +1769,7 @@ export const CanvasStage: React.FC = () => {
           type: 'upsert_layer',
           id: nextId,
           name: `${built.defaultName} ${idx}`,
+          parentId: isolatedGroupId ?? undefined,
           innerSvg: built.innerSvg,
           transform: {
             x: 0,
@@ -1909,36 +1921,6 @@ export const CanvasStage: React.FC = () => {
     }
   };
 
-  // Drag handler for floating Illustrator Tool Strip
-  const handleToolStripDragStart = (e: React.PointerEvent) => {
-    if (e.button !== 0) return;
-    e.stopPropagation();
-    e.preventDefault();
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const origX = toolStripPos.x;
-    const origY = toolStripPos.y;
-
-    const onMove = (ev: PointerEvent) => {
-      const containerRect = mainRef.current?.getBoundingClientRect();
-      const stripRect = toolStripRef.current?.getBoundingClientRect();
-      const maxX = Math.max(12, (containerRect?.width ?? 900) - (stripRect?.width ?? 44) - 12);
-      const maxY = Math.max(12, (containerRect?.height ?? 600) - (stripRect?.height ?? 320) - 12);
-      setToolStripPos({
-        x: clamp(origX + (ev.clientX - startX), 10, maxX),
-        y: clamp(origY + (ev.clientY - startY), 10, maxY),
-      });
-    };
-
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
-
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-  };
-
   // Strictly isolated backdrop modes per studio mode
   const visibleBgModes = mode === 'motion' ? MOTION_BG_MODES : VECTOR_BG_MODES;
 
@@ -1956,41 +1938,13 @@ export const CanvasStage: React.FC = () => {
       ? { backgroundColor: document.artboard.backgroundColor }
       : undefined;
 
-  const toolStripItems: Array<{
-    id: StudioTool;
-    label: string;
-    shortcut?: string;
-    icon: React.ReactNode;
-    dividerBefore?: boolean;
-  }> = [
-    { id: 'select', label: 'Selection Tool', shortcut: 'V', icon: <MousePointer2 className="w-3.5 h-3.5" /> },
-    { id: 'pan', label: 'Hand / Pan Tool', shortcut: 'H', icon: <Hand className="w-3.5 h-3.5" /> },
-    { id: 'pen', label: 'Pen Tool', shortcut: 'P', icon: <PenTool className="w-3.5 h-3.5" />, dividerBefore: true },
-    { id: 'rect', label: 'Rectangle Tool', shortcut: 'M', icon: <Square className="w-3.5 h-3.5" /> },
-    { id: 'ellipse', label: 'Ellipse Tool', shortcut: 'L', icon: <Circle className="w-3.5 h-3.5" /> },
-    { id: 'polygon', label: 'Polygon Tool', icon: <Hexagon className="w-3.5 h-3.5" /> },
-    { id: 'star', label: 'Star Tool', icon: <Star className="w-3.5 h-3.5" /> },
-    {
-      id: 'line',
-      label: 'Line Segment Tool',
-      shortcut: '\\',
-      icon: <Minus className="w-3.5 h-3.5 -rotate-45" />,
-    },
-    {
-      id: 'eyedropper',
-      label: 'Eyedropper Tool',
-      shortcut: 'I',
-      icon: <Pipette className="w-3.5 h-3.5" />,
-      dividerBefore: true,
-    },
-  ];
-
-  const isHorizontalStrip = toolStripOrientation === 'horizontal';
-
   const stageCursorClass =
     activeTool === 'pan' || spaceDown
       ? 'cursor-grab active:cursor-grabbing'
-      : isShapeTool(activeTool) || activeTool === 'pen' || activeTool === 'eyedropper'
+      : isShapeTool(activeTool) ||
+          activeTool === 'pen' ||
+          activeTool === 'pencil' ||
+          activeTool === 'eyedropper'
         ? 'cursor-crosshair'
         : isAltDragging
           ? 'cursor-copy'
@@ -1998,105 +1952,60 @@ export const CanvasStage: React.FC = () => {
 
   const penClosePreview =
     activeTool === 'pen' &&
-    penNodes.length >= 3 &&
+    !penCtrlHeld &&
+    penAnchors.length >= 3 &&
     penHoverPt !== null &&
-    Math.hypot(penHoverPt.x - penNodes[0].x, penHoverPt.y - penNodes[0].y) <=
-      22 * (document.artboard.width / Math.max(1, baseArtboardSize.width * zoom));
+    Math.hypot(penHoverPt.x - penAnchors[0].x, penHoverPt.y - penAnchors[0].y) <=
+      Math.max(18, 22 / Math.max(0.12, zoom)) * 1.4;
+
+  const liveCornerRectMeta =
+    singleSelectedLayerMeta &&
+    !singleSelectedLayerMeta.locked &&
+    singleSelectedLayerMeta.shapeMeta?.kind === 'rect'
+      ? singleSelectedLayerMeta.shapeMeta
+      : null;
 
   return (
     <main
       ref={mainRef}
       className="flex-1 relative studio-canvas-bg overflow-hidden flex flex-col select-none"
     >
-      {/* Draggable & Flippable Floating Illustrator Tool Strip (Defaults Top-Left) */}
-      <div
-        ref={toolStripRef}
-        style={{ left: toolStripPos.x, top: toolStripPos.y }}
-        className={`absolute z-20 flex ${
-          isHorizontalStrip ? 'flex-row' : 'flex-col'
-        } items-center gap-0.5 bg-[#12151E]/95 backdrop-blur-sm border border-[#242B3D] rounded-lg p-1 shadow-[0_12px_32px_rgba(0,0,0,0.55)]`}
-      >
-        {/* Drag Handle */}
-        <StudioTooltip content="Drag toolbar anywhere" side={isHorizontalStrip ? 'bottom' : 'right'}>
-          <div
-            onPointerDown={handleToolStripDragStart}
-            aria-label="Drag toolbar"
-            className={`${
-              isHorizontalStrip ? 'w-5 h-7' : 'w-7 h-4'
-            } flex items-center justify-center text-[#5F6C8A] hover:text-[#C5CFE4] cursor-grab active:cursor-grabbing shrink-0`}
+      {/* Subtle Restore Buttons when Side Panels are Hidden via Tab / Shift+Tab */}
+      {!showLeftRail && (
+        <div className="absolute top-3 left-3 z-20">
+          <StudioTooltip content="Show Panels" shortcut="Tab" side="right">
+            <button
+              type="button"
+              aria-label="Show Panels"
+              onClick={toggleAllPanels}
+              className="h-8 w-8 rounded-md bg-[#12151E]/95 border border-[#242B3D] text-[#8B97B4] hover:text-white hover:border-[#4F7CFF]/60 shadow-lg flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <PanelLeftOpen className="w-3.5 h-3.5" />
+            </button>
+          </StudioTooltip>
+        </div>
+      )}
+
+      {!showRightDock && (
+        <div className="absolute top-3 right-3 z-20">
+          <StudioTooltip
+            content="Show Right Dock"
+            shortcut={STUDIO_SHORTCUTS.toggleRightDock()}
+            side="left"
           >
-            {isHorizontalStrip ? (
-              <GripVertical className="w-3 h-3" />
-            ) : (
-              <GripHorizontal className="w-3 h-3" />
-            )}
-          </div>
-        </StudioTooltip>
+            <button
+              type="button"
+              aria-label="Show Right Dock"
+              onClick={() => setShowRightDock(true)}
+              className="h-8 w-8 rounded-md bg-[#12151E]/95 border border-[#242B3D] text-[#8B97B4] hover:text-white hover:border-[#4F7CFF]/60 shadow-lg flex items-center justify-center cursor-pointer transition-colors"
+            >
+              <PanelRightOpen className="w-3.5 h-3.5" />
+            </button>
+          </StudioTooltip>
+        </div>
+      )}
 
-        {toolStripItems.map((tool) => {
-          const isActive =
-            tool.id === 'pan'
-              ? activeTool === 'pan' || spaceDown
-              : activeTool === tool.id && !spaceDown;
-          return (
-            <React.Fragment key={tool.id}>
-              {tool.dividerBefore && (
-                <div
-                  className={
-                    isHorizontalStrip ? 'h-5 w-px bg-[#242B3D] mx-0.5' : 'w-5 h-px bg-[#242B3D] my-0.5'
-                  }
-                />
-              )}
-              <StudioTooltip
-                content={tool.label}
-                shortcut={tool.shortcut}
-                side={isHorizontalStrip ? 'bottom' : 'right'}
-              >
-                <button
-                  type="button"
-                  aria-label={tool.label}
-                  onClick={() => setActiveTool(tool.id)}
-                  className={`h-8 w-8 rounded-md flex items-center justify-center cursor-pointer transition-colors ${
-                    isActive
-                      ? 'bg-[#4F7CFF] text-white shadow-xs'
-                      : 'text-[#8B97B4] hover:text-white hover:bg-[#1A1F2E]'
-                  }`}
-                >
-                  {tool.icon}
-                </button>
-              </StudioTooltip>
-            </React.Fragment>
-          );
-        })}
-
-        {/* Orientation Flip Button */}
-        <div
-          className={
-            isHorizontalStrip ? 'h-5 w-px bg-[#242B3D] mx-0.5' : 'w-5 h-px bg-[#242B3D] my-0.5'
-          }
-        />
-        <StudioTooltip
-          content={isHorizontalStrip ? 'Switch to vertical toolbar' : 'Switch to horizontal toolbar'}
-          side={isHorizontalStrip ? 'bottom' : 'right'}
-        >
-          <button
-            type="button"
-            aria-label="Toggle toolbar orientation"
-            onClick={() =>
-              setToolStripOrientation((prev) => (prev === 'vertical' ? 'horizontal' : 'vertical'))
-            }
-            className="h-7 w-7 rounded-md flex items-center justify-center text-[#6F7C9B] hover:text-white hover:bg-[#1A1F2E] cursor-pointer transition-colors"
-          >
-            {isHorizontalStrip ? (
-              <ArrowUpDown className="w-3 h-3" />
-            ) : (
-              <ArrowLeftRight className="w-3 h-3" />
-            )}
-          </button>
-        </StudioTooltip>
-      </div>
-
-      {/* Top Floating Viewport Bar (Background Toggle + Zoom) */}
+      {/* Top Floating Viewport Micro-Bar (Background Toggle + Grid/Snap + Zoom) */}
       <div className="absolute top-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-[#12151E]/95 backdrop-blur-sm border border-[#242B3D] rounded-lg px-2 py-1 shadow-lg">
         {/* Mode-Isolated Background Switcher */}
         <div className="flex items-center gap-0.5 pr-2 border-r border-[#242B3D]">
@@ -2122,9 +2031,52 @@ export const CanvasStage: React.FC = () => {
           })}
         </div>
 
+        {/* Artboard Grid & Snap-to-Grid Toggles */}
+        <div className="flex items-center gap-0.5 pr-2 border-r border-[#242B3D]">
+          <StudioTooltip
+            content={showGrid ? 'Hide Artboard Grid' : 'Show Artboard Grid'}
+            shortcut={STUDIO_SHORTCUTS.toggleGrid()}
+            side="bottom"
+          >
+            <button
+              type="button"
+              aria-label="Toggle Artboard Grid"
+              aria-pressed={showGrid}
+              onClick={toggleGrid}
+              className={`h-7 px-2 rounded text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer ${
+                showGrid
+                  ? 'bg-[#1A2236] text-[#93C5FD] border border-[#4F7CFF]/50'
+                  : 'text-[#8B97B4] hover:text-white hover:bg-[#1A1F2E]'
+              }`}
+            >
+              <Grid3x3 className="w-3.5 h-3.5" />
+              <span>Grid</span>
+            </button>
+          </StudioTooltip>
+
+          <StudioTooltip
+            content={snapToGrid ? 'Disable Snap to Grid' : 'Enable Snap to Grid'}
+            side="bottom"
+          >
+            <button
+              type="button"
+              aria-label="Toggle Snap to Grid"
+              aria-pressed={snapToGrid}
+              onClick={toggleSnapToGrid}
+              className={`h-7 w-7 rounded flex items-center justify-center transition-colors cursor-pointer ${
+                snapToGrid
+                  ? 'bg-[#1A2236] text-[#93C5FD] border border-[#4F7CFF]/50'
+                  : 'text-[#8B97B4] hover:text-white hover:bg-[#1A1F2E]'
+              }`}
+            >
+              <Magnet className="w-3.5 h-3.5" />
+            </button>
+          </StudioTooltip>
+        </div>
+
         {/* Zoom Controls */}
         <div className="flex items-center gap-1">
-          <StudioTooltip content="Zoom Out" shortcut="⌘-" side="bottom">
+          <StudioTooltip content="Zoom Out" shortcut={STUDIO_SHORTCUTS.zoomOut()} side="bottom">
             <button
               type="button"
               aria-label="Zoom Out"
@@ -2137,7 +2089,7 @@ export const CanvasStage: React.FC = () => {
           <span className="text-[11px] font-mono tabular-nums text-[#E6ECF8] w-11 text-center">
             {Math.round(zoom * 100)}%
           </span>
-          <StudioTooltip content="Zoom In" shortcut="⌘+" side="bottom">
+          <StudioTooltip content="Zoom In" shortcut={STUDIO_SHORTCUTS.zoomIn()} side="bottom">
             <button
               type="button"
               aria-label="Zoom In"
@@ -2147,7 +2099,7 @@ export const CanvasStage: React.FC = () => {
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
           </StudioTooltip>
-          <StudioTooltip content="Fit to View" shortcut="⌘0" side="bottom">
+          <StudioTooltip content="Fit to View" shortcut={STUDIO_SHORTCUTS.fitToView()} side="bottom">
             <button
               type="button"
               aria-label="Fit to View"
@@ -2205,9 +2157,10 @@ export const CanvasStage: React.FC = () => {
             ))}
             <button
               type="button"
-              aria-label="Exit group isolation"
+              aria-label="Step up one isolation level"
               onClick={() => {
-                setIsolatedGroupId(null);
+                const isoMeta = layers.find((l) => l.id === isolatedGroupId);
+                setIsolatedGroupId(isoMeta?.parentId ?? null);
                 setSelectedLayerId(isolatedGroupId);
               }}
               className="ml-1 pl-1.5 border-l border-[#242B3D] text-[#8B97B4] hover:text-white inline-flex items-center gap-0.5 cursor-pointer"
@@ -2230,10 +2183,20 @@ export const CanvasStage: React.FC = () => {
         </div>
       )}
 
-      {/* Subtle Pen Tool Hint Bar */}
+      {/* Subtle Active Tool Hint Bars */}
       {activeTool === 'pen' && (
         <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-md bg-[#12151E]/90 border border-[#242B3D] text-[11px] text-[#9BA6C0] whitespace-nowrap">
-          Click: anchor · Drag: curve · Click start: close · Enter: finish · Esc: cancel
+          Click: anchor · Drag: curve · Alt+Drag: corner handle · Ctrl/Cmd: adjust · Enter: finish
+        </div>
+      )}
+      {activeTool === 'direct-select' && (
+        <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-md bg-[#12151E]/90 border border-[#242B3D] text-[11px] text-[#9BA6C0] whitespace-nowrap">
+          Drag anchor/handle · Alt+Drag handle: break symmetry · Alt+Click anchor: sharp/smooth · Del: remove
+        </div>
+      )}
+      {activeTool === 'pencil' && (
+        <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-md bg-[#12151E]/90 border border-[#242B3D] text-[11px] text-[#9BA6C0] whitespace-nowrap">
+          Draw freehand stroke · Release near start point to auto-close smooth Bézier shape
         </div>
       )}
 
@@ -2268,32 +2231,81 @@ export const CanvasStage: React.FC = () => {
             {/* Live SVG Mount */}
             <div ref={svgHostRef} className="w-full h-full" />
 
-            {/* Magenta Smart Guides (Center Alignment Snap) */}
-            {(smartGuides.v !== null || smartGuides.h !== null) && (
+            {/* Subtle Artboard Grid Overlay (Ctrl/Cmd + ') — Non-Exported Sibling */}
+            {showGrid && (
+              <svg
+                viewBox={`0 0 ${document.artboard.width} ${document.artboard.height}`}
+                className="pointer-events-none absolute inset-0 w-full h-full z-10"
+              >
+                <defs>
+                  <pattern
+                    id="vm_artboard_grid_minor"
+                    width={gridSize}
+                    height={gridSize}
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <path
+                      d={`M ${gridSize} 0 L 0 0 0 ${gridSize}`}
+                      fill="none"
+                      stroke="rgba(148, 163, 184, 0.18)"
+                      strokeWidth={Math.max(1.2, document.artboard.width * 0.00045)}
+                    />
+                  </pattern>
+                  <pattern
+                    id="vm_artboard_grid_major"
+                    width={gridSize * 4}
+                    height={gridSize * 4}
+                    patternUnits="userSpaceOnUse"
+                  >
+                    <rect
+                      width={gridSize * 4}
+                      height={gridSize * 4}
+                      fill="url(#vm_artboard_grid_minor)"
+                    />
+                    <path
+                      d={`M ${gridSize * 4} 0 L 0 0 0 ${gridSize * 4}`}
+                      fill="none"
+                      stroke="rgba(148, 163, 184, 0.34)"
+                      strokeWidth={Math.max(2, document.artboard.width * 0.00075)}
+                    />
+                  </pattern>
+                </defs>
+                <rect
+                  width={document.artboard.width}
+                  height={document.artboard.height}
+                  fill="url(#vm_artboard_grid_major)"
+                />
+              </svg>
+            )}
+
+            {/* Magenta Smart Guides (Artboard + Sibling Edges & Centers) */}
+            {(smartGuides.vLines.length > 0 || smartGuides.hLines.length > 0) && (
               <svg
                 viewBox={`0 0 ${document.artboard.width} ${document.artboard.height}`}
                 className="pointer-events-none absolute inset-0 w-full h-full overflow-visible z-20"
               >
-                {smartGuides.v !== null && (
+                {smartGuides.vLines.map((vx, i) => (
                   <line
-                    x1={smartGuides.v}
+                    key={`vg-${i}`}
+                    x1={vx}
                     y1={0}
-                    x2={smartGuides.v}
+                    x2={vx}
                     y2={document.artboard.height}
                     stroke="#EC4899"
                     strokeWidth={Math.max(2, document.artboard.width * 0.0014)}
                   />
-                )}
-                {smartGuides.h !== null && (
+                ))}
+                {smartGuides.hLines.map((hy, i) => (
                   <line
+                    key={`hg-${i}`}
                     x1={0}
-                    y1={smartGuides.h}
+                    y1={hy}
                     x2={document.artboard.width}
-                    y2={smartGuides.h}
+                    y2={hy}
                     stroke="#EC4899"
                     strokeWidth={Math.max(2, document.artboard.width * 0.0014)}
                   />
-                )}
+                ))}
               </svg>
             )}
 
@@ -2308,24 +2320,59 @@ export const CanvasStage: React.FC = () => {
             )}
 
             {/* Live Pen Tool Bézier Path Preview */}
-            {activeTool === 'pen' && penNodes.length > 0 && (
+            {activeTool === 'pen' && penAnchors.length > 0 && (
               <svg
                 viewBox={`0 0 ${document.artboard.width} ${document.artboard.height}`}
                 className="pointer-events-none absolute inset-0 w-full h-full overflow-visible z-20"
               >
                 <PenPreviewOverlay
-                  nodes={penNodes}
-                  hoverPt={penHoverPt}
+                  nodes={penAnchors}
+                  hoverPt={penCtrlHeld ? null : penHoverPt}
                   closing={penClosePreview}
                   artboardWidth={document.artboard.width}
                 />
               </svg>
             )}
 
-            {/* Illustrator OBB Selection Overlay — container is pointer-events-none so clicks always hit real SVG Z-order! */}
+            {/* Live Freehand Pencil Stroke Preview */}
+            {activeTool === 'pencil' && pencilPoints && pencilPoints.length > 1 && (
+              <svg
+                viewBox={`0 0 ${document.artboard.width} ${document.artboard.height}`}
+                className="pointer-events-none absolute inset-0 w-full h-full overflow-visible z-20"
+              >
+                <polyline
+                  points={pencilPoints.map((p) => `${p.x},${p.y}`).join(' ')}
+                  fill="none"
+                  stroke="#38BDF8"
+                  strokeWidth={Math.max(4, document.artboard.width * 0.0025)}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+
+            {/* Direct Selection Tool (A) Bézier Anchor & Handle Overlay */}
+            {directSel.isActive && directSel.currentData && !playback.isPlaying && (
+              <DirectSelectionOverlay
+                artboardWidth={document.artboard.width}
+                artboardHeight={document.artboard.height}
+                cssPerSvgUnit={((cssPerSvgX + cssPerSvgY) / 2) * zoom}
+                currentData={directSel.currentData}
+                allPaths={directSel.allPaths}
+                activePathIndex={directSel.activePathIndex}
+                selectedAnchorIndex={directSel.selectedAnchorIndex}
+                layerWorldMatrix={directSel.layerWorldMatrix}
+                onAnchorPointerDown={directSel.handleAnchorPointerDown}
+                onHandlePointerDown={directSel.handleControlPointerDown}
+                onSelectSubPath={directSel.selectSubPath}
+              />
+            )}
+
+            {/* Illustrator OBB Selection Overlay + Live Corner Radius Widgets */}
             {selectionBox &&
               !playback.isPlaying &&
-              activeTool === 'select' && (
+              (activeTool === 'select' ||
+                (activeTool === 'direct-select' && liveCornerRectMeta !== null)) && (
                 <div
                   style={{
                     left: selectionBox.cssCx - selectionBox.cssW / 2,
@@ -2338,18 +2385,22 @@ export const CanvasStage: React.FC = () => {
                   className={`pointer-events-none absolute border ${
                     selectionBox.allLocked
                       ? 'border-dashed border-[#F59E0B]/70'
-                      : 'border-[#4F7CFF]'
+                      : activeTool === 'direct-select'
+                        ? 'border-sky-400/75'
+                        : 'border-[#4F7CFF]'
                   }`}
                 >
                   {/* Layer Label Tag */}
-                  <div className="pointer-events-none absolute -top-6 left-0 px-1.5 py-0.5 rounded bg-[#4F7CFF] text-[10px] font-medium text-white whitespace-nowrap shadow-xs flex items-center gap-1">
-                    <span>{selectionBox.label}</span>
-                    {isAltDragging && (
-                      <span className="px-1 rounded bg-white/20 text-[9px] font-semibold">
-                        +Copy
-                      </span>
-                    )}
-                  </div>
+                  {activeTool === 'select' && (
+                    <div className="pointer-events-none absolute -top-6 left-0 px-1.5 py-0.5 rounded bg-[#4F7CFF] text-[10px] font-medium text-white whitespace-nowrap shadow-xs flex items-center gap-1">
+                      <span>{selectionBox.label}</span>
+                      {isAltDragging && (
+                        <span className="px-1 rounded bg-white/20 text-[9px] font-semibold">
+                          +Copy
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   {/* Live Rotation Angle Readout */}
                   {liveAngleReadout !== null && (
@@ -2361,7 +2412,33 @@ export const CanvasStage: React.FC = () => {
                     </div>
                   )}
 
-                  {!selectionBox.allLocked && (
+                  {/* On-Canvas Illustrator Live Corner Radius Widgets for Selected Rectangles */}
+                  {selectionBox.isSingleObb &&
+                    singleSelectedLayerId &&
+                    liveCornerRectMeta && (
+                      <LiveCornerWidgets
+                        layerId={singleSelectedLayerId}
+                        rx={liveCornerRectMeta.rx ?? 0}
+                        maxRx={liveCornerRectMeta.maxRx ?? 0}
+                        boxWidthCss={selectionBox.cssW}
+                        boxHeightCss={selectionBox.cssH}
+                        rotationDeg={selectionBox.rotation}
+                        rectWidthSvg={
+                          liveCornerRectMeta.rectWidth ??
+                          selectionBox.rawBox?.width ??
+                          selectionBox.svgW
+                        }
+                        rectHeightSvg={
+                          liveCornerRectMeta.rectHeight ??
+                          selectionBox.rawBox?.height ??
+                          selectionBox.svgH
+                        }
+                        svgHostRef={svgHostRef}
+                        onCommitRx={handleCommitLiveCornerRx}
+                      />
+                    )}
+
+                  {!selectionBox.allLocked && activeTool === 'select' && (
                     <>
                       {/* Top Rotation Stem & Handle */}
                       <div className="pointer-events-none absolute -top-6 left-1/2 -translate-x-1/2 w-px h-6 bg-[#4F7CFF]" />
@@ -2410,14 +2487,14 @@ export const CanvasStage: React.FC = () => {
 };
 
 const PenPreviewOverlay: React.FC<{
-  nodes: PenNode[];
+  nodes: BezierAnchor[];
   hoverPt: { x: number; y: number } | null;
   closing: boolean;
   artboardWidth: number;
 }> = ({ nodes, hoverPt, closing, artboardWidth }) => {
   const sw = Math.max(3, artboardWidth * 0.0018);
   const anchorR = sw * 2.2;
-  const d = buildPenPathD(nodes, false);
+  const d = serializeBezierToSvgPath({ anchors: nodes, closed: false });
   const last = nodes[nodes.length - 1];
   const rubberEnd = closing ? nodes[0] : hoverPt;
 

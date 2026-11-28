@@ -25,10 +25,16 @@ import {
   resizeArtboardSvg,
   setLayerVisibilitySvg,
   ungroupLayerSvg,
+  updateLayerPaintSvg,
+  updateLayerPathSvg,
   updateLayerTransformSvg,
   updateShapeParamsSvg,
   upsertLayerSvg,
 } from '../document/svgEngine';
+import {
+  getAncestorWorldMatrix,
+  worldDeltaToLocalDelta,
+} from '../document/transformMatrix';
 import {
   GeneratorId,
   PROCEDURAL_GENERATORS,
@@ -41,14 +47,16 @@ import {
   ArtboardPresetId,
   AuditReport,
   CommandExecutionResult,
+  DocumentTabSummary,
   LayerBoundingBox,
+  LayerTransform,
   LibraryAsset,
-  OnlineAssetResult,
   SceneInspectionLayer,
   SceneInspectionReport,
   SnapshotCropRegion,
   StudioDocument,
   StudioMode,
+  VectorLayerMeta,
 } from '../types';
 
 const ArtboardPresetSchema = z.enum([
@@ -103,8 +111,8 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('set_artboard'),
     preset: ArtboardPresetSchema.optional(),
-    width: z.number().int().min(100).max(8000).optional(),
-    height: z.number().int().min(100).max(8000).optional(),
+    width: z.number().int().min(100).max(10000).optional(),
+    height: z.number().int().min(100).max(10000).optional(),
     backgroundMode: BackgroundModeSchema.optional(),
     backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   }),
@@ -116,8 +124,8 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('clear_canvas'),
     preset: ArtboardPresetSchema.optional(),
-    width: z.number().int().min(100).max(8000).optional(),
-    height: z.number().int().min(100).max(8000).optional(),
+    width: z.number().int().min(100).max(10000).optional(),
+    height: z.number().int().min(100).max(10000).optional(),
     backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     name: z.string().min(1).max(120).optional(),
   }),
@@ -201,6 +209,42 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     toColor: z.string().min(3),
   }),
   z.object({
+    type: z.literal('update_layer_path'),
+    layerId: z.string().min(1),
+    pathIndex: z.number().int().min(0).optional(),
+    d: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal('update_layer_paint'),
+    layerId: z.string().min(1),
+    fill: z
+      .object({
+        mode: z.enum(['none', 'solid', 'linear', 'radial']).optional(),
+        color: z.string().min(3).optional(),
+        angle: z.number().min(0).max(360).optional(),
+        stops: z
+          .array(
+            z.object({
+              offset: z.number().min(0).max(100),
+              color: z.string().min(3),
+            })
+          )
+          .min(2)
+          .max(8)
+          .optional(),
+      })
+      .optional(),
+    stroke: z
+      .object({
+        enabled: z.boolean().optional(),
+        color: z.string().min(3).optional(),
+        width: z.number().min(0.5).max(200).optional(),
+        linecap: z.enum(['butt', 'round', 'square']).optional(),
+        linejoin: z.enum(['miter', 'round', 'bevel']).optional(),
+      })
+      .optional(),
+  }),
+  z.object({
     type: z.literal('reorder_layers'),
     orderedLayerIds: z.array(z.string().min(1)).min(1),
   }),
@@ -251,25 +295,12 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     layerId: z.string().min(1),
   }),
   z.object({
-    type: z.literal('search_online_assets'),
-    query: z.string().min(1).max(80),
-    limit: z.number().int().min(1).max(60).optional(),
-  }),
-  z.object({
-    type: z.literal('download_online_asset'),
-    prefix: z.string().min(1),
-    name: z.string().min(1),
-    source: z.enum(['user', 'ai', 'gallery']).optional(),
-    insertIntoCanvas: z.boolean().optional(),
-    color: z.string().optional(),
-  }),
-  z.object({
     type: z.literal('insert_library_asset'),
     assetId: z.string().min(1),
     x: z.number().optional(),
     y: z.number().optional(),
     scale: z.number().min(0.1).max(5).optional(),
-    targetSize: z.number().min(10).max(4000).optional(),
+    targetSize: z.number().min(10).max(8000).optional(),
     color: z.string().optional(),
   }),
   z.object({
@@ -312,7 +343,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     region: z
       .object({
         layerId: z.string().min(1).optional(),
-        padding: z.number().min(0).max(1000).optional(),
+        padding: z.number().min(0).max(2000).optional(),
         x: z.number().optional(),
         y: z.number().optional(),
         width: z.number().positive().optional(),
@@ -333,6 +364,22 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     backgroundMode: BackgroundModeSchema.optional(),
     flattenOpacity: z.boolean().optional(),
     includeHiddenLayers: z.boolean().optional(),
+    clipToArtboard: z.boolean().optional(),
+  }),
+  z.object({
+    type: z.literal('create_document_tab'),
+    name: z.string().min(1).max(120).optional(),
+    preset: ArtboardPresetSchema.optional(),
+    width: z.number().int().min(100).max(10000).optional(),
+    height: z.number().int().min(100).max(10000).optional(),
+    backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  }),
+  z.object({
+    type: z.literal('list_document_tabs'),
+  }),
+  z.object({
+    type: z.literal('switch_document_tab'),
+    tabId: z.string().min(1),
   }),
 ]);
 
@@ -343,17 +390,26 @@ export interface CommandBusStoragePort {
   saveAsset: (asset: LibraryAsset) => Promise<void>;
 }
 
-export interface CommandBusGalleryPort {
-  search: (query: string, limit?: number) => Promise<OnlineAssetResult[]>;
-  downloadSvg: (
-    prefix: string,
-    name: string
-  ) => Promise<{ svg: string; title: string; tags: string[] }>;
+export interface CommandBusScenePort {
+  measureBoundingBoxes: (doc?: StudioDocument) => LayerBoundingBox[];
+  getLayerVisualCenter?: (
+    doc: StudioDocument,
+    layerId: string,
+    transform: LayerTransform
+  ) => { x: number; y: number; localCenterX: number; localCenterY: number } | undefined;
+  captureSnapshotBase64: (doc: StudioDocument, crop?: SnapshotCropRegion) => Promise<string>;
 }
 
-export interface CommandBusScenePort {
-  measureBoundingBoxes: () => LayerBoundingBox[];
-  captureSnapshotBase64: (doc: StudioDocument, crop?: SnapshotCropRegion) => Promise<string>;
+export interface CommandBusTabsPort {
+  createTab: (input?: {
+    name?: string;
+    preset?: ArtboardPresetId;
+    width?: number;
+    height?: number;
+    backgroundColor?: string;
+  }) => DocumentTabSummary;
+  listTabs: () => DocumentTabSummary[];
+  switchTab: (tabId: string) => DocumentTabSummary;
 }
 
 export interface StudioCommandBusDeps {
@@ -364,8 +420,8 @@ export interface StudioCommandBusDeps {
   refreshLibrary: () => Promise<void>;
   setAuditReport: (report: AuditReport) => void;
   storage: CommandBusStoragePort;
-  gallery: CommandBusGalleryPort;
   scene: CommandBusScenePort;
+  tabs?: CommandBusTabsPort;
 }
 
 export class StudioCommandBus {
@@ -423,11 +479,27 @@ export class StudioCommandBus {
 
   private dispatchAudit(doc: StudioDocument): AuditReport {
     const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
-    const boxes = this.deps.scene.measureBoundingBoxes();
+    const boxes = this.deps.scene.measureBoundingBoxes(doc);
     const spatial = computeSpatialDiagnostics(layers, boxes, doc.artboard);
     const report = runStockAudit(doc.svgString, doc.artboard, boxes, spatial);
     this.deps.setAuditReport(report);
     return report;
+  }
+
+  private collectSubtreeLayerIds(layers: VectorLayerMeta[], rootId: string): string[] {
+    const byId = new Map(layers.map((l) => [l.id, l]));
+    const result: string[] = [];
+    const stack = [rootId];
+    while (stack.length > 0) {
+      const id = stack.pop()!;
+      const node = byId.get(id);
+      if (!node) continue;
+      result.push(id);
+      for (const cid of node.childIds) {
+        stack.push(cid);
+      }
+    }
+    return result;
   }
 
   private async dispatchValidated(cmd: StudioCommand): Promise<unknown> {
@@ -571,7 +643,7 @@ export class StudioCommandBus {
         if (!details) {
           throw new Error(`Layer "${cmd.layerId}" not found`);
         }
-        const boxes = this.deps.scene.measureBoundingBoxes();
+        const boxes = this.deps.scene.measureBoundingBoxes(doc);
         const boundingBox = boxes.find((b) => b.layerId === details.id);
         return {
           ...details,
@@ -605,9 +677,14 @@ export class StudioCommandBus {
 
       case 'align_layers': {
         const allLayers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
-        const boxes = this.deps.scene.measureBoundingBoxes();
+        const boxes = this.deps.scene.measureBoundingBoxes(doc);
         const boxById = new Map(boxes.map((b) => [b.layerId, b]));
         const uniqueIds = Array.from(new Set(cmd.layerIds));
+
+        const missingIds = uniqueIds.filter((id) => !allLayers.some((l) => l.id === id));
+        if (missingIds.length > 0) {
+          throw new Error(`Layer(s) not found for alignment: ${missingIds.join(', ')}`);
+        }
 
         const targets = uniqueIds
           .map((id) => {
@@ -639,11 +716,19 @@ export class StudioCommandBus {
             for (let i = 1; i < sorted.length - 1; i++) {
               const item = sorted[i];
               const curCx = item.box.x + item.box.width / 2;
-              const dx = firstCx + step * i - curCx;
-              if (Math.abs(dx) > 0.1) {
+              const worldDx = firstCx + step * i - curCx;
+              if (Math.abs(worldDx) > 0.1) {
+                const local = worldDeltaToLocalDelta(
+                  worldDx,
+                  0,
+                  getAncestorWorldMatrix(item.layer.id, allLayers)
+                );
                 updates.push({
                   layerId: item.layer.id,
-                  transform: { x: Math.round((item.layer.transform.x + dx) * 10) / 10 },
+                  transform: {
+                    x: Math.round((item.layer.transform.x + local.dx) * 10) / 10,
+                    y: Math.round((item.layer.transform.y + local.dy) * 10) / 10,
+                  },
                 });
               }
             }
@@ -658,11 +743,19 @@ export class StudioCommandBus {
             for (let i = 1; i < sorted.length - 1; i++) {
               const item = sorted[i];
               const curCy = item.box.y + item.box.height / 2;
-              const dy = firstCy + step * i - curCy;
-              if (Math.abs(dy) > 0.1) {
+              const worldDy = firstCy + step * i - curCy;
+              if (Math.abs(worldDy) > 0.1) {
+                const local = worldDeltaToLocalDelta(
+                  0,
+                  worldDy,
+                  getAncestorWorldMatrix(item.layer.id, allLayers)
+                );
                 updates.push({
                   layerId: item.layer.id,
-                  transform: { y: Math.round((item.layer.transform.y + dy) * 10) / 10 },
+                  transform: {
+                    x: Math.round((item.layer.transform.x + local.dx) * 10) / 10,
+                    y: Math.round((item.layer.transform.y + local.dy) * 10) / 10,
+                  },
                 });
               }
             }
@@ -685,21 +778,26 @@ export class StudioCommandBus {
           const refCy = (refMinY + refMaxY) / 2;
 
           for (const { layer, box } of targets) {
-            let dx = 0;
-            let dy = 0;
-            if (cmd.alignment === 'left') dx = refMinX - box.x;
-            else if (cmd.alignment === 'centerX') dx = refCx - (box.x + box.width / 2);
-            else if (cmd.alignment === 'right') dx = refMaxX - (box.x + box.width);
-            else if (cmd.alignment === 'top') dy = refMinY - box.y;
-            else if (cmd.alignment === 'centerY') dy = refCy - (box.y + box.height / 2);
-            else if (cmd.alignment === 'bottom') dy = refMaxY - (box.y + box.height);
+            let worldDx = 0;
+            let worldDy = 0;
+            if (cmd.alignment === 'left') worldDx = refMinX - box.x;
+            else if (cmd.alignment === 'centerX') worldDx = refCx - (box.x + box.width / 2);
+            else if (cmd.alignment === 'right') worldDx = refMaxX - (box.x + box.width);
+            else if (cmd.alignment === 'top') worldDy = refMinY - box.y;
+            else if (cmd.alignment === 'centerY') worldDy = refCy - (box.y + box.height / 2);
+            else if (cmd.alignment === 'bottom') worldDy = refMaxY - (box.y + box.height);
 
-            if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
+            if (Math.abs(worldDx) > 0.1 || Math.abs(worldDy) > 0.1) {
+              const local = worldDeltaToLocalDelta(
+                worldDx,
+                worldDy,
+                getAncestorWorldMatrix(layer.id, allLayers)
+              );
               updates.push({
                 layerId: layer.id,
                 transform: {
-                  x: Math.round((layer.transform.x + dx) * 10) / 10,
-                  y: Math.round((layer.transform.y + dy) * 10) / 10,
+                  x: Math.round((layer.transform.x + local.dx) * 10) / 10,
+                  y: Math.round((layer.transform.y + local.dy) * 10) / 10,
                 },
               });
             }
@@ -721,13 +819,22 @@ export class StudioCommandBus {
       }
 
       case 'flip_layer': {
-        const nextSvg = flipLayerSvg(doc.svgString, cmd.layerId, cmd.axis, cmd.visualCenter);
+        const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
+        const target = layers.find((l) => l.id === cmd.layerId);
+        if (!target) {
+          throw new Error(`Layer "${cmd.layerId}" not found`);
+        }
+        const resolvedVisualCenter =
+          cmd.visualCenter ??
+          this.deps.scene.getLayerVisualCenter?.(doc, target.id, target.transform);
+        const nextSvg = flipLayerSvg(doc.svgString, cmd.layerId, cmd.axis, resolvedVisualCenter);
         const nextDoc: StudioDocument = {
           ...doc,
           svgString: nextSvg,
           updatedAt: Date.now(),
         };
         this.deps.commitDocument(nextDoc, true);
+        this.dispatchAudit(nextDoc);
         return { layerId: cmd.layerId, axis: cmd.axis };
       }
 
@@ -750,6 +857,7 @@ export class StudioCommandBus {
           updatedAt: Date.now(),
         };
         this.deps.commitDocument(nextDoc, true);
+        this.dispatchAudit(nextDoc);
         return { layerId: cmd.layerId, params: cmd.params };
       }
 
@@ -768,6 +876,38 @@ export class StudioCommandBus {
         this.deps.commitDocument(nextDoc, true);
         this.dispatchAudit(nextDoc);
         return { layerId: cmd.layerId, fromColor: cmd.fromColor, toColor: cmd.toColor };
+      }
+
+      case 'update_layer_path': {
+        const nextSvg = updateLayerPathSvg(
+          doc.svgString,
+          cmd.layerId,
+          cmd.pathIndex ?? 0,
+          cmd.d
+        );
+        const nextDoc: StudioDocument = {
+          ...doc,
+          svgString: nextSvg,
+          updatedAt: Date.now(),
+        };
+        this.deps.commitDocument(nextDoc, true);
+        this.dispatchAudit(nextDoc);
+        return { layerId: cmd.layerId, pathIndex: cmd.pathIndex ?? 0 };
+      }
+
+      case 'update_layer_paint': {
+        const nextSvg = updateLayerPaintSvg(doc.svgString, cmd.layerId, {
+          fill: cmd.fill,
+          stroke: cmd.stroke,
+        });
+        const nextDoc: StudioDocument = {
+          ...doc,
+          svgString: nextSvg,
+          updatedAt: Date.now(),
+        };
+        this.deps.commitDocument(nextDoc, true);
+        this.dispatchAudit(nextDoc);
+        return { layerId: cmd.layerId, fill: cmd.fill, stroke: cmd.stroke };
       }
 
       case 'reorder_layers': {
@@ -836,6 +976,7 @@ export class StudioCommandBus {
         };
         this.deps.commitDocument(nextDoc, true);
         this.deps.setSelectedLayerIds(childIds);
+        this.dispatchAudit(nextDoc);
         return { ungroupedId: cmd.groupId, childIds };
       }
 
@@ -851,6 +992,7 @@ export class StudioCommandBus {
           updatedAt: Date.now(),
         };
         this.deps.commitDocument(nextDoc, true);
+        this.dispatchAudit(nextDoc);
         return { layerId: cmd.layerId, visible: nextVisible };
       }
 
@@ -875,6 +1017,9 @@ export class StudioCommandBus {
           updatedAt: Date.now(),
         };
         this.deps.commitDocument(nextDoc, true);
+        if (cmd.visible !== undefined) {
+          this.dispatchAudit(nextDoc);
+        }
         return { layerId: cmd.layerId, visible: nextVisible, locked: nextLockedVal };
       }
 
@@ -931,15 +1076,23 @@ export class StudioCommandBus {
         };
         this.deps.commitDocument(nextDoc, true);
         this.deps.setSelectedLayerIds([duplicatedLayerId]);
+        this.dispatchAudit(nextDoc);
         return { duplicatedLayerId };
       }
 
       case 'delete_layer': {
+        const layersBefore = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
+        if (!layersBefore.some((l) => l.id === cmd.layerId)) {
+          throw new Error(`Layer "${cmd.layerId}" not found`);
+        }
+        const removedIds = this.collectSubtreeLayerIds(layersBefore, cmd.layerId);
         const nextSvg = deleteLayerSvg(doc.svgString, cmd.layerId);
         const nextMotions = { ...doc.motions };
-        delete nextMotions[cmd.layerId];
         const nextLocked = { ...doc.lockedLayers };
-        delete nextLocked[cmd.layerId];
+        for (const id of removedIds) {
+          delete nextMotions[id];
+          delete nextLocked[id];
+        }
         const nextDoc: StudioDocument = {
           ...doc,
           svgString: nextSvg,
@@ -950,57 +1103,10 @@ export class StudioCommandBus {
         this.deps.commitDocument(nextDoc, true);
         this.deps.setSelectedLayerIds([]);
         this.dispatchAudit(nextDoc);
-        return { deletedLayerId: cmd.layerId };
-      }
-
-      case 'search_online_assets': {
-        const results = await this.deps.gallery.search(cmd.query, cmd.limit ?? 24);
-        return { query: cmd.query, count: results.length, results };
-      }
-
-      case 'download_online_asset': {
-        const sourceRef = `${cmd.prefix}:${cmd.name}`;
-        const existingAssets = await this.deps.storage.listAssets();
-        let asset = existingAssets.find((a) => a.sourceRef === sourceRef);
-
-        if (!asset) {
-          const downloaded = await this.deps.gallery.downloadSvg(cmd.prefix, cmd.name);
-          asset = {
-            id: `asset_${cmd.prefix}_${cmd.name}_${Date.now().toString(36)}`,
-            name: downloaded.title,
-            svg: downloaded.svg,
-            width: 256,
-            height: 256,
-            source: cmd.source ?? 'gallery',
-            sourceRef,
-            tags: downloaded.tags,
-            createdAt: Date.now(),
-          };
-          await this.deps.storage.saveAsset(asset);
-          await this.deps.refreshLibrary();
-        }
-
-        let insertedLayerId: string | undefined;
-        if (cmd.insertIntoCanvas !== false) {
-          const contrastingColor =
-            cmd.color || getContrastingVectorColor(doc.artboard.backgroundColor);
-          const inserted = insertAssetAsLayer(
-            doc.svgString,
-            { name: asset.name, svg: asset.svg, defaultColor: contrastingColor },
-            doc.artboard
-          );
-          const nextDoc: StudioDocument = {
-            ...doc,
-            svgString: inserted.svgString,
-            updatedAt: Date.now(),
-          };
-          this.deps.commitDocument(nextDoc, true);
-          this.deps.setSelectedLayerIds([inserted.layerId]);
-          this.dispatchAudit(nextDoc);
-          insertedLayerId = inserted.layerId;
-        }
-
-        return { assetId: asset.id, name: asset.name, insertedLayerId, cached: true };
+        return {
+          deletedLayerId: cmd.layerId,
+          removedDescendantIds: removedIds.filter((id) => id !== cmd.layerId),
+        };
       }
 
       case 'insert_library_asset': {
@@ -1028,6 +1134,10 @@ export class StudioCommandBus {
       }
 
       case 'set_layer_motion': {
+        const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
+        if (!layers.some((l) => l.id === cmd.layerId)) {
+          throw new Error(`Layer "${cmd.layerId}" not found`);
+        }
         const current = normalizeLayerMotion(doc.motions[cmd.layerId]);
         const merged = {
           ...current,
@@ -1142,6 +1252,7 @@ export class StudioCommandBus {
           backgroundColor: doc.artboard.backgroundColor,
           flattenOpacity: cmd.flattenOpacity ?? true,
           includeHiddenLayers: cmd.includeHiddenLayers ?? false,
+          clipToArtboard: cmd.clipToArtboard ?? false,
         });
         return {
           name: doc.name,
@@ -1150,59 +1261,116 @@ export class StudioCommandBus {
         };
       }
 
+      case 'create_document_tab': {
+        if (!this.deps.tabs) {
+          throw new Error('Document tabs are not enabled in this session');
+        }
+        const tab = this.deps.tabs.createTab({
+          name: cmd.name,
+          preset: cmd.preset,
+          width: cmd.width,
+          height: cmd.height,
+          backgroundColor: cmd.backgroundColor,
+        });
+        return { tab };
+      }
+
+      case 'list_document_tabs': {
+        if (!this.deps.tabs) {
+          throw new Error('Document tabs are not enabled in this session');
+        }
+        const tabs = this.deps.tabs.listTabs();
+        return { count: tabs.length, tabs };
+      }
+
+      case 'switch_document_tab': {
+        if (!this.deps.tabs) {
+          throw new Error('Document tabs are not enabled in this session');
+        }
+        const tab = this.deps.tabs.switchTab(cmd.tabId);
+        return { tab };
+      }
+
       case 'inspect_scene': {
         const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
-        const boundingBoxes = this.deps.scene.measureBoundingBoxes();
+        const boundingBoxes = this.deps.scene.measureBoundingBoxes(doc);
         const spatialDiagnostics = computeSpatialDiagnostics(layers, boundingBoxes, doc.artboard);
         const audit = runStockAudit(doc.svgString, doc.artboard, boundingBoxes, spatialDiagnostics);
         this.deps.setAuditReport(audit);
 
-        // Resolve optional zoomed-in region crop
+        // Resolve optional zoomed-in region crop (exact world-space bbox including ancestor transforms)
         let crop: SnapshotCropRegion | undefined;
         if (cmd.region?.layerId) {
-          const targetBox = boundingBoxes.find((b) => b.layerId === cmd.region?.layerId);
-          if (targetBox && targetBox.width > 0 && targetBox.height > 0) {
-            const pad = cmd.region.padding ?? 80;
-            const x = Math.max(0, Math.floor(targetBox.x - pad));
-            const y = Math.max(0, Math.floor(targetBox.y - pad));
-            const right = Math.min(doc.artboard.width, Math.ceil(targetBox.x + targetBox.width + pad));
-            const bottom = Math.min(doc.artboard.height, Math.ceil(targetBox.y + targetBox.height + pad));
-            crop = {
-              x,
-              y,
-              width: Math.max(1, right - x),
-              height: Math.max(1, bottom - y),
-            };
+          const targetLayer = layers.find((l) => l.id === cmd.region?.layerId);
+          if (!targetLayer) {
+            throw new Error(`Layer "${cmd.region.layerId}" not found for region inspection`);
           }
+          const targetBox = boundingBoxes.find((b) => b.layerId === targetLayer.id);
+          if (!targetBox || (targetBox.width <= 0 && targetBox.height <= 0)) {
+            throw new Error(
+              `Layer "${cmd.region.layerId}" is hidden or has no measurable geometry to inspect`
+            );
+          }
+          const pad = cmd.region.padding ?? 80;
+          const rawW = Math.max(2, targetBox.width);
+          const rawH = Math.max(2, targetBox.height);
+          const x = Math.max(0, Math.floor(targetBox.x - pad));
+          const y = Math.max(0, Math.floor(targetBox.y - pad));
+          const right = Math.min(doc.artboard.width, Math.ceil(targetBox.x + rawW + pad));
+          const bottom = Math.min(doc.artboard.height, Math.ceil(targetBox.y + rawH + pad));
+          if (right <= x || bottom <= y) {
+            throw new Error(
+              `Layer "${cmd.region.layerId}" lies completely outside artboard bounds (${doc.artboard.width}x${doc.artboard.height})`
+            );
+          }
+          crop = {
+            x,
+            y,
+            width: Math.max(2, right - x),
+            height: Math.max(2, bottom - y),
+          };
         } else if (
           cmd.region?.x !== undefined &&
           cmd.region?.y !== undefined &&
           cmd.region?.width !== undefined &&
           cmd.region?.height !== undefined
         ) {
+          const x = Math.max(0, Math.min(doc.artboard.width - 2, Math.floor(cmd.region.x)));
+          const y = Math.max(0, Math.min(doc.artboard.height - 2, Math.floor(cmd.region.y)));
+          const right = Math.min(doc.artboard.width, Math.ceil(cmd.region.x + cmd.region.width));
+          const bottom = Math.min(doc.artboard.height, Math.ceil(cmd.region.y + cmd.region.height));
+          if (right <= x || bottom <= y) {
+            throw new Error('Requested inspection region does not intersect the artboard');
+          }
           crop = {
-            x: cmd.region.x,
-            y: cmd.region.y,
-            width: cmd.region.width,
-            height: cmd.region.height,
+            x,
+            y,
+            width: Math.max(2, right - x),
+            height: Math.max(2, bottom - y),
           };
         }
 
         const snapshotBase64 = await this.deps.scene.captureSnapshotBase64(doc, crop);
         const isVectorMode = (this.deps.getMode?.() ?? 'vector') === 'vector';
 
-        // Strict Vector Studio isolation: strip `motion` metadata completely when in Vector mode
+        // Strict Vector Studio isolation & lean payload: completely omit `thumbnailMarkup` and strip `motion` in Vector mode
         const sanitizedLayers: SceneInspectionLayer[] = layers.map(
           ({ thumbnailMarkup: _omitThumb, motion, ...rest }) =>
-            isVectorMode
-              ? { ...rest, thumbnailMarkup: '' }
-              : { ...rest, motion, thumbnailMarkup: '' }
+            isVectorMode ? rest : { ...rest, motion }
         );
+
+        const inspectedRegion: SnapshotCropRegion = crop ?? {
+          x: 0,
+          y: 0,
+          width: doc.artboard.width,
+          height: doc.artboard.height,
+        };
 
         const report: SceneInspectionReport = {
           documentId: doc.id,
           documentName: doc.name,
           artboard: doc.artboard,
+          inspectedRegion,
           layerCount: layers.length,
           layers: sanitizedLayers,
           boundingBoxes,
@@ -1228,32 +1396,32 @@ export const COMMAND_PLAYGROUND_EXAMPLES: Record<string, StudioCommand> = {
     type: 'upsert_layer',
     id: 'Hero_Emblem_Core',
     name: 'Geometric Emblem',
-    innerSvg: `<polygon points="820,420 960,500 960,660 820,740 680,660 680,500" fill="#10B981" stroke="#F8FAFC" stroke-width="10" /><circle cx="820" cy="580" r="56" fill="#0D1220" />`,
+    innerSvg: `<polygon points="1093,560 1280,667 1280,880 1093,987 907,880 907,667" fill="#10B981" stroke="#F8FAFC" stroke-width="14" /><circle cx="1093" cy="773" r="75" fill="#0D1220" />`,
   },
   get_layer_svg: {
     type: 'get_layer_svg',
-    layerId: 'Layer_Focal_Core',
+    layerId: 'Focal_Core',
   },
   align_layers: {
     type: 'align_layers',
-    layerIds: ['Layer_Focal_Core', 'Layer_Satellite_Nodes'],
+    layerIds: ['Focal_Core', 'Satellite_Nodes'],
     alignment: 'centerX',
   },
   update_layer_transform: {
     type: 'update_layer_transform',
-    layerId: 'Layer_Focal_Core',
+    layerId: 'Focal_Core',
     transform: { x: 120, y: -60, scaleX: 1.15, scaleY: 1.15, rotation: 15 },
   },
   group_layers: {
     type: 'group_layers',
-    layerIds: ['Layer_Focal_Core', 'Layer_Satellite_Nodes'],
-    groupId: 'Group_Orbital_Assembly',
+    layerIds: ['Focal_Core', 'Satellite_Nodes'],
+    groupId: 'Orbital_Assembly',
     groupName: 'Orbital Assembly',
   },
   duplicate_layer: {
     type: 'duplicate_layer',
-    layerId: 'Layer_Focal_Core',
-    newId: 'Layer_Focal_Core_Alt',
+    layerId: 'Focal_Core',
+    newId: 'Focal_Core_Alt',
     newName: 'Focal Core Alt',
     offsetX: 280,
     offsetY: 0,

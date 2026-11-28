@@ -2,8 +2,10 @@ export type StudioMode = 'vector' | 'motion';
 
 export type StudioTool =
   | 'select'
+  | 'direct-select'
   | 'pan'
   | 'pen'
+  | 'pencil'
   | 'rect'
   | 'ellipse'
   | 'polygon'
@@ -95,10 +97,43 @@ export interface ShapeMeta {
   kind: ParametricShapeKind;
   rx?: number;
   maxRx?: number;
+  rectX?: number;
+  rectY?: number;
+  rectWidth?: number;
+  rectHeight?: number;
   sides?: number;
   points?: number;
   innerRatio?: number;
   strokeWidth?: number;
+}
+
+export interface GradientStop {
+  offset: number; // 0..100
+  color: string; // #RRGGBB
+}
+
+export type LayerFillMode = 'none' | 'solid' | 'linear' | 'radial';
+
+export interface LayerFillStyle {
+  mode: LayerFillMode;
+  color: string;
+  gradientId?: string;
+  angle: number; // 0..360 for linear gradient
+  stops: GradientStop[];
+}
+
+export interface LayerStrokeStyle {
+  enabled: boolean;
+  color: string;
+  width: number;
+  linecap: 'butt' | 'round' | 'square';
+  linejoin: 'miter' | 'round' | 'bevel';
+}
+
+export interface LayerPaintStyle {
+  fill: LayerFillStyle;
+  stroke: LayerStrokeStyle;
+  hasEditableShapes: boolean;
 }
 
 export interface VectorLayerMeta {
@@ -163,19 +198,6 @@ export interface LibraryAsset {
   createdAt: number;
 }
 
-export type GalleryCollectionKind = 'flat' | 'color';
-
-export interface OnlineAssetResult {
-  id: string;
-  prefix: string;
-  name: string;
-  title: string;
-  collection: string;
-  kind: GalleryCollectionKind;
-  previewUrl: string;
-  license: string;
-}
-
 export type AuditSeverity = 'FAIL' | 'WARN';
 
 export type AuditHazardCode =
@@ -184,11 +206,39 @@ export type AuditHazardCode =
   | 'SVG_FILTER_EFFECT'
   | 'SEMI_TRANSPARENT_OPACITY'
   | 'CLIP_OR_MASK_COMPLEXITY'
-  | 'OUT_OF_BOUNDS_GEOMETRY'
+  | 'OPEN_FILLED_PATH'
+  | 'OUT_OF_BOUNDS_GEOMETRY';
+
+export type CompositionHintCode =
   | 'FOREGROUND_OVERLAP'
   | 'FOREGROUND_OCCLUSION'
   | 'SPARSE_SCENE'
   | 'FLAT_HIERARCHY';
+
+export interface CompositionHint {
+  id: string;
+  code: CompositionHintCode;
+  layerId?: string;
+  message: string;
+}
+
+export interface DocumentTabSummary {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  preset: ArtboardPresetId;
+  layerCount: number;
+  isActive: boolean;
+}
+
+export interface ClipboardLayerItem {
+  id: string;
+  name: string;
+  outerSvg: string;
+  defsSvg?: string;
+  motion: LayerMotionConfig;
+}
 
 export type AlignmentMode =
   | 'left'
@@ -228,6 +278,7 @@ export interface AuditIssue {
 export interface AuditReport {
   status: 'PASS' | 'WARN' | 'FAIL';
   issues: AuditIssue[];
+  compositionHints: CompositionHint[];
   summary: string;
   checkedAt: number;
   canAutoFlatten: boolean;
@@ -286,7 +337,7 @@ export interface SpatialDiagnostics {
   outOfBounds: string[];
 }
 
-export type SceneInspectionLayer = Omit<VectorLayerMeta, 'motion'> & {
+export type SceneInspectionLayer = Omit<VectorLayerMeta, 'motion' | 'thumbnailMarkup'> & {
   motion?: LayerMotionConfig;
 };
 
@@ -298,6 +349,7 @@ export interface SceneInspectionReport {
   layers: SceneInspectionLayer[];
   boundingBoxes: LayerBoundingBox[];
   spatialDiagnostics?: SpatialDiagnostics;
+  inspectedRegion?: SnapshotCropRegion;
   audit: AuditReport;
   snapshotBase64: string;
   timestamp: number;
@@ -341,41 +393,41 @@ export const DEFAULT_LAYER_MOTION: LayerMotionConfig = {
 };
 
 export const ARTBOARD_PRESETS: Record<ArtboardPresetId, ArtboardPreset> = {
-  // Vector Studio Presets (Stock Commercial)
+  // Vector Studio Presets (Universal 16–17.3 MP Stock Commercial: Adobe Stock >=15 MP, Vecteezy 4–25 MP, Shutterstock/Freepik >=4 MP)
   '16:9-4k': {
     id: '16:9-4k',
     label: '16:9 Landscape',
     shortLabel: '16:9',
-    width: 4000,
-    height: 2250,
-    aspectLabel: '4000×2250',
+    width: 5334,
+    height: 3000,
+    aspectLabel: '5334×3000',
     category: 'stock',
   },
   '9:16-4k': {
     id: '9:16-4k',
     label: '9:16 Vertical',
     shortLabel: '9:16',
-    width: 2250,
-    height: 4000,
-    aspectLabel: '2250×4000',
+    width: 3000,
+    height: 5334,
+    aspectLabel: '3000×5334',
     category: 'stock',
   },
   '1:1-3k': {
     id: '1:1-3k',
     label: '1:1 Square',
     shortLabel: '1:1',
-    width: 3000,
-    height: 3000,
-    aspectLabel: '3000×3000',
+    width: 4000,
+    height: 4000,
+    aspectLabel: '4000×4000',
     category: 'stock',
   },
   '4:3-4k': {
     id: '4:3-4k',
     label: '4:3 Standard',
     shortLabel: '4:3',
-    width: 4000,
-    height: 3000,
-    aspectLabel: '4000×3000',
+    width: 4800,
+    height: 3600,
+    aspectLabel: '4800×3600',
     category: 'stock',
   },
 

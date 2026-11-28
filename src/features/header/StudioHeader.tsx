@@ -1,18 +1,26 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ChevronDown,
   Download,
+  FileCode2,
+  FileJson,
+  FilePlus2,
   Film,
+  FolderOpen,
   Keyboard,
+  PanelRight,
   PenTool,
   Plug,
   PlugZap,
   Redo2,
-  RotateCcw,
   Terminal,
   Undo2,
+  Upload,
 } from 'lucide-react';
+import { triggerBlobDownload } from '../../adapters/renderAdapter';
 import { Button, CustomSelect, StudioTooltip } from '../../components/ui/Primitives';
 import { ARTBOARD_PRESETS, ArtboardPresetId } from '../../core/types';
+import { STUDIO_SHORTCUTS } from '../../core/utils/shortcuts';
 import { useStudioStore } from '../../store/useStudioStore';
 import { ShortcutsPopover } from './ShortcutsModal';
 
@@ -22,7 +30,11 @@ export const StudioHeader: React.FC = () => {
   const artboard = useStudioStore((s) => s.document.artboard);
   const dispatchCommand = useStudioStore((s) => s.dispatchCommand);
   const resetViewport = useStudioStore((s) => s.resetViewport);
-  const resetToDefaultComposition = useStudioStore((s) => s.resetToDefaultComposition);
+  const createDocumentTab = useStudioStore((s) => s.createDocumentTab);
+  const importSvgAsNewTab = useStudioStore((s) => s.importSvgAsNewTab);
+  const exportBackupJson = useStudioStore((s) => s.exportBackupJson);
+  const importBackupJson = useStudioStore((s) => s.importBackupJson);
+  const showToast = useStudioStore((s) => s.showToast);
   const undo = useStudioStore((s) => s.undo);
   const redo = useStudioStore((s) => s.redo);
   const canUndo = useStudioStore((s) => s.historyPast.length > 0);
@@ -35,8 +47,32 @@ export const StudioHeader: React.FC = () => {
   const setExportOpen = useStudioStore((s) => s.setExportOpen);
   const shortcutsOpen = useStudioStore((s) => s.shortcutsOpen);
   const setShortcutsOpen = useStudioStore((s) => s.setShortcutsOpen);
+  const showRightDock = useStudioStore((s) => s.showRightDock);
+  const toggleRightDock = useStudioStore((s) => s.toggleRightDock);
 
+  const [fileMenuOpen, setFileMenuOpen] = useState(false);
+  const fileMenuRef = useRef<HTMLDivElement>(null);
+  const svgFileInputRef = useRef<HTMLInputElement>(null);
+  const jsonFileInputRef = useRef<HTMLInputElement>(null);
   const shortcutsAnchorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!fileMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (!fileMenuRef.current?.contains(e.target as Node)) {
+        setFileMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFileMenuOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [fileMenuOpen]);
 
   // Strictly separate Vector presets (stock) vs Motion presets (video)
   const presetOptions = useMemo(() => {
@@ -56,6 +92,50 @@ export const StudioHeader: React.FC = () => {
     resetViewport();
   };
 
+  const handleImportSvgFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      if (!text.includes('<svg')) {
+        showToast('Selected file is not a valid SVG');
+        return;
+      }
+      importSvgAsNewTab(file.name, text);
+    } catch {
+      showToast('Failed to import SVG file');
+    }
+  };
+
+  const handleBackupWorkspace = async () => {
+    setFileMenuOpen(false);
+    try {
+      const json = await exportBackupJson();
+      const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
+      const stamp = new Date().toISOString().slice(0, 10);
+      triggerBlobDownload(blob, `vectormotion-backup-${stamp}.json`);
+      showToast('Workspace JSON backup downloaded');
+    } catch {
+      showToast('Failed to export workspace backup');
+    }
+  };
+
+  const handleRestoreWorkspace = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const summary = await importBackupJson(text);
+      showToast(
+        `Restored ${summary.projectsImported} project(s) & ${summary.assetsImported} asset(s)`
+      );
+    } catch {
+      showToast('Invalid workspace backup JSON');
+    }
+  };
+
   const bridgeLabel =
     bridgeStatus === 'connected'
       ? 'Bridge Live'
@@ -66,11 +146,11 @@ export const StudioHeader: React.FC = () => {
           : 'Local Bridge';
 
   return (
-    <header className="h-12 shrink-0 bg-[#12151E] border-b border-[#242B3D] px-3 flex items-center justify-between gap-3 select-none relative z-30">
-      {/* Left: Brand + Undo/Redo + Temporary Reset */}
-      <div className="flex items-center gap-2.5 min-w-0">
+    <header className="h-11 shrink-0 bg-[#12151E] border-b border-[#242B3D] px-2.5 flex items-center justify-between gap-2.5 select-none relative z-30">
+      {/* Left: Brand + File Menu + Undo/Redo */}
+      <div className="flex items-center gap-2 min-w-0">
         <div className="flex items-center gap-2 shrink-0">
-          <div className="w-7 h-7 rounded-md bg-[#4F7CFF] flex items-center justify-center shrink-0">
+          <div className="w-6 h-6 rounded-md bg-[#4F7CFF] flex items-center justify-center shrink-0">
             <svg
               viewBox="0 0 24 24"
               className="w-4 h-4 text-white"
@@ -89,8 +169,95 @@ export const StudioHeader: React.FC = () => {
 
         <div className="h-5 w-px bg-[#242B3D] shrink-0" />
 
+        {/* File Menu: New Blank Tab, Import .svg, Backup/Restore JSON */}
+        <div ref={fileMenuRef} className="relative shrink-0">
+          <Button
+            variant={fileMenuOpen ? 'primary' : 'ghost'}
+            size="xs"
+            onClick={() => setFileMenuOpen((v) => !v)}
+            aria-expanded={fileMenuOpen}
+            aria-haspopup="menu"
+            className="px-2 text-[#C5CFE4] hover:text-white"
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span>File</span>
+            <ChevronDown className="w-3 h-3 opacity-70" />
+          </Button>
+
+          {fileMenuOpen && (
+            <div
+              role="menu"
+              className="absolute left-0 top-full mt-1.5 z-50 w-56 rounded-lg bg-[#131722] border border-[#2B3550] shadow-[0_18px_48px_rgba(0,0,0,0.75)] py-1 text-xs text-[#D5DDF0]"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setFileMenuOpen(false);
+                  createDocumentTab();
+                }}
+                className="w-full px-2.5 h-7 flex items-center gap-2 hover:bg-[#1D2842] hover:text-white cursor-pointer transition-colors"
+              >
+                <FilePlus2 className="w-3.5 h-3.5 text-[#8B97B4]" />
+                <span>New Blank Tab</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setFileMenuOpen(false);
+                  svgFileInputRef.current?.click();
+                }}
+                className="w-full px-2.5 h-7 flex items-center gap-2 hover:bg-[#1D2842] hover:text-white cursor-pointer transition-colors"
+              >
+                <FileCode2 className="w-3.5 h-3.5 text-[#60A5FA]" />
+                <span>Import .svg as New Tab...</span>
+              </button>
+
+              <div className="h-px bg-[#202739] my-1" />
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => void handleBackupWorkspace()}
+                className="w-full px-2.5 h-7 flex items-center gap-2 hover:bg-[#1D2842] hover:text-white cursor-pointer transition-colors"
+              >
+                <FileJson className="w-3.5 h-3.5 text-[#8B97B4]" />
+                <span>Backup Workspace (.json)</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setFileMenuOpen(false);
+                  jsonFileInputRef.current?.click();
+                }}
+                className="w-full px-2.5 h-7 flex items-center gap-2 hover:bg-[#1D2842] hover:text-white cursor-pointer transition-colors"
+              >
+                <Upload className="w-3.5 h-3.5 text-[#8B97B4]" />
+                <span>Restore Backup (.json)...</span>
+              </button>
+            </div>
+          )}
+
+          <input
+            ref={svgFileInputRef}
+            type="file"
+            accept=".svg,image/svg+xml"
+            className="hidden"
+            onChange={(e) => void handleImportSvgFile(e)}
+          />
+          <input
+            ref={jsonFileInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={(e) => void handleRestoreWorkspace(e)}
+          />
+        </div>
+
         <div className="flex items-center gap-1 shrink-0">
-          <StudioTooltip content="Undo" shortcut="⌘Z" side="bottom">
+          <StudioTooltip content="Undo" shortcut={STUDIO_SHORTCUTS.undo()} side="bottom">
             <Button
               variant="ghost"
               size="xs"
@@ -102,7 +269,7 @@ export const StudioHeader: React.FC = () => {
               <Undo2 className="w-3.5 h-3.5" />
             </Button>
           </StudioTooltip>
-          <StudioTooltip content="Redo" shortcut="⌘⇧Z" side="bottom">
+          <StudioTooltip content="Redo" shortcut={STUDIO_SHORTCUTS.redo()} side="bottom">
             <Button
               variant="ghost"
               size="xs"
@@ -112,20 +279,6 @@ export const StudioHeader: React.FC = () => {
               className="w-7 px-0"
             >
               <Redo2 className="w-3.5 h-3.5" />
-            </Button>
-          </StudioTooltip>
-
-          {/* Temporary testing reset button */}
-          <StudioTooltip content="Temporary: Reset canvas to default starter scene" side="bottom">
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={resetToDefaultComposition}
-              aria-label="Reset starter scene"
-              className="px-2 text-[#9BA6C0] hover:text-white"
-            >
-              <RotateCcw className="w-3 h-3" />
-              <span>Reset</span>
             </Button>
           </StudioTooltip>
         </div>
@@ -240,6 +393,23 @@ export const StudioHeader: React.FC = () => {
           <Download className="w-3.5 h-3.5" />
           Export
         </Button>
+
+        <StudioTooltip
+          content={showRightDock ? 'Hide Right Dock' : 'Show Right Dock'}
+          shortcut={STUDIO_SHORTCUTS.toggleRightDock()}
+          side="bottom"
+        >
+          <Button
+            variant={showRightDock ? 'secondary' : 'ghost'}
+            size="sm"
+            onClick={toggleRightDock}
+            aria-label={showRightDock ? 'Hide Right Dock' : 'Show Right Dock'}
+            aria-pressed={showRightDock}
+            className="w-8 px-0"
+          >
+            <PanelRight className="w-3.5 h-3.5" />
+          </Button>
+        </StudioTooltip>
       </div>
     </header>
   );

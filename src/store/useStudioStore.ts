@@ -1,30 +1,38 @@
 import { create } from 'zustand';
 import { defaultBridgeAdapter } from '../adapters/bridgeAdapter';
-import { defaultOnlineGalleryAdapter } from '../adapters/onlineGalleryAdapter';
 import {
   defaultBrowserRenderAdapter,
-  NativeDesktopRenderAdapter,
   StudioRenderAdapter,
 } from '../adapters/renderAdapter';
 import { defaultStorageAdapter } from '../adapters/storageAdapter';
-import { runStockAudit } from '../core/audit/stockAudit';
+import { computeSpatialDiagnostics, runStockAudit } from '../core/audit/stockAudit';
 import { StudioCommand, StudioCommandBus } from '../core/commands/commandBus';
 import {
+  createBlankStudioSvg,
   createDefaultStudioDocument,
   deleteLayerSvg,
+  ensureValidStudioSvg,
+  extractDefsMarkup,
   extractLayers,
+  getLayerSvgDetails,
+  getViewBoxDimensions,
+  parseSvgRoot,
+  pasteLayerMarkupSvg,
   resizeArtboardSvg,
   sanitizeSvgMarkup,
   upsertLayerSvg,
 } from '../core/document/svgEngine';
+import { parseSvgTransformAttrToMatrix } from '../core/document/transformMatrix';
 import { GeneratorId, PROCEDURAL_GENERATORS } from '../core/generators/proceduralRegistry';
 import {
   ARTBOARD_PRESETS,
   ArtboardPresetId,
   AuditReport,
   BridgeConnectionStatus,
+  ClipboardLayerItem,
   CommandExecutionResult,
   CommandLogEntry,
+  DocumentTabSummary,
   LayerBoundingBox,
   LayerTransform,
   LibraryAsset,
@@ -36,6 +44,7 @@ import {
 } from '../core/types';
 
 export type LeftPanelTab = 'layers' | 'kit' | 'backdrops';
+export type RightDockTab = 'properties' | 'audit' | 'backdrops' | 'kit';
 
 export interface CachedLayerBox {
   x: number;
@@ -50,13 +59,38 @@ export interface HistoryEntry {
   mode: StudioMode;
 }
 
+export interface DocumentTabState {
+  id: string;
+  document: StudioDocument;
+  selectedLayerIds: string[];
+  isolatedGroupId: string | null;
+  collapsedGroups: Record<string, boolean>;
+  historyPast: HistoryEntry[];
+  historyFuture: HistoryEntry[];
+  mode: StudioMode;
+  zoom: number;
+  panX: number;
+  panY: number;
+}
+
 export interface DispatchOptions {
   /** Coalesce rapid continuous edits (e.g. sliders, color drags, arrow nudges) into one Illustrator Undo step */
   coalesceKey?: string;
 }
 
 interface StudioStoreState {
-  // Core document & derived 1-to-1 live layers
+  // Multi-document workspace tabs
+  tabs: DocumentTabState[];
+  activeTabId: string;
+
+  // Cross-tab layer clipboard
+  clipboardLayers: ClipboardLayerItem[];
+  clipboardSourceTabId: string | null;
+
+  // Non-intrusive studio toast notification
+  toastNotice: string | null;
+
+  // Core active document & derived 1-to-1 live layers
   document: StudioDocument;
   layers: VectorLayerMeta[];
   auditReport: AuditReport;
@@ -68,6 +102,12 @@ interface StudioStoreState {
   // UI & Workspace State
   mode: StudioMode;
   leftTab: LeftPanelTab;
+  rightDockTab: RightDockTab;
+  showLeftRail: boolean;
+  showRightDock: boolean;
+  showGrid: boolean;
+  snapToGrid: boolean;
+  gridSize: number;
   selectedLayerIds: string[];
   /** Primary active selection (last item in selectedLayerIds) */
   selectedLayerId: string | null;
@@ -116,6 +156,13 @@ interface StudioStoreState {
   redo: () => void;
   setMode: (mode: StudioMode) => void;
   setLeftTab: (tab: LeftPanelTab) => void;
+  setRightDockTab: (tab: RightDockTab) => void;
+  toggleAllPanels: () => void;
+  toggleRightDock: () => void;
+  setShowRightDock: (show: boolean) => void;
+  toggleGrid: () => void;
+  toggleSnapToGrid: () => void;
+  setGridSize: (size: number) => void;
   setSelectedLayerId: (layerId: string | null) => void;
   setSelectedLayerIds: (layerIds: string[]) => void;
   toggleLayerSelection: (layerId: string) => void;
@@ -133,7 +180,25 @@ interface StudioStoreState {
   closeContextMenu: () => void;
   setPlayback: (patch: Partial<PlaybackState>) => void;
   setLayerBBoxes: (boxes: Record<string, CachedLayerBox>) => void;
+  refreshLiveAudit: () => void;
+  showToast: (message: string) => void;
   toggleBridgeConnection: () => void;
+
+  // Multi-Document Tabs & Cross-Tab Clipboard
+  createDocumentTab: (options?: {
+    name?: string;
+    preset?: ArtboardPresetId;
+    width?: number;
+    height?: number;
+    backgroundColor?: string;
+  }) => DocumentTabSummary;
+  switchDocumentTab: (tabId: string) => DocumentTabSummary;
+  renameDocumentTab: (tabId: string, newName: string) => void;
+  closeDocumentTab: (tabId: string) => void;
+  listDocumentTabs: () => DocumentTabSummary[];
+  importSvgAsNewTab: (filename: string, rawSvg: string) => void;
+  copySelectedLayers: () => number;
+  pasteClipboardLayers: () => Promise<string[]>;
 
   // Background IndexedDB cache helpers
   refreshLibrary: () => Promise<void>;
@@ -220,98 +285,331 @@ export function getLayerVisualCenter(
   }
 }
 
+const DRAWABLE_LEAF_SELECTOR = 'path,rect,circle,ellipse,polygon,polyline,line,text,image';
+
+let offscreenMeasureHost: HTMLDivElement | null = null;
+let lastBBoxCache: { key: string; boxes: LayerBoundingBox[] } | null = null;
+
+function getOffscreenMeasureHost(): HTMLDivElement | null {
+  if (typeof document === 'undefined' || !document.body) return null;
+  if (offscreenMeasureHost && document.body.contains(offscreenMeasureHost)) {
+    return offscreenMeasureHost;
+  }
+  const host = document.createElement('div');
+  host.setAttribute('data-vm-measure-host', 'true');
+  host.style.cssText =
+    'position:fixed;left:-99999px;top:-99999px;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;';
+  document.body.appendChild(host);
+  offscreenMeasureHost = host;
+  return host;
+}
+
+function mountOffscreenSvgForDoc(doc: StudioDocument): SVGSVGElement | null {
+  const host = getOffscreenMeasureHost();
+  if (!host) return null;
+
+  const { svg } = parseSvgRoot(doc.svgString);
+  const imported = document.importNode(svg, true) as unknown as SVGSVGElement;
+  imported.setAttribute('width', String(doc.artboard.width));
+  imported.setAttribute('height', String(doc.artboard.height));
+  imported.setAttribute('viewBox', `0 0 ${doc.artboard.width} ${doc.artboard.height}`);
+  imported.style.width = `${doc.artboard.width}px`;
+  imported.style.height = `${doc.artboard.height}px`;
+  host.textContent = '';
+  host.appendChild(imported);
+  return imported;
+}
+
+function isHiddenInSubtree(el: Element, stopAt: Element): boolean {
+  let cur: Element | null = el;
+  while (cur) {
+    if (cur.getAttribute('display') === 'none' || cur.getAttribute('visibility') === 'hidden') {
+      return true;
+    }
+    if (cur === stopAt) break;
+    cur = cur.parentElement;
+  }
+  return false;
+}
+
+function computeAccumulatedAttrMatrix(el: Element, rootSvg: Element): DOMMatrix {
+  const chain: Element[] = [];
+  let cur: Element | null = el;
+  while (cur && cur !== rootSvg) {
+    chain.unshift(cur);
+    cur = cur.parentElement;
+  }
+  let mat = new DOMMatrix();
+  for (const node of chain) {
+    const t = node.getAttribute('transform');
+    if (t) {
+      mat = mat.multiply(parseSvgTransformAttrToMatrix(t));
+    }
+  }
+  return mat;
+}
+
+function computeGroupWorldBBox(
+  rootSvg: SVGSVGElement,
+  gEl: SVGGElement
+): { x: number; y: number; width: number; height: number } | null {
+  if (isHiddenInSubtree(gEl, rootSvg)) return null;
+
+  const rootCtm = rootSvg.getCTM();
+  let invRootCtm: DOMMatrix | null = null;
+  if (rootCtm) {
+    const det = rootCtm.a * rootCtm.d - rootCtm.b * rootCtm.c;
+    if (Math.abs(det) > 1e-8) {
+      invRootCtm = rootCtm.inverse();
+    }
+  }
+
+  const leaves = Array.from(gEl.querySelectorAll(DRAWABLE_LEAF_SELECTOR));
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  for (const leaf of leaves) {
+    if (leaf.closest('defs') || isHiddenInSubtree(leaf, gEl)) continue;
+    try {
+      const gfx = leaf as SVGGraphicsElement;
+      const raw = gfx.getBBox();
+      if (
+        !Number.isFinite(raw.x) ||
+        !Number.isFinite(raw.y) ||
+        !Number.isFinite(raw.width) ||
+        !Number.isFinite(raw.height)
+      ) {
+        continue;
+      }
+      if (raw.width === 0 && raw.height === 0) continue;
+
+      const leafCtm = gfx.getCTM();
+      const rel =
+        invRootCtm && leafCtm
+          ? invRootCtm.multiply(leafCtm)
+          : computeAccumulatedAttrMatrix(leaf, rootSvg);
+
+      const corners = [
+        new DOMPoint(raw.x, raw.y).matrixTransform(rel),
+        new DOMPoint(raw.x + raw.width, raw.y).matrixTransform(rel),
+        new DOMPoint(raw.x, raw.y + raw.height).matrixTransform(rel),
+        new DOMPoint(raw.x + raw.width, raw.y + raw.height).matrixTransform(rel),
+      ];
+
+      for (const pt of corners) {
+        if (pt.x < minX) minX = pt.x;
+        if (pt.x > maxX) maxX = pt.x;
+        if (pt.y < minY) minY = pt.y;
+        if (pt.y > maxY) maxY = pt.y;
+      }
+    } catch {
+      // Skip non-measurable leaf
+    }
+  }
+
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) {
+    return null;
+  }
+
+  return {
+    x: Math.round(minX),
+    y: Math.round(minY),
+    width: Math.max(0, Math.round(maxX - minX)),
+    height: Math.max(0, Math.round(maxY - minY)),
+  };
+}
+
+/**
+ * Computes a layer's exact untransformed local center and current parent-space visual center
+ * directly from `doc.svgString` (zero React render lag) so MCP/UI flips always stay in place.
+ */
+export function measureLayerVisualCenterForDoc(
+  doc: StudioDocument,
+  layerId: string,
+  transform: LayerTransform
+): { x: number; y: number; localCenterX: number; localCenterY: number } | undefined {
+  const host = getOffscreenMeasureHost();
+  if (!host) {
+    return getLayerVisualCenter(layerId, transform);
+  }
+  try {
+    const svgEl = mountOffscreenSvgForDoc(doc);
+    if (!svgEl) return undefined;
+    const gEl = svgEl.querySelector<SVGGElement>(`g[id="${CSS.escape(layerId)}"]`);
+    if (!gEl) return undefined;
+    const raw = gEl.getBBox();
+    if (raw.width === 0 && raw.height === 0) return undefined;
+    const localCenterX = raw.x + raw.width / 2;
+    const localCenterY = raw.y + raw.height / 2;
+    const lx = (localCenterX - transform.originX) * transform.scaleX;
+    const ly = (localCenterY - transform.originY) * transform.scaleY;
+    const rad = (transform.rotation * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const worldX = transform.originX + transform.x + (lx * cos - ly * sin);
+    const worldY = transform.originY + transform.y + (lx * sin + ly * cos);
+    return { x: worldX, y: worldY, localCenterX, localCenterY };
+  } catch {
+    return undefined;
+  } finally {
+    host.textContent = '';
+  }
+}
+
+/**
+ * Synchronously measures exact world-space bounding boxes for every managed layer & nested subgroup
+ * directly from `doc.svgString` (including all ancestor group transforms, with zero React render lag).
+ */
 export function measureLiveLayerBoundingBoxes(doc: StudioDocument): LayerBoundingBox[] {
+  const cacheKey = `${doc.artboard.width}x${doc.artboard.height}:${doc.svgString}`;
+  if (lastBBoxCache && lastBBoxCache.key === cacheKey) {
+    return lastBBoxCache.boxes.map((b) => ({ ...b }));
+  }
+
   const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
-  if (!liveSvgElementRef) {
+  const host = getOffscreenMeasureHost();
+  const margin = Math.max(2, Math.round(Math.max(doc.artboard.width, doc.artboard.height) * 0.02));
+
+  if (!host) {
     return layers.map((l) => ({
       layerId: l.id,
       name: l.name,
       x: 0,
       y: 0,
-      width: doc.artboard.width,
-      height: doc.artboard.height,
+      width: 0,
+      height: 0,
       outOfBounds: false,
     }));
   }
 
   const results: LayerBoundingBox[] = [];
-  const margin = Math.max(doc.artboard.width, doc.artboard.height) * 0.02;
-
-  for (const layer of layers) {
-    const gEl = liveSvgElementRef.querySelector<SVGGElement>(
-      `g[id="${CSS.escape(layer.id)}"]`
-    );
-    if (!gEl || !layer.visible) {
-      results.push({
-        layerId: layer.id,
-        name: layer.name,
+  try {
+    const svgEl = mountOffscreenSvgForDoc(doc);
+    if (!svgEl) {
+      return layers.map((l) => ({
+        layerId: l.id,
+        name: l.name,
         x: 0,
         y: 0,
         width: 0,
         height: 0,
         outOfBounds: false,
-      });
-      continue;
+      }));
     }
 
-    try {
-      const rawBox = gEl.getBBox();
-      const rootCtm = liveSvgElementRef.getCTM();
-      const elCtm = gEl.getCTM();
-      let x = rawBox.x;
-      let y = rawBox.y;
-      let width = rawBox.width;
-      let height = rawBox.height;
+    for (const layer of layers) {
+      const gEl = svgEl.querySelector<SVGGElement>(`g[id="${CSS.escape(layer.id)}"]`);
+      if (!gEl || !layer.visible) {
+        results.push({
+          layerId: layer.id,
+          name: layer.name,
+          x: 0,
+          y: 0,
+          width: 0,
+          height: 0,
+          outOfBounds: false,
+        });
+        continue;
+      }
 
-      if (rootCtm && elCtm) {
-        const rel = rootCtm.inverse().multiply(elCtm);
-        const corners = [
-          new DOMPoint(rawBox.x, rawBox.y).matrixTransform(rel),
-          new DOMPoint(rawBox.x + rawBox.width, rawBox.y).matrixTransform(rel),
-          new DOMPoint(rawBox.x, rawBox.y + rawBox.height).matrixTransform(rel),
-          new DOMPoint(rawBox.x + rawBox.width, rawBox.y + rawBox.height).matrixTransform(rel),
-        ];
-        const minX = Math.min(...corners.map((c) => c.x));
-        const maxX = Math.max(...corners.map((c) => c.x));
-        const minY = Math.min(...corners.map((c) => c.y));
-        const maxY = Math.max(...corners.map((c) => c.y));
-        x = Math.round(minX);
-        y = Math.round(minY);
-        width = Math.round(maxX - minX);
-        height = Math.round(maxY - minY);
+      const box = computeGroupWorldBBox(svgEl, gEl);
+      if (!box) {
+        results.push({
+          layerId: layer.id,
+          name: layer.name,
+          x: 0,
+          y: 0,
+          width: 0,
+          height: 0,
+          outOfBounds: false,
+        });
+        continue;
       }
 
       const outOfBounds =
-        width > 0 &&
-        height > 0 &&
-        (x < -margin ||
-          y < -margin ||
-          x + width > doc.artboard.width + margin ||
-          y + height > doc.artboard.height + margin);
+        (box.width > 0 || box.height > 0) &&
+        (box.x < -margin ||
+          box.y < -margin ||
+          box.x + box.width > doc.artboard.width + margin ||
+          box.y + box.height > doc.artboard.height + margin);
 
       results.push({
         layerId: layer.id,
         name: layer.name,
-        x,
-        y,
-        width,
-        height,
+        x: box.x,
+        y: box.y,
+        width: box.width,
+        height: box.height,
         outOfBounds,
       });
-    } catch {
-      results.push({
-        layerId: layer.id,
-        name: layer.name,
-        x: 0,
-        y: 0,
-        width: 0,
-        height: 0,
-        outOfBounds: false,
-      });
     }
+  } finally {
+    host.textContent = '';
   }
 
-  return results;
+  lastBBoxCache = { key: cacheKey, boxes: results };
+  return results.map((b) => ({ ...b }));
+}
+
+function runConsistentAudit(doc: StudioDocument): AuditReport {
+  const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
+  const boxes = measureLiveLayerBoundingBoxes(doc);
+  const spatial = computeSpatialDiagnostics(layers, boxes, doc.artboard);
+  return runStockAudit(doc.svgString, doc.artboard, boxes, spatial);
+}
+
+function makeTabFromDocument(doc: StudioDocument): DocumentTabState {
+  const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
+  const firstSelectable =
+    [...layers].reverse().find((l) => !l.locked)?.id ?? layers[layers.length - 1]?.id ?? null;
+  const mode: StudioMode =
+    ARTBOARD_PRESETS[doc.artboard.preset]?.category === 'video' ? 'motion' : 'vector';
+  return {
+    id: doc.id,
+    document: doc,
+    selectedLayerIds: firstSelectable ? [firstSelectable] : [],
+    isolatedGroupId: null,
+    collapsedGroups: {},
+    historyPast: [],
+    historyFuture: [],
+    mode,
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+  };
+}
+
+function summarizeTab(tab: DocumentTabState, activeTabId: string): DocumentTabSummary {
+  const layers = extractLayers(
+    tab.document.svgString,
+    tab.document.motions,
+    tab.document.lockedLayers
+  );
+  return {
+    id: tab.id,
+    name: tab.document.name,
+    width: tab.document.artboard.width,
+    height: tab.document.artboard.height,
+    preset: tab.document.artboard.preset,
+    layerCount: layers.length,
+    isActive: tab.id === activeTabId,
+  };
+}
+
+function syncActiveTabInList(
+  tabs: DocumentTabState[],
+  activeTabId: string,
+  snapshot: Omit<DocumentTabState, 'id'>
+): DocumentTabState[] {
+  let found = false;
+  const next = tabs.map((t) => {
+    if (t.id !== activeTabId) return t;
+    found = true;
+    return { id: t.id, ...snapshot };
+  });
+  return found ? next : [...next, { id: activeTabId, ...snapshot }];
 }
 
 const initialDocument = createDefaultStudioDocument();
@@ -321,11 +619,19 @@ const initialLayers = extractLayers(
   initialDocument.lockedLayers
 );
 const initialAudit = runStockAudit(initialDocument.svgString, initialDocument.artboard);
-
-const nativeRenderAdapter = new NativeDesktopRenderAdapter(
-  defaultBridgeAdapter,
-  defaultBrowserRenderAdapter
-);
+const initialTab: DocumentTabState = {
+  id: initialDocument.id,
+  document: initialDocument,
+  selectedLayerIds: ['Focal_Core'],
+  isolatedGroupId: null,
+  collapsedGroups: {},
+  historyPast: [],
+  historyFuture: [],
+  mode: 'vector',
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+};
 
 const MAX_HISTORY = 150;
 const COALESCE_WINDOW_MS = 750;
@@ -334,6 +640,7 @@ const COALESCE_WINDOW_MS = 750;
 let historyBatchDepth = 0;
 let activeCoalesceKey: string | undefined;
 let lastCoalescedHistory: { key: string; timestamp: number } | null = null;
+let toastTimer: ReturnType<typeof setTimeout> | null = null;
 
 function isDocumentMeaningfullyChanged(a: StudioDocument, b: StudioDocument): boolean {
   if (a.svgString !== b.svgString) return true;
@@ -409,7 +716,6 @@ function getCommandBus(): StudioCommandBus {
             state.historyPast.length > 0;
 
           if (shouldCoalesce) {
-            // Keep original pre-drag snapshot in historyPast, just refresh timestamp & clear redo stack
             lastCoalescedHistory = { key: activeCoalesceKey!, timestamp: now };
             historyFuture = [];
           } else {
@@ -428,14 +734,29 @@ function getCommandBus(): StudioCommandBus {
           schedulePersistDocument(nextDoc);
         }
 
+        const nextIsolated = isolatedStillValid ? state.isolatedGroupId : null;
+        const nextTabs = syncActiveTabInList(state.tabs, state.activeTabId, {
+          document: nextDoc,
+          selectedLayerIds: validIds,
+          isolatedGroupId: nextIsolated,
+          collapsedGroups: state.collapsedGroups,
+          historyPast,
+          historyFuture,
+          mode: state.mode,
+          zoom: state.zoom,
+          panX: state.panX,
+          panY: state.panY,
+        });
+
         return {
+          tabs: nextTabs,
           document: nextDoc,
           layers,
           historyPast,
           historyFuture,
           selectedLayerIds: validIds,
           selectedLayerId: validIds[validIds.length - 1] ?? null,
-          isolatedGroupId: isolatedStillValid ? state.isolatedGroupId : null,
+          isolatedGroupId: nextIsolated,
         };
       });
     },
@@ -453,18 +774,30 @@ function getCommandBus(): StudioCommandBus {
       useStudioStore.setState({ auditReport: report });
     },
     storage: defaultStorageAdapter,
-    gallery: defaultOnlineGalleryAdapter,
     scene: {
-      measureBoundingBoxes: () =>
-        measureLiveLayerBoundingBoxes(useStudioStore.getState().document),
+      measureBoundingBoxes: (targetDoc) =>
+        measureLiveLayerBoundingBoxes(targetDoc ?? useStudioStore.getState().document),
+      getLayerVisualCenter: (targetDoc, layerId, transform) =>
+        measureLayerVisualCenterForDoc(targetDoc, layerId, transform),
       captureSnapshotBase64: (doc, crop) =>
         defaultBrowserRenderAdapter.renderSnapshotBase64(doc, 1280, crop),
+    },
+    tabs: {
+      createTab: (input) => useStudioStore.getState().createDocumentTab(input),
+      listTabs: () => useStudioStore.getState().listDocumentTabs(),
+      switchTab: (tabId) => useStudioStore.getState().switchDocumentTab(tabId),
     },
   });
   return commandBusSingleton;
 }
 
 export const useStudioStore = create<StudioStoreState>((set, get) => ({
+  tabs: [initialTab],
+  activeTabId: initialTab.id,
+  clipboardLayers: [],
+  clipboardSourceTabId: null,
+  toastNotice: null,
+
   document: initialDocument,
   layers: initialLayers,
   auditReport: initialAudit,
@@ -473,8 +806,14 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
   mode: 'vector',
   leftTab: 'layers',
-  selectedLayerIds: ['Layer_Focal_Core'],
-  selectedLayerId: 'Layer_Focal_Core',
+  rightDockTab: 'properties',
+  showLeftRail: true,
+  showRightDock: true,
+  showGrid: false,
+  snapToGrid: false,
+  gridSize: 100,
+  selectedLayerIds: ['Focal_Core'],
+  selectedLayerId: 'Focal_Core',
   isolatedGroupId: null,
   collapsedGroups: {},
   activeTool: 'select',
@@ -523,24 +862,30 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       ]);
 
       if (projects.length > 0) {
-        const latest = projects[0];
-        const layers = extractLayers(latest.svgString, latest.motions, latest.lockedLayers);
-        const audit = runStockAudit(latest.svgString, latest.artboard);
-        const firstSelectable =
-          [...layers].reverse().find((l) => !l.locked)?.id ?? layers[layers.length - 1]?.id ?? null;
-        const initialMode: StudioMode =
-          ARTBOARD_PRESETS[latest.artboard.preset]?.category === 'video' ? 'motion' : 'vector';
+        const loadedTabs = projects.map((proj) => makeTabFromDocument(proj));
+        const activeTab = loadedTabs[0];
+        const layers = extractLayers(
+          activeTab.document.svgString,
+          activeTab.document.motions,
+          activeTab.document.lockedLayers
+        );
+        const audit = runConsistentAudit(activeTab.document);
 
         lastCoalescedHistory = null;
         set({
-          mode: initialMode,
-          document: latest,
+          tabs: loadedTabs,
+          activeTabId: activeTab.id,
+          mode: activeTab.mode,
+          document: activeTab.document,
           layers,
           auditReport: audit,
           historyPast: [],
           historyFuture: [],
-          selectedLayerIds: firstSelectable ? [firstSelectable] : [],
-          selectedLayerId: firstSelectable,
+          selectedLayerIds: activeTab.selectedLayerIds,
+          selectedLayerId:
+            activeTab.selectedLayerIds[activeTab.selectedLayerIds.length - 1] ?? null,
+          isolatedGroupId: null,
+          collapsedGroups: {},
           libraryAssets: assets,
           libraryLoaded: true,
         });
@@ -622,7 +967,6 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   },
 
   undo: () => {
-    // Cancel any open coalesce chain immediately so the next edit always starts fresh
     lastCoalescedHistory = null;
     set((state) => {
       if (state.historyPast.length === 0) return state;
@@ -630,14 +974,32 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       const nextPast = state.historyPast.slice(0, -1);
       const prevDoc = previous.document;
       const layers = extractLayers(prevDoc.svgString, prevDoc.motions, prevDoc.lockedLayers);
-      const auditReport = runStockAudit(prevDoc.svgString, prevDoc.artboard);
+      const auditReport = runConsistentAudit(prevDoc);
       const validIds = previous.selectedLayerIds.filter((id) => layers.some((l) => l.id === id));
       const artboardResized =
         prevDoc.artboard.width !== state.document.artboard.width ||
         prevDoc.artboard.height !== state.document.artboard.height;
+      const nextFuture = [makeHistorySnapshot(state), ...state.historyFuture].slice(0, MAX_HISTORY);
+      const nextZoom = artboardResized ? 1 : state.zoom;
+      const nextPanX = artboardResized ? 0 : state.panX;
+      const nextPanY = artboardResized ? 0 : state.panY;
       schedulePersistDocument(prevDoc);
 
+      const nextTabs = syncActiveTabInList(state.tabs, state.activeTabId, {
+        document: prevDoc,
+        selectedLayerIds: validIds,
+        isolatedGroupId: null,
+        collapsedGroups: state.collapsedGroups,
+        historyPast: nextPast,
+        historyFuture: nextFuture,
+        mode: previous.mode,
+        zoom: nextZoom,
+        panX: nextPanX,
+        panY: nextPanY,
+      });
+
       return {
+        tabs: nextTabs,
         mode: previous.mode,
         document: prevDoc,
         layers,
@@ -646,9 +1008,11 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         selectedLayerId: validIds[validIds.length - 1] ?? null,
         isolatedGroupId: null,
         historyPast: nextPast,
-        historyFuture: [makeHistorySnapshot(state), ...state.historyFuture].slice(0, MAX_HISTORY),
+        historyFuture: nextFuture,
         contextMenu: null,
-        ...(artboardResized ? { zoom: 1, panX: 0, panY: 0 } : {}),
+        zoom: nextZoom,
+        panX: nextPanX,
+        panY: nextPanY,
         playback:
           previous.mode === 'vector'
             ? { ...state.playback, isPlaying: false, currentTime: 0 }
@@ -665,14 +1029,32 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       const remainingFuture = state.historyFuture.slice(1);
       const nextDoc = next.document;
       const layers = extractLayers(nextDoc.svgString, nextDoc.motions, nextDoc.lockedLayers);
-      const auditReport = runStockAudit(nextDoc.svgString, nextDoc.artboard);
+      const auditReport = runConsistentAudit(nextDoc);
       const validIds = next.selectedLayerIds.filter((id) => layers.some((l) => l.id === id));
       const artboardResized =
         nextDoc.artboard.width !== state.document.artboard.width ||
         nextDoc.artboard.height !== state.document.artboard.height;
+      const nextPast = [...state.historyPast, makeHistorySnapshot(state)].slice(-MAX_HISTORY);
+      const nextZoom = artboardResized ? 1 : state.zoom;
+      const nextPanX = artboardResized ? 0 : state.panX;
+      const nextPanY = artboardResized ? 0 : state.panY;
       schedulePersistDocument(nextDoc);
 
+      const nextTabs = syncActiveTabInList(state.tabs, state.activeTabId, {
+        document: nextDoc,
+        selectedLayerIds: validIds,
+        isolatedGroupId: null,
+        collapsedGroups: state.collapsedGroups,
+        historyPast: nextPast,
+        historyFuture: remainingFuture,
+        mode: next.mode,
+        zoom: nextZoom,
+        panX: nextPanX,
+        panY: nextPanY,
+      });
+
       return {
+        tabs: nextTabs,
         mode: next.mode,
         document: nextDoc,
         layers,
@@ -680,10 +1062,12 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         selectedLayerIds: validIds,
         selectedLayerId: validIds[validIds.length - 1] ?? null,
         isolatedGroupId: null,
-        historyPast: [...state.historyPast, makeHistorySnapshot(state)].slice(-MAX_HISTORY),
+        historyPast: nextPast,
         historyFuture: remainingFuture,
         contextMenu: null,
-        ...(artboardResized ? { zoom: 1, panX: 0, panY: 0 } : {}),
+        zoom: nextZoom,
+        panX: nextPanX,
+        panY: nextPanY,
         playback:
           next.mode === 'vector'
             ? { ...state.playback, isPlaying: false, currentTime: 0 }
@@ -778,16 +1162,35 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
           updatedAt: Date.now(),
         };
         nextLayers = extractLayers(nextDoc.svgString, nextDoc.motions, nextDoc.lockedLayers);
-        nextAudit = runStockAudit(nextDoc.svgString, nextDoc.artboard);
+        nextAudit = runConsistentAudit(nextDoc);
         schedulePersistDocument(nextDoc);
       }
 
+      const nextZoom = shouldResetViewport ? 1 : state.zoom;
+      const nextPanX = shouldResetViewport ? 0 : state.panX;
+      const nextPanY = shouldResetViewport ? 0 : state.panY;
+      const nextTabs = syncActiveTabInList(state.tabs, state.activeTabId, {
+        document: nextDoc,
+        selectedLayerIds: state.selectedLayerIds,
+        isolatedGroupId: state.isolatedGroupId,
+        collapsedGroups: state.collapsedGroups,
+        historyPast: state.historyPast,
+        historyFuture: state.historyFuture,
+        mode,
+        zoom: nextZoom,
+        panX: nextPanX,
+        panY: nextPanY,
+      });
+
       return {
+        tabs: nextTabs,
         mode,
         document: nextDoc,
         layers: nextLayers,
         auditReport: nextAudit,
-        ...(shouldResetViewport ? { zoom: 1, panX: 0, panY: 0 } : {}),
+        zoom: nextZoom,
+        panX: nextPanX,
+        panY: nextPanY,
         playback:
           mode === 'vector'
             ? { ...state.playback, isPlaying: false, currentTime: 0 }
@@ -797,6 +1200,25 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   },
 
   setLeftTab: (leftTab) => set({ leftTab }),
+  setRightDockTab: (rightDockTab) => set({ rightDockTab }),
+  toggleAllPanels: () =>
+    set((state) => {
+      const anyVisible = state.showLeftRail || state.showRightDock;
+      return {
+        showLeftRail: !anyVisible,
+        showRightDock: !anyVisible,
+      };
+    }),
+  toggleRightDock: () => set((state) => ({ showRightDock: !state.showRightDock })),
+  setShowRightDock: (showRightDock) => set({ showRightDock }),
+  toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
+  toggleSnapToGrid: () =>
+    set((state) => ({
+      snapToGrid: !state.snapToGrid,
+      // Auto-reveal grid when user enables Snap to Grid so alignment grid is immediately visible
+      showGrid: !state.snapToGrid ? true : state.showGrid,
+    })),
+  setGridSize: (size) => set({ gridSize: Math.max(10, Math.min(500, Math.round(size))) }),
 
   setSelectedLayerId: (layerId) =>
     set({
@@ -890,6 +1312,21 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
   setLayerBBoxes: (layerBBoxes) => set({ layerBBoxes }),
 
+  refreshLiveAudit: () => {
+    const doc = get().document;
+    const auditReport = runConsistentAudit(doc);
+    set({ auditReport });
+  },
+
+  showToast: (message) => {
+    if (toastTimer) clearTimeout(toastTimer);
+    set({ toastNotice: message });
+    toastTimer = setTimeout(() => {
+      toastTimer = null;
+      set({ toastNotice: null });
+    }, 2600);
+  },
+
   toggleBridgeConnection: () => {
     const status = defaultBridgeAdapter.getStatus();
     if (status === 'connected' || status === 'connecting') {
@@ -897,6 +1334,446 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     } else {
       defaultBridgeAdapter.connect();
     }
+  },
+
+  createDocumentTab: (options) => {
+    lastCoalescedHistory = null;
+    const state = get();
+    const syncedTabs = syncActiveTabInList(state.tabs, state.activeTabId, {
+      document: state.document,
+      selectedLayerIds: state.selectedLayerIds,
+      isolatedGroupId: state.isolatedGroupId,
+      collapsedGroups: state.collapsedGroups,
+      historyPast: state.historyPast,
+      historyFuture: state.historyFuture,
+      mode: state.mode,
+      zoom: state.zoom,
+      panX: state.panX,
+      panY: state.panY,
+    });
+
+    const presetId: ArtboardPresetId =
+      options?.preset ?? (state.mode === 'motion' ? '4k-uhd' : '16:9-4k');
+    const presetObj = ARTBOARD_PRESETS[presetId];
+    const width = options?.width ?? presetObj.width;
+    const height = options?.height ?? presetObj.height;
+    const backgroundColor = options?.backgroundColor ?? '#0D1220';
+    const docId = `doc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const nextIndex = syncedTabs.length + 1;
+    const name = options?.name?.trim() || `Untitled ${nextIndex}`;
+    const svgString = createBlankStudioSvg(width, height, backgroundColor);
+
+    const newDoc: StudioDocument = {
+      id: docId,
+      name,
+      artboard: {
+        preset: presetId,
+        width,
+        height,
+        backgroundMode: 'solid',
+        backgroundColor,
+      },
+      svgString,
+      motions: {},
+      lockedLayers: { BG_Backdrop: true },
+      updatedAt: Date.now(),
+    };
+
+    const newMode: StudioMode =
+      ARTBOARD_PRESETS[presetId]?.category === 'video' ? 'motion' : 'vector';
+    const newTab: DocumentTabState = {
+      id: docId,
+      document: newDoc,
+      selectedLayerIds: [],
+      isolatedGroupId: null,
+      collapsedGroups: {},
+      historyPast: [],
+      historyFuture: [],
+      mode: newMode,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+    };
+
+    const layers = extractLayers(newDoc.svgString, newDoc.motions, newDoc.lockedLayers);
+    const auditReport = runStockAudit(newDoc.svgString, newDoc.artboard);
+    void defaultStorageAdapter.saveProject(newDoc);
+
+    set({
+      tabs: [...syncedTabs, newTab],
+      activeTabId: newTab.id,
+      document: newDoc,
+      layers,
+      auditReport,
+      historyPast: [],
+      historyFuture: [],
+      selectedLayerIds: [],
+      selectedLayerId: null,
+      isolatedGroupId: null,
+      collapsedGroups: {},
+      mode: newMode,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      contextMenu: null,
+      playback: { ...state.playback, isPlaying: false, currentTime: 0 },
+    });
+
+    return summarizeTab(newTab, newTab.id);
+  },
+
+  switchDocumentTab: (tabId) => {
+    lastCoalescedHistory = null;
+    const state = get();
+    const syncedTabs = syncActiveTabInList(state.tabs, state.activeTabId, {
+      document: state.document,
+      selectedLayerIds: state.selectedLayerIds,
+      isolatedGroupId: state.isolatedGroupId,
+      collapsedGroups: state.collapsedGroups,
+      historyPast: state.historyPast,
+      historyFuture: state.historyFuture,
+      mode: state.mode,
+      zoom: state.zoom,
+      panX: state.panX,
+      panY: state.panY,
+    });
+
+    const target = syncedTabs.find((t) => t.id === tabId);
+    if (!target) {
+      throw new Error(`Document tab "${tabId}" not found`);
+    }
+
+    const layers = extractLayers(
+      target.document.svgString,
+      target.document.motions,
+      target.document.lockedLayers
+    );
+    const validSelected = target.selectedLayerIds.filter((id) =>
+      layers.some((l) => l.id === id)
+    );
+    const auditReport = runStockAudit(target.document.svgString, target.document.artboard);
+
+    set({
+      tabs: syncedTabs,
+      activeTabId: target.id,
+      document: target.document,
+      layers,
+      auditReport,
+      selectedLayerIds: validSelected,
+      selectedLayerId: validSelected[validSelected.length - 1] ?? null,
+      isolatedGroupId: target.isolatedGroupId,
+      collapsedGroups: target.collapsedGroups,
+      historyPast: target.historyPast,
+      historyFuture: target.historyFuture,
+      mode: target.mode,
+      zoom: target.zoom,
+      panX: target.panX,
+      panY: target.panY,
+      contextMenu: null,
+      playback: { ...state.playback, isPlaying: false, currentTime: 0 },
+    });
+
+    return summarizeTab(target, target.id);
+  },
+
+  renameDocumentTab: (tabId, newName) => {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    set((state) => {
+      let updatedDoc: StudioDocument | null = null;
+      const nextTabs = state.tabs.map((t) => {
+        if (t.id !== tabId) return t;
+        updatedDoc = { ...t.document, name: trimmed, updatedAt: Date.now() };
+        return { ...t, document: updatedDoc };
+      });
+      if (updatedDoc) {
+        void defaultStorageAdapter.saveProject(updatedDoc);
+      }
+      return {
+        tabs: nextTabs,
+        ...(state.activeTabId === tabId && updatedDoc ? { document: updatedDoc } : {}),
+      };
+    });
+  },
+
+  closeDocumentTab: (tabId) => {
+    lastCoalescedHistory = null;
+    const state = get();
+    const idx = state.tabs.findIndex((t) => t.id === tabId);
+    if (idx === -1) return;
+
+    void defaultStorageAdapter.deleteProject(tabId);
+    const remaining = state.tabs.filter((t) => t.id !== tabId);
+
+    if (remaining.length === 0) {
+      // Always keep at least one blank tab open
+      const width = ARTBOARD_PRESETS['16:9-4k'].width;
+      const height = ARTBOARD_PRESETS['16:9-4k'].height;
+      const docId = `doc_${Date.now().toString(36)}`;
+      const blankDoc: StudioDocument = {
+        id: docId,
+        name: 'Untitled 1',
+        artboard: {
+          preset: '16:9-4k',
+          width,
+          height,
+          backgroundMode: 'solid',
+          backgroundColor: '#0D1220',
+        },
+        svgString: createBlankStudioSvg(width, height, '#0D1220'),
+        motions: {},
+        lockedLayers: { BG_Backdrop: true },
+        updatedAt: Date.now(),
+      };
+      const blankTab = makeTabFromDocument(blankDoc);
+      const layers = extractLayers(blankDoc.svgString, blankDoc.motions, blankDoc.lockedLayers);
+      void defaultStorageAdapter.saveProject(blankDoc);
+      set({
+        tabs: [blankTab],
+        activeTabId: blankTab.id,
+        document: blankDoc,
+        layers,
+        auditReport: runStockAudit(blankDoc.svgString, blankDoc.artboard),
+        historyPast: [],
+        historyFuture: [],
+        selectedLayerIds: [],
+        selectedLayerId: null,
+        isolatedGroupId: null,
+        collapsedGroups: {},
+        mode: 'vector',
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        contextMenu: null,
+      });
+      return;
+    }
+
+    if (state.activeTabId !== tabId) {
+      set({ tabs: remaining });
+      return;
+    }
+
+    const nextActive = remaining[Math.max(0, idx - 1)];
+    const layers = extractLayers(
+      nextActive.document.svgString,
+      nextActive.document.motions,
+      nextActive.document.lockedLayers
+    );
+    const validSelected = nextActive.selectedLayerIds.filter((id) =>
+      layers.some((l) => l.id === id)
+    );
+    set({
+      tabs: remaining,
+      activeTabId: nextActive.id,
+      document: nextActive.document,
+      layers,
+      auditReport: runStockAudit(nextActive.document.svgString, nextActive.document.artboard),
+      selectedLayerIds: validSelected,
+      selectedLayerId: validSelected[validSelected.length - 1] ?? null,
+      isolatedGroupId: nextActive.isolatedGroupId,
+      collapsedGroups: nextActive.collapsedGroups,
+      historyPast: nextActive.historyPast,
+      historyFuture: nextActive.historyFuture,
+      mode: nextActive.mode,
+      zoom: nextActive.zoom,
+      panX: nextActive.panX,
+      panY: nextActive.panY,
+      contextMenu: null,
+    });
+  },
+
+  listDocumentTabs: () => {
+    const state = get();
+    const synced = syncActiveTabInList(state.tabs, state.activeTabId, {
+      document: state.document,
+      selectedLayerIds: state.selectedLayerIds,
+      isolatedGroupId: state.isolatedGroupId,
+      collapsedGroups: state.collapsedGroups,
+      historyPast: state.historyPast,
+      historyFuture: state.historyFuture,
+      mode: state.mode,
+      zoom: state.zoom,
+      panX: state.panX,
+      panY: state.panY,
+    });
+    return synced.map((t) => summarizeTab(t, state.activeTabId));
+  },
+
+  importSvgAsNewTab: (filename, rawSvg) => {
+    const cleaned = sanitizeSvgMarkup(rawSvg);
+    const { svg } = parseSvgRoot(cleaned);
+    const { width, height } = getViewBoxDimensions(svg);
+    const safeW = Math.max(100, Math.min(10000, Math.round(width)));
+    const safeH = Math.max(100, Math.min(10000, Math.round(height)));
+    const normalized = ensureValidStudioSvg(cleaned, safeW, safeH);
+    const title = filename.replace(/\.svg$/i, '').trim() || 'Imported SVG';
+
+    lastCoalescedHistory = null;
+    const state = get();
+    const syncedTabs = syncActiveTabInList(state.tabs, state.activeTabId, {
+      document: state.document,
+      selectedLayerIds: state.selectedLayerIds,
+      isolatedGroupId: state.isolatedGroupId,
+      collapsedGroups: state.collapsedGroups,
+      historyPast: state.historyPast,
+      historyFuture: state.historyFuture,
+      mode: state.mode,
+      zoom: state.zoom,
+      panX: state.panX,
+      panY: state.panY,
+    });
+
+    const docId = `doc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const newDoc: StudioDocument = {
+      id: docId,
+      name: title,
+      artboard: {
+        preset: safeW === safeH ? '1:1-3k' : safeH > safeW ? '9:16-4k' : '16:9-4k',
+        width: safeW,
+        height: safeH,
+        backgroundMode: 'solid',
+        backgroundColor: '#0D1220',
+      },
+      svgString: normalized,
+      motions: {},
+      lockedLayers: {},
+      updatedAt: Date.now(),
+    };
+
+    const newTab = makeTabFromDocument(newDoc);
+    const layers = extractLayers(newDoc.svgString, newDoc.motions, newDoc.lockedLayers);
+    void defaultStorageAdapter.saveProject(newDoc);
+
+    set({
+      tabs: [...syncedTabs, newTab],
+      activeTabId: newTab.id,
+      document: newDoc,
+      layers,
+      auditReport: runStockAudit(newDoc.svgString, newDoc.artboard),
+      historyPast: [],
+      historyFuture: [],
+      selectedLayerIds: newTab.selectedLayerIds,
+      selectedLayerId:
+        newTab.selectedLayerIds[newTab.selectedLayerIds.length - 1] ?? null,
+      isolatedGroupId: null,
+      collapsedGroups: {},
+      mode: 'vector',
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      contextMenu: null,
+    });
+    get().showToast(`Imported "${title}" (${layers.length} layer${layers.length === 1 ? '' : 's'})`);
+  },
+
+  copySelectedLayers: () => {
+    const state = get();
+    if (state.selectedLayerIds.length === 0) return 0;
+
+    // Exclude descendants of any other selected group so copying a group doesn't duplicate its children
+    const selectedSet = new Set(state.selectedLayerIds);
+    const layerById = new Map(state.layers.map((l) => [l.id, l]));
+    const topIds = state.selectedLayerIds.filter((id) => {
+      let parentId = layerById.get(id)?.parentId ?? null;
+      while (parentId) {
+        if (selectedSet.has(parentId)) return false;
+        parentId = layerById.get(parentId)?.parentId ?? null;
+      }
+      return true;
+    });
+
+    const defsSvg = extractDefsMarkup(state.document.svgString);
+    const items: ClipboardLayerItem[] = [];
+    for (const id of topIds) {
+      const details = getLayerSvgDetails(state.document.svgString, id);
+      const meta = layerById.get(id);
+      if (!details || !meta) continue;
+      items.push({
+        id: details.id,
+        name: details.name,
+        outerSvg: details.outerSvg,
+        defsSvg,
+        motion: meta.motion,
+      });
+    }
+
+    if (items.length === 0) return 0;
+    set({
+      clipboardLayers: items,
+      clipboardSourceTabId: state.activeTabId,
+    });
+    get().showToast(`Copied ${items.length} layer${items.length === 1 ? '' : 's'}`);
+    return items.length;
+  },
+
+  pasteClipboardLayers: async () => {
+    const state = get();
+    if (state.clipboardLayers.length === 0) return [];
+
+    const sameTab = state.clipboardSourceTabId === state.activeTabId;
+    const offset = sameTab
+      ? Math.round(Math.min(state.document.artboard.width, state.document.artboard.height) * 0.025)
+      : 0;
+
+    const pastedIds: string[] = [];
+    await get().runAtomicAction(() => {
+      const cur = get();
+      let workingSvg = cur.document.svgString;
+      const nextMotions = { ...cur.document.motions };
+
+      for (const item of cur.clipboardLayers) {
+        const res = pasteLayerMarkupSvg(workingSvg, item, {
+          offsetX: offset,
+          offsetY: offset,
+          parentId: cur.isolatedGroupId,
+        });
+        if (res.pastedLayerId) {
+          workingSvg = res.svgString;
+          pastedIds.push(res.pastedLayerId);
+          if (item.motion && item.motion.enabled) {
+            nextMotions[res.pastedLayerId] = { ...item.motion };
+          }
+        }
+      }
+
+      if (pastedIds.length > 0) {
+        const nextDoc: StudioDocument = {
+          ...cur.document,
+          svgString: workingSvg,
+          motions: nextMotions,
+          updatedAt: Date.now(),
+        };
+        const layers = extractLayers(nextDoc.svgString, nextDoc.motions, nextDoc.lockedLayers);
+        const auditReport = runConsistentAudit(nextDoc);
+        schedulePersistDocument(nextDoc);
+        const nextTabs = syncActiveTabInList(cur.tabs, cur.activeTabId, {
+          document: nextDoc,
+          selectedLayerIds: pastedIds,
+          isolatedGroupId: cur.isolatedGroupId,
+          collapsedGroups: cur.collapsedGroups,
+          historyPast: cur.historyPast,
+          historyFuture: cur.historyFuture,
+          mode: cur.mode,
+          zoom: cur.zoom,
+          panX: cur.panX,
+          panY: cur.panY,
+        });
+        set({
+          tabs: nextTabs,
+          document: nextDoc,
+          layers,
+          auditReport,
+          selectedLayerIds: pastedIds,
+          selectedLayerId: pastedIds[pastedIds.length - 1] ?? null,
+        });
+      }
+    });
+
+    if (pastedIds.length > 0) {
+      get().showToast(`Pasted ${pastedIds.length} layer${pastedIds.length === 1 ? '' : 's'}`);
+    }
+    return pastedIds;
   },
 
   refreshLibrary: async () => {
@@ -926,47 +1803,90 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     await get().refreshLibrary();
   },
 
-  exportBackupJson: () => defaultStorageAdapter.exportBackupJson(),
+  exportBackupJson: async () => {
+    // Ensure current active tab state is persisted right before exporting backup
+    const state = get();
+    await defaultStorageAdapter.saveProject(state.document);
+    return defaultStorageAdapter.exportBackupJson();
+  },
 
   importBackupJson: async (json) => {
     const res = await defaultStorageAdapter.importBackupJson(json);
     await get().refreshLibrary();
     const projects = await defaultStorageAdapter.listProjects();
     if (projects.length > 0) {
-      const latest = projects[0];
-      const layers = extractLayers(latest.svgString, latest.motions, latest.lockedLayers);
-      const auditReport = runStockAudit(latest.svgString, latest.artboard);
+      const loadedTabs = projects.map((proj) => makeTabFromDocument(proj));
+      const activeTab = loadedTabs[0];
+      const layers = extractLayers(
+        activeTab.document.svgString,
+        activeTab.document.motions,
+        activeTab.document.lockedLayers
+      );
+      const auditReport = runConsistentAudit(activeTab.document);
       lastCoalescedHistory = null;
-      set({ document: latest, layers, auditReport, historyPast: [], historyFuture: [] });
+      set({
+        tabs: loadedTabs,
+        activeTabId: activeTab.id,
+        mode: activeTab.mode,
+        document: activeTab.document,
+        layers,
+        auditReport,
+        historyPast: [],
+        historyFuture: [],
+        selectedLayerIds: activeTab.selectedLayerIds,
+        selectedLayerId:
+          activeTab.selectedLayerIds[activeTab.selectedLayerIds.length - 1] ?? null,
+        isolatedGroupId: null,
+        collapsedGroups: {},
+      });
     }
     return res;
   },
 
   resetToDefaultComposition: () => {
     lastCoalescedHistory = null;
-    const fresh = createDefaultStudioDocument();
+    const state = get();
+    const fresh = {
+      ...createDefaultStudioDocument(),
+      id: state.document.id,
+      name: state.document.name,
+    };
     const layers = extractLayers(fresh.svgString, fresh.motions, fresh.lockedLayers);
     const auditReport = runStockAudit(fresh.svgString, fresh.artboard);
     schedulePersistDocument(fresh);
-    set((state) => ({
+    const nextPast = [...state.historyPast.slice(-(MAX_HISTORY - 1)), makeHistorySnapshot(state)];
+    const nextTabs = syncActiveTabInList(state.tabs, state.activeTabId, {
+      document: fresh,
+      selectedLayerIds: ['Focal_Core'],
+      isolatedGroupId: null,
+      collapsedGroups: {},
+      historyPast: nextPast,
+      historyFuture: [],
+      mode: 'vector',
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+    });
+    set({
+      tabs: nextTabs,
       mode: 'vector',
       document: fresh,
       layers,
       auditReport,
-      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), makeHistorySnapshot(state)],
+      historyPast: nextPast,
       historyFuture: [],
-      selectedLayerIds: ['Layer_Focal_Core'],
-      selectedLayerId: 'Layer_Focal_Core',
+      selectedLayerIds: ['Focal_Core'],
+      selectedLayerId: 'Focal_Core',
       isolatedGroupId: null,
+      collapsedGroups: {},
       activeTool: 'select',
       zoom: 1,
       panX: 0,
       panY: 0,
       contextMenu: null,
       playback: { ...state.playback, isPlaying: false, currentTime: 0 },
-    }));
+    });
   },
 
-  getActiveRenderAdapter: () =>
-    defaultBridgeAdapter.isConnected() ? nativeRenderAdapter : defaultBrowserRenderAdapter,
+  getActiveRenderAdapter: () => defaultBrowserRenderAdapter,
 }));
