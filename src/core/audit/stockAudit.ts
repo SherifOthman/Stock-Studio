@@ -268,15 +268,58 @@ function serializeInlineStyle(map: Map<string, string>): string {
     .join(';');
 }
 
-function getOwningLayerId(el: Element): string | undefined {
-  let curr: Element | null = el;
-  while (curr && curr.parentElement) {
-    if (curr.parentElement.tagName.toLowerCase() === 'svg' && curr.tagName.toLowerCase() === 'g') {
-      return curr.getAttribute('id') || undefined;
+const DRAWABLE_TAGS = new Set([
+  'path',
+  'rect',
+  'circle',
+  'ellipse',
+  'polygon',
+  'polyline',
+  'line',
+  'text',
+  'image',
+]);
+
+function getOwningLayerElement(el: Element): Element | null {
+  let curr: Element | null = el.tagName.toLowerCase() === 'g' ? el : el.parentElement;
+  while (curr && curr.tagName.toLowerCase() !== 'svg') {
+    if (curr.tagName.toLowerCase() === 'g') {
+      const id = curr.getAttribute('id')?.trim();
+      if (id && !id.startsWith('__VM_')) {
+        return curr;
+      }
     }
     curr = curr.parentElement;
   }
-  return undefined;
+  return null;
+}
+
+function getOwningLayerId(el: Element): string | undefined {
+  return getOwningLayerElement(el)?.getAttribute('id')?.trim() || undefined;
+}
+
+function getElementIndexInOwningLayer(el: Element): number | undefined {
+  const owner = getOwningLayerElement(el);
+  if (!owner || owner === el) return undefined;
+  const tag = el.tagName.toLowerCase();
+  // For <path>, return exact 0-based path index matching update_layer_path(pathIndex)
+  if (tag === 'path') {
+    const paths = Array.from<Element>(owner.querySelectorAll('path')).filter(
+      (candidate) => !candidate.closest('defs') && getOwningLayerElement(candidate) === owner
+    );
+    const idx = paths.indexOf(el);
+    return idx >= 0 ? idx : undefined;
+  }
+  if (!DRAWABLE_TAGS.has(tag)) return undefined;
+  const drawables = Array.from(owner.querySelectorAll('*')).filter((candidate) => {
+    if (candidate.closest('defs')) return false;
+    return (
+      DRAWABLE_TAGS.has(candidate.tagName.toLowerCase()) &&
+      getOwningLayerElement(candidate) === owner
+    );
+  });
+  const idx = drawables.indexOf(el);
+  return idx >= 0 ? idx : undefined;
 }
 
 function getNumericAttr(el: Element, attr: string, styleMap: Map<string, string>): number | null {
@@ -554,6 +597,8 @@ export function runStockAudit(
   for (const el of allElements) {
     const tag = el.tagName.toLowerCase();
     const layerId = getOwningLayerId(el);
+    const elementIndex = getElementIndexInOwningLayer(el);
+    const indexProp = elementIndex !== undefined ? { elementIndex } : {};
     const styleMap = parseInlineStyle(el.getAttribute('style'));
 
     if (
@@ -577,6 +622,7 @@ export function runStockAudit(
         severity: 'FAIL',
         layerId,
         elementTag: tag,
+        ...indexProp,
         message: `Embedded raster <image> found${layerId ? ` in ${layerId}` : ''}. Commercial stock vectors must be 100% pure paths.`,
         autoFixable: false,
       });
@@ -590,6 +636,7 @@ export function runStockAudit(
         severity: 'FAIL',
         layerId,
         elementTag: tag,
+        ...indexProp,
         message: `Live <${tag}> element found${layerId ? ` in ${layerId}` : ''}. Convert typography to outlined vector paths before submission.`,
         autoFixable: false,
       });
@@ -608,6 +655,7 @@ export function runStockAudit(
         severity: 'FAIL',
         layerId,
         elementTag: tag,
+        ...indexProp,
         message: `Rasterized SVG filter effect on <${tag}>${layerId ? ` in ${layerId}` : ''}. Filters rasterize when saved to EPS 10.`,
         autoFixable: true,
       });
@@ -624,6 +672,7 @@ export function runStockAudit(
         severity: 'WARN',
         layerId,
         elementTag: tag,
+        ...indexProp,
         message: `Blend mode "${blendMode}" on <${tag}>${layerId ? ` in ${layerId}` : ''}. EPS-10 flattens blend modes unpredictably; use solid colors instead.`,
         autoFixable: true,
       });
@@ -655,6 +704,7 @@ export function runStockAudit(
         severity: 'WARN',
         layerId,
         elementTag: tag,
+        ...indexProp,
         message: `Semi-transparent opacity on <${tag}>${layerId ? ` in ${layerId}` : ''}. Flatten to solid #RRGGBB for EPS 10 compatibility.`,
         autoFixable: true,
       });
@@ -679,6 +729,7 @@ export function runStockAudit(
         severity: 'WARN',
         layerId,
         elementTag: tag,
+        ...indexProp,
         message: `SVG ${kindLabel} detected${layerId ? ` in ${layerId}` : ''}. Prefer clean closed vector geometry over masks or nested clip paths.`,
         autoFixable: false,
       });
@@ -694,7 +745,8 @@ export function runStockAudit(
           severity: 'WARN',
           layerId,
           elementTag: 'path',
-          message: `Stray empty <path> with missing or empty "d" attribute${layerId ? ` in ${layerId}` : ''}. Remove empty paths before Illustrator export.`,
+          ...indexProp,
+          message: `Stray empty <path> with missing or empty "d" attribute${layerId ? ` in ${layerId}` : ''}${elementIndex !== undefined ? ` (pathIndex ${elementIndex})` : ''}. Remove empty paths before Illustrator export.`,
           autoFixable: true,
         });
       } else {
@@ -707,7 +759,8 @@ export function runStockAudit(
               severity: 'WARN',
               layerId,
               elementTag: 'path',
-              message: `Filled <path> is not closed with Z${layerId ? ` in ${layerId}` : ''}. Close filled paths or set fill="none" for EPS 10 safety.`,
+              ...indexProp,
+              message: `Filled <path> is not closed with Z${layerId ? ` in ${layerId}` : ''}${elementIndex !== undefined ? ` (pathIndex ${elementIndex})` : ''}. Close filled paths or set fill="none" for EPS 10 safety.`,
               autoFixable: false,
             });
           }
@@ -724,6 +777,7 @@ export function runStockAudit(
         severity: 'WARN',
         layerId: layerId ?? elId,
         elementTag: tag,
+        ...indexProp,
         message: `Element <${tag} id="${elId}"> starts with a digit, which is invalid XML NCName syntax for Illustrator SVG import.`,
         autoFixable: false,
       });

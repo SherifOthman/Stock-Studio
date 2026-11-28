@@ -33,6 +33,7 @@ import {
   upsertLayerSvg,
 } from '../document/svgEngine';
 import {
+  decomposeMatrixToLayerTransform,
   getAncestorWorldMatrix,
   worldDeltaToLocalDelta,
 } from '../document/transformMatrix';
@@ -49,7 +50,9 @@ import {
   AuditReport,
   CommandExecutionResult,
   DocumentTabSummary,
+  InheritedTransformOffset,
   LayerBoundingBox,
+  LayerSvgDetails,
   LayerTransform,
   LibraryAsset,
   SceneInspectionLayer,
@@ -177,6 +180,15 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('get_layer_svg'),
     layerId: z.string().min(1),
+    includeChildren: z.boolean().optional(),
+  }),
+  z.object({
+    type: z.literal('batch_get_layers'),
+    layerIds: z.array(z.string().min(1)).min(1),
+    includeChildren: z.boolean().optional(),
+  }),
+  z.object({
+    type: z.literal('undo_last'),
   }),
   z.object({
     type: z.literal('update_layer_transform'),
@@ -463,6 +475,12 @@ export interface StudioCommandBusDeps {
   getDocument: () => StudioDocument;
   getMode?: () => StudioMode;
   commitDocument: (next: StudioDocument, recordHistory: boolean) => void;
+  undo?: () => {
+    undone: boolean;
+    historyRemaining: number;
+    documentName: string;
+    layerCount: number;
+  };
   setSelectedLayerIds: (layerIds: string[]) => void;
   refreshLibrary: () => Promise<void>;
   setAuditReport: (report: AuditReport) => void;
@@ -547,6 +565,67 @@ export class StudioCommandBus {
       }
     }
     return result;
+  }
+
+  private formatInlineAuditIssues(audit: AuditReport) {
+    if (audit.status === 'PASS' || audit.issues.length === 0) return undefined;
+    return audit.issues.slice(0, 25).map((issue) => ({
+      code: issue.code,
+      severity: issue.severity,
+      ...(issue.layerId ? { layerId: issue.layerId } : {}),
+      elementTag: issue.elementTag,
+      ...(issue.elementIndex !== undefined ? { elementIndex: issue.elementIndex } : {}),
+      message: issue.message,
+    }));
+  }
+
+  private computeInheritedTransformOffset(
+    layerId: string,
+    allLayers: VectorLayerMeta[]
+  ): InheritedTransformOffset | undefined {
+    const ancestorMatrix = getAncestorWorldMatrix(layerId, allLayers);
+    const decomposed = decomposeMatrixToLayerTransform(ancestorMatrix, 0, 0);
+    const isIdentity =
+      Math.abs(decomposed.x) <= 0.01 &&
+      Math.abs(decomposed.y) <= 0.01 &&
+      Math.abs(decomposed.scaleX - 1) <= 0.0005 &&
+      Math.abs(decomposed.scaleY - 1) <= 0.0005 &&
+      Math.abs(decomposed.rotation) <= 0.01;
+    if (isIdentity) return undefined;
+    return {
+      x: decomposed.x,
+      y: decomposed.y,
+      scaleX: decomposed.scaleX,
+      scaleY: decomposed.scaleY,
+      rotation: decomposed.rotation,
+    };
+  }
+
+  private buildEnrichedLayerDetails(
+    doc: StudioDocument,
+    allLayers: VectorLayerMeta[],
+    boxById: Map<string, LayerBoundingBox>,
+    layerId: string,
+    includeChildren: boolean
+  ): LayerSvgDetails | null {
+    const details = getLayerSvgDetails(doc.svgString, layerId);
+    if (!details) return null;
+    const boundingBox = boxById.get(details.id);
+    const inheritedTransformOffset = this.computeInheritedTransformOffset(details.id, allLayers);
+
+    let children: LayerSvgDetails[] | undefined;
+    if (includeChildren && details.childIds.length > 0) {
+      children = details.childIds
+        .map((cid) => this.buildEnrichedLayerDetails(doc, allLayers, boxById, cid, true))
+        .filter((entry): entry is LayerSvgDetails => entry !== null);
+    }
+
+    return {
+      ...details,
+      ...(boundingBox ? { boundingBox } : {}),
+      ...(inheritedTransformOffset ? { inheritedTransformOffset } : {}),
+      ...(children && children.length > 0 ? { children } : {}),
+    };
   }
 
   private async dispatchValidated(cmd: StudioCommand): Promise<unknown> {
@@ -695,7 +774,14 @@ export class StudioCommandBus {
         const boxes = this.deps.scene.measureBoundingBoxes(nextDoc);
         const bbox = toCompactBBox(boxes.find((b) => b.layerId === layerId));
         const audit = this.dispatchAudit(nextDoc);
-        return { layerId, parentId, bbox, auditStatus: audit.status };
+        const auditIssues = this.formatInlineAuditIssues(audit);
+        return {
+          layerId,
+          parentId,
+          bbox,
+          auditStatus: audit.status,
+          ...(auditIssues ? { auditIssues } : {}),
+        };
       }
 
       case 'batch_upsert_layers': {
@@ -729,6 +815,7 @@ export class StudioCommandBus {
         const boxes = this.deps.scene.measureBoundingBoxes(nextDoc);
         const boxById = new Map(boxes.map((b) => [b.layerId, b]));
         const audit = this.dispatchAudit(nextDoc);
+        const auditIssues = this.formatInlineAuditIssues(audit);
         return {
           results: upserted.map((entry) => ({
             layerId: entry.layerId,
@@ -736,20 +823,62 @@ export class StudioCommandBus {
             bbox: toCompactBBox(boxById.get(entry.layerId)),
           })),
           auditStatus: audit.status,
+          ...(auditIssues ? { auditIssues } : {}),
         };
       }
 
       case 'get_layer_svg': {
-        const details = getLayerSvgDetails(doc.svgString, cmd.layerId);
+        const allLayers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
+        const boxes = this.deps.scene.measureBoundingBoxes(doc);
+        const boxById = new Map(boxes.map((b) => [b.layerId, b]));
+        const details = this.buildEnrichedLayerDetails(
+          doc,
+          allLayers,
+          boxById,
+          cmd.layerId,
+          cmd.includeChildren === true
+        );
         if (!details) {
           throw new Error(`Layer "${cmd.layerId}" not found`);
         }
+        return details;
+      }
+
+      case 'batch_get_layers': {
+        const allLayers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
         const boxes = this.deps.scene.measureBoundingBoxes(doc);
-        const boundingBox = boxes.find((b) => b.layerId === details.id);
+        const boxById = new Map(boxes.map((b) => [b.layerId, b]));
+        const uniqueIds = Array.from(new Set(cmd.layerIds));
+        const layers: LayerSvgDetails[] = [];
+        const missingIds: string[] = [];
+
+        for (const id of uniqueIds) {
+          const details = this.buildEnrichedLayerDetails(
+            doc,
+            allLayers,
+            boxById,
+            id,
+            cmd.includeChildren === true
+          );
+          if (details) {
+            layers.push(details);
+          } else {
+            missingIds.push(id);
+          }
+        }
+
         return {
-          ...details,
-          ...(boundingBox ? { boundingBox } : {}),
+          count: layers.length,
+          layers,
+          ...(missingIds.length > 0 ? { missingIds } : {}),
         };
+      }
+
+      case 'undo_last': {
+        if (!this.deps.undo) {
+          throw new Error('Undo is not enabled in this session');
+        }
+        return this.deps.undo();
       }
 
       case 'update_layer_transform': {
@@ -1465,12 +1594,13 @@ export class StudioCommandBus {
               maxDim: 960,
             })
           : undefined;
-        // High-clarity 1280px JPEG (0.90) exclusively for the server-side Vision Critic
+        // Vision Critic JPEG with coordinate tick ruler: 960px (0.86) on zoomed crops for 2x faster latency, 1280px (0.90) on full canvas
         const criticSnapshotBase64 = cmd.includeCriticSnapshot
           ? await this.deps.scene.captureSnapshotBase64(doc, crop, {
               format: 'jpeg',
-              quality: 0.9,
-              maxDim: 1280,
+              quality: crop ? 0.86 : 0.9,
+              maxDim: crop ? 960 : 1280,
+              drawCoordinateRuler: true,
             })
           : undefined;
         const seamAudit = runSeamAudit(

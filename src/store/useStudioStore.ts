@@ -767,6 +767,25 @@ function getCommandBus(): StudioCommandBus {
         selectedLayerId: unique[unique.length - 1] ?? null,
       });
     },
+    undo: () => {
+      const before = useStudioStore.getState();
+      if (before.historyPast.length === 0) {
+        return {
+          undone: false,
+          historyRemaining: 0,
+          documentName: before.document.name,
+          layerCount: before.layers.length,
+        };
+      }
+      before.undo();
+      const after = useStudioStore.getState();
+      return {
+        undone: true,
+        historyRemaining: after.historyPast.length,
+        documentName: after.document.name,
+        layerCount: after.layers.length,
+      };
+    },
     refreshLibrary: async () => {
       await useStudioStore.getState().refreshLibrary();
     },

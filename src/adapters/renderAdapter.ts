@@ -117,6 +117,118 @@ async function drawSvgToCanvas(
   ctx.drawImage(img, 0, 0, width, height);
 }
 
+/**
+ * Draws an unobtrusive artboard coordinate tick ruler along the top & left edges
+ * plus faint 250px/500px reference gridlines — used EXCLUSIVELY on Vision Critic snapshots
+ * so the critic reads exact artboard (x, y) coordinates and left/right orientation cleanly.
+ */
+function drawCoordinateRulerOverlay(
+  ctx: CanvasRenderingContext2D,
+  canvasWidth: number,
+  canvasHeight: number,
+  viewX: number,
+  viewY: number,
+  viewWidth: number,
+  viewHeight: number
+): void {
+  const maxSpan = Math.max(viewWidth, viewHeight);
+  const step = maxSpan <= 700 ? 100 : maxSpan <= 2600 ? 250 : 500;
+  const topBarH = 18;
+  const leftBarW = 36;
+
+  ctx.save();
+
+  // Faint reference gridlines (dual-tone light/dark hairlines so readable on any background)
+  ctx.lineWidth = 1;
+  const firstX = Math.ceil(viewX / step) * step;
+  const firstY = Math.ceil(viewY / step) * step;
+
+  for (let gx = firstX; gx <= viewX + viewWidth; gx += step) {
+    const px = Math.round(((gx - viewX) / viewWidth) * canvasWidth) + 0.5;
+    if (px < leftBarW || px > canvasWidth) continue;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.beginPath();
+    ctx.moveTo(px, topBarH);
+    ctx.lineTo(px, canvasHeight);
+    ctx.stroke();
+  }
+
+  for (let gy = firstY; gy <= viewY + viewHeight; gy += step) {
+    const py = Math.round(((gy - viewY) / viewHeight) * canvasHeight) + 0.5;
+    if (py < topBarH || py > canvasHeight) continue;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.beginPath();
+    ctx.moveTo(leftBarW, py);
+    ctx.lineTo(canvasWidth, py);
+    ctx.stroke();
+  }
+
+  // Top & left semi-transparent ruler strips
+  ctx.fillStyle = 'rgba(10, 14, 24, 0.76)';
+  ctx.fillRect(0, 0, canvasWidth, topBarH);
+  ctx.fillRect(0, topBarH, leftBarW, Math.max(0, canvasHeight - topBarH));
+
+  // Subtle ruler border hairlines
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+  ctx.beginPath();
+  ctx.moveTo(0, topBarH + 0.5);
+  ctx.lineTo(canvasWidth, topBarH + 0.5);
+  ctx.moveTo(leftBarW + 0.5, 0);
+  ctx.lineTo(leftBarW + 0.5, canvasHeight);
+  ctx.stroke();
+
+  // Origin corner label "x/y"
+  ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillStyle = '#94A3B8';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('x/y', leftBarW / 2, topBarH / 2);
+
+  // Top X ticks & labels
+  ctx.fillStyle = '#F8FAFC';
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  let lastLabelRightX = leftBarW + 4;
+  for (let gx = firstX; gx <= viewX + viewWidth; gx += step) {
+    const px = ((gx - viewX) / viewWidth) * canvasWidth;
+    if (px < leftBarW + 2 || px > canvasWidth - 6) continue;
+    const xTick = Math.round(px) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(xTick, topBarH - 5);
+    ctx.lineTo(xTick, topBarH);
+    ctx.stroke();
+
+    const label = String(Math.round(gx));
+    const labelW = ctx.measureText(label).width;
+    if (px + 3 >= lastLabelRightX && px + 3 + labelW <= canvasWidth - 2) {
+      ctx.fillText(label, px + 3, topBarH / 2 - 0.5);
+      lastLabelRightX = px + 3 + labelW + 10;
+    }
+  }
+
+  // Left Y ticks & labels
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  let lastLabelBottomY = topBarH + 4;
+  for (let gy = firstY; gy <= viewY + viewHeight; gy += step) {
+    const py = ((gy - viewY) / viewHeight) * canvasHeight;
+    if (py < topBarH + 4 || py > canvasHeight - 6) continue;
+    const yTick = Math.round(py) + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(leftBarW - 5, yTick);
+    ctx.lineTo(leftBarW, yTick);
+    ctx.stroke();
+
+    if (py - 5 >= lastLabelBottomY) {
+      ctx.fillText(String(Math.round(gy)), leftBarW - 7, py);
+      lastLabelBottomY = py + 11;
+    }
+  }
+
+  ctx.restore();
+}
+
 export function triggerBlobDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -250,6 +362,18 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
       effectiveBgMode,
       effectiveBgColor
     );
+
+    if (options?.drawCoordinateRuler) {
+      drawCoordinateRulerOverlay(
+        ctx,
+        dims.width,
+        dims.height,
+        crop ? crop.x : 0,
+        crop ? crop.y : 0,
+        srcWidth,
+        srcHeight
+      );
+    }
 
     if (format === 'png') {
       return canvas.toDataURL('image/png');

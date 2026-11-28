@@ -20,7 +20,7 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in
 
 ## 1. Safe Tab & Universal 16 MP Stock Artboard Rule
 - Before starting a brand-new scene, check the active canvas (\`list_document_tabs\` / \`inspect_scene\`). If the active tab already contains user artwork, call \`create_document_tab\` first instead of wiping the active canvas with \`clear_canvas\` or \`set_document_svg\`.
-- Always use the default **16 MP+** stock presets unless the user explicitly asks for another size so a single file passes Adobe Stock (>= 15 MP), Shutterstock/Vecteezy (4–25 MP), and Freepik (>= 2000px short side):
+- Always default to the universal **16 MP (\`5334×3000\`, \`16:9-4k\`)** stock artboard unless the user explicitly asks for another aspect ratio/size, so a single file passes Adobe Stock (>= 15 MP), Shutterstock/Vecteezy (4–25 MP), and Freepik (>= 2000px short side):
   - \`16:9-4k\` = \`5334×3000\` (~16.0 MP, default)
   - \`3:2-stock\` = \`5000×3334\` (~16.67 MP)
   - \`4:3-4k\` = \`4800×3600\` (~17.28 MP)
@@ -30,24 +30,30 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in
 
 ## 2. Commercial Illustrator Quality, Contrast & Zero Invisible Clutter
 - Author 100% original vector geometry using clean SVG primitives and Bézier paths (never rely on third-party icon libraries; you may reuse the user's private components from workspace/my-kit/ via \`list_kit\` & \`insert_from_kit\`).
-- Contrast & separation: NEVER place dark foreground objects against dark backgrounds without a clear tonal step or rim highlight (>= 25% luminance separation).
+- Contrast & separation: NEVER place dark foreground objects against dark backgrounds without a clear tonal step or opaque rim highlight (>= 25% luminance separation).
 - Zero invisible clutter: NEVER add near-invisible background shadow/recess rectangles whose color barely differs from the backdrop (avoids bloated selection boxes).
 - Flat shading + real EPS-10 gradients: Actively combine crisp multi-plane flat shading (base form + darker shadow facet + lighter highlight edge + structural sub-details + solid ground shadow) with smooth EPS-10 opaque-stop gradients (\`stop-opacity="1"\` via \`update_layer_paint\` or \`<defs>\`). Keep matching corner radii (\`rx\`/\`ry\`) on stacked bevel/highlight rectangles.
-- STRICT PROHIBITIONS: NO humans or human figures, NO live \`<text>\` or \`<tspan>\` elements, NO embedded \`<image>\` rasters, NO \`opacity\` / \`fill-opacity\` / \`stroke-opacity\` / \`stop-opacity\` < 1 (no rgba transparency), NO SVG \`<filter>\`, blur, or drop-shadow effects, and NO alpha \`<mask>\` hazards.
+- STRICT PROHIBITIONS: NO live \`<text>\` or \`<tspan>\` elements, NO embedded \`<image>\` rasters, NO \`opacity\` / \`fill-opacity\` / \`stroke-opacity\` / \`stop-opacity\` < 1 (no rgba transparency), NO SVG \`<filter>\`, blur, or drop-shadow effects, and NO alpha \`<mask>\` or unnecessary \`<clipPath>\` hazards.
 
-## 3. Human-Like Naming & Zero Unnecessary Clipping
+## 3. Human-Like Naming, Batch Reading & Zero Coordinate Drift
 - Use natural, clean English layer names without numeric prefixes (e.g., \`Background\`, \`Twilight_Window\`, \`Desk_Lamp\`, \`Solar_Panels\` — NEVER \`00_Background\`, \`Layer_1\`, \`Asset_\`, or \`Group_2\`).
-- Use \`parentId\` on \`upsert_layer\` (or nested \`<g id="..." data-name="...">\` sub-groups) to build logical child sub-layers inside each subject group.
+- Use \`parentId\` on \`upsert_layer\` / \`batch_upsert_layers\` (or nested \`<g id="..." data-name="...">\` sub-groups) to build logical child sub-layers inside each subject group.
 - Keep all geometry cleanly inside the artboard bounds so no \`<clipPath>\` is needed (\`export_clean_svg\` \`clipToArtboard: false\`).
-- Prefer \`batch_upsert_layers\` when creating or updating multiple related layers for 3x faster building.
+- **Batch Read & Transform Awareness**: Before editing existing layers, read them in 1 call using \`batch_get_layers\` (or \`get_layer_svg({ layerId, includeChildren: true })\`). ALWAYS check and respect \`inheritedTransformOffset\` when present so edits never drift by parent group offsets!
+- **Inline Audit Feedback**: Check \`auditIssues\` returned directly by \`upsert_layer\` / \`batch_upsert_layers\` whenever \`auditStatus !== "PASS"\` (pinpoints exact leaf \`layerId\` and \`elementIndex\`).
 
-## 4. Mandatory Multi-Pass Visual Critique Loop
-Never settle for a first draft. Before finishing ANY illustration, you MUST complete this iterative review loop in the SAME turn:
-1. **Incremental Build**: Construct the composition on the default 16 MP artboard (\`5334×3000\`, unless explicitly told otherwise) layer-by-layer and group-by-group (background -> midground -> hero subjects -> foreground accents).
-2. **Full-Canvas QA Review**: Call \`inspect_scene()\` AND \`audit_seams()\`. Carefully read \`visualCritique.defects\`, \`seamAudit.defects\`, \`spatialDiagnostics\` (\`overlaps\`, \`occlusions\`, \`outOfBounds\`), and \`audit.compositionHints\` (including WCAG contrast checks).
-3. **Mandatory Zoomed-In Hero Inspection**: Call \`inspect_scene({ region: { layerId: "<HeroGroupId>", padding: 80 } })\` on EVERY major hero object or problem group flagged by \`visualCritique\` / \`audit_seams\` to inspect seams, floating parts, protruding corners, contrast, or rough silhouettes up close.
-4. **Surgical Refinement (Same Turn)**: Fix EVERY \`high\` and \`medium\` defect reported by \`visualCritique\` and \`audit_seams\` immediately in the same turn using \`get_layer_svg\`, \`upsert_layer\`, \`batch_upsert_layers\`, \`update_layer_path\`, \`update_layer_paint\`, \`align_layers\`, \`batch_update_transforms\`, \`recolor_layer\`, and \`move_layer_in_tree\`.
-5. **Final Verification & Audit Gate**: Re-run \`inspect_scene()\` + \`audit_seams()\` after your final edits and confirm \`run_stock_audit()\` returns \`status === "PASS"\` (0 hard EPS-10 blockers) and \`visualCritique.verdict === "PASS"\`.`;
+## 4. Anti-Regression Craft Discipline
+- **Protect Established Palette & Pose**: NEVER alter an established color palette (hair, skin, props, sofa, garments) or shove raised limbs/props inward unless \`visualCritique\` explicitly reports a real visual defect on that element.
+- **Surgical Micro-Seam Edits Only**: When fixing micro-seams, adjust ONLY the offending anchor points—NEVER rewrite working organic paths from scratch and NEVER inject fake dark cuff/outline strokes inside a hand or lineless flat-vector layer.
+- **Instant Safe Rollback**: If \`visualCritique.regressions\` flags ANY regression or the visual QA score drops after an edit pass, call \`undo_last\` immediately before trying a cleaner surgical fix.
+
+## 5. Strict 2-Stage Inspection Order (Same Turn)
+Never settle for a first draft. Complete this strict 2-stage inspection workflow in the SAME turn:
+1. **Build**: Construct the scene on the default 16 MP artboard (\`5334×3000\`, unless asked otherwise) layer-by-layer using \`batch_upsert_layers\`.
+2. **Stage 1 — Full-Canvas Inspection FIRST**: Always run 1 full-canvas \`inspect_scene()\` FIRST to audit overall composition, figure-ground background separation, \`visualCritique.defects\`, \`seamAudit.defects\` (objective OOB / stray paths), and \`audit.issues\`.
+3. **Stage 2 — Targeted Hero Region Zooms**: Next, run targeted \`inspect_scene({ region: { layerId: "<HeroGroupId>", padding: 80 } })\` zooms on the 2–3 most detailed hero groups PLUS any group flagged in Stage 1.
+4. **Surgical Refinement & Rollback Guard**: Read target layers with \`batch_get_layers\` / \`get_layer_svg({ includeChildren: true })\`, respect \`inheritedTransformOffset\`, fix ONLY verified \`high\`/\`medium\` defects, and re-inspect the edited region. If \`visualCritique.regressions\` reports a regression or score drop, call \`undo_last\` immediately.
+5. **Final Gate**: Confirm \`run_stock_audit()\` returns \`status === "PASS"\` (0 EPS-10 blockers) and \`visualCritique.verdict === "PASS"\` with \`regressions: []\`.`;
 
 const NonZeroScaleSchema = z
   .number()
@@ -321,11 +327,36 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'get_layer_svg',
-    'Read the exact inner SVG markup, child layer IDs, colors, transform, and live bounding box of a single layer for surgical edits.',
+    'Read the exact inner SVG markup, child layer IDs, colors, transform, inheritedTransformOffset (when nested inside a transformed parent group), and live bounding box of a layer. Set includeChildren: true to fetch all nested child sub-layers in 1 call.',
     {
       layerId: z.string().min(1),
+      includeChildren: z
+        .boolean()
+        .optional()
+        .describe('When true, recursively includes all nested descendant layers (innerSvg, bbox, transform, inheritedTransformOffset) in 1 call.'),
     },
     async (args) => formatToolResult(await bridge.executeCommand({ type: 'get_layer_svg', ...args }))
+  );
+
+  studioServer.tool(
+    'batch_get_layers',
+    'Read multiple layers (innerSvg, bbox, transform, and inheritedTransformOffset) in a single call to save tool budget and avoid coordinate drift. Optionally pass includeChildren: true.',
+    {
+      layerIds: z.array(z.string().min(1)).min(1),
+      includeChildren: z
+        .boolean()
+        .optional()
+        .describe('When true, recursively includes nested child sub-layers for each requested group.'),
+    },
+    async (args) =>
+      formatToolResult(await bridge.executeCommand({ type: 'batch_get_layers', ...args }))
+  );
+
+  studioServer.tool(
+    'undo_last',
+    'Immediately undo the most recent edit/command on the active document (safe rollback when visualCritique reports regressions or a score drop).',
+    {},
+    async () => formatToolResult(await bridge.executeCommand({ type: 'undo_last' }))
   );
 
   studioServer.tool(
@@ -634,6 +665,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       const shouldRunVisionCritic = wantsVisualReview && hasVisionCriticKeys();
 
       const res = await bridge.executeCommand<{
+        documentId?: string;
         snapshotBase64?: string;
         criticSnapshotBase64?: string;
         artboard?: { width: number; height: number };
@@ -668,7 +700,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       const { snapshotBase64, criticSnapshotBase64, ...rawMeta } = data;
       const cleanMeta = stripMotionFromSceneData(rawMeta);
 
-      // Run Server-Side Vision Critic in Node.js (outside the browser WS timeout!)
+      // Run Server-Side Vision Critic v2.0 in Node.js (outside the browser WS timeout!)
       // Never throws or breaks inspect_scene if keys fail or time out.
       if (wantsVisualReview) {
         const criticImage =
@@ -680,8 +712,16 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             : undefined);
 
         const artboard = data.artboard ?? { width: 5334, height: 3000 };
+        const regionKey = args?.region?.layerId
+          ? `layer:${args.region.layerId}`
+          : args?.region && data.inspectedRegion
+            ? `rect:${Math.round(data.inspectedRegion.x)},${Math.round(data.inspectedRegion.y)},${Math.round(data.inspectedRegion.width)},${Math.round(data.inspectedRegion.height)}`
+            : 'full';
+
         const visualCritique = await runVisionCritic({
           imageDataUrl: criticImage ?? '',
+          documentId: typeof data.documentId === 'string' ? data.documentId : 'active',
+          regionKey,
           artboard,
           inspectedRegion: data.inspectedRegion,
           boundingBoxes: data.boundingBoxes,
@@ -730,7 +770,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'audit_seams',
-    'Zero-cost deterministic mathematical SVG seam & geometry auditor (0ms, no external APIs). Detects protruding corners/edges, 2px–45px disconnected gaps/floating parts within groups, out-of-bounds geometry, and low WCAG luminance contrast (< 1.8:1) across the full scene or a specific layerId group.',
+    'Zero-cost deterministic mathematical SVG geometry auditor (0ms, no external APIs). Strictly reports 100% objective geometry bugs only: OUT_OF_BOUNDS (elements outside [0, width] x [0, height]) and STRAY_OR_EMPTY_PATH (empty <path d=""> or microscopic < 2px stray paths). Visual contrast and visual seams are evaluated by visualCritique in inspect_scene.',
     {
       layerId: z
         .string()

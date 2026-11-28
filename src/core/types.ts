@@ -258,6 +258,14 @@ export type AlignmentMode =
   | 'distributeH'
   | 'distributeV';
 
+export interface InheritedTransformOffset {
+  x: number;
+  y: number;
+  scaleX: number;
+  scaleY: number;
+  rotation: number;
+}
+
 export interface LayerSvgDetails {
   id: string;
   name: string;
@@ -271,6 +279,8 @@ export interface LayerSvgDetails {
   innerSvg: string;
   outerSvg: string;
   boundingBox?: LayerBoundingBox;
+  inheritedTransformOffset?: InheritedTransformOffset;
+  children?: LayerSvgDetails[];
 }
 
 export interface AuditIssue {
@@ -279,6 +289,7 @@ export interface AuditIssue {
   severity: AuditSeverity;
   layerId?: string;
   elementTag: string;
+  elementIndex?: number;
   message: string;
   autoFixable: boolean;
 }
@@ -296,11 +307,7 @@ export interface AuditReport {
   };
 }
 
-export type SeamDefectType =
-  | 'PROTRUSION_OR_STRAY_CORNER'
-  | 'DISCONNECTED_GAP'
-  | 'OUT_OF_BOUNDS'
-  | 'LOW_CONTRAST';
+export type SeamDefectType = 'OUT_OF_BOUNDS' | 'STRAY_OR_EMPTY_PATH';
 
 export type SeamDefectSeverity = 'high' | 'medium' | 'low';
 
@@ -352,6 +359,7 @@ export interface SnapshotRenderOptions {
   format?: 'jpeg' | 'png';
   quality?: number;
   maxDim?: number;
+  drawCoordinateRuler?: boolean;
 }
 
 export interface SpatialLayerBox {
