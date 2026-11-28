@@ -775,6 +775,11 @@ export const MyKitTab: React.FC = () => {
 
   useEffect(() => {
     void fetchDiskKit();
+    const onKitUpdated = () => {
+      void fetchDiskKit();
+    };
+    window.addEventListener('vm:kit-updated', onKitUpdated);
+    return () => window.removeEventListener('vm:kit-updated', onKitUpdated);
   }, [fetchDiskKit]);
 
   const items: KitComponentItem[] = useMemo(() => {

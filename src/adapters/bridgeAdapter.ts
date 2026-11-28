@@ -4,8 +4,8 @@ import {
 } from '../core/types';
 
 export interface BridgeIncomingMessage {
-  requestId: string;
-  kind: 'execute_command' | 'ping';
+  requestId?: string;
+  kind: 'execute_command' | 'ping' | 'kit_updated';
   payload?: unknown;
 }
 
@@ -132,6 +132,11 @@ export class StudioBridgeAdapter {
 
           if (msg.kind === 'ping') {
             socket.send(JSON.stringify({ requestId: msg.requestId, kind: 'pong' }));
+            return;
+          }
+
+          if (msg.kind === 'kit_updated') {
+            window.dispatchEvent(new CustomEvent('vm:kit-updated'));
             return;
           }
 
