@@ -184,7 +184,36 @@ export type AuditHazardCode =
   | 'SVG_FILTER_EFFECT'
   | 'SEMI_TRANSPARENT_OPACITY'
   | 'CLIP_OR_MASK_COMPLEXITY'
-  | 'OUT_OF_BOUNDS_GEOMETRY';
+  | 'OUT_OF_BOUNDS_GEOMETRY'
+  | 'FOREGROUND_OVERLAP'
+  | 'FOREGROUND_OCCLUSION'
+  | 'SPARSE_SCENE'
+  | 'FLAT_HIERARCHY';
+
+export type AlignmentMode =
+  | 'left'
+  | 'centerX'
+  | 'right'
+  | 'top'
+  | 'centerY'
+  | 'bottom'
+  | 'distributeH'
+  | 'distributeV';
+
+export interface LayerSvgDetails {
+  id: string;
+  name: string;
+  parentId: string | null;
+  isGroup: boolean;
+  childIds: string[];
+  visible: boolean;
+  colors: string[];
+  elementCount: number;
+  transform: LayerTransform;
+  innerSvg: string;
+  outerSvg: string;
+  boundingBox?: LayerBoundingBox;
+}
 
 export interface AuditIssue {
   id: string;
@@ -257,12 +286,16 @@ export interface SpatialDiagnostics {
   outOfBounds: string[];
 }
 
+export type SceneInspectionLayer = Omit<VectorLayerMeta, 'motion'> & {
+  motion?: LayerMotionConfig;
+};
+
 export interface SceneInspectionReport {
   documentId: string;
   documentName: string;
   artboard: ArtboardConfig;
   layerCount: number;
-  layers: VectorLayerMeta[];
+  layers: SceneInspectionLayer[];
   boundingBoxes: LayerBoundingBox[];
   spatialDiagnostics?: SpatialDiagnostics;
   audit: AuditReport;

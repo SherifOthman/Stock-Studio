@@ -1,4 +1,12 @@
-import { AuditIssue, AuditReport, LayerBoundingBox } from '../types';
+import {
+  AuditIssue,
+  AuditReport,
+  LayerBoundingBox,
+  SpatialDiagnostics,
+  SpatialLayerBox,
+  SpatialOcclusionWarning,
+  SpatialOverlapWarning,
+} from '../types';
 
 export interface RgbColor {
   r: number;
@@ -157,19 +165,123 @@ function getNumericAttr(el: Element, attr: string, styleMap: Map<string, string>
 }
 
 /**
- * Commercial Stock Readiness Validator.
- * Scans live SVG DOM for Illustrator / EPS-10 hazards:
- * - <image> embedded raster
- * - <text> / <tspan> live font glyphs
- * - <filter> / blur / drop-shadow rasterized effects
- * - opacity < 1, fill-opacity < 1, stroke-opacity < 1, stop-opacity < 1, rgba(alpha < 1)
- * - <mask> / global <clipPath> hazards
- * - Out-of-bounds geometry
+ * Shared spatial diagnostics calculator used by both inspect_scene and run_stock_audit.
+ * Evaluates top-level foreground subjects for unexpected overlaps, occlusions, and out-of-bounds geometry
+ * (ignoring parent-child nested sub-layers within the same semantic Illustrator group).
+ */
+export function computeSpatialDiagnostics(
+  layers: Array<{ id: string; parentId?: string | null }>,
+  boundingBoxes: LayerBoundingBox[],
+  artboard: { width: number; height: number }
+): SpatialDiagnostics {
+  const artboardArea = Math.max(1, artboard.width * artboard.height);
+  const isBgLayer = (id: string, area: number) =>
+    /^(Layer_\d+_)?(BG|bg)_/i.test(id) || area >= artboardArea * 0.88;
+
+  const spatialLayers: SpatialLayerBox[] = boundingBoxes.map((b) => ({
+    id: b.layerId,
+    x: Math.round(b.x),
+    y: Math.round(b.y),
+    width: Math.round(b.width),
+    height: Math.round(b.height),
+    right: Math.round(b.x + b.width),
+    bottom: Math.round(b.y + b.height),
+    cx: Math.round(b.x + b.width / 2),
+    cy: Math.round(b.y + b.height / 2),
+  }));
+
+  const layerOrderIndex = new Map<string, number>();
+  const parentMap = new Map<string, string | null>();
+  layers.forEach((l, idx) => {
+    layerOrderIndex.set(l.id, idx);
+    parentMap.set(l.id, l.parentId ?? null);
+  });
+
+  // Only compare top-level foreground groups against each other so intentional sub-layers inside a subject don't false-positive
+  const fgBoxes = spatialLayers.filter((b) => {
+    const area = b.width * b.height;
+    const isTopLevel = (parentMap.get(b.id) ?? null) === null;
+    return isTopLevel && area > 0 && !isBgLayer(b.id, area);
+  });
+
+  const overlaps: SpatialOverlapWarning[] = [];
+  const occlusions: SpatialOcclusionWarning[] = [];
+
+  for (let i = 0; i < fgBoxes.length; i++) {
+    for (let j = i + 1; j < fgBoxes.length; j++) {
+      const a = fgBoxes[i];
+      const b = fgBoxes[j];
+      const ix = Math.max(a.x, b.x);
+      const iy = Math.max(a.y, b.y);
+      const ir = Math.min(a.right, b.right);
+      const ib = Math.min(a.bottom, b.bottom);
+      if (ir > ix && ib > iy) {
+        const iw = ir - ix;
+        const ih = ib - iy;
+        const interArea = iw * ih;
+        const areaA = Math.max(1, a.width * a.height);
+        const areaB = Math.max(1, b.width * b.height);
+        const overlapPct = Math.round((interArea / Math.min(areaA, areaB)) * 1000) / 10;
+        if (overlapPct >= 5) {
+          overlaps.push({
+            layerA: a.id,
+            layerB: b.id,
+            overlapPct,
+            intersectedBox: { x: ix, y: iy, width: iw, height: ih },
+          });
+        }
+
+        const idxA = layerOrderIndex.get(a.id) ?? i;
+        const idxB = layerOrderIndex.get(b.id) ?? j;
+        const upper = idxA > idxB ? a : b;
+        const lower = idxA > idxB ? b : a;
+        const lowerArea = Math.max(1, lower.width * lower.height);
+        const coveredPct = Math.round((interArea / lowerArea) * 1000) / 10;
+        if (coveredPct > 50) {
+          occlusions.push({
+            upperLayer: upper.id,
+            lowerLayer: lower.id,
+            coveredPct,
+          });
+        }
+      }
+    }
+  }
+
+  const outOfBounds = spatialLayers
+    .filter(
+      (b) =>
+        b.width > 0 &&
+        b.height > 0 &&
+        !isBgLayer(b.id, b.width * b.height) &&
+        (b.x < 0 || b.y < 0 || b.right > artboard.width || b.bottom > artboard.height)
+    )
+    .map((b) => b.id);
+
+  return {
+    layers: spatialLayers,
+    overlaps,
+    occlusions,
+    outOfBounds,
+  };
+}
+
+/**
+ * Commercial Stock Readiness & Structural Quality Validator.
+ * Scans live SVG DOM for Illustrator / EPS-10 hazards + spatial & structural warnings:
+ * - <image> embedded raster (FAIL)
+ * - <text> / <tspan> live font glyphs (FAIL)
+ * - <filter> / blur / drop-shadow rasterized effects (FAIL)
+ * - opacity < 1, fill-opacity < 1, stroke-opacity < 1, stop-opacity < 1, rgba(alpha < 1) (WARN)
+ * - <mask> hazards (WARN)
+ * - Out-of-bounds geometry, foreground overlaps, foreground occlusions (WARN)
+ * - Overly sparse scenes (< 25 drawable vector elements) & flat ungrouped hierarchies (< 3 top-level groups) (WARN)
  */
 export function runStockAudit(
   svgString: string,
   artboard: { width: number; height: number },
-  boundingBoxes?: LayerBoundingBox[]
+  boundingBoxes?: LayerBoundingBox[],
+  spatialDiagnostics?: SpatialDiagnostics
 ): AuditReport {
   const issues: AuditIssue[] = [];
   const parser = new DOMParser();
@@ -200,11 +312,25 @@ export function runStockAudit(
   const nextId = () => `audit_${++issueSeq}`;
 
   const allElements = Array.from(svg.querySelectorAll('*'));
+  let drawableElementCount = 0;
 
   for (const el of allElements) {
     const tag = el.tagName.toLowerCase();
     const layerId = getOwningLayerId(el);
     const styleMap = parseInlineStyle(el.getAttribute('style'));
+
+    if (
+      !el.closest('defs') &&
+      (tag === 'path' ||
+        tag === 'rect' ||
+        tag === 'circle' ||
+        tag === 'ellipse' ||
+        tag === 'polygon' ||
+        tag === 'polyline' ||
+        tag === 'line')
+    ) {
+      drawableElementCount++;
+    }
 
     // 1. Embedded Raster <image>
     if (tag === 'image') {
@@ -296,16 +422,19 @@ export function runStockAudit(
   }
 
   // 6. Out-of-Bounds Geometry Check
+  const reportedOob = new Set<string>();
   if (boundingBoxes && boundingBoxes.length > 0) {
     const margin = Math.max(artboard.width, artboard.height) * 0.02;
     for (const box of boundingBoxes) {
       if (box.width === 0 && box.height === 0) continue;
+      if (/^(Layer_\d+_)?(BG|bg)_/i.test(box.layerId)) continue;
       const exceeds =
         box.x < -margin ||
         box.y < -margin ||
         box.x + box.width > artboard.width + margin ||
         box.y + box.height > artboard.height + margin;
       if (exceeds) {
+        reportedOob.add(box.layerId);
         issues.push({
           id: nextId(),
           code: 'OUT_OF_BOUNDS_GEOMETRY',
@@ -319,7 +448,78 @@ export function runStockAudit(
     }
   }
 
-  // Deduplicate noisy identical opacity warnings per layer (keep summary crisp if > 20)
+  // 7. Spatial Overlaps, Occlusions & Out-of-Bounds Diagnostics
+  if (spatialDiagnostics) {
+    for (const id of spatialDiagnostics.outOfBounds) {
+      if (reportedOob.has(id)) continue;
+      reportedOob.add(id);
+      issues.push({
+        id: nextId(),
+        code: 'OUT_OF_BOUNDS_GEOMETRY',
+        severity: 'WARN',
+        layerId: id,
+        elementTag: 'g',
+        message: `Layer "${id}" clips outside the ${artboard.width}×${artboard.height} artboard bounds.`,
+        autoFixable: false,
+      });
+    }
+
+    for (const ov of spatialDiagnostics.overlaps) {
+      if (ov.overlapPct >= 10) {
+        issues.push({
+          id: nextId(),
+          code: 'FOREGROUND_OVERLAP',
+          severity: 'WARN',
+          layerId: ov.layerA,
+          elementTag: 'g',
+          message: `Foreground layers "${ov.layerA}" and "${ov.layerB}" overlap by ${ov.overlapPct}%. Verify placement or separate them.`,
+          autoFixable: false,
+        });
+      }
+    }
+
+    for (const occ of spatialDiagnostics.occlusions) {
+      issues.push({
+        id: nextId(),
+        code: 'FOREGROUND_OCCLUSION',
+        severity: 'WARN',
+        layerId: occ.upperLayer,
+        elementTag: 'g',
+        message: `Upper layer "${occ.upperLayer}" covers ${occ.coveredPct}% of "${occ.lowerLayer}". Check Z-order or reposition.`,
+        autoFixable: false,
+      });
+    }
+  }
+
+  // 8. Structural Commercial Quality Checks (Sparse Scene & Flat Hierarchy)
+  const topLevelManagedGroups = Array.from(svg.children).filter((child) => {
+    if (child.tagName.toLowerCase() !== 'g') return false;
+    const id = child.getAttribute('id') || '';
+    return Boolean(id && !id.startsWith('__VM_') && child.getAttribute('data-vm-internal') !== 'true');
+  });
+
+  if (drawableElementCount < 25) {
+    issues.push({
+      id: nextId(),
+      code: 'SPARSE_SCENE',
+      severity: 'WARN',
+      elementTag: 'svg',
+      message: `Scene contains only ${drawableElementCount} vector elements (< 25). Add multi-plane shading, highlights, and fine structural details for commercial stock richness.`,
+      autoFixable: false,
+    });
+  }
+
+  if (topLevelManagedGroups.length < 3) {
+    issues.push({
+      id: nextId(),
+      code: 'FLAT_HIERARCHY',
+      severity: 'WARN',
+      elementTag: 'svg',
+      message: `Only ${topLevelManagedGroups.length} top-level semantic group(s) detected (< 3). Organize each independent subject into its own named Illustrator group with logical child sub-layers.`,
+      autoFixable: false,
+    });
+  }
+
   const failCount = issues.filter((i) => i.severity === 'FAIL').length;
   const warnCount = issues.filter((i) => i.severity === 'WARN').length;
   const canAutoFlatten = issues.some((i) => i.autoFixable);
@@ -332,7 +532,9 @@ export function runStockAudit(
       ? 'Commercial Stock Ready — 0 EPS-10 or Illustrator hazards'
       : status === 'FAIL'
         ? `${failCount} critical blocker${failCount > 1 ? 's' : ''}, ${warnCount} warning${warnCount !== 1 ? 's' : ''}`
-        : `${warnCount} flattening warning${warnCount !== 1 ? 's' : ''} — 1-click fix available`;
+        : canAutoFlatten
+          ? `${warnCount} warning${warnCount !== 1 ? 's' : ''} — 1-click flatten available`
+          : `${warnCount} spatial/structural warning${warnCount !== 1 ? 's' : ''} — review before export`;
 
   return {
     status,

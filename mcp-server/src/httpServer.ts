@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { StudioWebSocketBridge } from './bridge.js';
-import { registerStudioTools } from './tools.js';
+import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from './tools.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -495,10 +495,15 @@ export async function startHttpServer(): Promise<void> {
         }
 
         if (req.method === 'POST') {
-          const mcpServer = new McpServer({
-            name: 'vectormotion-studio',
-            version: '1.0.0',
-          });
+          const mcpServer = new McpServer(
+            {
+              name: 'vectormotion-studio',
+              version: '1.0.0',
+            },
+            {
+              instructions: STUDIO_MCP_INSTRUCTIONS,
+            }
+          );
           registerStudioTools(mcpServer, bridge);
 
           const transport = new StreamableHTTPServerTransport({

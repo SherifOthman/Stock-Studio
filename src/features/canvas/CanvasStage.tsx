@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeftRight,
   ArrowUpDown,
+  ChevronRight,
   Circle,
+  FolderOpen,
   GripHorizontal,
   GripVertical,
   Hand,
@@ -15,6 +17,7 @@ import {
   RotateCw,
   Square,
   Star,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
@@ -268,6 +271,8 @@ export const CanvasStage: React.FC = () => {
   const setSelectedLayerIds = useStudioStore((s) => s.setSelectedLayerIds);
   const toggleLayerSelection = useStudioStore((s) => s.toggleLayerSelection);
   const clearSelection = useStudioStore((s) => s.clearSelection);
+  const isolatedGroupId = useStudioStore((s) => s.isolatedGroupId);
+  const setIsolatedGroupId = useStudioStore((s) => s.setIsolatedGroupId);
   const dispatchCommand = useStudioStore((s) => s.dispatchCommand);
   const runAtomicAction = useStudioStore((s) => s.runAtomicAction);
   const activeTool = useStudioStore((s) => s.activeTool);
@@ -566,6 +571,34 @@ export const CanvasStage: React.FC = () => {
       registerLiveCanvasSvg(null);
     };
   }, [document.svgString, document.artboard.backgroundMode, refreshThumbnailBBoxes]);
+
+  // Illustrator Isolation Mode live-DOM visual dimming (never modifies SVG source-of-truth)
+  useEffect(() => {
+    const svgEl = svgHostRef.current?.querySelector('svg');
+    if (!svgEl) return;
+
+    const topGroups = Array.from(svgEl.children).filter(
+      (c) => c.tagName.toLowerCase() === 'g' && c.hasAttribute('id')
+    );
+
+    if (!isolatedGroupId) {
+      for (const g of topGroups) {
+        (g as SVGGElement).style.opacity = '';
+      }
+      return;
+    }
+
+    const isolatedEl = svgEl.querySelector<SVGGElement>(
+      `g[id="${CSS.escape(isolatedGroupId)}"]`
+    );
+    for (const g of topGroups) {
+      const id = g.getAttribute('id') || '';
+      const isBg = id.startsWith('BG_');
+      const containsIsolated =
+        isolatedEl !== null && (g === isolatedEl || g.contains(isolatedEl));
+      (g as SVGGElement).style.opacity = isBg || containsIsolated ? '' : '0.28';
+    }
+  }, [isolatedGroupId, document.svgString, document.artboard.backgroundMode]);
 
   // Apply deterministic motion transforms in Motion Studio
   const applyMotionTransformsToDom = useCallback((timeSec: number) => {
@@ -899,13 +932,18 @@ export const CanvasStage: React.FC = () => {
     }
   };
 
-  // Resolve top-level owning managed <g id="..."> from any SVG element (uses parentNode for full SVG safety)
+  // Resolve owning managed <g id="..."> respecting Illustrator group isolation mode
   const findOwningManagedLayerId = useCallback(
-    (el: Element | null, svgEl: SVGSVGElement): string | null => {
+    (
+      el: Element | null,
+      svgEl: SVGSVGElement,
+      scopeParentId: string | null = isolatedGroupId
+    ): string | null => {
       if (!el || !svgEl.contains(el)) return null;
-      const layerIdSet = new Set(layers.map((l) => l.id));
+      const byId = new Map(layers.map((l) => [l.id, l]));
 
-      let topManaged: string | null = null;
+      // Collect managed ancestor chain from innermost to outermost
+      const chain: string[] = [];
       let curr: Node | null = el;
       while (curr && curr !== svgEl) {
         if (curr.nodeType === Node.ELEMENT_NODE) {
@@ -916,22 +954,37 @@ export const CanvasStage: React.FC = () => {
             elem.getAttribute('data-vm-internal') !== 'true'
           ) {
             const id = elem.getAttribute('id')!;
-            if (layerIdSet.has(id)) {
-              // Keep walking up so nested groups select their top-most parent group (Illustrator behavior)
-              topManaged = id;
+            if (byId.has(id)) {
+              chain.push(id);
             }
           }
         }
         curr = curr.parentNode;
       }
-      return topManaged;
+
+      if (chain.length === 0) return null;
+
+      if (scopeParentId !== null) {
+        // Inside group isolation: select the direct child of `scopeParentId`
+        const scopeIdx = chain.indexOf(scopeParentId);
+        if (scopeIdx <= 0) return null;
+        return chain[scopeIdx - 1];
+      }
+
+      // Default Illustrator mode: single-click selects top-most parent group
+      return chain[chain.length - 1];
     },
-    [layers]
+    [layers, isolatedGroupId]
   );
 
   // True Z-order hit testing across all elements at (clientX, clientY), skipping locked/hidden layers
   const findTopUnlockedLayerAtPoint = useCallback(
-    (clientX: number, clientY: number, includeLocked = false): string | null => {
+    (
+      clientX: number,
+      clientY: number,
+      includeLocked = false,
+      scopeParentId: string | null = isolatedGroupId
+    ): string | null => {
       const svgEl = svgHostRef.current?.querySelector('svg');
       if (!svgEl) return null;
 
@@ -940,7 +993,7 @@ export const CanvasStage: React.FC = () => {
 
       for (const el of stack) {
         if (!svgEl.contains(el) || el === svgEl) continue;
-        const id = findOwningManagedLayerId(el, svgEl);
+        const id = findOwningManagedLayerId(el, svgEl, scopeParentId);
         if (!id) continue;
         const meta = byId.get(id);
         if (!meta || !meta.visible) continue;
@@ -950,9 +1003,11 @@ export const CanvasStage: React.FC = () => {
       }
 
       // Proximity fallback (10px) for very thin stroked lines / open paths
-      const rootOrder = layers.filter((l) => l.parentId === null && l.visible && (includeLocked || !l.locked));
-      for (let i = rootOrder.length - 1; i >= 0; i--) {
-        const meta = rootOrder[i];
+      const scopedOrder = layers.filter(
+        (l) => l.parentId === scopeParentId && l.visible && (includeLocked || !l.locked)
+      );
+      for (let i = scopedOrder.length - 1; i >= 0; i--) {
+        const meta = scopedOrder[i];
         if (meta.id.startsWith('BG_')) continue;
         const gEl = svgEl.querySelector<SVGGElement>(`g[id="${CSS.escape(meta.id)}"]`);
         if (!gEl) continue;
@@ -975,7 +1030,7 @@ export const CanvasStage: React.FC = () => {
 
       return null;
     },
-    [layers, findOwningManagedLayerId, document.artboard.backgroundMode]
+    [layers, findOwningManagedLayerId, document.artboard.backgroundMode, isolatedGroupId]
   );
 
   // Sample exact hex color under pointer for Eyedropper Tool (I)
@@ -1147,6 +1202,10 @@ export const CanvasStage: React.FC = () => {
     const hitId = findTopUnlockedLayerAtPoint(e.clientX, e.clientY, false);
 
     if (!hitId) {
+      // Clicking outside an isolated group exits isolation mode cleanly (Adobe Illustrator behavior)
+      if (isolatedGroupId !== null) {
+        setIsolatedGroupId(null);
+      }
       if (!e.shiftKey) {
         clearSelection();
         setSelectionBox(null);
@@ -1202,9 +1261,39 @@ export const CanvasStage: React.FC = () => {
     }
   };
 
-  const handleStageDoubleClick = () => {
+  // Illustrator-style Double-Click: enter group isolation mode to edit individual child sub-layers
+  const handleStageDoubleClick = (e: React.MouseEvent) => {
     if (activeTool === 'pen' && penNodes.length >= 2) {
       commitPenPath(penNodes, false);
+      return;
+    }
+
+    if (activeTool !== 'select') return;
+
+    const hitId = findTopUnlockedLayerAtPoint(e.clientX, e.clientY, false, isolatedGroupId);
+    if (!hitId) {
+      if (isolatedGroupId !== null) {
+        setIsolatedGroupId(null);
+      }
+      return;
+    }
+
+    const hitMeta = layers.find((l) => l.id === hitId);
+    if (hitMeta && hitMeta.isGroup && hitMeta.childIds.length > 0) {
+      setIsolatedGroupId(hitMeta.id);
+      const childHit = findTopUnlockedLayerAtPoint(e.clientX, e.clientY, false, hitMeta.id);
+      const fallbackChild =
+        [...hitMeta.childIds]
+          .reverse()
+          .find((cid) => {
+            const c = layers.find((l) => l.id === cid);
+            return Boolean(c && c.visible && !c.locked);
+          }) ?? hitMeta.childIds[hitMeta.childIds.length - 1];
+      const nextSelect = childHit ?? fallbackChild;
+      if (nextSelect) {
+        setSelectedLayerId(nextSelect);
+        setSelectionBox(computeSelectionBoxForIds([nextSelect]));
+      }
     }
   };
 
@@ -1699,7 +1788,7 @@ export const CanvasStage: React.FC = () => {
 
           const hits: string[] = [];
           for (const l of layers) {
-            if (l.parentId !== null || l.locked || !l.visible) continue;
+            if (l.parentId !== isolatedGroupId || l.locked || !l.visible) continue;
             const gEl = svgEl.querySelector<SVGGElement>(`g[id="${CSS.escape(l.id)}"]`);
             if (!gEl) continue;
             const r = gEl.getBoundingClientRect();
@@ -2070,6 +2159,65 @@ export const CanvasStage: React.FC = () => {
           </StudioTooltip>
         </div>
       </div>
+
+      {/* Illustrator Group Isolation Breadcrumb Bar */}
+      {isolatedGroupId && (() => {
+        const breadcrumb: Array<{ id: string; name: string }> = [];
+        let currId: string | null = isolatedGroupId;
+        while (currId) {
+          const found = layers.find((l) => l.id === currId);
+          if (!found) break;
+          breadcrumb.unshift({ id: found.id, name: found.name });
+          currId = found.parentId;
+        }
+        return (
+          <div className="absolute top-14 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#12151E]/95 backdrop-blur-sm border border-[#4F7CFF]/60 shadow-lg text-[11px] text-[#E6ECF8]">
+            <FolderOpen className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
+            <button
+              type="button"
+              onClick={() => {
+                setIsolatedGroupId(null);
+                setSelectedLayerId(isolatedGroupId);
+              }}
+              className="text-[#8B97B4] hover:text-white cursor-pointer"
+            >
+              Artboard
+            </button>
+            {breadcrumb.map((crumb, idx) => (
+              <React.Fragment key={crumb.id}>
+                <ChevronRight className="w-3 h-3 text-[#5F6C8A] shrink-0" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (idx < breadcrumb.length - 1) {
+                      setIsolatedGroupId(crumb.id);
+                    }
+                  }}
+                  className={
+                    idx === breadcrumb.length - 1
+                      ? 'font-medium text-white'
+                      : 'text-[#8B97B4] hover:text-white cursor-pointer'
+                  }
+                >
+                  {crumb.name}
+                </button>
+              </React.Fragment>
+            ))}
+            <button
+              type="button"
+              aria-label="Exit group isolation"
+              onClick={() => {
+                setIsolatedGroupId(null);
+                setSelectedLayerId(isolatedGroupId);
+              }}
+              className="ml-1 pl-1.5 border-l border-[#242B3D] text-[#8B97B4] hover:text-white inline-flex items-center gap-0.5 cursor-pointer"
+            >
+              <X className="w-3 h-3" />
+              <span>Esc</span>
+            </button>
+          </div>
+        );
+      })()}
 
       {/* Eyedropper Sampled Feedback Toast */}
       {eyedropperNotice && (

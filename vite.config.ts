@@ -1,14 +1,178 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
+import type { IncomingMessage, ServerResponse } from 'http';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+
+function sanitizeKitId(raw: string): string {
+  return raw
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '') || `kit_${Date.now().toString(36)}`;
+}
+
+async function readRequestBody(req: IncomingMessage): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+function sendJson(res: ServerResponse, status: number, payload: unknown): void {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  res.end(JSON.stringify(payload));
+}
+
+function vectorMotionKitApiPlugin(): Plugin {
+  const kitDir = path.resolve(__dirname, 'workspace', 'my-kit');
+
+  const ensureKitDir = () => {
+    fs.mkdirSync(kitDir, { recursive: true });
+  };
+
+  return {
+    name: 'vectormotion-kit-api',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const urlStr = req.url || '';
+        if (!urlStr.startsWith('/api/kit')) {
+          next();
+          return;
+        }
+
+        const parsedUrl = new URL(urlStr, 'http://localhost');
+        const pathname = parsedUrl.pathname;
+
+        try {
+          ensureKitDir();
+
+          // GET /api/kit — list all saved kit SVG components
+          if (req.method === 'GET' && pathname === '/api/kit') {
+            const entries = fs.readdirSync(kitDir);
+            const svgFiles = entries.filter((f) => f.endsWith('.svg'));
+            const items = svgFiles
+              .map((svgFile) => {
+                const id = svgFile.slice(0, -4);
+                const svgPath = path.join(kitDir, svgFile);
+                const metaPath = path.join(kitDir, `${id}.json`);
+                const svg = fs.readFileSync(svgPath, 'utf8');
+                const stat = fs.statSync(svgPath);
+                let meta: {
+                  id?: string;
+                  name?: string;
+                  category?: string;
+                  tags?: string[];
+                  updatedAt?: string;
+                } = {};
+                if (fs.existsSync(metaPath)) {
+                  try {
+                    meta = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as typeof meta;
+                  } catch {
+                    // ignore malformed meta
+                  }
+                }
+                return {
+                  id: meta.id || id,
+                  name: meta.name || id.replace(/_/g, ' '),
+                  category: meta.category || 'general',
+                  tags: Array.isArray(meta.tags) ? meta.tags : [],
+                  svg,
+                  updatedAt: meta.updatedAt || stat.mtime.toISOString(),
+                };
+              })
+              .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+            sendJson(res, 200, { ok: true, count: items.length, items });
+            return;
+          }
+
+          // POST /api/kit — save reusable SVG component to workspace/my-kit/
+          if (req.method === 'POST' && pathname === '/api/kit') {
+            const raw = await readRequestBody(req);
+            const body = JSON.parse(raw || '{}') as {
+              id?: string;
+              name?: string;
+              category?: string;
+              tags?: string[];
+              svg?: string;
+            };
+
+            if (!body.svg || typeof body.svg !== 'string' || body.svg.trim().length < 5) {
+              sendJson(res, 400, { ok: false, error: 'Missing valid svg markup' });
+              return;
+            }
+
+            const name = (body.name || 'Custom Component').trim().slice(0, 120);
+            const safeId = sanitizeKitId(body.id || name);
+            const svgPath = path.resolve(kitDir, `${safeId}.svg`);
+            const metaPath = path.resolve(kitDir, `${safeId}.json`);
+
+            if (!svgPath.startsWith(kitDir + path.sep)) {
+              sendJson(res, 400, { ok: false, error: 'Invalid kit item id' });
+              return;
+            }
+
+            const metadata = {
+              id: safeId,
+              name,
+              category: (body.category || 'general').trim().slice(0, 60),
+              tags: Array.isArray(body.tags) ? body.tags.map(String) : [],
+              updatedAt: new Date().toISOString(),
+            };
+
+            fs.writeFileSync(svgPath, body.svg.trim() + '\n', 'utf8');
+            fs.writeFileSync(metaPath, JSON.stringify(metadata, null, 2) + '\n', 'utf8');
+
+            sendJson(res, 201, {
+              ok: true,
+              item: { ...metadata, svg: body.svg.trim() },
+            });
+            return;
+          }
+
+          // DELETE /api/kit/:id — delete component from workspace/my-kit/
+          if (req.method === 'DELETE' && pathname.startsWith('/api/kit/')) {
+            const rawId = decodeURIComponent(pathname.slice('/api/kit/'.length));
+            const safeId = sanitizeKitId(rawId);
+            const svgPath = path.resolve(kitDir, `${safeId}.svg`);
+            const metaPath = path.resolve(kitDir, `${safeId}.json`);
+
+            if (!svgPath.startsWith(kitDir + path.sep)) {
+              sendJson(res, 400, { ok: false, error: 'Invalid kit item id' });
+              return;
+            }
+
+            if (fs.existsSync(svgPath)) fs.unlinkSync(svgPath);
+            if (fs.existsSync(metaPath)) fs.unlinkSync(metaPath);
+
+            sendJson(res, 200, { ok: true, deletedId: safeId });
+            return;
+          }
+
+          sendJson(res, 404, { ok: false, error: 'Not found' });
+        } catch (err) {
+          sendJson(res, 500, {
+            ok: false,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      });
+    },
+  };
+}
 
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
+      vectorMotionKitApiPlugin(),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -23,7 +187,7 @@ export default defineConfig(() => {
           const srcAssets = path.resolve(__dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+            fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
           }
         },
       },

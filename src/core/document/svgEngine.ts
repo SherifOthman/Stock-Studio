@@ -9,6 +9,7 @@ import {
   ArtboardBackgroundMode,
   ArtboardConfig,
   LayerMotionConfig,
+  LayerSvgDetails,
   LayerTransform,
   ParametricShapeKind,
   ShapeMeta,
@@ -728,17 +729,79 @@ function appendMarkupInto(doc: Document, target: Element, innerMarkup: string): 
   }
 }
 
+export function getLayerSvgDetails(
+  svgString: string,
+  layerId: string
+): LayerSvgDetails | null {
+  const { svg } = parseSvgRoot(svgString);
+  const { width, height } = getViewBoxDimensions(svg);
+  const g = findLayerGroup(svg, layerId);
+  if (!g) return null;
+
+  const serializer = new XMLSerializer();
+  const id = g.getAttribute('id') || layerId;
+  const name = g.getAttribute('data-name') || displayNameFromId(id);
+  const parentEl = g.parentElement;
+  const parentId =
+    parentEl && parentEl !== svg && isManagedLayerGroup(parentEl)
+      ? parentEl.getAttribute('id') || null
+      : null;
+  const childGroups = Array.from(g.children).filter(isManagedLayerGroup);
+  const childIds = childGroups.map((c) => c.getAttribute('id') || '');
+  const isGroup = g.getAttribute('data-vm-group') === 'true' || childGroups.length > 0;
+  const visible = g.getAttribute('display') !== 'none';
+  const colors = extractColorsFromLayer(svg, g);
+  const elementCount = g.querySelectorAll(
+    'path,rect,circle,ellipse,polygon,polyline,line,text,image'
+  ).length;
+  const transform = parseLayerTransform(g, width, height);
+  const innerSvg = Array.from(g.childNodes)
+    .map((node) => serializer.serializeToString(node))
+    .join('');
+  const outerSvg = serializer.serializeToString(g);
+
+  return {
+    id,
+    name,
+    parentId,
+    isGroup,
+    childIds,
+    visible,
+    colors,
+    elementCount,
+    transform,
+    innerSvg,
+    outerSvg,
+  };
+}
+
+export function createBlankStudioSvg(
+  width: number,
+  height: number,
+  backgroundColor = '#0D1220'
+): string {
+  const ox = Math.round(width / 2);
+  const oy = Math.round(height / 2);
+  return `<svg xmlns="${SVG_NS}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
+  <defs></defs>
+  <g id="BG_Backdrop" data-name="Background" data-vm-x="0" data-vm-y="0" data-vm-sx="1" data-vm-sy="1" data-vm-rot="0" data-vm-ox="${ox}" data-vm-oy="${oy}">
+    <rect x="0" y="0" width="${width}" height="${height}" fill="${backgroundColor}" />
+  </g>
+</svg>`;
+}
+
 export function upsertLayerSvg(
   svgString: string,
   input: {
     id: string;
     name?: string;
+    parentId?: string;
     innerSvg: string;
     defsSvg?: string;
     transform?: Partial<LayerTransform>;
     insertIndex?: number;
   }
-): { svgString: string; layerId: string } {
+): { svgString: string; layerId: string; parentId: string | null } {
   const { doc, svg } = parseSvgRoot(svgString);
   const { width, height } = getViewBoxDimensions(svg);
   const layerId = sanitizeLayerId(input.id);
@@ -757,7 +820,22 @@ export function upsertLayerSvg(
     }
   }
 
+  let targetParent: Element = svg;
+  let resolvedParentId: string | null = null;
+  if (input.parentId) {
+    const foundParent = findLayerGroup(svg, input.parentId);
+    if (!foundParent) {
+      throw new Error(`Parent group "${input.parentId}" not found`);
+    }
+    targetParent = foundParent;
+    resolvedParentId = foundParent.getAttribute('id') || input.parentId;
+  }
+
   const existing = findLayerGroup(svg, layerId);
+  if (existing && targetParent !== svg && existing.contains(targetParent)) {
+    throw new Error(`Cannot nest layer "${layerId}" inside its own descendant "${resolvedParentId}"`);
+  }
+
   const g = existing ?? doc.createElementNS(SVG_NS, 'g');
   g.setAttribute('id', layerId);
   g.setAttribute(
@@ -768,6 +846,12 @@ export function upsertLayerSvg(
   while (g.firstChild) g.removeChild(g.firstChild);
   appendMarkupInto(doc, g, input.innerSvg);
 
+  // If the upserted innerSvg contains child managed <g id="..."> layers, mark this container as a group
+  const nestedManagedChildren = Array.from(g.children).filter(isManagedLayerGroup);
+  if (nestedManagedChildren.length > 0) {
+    g.setAttribute('data-vm-group', 'true');
+  }
+
   if (input.transform) {
     const current = parseLayerTransform(g, width, height);
     writeLayerTransform(g, { ...current, ...input.transform });
@@ -775,20 +859,38 @@ export function upsertLayerSvg(
     writeLayerTransform(g, getDefaultTransform(width, height));
   }
 
-  if (!existing) {
-    const gChildren = Array.from(svg.children).filter(isManagedLayerGroup);
+  const shouldReparent =
+    !existing ||
+    (input.parentId !== undefined && existing.parentElement !== targetParent) ||
+    input.insertIndex !== undefined;
+
+  if (shouldReparent) {
+    const container =
+      input.parentId !== undefined ? targetParent : existing?.parentElement ?? targetParent;
+    if (container !== svg) {
+      container.setAttribute('data-vm-group', 'true');
+    }
+    const gChildren = Array.from(container.children).filter(
+      (c) => isManagedLayerGroup(c) && c !== g
+    );
     if (
       input.insertIndex !== undefined &&
       input.insertIndex >= 0 &&
       input.insertIndex < gChildren.length
     ) {
-      svg.insertBefore(g, gChildren[input.insertIndex]);
+      container.insertBefore(g, gChildren[input.insertIndex]);
     } else {
-      svg.appendChild(g);
+      container.appendChild(g);
     }
   }
 
-  return { svgString: serializeSvgRoot(svg), layerId };
+  const actualParent = g.parentElement;
+  const finalParentId =
+    actualParent && actualParent !== svg && isManagedLayerGroup(actualParent)
+      ? actualParent.getAttribute('id') || null
+      : null;
+
+  return { svgString: serializeSvgRoot(svg), layerId, parentId: finalParentId };
 }
 
 export function updateLayerTransformSvg(
@@ -953,7 +1055,8 @@ export function moveLayerInTreeSvg(
 export function groupLayersSvg(
   svgString: string,
   layerIds: string[],
-  groupName?: string
+  groupName?: string,
+  options?: { groupId?: string; parentId?: string }
 ): { svgString: string; groupId: string | null } {
   const { doc, svg } = parseSvgRoot(svgString);
   const { width, height } = getViewBoxDimensions(svg);
@@ -972,14 +1075,25 @@ export function groupLayersSvg(
   }
 
   const anchorEl = topSelected[topSelected.length - 1];
-  const targetParent = anchorEl.parentElement ?? svg;
+  let targetParent: Element = anchorEl.parentElement ?? svg;
+  if (options?.parentId) {
+    const explicitParent = findLayerGroup(svg, options.parentId);
+    if (!explicitParent) {
+      throw new Error(`Parent group "${options.parentId}" not found`);
+    }
+    if (topSelected.some((el) => el.contains(explicitParent))) {
+      throw new Error(`Cannot place group inside one of its own members ("${options.parentId}")`);
+    }
+    targetParent = explicitParent;
+    targetParent.setAttribute('data-vm-group', 'true');
+  }
 
   const existingIds = getAllManagedLayerIds(svg);
-  const baseName = groupName?.trim() || 'Group';
-  let groupId = sanitizeLayerId(baseName);
+  const desiredBase = options?.groupId?.trim() || groupName?.trim() || 'Group';
+  let groupId = sanitizeLayerId(desiredBase);
   let suffix = 1;
   while (existingIds.has(groupId)) {
-    groupId = `${sanitizeLayerId(baseName)}_${suffix++}`;
+    groupId = `${sanitizeLayerId(desiredBase)}_${suffix++}`;
   }
 
   const groupEl = doc.createElementNS(SVG_NS, 'g');
@@ -988,7 +1102,11 @@ export function groupLayersSvg(
   groupEl.setAttribute('data-vm-group', 'true');
   writeLayerTransform(groupEl, getDefaultTransform(width, height));
 
-  targetParent.insertBefore(groupEl, anchorEl.nextSibling);
+  if (options?.parentId) {
+    targetParent.appendChild(groupEl);
+  } else {
+    targetParent.insertBefore(groupEl, anchorEl.nextSibling);
+  }
 
   const orderedAll = Array.from(svg.querySelectorAll('g[id]'));
   const sortedSelected = topSelected.sort(
@@ -1086,7 +1204,14 @@ export function renameLayerSvg(
 
 export function duplicateLayerSvg(
   svgString: string,
-  layerId: string
+  layerId: string,
+  options?: {
+    newId?: string;
+    newName?: string;
+    offsetX?: number;
+    offsetY?: number;
+    parentId?: string;
+  }
 ): { svgString: string; duplicatedLayerId: string | null } {
   const { svg } = parseSvgRoot(svgString);
   const { width, height } = getViewBoxDimensions(svg);
@@ -1095,17 +1220,20 @@ export function duplicateLayerSvg(
 
   const existingIds = getAllManagedLayerIds(svg);
 
-  let copyId = `${layerId}_Copy`;
+  const desiredId = options?.newId?.trim()
+    ? sanitizeLayerId(options.newId)
+    : `${layerId}_Copy`;
+  let copyId = desiredId;
   let suffix = 2;
   while (existingIds.has(copyId)) {
-    copyId = `${layerId}_Copy_${suffix++}`;
+    copyId = `${desiredId}_${suffix++}`;
   }
   existingIds.add(copyId);
 
   const clone = g.cloneNode(true) as Element;
   clone.setAttribute('id', copyId);
   const baseName = g.getAttribute('data-name') || displayNameFromId(layerId);
-  clone.setAttribute('data-name', `${baseName} Copy`);
+  clone.setAttribute('data-name', options?.newName?.trim() || `${baseName} Copy`);
 
   for (const nested of Array.from(clone.querySelectorAll('g[id]'))) {
     const oldChildId = nested.getAttribute('id') || 'Layer';
@@ -1119,10 +1247,20 @@ export function duplicateLayerSvg(
   }
 
   const t = parseLayerTransform(clone, width, height);
-  const offset = Math.round(Math.min(width, height) * 0.03);
-  writeLayerTransform(clone, { ...t, x: t.x + offset, y: t.y + offset });
+  const hasCustomOffset = options?.offsetX !== undefined || options?.offsetY !== undefined;
+  const defaultOffset = Math.round(Math.min(width, height) * 0.03);
+  const dx = hasCustomOffset ? options?.offsetX ?? 0 : defaultOffset;
+  const dy = hasCustomOffset ? options?.offsetY ?? 0 : defaultOffset;
+  writeLayerTransform(clone, { ...t, x: t.x + dx, y: t.y + dy });
 
-  if (g.nextSibling) {
+  if (options?.parentId) {
+    const targetParent = findLayerGroup(svg, options.parentId);
+    if (!targetParent) {
+      throw new Error(`Parent group "${options.parentId}" not found`);
+    }
+    targetParent.setAttribute('data-vm-group', 'true');
+    targetParent.appendChild(clone);
+  } else if (g.nextSibling) {
     g.parentNode.insertBefore(clone, g.nextSibling);
   } else {
     g.parentNode.appendChild(clone);

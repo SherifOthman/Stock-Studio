@@ -1,16 +1,21 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StudioWebSocketBridge } from './bridge.js';
-import { registerStudioTools } from './tools.js';
+import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from './tools.js';
 
 export async function startStdioServer(): Promise<void> {
   const bridge = new StudioWebSocketBridge();
   bridge.start();
 
-  const server = new McpServer({
-    name: 'vectormotion-studio',
-    version: '1.0.0',
-  });
+  const server = new McpServer(
+    {
+      name: 'vectormotion-studio',
+      version: '1.0.0',
+    },
+    {
+      instructions: STUDIO_MCP_INSTRUCTIONS,
+    }
+  );
 
   registerStudioTools(server, bridge);
 

@@ -1,14 +1,20 @@
 import { z } from 'zod';
-import { flattenSvgForIllustrator, runStockAudit } from '../audit/stockAudit';
+import {
+  computeSpatialDiagnostics,
+  flattenSvgForIllustrator,
+  runStockAudit,
+} from '../audit/stockAudit';
 import {
   arrangeLayerSvg,
   batchUpdateTransformsSvg,
+  createBlankStudioSvg,
   deleteLayerSvg,
   duplicateLayerSvg,
   ensureValidStudioSvg,
   extractLayers,
   flipLayerSvg,
   getContrastingVectorColor,
+  getLayerSvgDetails,
   groupLayersSvg,
   insertAssetAsLayer,
   moveLayerInTreeSvg,
@@ -38,13 +44,11 @@ import {
   LayerBoundingBox,
   LibraryAsset,
   OnlineAssetResult,
+  SceneInspectionLayer,
   SceneInspectionReport,
   SnapshotCropRegion,
-  SpatialDiagnostics,
-  SpatialLayerBox,
-  SpatialOcclusionWarning,
-  SpatialOverlapWarning,
   StudioDocument,
+  StudioMode,
 } from '../types';
 
 const ArtboardPresetSchema = z.enum([
@@ -110,13 +114,26 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     name: z.string().min(1).max(120).optional(),
   }),
   z.object({
+    type: z.literal('clear_canvas'),
+    preset: ArtboardPresetSchema.optional(),
+    width: z.number().int().min(100).max(8000).optional(),
+    height: z.number().int().min(100).max(8000).optional(),
+    backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    name: z.string().min(1).max(120).optional(),
+  }),
+  z.object({
     type: z.literal('upsert_layer'),
     id: z.string().min(1).max(80),
     name: z.string().min(1).max(80).optional(),
+    parentId: z.string().min(1).max(80).optional(),
     innerSvg: z.string(),
     defsSvg: z.string().optional(),
     transform: LayerTransformPartialSchema.optional(),
     insertIndex: z.number().int().min(0).optional(),
+  }),
+  z.object({
+    type: z.literal('get_layer_svg'),
+    layerId: z.string().min(1),
   }),
   z.object({
     type: z.literal('update_layer_transform'),
@@ -133,6 +150,20 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
         })
       )
       .min(1),
+  }),
+  z.object({
+    type: z.literal('align_layers'),
+    layerIds: z.array(z.string().min(1)).min(1),
+    alignment: z.enum([
+      'left',
+      'centerX',
+      'right',
+      'top',
+      'centerY',
+      'bottom',
+      'distributeH',
+      'distributeV',
+    ]),
   }),
   z.object({
     type: z.literal('flip_layer'),
@@ -182,7 +213,9 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('group_layers'),
     layerIds: z.array(z.string().min(1)).min(1),
+    groupId: z.string().min(1).max(80).optional(),
     groupName: z.string().min(1).max(80).optional(),
+    parentId: z.string().min(1).max(80).optional(),
   }),
   z.object({
     type: z.literal('ungroup_layer'),
@@ -194,6 +227,12 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     visible: z.boolean().optional(),
   }),
   z.object({
+    type: z.literal('set_layer_visibility'),
+    layerId: z.string().min(1),
+    visible: z.boolean().optional(),
+    locked: z.boolean().optional(),
+  }),
+  z.object({
     type: z.literal('rename_layer'),
     layerId: z.string().min(1),
     newName: z.string().min(1).max(80),
@@ -201,6 +240,11 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('duplicate_layer'),
     layerId: z.string().min(1),
+    newId: z.string().min(1).max(80).optional(),
+    newName: z.string().min(1).max(80).optional(),
+    offsetX: z.number().optional(),
+    offsetY: z.number().optional(),
+    parentId: z.string().min(1).max(80).optional(),
   }),
   z.object({
     type: z.literal('delete_layer'),
@@ -314,6 +358,7 @@ export interface CommandBusScenePort {
 
 export interface StudioCommandBusDeps {
   getDocument: () => StudioDocument;
+  getMode?: () => StudioMode;
   commitDocument: (next: StudioDocument, recordHistory: boolean) => void;
   setSelectedLayerIds: (layerIds: string[]) => void;
   refreshLibrary: () => Promise<void>;
@@ -377,8 +422,10 @@ export class StudioCommandBus {
   }
 
   private dispatchAudit(doc: StudioDocument): AuditReport {
+    const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
     const boxes = this.deps.scene.measureBoundingBoxes();
-    const report = runStockAudit(doc.svgString, doc.artboard, boxes);
+    const spatial = computeSpatialDiagnostics(layers, boxes, doc.artboard);
+    const report = runStockAudit(doc.svgString, doc.artboard, boxes, spatial);
     this.deps.setAuditReport(report);
     return report;
   }
@@ -464,10 +511,45 @@ export class StudioCommandBus {
         return { layerCount: layers.length, layers: layers.map((l) => l.id), audit };
       }
 
+      case 'clear_canvas': {
+        const presetId: ArtboardPresetId = cmd.preset ?? doc.artboard.preset;
+        const presetObj = ARTBOARD_PRESETS[presetId];
+        const width = cmd.width ?? (cmd.preset ? presetObj.width : doc.artboard.width);
+        const height = cmd.height ?? (cmd.preset ? presetObj.height : doc.artboard.height);
+        const backgroundColor = cmd.backgroundColor ?? '#0D1220';
+        const svgString = createBlankStudioSvg(width, height, backgroundColor);
+
+        const nextDoc: StudioDocument = {
+          ...doc,
+          name: cmd.name ?? doc.name,
+          artboard: {
+            preset: presetId,
+            width,
+            height,
+            backgroundMode: 'solid',
+            backgroundColor,
+          },
+          svgString,
+          motions: {},
+          lockedLayers: { BG_Backdrop: true },
+          backdropGenerator: undefined,
+          updatedAt: Date.now(),
+        };
+        this.deps.commitDocument(nextDoc, true);
+        this.deps.setSelectedLayerIds([]);
+        this.dispatchAudit(nextDoc);
+        return {
+          cleared: true,
+          artboard: nextDoc.artboard,
+          layers: ['BG_Backdrop'],
+        };
+      }
+
       case 'upsert_layer': {
-        const { svgString, layerId } = upsertLayerSvg(doc.svgString, {
+        const { svgString, layerId, parentId } = upsertLayerSvg(doc.svgString, {
           id: cmd.id,
           name: cmd.name,
+          parentId: cmd.parentId,
           innerSvg: cmd.innerSvg,
           defsSvg: cmd.defsSvg,
           transform: cmd.transform,
@@ -481,7 +563,20 @@ export class StudioCommandBus {
         this.deps.commitDocument(nextDoc, true);
         this.deps.setSelectedLayerIds([layerId]);
         const audit = this.dispatchAudit(nextDoc);
-        return { layerId, auditStatus: audit.status };
+        return { layerId, parentId, auditStatus: audit.status };
+      }
+
+      case 'get_layer_svg': {
+        const details = getLayerSvgDetails(doc.svgString, cmd.layerId);
+        if (!details) {
+          throw new Error(`Layer "${cmd.layerId}" not found`);
+        }
+        const boxes = this.deps.scene.measureBoundingBoxes();
+        const boundingBox = boxes.find((b) => b.layerId === details.id);
+        return {
+          ...details,
+          ...(boundingBox ? { boundingBox } : {}),
+        };
       }
 
       case 'update_layer_transform': {
@@ -506,6 +601,123 @@ export class StudioCommandBus {
         this.deps.commitDocument(nextDoc, true);
         this.dispatchAudit(nextDoc);
         return { count: cmd.updates.length };
+      }
+
+      case 'align_layers': {
+        const allLayers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
+        const boxes = this.deps.scene.measureBoundingBoxes();
+        const boxById = new Map(boxes.map((b) => [b.layerId, b]));
+        const uniqueIds = Array.from(new Set(cmd.layerIds));
+
+        const targets = uniqueIds
+          .map((id) => {
+            const layer = allLayers.find((l) => l.id === id);
+            const box = boxById.get(id);
+            if (!layer || !box || (box.width === 0 && box.height === 0)) return null;
+            return { layer, box };
+          })
+          .filter((item): item is NonNullable<typeof item> => item !== null);
+
+        if (targets.length === 0) {
+          throw new Error('No visible layers with measurable geometry found for alignment');
+        }
+
+        const updates: Array<{ layerId: string; transform: { x?: number; y?: number } }> = [];
+
+        if (cmd.alignment === 'distributeH' || cmd.alignment === 'distributeV') {
+          if (targets.length < 3) {
+            throw new Error('Distribution requires at least 3 layers');
+          }
+          if (cmd.alignment === 'distributeH') {
+            const sorted = [...targets].sort(
+              (a, b) => a.box.x + a.box.width / 2 - (b.box.x + b.box.width / 2)
+            );
+            const firstCx = sorted[0].box.x + sorted[0].box.width / 2;
+            const lastCx =
+              sorted[sorted.length - 1].box.x + sorted[sorted.length - 1].box.width / 2;
+            const step = (lastCx - firstCx) / (sorted.length - 1);
+            for (let i = 1; i < sorted.length - 1; i++) {
+              const item = sorted[i];
+              const curCx = item.box.x + item.box.width / 2;
+              const dx = firstCx + step * i - curCx;
+              if (Math.abs(dx) > 0.1) {
+                updates.push({
+                  layerId: item.layer.id,
+                  transform: { x: Math.round((item.layer.transform.x + dx) * 10) / 10 },
+                });
+              }
+            }
+          } else {
+            const sorted = [...targets].sort(
+              (a, b) => a.box.y + a.box.height / 2 - (b.box.y + b.box.height / 2)
+            );
+            const firstCy = sorted[0].box.y + sorted[0].box.height / 2;
+            const lastCy =
+              sorted[sorted.length - 1].box.y + sorted[sorted.length - 1].box.height / 2;
+            const step = (lastCy - firstCy) / (sorted.length - 1);
+            for (let i = 1; i < sorted.length - 1; i++) {
+              const item = sorted[i];
+              const curCy = item.box.y + item.box.height / 2;
+              const dy = firstCy + step * i - curCy;
+              if (Math.abs(dy) > 0.1) {
+                updates.push({
+                  layerId: item.layer.id,
+                  transform: { y: Math.round((item.layer.transform.y + dy) * 10) / 10 },
+                });
+              }
+            }
+          }
+        } else {
+          // Single layer aligns to artboard; multiple layers align to combined selection bounds
+          let refMinX = 0;
+          let refMaxX = doc.artboard.width;
+          let refMinY = 0;
+          let refMaxY = doc.artboard.height;
+
+          if (targets.length > 1) {
+            refMinX = Math.min(...targets.map((t) => t.box.x));
+            refMaxX = Math.max(...targets.map((t) => t.box.x + t.box.width));
+            refMinY = Math.min(...targets.map((t) => t.box.y));
+            refMaxY = Math.max(...targets.map((t) => t.box.y + t.box.height));
+          }
+
+          const refCx = (refMinX + refMaxX) / 2;
+          const refCy = (refMinY + refMaxY) / 2;
+
+          for (const { layer, box } of targets) {
+            let dx = 0;
+            let dy = 0;
+            if (cmd.alignment === 'left') dx = refMinX - box.x;
+            else if (cmd.alignment === 'centerX') dx = refCx - (box.x + box.width / 2);
+            else if (cmd.alignment === 'right') dx = refMaxX - (box.x + box.width);
+            else if (cmd.alignment === 'top') dy = refMinY - box.y;
+            else if (cmd.alignment === 'centerY') dy = refCy - (box.y + box.height / 2);
+            else if (cmd.alignment === 'bottom') dy = refMaxY - (box.y + box.height);
+
+            if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
+              updates.push({
+                layerId: layer.id,
+                transform: {
+                  x: Math.round((layer.transform.x + dx) * 10) / 10,
+                  y: Math.round((layer.transform.y + dy) * 10) / 10,
+                },
+              });
+            }
+          }
+        }
+
+        if (updates.length > 0) {
+          const nextSvg = batchUpdateTransformsSvg(doc.svgString, updates);
+          const nextDoc: StudioDocument = {
+            ...doc,
+            svgString: nextSvg,
+            updatedAt: Date.now(),
+          };
+          this.deps.commitDocument(nextDoc, true);
+          this.dispatchAudit(nextDoc);
+        }
+
+        return { alignment: cmd.alignment, updatedCount: updates.length, layerIds: uniqueIds };
       }
 
       case 'flip_layer': {
@@ -593,7 +805,8 @@ export class StudioCommandBus {
         const { svgString, groupId } = groupLayersSvg(
           doc.svgString,
           cmd.layerIds,
-          cmd.groupName
+          cmd.groupName,
+          { groupId: cmd.groupId, parentId: cmd.parentId }
         );
         if (!groupId) throw new Error('No valid layers to group');
         const nextDoc: StudioDocument = {
@@ -641,6 +854,30 @@ export class StudioCommandBus {
         return { layerId: cmd.layerId, visible: nextVisible };
       }
 
+      case 'set_layer_visibility': {
+        const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
+        const target = layers.find((l) => l.id === cmd.layerId);
+        if (!target) throw new Error(`Layer "${cmd.layerId}" not found`);
+        const nextVisible = cmd.visible !== undefined ? cmd.visible : target.visible;
+        const nextLockedVal = cmd.locked !== undefined ? cmd.locked : target.locked;
+        const nextSvg =
+          cmd.visible !== undefined
+            ? setLayerVisibilitySvg(doc.svgString, cmd.layerId, nextVisible)
+            : doc.svgString;
+        const nextLocked = {
+          ...doc.lockedLayers,
+          [cmd.layerId]: nextLockedVal,
+        };
+        const nextDoc: StudioDocument = {
+          ...doc,
+          svgString: nextSvg,
+          lockedLayers: nextLocked,
+          updatedAt: Date.now(),
+        };
+        this.deps.commitDocument(nextDoc, true);
+        return { layerId: cmd.layerId, visible: nextVisible, locked: nextLockedVal };
+      }
+
       case 'rename_layer': {
         const { svgString, newLayerId } = renameLayerSvg(
           doc.svgString,
@@ -672,7 +909,14 @@ export class StudioCommandBus {
       case 'duplicate_layer': {
         const { svgString, duplicatedLayerId } = duplicateLayerSvg(
           doc.svgString,
-          cmd.layerId
+          cmd.layerId,
+          {
+            newId: cmd.newId,
+            newName: cmd.newName,
+            offsetX: cmd.offsetX,
+            offsetY: cmd.offsetY,
+            parentId: cmd.parentId,
+          }
         );
         if (!duplicatedLayerId) throw new Error(`Layer "${cmd.layerId}" not found`);
         const nextMotions = { ...doc.motions };
@@ -909,7 +1153,8 @@ export class StudioCommandBus {
       case 'inspect_scene': {
         const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
         const boundingBoxes = this.deps.scene.measureBoundingBoxes();
-        const audit = runStockAudit(doc.svgString, doc.artboard, boundingBoxes);
+        const spatialDiagnostics = computeSpatialDiagnostics(layers, boundingBoxes, doc.artboard);
+        const audit = runStockAudit(doc.svgString, doc.artboard, boundingBoxes, spatialDiagnostics);
         this.deps.setAuditReport(audit);
 
         // Resolve optional zoomed-in region crop
@@ -943,103 +1188,23 @@ export class StudioCommandBus {
           };
         }
 
-        // Compute spatial & overlap diagnostics
-        const artboardArea = Math.max(1, doc.artboard.width * doc.artboard.height);
-        const isBgLayer = (id: string, area: number) =>
-          /^(Layer_\d+_)?(BG|bg)_/i.test(id) || area >= artboardArea * 0.88;
-
-        const spatialLayers: SpatialLayerBox[] = boundingBoxes.map((b) => ({
-          id: b.layerId,
-          x: Math.round(b.x),
-          y: Math.round(b.y),
-          width: Math.round(b.width),
-          height: Math.round(b.height),
-          right: Math.round(b.x + b.width),
-          bottom: Math.round(b.y + b.height),
-          cx: Math.round(b.x + b.width / 2),
-          cy: Math.round(b.y + b.height / 2),
-        }));
-
-        const layerOrderIndex = new Map<string, number>();
-        layers.forEach((l, idx) => layerOrderIndex.set(l.id, idx));
-
-        const fgBoxes = spatialLayers.filter((b) => {
-          const area = b.width * b.height;
-          return area > 0 && !isBgLayer(b.id, area);
-        });
-
-        const overlaps: SpatialOverlapWarning[] = [];
-        const occlusions: SpatialOcclusionWarning[] = [];
-
-        for (let i = 0; i < fgBoxes.length; i++) {
-          for (let j = i + 1; j < fgBoxes.length; j++) {
-            const a = fgBoxes[i];
-            const b = fgBoxes[j];
-            const ix = Math.max(a.x, b.x);
-            const iy = Math.max(a.y, b.y);
-            const ir = Math.min(a.right, b.right);
-            const ib = Math.min(a.bottom, b.bottom);
-            if (ir > ix && ib > iy) {
-              const iw = ir - ix;
-              const ih = ib - iy;
-              const interArea = iw * ih;
-              const areaA = Math.max(1, a.width * a.height);
-              const areaB = Math.max(1, b.width * b.height);
-              const overlapPct = Math.round((interArea / Math.min(areaA, areaB)) * 1000) / 10;
-              if (overlapPct >= 5) {
-                overlaps.push({
-                  layerA: a.id,
-                  layerB: b.id,
-                  overlapPct,
-                  intersectedBox: { x: ix, y: iy, width: iw, height: ih },
-                });
-              }
-
-              const idxA = layerOrderIndex.get(a.id) ?? i;
-              const idxB = layerOrderIndex.get(b.id) ?? j;
-              const upper = idxA > idxB ? a : b;
-              const lower = idxA > idxB ? b : a;
-              const lowerArea = Math.max(1, lower.width * lower.height);
-              const coveredPct = Math.round((interArea / lowerArea) * 1000) / 10;
-              if (coveredPct > 50) {
-                occlusions.push({
-                  upperLayer: upper.id,
-                  lowerLayer: lower.id,
-                  coveredPct,
-                });
-              }
-            }
-          }
-        }
-
-        const outOfBounds = spatialLayers
-          .filter(
-            (b) =>
-              b.x < 0 ||
-              b.y < 0 ||
-              b.right > doc.artboard.width ||
-              b.bottom > doc.artboard.height
-          )
-          .map((b) => b.id);
-
-        const spatialDiagnostics: SpatialDiagnostics = {
-          layers: spatialLayers,
-          overlaps,
-          occlusions,
-          outOfBounds,
-        };
-
         const snapshotBase64 = await this.deps.scene.captureSnapshotBase64(doc, crop);
+        const isVectorMode = (this.deps.getMode?.() ?? 'vector') === 'vector';
+
+        // Strict Vector Studio isolation: strip `motion` metadata completely when in Vector mode
+        const sanitizedLayers: SceneInspectionLayer[] = layers.map(
+          ({ thumbnailMarkup: _omitThumb, motion, ...rest }) =>
+            isVectorMode
+              ? { ...rest, thumbnailMarkup: '' }
+              : { ...rest, motion, thumbnailMarkup: '' }
+        );
 
         const report: SceneInspectionReport = {
           documentId: doc.id,
           documentName: doc.name,
           artboard: doc.artboard,
           layerCount: layers.length,
-          layers: layers.map(({ thumbnailMarkup: _omit, ...rest }) => ({
-            ...rest,
-            thumbnailMarkup: '',
-          })),
+          layers: sanitizedLayers,
           boundingBoxes,
           spatialDiagnostics,
           audit,
@@ -1054,49 +1219,44 @@ export class StudioCommandBus {
 
 export const COMMAND_PLAYGROUND_EXAMPLES: Record<string, StudioCommand> = {
   inspect_scene: { type: 'inspect_scene' },
-  search_online_assets: {
-    type: 'search_online_assets',
-    query: 'rocket',
-    limit: 12,
-  },
-  download_online_asset: {
-    type: 'download_online_asset',
-    prefix: 'fluent-emoji-flat',
-    name: 'rocket',
-    source: 'ai',
-    insertIntoCanvas: true,
+  clear_canvas: {
+    type: 'clear_canvas',
+    preset: '16:9-4k',
+    backgroundColor: '#0D1220',
   },
   upsert_layer: {
     type: 'upsert_layer',
-    id: 'Layer_AI_Badge',
+    id: 'Hero_Emblem_Core',
     name: 'Geometric Emblem',
     innerSvg: `<polygon points="820,420 960,500 960,660 820,740 680,660 680,500" fill="#10B981" stroke="#F8FAFC" stroke-width="10" /><circle cx="820" cy="580" r="56" fill="#0D1220" />`,
+  },
+  get_layer_svg: {
+    type: 'get_layer_svg',
+    layerId: 'Layer_Focal_Core',
+  },
+  align_layers: {
+    type: 'align_layers',
+    layerIds: ['Layer_Focal_Core', 'Layer_Satellite_Nodes'],
+    alignment: 'centerX',
   },
   update_layer_transform: {
     type: 'update_layer_transform',
     layerId: 'Layer_Focal_Core',
     transform: { x: 120, y: -60, scaleX: 1.15, scaleY: 1.15, rotation: 15 },
   },
-  flip_layer: {
-    type: 'flip_layer',
-    layerId: 'Layer_Architectural_Planes',
-    axis: 'horizontal',
-  },
   group_layers: {
     type: 'group_layers',
     layerIds: ['Layer_Focal_Core', 'Layer_Satellite_Nodes'],
+    groupId: 'Group_Orbital_Assembly',
     groupName: 'Orbital Assembly',
   },
-  set_layer_motion: {
-    type: 'set_layer_motion',
+  duplicate_layer: {
+    type: 'duplicate_layer',
     layerId: 'Layer_Focal_Core',
-    motion: {
-      preset: 'orbit',
-      enabled: true,
-      intensity: 1.2,
-      speed: 1,
-      easing: 'sine',
-    },
+    newId: 'Layer_Focal_Core_Alt',
+    newName: 'Focal Core Alt',
+    offsetX: 280,
+    offsetY: 0,
   },
   flatten_for_illustrator: {
     type: 'flatten_for_illustrator',

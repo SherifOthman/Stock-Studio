@@ -35,7 +35,7 @@ import {
   VectorLayerMeta,
 } from '../core/types';
 
-export type LeftPanelTab = 'layers' | 'gallery' | 'backdrops';
+export type LeftPanelTab = 'layers' | 'kit' | 'backdrops';
 
 export interface CachedLayerBox {
   x: number;
@@ -71,6 +71,8 @@ interface StudioStoreState {
   selectedLayerIds: string[];
   /** Primary active selection (last item in selectedLayerIds) */
   selectedLayerId: string | null;
+  /** Illustrator-style double-click group isolation mode */
+  isolatedGroupId: string | null;
   collapsedGroups: Record<string, boolean>;
   activeTool: StudioTool;
   zoom: number;
@@ -118,6 +120,7 @@ interface StudioStoreState {
   setSelectedLayerIds: (layerIds: string[]) => void;
   toggleLayerSelection: (layerId: string) => void;
   clearSelection: () => void;
+  setIsolatedGroupId: (groupId: string | null) => void;
   toggleGroupCollapse: (groupId: string) => void;
   toggleLayerLock: (layerId: string) => void;
   setActiveTool: (tool: StudioTool) => void;
@@ -378,6 +381,7 @@ function getCommandBus(): StudioCommandBus {
   if (commandBusSingleton) return commandBusSingleton;
   commandBusSingleton = new StudioCommandBus({
     getDocument: () => useStudioStore.getState().document,
+    getMode: () => useStudioStore.getState().mode,
     commitDocument: (nextDoc, recordHistory) => {
       useStudioStore.setState((state) => {
         const changed = isDocumentMeaningfullyChanged(state.document, nextDoc);
@@ -385,6 +389,11 @@ function getCommandBus(): StudioCommandBus {
         const validIds = state.selectedLayerIds.filter((id) =>
           layers.some((l) => l.id === id)
         );
+        const isolatedStillValid =
+          state.isolatedGroupId !== null &&
+          layers.some(
+            (l) => l.id === state.isolatedGroupId && l.isGroup && l.childIds.length > 0
+          );
 
         let historyPast = state.historyPast;
         let historyFuture = state.historyFuture;
@@ -426,6 +435,7 @@ function getCommandBus(): StudioCommandBus {
           historyFuture,
           selectedLayerIds: validIds,
           selectedLayerId: validIds[validIds.length - 1] ?? null,
+          isolatedGroupId: isolatedStillValid ? state.isolatedGroupId : null,
         };
       });
     },
@@ -465,6 +475,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   leftTab: 'layers',
   selectedLayerIds: ['Layer_Focal_Core'],
   selectedLayerId: 'Layer_Focal_Core',
+  isolatedGroupId: null,
   collapsedGroups: {},
   activeTool: 'select',
   zoom: 1,
@@ -633,6 +644,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         auditReport,
         selectedLayerIds: validIds,
         selectedLayerId: validIds[validIds.length - 1] ?? null,
+        isolatedGroupId: null,
         historyPast: nextPast,
         historyFuture: [makeHistorySnapshot(state), ...state.historyFuture].slice(0, MAX_HISTORY),
         contextMenu: null,
@@ -667,6 +679,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         auditReport,
         selectedLayerIds: validIds,
         selectedLayerId: validIds[validIds.length - 1] ?? null,
+        isolatedGroupId: null,
         historyPast: [...state.historyPast, makeHistorySnapshot(state)].slice(-MAX_HISTORY),
         historyFuture: remainingFuture,
         contextMenu: null,
@@ -813,6 +826,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
   clearSelection: () => set({ selectedLayerIds: [], selectedLayerId: null }),
 
+  setIsolatedGroupId: (isolatedGroupId) => set({ isolatedGroupId }),
+
   toggleGroupCollapse: (groupId) =>
     set((state) => ({
       collapsedGroups: {
@@ -942,6 +957,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       historyFuture: [],
       selectedLayerIds: ['Layer_Focal_Core'],
       selectedLayerId: 'Layer_Focal_Core',
+      isolatedGroupId: null,
       activeTool: 'select',
       zoom: 1,
       panX: 0,

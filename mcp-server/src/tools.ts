@@ -11,6 +11,31 @@ const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const KIT_DIR = path.join(REPO_ROOT, 'workspace', 'my-kit');
 
+/**
+ * Official MCP Server Instructions — Illustrator Art-Director Constitution.
+ * Explicitly scopes this MCP server to pure static commercial Vector/Illustrator SVG/EPS-10 authoring.
+ */
+export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in pure Adobe Illustrator Vector Mode (static commercial SVG / EPS-10 illustration). Do NOT treat this as video or animation work — all tools create and refine static, print- and stock-ready vector artwork.
+
+## 1. Commercial Illustrator Quality Standards
+- Author 100% original vector geometry using clean SVG primitives and Bézier paths (never copy or rely on third-party icon libraries; you may reuse the user's private components from workspace/my-kit/ via list_kit & insert_from_kit).
+- Build rich multi-plane flat vector shading on every hero subject: base form + darker shadow facet + lighter highlight edge + crisp structural/architectural sub-details (aim for >= 25 thoughtful vector elements across the scene).
+- Use 100% solid #RRGGBB hex colors (and clean solid-stop gradients if desired).
+- STRICT PROHIBITIONS: NO humans or human figures, NO live <text> or <tspan> elements, NO embedded <image> rasters, NO opacity / fill-opacity / stroke-opacity / stop-opacity < 1 (no rgba transparency), NO SVG <filter>, blur, or drop-shadow effects, and NO alpha <mask> hazards.
+
+## 2. Strict Adobe Illustrator Layering Hierarchy
+- Organize every independent subject into its own cleanly named top-level semantic parent group (e.g., BG_Sky, BG_Landscape, Hero_Observatory, Props_Trees, Accents_Atmosphere — at least 3 distinct top-level groups).
+- Use the optional \`parentId\` parameter on \`upsert_layer\` (or nested \`<g id="..." data-name="...">\` sub-groups) to build logical child sub-layers inside each subject group (e.g., \`Hero_Observatory\` -> \`Observatory_Base\`, \`Observatory_Dome\`, \`Observatory_Highlights\`).
+- NEVER dump unrelated subjects into a single flat layer. Every object must remain independently selectable, editable, and cleanly named in Adobe Illustrator.
+
+## 3. Mandatory Multi-Pass Visual Critique Workflow
+Before finishing ANY illustration, you MUST complete this iterative review loop:
+1. **Clean Start & Incremental Build**: Call \`clear_canvas\` for a new illustration, then construct the composition incrementally layer-by-layer and group-by-group (background -> midground -> hero subjects -> foreground accents).
+2. **Full-Canvas Visual Review**: Call \`inspect_scene()\` to visually inspect the rendered PNG and review \`spatialDiagnostics\` (\`overlaps\`, \`occlusions\`, \`outOfBounds\`) and bounding boxes.
+3. **Mandatory Zoomed-In Hero Inspection**: Call \`inspect_scene({ region: { layerId: "<HeroGroupId>", padding: 80 } })\` on EVERY hero object to inspect fine geometry, proportions, alignment, shading facets, and seams up close.
+4. **Surgical Refinement**: Fix every visual defect, misalignment, clipping edge, or flat silhouette using \`get_layer_svg\`, \`upsert_layer\`, \`align_layers\`, \`update_layer_transform\`, \`recolor_layer\`, \`duplicate_layer\`, \`group_layers\`, and \`reorder_layers\`.
+5. **Final Verification & Audit Gate**: Re-run \`inspect_scene()\` after your final edits and call \`run_stock_audit()\`, confirming \`status === "PASS"\` (0 critical blockers and 0 quality/spatial warnings) before concluding.`;
+
 function ensureKitDir(): void {
   fs.mkdirSync(KIT_DIR, { recursive: true });
 }
@@ -38,29 +63,49 @@ function formatToolResult(res: { ok: boolean; error?: string; data?: unknown }) 
 }
 
 /**
- * Transport-agnostic MCP tool registration.
- * Can be mounted on stdio (Antigravity) or Streamable HTTP (Gemini Web / Vercel) without changes.
+ * Strip any motion metadata from scene inspection payloads so the AI stays strictly in Vector/Illustrator mode.
+ */
+function stripMotionFromSceneData(data: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(data.layers)) return data;
+  return {
+    ...data,
+    layers: data.layers.map((layer) => {
+      if (layer && typeof layer === 'object') {
+        const { motion: _omitMotion, ...rest } = layer as Record<string, unknown>;
+        return rest;
+      }
+      return layer;
+    }),
+  };
+}
+
+/**
+ * Transport-agnostic Vector/Illustrator MCP tool registration.
+ * Can be mounted on stdio (Antigravity) or Streamable HTTP (Gemini Web / Remote MCP) without changes.
  */
 export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBridge): void {
+  // 1. Canvas & Document Setup
   server.tool(
-    'set_artboard',
-    'Resize or configure the artboard preset, dimensions, and background mode/color.',
+    'clear_canvas',
+    'Reset the Studio vector document to a clean blank artboard with a single solid BG_Backdrop layer for starting a new illustration.',
     {
-      preset: z
-        .enum([
-          '16:9-4k',
-          '9:16-4k',
-          '1:1-3k',
-          '4:3-4k',
-          '4k-uhd',
-          '1080p',
-          '4k-vertical',
-          '1080p-vertical',
-        ])
-        .optional(),
+      preset: z.enum(['16:9-4k', '9:16-4k', '1:1-3k', '4:3-4k']).optional(),
       width: z.number().int().min(100).max(8000).optional(),
       height: z.number().int().min(100).max(8000).optional(),
-      backgroundMode: z.enum(['solid', 'black', 'chroma-green', 'transparent']).optional(),
+      backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+      name: z.string().min(1).max(120).optional(),
+    },
+    async (args) => formatToolResult(await bridge.executeCommand({ type: 'clear_canvas', ...args }))
+  );
+
+  server.tool(
+    'set_artboard',
+    'Resize or configure the vector artboard preset, dimensions, and solid/transparent background settings.',
+    {
+      preset: z.enum(['16:9-4k', '9:16-4k', '1:1-3k', '4:3-4k']).optional(),
+      width: z.number().int().min(100).max(8000).optional(),
+      height: z.number().int().min(100).max(8000).optional(),
+      backgroundMode: z.enum(['solid', 'transparent']).optional(),
       backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     },
     async (args) => formatToolResult(await bridge.executeCommand({ type: 'set_artboard', ...args }))
@@ -68,7 +113,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   server.tool(
     'set_document_svg',
-    'Replace the entire active Studio SVG document with a complete SVG string.',
+    'Replace the entire active Studio SVG document with a complete Illustrator-compatible SVG string.',
     {
       svg: z.string().min(10),
       name: z.string().min(1).max(120).optional(),
@@ -77,12 +122,19 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       formatToolResult(await bridge.executeCommand({ type: 'set_document_svg', ...args }))
   );
 
+  // 2. Illustrator Layer & Nested Hierarchy Authoring
   server.tool(
     'upsert_layer',
-    'Create or update a top-level <g> layer with clean SVG geometry, optional <defs>, and transform.',
+    'Create or update an Illustrator <g> layer or sub-layer with clean solid SVG geometry, optional <defs>, optional transform, and optional parentId for true nested groups.',
     {
       id: z.string().min(1).max(80),
       name: z.string().min(1).max(80).optional(),
+      parentId: z
+        .string()
+        .min(1)
+        .max(80)
+        .optional()
+        .describe('Optional existing parent group ID to nest this layer inside (true Illustrator sub-layer).'),
       innerSvg: z.string(),
       defsSvg: z.string().optional(),
       transform: z
@@ -102,8 +154,17 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   );
 
   server.tool(
+    'get_layer_svg',
+    'Read the exact inner SVG markup, child layer IDs, colors, transform, and live bounding box of a single layer for surgical edits.',
+    {
+      layerId: z.string().min(1),
+    },
+    async (args) => formatToolResult(await bridge.executeCommand({ type: 'get_layer_svg', ...args }))
+  );
+
+  server.tool(
     'update_layer_transform',
-    'Update position (x, y), scale (scaleX, scaleY), rotation, or origin of an existing layer.',
+    'Update position (x, y), scale (scaleX, scaleY), rotation, or origin of an existing layer or group.',
     {
       layerId: z.string().min(1),
       transform: z.object({
@@ -122,7 +183,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   server.tool(
     'recolor_layer',
-    'Replace a fill/stroke color inside a layer with a new #RRGGBB hex color.',
+    'Replace a fill/stroke/gradient-stop color inside a layer or group with a new solid #RRGGBB hex color.',
     {
       layerId: z.string().min(1),
       fromColor: z.string().min(3),
@@ -130,6 +191,89 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     },
     async (args) =>
       formatToolResult(await bridge.executeCommand({ type: 'recolor_layer', ...args }))
+  );
+
+  server.tool(
+    'duplicate_layer',
+    'Clone an existing layer or group with optional custom ID, name, X/Y offset, and target parentId.',
+    {
+      layerId: z.string().min(1),
+      newId: z.string().min(1).max(80),
+      newName: z.string().min(1).max(80).optional(),
+      offsetX: z.number().optional(),
+      offsetY: z.number().optional(),
+      parentId: z.string().min(1).max(80).optional(),
+    },
+    async (args) =>
+      formatToolResult(await bridge.executeCommand({ type: 'duplicate_layer', ...args }))
+  );
+
+  server.tool(
+    'group_layers',
+    'Group one or more layers into a named Illustrator parent <g> container (optionally nested under parentId).',
+    {
+      layerIds: z.array(z.string().min(1)).min(1),
+      groupId: z.string().min(1).max(80),
+      groupName: z.string().min(1).max(80),
+      parentId: z.string().min(1).max(80).optional(),
+    },
+    async (args) =>
+      formatToolResult(await bridge.executeCommand({ type: 'group_layers', ...args }))
+  );
+
+  server.tool(
+    'ungroup_layer',
+    'Ungroup an Illustrator group <g>, promoting its direct child layers to the parent level while preserving transforms.',
+    {
+      groupId: z.string().min(1),
+    },
+    async (args) =>
+      formatToolResult(await bridge.executeCommand({ type: 'ungroup_layer', ...args }))
+  );
+
+  server.tool(
+    'rename_layer',
+    'Rename an existing layer or group (updates both SVG id and Illustrator display name).',
+    {
+      layerId: z.string().min(1),
+      name: z.string().min(1).max(80),
+    },
+    async ({ layerId, name }) =>
+      formatToolResult(
+        await bridge.executeCommand({ type: 'rename_layer', layerId, newName: name })
+      )
+  );
+
+  server.tool(
+    'set_layer_visibility',
+    'Show/hide or lock/unlock an existing layer or group.',
+    {
+      layerId: z.string().min(1),
+      visible: z.boolean().optional(),
+      locked: z.boolean().optional(),
+    },
+    async (args) =>
+      formatToolResult(await bridge.executeCommand({ type: 'set_layer_visibility', ...args }))
+  );
+
+  server.tool(
+    'align_layers',
+    'Align one or more layers (to artboard when 1 layer, or combined bounds when 2+ layers) or evenly distribute 3+ layers horizontally/vertically.',
+    {
+      layerIds: z.array(z.string().min(1)).min(1),
+      alignment: z.enum([
+        'left',
+        'centerX',
+        'right',
+        'top',
+        'centerY',
+        'bottom',
+        'distributeH',
+        'distributeV',
+      ]),
+    },
+    async (args) =>
+      formatToolResult(await bridge.executeCommand({ type: 'align_layers', ...args }))
   );
 
   server.tool(
@@ -144,7 +288,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   server.tool(
     'delete_layer',
-    'Delete a layer by its ID.',
+    'Delete a layer or group by its ID.',
     {
       layerId: z.string().min(1),
     },
@@ -152,49 +296,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       formatToolResult(await bridge.executeCommand({ type: 'delete_layer', ...args }))
   );
 
-  server.tool(
-    'search_online_assets',
-    'Search open-source vector icons via Iconify (e.g., lucide, tabler, solar, fluent-emoji-flat).',
-    {
-      query: z.string().min(1).max(80),
-      limit: z.number().int().min(1).max(60).optional(),
-    },
-    async (args) =>
-      formatToolResult(await bridge.executeCommand({ type: 'search_online_assets', ...args }))
-  );
-
-  server.tool(
-    'download_online_asset',
-    'Download an Iconify SVG icon by prefix and name, optionally inserting it directly onto the canvas.',
-    {
-      prefix: z.string().min(1),
-      name: z.string().min(1),
-      source: z.enum(['user', 'ai', 'gallery']).optional(),
-      insertIntoCanvas: z.boolean().optional(),
-      color: z.string().optional(),
-    },
-    async (args) =>
-      formatToolResult(await bridge.executeCommand({ type: 'download_online_asset', ...args }))
-  );
-
-  server.tool(
-    'insert_library_asset',
-    'Insert an existing asset from the Studio library onto the canvas.',
-    {
-      assetId: z.string().min(1),
-      x: z.number().optional(),
-      y: z.number().optional(),
-      scale: z.number().min(0.1).max(5).optional(),
-      targetSize: z.number().min(10).max(4000).optional(),
-      color: z.string().optional(),
-    },
-    async (args) =>
-      formatToolResult(await bridge.executeCommand({ type: 'insert_library_asset', ...args }))
-  );
-
+  // 3. Visual Inspection, Stock Audit & Clean SVG Export
   server.tool(
     'inspect_scene',
-    'Inspect the live Studio canvas: returns a real PNG image preview (full artboard or zoomed-in region crop), spatial & overlap diagnostics, bounding boxes, layer metadata, and stock audit.',
+    'Visually inspect the live Vector canvas: returns a real PNG image preview (full artboard or zoomed-in region crop via layerId/coords), spatial & overlap diagnostics, bounding boxes, nested layer hierarchy, and commercial stock audit.',
     {
       region: z
         .object({
@@ -221,7 +326,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       }
 
       const data = res.data ?? {};
-      const { snapshotBase64, ...meta } = data;
+      const { snapshotBase64, ...rawMeta } = data;
+      const cleanMeta = stripMotionFromSceneData(rawMeta);
       const content: Array<
         | { type: 'image'; data: string; mimeType: string }
         | { type: 'text'; text: string }
@@ -244,7 +350,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
       content.push({
         type: 'text',
-        text: JSON.stringify(meta, null, 2),
+        text: JSON.stringify(cleanMeta, null, 2),
       });
 
       return { content };
@@ -253,16 +359,16 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   server.tool(
     'run_stock_audit',
-    'Run the commercial stock & EPS-10 compliance audit on the current Studio document.',
+    'Run the commercial stock, EPS-10 compliance, spatial overlap/occlusion, and structural quality audit on the current Vector document.',
     {},
     async () => formatToolResult(await bridge.executeCommand({ type: 'run_stock_audit' }))
   );
 
   server.tool(
     'export_clean_svg',
-    'Export the current Studio document as a clean, Adobe Illustrator-compatible SVG string with pure transforms and solid #RRGGBB colors.',
+    'Export the current Vector document as a clean, Adobe Illustrator-compatible SVG string preserving exact nested group IDs, pure transforms, and solid #RRGGBB colors.',
     {
-      backgroundMode: z.enum(['solid', 'black', 'chroma-green', 'transparent']).optional(),
+      backgroundMode: z.enum(['solid', 'transparent']).optional(),
       flattenOpacity: z.boolean().optional(),
       includeHiddenLayers: z.boolean().optional(),
     },
@@ -270,10 +376,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       formatToolResult(await bridge.executeCommand({ type: 'export_clean_svg', ...args }))
   );
 
-  // Private Local Kit Tools (workspace/my-kit/)
+  // 4. Private Reusable Local Kit Tools (workspace/my-kit/)
   server.tool(
     'save_to_kit',
-    'Save a reusable SVG element or component into the private local kit (workspace/my-kit/) as .svg + metadata .json.',
+    'Save an original reusable SVG component into the private local kit (workspace/my-kit/) as .svg + metadata .json.',
     {
       id: z.string().min(1).max(80),
       name: z.string().min(1).max(120),
@@ -345,16 +451,17 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   server.tool(
     'insert_from_kit',
-    'Insert a saved SVG component from workspace/my-kit/ onto the active Studio canvas as a top-level layer.',
+    'Insert a saved SVG component from workspace/my-kit/ onto the active Studio canvas as a layer (optionally nested inside parentId).',
     {
       id: z.string().min(1).max(80),
       layerId: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
       x: z.number().optional(),
       y: z.number().optional(),
       scaleX: z.number().optional(),
       scaleY: z.number().optional(),
     },
-    async ({ id, layerId, x, y, scaleX, scaleY }) => {
+    async ({ id, layerId, parentId, x, y, scaleX, scaleY }) => {
       ensureKitDir();
       const safeId = sanitizeKitId(id);
       const svgPath = path.join(KIT_DIR, `${safeId}.svg`);
@@ -386,6 +493,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           type: 'upsert_layer',
           id: targetLayerId,
           name: displayName,
+          ...(parentId ? { parentId } : {}),
           innerSvg,
           transform,
         })

@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Check,
+  BookmarkPlus,
   ChevronDown,
   ChevronRight,
   Copy,
@@ -8,11 +8,11 @@ import {
   EyeOff,
   Folder,
   FolderOpen,
-  Globe,
   Group,
   ImageOff,
   Layers,
   Lock,
+  Package,
   Palette,
   Plus,
   RefreshCw,
@@ -22,22 +22,21 @@ import {
   Unlock,
   Upload,
 } from 'lucide-react';
-import {
-  defaultOnlineGalleryAdapter,
-  normalizePreviewSvgColor,
-} from '../../adapters/onlineGalleryAdapter';
 import { ColorSwatchPicker } from '../../components/ui/ColorSwatchPicker';
 import { Button, Input, StudioTooltip } from '../../components/ui/Primitives';
-import { extractDefsMarkup } from '../../core/document/svgEngine';
+import {
+  extractDefsMarkup,
+  getLayerSvgDetails,
+  sanitizeLayerId,
+  sanitizeSvgMarkup,
+} from '../../core/document/svgEngine';
 import {
   GeneratorId,
   PROCEDURAL_GENERATORS,
   STUDIO_PALETTES,
 } from '../../core/generators/proceduralRegistry';
-import { OnlineAssetResult, VectorLayerMeta } from '../../core/types';
+import { VectorLayerMeta } from '../../core/types';
 import { LeftPanelTab, useStudioStore } from '../../store/useStudioStore';
-
-const QUICK_GALLERY_TOPICS = ['rocket', 'planet', 'diamond', 'chart', 'leaf', 'cpu', 'star', 'wave'];
 
 export const LeftPanel: React.FC = () => {
   const leftTab = useStudioStore((s) => s.leftTab);
@@ -45,7 +44,7 @@ export const LeftPanel: React.FC = () => {
 
   const tabs: Array<{ id: LeftPanelTab; label: string; icon: React.ReactNode }> = [
     { id: 'layers', label: 'Layers', icon: <Layers className="w-3.5 h-3.5" /> },
-    { id: 'gallery', label: 'Gallery', icon: <Globe className="w-3.5 h-3.5" /> },
+    { id: 'kit', label: 'My Kit', icon: <Package className="w-3.5 h-3.5" /> },
     { id: 'backdrops', label: 'Backdrops', icon: <Palette className="w-3.5 h-3.5" /> },
   ];
 
@@ -74,7 +73,7 @@ export const LeftPanel: React.FC = () => {
 
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
         {leftTab === 'layers' && <LayersTab />}
-        {leftTab === 'gallery' && <GalleryTab />}
+        {leftTab === 'kit' && <MyKitTab />}
         {leftTab === 'backdrops' && <BackdropsTab />}
       </div>
     </aside>
@@ -137,6 +136,8 @@ const LayersTab: React.FC = () => {
   const selectedLayerIds = useStudioStore((s) => s.selectedLayerIds);
   const setSelectedLayerId = useStudioStore((s) => s.setSelectedLayerId);
   const toggleLayerSelection = useStudioStore((s) => s.toggleLayerSelection);
+  const isolatedGroupId = useStudioStore((s) => s.isolatedGroupId);
+  const setIsolatedGroupId = useStudioStore((s) => s.setIsolatedGroupId);
   const collapsedGroups = useStudioStore((s) => s.collapsedGroups);
   const toggleGroupCollapse = useStudioStore((s) => s.toggleGroupCollapse);
   const toggleLayerLock = useStudioStore((s) => s.toggleLayerLock);
@@ -335,6 +336,7 @@ const LayersTab: React.FC = () => {
       >
         {visibleTreeRows.map((layer) => {
           const isSelected = selectedLayerIds.includes(layer.id);
+          const isIsolated = isolatedGroupId === layer.id;
           const isCollapsed = Boolean(collapsedGroups[layer.id]);
           const isDropTarget = dropHint?.targetId === layer.id;
 
@@ -368,11 +370,15 @@ const LayersTab: React.FC = () => {
               className={`relative h-10 pr-2 flex items-center gap-1.5 border-b border-[#181D2A] cursor-pointer transition-colors ${
                 isSelected
                   ? 'bg-[#1D2844] text-white'
-                  : 'bg-transparent text-[#D5DDF0] hover:bg-[#171C29]'
+                  : isIsolated
+                    ? 'bg-[#182138] text-[#93C5FD]'
+                    : 'bg-transparent text-[#D5DDF0] hover:bg-[#171C29]'
               } ${
                 isDropTarget && dropHint?.zone === 'inside'
                   ? 'ring-1 ring-inset ring-[#4F7CFF] bg-[#1E2B4B]'
-                  : ''
+                  : isIsolated
+                    ? 'ring-1 ring-inset ring-[#4F7CFF]/60'
+                    : ''
               }`}
             >
               {/* Drag drop insertion line */}
@@ -442,13 +448,34 @@ const LayersTab: React.FC = () => {
 
               {/* Live 28x28 Mini Thumbnail or Group Folder Icon */}
               {layer.isGroup ? (
-                <div className="w-7 h-7 rounded-sm bg-[#161C2B] border border-[#2A334B] flex items-center justify-center shrink-0 text-[#60A5FA]">
-                  {isCollapsed ? (
-                    <Folder className="w-3.5 h-3.5" />
-                  ) : (
-                    <FolderOpen className="w-3.5 h-3.5" />
-                  )}
-                </div>
+                <StudioTooltip
+                  content={
+                    isIsolated
+                      ? 'Double-click to exit group isolation'
+                      : 'Double-click to isolate group'
+                  }
+                  side="top"
+                >
+                  <div
+                    onDoubleClick={(e) => {
+                      e.stopPropagation();
+                      if (layer.childIds.length > 0) {
+                        setIsolatedGroupId(isIsolated ? null : layer.id);
+                      }
+                    }}
+                    className={`w-7 h-7 rounded-sm border flex items-center justify-center shrink-0 ${
+                      isIsolated
+                        ? 'bg-[#1E3A5F] border-[#4F7CFF] text-[#93C5FD]'
+                        : 'bg-[#161C2B] border-[#2A334B] text-[#60A5FA]'
+                    }`}
+                  >
+                    {isCollapsed ? (
+                      <Folder className="w-3.5 h-3.5" />
+                    ) : (
+                      <FolderOpen className="w-3.5 h-3.5" />
+                    )}
+                  </div>
+                </StudioTooltip>
               ) : (
                 <LayerThumbnail
                   layer={layer}
@@ -580,16 +607,33 @@ const LayersTab: React.FC = () => {
 };
 
 /* ============================================================================
- * 2. GALLERY TAB (Live Flat + Color Vector Sets + Silent IndexedDB Cache)
+ * 2. MY KIT TAB (Private Reusable SVG Components synced with workspace/my-kit/)
+ *    Shared 1-to-1 between the Studio UI and MCP tools (save_to_kit / list_kit / insert_from_kit)
  * ========================================================================== */
-type GalleryFilter = 'all' | 'flat' | 'color' | 'cached';
+interface KitComponentItem {
+  id: string;
+  name: string;
+  category: string;
+  tags: string[];
+  svg: string;
+  updatedAt: string;
+  storageSource: 'disk' | 'local';
+}
 
-const GalleryPreviewImage: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
+const KitPreviewImage: React.FC<{ svg: string; alt: string }> = ({ svg, alt }) => {
   const [failed, setFailed] = useState(false);
+
+  const dataUrl = useMemo(() => {
+    const trimmed = svg.trim();
+    const wrapped = /^<svg\b/i.test(trimmed)
+      ? trimmed
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4000 2250">${trimmed}</svg>`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(wrapped)}`;
+  }, [svg]);
 
   if (failed) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center text-[#5F6B85] gap-1">
+      <div className="w-full h-full flex items-center justify-center text-[#5F6B85]">
         <ImageOff className="w-4 h-4" />
       </div>
     );
@@ -597,131 +641,335 @@ const GalleryPreviewImage: React.FC<{ src: string; alt: string }> = ({ src, alt 
 
   return (
     <img
-      src={src}
+      src={dataUrl}
       alt={alt}
-      referrerPolicy="no-referrer"
       loading="lazy"
       onError={() => setFailed(true)}
-      className="w-9 h-9 object-contain"
+      className="w-full h-full object-contain pointer-events-none"
     />
   );
 };
 
-const GalleryTab: React.FC = () => {
+function extractInnerSvgFromMarkup(rawSvg: string): {
+  innerSvg: string;
+  defsSvg?: string;
+  viewBox?: { x: number; y: number; width: number; height: number };
+} {
+  const clean = sanitizeSvgMarkup(rawSvg);
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(clean, 'image/svg+xml');
+  const root = doc.documentElement;
+  if (!root || root.tagName.toLowerCase() !== 'svg') {
+    return { innerSvg: clean };
+  }
+
+  let viewBox: { x: number; y: number; width: number; height: number } | undefined;
+  const vb = root.getAttribute('viewBox');
+  if (vb) {
+    const parts = vb.trim().split(/[\s,]+/).map(Number);
+    if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) {
+      viewBox = { x: parts[0], y: parts[1], width: parts[2], height: parts[3] };
+    }
+  }
+
+  const serializer = new XMLSerializer();
+  const defsParts: string[] = [];
+  const bodyParts: string[] = [];
+  for (const child of Array.from(root.children)) {
+    if (child.tagName.toLowerCase() === 'defs') {
+      for (const defChild of Array.from(child.children)) {
+        defsParts.push(serializer.serializeToString(defChild));
+      }
+    } else {
+      bodyParts.push(serializer.serializeToString(child));
+    }
+  }
+
+  return {
+    innerSvg: bodyParts.join(''),
+    defsSvg: defsParts.length > 0 ? defsParts.join('') : undefined,
+    viewBox,
+  };
+}
+
+const MyKitTab: React.FC = () => {
   const dispatchCommand = useStudioStore((s) => s.dispatchCommand);
-  const cachedAssets = useStudioStore((s) => s.libraryAssets);
+  const svgString = useStudioStore((s) => s.document.svgString);
+  const artboard = useStudioStore((s) => s.document.artboard);
+  const layers = useStudioStore((s) => s.layers);
+  const selectedLayerId = useStudioStore((s) => s.selectedLayerId);
+  const layerBBoxes = useStudioStore((s) => s.layerBBoxes);
+  const localAssets = useStudioStore((s) => s.libraryAssets);
   const importSvgFileToLibrary = useStudioStore((s) => s.importSvgFileToLibrary);
   const deleteLibraryAsset = useStudioStore((s) => s.deleteLibraryAsset);
 
-  const [query, setQuery] = useState('rocket');
-  const [filter, setFilter] = useState<GalleryFilter>('all');
-  const [results, setResults] = useState<OnlineAssetResult[]>([]);
+  const [diskItems, setDiskItems] = useState<KitComponentItem[]>([]);
+  const [apiAvailable, setApiAvailable] = useState<boolean>(true);
   const [loading, setLoading] = useState(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const cachedRefs = useMemo(
-    () => new Set(cachedAssets.map((a) => a.sourceRef).filter(Boolean)),
-    [cachedAssets]
+  const selectedLayer = useMemo(
+    () => layers.find((l) => l.id === selectedLayerId) ?? null,
+    [layers, selectedLayerId]
   );
 
-  const runSearch = async (term: string, activeFilter: GalleryFilter) => {
-    if (activeFilter === 'cached') return;
-    const trimmed = term.trim();
-    if (!trimmed) return;
+  const fetchDiskKit = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const items = await defaultOnlineGalleryAdapter.search(trimmed, {
-        limit: 30,
-        kind: activeFilter === 'all' ? 'all' : activeFilter,
-      });
-      setResults(items);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Search unavailable');
+      const res = await fetch('/api/kit', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Kit API unavailable');
+      const json = (await res.json()) as {
+        ok?: boolean;
+        items?: Array<{
+          id: string;
+          name: string;
+          category?: string;
+          tags?: string[];
+          svg: string;
+          updatedAt?: string;
+        }>;
+      };
+      if (json.ok && Array.isArray(json.items)) {
+        setApiAvailable(true);
+        setDiskItems(
+          json.items.map((item) => ({
+            id: item.id,
+            name: item.name,
+            category: item.category || 'general',
+            tags: item.tags || [],
+            svg: item.svg,
+            updatedAt: item.updatedAt || new Date().toISOString(),
+            storageSource: 'disk',
+          }))
+        );
+      } else {
+        setApiAvailable(false);
+      }
+    } catch {
+      setApiAvailable(false);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (filter !== 'cached') {
-      void runSearch(query, filter);
-    }
-  }, [filter]);
+    void fetchDiskKit();
+  }, [fetchDiskKit]);
 
-  const handleInsertOnline = async (item: OnlineAssetResult) => {
-    setBusyId(item.id);
+  const items: KitComponentItem[] = useMemo(() => {
+    if (apiAvailable) return diskItems;
+    return localAssets.map((a) => ({
+      id: a.id,
+      name: a.name,
+      category: a.source === 'ai' ? 'ai' : 'local',
+      tags: a.tags,
+      svg: a.svg,
+      updatedAt: new Date(a.createdAt).toISOString(),
+      storageSource: 'local',
+    }));
+  }, [apiAvailable, diskItems, localAssets]);
+
+  const filteredItems = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (item) =>
+        item.name.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        item.tags.some((t) => t.toLowerCase().includes(q))
+    );
+  }, [items, query]);
+
+  const flashNotice = (msg: string) => {
+    setNotice(msg);
+    setTimeout(() => setNotice(null), 2600);
+  };
+
+  const handleSaveSelectedToKit = async () => {
+    if (!selectedLayer) return;
+    const details = getLayerSvgDetails(svgString, selectedLayer.id);
+    if (!details) return;
+
+    setSaving(true);
     setError(null);
     try {
-      const res = await dispatchCommand(
-        {
-          type: 'download_online_asset',
-          prefix: item.prefix,
-          name: item.name,
-          source: 'gallery',
-          insertIntoCanvas: true,
-        },
-        'ui'
-      );
-      if (!res.ok) setError(res.error || 'Insert failed');
+      const defs = extractDefsMarkup(svgString);
+      const bbox = layerBBoxes[selectedLayer.id];
+      const pad = bbox ? Math.max(24, Math.round(Math.max(bbox.width, bbox.height) * 0.08)) : 0;
+      const vb =
+        bbox && bbox.width > 1 && bbox.height > 1
+          ? `${Math.round(bbox.x - pad)} ${Math.round(bbox.y - pad)} ${Math.round(bbox.width + pad * 2)} ${Math.round(bbox.height + pad * 2)}`
+          : `0 0 ${artboard.width} ${artboard.height}`;
+
+      const standaloneSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${defs}${details.outerSvg}</svg>`;
+      const kitId = sanitizeLayerId(selectedLayer.id).toLowerCase();
+
+      if (apiAvailable) {
+        const res = await fetch('/api/kit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: kitId,
+            name: selectedLayer.name,
+            category: selectedLayer.isGroup ? 'group' : 'component',
+            tags: ['kit', 'original'],
+            svg: standaloneSvg,
+          }),
+        });
+        if (!res.ok) throw new Error('Failed to save to workspace/my-kit');
+        await fetchDiskKit();
+      } else {
+        await importSvgFileToLibrary(selectedLayer.name, standaloneSvg, 'user');
+      }
+      flashNotice(`Saved "${selectedLayer.name}" to My Kit`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Save failed');
     } finally {
-      setBusyId(null);
+      setSaving(false);
     }
   };
 
-  const handleLocalSvgImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleUploadSvgToKit = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setError(null);
     const text = await file.text();
     if (!text.includes('<svg')) {
       setError('Invalid SVG file');
+      e.target.value = '';
       return;
     }
-    const asset = await importSvgFileToLibrary(file.name, text, 'user');
-    await dispatchCommand({ type: 'insert_library_asset', assetId: asset.id }, 'ui');
-    e.target.value = '';
+
+    const cleanName = file.name.replace(/\.svg$/i, '').trim() || 'Uploaded Component';
+    try {
+      if (apiAvailable) {
+        const res = await fetch('/api/kit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: sanitizeLayerId(cleanName).toLowerCase(),
+            name: cleanName,
+            category: 'imported',
+            tags: ['svg', 'imported'],
+            svg: sanitizeSvgMarkup(text),
+          }),
+        });
+        if (!res.ok) throw new Error('Failed to upload SVG into workspace/my-kit');
+        await fetchDiskKit();
+      } else {
+        await importSvgFileToLibrary(cleanName, text, 'user');
+      }
+      flashNotice(`Added "${cleanName}" to My Kit`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed');
+    } finally {
+      e.target.value = '';
+    }
   };
 
-  const filteredCached = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return cachedAssets.filter((a) => {
-      if (!q) return true;
-      return (
-        a.name.toLowerCase().includes(q) ||
-        a.tags.some((t) => t.toLowerCase().includes(q))
-      );
-    });
-  }, [cachedAssets, query]);
+  const handleInsertKitItem = async (item: KitComponentItem) => {
+    setError(null);
+    if (item.storageSource === 'local') {
+      await dispatchCommand({ type: 'insert_library_asset', assetId: item.id }, 'ui');
+      return;
+    }
+
+    const parsed = extractInnerSvgFromMarkup(item.svg);
+    const existingIds = new Set(layers.map((l) => l.id));
+    const baseId = sanitizeLayerId(`Kit_${item.id}`);
+    let targetId = baseId;
+    let suffix = 2;
+    while (existingIds.has(targetId)) {
+      targetId = `${baseId}_${suffix++}`;
+    }
+
+    // If component has a small custom viewBox (not artboard coordinates), center & scale cleanly onto artboard
+    let innerSvg = parsed.innerSvg;
+    let originX = artboard.width / 2;
+    let originY = artboard.height / 2;
+    if (parsed.viewBox) {
+      const vb = parsed.viewBox;
+      const looksArtboardSized =
+        vb.width >= artboard.width * 0.45 || vb.height >= artboard.height * 0.45;
+      if (!looksArtboardSized) {
+        const targetSize = Math.min(artboard.width, artboard.height) * 0.34;
+        const scale = Math.round((targetSize / Math.max(vb.width, vb.height)) * 10000) / 10000;
+        const tx = Math.round((artboard.width / 2 - (vb.width * scale) / 2 - vb.x * scale) * 10) / 10;
+        const ty = Math.round((artboard.height / 2 - (vb.height * scale) / 2 - vb.y * scale) * 10) / 10;
+        innerSvg = `<g data-vm-internal="true" transform="translate(${tx} ${ty}) scale(${scale})">${parsed.innerSvg}</g>`;
+      } else {
+        originX = Math.round(vb.x + vb.width / 2);
+        originY = Math.round(vb.y + vb.height / 2);
+      }
+    }
+
+    await dispatchCommand(
+      {
+        type: 'upsert_layer',
+        id: targetId,
+        name: item.name,
+        innerSvg,
+        defsSvg: parsed.defsSvg,
+        transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, originX, originY },
+      },
+      'ui'
+    );
+  };
+
+  const handleDeleteKitItem = async (item: KitComponentItem) => {
+    setError(null);
+    try {
+      if (item.storageSource === 'disk') {
+        const res = await fetch(`/api/kit/${encodeURIComponent(item.id)}`, {
+          method: 'DELETE',
+        });
+        if (!res.ok) throw new Error('Delete failed');
+        await fetchDiskKit();
+      } else {
+        await deleteLibraryAsset(item.id);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Delete failed');
+    }
+  };
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      {/* Search & Filter Controls */}
+      {/* Top Controls: Search, Refresh, Upload SVG, Save Selected */}
       <div className="p-2.5 border-b border-[#1E2434] flex flex-col gap-2 shrink-0">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (filter === 'cached') setFilter('all');
-            else void runSearch(query, filter);
-          }}
-          className="flex items-center gap-1.5"
-        >
+        <div className="flex items-center gap-1.5">
           <div className="relative flex-1">
             <Search className="w-3.5 h-3.5 text-[#6F7C9B] absolute left-2.5 top-2.5" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search vectors..."
+              placeholder="Filter My Kit..."
               className="pl-8"
             />
           </div>
-          <StudioTooltip content="Import local .svg file" side="bottom">
+          <StudioTooltip content="Refresh workspace/my-kit/" side="bottom">
             <Button
               type="button"
               variant="secondary"
               size="sm"
-              aria-label="Import local SVG"
+              aria-label="Refresh My Kit"
+              onClick={() => void fetchDiskKit()}
+              className="px-2"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            </Button>
+          </StudioTooltip>
+          <StudioTooltip content="Upload local .svg into My Kit" side="bottom">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              aria-label="Upload SVG to My Kit"
               onClick={() => fileInputRef.current?.click()}
               className="px-2"
             >
@@ -733,157 +981,98 @@ const GalleryTab: React.FC = () => {
             type="file"
             accept=".svg,image/svg+xml"
             className="hidden"
-            onChange={handleLocalSvgImport}
+            onChange={handleUploadSvgToKit}
           />
-        </form>
-
-        {/* Category Filter Segmented Bar */}
-        <div className="grid grid-cols-4 gap-1 p-0.5 bg-[#0B0D12] border border-[#242B3D] rounded-md">
-          {(
-            [
-              { id: 'all', label: 'All' },
-              { id: 'color', label: 'Color' },
-              { id: 'flat', label: 'Flat' },
-              { id: 'cached', label: `Cached` },
-            ] as const
-          ).map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setFilter(f.id)}
-              className={`h-6 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                filter === f.id
-                  ? 'bg-[#1D2842] text-white'
-                  : 'text-[#7D89A6] hover:text-[#E6ECF8]'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
         </div>
 
-        {/* Quick Topic Buttons */}
-        {filter !== 'cached' && (
-          <div className="flex flex-wrap gap-1">
-            {QUICK_GALLERY_TOPICS.map((topic) => (
-              <button
-                key={topic}
-                type="button"
-                onClick={() => {
-                  setQuery(topic);
-                  void runSearch(topic, filter);
-                }}
-                className={`px-2 py-0.5 rounded text-[11px] transition-colors cursor-pointer ${
-                  query.toLowerCase() === topic
-                    ? 'bg-[#4F7CFF]/20 text-[#93C5FD]'
-                    : 'bg-[#151924] text-[#8B97B4] hover:text-white'
-                }`}
-              >
-                {topic}
-              </button>
-            ))}
-          </div>
-        )}
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          disabled={!selectedLayer || saving}
+          onClick={() => void handleSaveSelectedToKit()}
+          className="w-full justify-center"
+        >
+          <BookmarkPlus className="w-3.5 h-3.5 text-[#4F7CFF]" />
+          {saving
+            ? 'Saving...'
+            : selectedLayer
+              ? `Save "${selectedLayer.name}" to Kit`
+              : 'Select a layer to save'}
+        </Button>
+
+        <div className="flex items-center justify-between text-[10px] font-mono text-[#6F7C9B]">
+          <span>{apiAvailable ? 'workspace/my-kit/' : 'Browser Storage'}</span>
+          <span className="tabular-nums">{items.length} item{items.length === 1 ? '' : 's'}</span>
+        </div>
       </div>
 
-      {/* Scrollable Vector Grid */}
+      {/* Scrollable Reusable Components Grid */}
       <div className="flex-1 overflow-y-auto studio-scroll p-2.5">
         {error && (
           <div className="mb-2 text-[11px] text-[#FCA5A5] bg-[#2A161D] border border-[#5B2331] rounded px-2.5 py-1.5">
             {error}
           </div>
         )}
+        {notice && (
+          <div className="mb-2 text-[11px] text-[#93C5FD] bg-[#162038] border border-[#24355C] rounded px-2.5 py-1.5">
+            {notice}
+          </div>
+        )}
 
-        {filter === 'cached' ? (
-          filteredCached.length === 0 ? (
-            <div className="py-10 text-center text-xs text-[#6F7C9B]">
-              No cached assets yet
-            </div>
-          ) : (
-            <div className="grid grid-cols-3 gap-1.5">
-              {filteredCached.map((asset) => {
-                const previewSvg = normalizePreviewSvgColor(asset.svg, '#E2E8F0');
-                const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(previewSvg)}`;
-                return (
-                  <div
-                    key={asset.id}
-                    className="group relative rounded-md bg-[#151924] border border-[#242B3D] hover:border-[#4F7CFF] p-1.5 flex flex-col items-center gap-1 transition-colors"
-                  >
-                    <StudioTooltip content={`Insert ${asset.name}`} side="top">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void dispatchCommand(
-                            { type: 'insert_library_asset', assetId: asset.id },
-                            'ui'
-                          )
-                        }
-                        className="w-full h-14 rounded bg-[#0E1119] flex items-center justify-center p-1.5 cursor-pointer"
-                      >
-                        <GalleryPreviewImage src={dataUrl} alt={asset.name} />
-                      </button>
-                    </StudioTooltip>
-                    <span className="text-[10px] text-[#B8C2D8] truncate w-full text-center">
-                      {asset.name}
-                    </span>
-                    <StudioTooltip content="Remove from cache" side="top">
-                      <button
-                        type="button"
-                        aria-label="Remove from cache"
-                        onClick={() => void deleteLibraryAsset(asset.id)}
-                        className="hidden group-hover:flex absolute top-1 right-1 w-5 h-5 rounded bg-[#12151E]/90 items-center justify-center text-[#8B97B4] hover:text-[#F87171] cursor-pointer"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </StudioTooltip>
-                  </div>
-                );
-              })}
-            </div>
-          )
-        ) : loading ? (
-          <div className="grid grid-cols-3 gap-1.5">
-            {Array.from({ length: 12 }).map((_, i) => (
+        {loading && items.length === 0 ? (
+          <div className="grid grid-cols-2 gap-2">
+            {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="h-20 rounded-md bg-[#151924] border border-[#1E2434] animate-pulse"
+                className="h-24 rounded-md bg-[#151924] border border-[#1E2434] animate-pulse"
               />
             ))}
           </div>
-        ) : results.length === 0 ? (
-          <div className="py-10 text-center text-xs text-[#6F7C9B]">No vectors found</div>
+        ) : filteredItems.length === 0 ? (
+          <div className="py-10 px-3 text-center flex flex-col items-center gap-2 text-[#6F7C9B]">
+            <Package className="w-6 h-6 opacity-50" />
+            <div className="text-xs font-medium text-[#9BA6C0]">
+              {items.length === 0 ? 'Your private kit is empty' : 'No matching components'}
+            </div>
+            <div className="text-[11px] leading-relaxed">
+              Save any selected layer or upload original .svg components to reuse across projects and MCP sessions.
+            </div>
+          </div>
         ) : (
-          <div className="grid grid-cols-3 gap-1.5">
-            {results.map((item) => {
-              const isBusy = busyId === item.id;
-              const isCached = cachedRefs.has(item.id);
-              return (
-                <StudioTooltip
-                  key={item.id}
-                  content={`${item.title} (${item.collection}) · Click to insert`}
-                  side="top"
-                >
+          <div className="grid grid-cols-2 gap-2">
+            {filteredItems.map((item) => (
+              <div
+                key={item.id}
+                className="group relative rounded-md bg-[#151924] border border-[#242B3D] hover:border-[#4F7CFF] p-1.5 flex flex-col gap-1 transition-colors"
+              >
+                <StudioTooltip content={`Insert "${item.name}" onto canvas`} side="top">
                   <button
                     type="button"
-                    disabled={isBusy}
-                    onClick={() => void handleInsertOnline(item)}
-                    className="relative rounded-md bg-[#151924] border border-[#242B3D] hover:border-[#4F7CFF] hover:bg-[#1A2133] p-1.5 flex flex-col items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                    onClick={() => void handleInsertKitItem(item)}
+                    className="w-full h-16 rounded studio-checkerboard border border-[#242B3D] flex items-center justify-center p-1.5 overflow-hidden cursor-pointer"
                   >
-                    {isCached && (
-                      <span className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-[#0F291E] text-[#34D399] flex items-center justify-center">
-                        <Check className="w-2.5 h-2.5" />
-                      </span>
-                    )}
-                    <div className="w-full h-14 rounded bg-[#0E1119] flex items-center justify-center p-1.5">
-                      <GalleryPreviewImage src={item.previewUrl} alt={item.title} />
-                    </div>
-                    <span className="text-[10px] text-[#C5CFE4] truncate w-full text-center">
-                      {isBusy ? 'Adding...' : item.title}
-                    </span>
+                    <KitPreviewImage svg={item.svg} alt={item.name} />
                   </button>
                 </StudioTooltip>
-              );
-            })}
+                <div className="flex items-center justify-between gap-1 px-0.5">
+                  <span className="text-[11px] text-[#D5DDF0] truncate">{item.name}</span>
+                  <span className="text-[9px] font-mono uppercase text-[#6F7C9B] shrink-0">
+                    {item.category}
+                  </span>
+                </div>
+                <StudioTooltip content="Delete from My Kit" side="top">
+                  <button
+                    type="button"
+                    aria-label={`Delete ${item.name}`}
+                    onClick={() => void handleDeleteKitItem(item)}
+                    className="hidden group-hover:flex absolute top-2 right-2 w-5 h-5 rounded bg-[#12151E]/90 border border-[#2A334B] items-center justify-center text-[#8B97B4] hover:text-[#F87171] cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </StudioTooltip>
+              </div>
+            ))}
           </div>
         )}
       </div>

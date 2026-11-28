@@ -82,7 +82,11 @@ export default function App() {
         else if (state.exportOpen) state.setExportOpen(false);
         else if (state.playgroundOpen) state.setPlaygroundOpen(false);
         else if (state.activeTool !== 'select') state.setActiveTool('select');
-        else state.clearSelection();
+        else if (state.isolatedGroupId) {
+          const exitingGroupId = state.isolatedGroupId;
+          state.setIsolatedGroupId(null);
+          state.setSelectedLayerId(exitingGroupId);
+        } else state.clearSelection();
         return;
       }
 

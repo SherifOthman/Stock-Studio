@@ -5,9 +5,17 @@ import {
   AlignCenterVertical,
   AlignEndHorizontal,
   AlignEndVertical,
+  AlignHorizontalDistributeCenter,
   AlignStartHorizontal,
   AlignStartVertical,
+  AlignVerticalDistributeCenter,
   CheckCircle2,
+  ChevronDown,
+  ChevronsDown,
+  ChevronsUp,
+  ChevronUp,
+  Copy,
+  Download,
   Group,
   ShieldCheck,
   SlidersHorizontal,
@@ -18,8 +26,8 @@ import {
 import { ColorSwatchPicker } from '../../components/ui/ColorSwatchPicker';
 import { Button, CustomSelect, StudioTooltip, Switch } from '../../components/ui/Primitives';
 import { MOTION_PRESET_LABELS } from '../../core/motion/motionEngine';
-import { EasingType, MotionPreset } from '../../core/types';
-import { measureLiveLayerBox, useStudioStore } from '../../store/useStudioStore';
+import { AlignmentMode, EasingType, MotionPreset } from '../../core/types';
+import { useStudioStore } from '../../store/useStudioStore';
 
 const MOTION_OPTIONS = (Object.keys(MOTION_PRESET_LABELS) as MotionPreset[]).map((p) => ({
   value: p,
@@ -35,7 +43,7 @@ const EASING_OPTIONS: Array<{ value: EasingType; label: string }> = [
 
 export const RightInspector: React.FC = () => {
   const layers = useStudioStore((s) => s.layers);
-  const artboard = useStudioStore((s) => s.document.artboard);
+  const documentName = useStudioStore((s) => s.document.name);
   const selectedLayerIds = useStudioStore((s) => s.selectedLayerIds);
   const mode = useStudioStore((s) => s.mode);
   const auditReport = useStudioStore((s) => s.auditReport);
@@ -54,69 +62,67 @@ export const RightInspector: React.FC = () => {
   );
   const primaryLayer = selectedLayers[selectedLayers.length - 1] ?? null;
   const isMulti = selectedLayers.length > 1;
+  const canDistribute = unlockedSelected.length >= 3;
 
-  const handleAlign = (
-    axis: 'left' | 'center-h' | 'right' | 'top' | 'middle-v' | 'bottom'
-  ) => {
+  const handleAlign = (alignment: AlignmentMode) => {
     if (unlockedSelected.length === 0) return;
+    if ((alignment === 'distributeH' || alignment === 'distributeV') && !canDistribute) return;
+    void dispatchCommand(
+      {
+        type: 'align_layers',
+        layerIds: unlockedSelected.map((l) => l.id),
+        alignment,
+      },
+      'ui'
+    );
+  };
 
-    const measured = unlockedSelected
-      .map((l) => ({ layer: l, box: measureLiveLayerBox(l.id) }))
-      .filter((item): item is { layer: (typeof unlockedSelected)[number]; box: NonNullable<ReturnType<typeof measureLiveLayerBox>> } =>
-        Boolean(item.box)
-      );
-    if (measured.length === 0) return;
-
-    // Single layer aligns to artboard; multi-selection aligns to combined selection bounds
-    let refMinX = 0;
-    let refMaxX = artboard.width;
-    let refMinY = 0;
-    let refMaxY = artboard.height;
-
-    if (measured.length > 1) {
-      refMinX = Math.min(...measured.map((m) => m.box.x));
-      refMaxX = Math.max(...measured.map((m) => m.box.x + m.box.width));
-      refMinY = Math.min(...measured.map((m) => m.box.y));
-      refMaxY = Math.max(...measured.map((m) => m.box.y + m.box.height));
-    }
-
-    const refCx = (refMinX + refMaxX) / 2;
-    const refCy = (refMinY + refMaxY) / 2;
-
-    const updates: Array<{ layerId: string; transform: { x?: number; y?: number } }> = [];
-    for (const { layer, box } of measured) {
-      let dx = 0;
-      let dy = 0;
-      if (axis === 'left') dx = refMinX - box.x;
-      else if (axis === 'center-h') dx = refCx - (box.x + box.width / 2);
-      else if (axis === 'right') dx = refMaxX - (box.x + box.width);
-      else if (axis === 'top') dy = refMinY - box.y;
-      else if (axis === 'middle-v') dy = refCy - (box.y + box.height / 2);
-      else if (axis === 'bottom') dy = refMaxY - (box.y + box.height);
-
-      if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
-        updates.push({
-          layerId: layer.id,
-          transform: {
-            x: Math.round((layer.transform.x + dx) * 10) / 10,
-            y: Math.round((layer.transform.y + dy) * 10) / 10,
-          },
-        });
+  const handleDuplicate = async () => {
+    if (selectedLayerIds.length === 0) return;
+    const ids = [...selectedLayerIds];
+    await runAtomicAction(async () => {
+      const newIds: string[] = [];
+      for (const id of ids) {
+        const res = await dispatchCommand({ type: 'duplicate_layer', layerId: id }, 'ui');
+        if (
+          res.ok &&
+          res.data &&
+          typeof res.data === 'object' &&
+          'duplicatedLayerId' in res.data
+        ) {
+          newIds.push(String((res.data as { duplicatedLayerId: string }).duplicatedLayerId));
+        }
       }
-    }
+      if (newIds.length > 0) {
+        useStudioStore.getState().setSelectedLayerIds(newIds);
+      }
+    });
+  };
 
-    if (updates.length === 0) return;
-    if (updates.length === 1) {
-      void dispatchCommand(
-        {
-          type: 'update_layer_transform',
-          layerId: updates[0].layerId,
-          transform: updates[0].transform,
-        },
-        'ui'
-      );
-    } else {
-      void dispatchCommand({ type: 'batch_update_transforms', updates }, 'ui');
+  const handleArrange = (action: 'front' | 'forward' | 'backward' | 'back') => {
+    if (!primaryLayer || primaryLayer.locked) return;
+    void dispatchCommand({ type: 'arrange_layer', layerId: primaryLayer.id, action }, 'ui');
+  };
+
+  const handleExportCleanSvg = async () => {
+    const res = await dispatchCommand(
+      { type: 'export_clean_svg', flattenOpacity: true, includeHiddenLayers: false },
+      'ui'
+    );
+    if (res.ok && res.data && typeof res.data === 'object' && 'svg' in res.data) {
+      const svgText = String((res.data as { svg: string }).svg);
+      const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = window.document.createElement('a');
+      const safeName = (documentName || 'vectormotion-artwork')
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]+/g, '_');
+      a.href = url;
+      a.download = `${safeName}.svg`;
+      window.document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
     }
   };
 
@@ -272,34 +278,112 @@ export const RightInspector: React.FC = () => {
               ) : null}
             </div>
 
-            {/* COMPACT ILLUSTRATOR ALIGN ROW (Align to Artboard or Multi-Selection) */}
+            {/* ILLUSTRATOR ALIGN, DISTRIBUTE & LAYER ARRANGE CONTROLS */}
             {unlockedSelected.length > 0 && (
-              <div className="px-3 py-2 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium text-[#8B97B4] shrink-0">
-                  {unlockedSelected.length > 1 ? 'Align' : 'Align Artboard'}
-                </span>
-                <div className="flex items-center gap-0.5">
-                  {(
-                    [
-                      { id: 'left', label: 'Align Left', icon: <AlignStartVertical className="w-3.5 h-3.5" /> },
-                      { id: 'center-h', label: 'Align Horizontal Center', icon: <AlignCenterVertical className="w-3.5 h-3.5" /> },
-                      { id: 'right', label: 'Align Right', icon: <AlignEndVertical className="w-3.5 h-3.5" /> },
-                      { id: 'top', label: 'Align Top', icon: <AlignStartHorizontal className="w-3.5 h-3.5" /> },
-                      { id: 'middle-v', label: 'Align Vertical Middle', icon: <AlignCenterHorizontal className="w-3.5 h-3.5" /> },
-                      { id: 'bottom', label: 'Align Bottom', icon: <AlignEndHorizontal className="w-3.5 h-3.5" /> },
-                    ] as const
-                  ).map((btn) => (
-                    <StudioTooltip key={btn.id} content={btn.label} side="top">
+              <div className="px-3 py-2 flex flex-col gap-1.5">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-medium text-[#8B97B4] shrink-0">
+                    {unlockedSelected.length > 1 ? 'Align' : 'Align Artboard'}
+                  </span>
+                  <div className="flex items-center gap-0.5">
+                    {(
+                      [
+                        { id: 'left', label: 'Align Left', icon: <AlignStartVertical className="w-3.5 h-3.5" /> },
+                        { id: 'centerX', label: 'Align Horizontal Center', icon: <AlignCenterVertical className="w-3.5 h-3.5" /> },
+                        { id: 'right', label: 'Align Right', icon: <AlignEndVertical className="w-3.5 h-3.5" /> },
+                        { id: 'top', label: 'Align Top', icon: <AlignStartHorizontal className="w-3.5 h-3.5" /> },
+                        { id: 'centerY', label: 'Align Vertical Middle', icon: <AlignCenterHorizontal className="w-3.5 h-3.5" /> },
+                        { id: 'bottom', label: 'Align Bottom', icon: <AlignEndHorizontal className="w-3.5 h-3.5" /> },
+                      ] as const
+                    ).map((btn) => (
+                      <StudioTooltip key={btn.id} content={btn.label} side="top">
+                        <button
+                          type="button"
+                          aria-label={btn.label}
+                          onClick={() => handleAlign(btn.id)}
+                          className="w-6 h-6 rounded flex items-center justify-center text-[#8B97B4] hover:text-white hover:bg-[#1A1F2E] transition-colors cursor-pointer"
+                        >
+                          {btn.icon}
+                        </button>
+                      </StudioTooltip>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-1 pt-1 border-t border-[#1B2030]">
+                  <div className="flex items-center gap-0.5">
+                    <StudioTooltip
+                      content={
+                        canDistribute
+                          ? 'Distribute Horizontally'
+                          : 'Select 3+ layers to distribute horizontally'
+                      }
+                      side="top"
+                    >
                       <button
                         type="button"
-                        aria-label={btn.label}
-                        onClick={() => handleAlign(btn.id)}
-                        className="w-6 h-6 rounded flex items-center justify-center text-[#8B97B4] hover:text-white hover:bg-[#1A1F2E] transition-colors cursor-pointer"
+                        aria-label="Distribute Horizontally"
+                        disabled={!canDistribute}
+                        onClick={() => handleAlign('distributeH')}
+                        className="w-6 h-6 rounded flex items-center justify-center text-[#8B97B4] hover:text-white hover:bg-[#1A1F2E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
                       >
-                        {btn.icon}
+                        <AlignHorizontalDistributeCenter className="w-3.5 h-3.5" />
                       </button>
                     </StudioTooltip>
-                  ))}
+                    <StudioTooltip
+                      content={
+                        canDistribute
+                          ? 'Distribute Vertically'
+                          : 'Select 3+ layers to distribute vertically'
+                      }
+                      side="top"
+                    >
+                      <button
+                        type="button"
+                        aria-label="Distribute Vertically"
+                        disabled={!canDistribute}
+                        onClick={() => handleAlign('distributeV')}
+                        className="w-6 h-6 rounded flex items-center justify-center text-[#8B97B4] hover:text-white hover:bg-[#1A1F2E] disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                      >
+                        <AlignVerticalDistributeCenter className="w-3.5 h-3.5" />
+                      </button>
+                    </StudioTooltip>
+                    <div className="w-px h-3.5 bg-[#242B3D] mx-1" />
+                    <StudioTooltip content="Duplicate selection" shortcut="⌘D" side="top">
+                      <button
+                        type="button"
+                        aria-label="Duplicate selection"
+                        onClick={() => void handleDuplicate()}
+                        className="w-6 h-6 rounded flex items-center justify-center text-[#8B97B4] hover:text-white hover:bg-[#1A1F2E] transition-colors cursor-pointer"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                    </StudioTooltip>
+                  </div>
+
+                  {!isMulti && primaryLayer && !primaryLayer.locked && (
+                    <div className="flex items-center gap-0.5">
+                      {(
+                        [
+                          { id: 'front', label: 'Bring to Front', shortcut: '⌘⇧]', icon: <ChevronsUp className="w-3.5 h-3.5" /> },
+                          { id: 'forward', label: 'Bring Forward', shortcut: ']', icon: <ChevronUp className="w-3.5 h-3.5" /> },
+                          { id: 'backward', label: 'Send Backward', shortcut: '[', icon: <ChevronDown className="w-3.5 h-3.5" /> },
+                          { id: 'back', label: 'Send to Back', shortcut: '⌘⇧[', icon: <ChevronsDown className="w-3.5 h-3.5" /> },
+                        ] as const
+                      ).map((act) => (
+                        <StudioTooltip key={act.id} content={act.label} shortcut={act.shortcut} side="top">
+                          <button
+                            type="button"
+                            aria-label={act.label}
+                            onClick={() => handleArrange(act.id)}
+                            className="w-6 h-6 rounded flex items-center justify-center text-[#8B97B4] hover:text-white hover:bg-[#1A1F2E] transition-colors cursor-pointer"
+                          >
+                            {act.icon}
+                          </button>
+                        </StudioTooltip>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
@@ -614,7 +698,7 @@ export const RightInspector: React.FC = () => {
               {auditReport.status === 'PASS'
                 ? 'PASS · EPS-10 Ready'
                 : auditReport.status === 'WARN'
-                  ? `WARN · ${auditReport.hazardCount.warn} opacity warning(s)`
+                  ? `WARN · ${auditReport.hazardCount.warn} warning(s)`
                   : `FAIL · ${auditReport.hazardCount.fail} blocker(s)`}
             </span>
           </div>
@@ -647,15 +731,27 @@ export const RightInspector: React.FC = () => {
             </div>
           )}
 
-          <Button
-            variant={auditReport.canAutoFlatten ? 'primary' : 'secondary'}
-            size="sm"
-            className="w-full"
-            onClick={() => void handleFlatten()}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Flatten for Illustrator
-          </Button>
+          <div className="flex flex-col gap-1.5">
+            <Button
+              variant={auditReport.canAutoFlatten ? 'primary' : 'secondary'}
+              size="sm"
+              className="w-full"
+              onClick={() => void handleFlatten()}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Flatten for Illustrator
+            </Button>
+
+            <Button
+              variant="secondary"
+              size="sm"
+              className="w-full"
+              onClick={() => void handleExportCleanSvg()}
+            >
+              <Download className="w-3.5 h-3.5 text-[#4F7CFF]" />
+              Export Clean SVG
+            </Button>
+          </div>
         </div>
       </div>
     </aside>
