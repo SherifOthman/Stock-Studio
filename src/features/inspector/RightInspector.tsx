@@ -229,7 +229,7 @@ export const RightInspector: React.FC = () => {
 
   const handleExportCleanSvg = async () => {
     const res = await dispatchCommand(
-      { type: 'export_clean_svg', flattenOpacity: true, includeHiddenLayers: false },
+      { type: 'export_clean_svg', flattenOpacity: false, includeHiddenLayers: false },
       'ui'
     );
     if (res.ok && res.data && typeof res.data === 'object' && 'svg' in res.data) {
@@ -1383,7 +1383,11 @@ export const RightInspector: React.FC = () => {
                       </span>
                       <span
                         className={`font-mono text-[10px] shrink-0 ${
-                          issue.severity === 'FAIL' ? 'text-[#FCA5A5]' : 'text-[#FCD34D]'
+                          issue.severity === 'FAIL'
+                            ? 'text-[#FCA5A5]'
+                            : issue.severity === 'WARN'
+                              ? 'text-[#FCD34D]'
+                              : 'text-[#93C5FD]'
                         }`}
                       >
                         &lt;{issue.elementTag}&gt;

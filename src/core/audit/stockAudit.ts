@@ -415,6 +415,8 @@ export function computeSpatialDiagnostics(
     id: string;
     name?: string;
     parentId?: string | null;
+    isGroup?: boolean;
+    childIds?: string[];
     role?: 'backdrop' | 'lighting' | 'foreground' | 'subject';
   }>,
   boundingBoxes: LayerBoundingBox[],
@@ -471,12 +473,19 @@ export function computeSpatialDiagnostics(
     }
   }
 
-  // Track container groups that have at least one measured child layer so we compare actual leaf geometry
-  // instead of hollow parent group bounding boxes (e.g. an open canopy framing a vehicle underneath).
-  const hasMeasuredChildLayer = new Set<string>();
+  // Strictly exclude ALL parent/container groups (including multi-level ancestors) so overlap and
+  // occlusion checks compare actual leaf layers only — never hollow parent group bounding boxes.
+  const containerGroupIds = new Set<string>();
   for (const l of layers) {
-    if (l.parentId && measuredBoxAreaById.has(l.id)) {
-      hasMeasuredChildLayer.add(l.parentId);
+    if (l.isGroup || (Array.isArray(l.childIds) && l.childIds.length > 0)) {
+      containerGroupIds.add(l.id);
+    }
+    let ancestor = l.parentId ?? null;
+    const seen = new Set<string>([l.id]);
+    while (ancestor && !seen.has(ancestor)) {
+      seen.add(ancestor);
+      containerGroupIds.add(ancestor);
+      ancestor = parentMap.get(ancestor) ?? null;
     }
   }
 
@@ -510,7 +519,7 @@ export function computeSpatialDiagnostics(
   const fgLeafBoxes = spatialLayers.filter((b) => {
     const area = b.width * b.height;
     if (area <= 0) return false;
-    if (hasMeasuredChildLayer.has(b.id)) return false;
+    if (containerGroupIds.has(b.id)) return false;
     return !hasAmbientOrArchitecturalAncestor(b.id, area);
   });
 
@@ -585,20 +594,18 @@ export function computeSpatialDiagnostics(
 
 /**
  * Commercial Stock Readiness & EPS-10 Validator.
- * Strictly separates Illustrator / EPS-10 technical blockers (`issues`, `status`) from
- * non-blocking editorial/AI composition guidance (`compositionHints`):
+ * Strictly separates hard Illustrator / EPS-10 blocking errors (`FAIL`) from non-blocking
+ * warnings (`WARN`), informational notes (`INFO`), and editorial composition hints (`compositionHints`):
  *
- * Technical Blockers (`issues`):
- * - <image> embedded raster (FAIL)
- * - <text> / <tspan> live font glyphs (FAIL)
- * - <filter> / blur / drop-shadow rasterized effects (FAIL, auto-fixable)
- * - opacity < 1, fill-opacity < 1, stroke-opacity < 1, stop-opacity < 1, rgba(alpha < 1) (WARN, auto-fixable)
- * - <mask> / <clipPath> hazards (WARN)
- * - Open filled <path> missing closing Z (WARN)
- * - Out-of-bounds geometry (WARN)
+ * Strict Blocking Errors (`FAIL`):
+ * - <image> embedded raster
+ * - <text> / <tspan> live font glyphs
+ * - <filter> / <fe*> blur / drop-shadow rasterized effects (auto-fixable)
+ * - Broken empty <path d=""> or open filled <path> missing closing Z
  *
- * Non-Blocking Composition Hints (`compositionHints` — used by MCP `inspect_scene`, never triggers WARN):
- * - FOREGROUND_OVERLAP, FOREGROUND_OCCLUSION, SPARSE_SCENE, FLAT_HIERARCHY
+ * Non-Blocking Info Notes (`INFO`, never triggers WARN/FAIL, `canAutoFlatten: false`):
+ * - SEMI_TRANSPARENT_OPACITY (native SVG opacity preserved for Adobe Illustrator EPS-10 flattener)
+ * - CLIP_OR_MASK_COMPLEXITY (native SVG <clipPath> / <mask> preserved for Illustrator export)
  */
 export function runStockAudit(
   svgString: string,
@@ -725,7 +732,7 @@ export function runStockAudit(
       });
     }
 
-    // 4. Semi-Transparent Opacity Hazards (opacity, fill-opacity, stroke-opacity, stop-opacity, rgba)
+    // 4. Semi-Transparent Opacity (Non-Blocking Info Note — preserved for Illustrator native EPS-10 flattener)
     const op = getNumericAttr(el, 'opacity', styleMap);
     const fillOp = getNumericAttr(el, 'fill-opacity', styleMap);
     const strokeOp = getNumericAttr(el, 'stroke-opacity', styleMap);
@@ -735,7 +742,7 @@ export function runStockAudit(
     const strokeColor = parseColorToRgba(styleMap.get('stroke') ?? el.getAttribute('stroke'));
     const stopColor = parseColorToRgba(styleMap.get('stop-color') ?? el.getAttribute('stop-color'));
 
-    const hasOpacityHazard =
+    const hasOpacityNote =
       (op !== null && op < 0.999) ||
       (fillOp !== null && fillOp < 0.999) ||
       (strokeOp !== null && strokeOp < 0.999) ||
@@ -744,20 +751,20 @@ export function runStockAudit(
       (strokeColor !== null && strokeColor.a < 0.999) ||
       (stopColor !== null && stopColor.a < 0.999);
 
-    if (hasOpacityHazard) {
+    if (hasOpacityNote) {
       issues.push({
         id: nextId(),
         code: 'SEMI_TRANSPARENT_OPACITY',
-        severity: 'WARN',
+        severity: 'INFO',
         layerId,
         elementTag: tag,
         ...indexProp,
-        message: `Semi-transparent opacity on <${tag}>${layerId ? ` in ${layerId}` : ''}. Flatten to solid #RRGGBB for EPS 10 compatibility.`,
-        autoFixable: true,
+        message: `Semi-transparent opacity on <${tag}>${layerId ? ` in ${layerId}` : ''}. Preserved natively for Adobe Illustrator EPS-10 transparency flattening.`,
+        autoFixable: false,
       });
     }
 
-    // 5. Mask / ClipPath Complexity
+    // 5. Mask / ClipPath (Non-Blocking Info Note)
     const clipPathVal = (styleMap.get('clip-path') ?? el.getAttribute('clip-path') ?? '').trim();
     const maskVal = (styleMap.get('mask') ?? el.getAttribute('mask') ?? '').trim();
     const isArtboardClip =
@@ -773,23 +780,23 @@ export function runStockAudit(
       issues.push({
         id: nextId(),
         code: 'CLIP_OR_MASK_COMPLEXITY',
-        severity: 'WARN',
+        severity: 'INFO',
         layerId,
         elementTag: tag,
         ...indexProp,
-        message: `SVG ${kindLabel} detected${layerId ? ` in ${layerId}` : ''}. Prefer clean closed vector geometry over masks or nested clip paths.`,
+        message: `SVG ${kindLabel} detected${layerId ? ` in ${layerId}` : ''}. Preserved natively for Adobe Illustrator export.`,
         autoFixable: false,
       });
     }
 
-    // 6. Empty & Open Filled Path Checks
+    // 6. Broken Empty & Open Filled Path Checks (Strict Blocking Errors)
     if (tag === 'path' && !el.closest('defs')) {
       const d = el.getAttribute('d');
       if (!d || !d.trim()) {
         issues.push({
           id: nextId(),
           code: 'EMPTY_PATH_GEOMETRY',
-          severity: 'WARN',
+          severity: 'FAIL',
           layerId,
           elementTag: 'path',
           ...indexProp,
@@ -803,7 +810,7 @@ export function runStockAudit(
             issues.push({
               id: nextId(),
               code: 'OPEN_FILLED_PATH',
-              severity: 'WARN',
+              severity: 'FAIL',
               layerId,
               elementTag: 'path',
               ...indexProp,
@@ -930,16 +937,19 @@ export function runStockAudit(
 
   const failCount = issues.filter((i) => i.severity === 'FAIL').length;
   const warnCount = issues.filter((i) => i.severity === 'WARN').length;
-  const canAutoFlatten = issues.some((i) => i.autoFixable);
+  const infoCount = issues.filter((i) => i.severity === 'INFO').length;
+  const canAutoFlatten = issues.some((i) => i.severity !== 'INFO' && i.autoFixable);
 
   const status: AuditReport['status'] =
     failCount > 0 ? 'FAIL' : warnCount > 0 ? 'WARN' : 'PASS';
 
   const summary =
     status === 'PASS'
-      ? 'EPS-10 Ready — 0 technical Illustrator hazards'
+      ? infoCount > 0
+        ? `EPS-10 Ready — 0 technical blockers (${infoCount} info note${infoCount > 1 ? 's' : ''})`
+        : 'EPS-10 Ready — 0 technical Illustrator hazards'
       : status === 'FAIL'
-        ? `${failCount} critical blocker${failCount > 1 ? 's' : ''}, ${warnCount} warning${warnCount !== 1 ? 's' : ''}`
+        ? `${failCount} critical blocker${failCount > 1 ? 's' : ''}${warnCount > 0 ? `, ${warnCount} warning${warnCount !== 1 ? 's' : ''}` : ''}`
         : canAutoFlatten
           ? `${warnCount} warning${warnCount !== 1 ? 's' : ''} — 1-click flatten available`
           : `${warnCount} technical warning${warnCount !== 1 ? 's' : ''} — review before export`;
@@ -954,6 +964,7 @@ export function runStockAudit(
     hazardCount: {
       fail: failCount,
       warn: warnCount,
+      info: infoCount,
     },
   };
 }

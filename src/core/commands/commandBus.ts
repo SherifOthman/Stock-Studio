@@ -49,7 +49,6 @@ import {
   ArtboardPresetId,
   AuditReport,
   CommandExecutionResult,
-  CriticTileSnapshot,
   DocumentTabSummary,
   InheritedTransformOffset,
   LayerBoundingBox,
@@ -391,7 +390,6 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     includeLayerTree: z.boolean().optional(),
     format: z.enum(['jpeg', 'png']).optional(),
     includeImage: z.boolean().optional(),
-    includeCriticSnapshot: z.boolean().optional(),
     region: z
       .object({
         layerId: z.string().min(1).optional(),
@@ -569,8 +567,9 @@ export class StudioCommandBus {
   }
 
   private formatInlineAuditIssues(audit: AuditReport) {
-    if (audit.status === 'PASS' || audit.issues.length === 0) return undefined;
-    return audit.issues.slice(0, 25).map((issue) => ({
+    const actionable = audit.issues.filter((i) => i.severity !== 'INFO');
+    if (audit.status === 'PASS' || actionable.length === 0) return undefined;
+    return actionable.slice(0, 25).map((issue) => ({
       code: issue.code,
       severity: issue.severity,
       ...(issue.layerId ? { layerId: issue.layerId } : {}),
@@ -1481,7 +1480,7 @@ export class StudioCommandBus {
         const svg = prepareExportSvg(doc.svgString, {
           backgroundMode: cmd.backgroundMode ?? doc.artboard.backgroundMode,
           backgroundColor: doc.artboard.backgroundColor,
-          flattenOpacity: cmd.flattenOpacity ?? true,
+          flattenOpacity: cmd.flattenOpacity ?? false,
           includeHiddenLayers: cmd.includeHiddenLayers ?? false,
           clipToArtboard: cmd.clipToArtboard ?? false,
         });
@@ -1603,68 +1602,6 @@ export class StudioCommandBus {
             })
           : undefined;
 
-        // Vision Critic images are ALWAYS strictly JPEG (quality 0.88) — NEVER heavy PNG, even if format:'png' was passed.
-        // Full-canvas calls (no `region`): 1 Overview (1024px) + 4 overlapping 2x2 Quadrant Tiles (~8% overlap, each 1024px).
-        // Zoomed `region` calls: ONLY 1 crisp 1280px JPEG with exact artboard coordinate ruler (fast ~6-10s single-object review).
-        const shouldTileForCritic = !crop;
-
-        let criticSnapshotBase64: string | undefined;
-        let criticTilesBase64: CriticTileSnapshot[] | undefined;
-
-        if (cmd.includeCriticSnapshot) {
-          if (shouldTileForCritic) {
-            const baseX = inspectedRegion.x;
-            const baseY = inspectedRegion.y;
-            const baseW = inspectedRegion.width;
-            const baseH = inspectedRegion.height;
-            // 54% span per quadrant yields ~8% center overlap so seam defects along midlines are never split cleanly off
-            const tileW = Math.min(baseW, Math.ceil(baseW * 0.54));
-            const tileH = Math.min(baseH, Math.ceil(baseH * 0.54));
-            const rightX = Math.max(baseX, baseX + baseW - tileW);
-            const bottomY = Math.max(baseY, baseY + baseH - tileH);
-
-            const tileSpecs: Array<{ name: string; region: SnapshotCropRegion }> = [
-              { name: 'Tile 1 (Top-Left', region: { x: baseX, y: baseY, width: tileW, height: tileH } },
-              { name: 'Tile 2 (Top-Right', region: { x: rightX, y: baseY, width: tileW, height: tileH } },
-              { name: 'Tile 3 (Bottom-Left', region: { x: baseX, y: bottomY, width: tileW, height: tileH } },
-              { name: 'Tile 4 (Bottom-Right', region: { x: rightX, y: bottomY, width: tileW, height: tileH } },
-            ];
-
-            const [overviewDataUrl, ...tileUrls] = await Promise.all([
-              this.deps.scene.captureSnapshotBase64(doc, crop, {
-                format: 'jpeg',
-                quality: 0.88,
-                maxDim: 1024,
-                drawCoordinateRuler: true,
-              }),
-              ...tileSpecs.map((spec) =>
-                this.deps.scene.captureSnapshotBase64(doc, spec.region, {
-                  format: 'jpeg',
-                  quality: 0.88,
-                  maxDim: 1024,
-                  drawCoordinateRuler: true,
-                })
-              ),
-            ]);
-
-            criticSnapshotBase64 = overviewDataUrl;
-            criticTilesBase64 = tileSpecs
-              .map((spec, idx) => ({
-                label: `${spec.name}: x=${Math.round(spec.region.x)}..${Math.round(spec.region.x + spec.region.width)}, y=${Math.round(spec.region.y)}..${Math.round(spec.region.y + spec.region.height)})`,
-                region: spec.region,
-                dataUrl: tileUrls[idx] ?? '',
-              }))
-              .filter((t) => t.dataUrl.length > 0);
-          } else {
-            criticSnapshotBase64 = await this.deps.scene.captureSnapshotBase64(doc, crop, {
-              format: 'jpeg',
-              quality: 0.88,
-              maxDim: 1280,
-              drawCoordinateRuler: true,
-            });
-          }
-        }
-
         const seamAudit = runSeamAudit(
           doc.svgString,
           doc.artboard,
@@ -1733,8 +1670,6 @@ export class StudioCommandBus {
           audit,
           seamAudit,
           ...(snapshotBase64 !== undefined ? { snapshotBase64 } : {}),
-          ...(criticSnapshotBase64 !== undefined ? { criticSnapshotBase64 } : {}),
-          ...(criticTilesBase64 && criticTilesBase64.length > 0 ? { criticTilesBase64 } : {}),
           timestamp: Date.now(),
         };
         return report;

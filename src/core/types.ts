@@ -202,7 +202,7 @@ export interface LibraryAsset {
   createdAt: number;
 }
 
-export type AuditSeverity = 'FAIL' | 'WARN';
+export type AuditSeverity = 'FAIL' | 'WARN' | 'INFO';
 
 export type AuditHazardCode =
   | 'EMBEDDED_RASTER_IMAGE'
@@ -304,6 +304,7 @@ export interface AuditReport {
   hazardCount: {
     fail: number;
     warn: number;
+    info?: number;
   };
 }
 
@@ -398,12 +399,6 @@ export type SceneInspectionLayer = Omit<VectorLayerMeta, 'motion' | 'thumbnailMa
   motion?: LayerMotionConfig;
 };
 
-export interface CriticTileSnapshot {
-  label: string;
-  region: SnapshotCropRegion;
-  dataUrl: string;
-}
-
 export interface SceneInspectionReport {
   documentId: string;
   documentName: string;
@@ -417,8 +412,6 @@ export interface SceneInspectionReport {
   audit: AuditReport;
   seamAudit?: SeamAuditReport;
   snapshotBase64?: string;
-  criticSnapshotBase64?: string;
-  criticTilesBase64?: CriticTileSnapshot[];
   timestamp: number;
 }
 

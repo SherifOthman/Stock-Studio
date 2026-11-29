@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { StudioWebSocketBridge } from './bridge.js';
-import { hasVisionCriticKeys, runVisionCritic } from './visionCritic.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,44 +17,34 @@ const KIT_DIR = path.join(REPO_ROOT, 'workspace', 'my-kit');
  */
 export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in pure Adobe Illustrator Vector Mode (static commercial SVG / EPS-10 illustration). Do NOT treat this as video or animation work — all tools create and refine static, print- and stock-ready vector artwork.
 
-## 1. Safe Tab & Universal 16 MP Stock Artboard Rule
+## 1. Safe Tab & Default 16 MP Stock Artboard
 - Before starting a brand-new scene, check the active canvas (\`list_document_tabs\` / \`inspect_scene\`). If the active tab already contains user artwork, call \`create_document_tab\` first instead of wiping the active canvas with \`clear_canvas\` or \`set_document_svg\`.
-- **Always use the default 16 MP stock-safe artboard (\`5334×3000\`, \`16:9-4k\`) unless the user explicitly asks for a different aspect ratio or dimensions**, so a single file passes Adobe Stock (>= 15 MP), Shutterstock/Vecteezy (4–25 MP), and Freepik (>= 2000px short side):
-  - \`16:9-4k\` = \`5334×3000\` (~16.0 MP, strict default)
+- **Use the default 16 MP stock-safe artboard (\`5334×3000\`, \`16:9-4k\`) unless the user explicitly asks for a different aspect ratio or dimensions**, so a single file passes Adobe Stock (>= 15 MP), Shutterstock/Vecteezy (4–25 MP), and Freepik (>= 2000px short side):
+  - \`16:9-4k\` = \`5334×3000\` (~16.0 MP, default)
   - \`3:2-stock\` = \`5000×3334\` (~16.67 MP)
   - \`4:3-4k\` = \`4800×3600\` (~17.28 MP)
   - \`1:1-3k\` = \`4000×4000\` (16.0 MP)
   - \`9:16-4k\` = \`3000×5334\` (~16.0 MP)
-  - NEVER shrink to \`3840×2160\` (8.3 MP) unless explicitly requested by the user.
 
-## 2. Commercial Illustrator Style Rule (2D Flat-Shaded Default + Opt-In Semi-3D) & Seamless Clouds/Lighting
-- Author 100% original vector geometry using clean SVG primitives and Bézier paths (never rely on third-party icon libraries; you may reuse the user's private components from workspace/my-kit/ via \`list_kit\` & \`insert_from_kit\`).
-- **2D Flat-Shaded Default**: Default strictly to **2D flat-shaded commercial vector illustration** (\`100% opaque #RRGGBB\` solid fills and crisp multi-plane flat shading: base form + darker shadow facet + lighter highlight edge + structural details + solid ground shadow).
-- **Opt-In Semi-3D Soft-Gradient Style**: ONLY use **semi-3D soft-gradient** styling (smooth 100% opaque \`linearGradient\` / \`radialGradient\` shading with \`stop-opacity="1"\`, zero \`opacity < 1\`, and zero blur filters) when the user explicitly requests 3D/semi-3D OR provides a semi-3D reference image. (Subtle opaque sky/glow gradients in backgrounds remain EPS-10 safe.)
-- Contrast & separation: NEVER place dark foreground objects against dark backgrounds without a clear tonal step or opaque rim highlight (>= 25% luminance separation).
-- Zero invisible clutter: NEVER add near-invisible background shadow/recess rectangles whose color barely differs from the backdrop (avoids bloated selection boxes). Keep matching corner radii (\`rx\`/\`ry\`) on stacked bevel/highlight rectangles.
-- **Seamless Clouds & Lighting Rule**: NEVER chop background clouds or waves abruptly in the middle or terminate clouds in a flat straight bottom line to avoid colliding with opaque light cones; instead extend clouds continuously behind the horizon/buildings and blend light cones cleanly against uniform sky zones or use color-matched flat-shaded highlight bands over overlapping surfaces.
-- STRICT PROHIBITIONS: NO live \`<text>\` or \`<tspan>\` elements, NO embedded \`<image>\` rasters, NO \`opacity\` / \`fill-opacity\` / \`stroke-opacity\` / \`stop-opacity\` < 1 (no rgba transparency), NO SVG \`<filter>\`, blur, or drop-shadow effects, and NO alpha \`<mask>\` or unnecessary \`<clipPath>\` hazards.
+## 2. Commercial Vector Craft & Technical Stock Rules
+- Author 100% original vector geometry using clean SVG primitives and Bézier paths (you may reuse private components from \`workspace/my-kit/\` via \`list_kit\` & \`insert_from_kit\`).
+- **Full Artistic Freedom**: Choose any vector illustration style appropriate to the brief (flat, cel-shaded, soft gradients, semi-3D, atmospheric/luminous, isometric, editorial, stylized characters, etc.). Native SVG \`opacity\`, \`fill-opacity\`, \`stroke-opacity\`, \`stop-opacity\`, gradients, and \`<clipPath>\` are fully supported and preserved cleanly for Adobe Illustrator's native EPS-10 transparency flattener (\`export_clean_svg\` defaults to \`flattenOpacity: false\`).
+- **Strict Technical Stock Prohibitions (Only These):**
+  - NO embedded raster \`<image>\` elements.
+  - NO SVG \`<filter>\` / \`<fe*>\` blurs or drop-shadows (these rasterize in EPS-10).
+  - NO live \`<text>\` / \`<tspan>\`, letters, words, or third-party logos/trademarks.
+  - Keep filled \`<path>\` shapes cleanly closed with \`Z\` (or set \`fill="none"\` for open strokes).
 
-## 3. Human-Like Naming, Batch Reading & Zero Coordinate Drift
-- Use natural, clean English layer names without numeric prefixes (e.g., \`Background\`, \`Twilight_Window\`, \`Desk_Lamp\`, \`Solar_Panels\` — NEVER \`00_Background\`, \`Layer_1\`, \`Asset_\`, or \`Group_2\`).
-- Use \`parentId\` on \`upsert_layer\` / \`batch_upsert_layers\` (or nested \`<g id="..." data-name="...">\` sub-groups) to build logical child sub-layers inside each subject group.
-- Keep all geometry cleanly inside the artboard bounds so no \`<clipPath>\` is needed (\`export_clean_svg\` \`clipToArtboard: false\`).
-- **Batch Read & Transform Awareness**: Before editing existing layers, read them in 1 call using \`batch_get_layers\` (or \`get_layer_svg({ layerId, includeChildren: true })\`). ALWAYS check and respect \`inheritedTransformOffset\` when present so edits never drift by parent group offsets!
-- **Inline Audit Feedback**: Check \`auditIssues\` returned directly by \`upsert_layer\` / \`batch_upsert_layers\` whenever \`auditStatus !== "PASS"\` (pinpoints exact leaf \`layerId\` and \`elementIndex\`).
+## 3. Clean Semantic Adobe Illustrator Layer Groups & Coordinate Discipline
+- Use clean, descriptive English layer names without numeric or generic prefixes (e.g., \`Background\`, \`Twilight_Window\`, \`Desk_Lamp\`, \`Solar_Panels\` — never \`00_Background\`, \`Layer_1\`, \`Asset_\`, or \`Group_2\`).
+- Use \`parentId\` on \`upsert_layer\` / \`batch_upsert_layers\` (or nested \`<g id="..." data-name="...">\` sub-groups) to organize logical Illustrator child sub-layers inside each subject group.
+- Before editing existing layers, read them in 1 call using \`batch_get_layers\` (or \`get_layer_svg({ layerId, includeChildren: true })\`) and respect \`inheritedTransformOffset\` when present so edits never drift by parent group offsets.
+- Check inline \`auditIssues\` returned by \`upsert_layer\` / \`batch_upsert_layers\` whenever \`auditStatus !== "PASS"\`.
 
-## 4. Anti-Regression Craft Discipline
-- **Protect Established Palette & Pose**: NEVER alter an established color palette (hair, skin, props, sofa, garments) or shove raised limbs/props inward unless \`visualCritique\` explicitly reports a real visual defect on that element.
-- **Surgical Micro-Seam Edits Only**: When fixing micro-seams, adjust ONLY the offending anchor points—NEVER rewrite working organic paths from scratch and NEVER inject fake dark cuff/outline strokes inside a hand or lineless flat-vector layer.
-- **Instant Safe Rollback**: If \`visualCritique.regressions\` flags ANY regression or the visual QA score drops after an edit pass, call \`undo_last\` immediately before trying a cleaner surgical fix.
-
-## 5. Mandatory Per-Object 400% EPS Inspection Order (ALWAYS Run, Even If User Omits It)
-**Even if the user's prompt does not mention inspection**, you MUST ALWAYS complete this strict 2-stage inspection workflow in the SAME turn before finishing:
-1. **Build**: Construct the scene on the default 16 MP artboard (\`5334×3000\`, \`16:9-4k\`, unless explicitly asked otherwise) layer-by-layer using \`batch_upsert_layers\`.
-2. **Stage 1 — Full-Canvas 2×2 Tiled Inspection + Seam Audit FIRST**: Always run 1 full-canvas \`inspect_scene()\` (which automatically renders 1 Overview + 4 overlapping \`2×2\` high-res quadrant tiles for the 400% EPS Print Inspector) PLUS \`audit_seams()\` (checks \`OUT_OF_BOUNDS\`, \`STRAY_OR_EMPTY_PATH\`, and \`INTRA_GROUP_OCCLUSION\` Z-order clipping).
-3. **Stage 2 — Mandatory Individual Per-Object 1280px Zooms**: Always call \`inspect_scene({ region: { layerId: "<HeroGroupId>", padding: 80 }, focus: "..." })\` individually on **each key hero/foreground object group** (typically 3–4 focused zooms) so the Vision Critic inspects each object at 1280px close-up detail in ~6–10s. **Always pass a targeted \`focus\` string** on zoomed \`region\` calls naming tricky joints, edges, overlaps, or shadows to verify closely.
-4. **Surgical Refinement & Rollback Guard**: Read \`visualCritique.literalObservations\` AND \`visualCritique.defects\` carefully. Fetch target layers with \`batch_get_layers\` / \`get_layer_svg({ includeChildren: true })\`, respect \`inheritedTransformOffset\`, fix ALL reported defects until clean, and re-inspect. If \`visualCritique.regressions\` reports any regression or score drop, call \`undo_last\` immediately.
-5. **Final Gate**: Confirm \`run_stock_audit()\` returns \`status === "PASS"\` (0 EPS-10 blockers), \`audit_seams()\` returns 0 defects, and \`visualCritique.verdict === "PASS"\` (\`score >= 9\`, \`regressions: []\`).`;
+## 4. Fast Deterministic Inspection & Verification Workflow
+1. **Build**: Construct the scene layer-by-layer using \`batch_upsert_layers\` on the default 16 MP artboard (\`5334×3000\`, \`16:9-4k\`, unless asked otherwise).
+2. **Inspect**: Call \`inspect_scene()\` (full canvas or zoomed \`region\`) to immediately retrieve a crisp snapshot image, layer tree, bounding boxes, \`spatialDiagnostics\`, \`seamAudit\`, and \`audit\`.
+3. **Refine & Verify**: Use \`batch_get_layers\` / \`upsert_layer\` to refine geometry (or \`undo_last\` to roll back an edit). Before finishing, confirm \`run_stock_audit()\` returns \`status === "PASS"\` (0 technical blockers) and \`audit_seams()\` returns 0 defects.`;
 
 const NonZeroScaleSchema = z
   .number()
@@ -321,7 +310,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 2. Illustrator Layer & Nested Hierarchy Authoring
   studioServer.tool(
     'upsert_layer',
-    'Create or update an Illustrator <g> layer or sub-layer with clean 100% solid #RRGGBB SVG geometry (multi-plane flat shading, NO opacity<1, NO filters, NO text, NO Layer_/Asset_ prefixes). Use parentId for true nested groups.',
+    'Create or update an Illustrator <g> layer or sub-layer with clean vector SVG geometry (NO <image>, NO <filter>, NO <text>, NO Layer_/Asset_ prefixes; native SVG opacity, gradients, and <clipPath> are supported). Use parentId for true nested groups.',
     UpsertLayerShape,
     async (args) => formatToolResult(await bridge.executeCommand({ type: 'upsert_layer', ...args }))
   );
@@ -365,7 +354,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'undo_last',
-    'Immediately undo the most recent edit/command on the active document (safe rollback when visualCritique reports regressions or a score drop).',
+    'Immediately undo the most recent edit/command on the active document for fast, safe rollback.',
     {},
     async () => formatToolResult(await bridge.executeCommand({ type: 'undo_last' }))
   );
@@ -429,7 +418,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'update_layer_paint',
-    'Update fill (none, solid, linear, or radial gradient with solid stops) and stroke (color, width, linecap, linejoin) on an existing layer.',
+    'Update fill (none, solid, linear, or radial gradient) and stroke (color, width, linecap, linejoin) on an existing layer.',
     {
       layerId: z.string().min(1),
       fill: z
@@ -643,20 +632,11 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'inspect_scene',
-    'Visually inspect the live Vector canvas at 400% EPS print scale: on full-canvas calls (no region) renders 1 Overview + 4 overlapping 2x2 high-res quadrant tiles for the Vision Critic; on zoomed region calls sends ONLY 1 crisp 1280px JPEG with coordinate ruler for fast ~6-10s single-object verification. Returns `visualCritique` (`literalObservations`, `regressions`, `defects`), a clean JPEG/PNG image block, `seamAudit`, `spatialDiagnostics`, and bounding boxes.',
+    'Fast, deterministic live Vector canvas inspection (<1s, zero external API calls). Returns a crisp JPEG/PNG snapshot (full canvas or zoomed region), layer tree, bounding boxes, `spatialDiagnostics`, `audit` (stock audit), and `seamAudit`.',
     {
       includeLayerTree: z.boolean().optional(),
       format: z.enum(['jpeg', 'png']).optional(),
       includeImage: z.boolean().optional(),
-      visualReview: z
-        .boolean()
-        .optional()
-        .describe('Run server-side 400% EPS Print Vision Critic (defaults to true when GEMINI_API_KEYS is configured).'),
-      focus: z
-        .string()
-        .max(800)
-        .optional()
-        .describe('Optional specific visual verification questions for the Vision Critic (appended inside the fixed 400% EPS-10 QA prompt so the full audit runs AND your specific questions about joints, plug angles, or fixes are directly answered).'),
       region: z
         .object({
           layerId: z.string().min(1).optional(),
@@ -672,18 +652,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       const includeLayerTree = args?.includeLayerTree ?? !args?.region;
       const includeImage = args?.includeImage ?? true;
       const format = args?.format ?? 'jpeg';
-      const wantsVisualReview = args?.visualReview !== false;
-      const shouldRunVisionCritic = wantsVisualReview && hasVisionCriticKeys();
 
       const res = await bridge.executeCommand<{
         documentId?: string;
         snapshotBase64?: string;
-        criticSnapshotBase64?: string;
-        criticTilesBase64?: Array<{
-          label: string;
-          region: { x: number; y: number; width: number; height: number };
-          dataUrl: string;
-        }>;
         artboard?: { width: number; height: number };
         inspectedRegion?: { x: number; y: number; width: number; height: number };
         boundingBoxes?: Array<{
@@ -700,7 +672,6 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         type: 'inspect_scene',
         includeLayerTree,
         includeImage,
-        includeCriticSnapshot: shouldRunVisionCritic,
         format,
         ...(args?.region ? { region: args.region } : {}),
       });
@@ -713,40 +684,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       }
 
       const data = res.data ?? {};
-      const { snapshotBase64, criticSnapshotBase64, criticTilesBase64, ...rawMeta } = data;
+      const { snapshotBase64, ...rawMeta } = data;
       const cleanMeta = stripMotionFromSceneData(rawMeta);
-
-      // Run Server-Side 400% EPS Print Vision Critic in Node.js (outside browser WS timeout)
-      // Never throws or breaks inspect_scene if keys fail or time out.
-      if (wantsVisualReview) {
-        const criticImage =
-          (typeof criticSnapshotBase64 === 'string' && criticSnapshotBase64.length > 0
-            ? criticSnapshotBase64
-            : undefined) ??
-          (typeof snapshotBase64 === 'string' && snapshotBase64.length > 0
-            ? snapshotBase64
-            : undefined);
-
-        const artboard = data.artboard ?? { width: 5334, height: 3000 };
-        const regionKey = args?.region?.layerId
-          ? `layer:${args.region.layerId}`
-          : args?.region && data.inspectedRegion
-            ? `rect:${Math.round(data.inspectedRegion.x)},${Math.round(data.inspectedRegion.y)},${Math.round(data.inspectedRegion.width)},${Math.round(data.inspectedRegion.height)}`
-            : 'full';
-
-        const visualCritique = await runVisionCritic({
-          imageDataUrl: criticImage ?? '',
-          tiles: Array.isArray(criticTilesBase64) ? criticTilesBase64 : undefined,
-          documentId: typeof data.documentId === 'string' ? data.documentId : 'active',
-          regionKey,
-          artboard,
-          inspectedRegion: data.inspectedRegion,
-          boundingBoxes: data.boundingBoxes,
-          seamAuditSummary: data.seamAudit?.summary,
-          focus: args?.focus,
-        });
-        cleanMeta.visualCritique = visualCritique;
-      }
 
       const content: Array<
         | { type: 'image'; data: string; mimeType: string }
@@ -787,7 +726,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'audit_seams',
-    'Zero-cost deterministic mathematical SVG geometry & Z-order auditor (0ms, no external APIs). Strictly reports objective bugs only: OUT_OF_BOUNDS (elements outside [0, width] x [0, height]), STRAY_OR_EMPTY_PATH (empty <path d=""> or microscopic < 2px stray paths), and INTRA_GROUP_OCCLUSION (small detail < 15% of parent group area overlapped >= 30% by a higher Z-order sibling). Visual contrast and visual seams are evaluated by visualCritique in inspect_scene.',
+    'Zero-cost deterministic mathematical SVG geometry & Z-order auditor (0ms, no external APIs). Strictly reports objective bugs only: OUT_OF_BOUNDS (elements outside [0, width] x [0, height]), STRAY_OR_EMPTY_PATH (empty <path d=""> or microscopic < 2px stray paths), and INTRA_GROUP_OCCLUSION (small leaf detail < 15% of parent group area overlapped >= 30% by a higher Z-order sibling leaf).',
     {
       layerId: z
         .string()
@@ -813,7 +752,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'flatten_for_illustrator',
-    'Automatically flatten semi-transparent fills/strokes against canvasBgHex into 100% solid #RRGGBB colors and optionally strip SVG filters for EPS-10 compliance.',
+    'Optional utility to flatten semi-transparent fills/strokes against canvasBgHex into solid #RRGGBB colors and strip SVG filters.',
     {
       canvasBgHex: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
       removeFilters: z.boolean().optional(),
@@ -824,10 +763,13 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'export_clean_svg',
-    'Export the current Vector document as a clean, Adobe Illustrator-compatible SVG string preserving exact nested group IDs, pure transforms, and solid #RRGGBB colors (clipToArtboard defaults to false).',
+    'Export the current Vector document as a clean, Adobe Illustrator-compatible SVG string preserving exact nested group IDs, pure transforms, native SVG opacity, and <clipPath> (flattenOpacity and clipToArtboard both default to false).',
     {
       backgroundMode: z.enum(['solid', 'transparent']).optional(),
-      flattenOpacity: z.boolean().optional(),
+      flattenOpacity: z
+        .boolean()
+        .optional()
+        .describe('Optional: destructively flatten opacity against solid background (defaults to false to preserve native SVG opacity and <clipPath> for Illustrator EPS-10 export).'),
       includeHiddenLayers: z.boolean().optional(),
       clipToArtboard: z.boolean().optional(),
     },
@@ -836,6 +778,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         await bridge.executeCommand({
           type: 'export_clean_svg',
           ...args,
+          flattenOpacity: args.flattenOpacity ?? false,
           clipToArtboard: args.clipToArtboard ?? false,
         })
       )

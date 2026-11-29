@@ -10,7 +10,7 @@ import {
 export interface SvgExportOptions {
   filename: string;
   backgroundMode: ArtboardBackgroundMode;
-  flattenOpacity: boolean;
+  flattenOpacity?: boolean;
   includeHiddenLayers: boolean;
   clipToArtboard?: boolean;
 }
@@ -248,7 +248,7 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
     const prepared = prepareExportSvg(doc.svgString, {
       backgroundMode: options.backgroundMode,
       backgroundColor: doc.artboard.backgroundColor,
-      flattenOpacity: options.flattenOpacity,
+      flattenOpacity: options.flattenOpacity ?? false,
       includeHiddenLayers: options.includeHiddenLayers,
       clipToArtboard: options.clipToArtboard ?? false,
     });

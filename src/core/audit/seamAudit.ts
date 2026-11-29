@@ -401,19 +401,28 @@ export function runSeamAudit(
   }
 
   // 3. Lightweight 0ms Intra-Group Z-Order Clipping Check (`INTRA_GROUP_OCCLUSION`)
-  // Flags small detail sub-layers (area < 15% of parent group) overlapped >= 30% by a higher Z-order sibling.
+  // Compares visible leaf layers ONLY (never hollow parent group bounding boxes): flags small leaf
+  // details (area < 15% of parent group) overlapped >= 30% by a higher Z-order sibling leaf.
   const MAX_DETAIL_AREA_RATIO = 0.15;
   const MIN_OCCLUSION_RATIO = 0.30;
 
-  const collectVisibleDescendants = (rootId: string): VectorLayerMeta[] => {
+  const isContainerGroup = (node: VectorLayerMeta): boolean =>
+    node.isGroup && node.childIds.length > 0;
+
+  const collectVisibleLeafLayers = (root: VectorLayerMeta): VectorLayerMeta[] => {
+    if (!root.visible || isLightingOrShadowLayer(root)) return [];
+    if (!isContainerGroup(root)) return [root];
     const out: VectorLayerMeta[] = [];
-    const stack = [...(layerById.get(rootId)?.childIds ?? [])];
+    const stack = [...root.childIds];
     while (stack.length > 0) {
       const cid = stack.pop()!;
       const node = layerById.get(cid);
-      if (!node || !node.visible) continue;
-      out.push(node);
-      for (const grandChild of node.childIds) stack.push(grandChild);
+      if (!node || !node.visible || isLightingOrShadowLayer(node)) continue;
+      if (isContainerGroup(node)) {
+        for (const grandChild of node.childIds) stack.push(grandChild);
+      } else {
+        out.push(node);
+      }
     }
     return out;
   };
@@ -436,13 +445,9 @@ export function runSeamAudit(
 
     for (let i = 0; i < directChildren.length; i++) {
       const lowerBranch = directChildren[i];
-      if (isLightingOrShadowLayer(lowerBranch)) continue;
+      const detailLeafCandidates = collectVisibleLeafLayers(lowerBranch);
 
-      // Candidate small detail layers: the earlier sibling itself (if small) OR any small nested detail child inside it
-      const detailCandidates = [lowerBranch, ...collectVisibleDescendants(lowerBranch.id)];
-
-      for (const detail of detailCandidates) {
-        if (isLightingOrShadowLayer(detail)) continue;
+      for (const detail of detailLeafCandidates) {
         const detailBox = boxById.get(detail.id);
         if (!detailBox || detailBox.width <= 0 || detailBox.height <= 0) continue;
         const detailArea = detailBox.width * detailBox.height;
@@ -453,39 +458,42 @@ export function runSeamAudit(
 
         for (let j = i + 1; j < directChildren.length; j++) {
           const upperSibling = directChildren[j];
-          if (isLightingOrShadowLayer(upperSibling)) continue;
-          const upperBox = boxById.get(upperSibling.id);
-          if (!upperBox || upperBox.width <= 0 || upperBox.height <= 0) continue;
+          const upperLeafCandidates = collectVisibleLeafLayers(upperSibling);
 
-          const ix = Math.max(detailBox.x, upperBox.x);
-          const iy = Math.max(detailBox.y, upperBox.y);
-          const ir = Math.min(detailRight, upperBox.x + upperBox.width);
-          const ib = Math.min(detailBottom, upperBox.y + upperBox.height);
-          if (ir <= ix || ib <= iy) continue;
+          for (const upperLeaf of upperLeafCandidates) {
+            const upperBox = boxById.get(upperLeaf.id);
+            if (!upperBox || upperBox.width <= 0 || upperBox.height <= 0) continue;
 
-          const interArea = (ir - ix) * (ib - iy);
-          const overlapRatio = interArea / detailArea;
-          if (overlapRatio >= MIN_OCCLUSION_RATIO) {
-            const overlapPct = Math.round(overlapRatio * 100);
-            const areaPctOfParent = Math.round((detailArea / parentArea) * 1000) / 10;
-            const hitCx = (ix + ir) / 2;
-            const hitCy = (iy + ib) / 2;
+            const ix = Math.max(detailBox.x, upperBox.x);
+            const iy = Math.max(detailBox.y, upperBox.y);
+            const ir = Math.min(detailRight, upperBox.x + upperBox.width);
+            const ib = Math.min(detailBottom, upperBox.y + upperBox.height);
+            if (ir <= ix || ib <= iy) continue;
 
-            pushDefect(`intra-occlusion:${parent.id}:${detail.id}:${upperSibling.id}`, {
-              type: 'INTRA_GROUP_OCCLUSION',
-              severity: 'medium',
-              groupId: parent.id,
-              layerId: detail.id,
-              relatedLayerId: upperSibling.id,
-              approxCoords: fmtCoords(hitCx, hitCy),
-              bbox: roundBox(detailBox),
-              detail: `Z-order clipping inside "${parent.id}": small detail "${detail.id}" (${areaPctOfParent}% of group area) is ${overlapPct}% overlapped by higher Z-order sibling "${upperSibling.id}".`,
-              suggestedFix: `Move "${detail.id}" above "${upperSibling.id}" in Z-order (arrange_layer / move_layer_in_tree) or trim "${upperSibling.id}" so it does not slice "${detail.id}".`,
-              metrics: {
-                overlapPct,
-                areaPctOfParent,
-              },
-            });
+            const interArea = (ir - ix) * (ib - iy);
+            const overlapRatio = interArea / detailArea;
+            if (overlapRatio >= MIN_OCCLUSION_RATIO) {
+              const overlapPct = Math.round(overlapRatio * 100);
+              const areaPctOfParent = Math.round((detailArea / parentArea) * 1000) / 10;
+              const hitCx = (ix + ir) / 2;
+              const hitCy = (iy + ib) / 2;
+
+              pushDefect(`intra-occlusion:${parent.id}:${detail.id}:${upperLeaf.id}`, {
+                type: 'INTRA_GROUP_OCCLUSION',
+                severity: 'medium',
+                groupId: parent.id,
+                layerId: detail.id,
+                relatedLayerId: upperLeaf.id,
+                approxCoords: fmtCoords(hitCx, hitCy),
+                bbox: roundBox(detailBox),
+                detail: `Z-order clipping inside "${parent.id}": small detail "${detail.id}" (${areaPctOfParent}% of group area) is ${overlapPct}% overlapped by higher Z-order sibling leaf "${upperLeaf.id}".`,
+                suggestedFix: `Move "${detail.id}" above "${upperLeaf.id}" in Z-order (arrange_layer / move_layer_in_tree) or trim "${upperLeaf.id}" so it does not slice "${detail.id}".`,
+                metrics: {
+                  overlapPct,
+                  areaPctOfParent,
+                },
+              });
+            }
           }
         }
       }

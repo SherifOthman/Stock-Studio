@@ -27,7 +27,7 @@ export const ExportDialog: React.FC = () => {
   const [tab, setTab] = useState<ExportTab>('svg');
 
   // SVG Options
-  const [svgFlatten, setSvgFlatten] = useState(true);
+  const [svgFlatten, setSvgFlatten] = useState(false);
   const [svgClipToArtboard, setSvgClipToArtboard] = useState(false);
   const [svgIncludeHidden, setSvgIncludeHidden] = useState(false);
   const [svgBgMode, setSvgBgMode] = useState<ArtboardBackgroundMode>('solid');

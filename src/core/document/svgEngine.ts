@@ -2867,14 +2867,14 @@ export function prepareExportSvg(
   options: {
     backgroundMode: ArtboardBackgroundMode;
     backgroundColor: string;
-    flattenOpacity: boolean;
+    flattenOpacity?: boolean;
     includeHiddenLayers?: boolean;
     clipToArtboard?: boolean;
   }
 ): string {
   let working = svgString;
 
-  if (options.flattenOpacity) {
+  if (options.flattenOpacity === true) {
     working = flattenSvgForIllustrator(working, options.backgroundColor, {
       removeFilters: true,
       stripInternalAttrs: false,
