@@ -463,20 +463,67 @@ export function computeSpatialDiagnostics(
     parentMap.set(l.id, l.parentId ?? null);
   });
 
-  // Only compare top-level foreground subjects against each other (exclude backdrop, room, lighting & shadow layers)
-  const fgBoxes = spatialLayers.filter((b) => {
+  const measuredBoxAreaById = new Map<string, number>();
+  for (const b of spatialLayers) {
     const area = b.width * b.height;
-    const isTopLevel = (parentMap.get(b.id) ?? null) === null;
-    return isTopLevel && area > 0 && !isAmbientOrArchitecturalLayer(b.id, area);
+    if (area > 0) {
+      measuredBoxAreaById.set(b.id, area);
+    }
+  }
+
+  // Track container groups that have at least one measured child layer so we compare actual leaf geometry
+  // instead of hollow parent group bounding boxes (e.g. an open canopy framing a vehicle underneath).
+  const hasMeasuredChildLayer = new Set<string>();
+  for (const l of layers) {
+    if (l.parentId && measuredBoxAreaById.has(l.id)) {
+      hasMeasuredChildLayer.add(l.parentId);
+    }
+  }
+
+  const getRootGroupId = (id: string): string => {
+    let curr = id;
+    const seen = new Set<string>();
+    while (true) {
+      if (seen.has(curr)) return curr;
+      seen.add(curr);
+      const parent = parentMap.get(curr) ?? null;
+      if (!parent) return curr;
+      curr = parent;
+    }
+  };
+
+  const hasAmbientOrArchitecturalAncestor = (id: string, leafArea: number): boolean => {
+    if (isAmbientOrArchitecturalLayer(id, leafArea)) return true;
+    let curr = parentMap.get(id) ?? null;
+    const seen = new Set<string>([id]);
+    while (curr && !seen.has(curr)) {
+      seen.add(curr);
+      const ancestorArea = measuredBoxAreaById.get(curr) ?? 0;
+      if (isAmbientOrArchitecturalLayer(curr, ancestorArea)) return true;
+      curr = parentMap.get(curr) ?? null;
+    }
+    return false;
+  };
+
+  // Compare actual foreground leaf layers across distinct top-level semantic groups
+  // (excluding hollow parent containers, backdrop, room, lighting & shadow layers).
+  const fgLeafBoxes = spatialLayers.filter((b) => {
+    const area = b.width * b.height;
+    if (area <= 0) return false;
+    if (hasMeasuredChildLayer.has(b.id)) return false;
+    return !hasAmbientOrArchitecturalAncestor(b.id, area);
   });
 
   const overlaps: SpatialOverlapWarning[] = [];
   const occlusions: SpatialOcclusionWarning[] = [];
 
-  for (let i = 0; i < fgBoxes.length; i++) {
-    for (let j = i + 1; j < fgBoxes.length; j++) {
-      const a = fgBoxes[i];
-      const b = fgBoxes[j];
+  for (let i = 0; i < fgLeafBoxes.length; i++) {
+    for (let j = i + 1; j < fgLeafBoxes.length; j++) {
+      const a = fgLeafBoxes[i];
+      const b = fgLeafBoxes[j];
+      // Ignore intra-group sub-layers belonging to the same semantic parent group
+      if (getRootGroupId(a.id) === getRootGroupId(b.id)) continue;
+
       const ix = Math.max(a.x, b.x);
       const iy = Math.max(a.y, b.y);
       const ir = Math.min(a.right, b.right);

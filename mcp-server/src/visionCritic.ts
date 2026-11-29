@@ -64,16 +64,14 @@ const FAILOVER_MODELS = [
   'gemini-3.6-flash',
 ] as const;
 
-const HYDROGEN_TILED_TIMEOUT_MS = 35_000;
-const HYDROGEN_SINGLE_TIMEOUT_MS = 22_000;
-const FLASH_TIMEOUT_MS = 14_000;
-const OPENROUTER_TIMEOUT_MS = 28_000;
+const TOTAL_BUDGET_MS = 30_000;
+const HYDROGEN_CAP_MS = 16_000;
+const FLASH_CAP_MS = 10_000;
+const OPENROUTER_MIN_BUDGET_MS = 6_000;
+const MIN_GEMINI_ATTEMPT_BUDGET_MS = 3_000;
 const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
 const OPENROUTER_MODEL = 'nvidia/nemotron-3.5-super-vl:free';
 const OPENROUTER_MODEL_TAG = `openrouter/${OPENROUTER_MODEL}`;
-const MAX_TOTAL_TILED_BUDGET_MS = 55_000;
-const MAX_TOTAL_SINGLE_BUDGET_MS = 42_000;
-const TRANSIENT_RETRY_DELAY_MS = 1_000;
 const COOLDOWN_RATE_LIMIT_MS = 60_000;
 const COOLDOWN_FORBIDDEN_MS = 5 * 60_000;
 const MAX_CACHED_SNAPSHOTS = 40;
@@ -452,7 +450,7 @@ async function callSingleModelWithAbortTimeout(
 
   const isHydrogen = model === 'gemini-4-hydrogen';
   const controller = new AbortController();
-  const effectiveTimeoutMs = Math.max(1_000, timeoutMs);
+  const effectiveTimeoutMs = Math.max(100, timeoutMs);
 
   const parts: Array<
     | { text: string }
@@ -516,8 +514,8 @@ async function callSingleModelWithAbortTimeout(
       systemInstruction: DEFECT_HUNTER_SYSTEM_INSTRUCTION,
       responseMimeType: 'application/json',
       responseSchema: CRITIQUE_RESPONSE_SCHEMA,
-      // On gemini-4-hydrogen, use ThinkingLevel.MEDIUM and NEVER pass temperature/topP/topK/thinkingBudget
-      ...(isHydrogen ? { thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM } } : {}),
+      // On gemini-4-hydrogen, use ThinkingLevel.LOW and NEVER pass temperature/topP/topK/thinkingBudget
+      ...(isHydrogen ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
     },
   });
 
@@ -545,7 +543,7 @@ async function callOpenRouterFallbackWithTimeout(
   timeoutMs: number
 ): Promise<string> {
   const controller = new AbortController();
-  const effectiveTimeoutMs = Math.max(1_000, timeoutMs);
+  const effectiveTimeoutMs = Math.max(100, timeoutMs);
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeoutPromise = new Promise<never>((_, reject) => {
@@ -658,15 +656,20 @@ Return ONLY a single raw JSON object (no markdown fences, no commentary) with EX
 }
 
 /**
- * Vision Critic v1.1 Precision Print Inspector:
- * - Primary chain: Gemini (`gemini-4-hydrogen` -> `gemini-3.8-flash` -> `gemini-3.6-flash`)
- *   with Overview + 4 Overlapping 2x2 Quadrant Tiles on full canvas (35s timeout) or crisp 1280px single-object zoom (22s timeout).
- * - Cross-provider fallback: ONLY when the entire Gemini chain fails AND OPENROUTER_API_KEY is configured,
- *   calls OpenRouter `nvidia/nemotron-3.5-super-vl:free` (single overview/crop JPEG, max_tokens: 4096, 28s AbortController timeout).
- * - Graceful `fallback_math_only` degradation if all providers fail or are unconfigured.
+ * Vision Critic v1.2 Precision Print Inspector (Strict 30s Wall-Clock Budget):
+ * - Enforces a hard TOTAL_BUDGET_MS = 30s global wall-clock deadline across all attempts.
+ * - Primary: `gemini-4-hydrogen` with `ThinkingLevel.LOW` and a 16s cap (`Math.min(16000, remainingBudgetMs)`).
+ * - Fast Failover: If `gemini-4-hydrogen` returns 503 or times out, immediately jumps (without looping
+ *   remaining Gemini keys) to `OPENROUTER_API_KEY` (`nvidia/nemotron-3.5-super-vl:free`, `max_tokens: 4096`)
+ *   using remaining budget if >= 6000ms, or falls back to `gemini-3.8-flash` (10s cap) if OpenRouter is unset.
+ * - Guaranteed clean resolution within 30s (returning `{ status: 'timeout' }` if budget expires) so
+ *   `inspect_scene` NEVER hits `DEADLINE_EXCEEDED`.
  */
 export async function runVisionCritic(input: VisionCriticInput): Promise<VisionCritiqueResult> {
   const startedAt = Date.now();
+  const deadlineAt = startedAt + TOTAL_BUDGET_MS;
+  const getRemainingBudgetMs = () => Math.max(0, deadlineAt - Date.now());
+
   const keys = getConfiguredApiKeys();
   const openRouterKey = getOpenRouterApiKey();
 
@@ -718,127 +721,31 @@ export async function runVisionCritic(input: VisionCriticInput): Promise<VisionC
 
   const failureNotes: string[] = [];
   let sawTimeout = false;
-  const isTiledCall = parsedTiles.length > 0;
-  const maxTotalBudgetMs = isTiledCall ? MAX_TOTAL_TILED_BUDGET_MS : MAX_TOTAL_SINGLE_BUDGET_MS;
+  let budgetExpired = false;
+  let openRouterAttempted = false;
 
-  if (keys.length > 0) {
-    for (const model of FAILOVER_MODELS) {
-      const remainingBudgetMs = maxTotalBudgetMs - (Date.now() - startedAt);
-      if (remainingBudgetMs < 3_000) {
-        sawTimeout = true;
-        failureNotes.push(`${model}: budget exhausted`);
-        break;
-      }
+  const tryOpenRouterFallback = async (): Promise<VisionCritiqueSuccess | null> => {
+    if (!openRouterKey || openRouterAttempted) return null;
+    openRouterAttempted = true;
 
-      const candidateKeys = getOrderedCandidateKeys(keys);
-      const modelBaseTimeoutMs =
-        model === 'gemini-4-hydrogen'
-          ? isTiledCall
-            ? HYDROGEN_TILED_TIMEOUT_MS
-            : HYDROGEN_SINGLE_TIMEOUT_MS
-          : FLASH_TIMEOUT_MS;
-      const attemptTimeoutMs = Math.min(modelBaseTimeoutMs, remainingBudgetMs);
-
-      let stepDownToNextModel = false;
-
-      for (const apiKey of candidateKeys) {
-        const budgetBeforeAttempt = maxTotalBudgetMs - (Date.now() - startedAt);
-        if (budgetBeforeAttempt < 3_000) {
-          sawTimeout = true;
-          stepDownToNextModel = true;
-          break;
-        }
-
-        let retriedTransient503 = false;
-
-        while (true) {
-          try {
-            const rawText = await callSingleModelWithAbortTimeout(
-              apiKey,
-              model,
-              overview,
-              parsedTiles,
-              promptText,
-              Math.min(attemptTimeoutMs, maxTotalBudgetMs - (Date.now() - startedAt)),
-              previousSnapshot
-            );
-            const parsed = parseCritiqueJson(rawText);
-            const latencyMs = Date.now() - startedAt;
-            persistCurrentSnapshot();
-            console.error(
-              `[VisionCritic] ${model} (${maskKey(apiKey)}, ${parsedTiles.length} tile(s)) -> ${parsed.verdict} ${parsed.score}/10, ${parsed.defects.length} defect(s), ${parsed.regressions.length} regression(s) (${latencyMs}ms)`
-            );
-            return {
-              enabled: true,
-              status: 'ok',
-              model,
-              modelUsed: model,
-              latencyMs,
-              verdict: parsed.verdict,
-              score: parsed.score,
-              inspectedTileCount: parsedTiles.length,
-              comparedAgainstPrevious: hasPreviousImage,
-              literalObservations: parsed.literalObservations,
-              regressions: parsed.regressions,
-              defects: parsed.defects,
-            };
-          } catch (err) {
-            const status = extractHttpStatus(err);
-            const msg = err instanceof Error ? err.message : String(err);
-            const isTimeout =
-              err instanceof VisionTimeoutError ||
-              /timed out|aborted/i.test(msg);
-            if (isTimeout) sawTimeout = true;
-
-            const shortErr = `${model}@${maskKey(apiKey)}: ${status ?? (isTimeout ? 'TIMEOUT' : 'ERR')} ${msg.slice(0, 90)}`;
-            failureNotes.push(shortErr);
-            console.error(`[VisionCritic] Failed (${shortErr})`);
-
-            // On timeout: immediately step down to the faster Flash fallback model
-            if (isTimeout) {
-              stepDownToNextModel = true;
-              break;
-            }
-
-            if (status === 503 && !retriedTransient503 && maxTotalBudgetMs - (Date.now() - startedAt) > 8_000) {
-              retriedTransient503 = true;
-              await new Promise((resolve) => setTimeout(resolve, TRANSIENT_RETRY_DELAY_MS));
-              continue;
-            }
-
-            if (status === 429 || status === 503) {
-              keyCooldownUntil.set(apiKey, Date.now() + COOLDOWN_RATE_LIMIT_MS);
-              break;
-            }
-            if (status === 403 || status === 401) {
-              keyCooldownUntil.set(apiKey, Date.now() + COOLDOWN_FORBIDDEN_MS);
-              break;
-            }
-            if (status === 404 || status === 400) {
-              stepDownToNextModel = true;
-              break;
-            }
-            break;
-          }
-        }
-
-        if (stepDownToNextModel) {
-          break;
-        }
-      }
+    const rem = getRemainingBudgetMs();
+    if (rem < OPENROUTER_MIN_BUDGET_MS) {
+      budgetExpired = true;
+      sawTimeout = true;
+      failureNotes.push(
+        `${OPENROUTER_MODEL_TAG}: skipped (${Math.round(rem / 1000)}s left < ${OPENROUTER_MIN_BUDGET_MS / 1000}s min)`
+      );
+      return null;
     }
-  }
 
-  // Cross-provider fallback: ONLY runs if the entire Gemini chain failed (or no Gemini keys set)
-  // AND OPENROUTER_API_KEY is configured. Sends the single overview/crop JPEG cleanly with max_tokens: 4096 & 28s timeout.
-  if (openRouterKey) {
     try {
       const openRouterPrompt = buildCoordinatePrompt(input, false, []);
+      const attemptTimeoutMs = Math.min(TOTAL_BUDGET_MS, rem);
       const rawText = await callOpenRouterFallbackWithTimeout(
         openRouterKey,
         overview,
         openRouterPrompt,
-        OPENROUTER_TIMEOUT_MS
+        attemptTimeoutMs
       );
       const parsed = parseCritiqueJson(rawText);
       const latencyMs = Date.now() - startedAt;
@@ -864,20 +771,152 @@ export async function runVisionCritic(input: VisionCriticInput): Promise<VisionC
       const status = extractHttpStatus(err);
       const msg = err instanceof Error ? err.message : String(err);
       const isTimeout = err instanceof VisionTimeoutError || /timed out|aborted/i.test(msg);
+      if (isTimeout) sawTimeout = true;
       const shortErr = `${OPENROUTER_MODEL_TAG}: ${status ?? (isTimeout ? 'TIMEOUT' : 'ERR')} ${msg.slice(0, 90)}`;
       failureNotes.push(shortErr);
       console.error(`[VisionCritic] OpenRouter fallback failed (${shortErr})`);
+      return null;
+    }
+  };
+
+  const tryGeminiModel = async (
+    model: (typeof FAILOVER_MODELS)[number],
+    attemptCapMs: number,
+    fastBreakOn503OrTimeout: boolean
+  ): Promise<{ result: VisionCritiqueSuccess | null; fastJumped: boolean }> => {
+    const candidateKeys = getOrderedCandidateKeys(keys);
+
+    for (const apiKey of candidateKeys) {
+      const rem = getRemainingBudgetMs();
+      if (rem < MIN_GEMINI_ATTEMPT_BUDGET_MS) {
+        budgetExpired = true;
+        sawTimeout = true;
+        failureNotes.push(`${model}: budget exhausted (${Math.round(rem)}ms left)`);
+        return { result: null, fastJumped: true };
+      }
+
+      const attemptTimeoutMs = Math.min(attemptCapMs, rem);
+
+      try {
+        const rawText = await callSingleModelWithAbortTimeout(
+          apiKey,
+          model,
+          overview,
+          parsedTiles,
+          promptText,
+          attemptTimeoutMs,
+          previousSnapshot
+        );
+        const parsed = parseCritiqueJson(rawText);
+        const latencyMs = Date.now() - startedAt;
+        persistCurrentSnapshot();
+        console.error(
+          `[VisionCritic] ${model} (${maskKey(apiKey)}, ${parsedTiles.length} tile(s)) -> ${parsed.verdict} ${parsed.score}/10, ${parsed.defects.length} defect(s), ${parsed.regressions.length} regression(s) (${latencyMs}ms)`
+        );
+        return {
+          result: {
+            enabled: true,
+            status: 'ok',
+            model,
+            modelUsed: model,
+            latencyMs,
+            verdict: parsed.verdict,
+            score: parsed.score,
+            inspectedTileCount: parsedTiles.length,
+            comparedAgainstPrevious: hasPreviousImage,
+            literalObservations: parsed.literalObservations,
+            regressions: parsed.regressions,
+            defects: parsed.defects,
+          },
+          fastJumped: false,
+        };
+      } catch (err) {
+        const status = extractHttpStatus(err);
+        const msg = err instanceof Error ? err.message : String(err);
+        const isTimeout = err instanceof VisionTimeoutError || /timed out|aborted/i.test(msg);
+        if (isTimeout) sawTimeout = true;
+
+        const shortErr = `${model}@${maskKey(apiKey)}: ${status ?? (isTimeout ? 'TIMEOUT' : 'ERR')} ${msg.slice(0, 90)}`;
+        failureNotes.push(shortErr);
+        console.error(`[VisionCritic] Failed (${shortErr})`);
+
+        if (status === 429) {
+          keyCooldownUntil.set(apiKey, Date.now() + COOLDOWN_RATE_LIMIT_MS);
+          continue;
+        }
+        if (status === 403 || status === 401) {
+          keyCooldownUntil.set(apiKey, Date.now() + COOLDOWN_FORBIDDEN_MS);
+          continue;
+        }
+        if (status === 503 || isTimeout) {
+          if (status === 503) {
+            keyCooldownUntil.set(apiKey, Date.now() + COOLDOWN_RATE_LIMIT_MS);
+          }
+          if (fastBreakOn503OrTimeout) {
+            return { result: null, fastJumped: true };
+          }
+          return { result: null, fastJumped: false };
+        }
+        if (status === 404 || status === 400) {
+          return { result: null, fastJumped: false };
+        }
+        return { result: null, fastJumped: false };
+      }
+    }
+
+    return { result: null, fastJumped: false };
+  };
+
+  if (keys.length > 0) {
+    // 1. Primary attempt: gemini-4-hydrogen (ThinkingLevel.LOW, 16s cap)
+    const hydrogenAttempt = await tryGeminiModel('gemini-4-hydrogen', HYDROGEN_CAP_MS, true);
+    if (hydrogenAttempt.result) {
+      return hydrogenAttempt.result;
+    }
+
+    // 2. If hydrogen returned 503 or timed out: do NOT loop remaining Gemini keys.
+    //    Immediately jump to OpenRouter (if configured and >= 6s left), or fall back to gemini-3.8-flash (10s cap).
+    if (hydrogenAttempt.fastJumped && openRouterKey) {
+      const openRouterResult = await tryOpenRouterFallback();
+      if (openRouterResult) {
+        return openRouterResult;
+      }
+    }
+
+    // 3. Fallback to Flash models (10s cap each, strictly bounded by remaining 30s budget)
+    //    Runs when OpenRouter is unset OR when OpenRouter returned a quick non-timeout error with budget still remaining.
+    if (!openRouterKey || (!sawTimeout && getRemainingBudgetMs() >= MIN_GEMINI_ATTEMPT_BUDGET_MS)) {
+      const flash38 = await tryGeminiModel('gemini-3.8-flash', FLASH_CAP_MS, true);
+      if (flash38.result) {
+        return flash38.result;
+      }
+
+      if (getRemainingBudgetMs() >= MIN_GEMINI_ATTEMPT_BUDGET_MS) {
+        const flash36 = await tryGeminiModel('gemini-3.6-flash', FLASH_CAP_MS, true);
+        if (flash36.result) {
+          return flash36.result;
+        }
+      }
+    }
+  }
+
+  // 4. Cross-provider OpenRouter fallback if not already attempted (e.g., no Gemini keys or non-503 Gemini chain failure)
+  if (openRouterKey && !openRouterAttempted) {
+    const openRouterResult = await tryOpenRouterFallback();
+    if (openRouterResult) {
+      return openRouterResult;
     }
   }
 
   persistCurrentSnapshot();
 
-  if (sawTimeout && !openRouterKey) {
+  const finalLatencyMs = Date.now() - startedAt;
+  if (sawTimeout || budgetExpired || getRemainingBudgetMs() <= 0) {
     return {
       enabled: true,
       status: 'timeout',
-      note: `Vision Critic timed out before completion (${failureNotes.slice(-3).join(' | ')}). Returning clean inspect_scene payload without blocking.`,
-      latencyMs: Date.now() - startedAt,
+      note: `Vision Critic reached its ${TOTAL_BUDGET_MS / 1000}s wall-clock budget (${failureNotes.slice(-3).join(' | ')}). Returning clean inspect_scene payload without blocking.`,
+      latencyMs: finalLatencyMs,
     };
   }
 
@@ -885,6 +924,6 @@ export async function runVisionCritic(input: VisionCriticInput): Promise<VisionC
     enabled: true,
     status: 'fallback_math_only',
     note: `All Vision Critic providers failed (${failureNotes.slice(-4).join(' | ')}). Proceeding with objective geometry + stockAudit.`,
-    latencyMs: Date.now() - startedAt,
+    latencyMs: finalLatencyMs,
   };
 }

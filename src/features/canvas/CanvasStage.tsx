@@ -367,7 +367,7 @@ export const CanvasStage: React.FC = () => {
     [document.artboard.width, document.artboard.height]
   );
 
-  // Interactive Copy Preview & Drag-to-Crop Copy Zoom (1280px PNG to clipboard)
+  // Interactive Copy Preview (2048px PNG) & Drag-to-Crop Copy Zoom (1536px PNG) to clipboard
   const dragCrop = useDragToCrop({
     document,
     clientToSvgCoords,
@@ -2128,7 +2128,7 @@ export const CanvasStage: React.FC = () => {
         {/* Clipboard Snapshot Controls (Copy Preview + Interactive Drag-to-Crop Copy Zoom) */}
         <div className="flex items-center gap-0.5 pl-2 border-l border-[#242B3D]">
           <StudioTooltip
-            content="Copy crisp 1280px PNG of the full artboard to clipboard"
+            content="Copy crisp 2048px PNG of the full artboard to clipboard"
             side="bottom"
           >
             <button
@@ -2145,8 +2145,8 @@ export const CanvasStage: React.FC = () => {
           <StudioTooltip
             content={
               dragCrop.isCropMode
-                ? 'Drag any region on canvas to copy 1280px PNG (Esc to cancel)'
-                : 'Drag-to-Crop: drag any rectangle to copy a 1280px PNG zoom'
+                ? 'Drag any region on canvas to copy 1536px PNG (Esc to cancel)'
+                : 'Drag-to-Crop: drag any rectangle to copy a 1536px PNG zoom'
             }
             shortcut={dragCrop.isCropMode ? 'Esc' : undefined}
             side="bottom"
@@ -2243,7 +2243,7 @@ export const CanvasStage: React.FC = () => {
       {/* Subtle Active Tool Hint Bars */}
       {dragCrop.isCropMode && (
         <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 z-40 px-3 py-1.5 rounded-md bg-[#12151E]/95 border border-[#4F7CFF]/70 shadow-lg text-[11px] text-[#E6ECF8] whitespace-nowrap">
-          Drag any rectangle across the canvas to copy a 1280px PNG crop · Press <span className="font-mono text-[#93C5FD]">Esc</span> to cancel
+          Drag any rectangle across the canvas to copy a 1536px PNG crop · Press <span className="font-mono text-[#93C5FD]">Esc</span> to cancel
         </div>
       )}
       {!dragCrop.isCropMode && activeTool === 'pen' && (
