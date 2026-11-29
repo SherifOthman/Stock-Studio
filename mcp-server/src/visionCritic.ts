@@ -63,9 +63,11 @@ const FAILOVER_MODELS = [
   'gemini-3.6-flash',
 ] as const;
 
-const HYDROGEN_TIMEOUT_MS = 28_000;
+const HYDROGEN_TILED_TIMEOUT_MS = 35_000;
+const HYDROGEN_SINGLE_TIMEOUT_MS = 22_000;
 const FLASH_TIMEOUT_MS = 14_000;
-const MAX_TOTAL_CRITIC_BUDGET_MS = 52_000;
+const MAX_TOTAL_TILED_BUDGET_MS = 55_000;
+const MAX_TOTAL_SINGLE_BUDGET_MS = 42_000;
 const TRANSIENT_RETRY_DELAY_MS = 1_000;
 const COOLDOWN_RATE_LIMIT_MS = 60_000;
 const COOLDOWN_FORBIDDEN_MS = 5 * 60_000;
@@ -577,9 +579,11 @@ export async function runVisionCritic(input: VisionCriticInput): Promise<VisionC
 
   const failureNotes: string[] = [];
   let sawTimeout = false;
+  const isTiledCall = parsedTiles.length > 0;
+  const maxTotalBudgetMs = isTiledCall ? MAX_TOTAL_TILED_BUDGET_MS : MAX_TOTAL_SINGLE_BUDGET_MS;
 
   for (const model of FAILOVER_MODELS) {
-    const remainingBudgetMs = MAX_TOTAL_CRITIC_BUDGET_MS - (Date.now() - startedAt);
+    const remainingBudgetMs = maxTotalBudgetMs - (Date.now() - startedAt);
     if (remainingBudgetMs < 3_000) {
       sawTimeout = true;
       failureNotes.push(`${model}: budget exhausted`);
@@ -588,13 +592,17 @@ export async function runVisionCritic(input: VisionCriticInput): Promise<VisionC
 
     const candidateKeys = getOrderedCandidateKeys(keys);
     const modelBaseTimeoutMs =
-      model === 'gemini-4-hydrogen' ? HYDROGEN_TIMEOUT_MS : FLASH_TIMEOUT_MS;
+      model === 'gemini-4-hydrogen'
+        ? isTiledCall
+          ? HYDROGEN_TILED_TIMEOUT_MS
+          : HYDROGEN_SINGLE_TIMEOUT_MS
+        : FLASH_TIMEOUT_MS;
     const attemptTimeoutMs = Math.min(modelBaseTimeoutMs, remainingBudgetMs);
 
     let stepDownToNextModel = false;
 
     for (const apiKey of candidateKeys) {
-      const budgetBeforeAttempt = MAX_TOTAL_CRITIC_BUDGET_MS - (Date.now() - startedAt);
+      const budgetBeforeAttempt = maxTotalBudgetMs - (Date.now() - startedAt);
       if (budgetBeforeAttempt < 3_000) {
         sawTimeout = true;
         stepDownToNextModel = true;
@@ -611,7 +619,7 @@ export async function runVisionCritic(input: VisionCriticInput): Promise<VisionC
             overview,
             parsedTiles,
             promptText,
-            Math.min(attemptTimeoutMs, MAX_TOTAL_CRITIC_BUDGET_MS - (Date.now() - startedAt)),
+            Math.min(attemptTimeoutMs, maxTotalBudgetMs - (Date.now() - startedAt)),
             previousSnapshot
           );
           const parsed = parseCritiqueJson(rawText);
@@ -651,7 +659,7 @@ export async function runVisionCritic(input: VisionCriticInput): Promise<VisionC
             break;
           }
 
-          if (status === 503 && !retriedTransient503 && MAX_TOTAL_CRITIC_BUDGET_MS - (Date.now() - startedAt) > 8_000) {
+          if (status === 503 && !retriedTransient503 && maxTotalBudgetMs - (Date.now() - startedAt) > 8_000) {
             retriedTransient503 = true;
             await new Promise((resolve) => setTimeout(resolve, TRANSIENT_RETRY_DELAY_MS));
             continue;

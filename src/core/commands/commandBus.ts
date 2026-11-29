@@ -1604,10 +1604,9 @@ export class StudioCommandBus {
           : undefined;
 
         // Vision Critic images are ALWAYS strictly JPEG (quality 0.88) — NEVER heavy PNG, even if format:'png' was passed.
-        // Full canvas or wide region (width > 1800 || height > 1200): 1 Overview (1024px) + 4 overlapping 2x2 Quadrant Tiles (~8% overlap, each 1024px).
-        // Single-object region zoom: 1 razor-sharp 1280px JPEG with exact artboard coordinate ruler.
-        const shouldTileForCritic =
-          !crop || inspectedRegion.width > 1800 || inspectedRegion.height > 1200;
+        // Full-canvas calls (no `region`): 1 Overview (1024px) + 4 overlapping 2x2 Quadrant Tiles (~8% overlap, each 1024px).
+        // Zoomed `region` calls: ONLY 1 crisp 1280px JPEG with exact artboard coordinate ruler (fast ~6-10s single-object review).
+        const shouldTileForCritic = !crop;
 
         let criticSnapshotBase64: string | undefined;
         let criticTilesBase64: CriticTileSnapshot[] | undefined;
