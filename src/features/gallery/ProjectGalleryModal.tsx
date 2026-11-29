@@ -1,0 +1,403 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Copy,
+  Download,
+  FilePlus2,
+  FolderOpen,
+  Layers,
+  LayoutGrid,
+  Search,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { triggerBlobDownload } from '../../adapters/renderAdapter';
+import {
+  Button,
+  ConfirmDialog,
+  Input,
+  Modal,
+  StudioTooltip,
+} from '../../components/ui/Primitives';
+import { extractLayers } from '../../core/document/svgEngine';
+import { exportCleanSvg } from '../../core/export/exportCleanSvg';
+import { StudioDocument } from '../../core/types';
+import { useStudioStore } from '../../store/useStudioStore';
+
+function formatRelativeTime(timestamp: number): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+  if (diffSec < 15) return 'Just now';
+  if (diffSec < 60) return `${diffSec}s ago`;
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay === 1) return 'Yesterday';
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return new Date(timestamp).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+function buildThumbnailSvg(doc: StudioDocument): string {
+  const raw = (doc.svgString || '').trim();
+  if (!raw || !raw.includes('<svg')) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${doc.artboard.width} ${doc.artboard.height}"><rect width="${doc.artboard.width}" height="${doc.artboard.height}" fill="${doc.artboard.backgroundColor || '#0D1220'}"/></svg>`;
+  }
+
+  let svg = raw;
+  if (!/\bxmlns\s*=/i.test(svg)) {
+    svg = svg.replace(/<svg\b/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  }
+  return svg;
+}
+
+const SvgThumbnailPreview: React.FC<{ doc: StudioDocument }> = ({ doc }) => {
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const svgText = buildThumbnailSvg(doc);
+    const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    setBlobUrl(url);
+    return () => {
+      URL.revokeObjectURL(url);
+    };
+  }, [doc]);
+
+  const bgStyle: React.CSSProperties =
+    doc.artboard.backgroundMode === 'transparent'
+      ? {
+          backgroundImage:
+            'linear-gradient(45deg, #1A1F2E 25%, transparent 25%), linear-gradient(-45deg, #1A1F2E 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1A1F2E 75%), linear-gradient(-45deg, transparent 75%, #1A1F2E 75%)',
+          backgroundSize: '12px 12px',
+          backgroundPosition: '0 0, 0 6px, 6px -6px, -6px 0px',
+          backgroundColor: '#111520',
+        }
+      : {
+          backgroundColor: doc.artboard.backgroundColor || '#0D1220',
+        };
+
+  return (
+    <div
+      style={bgStyle}
+      className="w-full aspect-[16/10] rounded-t-lg overflow-hidden flex items-center justify-center relative border-b border-[#242B3D]"
+    >
+      {blobUrl ? (
+        <img
+          src={blobUrl}
+          alt={doc.name}
+          draggable={false}
+          className="w-full h-full object-contain pointer-events-none select-none"
+        />
+      ) : (
+        <div className="w-full h-full bg-[#0E1119]" />
+      )}
+    </div>
+  );
+};
+
+export const ProjectGalleryModal: React.FC = () => {
+  const galleryOpen = useStudioStore((s) => s.galleryOpen);
+  const setGalleryOpen = useStudioStore((s) => s.setGalleryOpen);
+  const galleryProjects = useStudioStore((s) => s.galleryProjects);
+  const tabs = useStudioStore((s) => s.tabs);
+  const activeTabId = useStudioStore((s) => s.activeTabId);
+  const openProjectInTab = useStudioStore((s) => s.openProjectInTab);
+  const duplicateGalleryProject = useStudioStore((s) => s.duplicateGalleryProject);
+  const deleteGalleryProject = useStudioStore((s) => s.deleteGalleryProject);
+  const createDocumentTab = useStudioStore((s) => s.createDocumentTab);
+  const importSvgAsNewTab = useStudioStore((s) => s.importSvgAsNewTab);
+  const showToast = useStudioStore((s) => s.showToast);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<StudioDocument | null>(null);
+  const svgInputRef = useRef<HTMLInputElement>(null);
+
+  const openTabIds = useMemo(() => new Set(tabs.map((t) => t.id)), [tabs]);
+
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return galleryProjects;
+    return galleryProjects.filter((proj) => proj.name.toLowerCase().includes(q));
+  }, [galleryProjects, searchQuery]);
+
+  const layerCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const proj of filteredProjects) {
+      try {
+        counts.set(
+          proj.id,
+          extractLayers(proj.svgString, proj.motions, proj.lockedLayers).length
+        );
+      } catch {
+        counts.set(proj.id, 0);
+      }
+    }
+    return counts;
+  }, [filteredProjects]);
+
+  const handleExportProjectSvg = (doc: StudioDocument) => {
+    try {
+      const cleanSvg = exportCleanSvg(doc.svgString, {
+        backgroundMode: doc.artboard.backgroundMode,
+        backgroundColor: doc.artboard.backgroundColor,
+        flattenOpacity: false,
+        includeHiddenLayers: false,
+        clipToArtboard: false,
+      });
+      const safeName =
+        doc.name
+          .trim()
+          .replace(/[^a-zA-Z0-9_-]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'vectormotion-artwork';
+      const blob = new Blob([cleanSvg], { type: 'image/svg+xml;charset=utf-8' });
+      triggerBlobDownload(blob, `${safeName}.svg`);
+      showToast(`Exported "${safeName}.svg"`);
+    } catch {
+      showToast('Failed to export SVG');
+    }
+  };
+
+  const handleImportSvgFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (files.length === 0) return;
+
+    let imported = 0;
+    for (const file of files) {
+      try {
+        const text = await file.text();
+        if (!text.includes('<svg')) continue;
+        importSvgAsNewTab(file.name, text);
+        imported++;
+      } catch {
+        // Continue importing any remaining valid files
+      }
+    }
+
+    if (imported === 0) {
+      showToast('No valid .svg files were found');
+    } else {
+      setGalleryOpen(false);
+    }
+  };
+
+  return (
+    <>
+      <Modal
+        open={galleryOpen}
+        onClose={() => setGalleryOpen(false)}
+        title="Project Gallery"
+        maxWidthClass="max-w-5xl"
+      >
+        <div className="space-y-4">
+          {/* Toolbar: Search + Import SVG + New Blank Tab */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="relative flex-1 min-w-[200px] max-w-sm">
+              <Search className="w-3.5 h-3.5 text-[#6F7C9B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search saved projects..."
+                aria-label="Search saved projects"
+                className="pl-8 h-8"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => svgInputRef.current?.click()}
+              >
+                <Upload className="w-3.5 h-3.5 text-[#60A5FA]" />
+                Import SVG
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  createDocumentTab();
+                  setGalleryOpen(false);
+                }}
+              >
+                <FilePlus2 className="w-3.5 h-3.5" />
+                New Blank Tab
+              </Button>
+              <input
+                ref={svgInputRef}
+                type="file"
+                accept=".svg,image/svg+xml"
+                multiple
+                className="hidden"
+                onChange={(e) => void handleImportSvgFiles(e)}
+              />
+            </div>
+          </div>
+
+          {/* Project Cards Grid */}
+          {filteredProjects.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-[#242B3D] bg-[#0E1119] py-14 px-6 flex flex-col items-center justify-center text-center gap-2.5">
+              <LayoutGrid className="w-8 h-8 text-[#4C5875]" />
+              <div className="text-sm font-medium text-[#E6ECF8]">
+                {searchQuery.trim()
+                  ? `No projects matching "${searchQuery.trim()}"`
+                  : 'No saved projects yet'}
+              </div>
+              <p className="text-xs text-[#8B97B4] max-w-sm">
+                Every document you edit or import is auto-saved here so closing a tab never loses
+                your artwork.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[58vh] overflow-y-auto studio-scroll pr-1">
+              {filteredProjects.map((proj) => {
+                const isActive = proj.id === activeTabId;
+                const isOpen = openTabIds.has(proj.id);
+                const layerCount = layerCounts.get(proj.id) ?? 0;
+
+                return (
+                  <div
+                    key={proj.id}
+                    className={`group rounded-lg bg-[#0E1119] border transition-colors flex flex-col overflow-hidden ${
+                      isActive
+                        ? 'border-[#4F7CFF]/70 shadow-[0_0_0_1px_rgba(79,124,255,0.25)]'
+                        : 'border-[#242B3D] hover:border-[#344060]'
+                    }`}
+                  >
+                    {/* Visual SVG Thumbnail */}
+                    <button
+                      type="button"
+                      onClick={() => void openProjectInTab(proj.id)}
+                      className="relative w-full text-left cursor-pointer focus:outline-none group/thumb"
+                    >
+                      <SvgThumbnailPreview doc={proj} />
+                      <div className="absolute inset-0 bg-[#0B0D12]/0 group-hover/thumb:bg-[#0B0D12]/25 transition-colors flex items-center justify-center">
+                        <span className="opacity-0 group-hover/thumb:opacity-100 transition-opacity px-2.5 py-1 rounded-md bg-[#12151E]/95 border border-[#4F7CFF]/70 text-[11px] font-medium text-white shadow-md">
+                          {isActive ? 'Currently Active' : isOpen ? 'Switch to Tab' : 'Open in Tab'}
+                        </span>
+                      </div>
+
+                      {isActive ? (
+                        <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#4F7CFF] text-[10px] font-semibold text-white shadow-xs">
+                          Active
+                        </span>
+                      ) : isOpen ? (
+                        <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#12151E]/90 border border-[#2C3650] text-[10px] font-medium text-[#93C5FD]">
+                          Open Tab
+                        </span>
+                      ) : null}
+                    </button>
+
+                    {/* Metadata & Actions */}
+                    <div className="p-3 flex flex-col gap-2.5">
+                      <div className="min-w-0">
+                        <div
+                          title={proj.name}
+                          className="text-xs font-semibold text-[#F1F5FF] truncate"
+                        >
+                          {proj.name}
+                        </div>
+                        <div className="mt-1 flex items-center gap-2 text-[11px] text-[#7D89A6]">
+                          <span className="font-mono tabular-nums">
+                            {proj.artboard.width}×{proj.artboard.height}
+                          </span>
+                          <span>·</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Layers className="w-3 h-3" />
+                            {layerCount}
+                          </span>
+                          <span>·</span>
+                          <span className="truncate">{formatRelativeTime(proj.updatedAt)}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-[#1D2333]">
+                        <Button
+                          variant={isActive ? 'secondary' : 'primary'}
+                          size="xs"
+                          onClick={() => void openProjectInTab(proj.id)}
+                          className="flex-1"
+                        >
+                          <FolderOpen className="w-3 h-3" />
+                          <span>{isOpen ? 'Focus Tab' : 'Open in Tab'}</span>
+                        </Button>
+
+                        <StudioTooltip content="Duplicate project" side="top">
+                          <Button
+                            variant="secondary"
+                            size="xs"
+                            aria-label={`Duplicate ${proj.name}`}
+                            onClick={() => void duplicateGalleryProject(proj.id)}
+                            className="w-7 px-0"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </Button>
+                        </StudioTooltip>
+
+                        <StudioTooltip content="Export clean SVG" side="top">
+                          <Button
+                            variant="secondary"
+                            size="xs"
+                            aria-label={`Export ${proj.name} as SVG`}
+                            onClick={() => handleExportProjectSvg(proj)}
+                            className="w-7 px-0"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                          </Button>
+                        </StudioTooltip>
+
+                        <StudioTooltip content="Delete project" side="top">
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            aria-label={`Delete ${proj.name}`}
+                            onClick={() => setPendingDelete(proj)}
+                            className="w-7 px-0 text-[#8B97B4] hover:text-[#FCA5A5] hover:bg-[#3A1B20]"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </StudioTooltip>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Footer info */}
+          <div className="pt-2 border-t border-[#202739] flex items-center justify-between gap-2 text-[11px] text-[#7D89A6]">
+            <span>
+              {galleryProjects.length} saved project{galleryProjects.length === 1 ? '' : 's'} in
+              local IndexedDB
+            </span>
+            <span>Auto-saved continuously · Closing tabs never deletes projects</span>
+          </div>
+        </div>
+      </Modal>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onClose={() => setPendingDelete(null)}
+        onConfirm={() => {
+          if (pendingDelete) {
+            void deleteGalleryProject(pendingDelete.id);
+          }
+          setPendingDelete(null);
+        }}
+        title="Delete Project Permanently?"
+        description={
+          pendingDelete
+            ? `Permanently delete "${pendingDelete.name}" (${pendingDelete.artboard.width}×${pendingDelete.artboard.height}) from your local Gallery? This action cannot be undone.`
+            : ''
+        }
+        confirmLabel="Delete Project"
+        cancelLabel="Cancel"
+        variant="danger"
+      />
+    </>
+  );
+};

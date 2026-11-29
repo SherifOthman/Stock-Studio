@@ -776,64 +776,139 @@ export function ensureValidStudioSvg(
   const sanitized = sanitizeSvgMarkup(trimmed);
   const { doc, svg } = parseSvgRoot(sanitized);
 
+  // Detect non-zero viewBox origin before normalizing to "0 0 width height"
+  const rawViewBox = svg.getAttribute('viewBox');
+  let offsetX = 0;
+  let offsetY = 0;
+  if (rawViewBox) {
+    const parts = rawViewBox
+      .trim()
+      .split(/[\s,]+/)
+      .map(Number);
+    if (parts.length === 4 && parts.every((n) => Number.isFinite(n))) {
+      offsetX = parts[0];
+      offsetY = parts[1];
+    }
+  }
+
   svg.setAttribute('xmlns', SVG_NS);
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
   svg.setAttribute('width', String(width));
   svg.setAttribute('height', String(height));
 
-  const usedIds = new Set<string>();
-  const strayChildren: Element[] = [];
+  const NON_DRAWABLE_ROOT_TAGS = new Set([
+    'defs',
+    'title',
+    'desc',
+    'metadata',
+    'style',
+    'namedview',
+  ]);
 
-  const normalizeGroupTree = (g: Element, fallbackName: string) => {
-    const base = sanitizeLayerId(g.getAttribute('id') || fallbackName);
+  const usedIds = new Set<string>();
+  const allocatedWrappers = new WeakSet<Element>();
+  const allocateUniqueId = (rawName: string): string => {
+    const base = sanitizeLayerId(rawName || 'Layer');
     let id = base;
     let suffix = 2;
     while (usedIds.has(id)) {
       id = `${base}_${suffix++}`;
     }
     usedIds.add(id);
+    return id;
+  };
+
+  // Preserve exact DOM Z-order by grouping contiguous runs of root-level primitives in-place
+  // instead of moving them to the end of the SVG.
+  const rootChildren = Array.from(svg.children);
+  let i = 0;
+  while (i < rootChildren.length) {
+    const child = rootChildren[i];
+    const tag = child.tagName.toLowerCase();
+    if (NON_DRAWABLE_ROOT_TAGS.has(tag) || tag === 'g') {
+      i++;
+      continue;
+    }
+
+    // Collect contiguous run of non-<g> drawable elements
+    const run: Element[] = [];
+    while (i < rootChildren.length) {
+      const cur = rootChildren[i];
+      const curTag = cur.tagName.toLowerCase();
+      if (NON_DRAWABLE_ROOT_TAGS.has(curTag) || curTag === 'g') break;
+      run.push(cur);
+      i++;
+    }
+
+    if (run.length > 0) {
+      // If the very first drawable element is a full-canvas background rect, give it a semantic layer name
+      const first = run[0];
+      const firstTag = first.tagName.toLowerCase();
+      let suggestedName = first.getAttribute('id') || 'Artwork';
+      if (run.length === 1 && firstTag === 'rect') {
+        const rw = parseFloat(first.getAttribute('width') || '0');
+        const rh = parseFloat(first.getAttribute('height') || '0');
+        if (rw >= width * 0.95 && rh >= height * 0.95 && !first.getAttribute('id')) {
+          suggestedName = 'Background';
+        }
+      } else if (run.length === 1 && !first.getAttribute('id')) {
+        suggestedName = firstTag.charAt(0).toUpperCase() + firstTag.slice(1);
+      }
+
+      const wrapper = doc.createElementNS(SVG_NS, 'g');
+      wrapper.setAttribute('id', allocateUniqueId(suggestedName));
+      allocatedWrappers.add(wrapper);
+      svg.insertBefore(wrapper, first);
+      for (const el of run) {
+        if (el.getAttribute('id') === wrapper.getAttribute('id')) {
+          el.removeAttribute('id');
+        }
+        wrapper.appendChild(el);
+      }
+    }
+  }
+
+  const normalizeGroupTree = (g: Element, fallbackName: string, depth: number) => {
+    const existingId = g.getAttribute('id');
+    const id =
+      existingId && allocatedWrappers.has(g)
+        ? existingId
+        : allocateUniqueId(existingId || fallbackName);
     g.setAttribute('id', id);
     if (!g.getAttribute('data-name')) {
       g.setAttribute('data-name', displayNameFromId(id));
     }
+
     const nestedGroups = Array.from(g.children).filter(
       (c) => c.tagName.toLowerCase() === 'g' && c.getAttribute('data-vm-internal') !== 'true'
     );
     if (nestedGroups.length > 0) {
       g.setAttribute('data-vm-group', 'true');
+      let subIdx = 1;
       for (const childG of nestedGroups) {
-        if (childG.getAttribute('id')) {
-          normalizeGroupTree(childG, 'Subgroup');
+        const childHasId = Boolean(childG.getAttribute('id'));
+        const childHasNestedGroups = Array.from(childG.children).some(
+          (c) => c.tagName.toLowerCase() === 'g' && c.getAttribute('data-vm-internal') !== 'true'
+        );
+        // Normalize named nested groups and structural sub-groups (up to 4 levels deep)
+        if (childHasId || (depth < 3 && (childHasNestedGroups || nestedGroups.length > 1))) {
+          normalizeGroupTree(childG, `${id}_Part_${subIdx++}`, depth + 1);
         }
       }
     }
   };
 
+  let topIdx = 1;
   for (const child of Array.from(svg.children)) {
     const tag = child.tagName.toLowerCase();
-    if (tag === 'defs' || tag === 'title' || tag === 'desc' || tag === 'metadata') {
-      continue;
+    if (tag !== 'g') continue;
+    if (offsetX !== 0 || offsetY !== 0) {
+      const prevTransform = (child.getAttribute('transform') || '').trim();
+      const shift = `translate(${Math.round(-offsetX * 100) / 100} ${Math.round(-offsetY * 100) / 100})`;
+      child.setAttribute('transform', prevTransform ? `${shift} ${prevTransform}` : shift);
     }
-    if (tag === 'g') {
-      normalizeGroupTree(child, 'Artwork');
-    } else {
-      strayChildren.push(child);
-    }
-  }
-
-  if (strayChildren.length > 0) {
-    let mainId = 'Artwork';
-    let suffix = 2;
-    while (usedIds.has(mainId)) {
-      mainId = `Artwork_${suffix++}`;
-    }
-    const g = doc.createElementNS(SVG_NS, 'g');
-    g.setAttribute('id', mainId);
-    g.setAttribute('data-name', displayNameFromId(mainId));
-    for (const stray of strayChildren) {
-      g.appendChild(stray);
-    }
-    svg.appendChild(g);
+    normalizeGroupTree(child, topIdx === 1 ? 'Artwork' : `Layer_${topIdx}`, 0);
+    topIdx++;
   }
 
   pruneOrphanedDefs(svg);

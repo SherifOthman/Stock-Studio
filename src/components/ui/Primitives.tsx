@@ -218,9 +218,24 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidthClass = 'max-w-xl',
   children,
 }) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -252,6 +267,56 @@ export const Modal: React.FC<ModalProps> = ({
     </div>
   );
 };
+
+export interface ConfirmDialogProps {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  description: React.ReactNode;
+  note?: React.ReactNode;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  variant?: 'primary' | 'danger';
+}
+
+export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  description,
+  note,
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
+  variant = 'primary',
+}) => (
+  <Modal open={open} onClose={onClose} title={title} maxWidthClass="max-w-md">
+    <div className="flex flex-col gap-4">
+      <div className="text-xs leading-relaxed text-[#C5CFE4]">{description}</div>
+      {note && (
+        <div className="rounded-lg bg-[#0F172A] border border-[#1E3A5F] px-3 py-2 text-[11px] leading-relaxed text-[#93C5FD]">
+          {note}
+        </div>
+      )}
+      <div className="flex items-center justify-end gap-2 pt-1">
+        <Button variant="secondary" size="sm" onClick={onClose}>
+          {cancelLabel}
+        </Button>
+        <Button
+          variant={variant}
+          size="sm"
+          onClick={() => {
+            onConfirm();
+            onClose();
+          }}
+        >
+          {confirmLabel}
+        </Button>
+      </div>
+    </div>
+  </Modal>
+);
 
 export const StudioTooltipProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <Tooltip.Provider delayDuration={180} skipDelayDuration={100}>

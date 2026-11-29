@@ -1,27 +1,43 @@
 import {
   BridgeConnectionStatus,
+  BridgeHealthStatus,
   CommandExecutionResult,
 } from '../core/types';
 
 export interface BridgeIncomingMessage {
   requestId?: string;
-  kind: 'execute_command' | 'ping' | 'kit_updated';
+  kind: 'execute_command' | 'ping' | 'kit_updated' | 'bridge_status';
   payload?: unknown;
+  wsConnected?: boolean;
+  tunnelActive?: boolean;
+  tunnelUrl?: string | null;
+  lastMcpRequestAt?: number | null;
 }
 
 type StatusListener = (status: BridgeConnectionStatus, detail?: string) => void;
+type HealthListener = (health: BridgeHealthStatus) => void;
 type CommandHandler = (rawCommand: unknown) => Promise<CommandExecutionResult>;
+
+const DEFAULT_BRIDGE_HEALTH: BridgeHealthStatus = {
+  wsConnected: false,
+  tunnelActive: false,
+  tunnelUrl: null,
+  lastMcpRequestAt: null,
+};
 
 /**
  * Local Companion Bridge (MCP Server on ws://localhost:4110).
  * Auto-connects silently on localhost/127.0.0.1 with exponential backoff,
+ * receives live server-side `bridge_status` health heartbeats (ngrok tunnel + last MCP request),
  * and stays disabled by default on remote hosts unless manually toggled on.
  */
 export class StudioBridgeAdapter {
   private url: string;
   private ws: WebSocket | null = null;
   private status: BridgeConnectionStatus = 'disconnected';
+  private health: BridgeHealthStatus = { ...DEFAULT_BRIDGE_HEALTH };
   private listeners = new Set<StatusListener>();
+  private healthListeners = new Set<HealthListener>();
   private commandHandler: CommandHandler | null = null;
   private autoRetryEnabled = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -46,6 +62,10 @@ export class StudioBridgeAdapter {
     return this.status;
   }
 
+  getHealth(): BridgeHealthStatus {
+    return { ...this.health };
+  }
+
   isConnected(): boolean {
     return this.status === 'connected' && this.ws?.readyState === WebSocket.OPEN;
   }
@@ -59,6 +79,20 @@ export class StudioBridgeAdapter {
     return () => {
       this.listeners.delete(listener);
     };
+  }
+
+  subscribeHealth(listener: HealthListener): () => void {
+    this.healthListeners.add(listener);
+    return () => {
+      this.healthListeners.delete(listener);
+    };
+  }
+
+  private updateHealth(next: BridgeHealthStatus): void {
+    this.health = { ...next };
+    for (const listener of this.healthListeners) {
+      listener(this.health);
+    }
   }
 
   private clearRetryTimer(): void {
@@ -117,6 +151,10 @@ export class StudioBridgeAdapter {
         this.retryAttempt = 0;
         this.clearRetryTimer();
         this.updateStatus('connected', 'Local MCP Companion Active');
+        this.updateHealth({
+          ...this.health,
+          wsConnected: true,
+        });
         socket.send(
           JSON.stringify({
             kind: 'hello',
@@ -132,6 +170,17 @@ export class StudioBridgeAdapter {
 
           if (msg.kind === 'ping') {
             socket.send(JSON.stringify({ requestId: msg.requestId, kind: 'pong' }));
+            return;
+          }
+
+          if (msg.kind === 'bridge_status') {
+            this.updateHealth({
+              wsConnected: Boolean(msg.wsConnected ?? true),
+              tunnelActive: Boolean(msg.tunnelActive),
+              tunnelUrl: typeof msg.tunnelUrl === 'string' ? msg.tunnelUrl : null,
+              lastMcpRequestAt:
+                typeof msg.lastMcpRequestAt === 'number' ? msg.lastMcpRequestAt : null,
+            });
             return;
           }
 
@@ -156,6 +205,11 @@ export class StudioBridgeAdapter {
       };
 
       socket.onerror = () => {
+        this.updateHealth({
+          ...this.health,
+          wsConnected: false,
+          tunnelActive: false,
+        });
         if (silent) {
           this.updateStatus('disconnected', 'Local MCP companion offline');
         } else {
@@ -168,12 +222,18 @@ export class StudioBridgeAdapter {
 
       socket.onclose = () => {
         this.ws = null;
+        this.updateHealth({
+          ...this.health,
+          wsConnected: false,
+          tunnelActive: false,
+        });
         if (this.status !== 'error') {
           this.updateStatus('disconnected');
         }
         this.scheduleQuietReconnect();
       };
     } catch {
+      this.updateHealth({ ...DEFAULT_BRIDGE_HEALTH });
       if (silent) {
         this.updateStatus('disconnected', 'Local MCP companion offline');
         this.scheduleQuietReconnect();
@@ -194,6 +254,7 @@ export class StudioBridgeAdapter {
       }
       this.ws = null;
     }
+    this.updateHealth({ ...DEFAULT_BRIDGE_HEALTH });
     this.updateStatus('disconnected');
   }
 }

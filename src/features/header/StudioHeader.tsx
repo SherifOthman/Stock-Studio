@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ChevronDown,
   Download,
   FileCode2,
@@ -8,6 +9,7 @@ import {
   Film,
   FolderOpen,
   Keyboard,
+  LayoutGrid,
   PanelRight,
   PenTool,
   Plug,
@@ -41,10 +43,14 @@ export const StudioHeader: React.FC = () => {
   const canRedo = useStudioStore((s) => s.historyFuture.length > 0);
   const bridgeStatus = useStudioStore((s) => s.bridgeStatus);
   const bridgeDetail = useStudioStore((s) => s.bridgeDetail);
+  const bridgeHealth = useStudioStore((s) => s.bridgeHealth);
   const toggleBridgeConnection = useStudioStore((s) => s.toggleBridgeConnection);
   const playgroundOpen = useStudioStore((s) => s.playgroundOpen);
   const setPlaygroundOpen = useStudioStore((s) => s.setPlaygroundOpen);
   const setExportOpen = useStudioStore((s) => s.setExportOpen);
+  const galleryOpen = useStudioStore((s) => s.galleryOpen);
+  const setGalleryOpen = useStudioStore((s) => s.setGalleryOpen);
+  const galleryProjectCount = useStudioStore((s) => s.galleryProjects.length);
   const shortcutsOpen = useStudioStore((s) => s.shortcutsOpen);
   const setShortcutsOpen = useStudioStore((s) => s.setShortcutsOpen);
   const showRightDock = useStudioStore((s) => s.showRightDock);
@@ -59,10 +65,18 @@ export const StudioHeader: React.FC = () => {
   const jsonFileInputRef = useRef<HTMLInputElement>(null);
   const shortcutsAnchorRef = useRef<HTMLDivElement>(null);
 
+  const [nowTick, setNowTick] = useState(() => Date.now());
+
   useEffect(() => {
     setWidthDraft(String(artboard.width));
     setHeightDraft(String(artboard.height));
   }, [artboard.width, artboard.height]);
+
+  useEffect(() => {
+    if (!bridgeHealth.wsConnected || !bridgeHealth.lastMcpRequestAt) return;
+    const timer = setInterval(() => setNowTick(Date.now()), 5_000);
+    return () => clearInterval(timer);
+  }, [bridgeHealth.wsConnected, bridgeHealth.lastMcpRequestAt]);
 
   useEffect(() => {
     if (!fileMenuOpen) return;
@@ -144,18 +158,23 @@ export const StudioHeader: React.FC = () => {
   };
 
   const handleImportSvgFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (!file) return;
-    try {
-      const text = await file.text();
-      if (!text.includes('<svg')) {
-        showToast('Selected file is not a valid SVG');
-        return;
+    if (files.length === 0) return;
+
+    let imported = 0;
+    for (const file of files) {
+      try {
+        const text = await file.text();
+        if (!text.includes('<svg')) continue;
+        importSvgAsNewTab(file.name, text);
+        imported++;
+      } catch {
+        // Continue processing remaining files
       }
-      importSvgAsNewTab(file.name, text);
-    } catch {
-      showToast('Failed to import SVG file');
+    }
+    if (imported === 0) {
+      showToast('Selected file is not a valid SVG');
     }
   };
 
@@ -187,14 +206,45 @@ export const StudioHeader: React.FC = () => {
     }
   };
 
+  const isWsConnected = bridgeHealth.wsConnected || bridgeStatus === 'connected';
+  const isTunnelActive = isWsConnected && bridgeHealth.tunnelActive;
+  const bridgeState: 'live' | 'local-only' | 'connecting' | 'offline' =
+    isWsConnected && isTunnelActive
+      ? 'live'
+      : isWsConnected && !isTunnelActive
+        ? 'local-only'
+        : bridgeStatus === 'connecting'
+          ? 'connecting'
+          : 'offline';
+
   const bridgeLabel =
-    bridgeStatus === 'connected'
+    bridgeState === 'live'
       ? 'Bridge Live'
-      : bridgeStatus === 'connecting'
-        ? 'Connecting'
-        : bridgeStatus === 'error'
-          ? 'Bridge Offline'
-          : 'Local Bridge';
+      : bridgeState === 'local-only'
+        ? 'Local Only — Tunnel Down'
+        : bridgeState === 'connecting'
+          ? 'Connecting'
+          : 'Bridge Offline';
+
+  const formatElapsed = (ts: number | null): string => {
+    if (!ts) return 'no MCP calls yet';
+    const sec = Math.max(0, Math.round((nowTick - ts) / 1000));
+    if (sec < 5) return 'just now';
+    if (sec < 60) return `${sec}s ago`;
+    const min = Math.floor(sec / 60);
+    if (min < 60) return `${min}m ago`;
+    const hr = Math.floor(min / 60);
+    return `${hr}h ${min % 60}m ago`;
+  };
+
+  const bridgeTooltip =
+    bridgeState === 'live'
+      ? `${bridgeHealth.tunnelUrl ?? 'Public HTTPS tunnel active'} · Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)}`
+      : bridgeState === 'local-only'
+        ? `Local WebSocket connected (ws://localhost:4110), but ngrok public tunnel is down — Gemini cannot reach Studio until tunnel restarts. Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)}`
+        : bridgeState === 'connecting'
+          ? `Connecting to ws://localhost:4110...`
+          : `${bridgeDetail || 'Local MCP companion offline'} · ws://localhost:4110 (click to reconnect)`;
 
   return (
     <header className="h-11 shrink-0 bg-[#12151E] border-b border-[#242B3D] px-2.5 flex items-center justify-between gap-2.5 select-none relative z-30">
@@ -257,6 +307,18 @@ export const StudioHeader: React.FC = () => {
                 role="menuitem"
                 onClick={() => {
                   setFileMenuOpen(false);
+                  setGalleryOpen(true);
+                }}
+                className="w-full px-2.5 h-7 flex items-center gap-2 hover:bg-[#1D2842] hover:text-white cursor-pointer transition-colors"
+              >
+                <LayoutGrid className="w-3.5 h-3.5 text-[#8B97B4]" />
+                <span>Open Project Gallery...</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setFileMenuOpen(false);
                   svgFileInputRef.current?.click();
                 }}
                 className="w-full px-2.5 h-7 flex items-center gap-2 hover:bg-[#1D2842] hover:text-white cursor-pointer transition-colors"
@@ -295,6 +357,7 @@ export const StudioHeader: React.FC = () => {
             ref={svgFileInputRef}
             type="file"
             accept=".svg,image/svg+xml"
+            multiple
             className="hidden"
             onChange={(e) => void handleImportSvgFile(e)}
           />
@@ -306,6 +369,33 @@ export const StudioHeader: React.FC = () => {
             onChange={(e) => void handleRestoreWorkspace(e)}
           />
         </div>
+
+        <StudioTooltip content="Open Auto-Saved Project Gallery" side="bottom">
+          <Button
+            variant={galleryOpen ? 'primary' : 'secondary'}
+            size="xs"
+            onClick={() => setGalleryOpen(true)}
+            className="px-2 shrink-0"
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>Gallery</span>
+            <span className="ml-0.5 px-1 py-0 rounded bg-[#0B0D12]/60 text-[10px] font-mono tabular-nums text-[#93C5FD]">
+              {galleryProjectCount}
+            </span>
+          </Button>
+        </StudioTooltip>
+
+        <StudioTooltip content="Import .svg file into editable Studio layers" side="bottom">
+          <Button
+            variant="ghost"
+            size="xs"
+            onClick={() => svgFileInputRef.current?.click()}
+            className="px-2 text-[#C5CFE4] hover:text-white shrink-0"
+          >
+            <Upload className="w-3.5 h-3.5 text-[#60A5FA]" />
+            <span className="hidden xl:inline">Import SVG</span>
+          </Button>
+        </StudioTooltip>
 
         <div className="flex items-center gap-1 shrink-0">
           <StudioTooltip content="Undo" shortcut={STUDIO_SHORTCUTS.undo()} side="bottom">
@@ -454,23 +544,24 @@ export const StudioHeader: React.FC = () => {
 
       {/* Right: Bridge + Toggleable Shortcuts Popover + MCP Bus + Export */}
       <div className="flex items-center gap-1.5 shrink-0">
-        <StudioTooltip
-          content={`${bridgeDetail} · ws://localhost:4110`}
-          side="bottom"
-        >
+        <StudioTooltip content={bridgeTooltip} side="bottom">
           <button
             type="button"
             onClick={toggleBridgeConnection}
             className={`h-8 px-2.5 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-              bridgeStatus === 'connected'
+              bridgeState === 'live'
                 ? 'bg-[#0F291E] border-[#1E5B42] text-[#34D399]'
-                : bridgeStatus === 'error'
-                  ? 'bg-[#26181A] border-[#532B30] text-[#F87171]'
-                  : 'bg-[#0E1119] border-[#242B3D] text-[#8B97B4] hover:text-[#E6ECF8] hover:border-[#343E59]'
+                : bridgeState === 'local-only'
+                  ? 'bg-[#2B210E] border-[#664A18] text-[#FBBF24]'
+                  : bridgeState === 'connecting'
+                    ? 'bg-[#0E1119] border-[#242B3D] text-[#8B97B4] hover:text-[#E6ECF8] hover:border-[#343E59]'
+                    : 'bg-[#26181A] border-[#532B30] text-[#F87171]'
             }`}
           >
-            {bridgeStatus === 'connected' ? (
+            {bridgeState === 'live' ? (
               <PlugZap className="w-3.5 h-3.5 text-[#34D399]" />
+            ) : bridgeState === 'local-only' ? (
+              <AlertTriangle className="w-3.5 h-3.5 text-[#FBBF24]" />
             ) : (
               <Plug className="w-3.5 h-3.5" />
             )}

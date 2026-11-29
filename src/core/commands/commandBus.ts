@@ -19,7 +19,6 @@ import {
   groupLayersSvg,
   insertAssetAsLayer,
   moveLayerInTreeSvg,
-  prepareExportSvg,
   recolorLayerSvg,
   renameLayerSvg,
   reorderLayersSvg,
@@ -37,6 +36,7 @@ import {
   getAncestorWorldMatrix,
   worldDeltaToLocalDelta,
 } from '../document/transformMatrix';
+import { exportCleanSvg } from '../export/exportCleanSvg';
 import {
   GeneratorId,
   PROCEDURAL_GENERATORS,
@@ -1477,7 +1477,7 @@ export class StudioCommandBus {
       }
 
       case 'export_clean_svg': {
-        const svg = prepareExportSvg(doc.svgString, {
+        const svg = exportCleanSvg(doc.svgString, {
           backgroundMode: cmd.backgroundMode ?? doc.artboard.backgroundMode,
           backgroundColor: doc.artboard.backgroundColor,
           flattenOpacity: cmd.flattenOpacity ?? false,

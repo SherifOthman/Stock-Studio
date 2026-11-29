@@ -1,5 +1,6 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
 import { buildAnimatedSvgFrame, prepareExportSvg } from '../core/document/svgEngine';
+import { exportCleanSvg } from '../core/export/exportCleanSvg';
 import {
   ArtboardBackgroundMode,
   SnapshotCropRegion,
@@ -245,7 +246,7 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
   readonly supportsProRes4444 = false;
 
   async exportSvg(doc: StudioDocument, options: SvgExportOptions): Promise<Blob> {
-    const prepared = prepareExportSvg(doc.svgString, {
+    const prepared = exportCleanSvg(doc.svgString, {
       backgroundMode: options.backgroundMode,
       backgroundColor: doc.artboard.backgroundColor,
       flattenOpacity: options.flattenOpacity ?? false,

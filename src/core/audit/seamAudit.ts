@@ -198,13 +198,494 @@ function measurePathCommandBounds(d: string): PathBounds {
   return { minX, minY, maxX, maxY, hasGeometry };
 }
 
+interface Point2D {
+  x: number;
+  y: number;
+}
+
+// 2D affine matrix [a, b, c, d, e, f]: x' = a*x + c*y + e, y' = b*x + d*y + f
+type Matrix2D = [number, number, number, number, number, number];
+
+const IDENTITY_MATRIX: Matrix2D = [1, 0, 0, 1, 0, 0];
+
+function mulMatrix(m1: Matrix2D, m2: Matrix2D): Matrix2D {
+  return [
+    m1[0] * m2[0] + m1[2] * m2[1],
+    m1[1] * m2[0] + m1[3] * m2[1],
+    m1[0] * m2[2] + m1[2] * m2[3],
+    m1[1] * m2[2] + m1[3] * m2[3],
+    m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
+    m1[1] * m2[4] + m1[3] * m2[5] + m1[5],
+  ];
+}
+
+function applyMatrix(m: Matrix2D, x: number, y: number): Point2D {
+  return {
+    x: m[0] * x + m[2] * y + m[4],
+    y: m[1] * x + m[3] * y + m[5],
+  };
+}
+
+function parseTransformAttr(attr: string | null): Matrix2D {
+  if (!attr || !attr.trim()) return IDENTITY_MATRIX;
+  let mat: Matrix2D = IDENTITY_MATRIX;
+  const fnRegex = /([a-zA-Z]+)\s*\(([^)]*)\)/g;
+  let match: RegExpExecArray | null;
+  while ((match = fnRegex.exec(attr)) !== null) {
+    const fn = match[1].toLowerCase();
+    const nums = match[2]
+      .trim()
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .map(Number)
+      .filter((n) => Number.isFinite(n));
+
+    let next: Matrix2D | null = null;
+    if (fn === 'translate' && nums.length >= 1) {
+      next = [1, 0, 0, 1, nums[0], nums[1] ?? 0];
+    } else if (fn === 'scale' && nums.length >= 1) {
+      next = [nums[0], 0, 0, nums[1] ?? nums[0], 0, 0];
+    } else if (fn === 'rotate' && nums.length >= 1) {
+      const rad = (nums[0] * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const rot: Matrix2D = [cos, sin, -sin, cos, 0, 0];
+      if (nums.length >= 3) {
+        const cx = nums[1];
+        const cy = nums[2];
+        next = mulMatrix(mulMatrix([1, 0, 0, 1, cx, cy], rot), [1, 0, 0, 1, -cx, -cy]);
+      } else {
+        next = rot;
+      }
+    } else if (fn === 'skewx' && nums.length >= 1) {
+      next = [1, 0, Math.tan((nums[0] * Math.PI) / 180), 1, 0, 0];
+    } else if (fn === 'skewy' && nums.length >= 1) {
+      next = [1, Math.tan((nums[0] * Math.PI) / 180), 0, 1, 0, 0];
+    } else if (fn === 'matrix' && nums.length >= 6) {
+      next = [nums[0], nums[1], nums[2], nums[3], nums[4], nums[5]];
+    }
+    if (next) {
+      mat = mulMatrix(mat, next);
+    }
+  }
+  return mat;
+}
+
+function getWorldMatrix(el: Element): Matrix2D {
+  const chain: Matrix2D[] = [];
+  let curr: Element | null = el;
+  while (curr && curr.tagName.toLowerCase() !== 'svg') {
+    const tf = curr.getAttribute('transform');
+    if (tf && tf.trim()) {
+      chain.push(parseTransformAttr(tf));
+    }
+    curr = curr.parentElement;
+  }
+  let acc: Matrix2D = IDENTITY_MATRIX;
+  for (let i = chain.length - 1; i >= 0; i--) {
+    acc = mulMatrix(acc, chain[i]);
+  }
+  return acc;
+}
+
+function getMatrixXAxisAngleDeg(m: Matrix2D): number {
+  let deg = (Math.atan2(m[1], m[0]) * 180) / Math.PI;
+  if (deg > 90) deg -= 180;
+  if (deg < -90) deg += 180;
+  return deg;
+}
+
+interface PathSampleResult {
+  rings: Point2D[][];
+  straightSegments: Array<{ a: Point2D; b: Point2D }>;
+}
+
+/**
+ * Samples a `<path d="...">` into world-space point rings (subdividing curves)
+ * AND collects strictly straight `L`/`H`/`V`/`Z` segments for architectural miter checks.
+ */
+function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
+  const tokenRegex = /([a-zA-Z])|([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)/g;
+  const tokens: string[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = tokenRegex.exec(d)) !== null) {
+    tokens.push(m[0]);
+  }
+
+  let i = 0;
+  let cmd = '';
+  let cx = 0;
+  let cy = 0;
+  let sx = 0;
+  let sy = 0;
+  let prevCtrlX = 0;
+  let prevCtrlY = 0;
+  let prevCmd = '';
+
+  const rings: Point2D[][] = [];
+  let currentRing: Point2D[] = [];
+  const straightSegments: Array<{ a: Point2D; b: Point2D }> = [];
+
+  const pushPt = (x: number, y: number) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    currentRing.push(applyMatrix(mat, x, y));
+  };
+
+  const nextNum = (): number | null => {
+    if (i >= tokens.length) return null;
+    if (/^[a-zA-Z]$/.test(tokens[i])) return null;
+    const val = Number(tokens[i++]);
+    return Number.isFinite(val) ? val : null;
+  };
+
+  while (i < tokens.length) {
+    if (/^[a-zA-Z]$/.test(tokens[i])) {
+      cmd = tokens[i++];
+    } else if (!cmd) {
+      i++;
+      continue;
+    }
+
+    const upper = cmd.toUpperCase();
+    const isRel = cmd !== upper;
+
+    if (upper === 'Z') {
+      if (Math.hypot(sx - cx, sy - cy) > 0.5) {
+        straightSegments.push({
+          a: applyMatrix(mat, cx, cy),
+          b: applyMatrix(mat, sx, sy),
+        });
+      }
+      cx = sx;
+      cy = sy;
+      if (currentRing.length >= 2) rings.push(currentRing);
+      currentRing = [];
+      prevCmd = 'Z';
+      cmd = '';
+      continue;
+    }
+
+    if (upper === 'M') {
+      const x = nextNum();
+      const y = nextNum();
+      if (x === null || y === null) break;
+      if (currentRing.length >= 2) rings.push(currentRing);
+      currentRing = [];
+      cx = isRel ? cx + x : x;
+      cy = isRel ? cy + y : y;
+      sx = cx;
+      sy = cy;
+      pushPt(cx, cy);
+      prevCmd = 'M';
+      cmd = isRel ? 'l' : 'L';
+    } else if (upper === 'L') {
+      const x = nextNum();
+      const y = nextNum();
+      if (x === null || y === null) break;
+      const nx = isRel ? cx + x : x;
+      const ny = isRel ? cy + y : y;
+      straightSegments.push({
+        a: applyMatrix(mat, cx, cy),
+        b: applyMatrix(mat, nx, ny),
+      });
+      cx = nx;
+      cy = ny;
+      pushPt(cx, cy);
+      prevCmd = 'L';
+    } else if (upper === 'H') {
+      const x = nextNum();
+      if (x === null) break;
+      const nx = isRel ? cx + x : x;
+      straightSegments.push({
+        a: applyMatrix(mat, cx, cy),
+        b: applyMatrix(mat, nx, cy),
+      });
+      cx = nx;
+      pushPt(cx, cy);
+      prevCmd = 'H';
+    } else if (upper === 'V') {
+      const y = nextNum();
+      if (y === null) break;
+      const ny = isRel ? cy + y : y;
+      straightSegments.push({
+        a: applyMatrix(mat, cx, cy),
+        b: applyMatrix(mat, cx, ny),
+      });
+      cy = ny;
+      pushPt(cx, cy);
+      prevCmd = 'V';
+    } else if (upper === 'C' || upper === 'S') {
+      let x1: number;
+      let y1: number;
+      if (upper === 'C') {
+        const rx1 = nextNum();
+        const ry1 = nextNum();
+        if (rx1 === null || ry1 === null) break;
+        x1 = isRel ? cx + rx1 : rx1;
+        y1 = isRel ? cy + ry1 : ry1;
+      } else {
+        if (prevCmd === 'C' || prevCmd === 'S') {
+          x1 = 2 * cx - prevCtrlX;
+          y1 = 2 * cy - prevCtrlY;
+        } else {
+          x1 = cx;
+          y1 = cy;
+        }
+      }
+      const rx2 = nextNum();
+      const ry2 = nextNum();
+      const rx = nextNum();
+      const ry = nextNum();
+      if (rx2 === null || ry2 === null || rx === null || ry === null) break;
+      const x2 = isRel ? cx + rx2 : rx2;
+      const y2 = isRel ? cy + ry2 : ry2;
+      const nx = isRel ? cx + rx : rx;
+      const ny = isRel ? cy + ry : ry;
+
+      const STEPS = 6;
+      for (let s = 1; s <= STEPS; s++) {
+        const t = s / STEPS;
+        const mt = 1 - t;
+        const px =
+          mt * mt * mt * cx + 3 * mt * mt * t * x1 + 3 * mt * t * t * x2 + t * t * t * nx;
+        const py =
+          mt * mt * mt * cy + 3 * mt * mt * t * y1 + 3 * mt * t * t * y2 + t * t * t * ny;
+        pushPt(px, py);
+      }
+      prevCtrlX = x2;
+      prevCtrlY = y2;
+      cx = nx;
+      cy = ny;
+      prevCmd = upper;
+    } else if (upper === 'Q' || upper === 'T') {
+      let x1: number;
+      let y1: number;
+      if (upper === 'Q') {
+        const rx1 = nextNum();
+        const ry1 = nextNum();
+        if (rx1 === null || ry1 === null) break;
+        x1 = isRel ? cx + rx1 : rx1;
+        y1 = isRel ? cy + ry1 : ry1;
+      } else {
+        if (prevCmd === 'Q' || prevCmd === 'T') {
+          x1 = 2 * cx - prevCtrlX;
+          y1 = 2 * cy - prevCtrlY;
+        } else {
+          x1 = cx;
+          y1 = cy;
+        }
+      }
+      const rx = nextNum();
+      const ry = nextNum();
+      if (rx === null || ry === null) break;
+      const nx = isRel ? cx + rx : rx;
+      const ny = isRel ? cy + ry : ry;
+      const STEPS = 6;
+      for (let s = 1; s <= STEPS; s++) {
+        const t = s / STEPS;
+        const mt = 1 - t;
+        const px = mt * mt * cx + 2 * mt * t * x1 + t * t * nx;
+        const py = mt * mt * cy + 2 * mt * t * y1 + t * t * ny;
+        pushPt(px, py);
+      }
+      prevCtrlX = x1;
+      prevCtrlY = y1;
+      cx = nx;
+      cy = ny;
+      prevCmd = upper;
+    } else if (upper === 'A') {
+      const rx = nextNum();
+      const ry = nextNum();
+      const rot = nextNum();
+      const large = nextNum();
+      const sweep = nextNum();
+      const x = nextNum();
+      const y = nextNum();
+      if (
+        rx === null ||
+        ry === null ||
+        rot === null ||
+        large === null ||
+        sweep === null ||
+        x === null ||
+        y === null
+      ) {
+        break;
+      }
+      const nx = isRel ? cx + x : x;
+      const ny = isRel ? cy + y : y;
+      pushPt((cx + nx) / 2, (cy + ny) / 2);
+      pushPt(nx, ny);
+      cx = nx;
+      cy = ny;
+      prevCmd = 'A';
+    } else {
+      break;
+    }
+  }
+
+  if (currentRing.length >= 2) rings.push(currentRing);
+  return { rings, straightSegments };
+}
+
+function parsePointsAttr(pointsAttr: string): Point2D[] {
+  const nums = pointsAttr
+    .trim()
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map(Number)
+    .filter((n) => Number.isFinite(n));
+  const pts: Point2D[] = [];
+  for (let i = 0; i + 1 < nums.length; i += 2) {
+    pts.push({ x: nums[i], y: nums[i + 1] });
+  }
+  return pts;
+}
+
+function sampleShapePolygons(el: Element): Point2D[][] {
+  const tag = el.tagName.toLowerCase();
+  const mat = getWorldMatrix(el);
+
+  if (tag === 'rect') {
+    const x = parseFloat(el.getAttribute('x') ?? '0');
+    const y = parseFloat(el.getAttribute('y') ?? '0');
+    const w = parseFloat(el.getAttribute('width') ?? '0');
+    const h = parseFloat(el.getAttribute('height') ?? '0');
+    if (!(w > 0 && h > 0)) return [];
+    return [
+      [
+        applyMatrix(mat, x, y),
+        applyMatrix(mat, x + w, y),
+        applyMatrix(mat, x + w, y + h),
+        applyMatrix(mat, x, y + h),
+      ],
+    ];
+  }
+
+  if (tag === 'polygon' || tag === 'polyline') {
+    const pts = parsePointsAttr(el.getAttribute('points') ?? '');
+    if (pts.length < 3) return [];
+    return [pts.map((p) => applyMatrix(mat, p.x, p.y))];
+  }
+
+  if (tag === 'circle' || tag === 'ellipse') {
+    const cx = parseFloat(el.getAttribute('cx') ?? '0');
+    const cy = parseFloat(el.getAttribute('cy') ?? '0');
+    const rx =
+      tag === 'circle'
+        ? parseFloat(el.getAttribute('r') ?? '0')
+        : parseFloat(el.getAttribute('rx') ?? '0');
+    const ry =
+      tag === 'circle'
+        ? rx
+        : parseFloat(el.getAttribute('ry') ?? '0');
+    if (!(rx > 0 && ry > 0)) return [];
+    const ring: Point2D[] = [];
+    const N = 24;
+    for (let k = 0; k < N; k++) {
+      const a = (k / N) * Math.PI * 2;
+      ring.push(applyMatrix(mat, cx + Math.cos(a) * rx, cy + Math.sin(a) * ry));
+    }
+    return [ring];
+  }
+
+  if (tag === 'path') {
+    const d = (el.getAttribute('d') ?? '').trim();
+    if (!d) return [];
+    return samplePathGeometry(d, mat).rings.filter((r) => r.length >= 3);
+  }
+
+  return [];
+}
+
+function pointToSegmentDist(p: Point2D, a: Point2D, b: Point2D): number {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq < 1e-8) return Math.hypot(p.x - a.x, p.y - a.y);
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lenSq));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+
+function isPointInRing(pt: Point2D, ring: Point2D[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i].x;
+    const yi = ring[i].y;
+    const xj = ring[j].x;
+    const yj = ring[j].y;
+    const intersect =
+      yi > pt.y !== yj > pt.y &&
+      pt.x < ((xj - xi) * (pt.y - yi)) / (yj - yi || 1e-12) + xi;
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function distanceOutsidePolygons(pt: Point2D, polygons: Point2D[][], edgeTol = 2.5): number {
+  let minEdgeDist = Infinity;
+  for (const ring of polygons) {
+    if (ring.length < 3) continue;
+    if (isPointInRing(pt, ring)) return 0;
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i];
+      const b = ring[(i + 1) % ring.length];
+      const d = pointToSegmentDist(pt, a, b);
+      if (d <= edgeTol) return 0;
+      if (d < minEdgeDist) minEdgeDist = d;
+    }
+  }
+  return minEdgeDist;
+}
+
+interface StructuralEdge {
+  ownerId: string;
+  isBackdropOrLighting: boolean;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  length: number;
+  slopeDeg: number;
+}
+
+function makeStructuralEdge(
+  ownerId: string,
+  isBackdropOrLighting: boolean,
+  a: Point2D,
+  b: Point2D,
+  minLength: number
+): StructuralEdge | null {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  if (length < minLength) return null;
+  const [p1, p2] = a.x <= b.x ? [a, b] : [b, a];
+  const dx = p2.x - p1.x;
+  const dy = p2.y - p1.y;
+  // Require non-vertical structural edge (horizontal or sloped surface/beam edge)
+  if (Math.abs(dx) <= Math.abs(dy) * 0.5) return null;
+  const slopeDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return {
+    ownerId,
+    isBackdropOrLighting,
+    x1: p1.x,
+    y1: p1.y,
+    x2: p2.x,
+    y2: p2.y,
+    length,
+    slopeDeg,
+  };
+}
+
 /**
  * Zero-cost deterministic mathematical SVG geometry & Z-order auditor (0ms, zero external APIs).
- * Strictly reports objective geometry bugs only (zero AABB contrast or protrusion heuristics):
+ * Reports 6 objective geometry checks:
  *  1. OUT_OF_BOUNDS — visible non-backdrop layers extending outside [0, width] x [0, height]
  *  2. STRAY_OR_EMPTY_PATH — empty <path d=""> or microscopic (< 2px) stray paths
- *  3. INTRA_GROUP_OCCLUSION — small child detail (< 15% of parent group area) overlapped >= 30%
- *     by a higher Z-order sibling layer inside the same semantic group (Z-order clipping)
+ *  3. INTRA_GROUP_OCCLUSION — small leaf detail (< 15% of parent group area) overlapped >= 30%
+ *     by a higher Z-order sibling leaf inside the same semantic group
+ *  4. CONTAINMENT_VIOLATION (high) — elements tagged data-vm-inside="parentId" spilling outside parent silhouette
+ *  5. MITER_STEP_MISMATCH (medium) — 2–30px vertical step mismatches at shared architectural corner X (structural edges >= 60px only)
+ *  6. SLOPED_SURFACE_FLAT_SHADOW (medium) — flat horizontal shadow ellipse (|rot| < 2°) crossing a sloped surface (> 4°)
  */
 export function runSeamAudit(
   svgString: string,
@@ -500,6 +981,362 @@ export function runSeamAudit(
     }
   }
 
+  // 4. Deterministic Containment Overhang Check (`CONTAINMENT_VIOLATION`, severity: 'high')
+  // Checks elements/groups explicitly tagged `data-vm-inside="parentId"` against parent silhouette polygons.
+  if (svg && svg.tagName.toLowerCase() === 'svg') {
+    const SHAPE_SELECTOR = 'path, rect, polygon, polyline, circle, ellipse';
+    const elementById = new Map<string, Element>();
+    for (const el of Array.from(svg.querySelectorAll('[id]'))) {
+      const id = el.getAttribute('id')?.trim();
+      if (id) elementById.set(id, el);
+    }
+
+    const taggedElements = Array.from(svg.querySelectorAll('[data-vm-inside]'));
+    for (let idx = 0; idx < taggedElements.length; idx++) {
+      const childEl = taggedElements[idx];
+      if (childEl.closest('defs')) continue;
+
+      const ownerId =
+        (childEl.tagName.toLowerCase() === 'g' ? childEl.getAttribute('id')?.trim() : undefined) ||
+        getNearestManagedLayerId(childEl) ||
+        `element_${idx}`;
+
+      if (scopedIds && !scopedIds.has(ownerId)) continue;
+      const ownerMeta = layerById.get(ownerId);
+      if (ownerMeta && !ownerMeta.visible) continue;
+
+      const targetParentId = (childEl.getAttribute('data-vm-inside') ?? '').trim();
+      if (!targetParentId) continue;
+
+      const parentEl = elementById.get(targetParentId);
+      if (!parentEl) continue;
+
+      // Collect parent silhouette polygons (excluding childEl itself and any tagged inner highlights)
+      const parentShapes = parentEl.matches(SHAPE_SELECTOR)
+        ? [parentEl]
+        : Array.from(parentEl.querySelectorAll(SHAPE_SELECTOR)).filter(
+            (s) =>
+              !s.closest('defs') &&
+              s !== childEl &&
+              !childEl.contains(s) &&
+              !s.hasAttribute('data-vm-inside')
+          );
+
+      const parentPolygons: Point2D[][] = [];
+      for (const ps of parentShapes) {
+        parentPolygons.push(...sampleShapePolygons(ps));
+      }
+      if (parentPolygons.length === 0) continue;
+
+      // Collect sample points from childEl
+      const childShapes = childEl.matches(SHAPE_SELECTOR)
+        ? [childEl]
+        : Array.from(childEl.querySelectorAll(SHAPE_SELECTOR)).filter((s) => !s.closest('defs'));
+
+      const childPoints: Point2D[] = [];
+      for (const cs of childShapes) {
+        const rings = sampleShapePolygons(cs);
+        for (const r of rings) childPoints.push(...r);
+      }
+      if (childPoints.length === 0) continue;
+
+      const OVERHANG_TOLERANCE_PX = 2.5;
+      let maxOverhang = 0;
+      let outsideCount = 0;
+      let worstPoint: Point2D = childPoints[0];
+
+      for (const pt of childPoints) {
+        const dist = distanceOutsidePolygons(pt, parentPolygons, OVERHANG_TOLERANCE_PX);
+        if (dist > OVERHANG_TOLERANCE_PX) {
+          outsideCount++;
+          if (dist > maxOverhang) {
+            maxOverhang = dist;
+            worstPoint = pt;
+          }
+        }
+      }
+
+      if (outsideCount > 0) {
+        const ownerBox = boxById.get(ownerId) ?? {
+          x: Math.min(...childPoints.map((p) => p.x)),
+          y: Math.min(...childPoints.map((p) => p.y)),
+          width:
+            Math.max(...childPoints.map((p) => p.x)) - Math.min(...childPoints.map((p) => p.x)),
+          height:
+            Math.max(...childPoints.map((p) => p.y)) - Math.min(...childPoints.map((p) => p.y)),
+        };
+
+        pushDefect(`containment:${ownerId}:${targetParentId}:${idx}`, {
+          type: 'CONTAINMENT_VIOLATION',
+          severity: 'high',
+          groupId: ownerMeta?.parentId ?? undefined,
+          layerId: ownerId,
+          relatedLayerId: targetParentId,
+          approxCoords: fmtCoords(worstPoint.x, worstPoint.y),
+          bbox: roundBox(ownerBox),
+          detail: `Containment overhang: "${ownerId}" (tagged data-vm-inside="${targetParentId}") spills ${Math.round(maxOverhang)}px outside "${targetParentId}" (${outsideCount}/${childPoints.length} sampled points outside).`,
+          suggestedFix: `Use boolean_path({ operation: "intersect", inputs: [{ layerId: "${ownerId}" }, { layerId: "${targetParentId}" }] }) or clip "${ownerId}" cleanly inside "${targetParentId}".`,
+          metrics: {
+            maxOverhangPx: Math.round(maxOverhang * 10) / 10,
+            outsidePointCount: outsideCount,
+            totalPointCount: childPoints.length,
+          },
+        });
+      }
+    }
+
+    // Collect Structural Edges ONCE for Checks 5 & 6.
+    // Strictly scoped to architectural/structural edges only:
+    // <rect>, <polygon>, data-vm-plane, and long straight <path> L/H/V/Z segments (>= 60px).
+    // Curved paths and short organic segments (< 60px) are excluded to prevent false positives on vases/leaves/props.
+    const MIN_STRUCTURAL_EDGE_PX = 60;
+    const structuralEdges: StructuralEdge[] = [];
+
+    const allStructuralCandidates = Array.from(
+      svg.querySelectorAll('rect, polygon, path, [data-vm-plane]')
+    );
+
+    for (const el of allStructuralCandidates) {
+      if (el.closest('defs')) continue;
+      const ownerId = getNearestManagedLayerId(el);
+      if (!ownerId) continue;
+
+      const ownerMeta = layerById.get(ownerId);
+      if (ownerMeta && !ownerMeta.visible) continue;
+
+      const ownerBox = boxById.get(ownerId);
+      const ownerArea = ownerBox ? ownerBox.width * ownerBox.height : 0;
+      const isBgOrLight =
+        Boolean(
+          ownerMeta &&
+            (isBackdropLayer(ownerMeta, ownerArea, artboardArea) ||
+              isLightingOrShadowLayer(ownerMeta))
+        ) || el.getAttribute('data-vm-role') === 'shadow';
+
+      const mat = getWorldMatrix(el);
+      const tag = el.tagName.toLowerCase();
+
+      const planeAttr = el.getAttribute('data-vm-plane');
+      if (planeAttr) {
+        const nums = planeAttr.split(/[\s,]+/).map(Number);
+        if (nums.length === 4 && nums.every((n) => Number.isFinite(n))) {
+          const edge = makeStructuralEdge(
+            ownerId,
+            isBgOrLight,
+            applyMatrix(mat, nums[0], nums[1]),
+            applyMatrix(mat, nums[2], nums[3]),
+            MIN_STRUCTURAL_EDGE_PX
+          );
+          if (edge) structuralEdges.push(edge);
+        }
+      }
+
+      if (tag === 'rect') {
+        const x = parseFloat(el.getAttribute('x') ?? '0');
+        const y = parseFloat(el.getAttribute('y') ?? '0');
+        const w = parseFloat(el.getAttribute('width') ?? '0');
+        const h = parseFloat(el.getAttribute('height') ?? '0');
+        if (w >= MIN_STRUCTURAL_EDGE_PX && h > 0) {
+          const topE = makeStructuralEdge(
+            ownerId,
+            isBgOrLight,
+            applyMatrix(mat, x, y),
+            applyMatrix(mat, x + w, y),
+            MIN_STRUCTURAL_EDGE_PX
+          );
+          const botE = makeStructuralEdge(
+            ownerId,
+            isBgOrLight,
+            applyMatrix(mat, x, y + h),
+            applyMatrix(mat, x + w, y + h),
+            MIN_STRUCTURAL_EDGE_PX
+          );
+          if (topE) structuralEdges.push(topE);
+          if (botE) structuralEdges.push(botE);
+        }
+      } else if (tag === 'polygon') {
+        const pts = parsePointsAttr(el.getAttribute('points') ?? '').map((p) =>
+          applyMatrix(mat, p.x, p.y)
+        );
+        for (let k = 0; k < pts.length; k++) {
+          const edge = makeStructuralEdge(
+            ownerId,
+            isBgOrLight,
+            pts[k],
+            pts[(k + 1) % pts.length],
+            MIN_STRUCTURAL_EDGE_PX
+          );
+          if (edge) structuralEdges.push(edge);
+        }
+      } else if (tag === 'path') {
+        const d = (el.getAttribute('d') ?? '').trim();
+        if (d) {
+          const { straightSegments } = samplePathGeometry(d, mat);
+          for (const seg of straightSegments) {
+            const edge = makeStructuralEdge(
+              ownerId,
+              isBgOrLight,
+              seg.a,
+              seg.b,
+              MIN_STRUCTURAL_EDGE_PX
+            );
+            if (edge) structuralEdges.push(edge);
+          }
+        }
+      }
+    }
+
+    // 5. Structural Miter/Step Mismatch Check (`MITER_STEP_MISMATCH`, severity: 'medium')
+    // Flags 2–30px vertical step mismatches where two structural edges from different non-backdrop layers
+    // meet end-to-end horizontally within <= 4px at a shared corner X.
+    const miterEdges = structuralEdges.filter(
+      (e) => !e.isBackdropOrLighting && (!scopedIds || scopedIds.has(e.ownerId))
+    );
+
+    const CORNER_X_TOL = 4;
+    const MIN_STEP_Y = 2;
+    const MAX_STEP_Y = 30;
+
+    for (let i = 0; i < miterEdges.length; i++) {
+      const a = miterEdges[i];
+      for (let j = i + 1; j < miterEdges.length; j++) {
+        const b = miterEdges[j];
+        if (a.ownerId === b.ownerId) continue;
+
+        // Check end-to-end abutment: a.right meets b.left OR b.right meets a.left
+        let jointX = 0;
+        let stepY = 0;
+        let matched = false;
+
+        if (Math.abs(a.x2 - b.x1) <= CORNER_X_TOL) {
+          const dy = Math.abs(a.y2 - b.y1);
+          if (dy >= MIN_STEP_Y && dy <= MAX_STEP_Y) {
+            jointX = (a.x2 + b.x1) / 2;
+            stepY = dy;
+            matched = true;
+          }
+        } else if (Math.abs(b.x2 - a.x1) <= CORNER_X_TOL) {
+          const dy = Math.abs(b.y2 - a.y1);
+          if (dy >= MIN_STEP_Y && dy <= MAX_STEP_Y) {
+            jointX = (b.x2 + a.x1) / 2;
+            stepY = dy;
+            matched = true;
+          }
+        }
+
+        if (matched) {
+          const pairKey = [a.ownerId, b.ownerId].sort().join('::');
+          const cornerBucket = Math.round(jointX / 10);
+          const ownerMeta = layerById.get(a.ownerId);
+          const jointY =
+            Math.abs(a.x2 - b.x1) <= CORNER_X_TOL ? (a.y2 + b.y1) / 2 : (b.y2 + a.y1) / 2;
+          const bBox = boxById.get(a.ownerId) ?? {
+            x: jointX - 10,
+            y: jointY - 10,
+            width: 20,
+            height: 20,
+          };
+
+          pushDefect(`miter:${pairKey}:${cornerBucket}`, {
+            type: 'MITER_STEP_MISMATCH',
+            severity: 'medium',
+            groupId: ownerMeta?.parentId ?? undefined,
+            layerId: a.ownerId,
+            relatedLayerId: b.ownerId,
+            approxCoords: fmtCoords(jointX, jointY),
+            bbox: roundBox(bBox),
+            detail: `Structural miter step mismatch (${Math.round(stepY)}px vertical step) where "${a.ownerId}" meets "${b.ownerId}" at x≈${Math.round(jointX)}.`,
+            suggestedFix: `Align the meeting corner Y coordinates of "${a.ownerId}" and "${b.ownerId}" (or generate both with create_perspective_box / mount_on_plane) so the miter joins seamlessly.`,
+            metrics: {
+              stepYPx: Math.round(stepY * 10) / 10,
+              cornerX: Math.round(jointX),
+            },
+          });
+        }
+      }
+    }
+
+    // 6. Sloped Surface Flat Shadow Check (`SLOPED_SURFACE_FLAT_SHADOW`, severity: 'medium')
+    // Detects flat horizontal shadow ellipses (|rot| < 2°) resting across sloped structural edges (|slopeDeg| > 4°).
+    const slopedEdges = structuralEdges.filter(
+      (e) => Math.abs(e.slopeDeg) > 4 && Math.abs(e.slopeDeg) < 65
+    );
+
+    if (slopedEdges.length > 0) {
+      for (const el of Array.from(svg.querySelectorAll('ellipse'))) {
+        if (el.closest('defs')) continue;
+        const ownerId = getNearestManagedLayerId(el);
+        if (!ownerId) continue;
+        if (scopedIds && !scopedIds.has(ownerId)) continue;
+
+        const ownerMeta = layerById.get(ownerId);
+        if (ownerMeta && !ownerMeta.visible) continue;
+
+        const rx = parseFloat(el.getAttribute('rx') ?? '0');
+        const ry = parseFloat(el.getAttribute('ry') ?? '0');
+        if (!(rx > 0 && ry > 0)) continue;
+
+        const roleAttr = (el.getAttribute('data-vm-role') ?? '').toLowerCase();
+        const opAttr = parseFloat(
+          el.getAttribute('opacity') ?? el.getAttribute('fill-opacity') ?? '1'
+        );
+        const isShadowEllipse =
+          roleAttr === 'shadow' ||
+          Boolean(ownerMeta && isLightingOrShadowLayer(ownerMeta)) ||
+          (rx > ry * 1.8 && Number.isFinite(opAttr) && opAttr < 0.75);
+
+        if (!isShadowEllipse) continue;
+
+        const mat = getWorldMatrix(el);
+        const rotDeg = getMatrixXAxisAngleDeg(mat);
+        if (Math.abs(rotDeg) >= 2) continue;
+
+        const localCx = parseFloat(el.getAttribute('cx') ?? '0');
+        const localCy = parseFloat(el.getAttribute('cy') ?? '0');
+        const worldCenter = applyMatrix(mat, localCx, localCy);
+        const worldScaleY = Math.hypot(mat[2], mat[3]) || 1;
+        const worldRy = ry * worldScaleY;
+        const worldScaleX = Math.hypot(mat[0], mat[1]) || 1;
+        const worldRx = rx * worldScaleX;
+
+        for (const edge of slopedEdges) {
+          if (edge.ownerId === ownerId) continue;
+          if (worldCenter.x < edge.x1 - 10 || worldCenter.x > edge.x2 + 10) continue;
+
+          const edgeDx = edge.x2 - edge.x1;
+          if (Math.abs(edgeDx) < 1e-4) continue;
+          const t = (worldCenter.x - edge.x1) / edgeDx;
+          const edgeY = edge.y1 + (edge.y2 - edge.y1) * t;
+          const verticalDist = Math.abs(worldCenter.y - edgeY);
+
+          if (verticalDist <= Math.max(worldRy * 2.5, 24)) {
+            pushDefect(`flat-shadow:${ownerId}:${edge.ownerId}`, {
+              type: 'SLOPED_SURFACE_FLAT_SHADOW',
+              severity: 'medium',
+              groupId: ownerMeta?.parentId ?? undefined,
+              layerId: ownerId,
+              relatedLayerId: edge.ownerId,
+              approxCoords: fmtCoords(worldCenter.x, worldCenter.y),
+              bbox: roundBox({
+                x: worldCenter.x - worldRx,
+                y: worldCenter.y - worldRy,
+                width: worldRx * 2,
+                height: worldRy * 2,
+              }),
+              detail: `Flat horizontal shadow ellipse (rotation ${rotDeg.toFixed(1)}°) in "${ownerId}" crosses sloped surface edge in "${edge.ownerId}" (${edge.slopeDeg.toFixed(1)}°).`,
+              suggestedFix: `Rotate the contact shadow ellipse by ${edge.slopeDeg.toFixed(1)}° around (${Math.round(worldCenter.x)}, ${Math.round(worldCenter.y)}) or regenerate it via mount_on_plane.`,
+              metrics: {
+                shadowRotDeg: Math.round(rotDeg * 10) / 10,
+                surfaceSlopeDeg: Math.round(edge.slopeDeg * 10) / 10,
+              },
+            });
+            break;
+          }
+        }
+      }
+    }
+  }
+
   // Sort high -> medium -> low
   const rank: Record<SeamDefect['severity'], number> = { high: 0, medium: 1, low: 2 };
   defects.sort((a, b) => rank[a.severity] - rank[b.severity]);
@@ -510,8 +1347,8 @@ export function runSeamAudit(
 
   const summary =
     defects.length === 0
-      ? `Clean objective geometry — 0 out-of-bounds, stray/empty path, or intra-group Z-order clipping bugs across ${scopedLayers.length} checked layer(s).`
-      : `Found ${defects.length} objective geometry/Z-order bug(s) (${highCount} high, ${mediumCount} medium, ${lowCount} low).`;
+      ? `Clean objective geometry — 0 defects across ${scopedLayers.length} checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows).`
+      : `Found ${defects.length} objective geometry/perspective bug(s) (${highCount} high, ${mediumCount} medium, ${lowCount} low).`;
 
   return {
     scope: targetLayerId ? 'layer' : 'scene',

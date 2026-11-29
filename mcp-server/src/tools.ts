@@ -5,6 +5,22 @@ import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { StudioWebSocketBridge } from './bridge.js';
+import {
+  extractPrimarySvgStyle,
+  GeometryPathInput,
+  GeometryStyleOptions,
+  GeometryTransformOffset,
+  runBooleanPaths,
+  runExpandStroke,
+  runMirrorAndArray,
+  runProjectShadow,
+  runRoundAndOffset,
+} from './geometryEngine.js';
+import {
+  computeLayerAnchors,
+  computePlaneMount,
+  createPerspectiveBox,
+} from './perspectiveMath.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -41,8 +57,21 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in
 - Before editing existing layers, read them in 1 call using \`batch_get_layers\` (or \`get_layer_svg({ layerId, includeChildren: true })\`) and respect \`inheritedTransformOffset\` when present so edits never drift by parent group offsets.
 - Check inline \`auditIssues\` returned by \`upsert_layer\` / \`batch_upsert_layers\` whenever \`auditStatus !== "PASS"\`.
 
-## 4. Fast Deterministic Inspection & Verification Workflow
-1. **Build**: Construct the scene layer-by-layer using \`batch_upsert_layers\` on the default 16 MP artboard (\`5334×3000\`, \`16:9-4k\`, unless asked otherwise).
+## 4. AI Illustrator Geometry & 0ms Perspective Toolkit (Use Instead of Guessing SVG Math!)
+- **Illustrator Vector Geometry (\`paper-jsdom\` headless, zero overhang):**
+  - \`boolean_path\` (\`unite | subtract | intersect | exclude\`): compute exact trims, highlights, and cutouts from raw paths or existing canvas layers.
+  - \`round_and_offset\`: round polygon corners by radius \`r\` and/or generate inner/outer parallel offset paths for bevels, rims, and frames.
+  - \`project_shadow\`: project a skewed/scaled cast shadow or vertical reflection from a layer's silhouette onto a flat or sloped baseline (always non-destructive). **Use ONLY for flat single-plane floors/walls; do NOT use for multi-level/stepped surfaces or curved shadows where manual clipped shadows are better.**
+  - \`mirror_and_array\`: mirror-unite half-paths for exact symmetry, or create linear / 1-point harmonic \`perspective_array\` repeating patterns (shutters, tiles, beams).
+  - \`expand_stroke\`: convert stroked paths into clean closed filled paths.
+- **0ms Perspective & Mounting Math:**
+  - \`create_perspective_box\`: given vanishing point \`vp\` and \`frontFace\`, outputs exact visible-face polygons (auto-culling hidden back/end caps), surface equations \`y(x) = m*x + b\`, and \`skewDeg\`.
+  - \`get_layer_anchors\`: inspect exact 9-point anchors and \`data-vm-plane\` equations of any live canvas layer.
+  - \`mount_on_plane\`: snap a layer/SVG flush onto a horizontal or sloped edge \`(x1,y1)->(x2,y2)\` with zero floating, optional wall \`skewY\`, deterministic unique \`<clipPath id="clip-mount-\${layerId}">\` in \`<defs>\` when \`aboveEye: true\`, and slope-matched contact shadows.
+- **Containment Tagging:** Add \`data-vm-inside="parentLayerId"\` on decorative fills/highlights that must stay strictly inside a parent silhouette so \`audit_seams\` catches overhang deterministically.
+
+## 5. Fast Deterministic Inspection & Verification Workflow
+1. **Build**: Construct the scene layer-by-layer using \`batch_upsert_layers\` + the Geometry/Perspective Toolkit on the default 16 MP artboard (\`5334×3000\`, \`16:9-4k\`, unless asked otherwise).
 2. **Inspect**: Call \`inspect_scene()\` (full canvas or zoomed \`region\`) to immediately retrieve a crisp snapshot image, layer tree, bounding boxes, \`spatialDiagnostics\`, \`seamAudit\`, and \`audit\`.
 3. **Refine & Verify**: Use \`batch_get_layers\` / \`upsert_layer\` to refine geometry (or \`undo_last\` to roll back an edit). Before finishing, confirm \`run_stock_audit()\` returns \`status === "PASS"\` (0 technical blockers) and \`audit_seams()\` returns 0 defects.`;
 
@@ -726,7 +755,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'audit_seams',
-    'Zero-cost deterministic mathematical SVG geometry & Z-order auditor (0ms, no external APIs). Strictly reports objective bugs only: OUT_OF_BOUNDS (elements outside [0, width] x [0, height]), STRAY_OR_EMPTY_PATH (empty <path d=""> or microscopic < 2px stray paths), and INTRA_GROUP_OCCLUSION (small leaf detail < 15% of parent group area overlapped >= 30% by a higher Z-order sibling leaf).',
+    'Zero-cost deterministic mathematical SVG geometry & Z-order auditor (0ms, no external APIs). Reports 6 objective defect checks: OUT_OF_BOUNDS, STRAY_OR_EMPTY_PATH, INTRA_GROUP_OCCLUSION, CONTAINMENT_VIOLATION (high — elements tagged data-vm-inside="parentId" spilling outside parent silhouette), MITER_STEP_MISMATCH (medium — 2–30px vertical step mismatches at shared architectural corner edges), and SLOPED_SURFACE_FLAT_SHADOW (medium — horizontal shadow ellipses crossing sloped planes).',
     {
       layerId: z
         .string()
@@ -935,6 +964,882 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           transform,
         })
       );
+    }
+  );
+
+  // =========================================================================
+  // 5. AI Illustrator Vector Geometry & 0ms Perspective Toolkit
+  // =========================================================================
+
+  interface CanvasLayerLookup {
+    id: string;
+    name: string;
+    parentId: string | null;
+    innerSvg: string;
+    outerSvg: string;
+    boundingBox?: { x: number; y: number; width: number; height: number };
+    transform?: {
+      x: number;
+      y: number;
+      scaleX: number;
+      scaleY: number;
+      rotation: number;
+      originX?: number;
+      originY?: number;
+    };
+    inheritedTransformOffset?: GeometryTransformOffset;
+  }
+
+  const PathInputSchema = z
+    .object({
+      layerId: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Existing Studio canvas layer ID to read live SVG geometry from.'),
+      d: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Raw SVG path `d` attribute string.'),
+      svg: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Raw SVG markup fragment (<path>, <rect>, <polygon>, <circle>, <g>, etc.).'),
+    })
+    .refine(
+      (v) => Boolean(v.layerId || v.d || v.svg),
+      'Provide at least one of `layerId`, `d`, or `svg`.'
+    );
+
+  const StyleOptionsSchema = z
+    .object({
+      fill: z.string().optional(),
+      stroke: z.string().optional(),
+      strokeWidth: z.number().min(0).optional(),
+      opacity: z.number().min(0).max(1).optional(),
+    })
+    .optional();
+
+  async function fetchCanvasLayer(layerId: string): Promise<CanvasLayerLookup> {
+    const res = await bridge.executeCommand<CanvasLayerLookup>({
+      type: 'get_layer_svg',
+      layerId,
+      includeChildren: true,
+    });
+    if (!res.ok || !res.data) {
+      throw new Error(res.error || `Failed to read canvas layer "${layerId}".`);
+    }
+    return res.data;
+  }
+
+  async function resolvePathInput(input: {
+    layerId?: string;
+    d?: string;
+    svg?: string;
+  }): Promise<{
+    resolved: GeometryPathInput;
+    inferredStyle: GeometryStyleOptions;
+    canvasLayer?: CanvasLayerLookup;
+  }> {
+    if (input.layerId) {
+      const layer = await fetchCanvasLayer(input.layerId);
+      // outerSvg already includes the layer's own <g transform="...">;
+      // apply only inheritedTransformOffset (parent group transforms) on top.
+      return {
+        resolved: {
+          svg: layer.outerSvg || layer.innerSvg,
+          transformOffset: layer.inheritedTransformOffset,
+        },
+        inferredStyle: extractPrimarySvgStyle(layer.innerSvg),
+        canvasLayer: layer,
+      };
+    }
+    return {
+      resolved: { d: input.d, svg: input.svg },
+      inferredStyle: extractPrimarySvgStyle(input.svg),
+    };
+  }
+
+  async function optionalUpsertAndCleanup(params: {
+    targetLayerId?: string;
+    targetName?: string;
+    parentId?: string;
+    innerSvg: string;
+    defsSvg?: string;
+    replaceSource?: boolean;
+    sourceLayerIds?: string[];
+  }): Promise<{
+    upsertedLayerId?: string;
+    deletedSourceLayerIds?: string[];
+    upsertError?: string;
+  }> {
+    if (!params.targetLayerId) {
+      return {};
+    }
+    const upsertRes = await bridge.executeCommand({
+      type: 'upsert_layer',
+      id: params.targetLayerId,
+      ...(params.targetName ? { name: params.targetName } : {}),
+      ...(params.parentId ? { parentId: params.parentId } : {}),
+      innerSvg: params.innerSvg,
+      ...(params.defsSvg ? { defsSvg: params.defsSvg } : {}),
+    });
+    if (!upsertRes.ok) {
+      return { upsertError: upsertRes.error || `Failed to upsert "${params.targetLayerId}"` };
+    }
+
+    const deletedSourceLayerIds: string[] = [];
+    if (params.replaceSource && params.sourceLayerIds && params.sourceLayerIds.length > 0) {
+      const uniqueSources = Array.from(new Set(params.sourceLayerIds)).filter(
+        (id) => id && id !== params.targetLayerId
+      );
+      for (const srcId of uniqueSources) {
+        const delRes = await bridge.executeCommand({
+          type: 'delete_layer',
+          layerId: srcId,
+        });
+        if (delRes.ok) deletedSourceLayerIds.push(srcId);
+      }
+    }
+
+    return {
+      upsertedLayerId: params.targetLayerId,
+      ...(deletedSourceLayerIds.length > 0 ? { deletedSourceLayerIds } : {}),
+    };
+  }
+
+  // 5.1 boolean_path
+  studioServer.tool(
+    'boolean_path',
+    'Pure-JS Illustrator Pathfinder boolean operations (`unite`, `subtract`, `intersect`, `exclude`) across 2+ raw SVG paths or existing canvas layers. Returns clean closed SVG `<path>` + `d` + `bbox`, and optionally auto-upserts when `targetLayerId` is passed. `replaceSource` defaults strictly to false (non-destructive).',
+    {
+      operation: z.enum(['unite', 'subtract', 'intersect', 'exclude']),
+      inputs: z.array(PathInputSchema).min(2),
+      style: StyleOptionsSchema,
+      targetLayerId: z
+        .string()
+        .min(1)
+        .max(80)
+        .optional()
+        .describe('Optional layer ID to directly upsert the resulting path onto the Studio canvas.'),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+      replaceSource: z
+        .boolean()
+        .optional()
+        .describe('Defaults strictly to false (non-destructive). When true (with targetLayerId), deletes source canvas layers referenced by layerId after upserting.'),
+    },
+    async (args) => {
+      try {
+        const resolvedInputs: GeometryPathInput[] = [];
+        const sourceLayerIds: string[] = [];
+        let primaryInferredStyle: GeometryStyleOptions = {};
+
+        for (let i = 0; i < args.inputs.length; i++) {
+          const item = args.inputs[i];
+          const res = await resolvePathInput(item);
+          resolvedInputs.push(res.resolved);
+          if (item.layerId) sourceLayerIds.push(item.layerId);
+          if (i === 0) primaryInferredStyle = res.inferredStyle;
+        }
+
+        const mergedStyle: GeometryStyleOptions = {
+          ...primaryInferredStyle,
+          ...(args.style ?? {}),
+        };
+        const result = runBooleanPaths({
+          operation: args.operation,
+          inputs: resolvedInputs,
+          style: mergedStyle,
+        });
+
+        const canvasSync = await optionalUpsertAndCleanup({
+          targetLayerId: args.targetLayerId,
+          targetName: args.targetName,
+          parentId: args.parentId,
+          innerSvg: result.svg,
+          replaceSource: args.replaceSource ?? false,
+          sourceLayerIds,
+        });
+
+        if (canvasSync.upsertError) {
+          return formatToolResult({ ok: false, error: canvasSync.upsertError });
+        }
+
+        return formatToolResult({
+          ok: true,
+          data: {
+            operation: args.operation,
+            ...result,
+            ...canvasSync,
+          },
+        });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  // 5.2 round_and_offset
+  studioServer.tool(
+    'round_and_offset',
+    'Round sharp polygon/path corners by `cornerRadius` (clamped safely on acute corners) and/or generate parallel outer (`+`) or inner (`-`) offset paths for bevels, frames, and wall thickness. Returns clean `<path>` + `d` + `bbox`; optionally auto-upserts via `targetLayerId`. `replaceSource` defaults strictly to false.',
+    {
+      input: PathInputSchema,
+      cornerRadius: z.number().min(0).max(2000).optional(),
+      offsetDistance: z
+        .number()
+        .min(-2000)
+        .max(2000)
+        .optional()
+        .describe('Positive expands outward; negative insets inward.'),
+      join: z.enum(['round', 'miter', 'bevel']).optional(),
+      miterLimit: z.number().min(1).max(100).optional(),
+      style: StyleOptionsSchema,
+      targetLayerId: z.string().min(1).max(80).optional(),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+      replaceSource: z
+        .boolean()
+        .optional()
+        .describe('Defaults strictly to false (non-destructive).'),
+    },
+    async (args) => {
+      try {
+        const { resolved, inferredStyle } = await resolvePathInput(args.input);
+        const result = runRoundAndOffset({
+          input: resolved,
+          cornerRadius: args.cornerRadius,
+          offsetDistance: args.offsetDistance,
+          join: args.join,
+          miterLimit: args.miterLimit,
+          style: { ...inferredStyle, ...(args.style ?? {}) },
+        });
+
+        const canvasSync = await optionalUpsertAndCleanup({
+          targetLayerId: args.targetLayerId,
+          targetName: args.targetName,
+          parentId: args.parentId,
+          innerSvg: result.svg,
+          replaceSource: args.replaceSource ?? false,
+          sourceLayerIds: args.input.layerId ? [args.input.layerId] : [],
+        });
+
+        if (canvasSync.upsertError) {
+          return formatToolResult({ ok: false, error: canvasSync.upsertError });
+        }
+
+        return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  // 5.3 project_shadow (Always Non-Destructive + Explicit When to use / When NOT to use)
+  studioServer.tool(
+    'project_shadow',
+    'Project a layer/path union silhouette into a skewed/scaled cast shadow or vertical reflection anchored flush to a flat or sloped baseline. ALWAYS non-destructive (never deletes or modifies source layers). WHEN TO USE: flat single-plane floors, tabletops, shelves, or planar walls with a clear baseline. WHEN NOT TO USE: multi-level/stepped surfaces (stairs, split shelves), curved/organic host objects, or soft volumetric ambient occlusion where manual clipped shadow shapes are more accurate.',
+    {
+      source: PathInputSchema,
+      mode: z.enum(['cast', 'reflection']).optional(),
+      baselineY: z
+        .number()
+        .optional()
+        .describe('Horizontal ground/floor Y coordinate (defaults to source bottom Y).'),
+      baseline: z
+        .object({
+          x1: z.number(),
+          y1: z.number(),
+          x2: z.number(),
+          y2: z.number(),
+        })
+        .optional()
+        .describe('Optional sloped surface baseline segment `(x1,y1)->(x2,y2)` instead of flat baselineY.'),
+      lightAngleDeg: z
+        .number()
+        .min(-80)
+        .max(80)
+        .optional()
+        .describe('Horizontal skew/cast light angle in degrees (positive casts right, negative casts left).'),
+      stretch: z
+        .number()
+        .min(0.05)
+        .max(3.5)
+        .optional()
+        .describe('Vertical squash/stretch factor along the receiving plane (default 0.45).'),
+      direction: z.enum(['down', 'up']).optional(),
+      fill: z.string().optional().describe('Shadow fill color (default #0B1220).'),
+      opacity: z.number().min(0.02).max(1).optional().describe('Shadow opacity (default 0.28).'),
+      targetLayerId: z
+        .string()
+        .min(1)
+        .max(80)
+        .optional()
+        .describe('Optional shadow layer ID to auto-upsert onto the Studio canvas.'),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+      insertBelowSource: z
+        .boolean()
+        .optional()
+        .describe('When true (default) and both targetLayerId and source.layerId are provided, automatically moves the shadow layer directly beneath the source layer.'),
+    },
+    async (args) => {
+      try {
+        const { resolved, canvasLayer } = await resolvePathInput(args.source);
+        const result = runProjectShadow({
+          source: resolved,
+          mode: args.mode,
+          baselineY: args.baselineY,
+          baseline: args.baseline,
+          lightAngleDeg: args.lightAngleDeg,
+          stretch: args.stretch,
+          direction: args.direction,
+          fill: args.fill,
+          opacity: args.opacity,
+        });
+
+        let upsertedLayerId: string | undefined;
+        let orderedBelowSource = false;
+
+        if (args.targetLayerId) {
+          const parentId = args.parentId ?? canvasLayer?.parentId ?? undefined;
+          const upsertRes = await bridge.executeCommand({
+            type: 'upsert_layer',
+            id: args.targetLayerId,
+            ...(args.targetName ? { name: args.targetName } : {}),
+            ...(parentId ? { parentId } : {}),
+            role: 'lighting',
+            innerSvg: result.svg,
+          });
+          if (!upsertRes.ok) {
+            return formatToolResult({
+              ok: false,
+              error: upsertRes.error || `Failed to upsert shadow layer "${args.targetLayerId}"`,
+            });
+          }
+          upsertedLayerId = args.targetLayerId;
+
+          const shouldInsertBelow = args.insertBelowSource ?? true;
+          if (shouldInsertBelow && args.source.layerId && args.source.layerId !== args.targetLayerId) {
+            const moveRes = await bridge.executeCommand({
+              type: 'move_layer_in_tree',
+              sourceLayerId: args.targetLayerId,
+              targetLayerId: args.source.layerId,
+              position: 'before',
+            });
+            orderedBelowSource = moveRes.ok;
+          }
+        }
+
+        return formatToolResult({
+          ok: true,
+          data: {
+            ...result,
+            ...(upsertedLayerId ? { upsertedLayerId, orderedBelowSource } : {}),
+          },
+        });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  // 5.4 mirror_and_array
+  studioServer.tool(
+    'mirror_and_array',
+    'Mirror-unite half-paths along a vertical/horizontal axis for exact bilateral symmetry, mirror-copy, or generate repeating linear / 1-point harmonic perspective arrays (shutters, tiles, arches, ceiling beams). Optionally auto-upserts via `targetLayerId`. `replaceSource` defaults strictly to false.',
+    {
+      input: PathInputSchema,
+      mode: z.enum(['mirror_unite', 'mirror_copy', 'linear_array', 'perspective_array']),
+      axis: z.enum(['vertical', 'horizontal']).optional(),
+      axisCoord: z.number().optional(),
+      count: z.number().int().min(2).max(100).optional(),
+      dx: z.number().optional(),
+      dy: z.number().optional(),
+      startAnchor: z.object({ x: z.number(), y: z.number() }).optional(),
+      endAnchor: z.object({ x: z.number(), y: z.number() }).optional(),
+      vp: z.object({ x: z.number(), y: z.number() }).optional(),
+      style: StyleOptionsSchema,
+      targetLayerId: z.string().min(1).max(80).optional(),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+      replaceSource: z
+        .boolean()
+        .optional()
+        .describe('Defaults strictly to false (non-destructive).'),
+    },
+    async (args) => {
+      try {
+        const { resolved, inferredStyle } = await resolvePathInput(args.input);
+        const result = runMirrorAndArray({
+          input: resolved,
+          mode: args.mode,
+          axis: args.axis,
+          axisCoord: args.axisCoord,
+          count: args.count,
+          dx: args.dx,
+          dy: args.dy,
+          startAnchor: args.startAnchor,
+          endAnchor: args.endAnchor,
+          vp: args.vp,
+          style: { ...inferredStyle, ...(args.style ?? {}) },
+        });
+
+        const canvasSync = await optionalUpsertAndCleanup({
+          targetLayerId: args.targetLayerId,
+          targetName: args.targetName,
+          parentId: args.parentId,
+          innerSvg: result.svg,
+          replaceSource: args.replaceSource ?? false,
+          sourceLayerIds: args.input.layerId ? [args.input.layerId] : [],
+        });
+
+        if (canvasSync.upsertError) {
+          return formatToolResult({ ok: false, error: canvasSync.upsertError });
+        }
+
+        return formatToolResult({
+          ok: true,
+          data: {
+            mode: args.mode,
+            ...result,
+            ...canvasSync,
+          },
+        });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  // 5.5 expand_stroke
+  studioServer.tool(
+    'expand_stroke',
+    'Convert stroked SVG paths/lines/curves into clean closed filled vector `<path>` silhouettes (Illustrator Expand Stroke). Optionally auto-upserts via `targetLayerId`. `replaceSource` defaults strictly to false.',
+    {
+      input: PathInputSchema,
+      strokeWidth: z.number().positive().max(2000),
+      cap: z.enum(['butt', 'round', 'square']).optional(),
+      join: z.enum(['round', 'miter', 'bevel']).optional(),
+      miterLimit: z.number().min(1).max(100).optional(),
+      fill: z.string().optional(),
+      opacity: z.number().min(0).max(1).optional(),
+      targetLayerId: z.string().min(1).max(80).optional(),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+      replaceSource: z
+        .boolean()
+        .optional()
+        .describe('Defaults strictly to false (non-destructive).'),
+    },
+    async (args) => {
+      try {
+        const { resolved, inferredStyle } = await resolvePathInput(args.input);
+        const result = runExpandStroke({
+          input: resolved,
+          strokeWidth: args.strokeWidth,
+          cap: args.cap,
+          join: args.join,
+          miterLimit: args.miterLimit,
+          fill: args.fill ?? inferredStyle.stroke ?? inferredStyle.fill,
+          opacity: args.opacity ?? inferredStyle.opacity,
+        });
+
+        const canvasSync = await optionalUpsertAndCleanup({
+          targetLayerId: args.targetLayerId,
+          targetName: args.targetName,
+          parentId: args.parentId,
+          innerSvg: result.svg,
+          replaceSource: args.replaceSource ?? false,
+          sourceLayerIds: args.input.layerId ? [args.input.layerId] : [],
+        });
+
+        if (canvasSync.upsertError) {
+          return formatToolResult({ ok: false, error: canvasSync.upsertError });
+        }
+
+        return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  // 5.6 create_perspective_box
+  studioServer.tool(
+    'create_perspective_box',
+    '0ms 1-point perspective architectural box/shelf/beam generator. Given vanishing point `vp: {x, y}` and `frontFace: {x, y, width, height}`, returns exact visible-face polygons (auto-culling hidden back/end caps), exact surface line equations `y(x) = m*x + b`, `skewDeg`, and `data-vm-plane` tags for downstream `mount_on_plane` calls. Optionally auto-upserts via `targetLayerId`.',
+    {
+      vp: z.object({ x: z.number(), y: z.number() }),
+      frontFace: z.object({
+        x: z.number(),
+        y: z.number(),
+        width: z.number().positive(),
+        height: z.number().positive(),
+      }),
+      depthRatio: z
+        .number()
+        .min(0.02)
+        .max(0.95)
+        .optional()
+        .describe('Fraction of distance toward the vanishing point (0.02..0.95, default 0.25).'),
+      depthPx: z
+        .number()
+        .positive()
+        .optional()
+        .describe('Alternative receding depth in pixels along the ray toward `vp`.'),
+      thickness: z
+        .number()
+        .positive()
+        .optional()
+        .describe('Optional inner frame/recess wall thickness on the front face.'),
+      colors: z
+        .object({
+          front: z.string().optional(),
+          top: z.string().optional(),
+          bottom: z.string().optional(),
+          left: z.string().optional(),
+          right: z.string().optional(),
+          inner: z.string().optional(),
+        })
+        .optional(),
+      targetLayerId: z.string().min(1).max(80).optional(),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+    },
+    async (args) => {
+      try {
+        const result = createPerspectiveBox({
+          vp: args.vp,
+          frontFace: args.frontFace,
+          depthRatio: args.depthRatio,
+          depthPx: args.depthPx,
+          thickness: args.thickness,
+          colors: args.colors,
+        });
+
+        const canvasSync = await optionalUpsertAndCleanup({
+          targetLayerId: args.targetLayerId,
+          targetName: args.targetName,
+          parentId: args.parentId,
+          innerSvg: result.svg,
+        });
+
+        if (canvasSync.upsertError) {
+          return formatToolResult({ ok: false, error: canvasSync.upsertError });
+        }
+
+        return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  // 5.7 get_layer_anchors
+  studioServer.tool(
+    'get_layer_anchors',
+    'Query exact 9-point bounding box anchors (topLeft, topCenter, topRight, centerLeft, center, centerRight, bottomLeft, bottomCenter, bottomRight) and any embedded `data-vm-plane` surface equations for an existing Studio canvas layer.',
+    {
+      layerId: z.string().min(1),
+    },
+    async ({ layerId }) => {
+      try {
+        const layer = await fetchCanvasLayer(layerId);
+        if (!layer.boundingBox) {
+          return formatToolResult({
+            ok: false,
+            error: `Layer "${layerId}" has no measurable bounding box on the canvas.`,
+          });
+        }
+        const anchors = computeLayerAnchors(layer.boundingBox, layer.innerSvg);
+        return formatToolResult({
+          ok: true,
+          data: {
+            layerId: layer.id,
+            name: layer.name,
+            parentId: layer.parentId,
+            ...anchors,
+          },
+        });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  // 5.8 mount_on_plane
+  studioServer.tool(
+    'mount_on_plane',
+    '0ms surface-mounting solver: snaps an existing canvas layer (`layerId`) or new `innerSvg` flush onto a horizontal or sloped surface line `(x1,y1)->(x2,y2)` with zero floating. Optionally applies wall-plane `skewY(skewDeg)`, generates a deterministic unique `<clipPath id="clip-mount-${layerId}">` in `<defs>` when `aboveEye: true` (so multiple mounts on the same shelf never collide), and emits a slope-matched contact shadow. Auto-upserts when `targetLayerId` or `layerId` is provided (set `applyToCanvas: false` to compute math only).',
+    {
+      layerId: z
+        .string()
+        .min(1)
+        .max(80)
+        .optional()
+        .describe('Existing canvas layer ID to snap onto the plane.'),
+      innerSvg: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('New SVG markup to mount (provide `bbox` or let headless parser measure it).'),
+      bbox: z
+        .object({
+          x: z.number(),
+          y: z.number(),
+          width: z.number().positive(),
+          height: z.number().positive(),
+        })
+        .optional()
+        .describe('Optional explicit bounding box for `innerSvg` (auto-measured if omitted).'),
+      plane: z.object({
+        x1: z.number(),
+        y1: z.number(),
+        x2: z.number(),
+        y2: z.number(),
+      }),
+      positionT: z
+        .number()
+        .min(0)
+        .max(1)
+        .optional()
+        .describe('Normalized position along the plane segment [0..1] (default 0.5). Ignored if `anchorX` is set.'),
+      anchorX: z
+        .number()
+        .optional()
+        .describe('Exact target X coordinate along the surface line (Y is solved via y = m*x + b).'),
+      anchorPoint: z.enum(['bottomCenter', 'bottomLeft', 'bottomRight', 'center']).optional(),
+      applySkewY: z
+        .boolean()
+        .optional()
+        .describe('When true, skews mounted wall items (frames, plates, posters) to match the plane slope.'),
+      aboveEye: z
+        .boolean()
+        .optional()
+        .describe('When true (object sits on a shelf above eye level), generates a unique `<clipPath id="clip-mount-${layerId}">` in `<defs>` clipping the base cleanly at the shelf front edge.'),
+      contactShadow: z
+        .object({
+          enabled: z.boolean(),
+          widthRatio: z.number().min(0.2).max(2).optional(),
+          heightPx: z.number().min(2).max(200).optional(),
+          fill: z.string().optional(),
+          opacity: z.number().min(0.02).max(1).optional(),
+        })
+        .optional(),
+      targetLayerId: z
+        .string()
+        .min(1)
+        .max(80)
+        .optional()
+        .describe('Target layer ID to upsert (defaults to `layerId` when mounting an existing layer).'),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+      applyToCanvas: z
+        .boolean()
+        .optional()
+        .describe('Defaults to true when `targetLayerId` or `layerId` is provided; set false to return math & SVG without modifying the canvas.'),
+    },
+    async (args) => {
+      try {
+        if (!args.layerId && !args.innerSvg) {
+          return formatToolResult({
+            ok: false,
+            error: 'mount_on_plane requires either `layerId` (existing canvas layer) or `innerSvg`.',
+          });
+        }
+
+        let sourceLayer: CanvasLayerLookup | undefined;
+        let objectBBox = args.bbox;
+        let baseMarkup = args.innerSvg ?? '';
+
+        if (args.layerId) {
+          sourceLayer = await fetchCanvasLayer(args.layerId);
+          objectBBox = objectBBox ?? sourceLayer.boundingBox;
+          baseMarkup = sourceLayer.innerSvg;
+        }
+
+        if (!objectBBox && baseMarkup) {
+          // Measure via headless Paper.js if no bbox was explicitly provided
+          const measured = runRoundAndOffset({
+            input: { svg: baseMarkup },
+            cornerRadius: 0,
+            offsetDistance: 0,
+          });
+          objectBBox = measured.bbox;
+        }
+
+        if (!objectBBox || (objectBBox.width <= 0 && objectBBox.height <= 0)) {
+          return formatToolResult({
+            ok: false,
+            error: 'Could not determine a valid non-zero bounding box for the mounted object.',
+          });
+        }
+
+        const effectiveLayerId = args.targetLayerId ?? args.layerId ?? 'mounted_item';
+        const mount = computePlaneMount({
+          layerId: effectiveLayerId,
+          objectBBox,
+          plane: args.plane,
+          positionT: args.positionT,
+          anchorX: args.anchorX,
+          anchorPoint: args.anchorPoint,
+          applySkewY: args.applySkewY,
+          aboveEye: args.aboveEye,
+          contactShadow: args.contactShadow,
+        });
+
+        const shouldApply =
+          args.applyToCanvas ?? Boolean(args.targetLayerId || args.layerId);
+
+        let wrappedInnerSvg = baseMarkup;
+        if (args.innerSvg || args.aboveEye || args.applySkewY || args.contactShadow?.enabled) {
+          const translatePrefix =
+            Math.abs(mount.deltaX) > 0.01 || Math.abs(mount.deltaY) > 0.01
+              ? `translate(${mount.deltaX} ${mount.deltaY})`
+              : '';
+          const combinedTransform = [mount.skewTransformAttr, translatePrefix]
+            .filter(Boolean)
+            .join(' ');
+          const transformedBody = combinedTransform
+            ? `<g transform="${combinedTransform}">${baseMarkup}</g>`
+            : baseMarkup;
+          const clippedBody = mount.clipPathId
+            ? `<g clip-path="url(#${mount.clipPathId})">${transformedBody}</g>`
+            : transformedBody;
+          wrappedInnerSvg = mount.contactShadowSvg
+            ? `${mount.contactShadowSvg}\n${clippedBody}`
+            : clippedBody;
+        }
+
+        let appliedToCanvas = false;
+        let upsertedLayerId: string | undefined;
+
+        if (shouldApply) {
+          if (
+            sourceLayer &&
+            !args.innerSvg &&
+            (!args.targetLayerId || args.targetLayerId === sourceLayer.id) &&
+            !args.aboveEye &&
+            !args.applySkewY &&
+            !args.contactShadow?.enabled
+          ) {
+            // Fast path: pure translate update on the existing layer
+            const curTx = sourceLayer.transform?.x ?? 0;
+            const curTy = sourceLayer.transform?.y ?? 0;
+            const txRes = await bridge.executeCommand({
+              type: 'update_layer_transform',
+              layerId: sourceLayer.id,
+              transform: {
+                x: Math.round((curTx + mount.deltaX) * 100) / 100,
+                y: Math.round((curTy + mount.deltaY) * 100) / 100,
+              },
+            });
+            if (!txRes.ok) {
+              return formatToolResult({
+                ok: false,
+                error: txRes.error || `Failed to move "${sourceLayer.id}" onto plane`,
+              });
+            }
+            appliedToCanvas = true;
+            upsertedLayerId = sourceLayer.id;
+          } else {
+            // Full upsert path (handles new innerSvg, skewY, aboveEye unique <clipPath>, or contactShadow)
+            // When updating an existing layer that had a non-zero transform, wrap its outerSvg or reset transform cleanly
+            const bodyToMount =
+              sourceLayer && !args.innerSvg
+                ? (() => {
+                    const tx = sourceLayer.transform;
+                    const hasLocalTx =
+                      tx &&
+                      (Math.abs(tx.x) > 0.01 ||
+                        Math.abs(tx.y) > 0.01 ||
+                        Math.abs((tx.scaleX ?? 1) - 1) > 0.001 ||
+                        Math.abs((tx.scaleY ?? 1) - 1) > 0.001 ||
+                        Math.abs(tx.rotation ?? 0) > 0.01);
+                    const innerWithOwnTx = hasLocalTx
+                      ? sourceLayer.outerSvg
+                      : sourceLayer.innerSvg;
+                    const translatePrefix =
+                      Math.abs(mount.deltaX) > 0.01 || Math.abs(mount.deltaY) > 0.01
+                        ? `translate(${mount.deltaX} ${mount.deltaY})`
+                        : '';
+                    const combinedTransform = [mount.skewTransformAttr, translatePrefix]
+                      .filter(Boolean)
+                      .join(' ');
+                    const transformed = combinedTransform
+                      ? `<g transform="${combinedTransform}">${innerWithOwnTx}</g>`
+                      : innerWithOwnTx;
+                    const clipped = mount.clipPathId
+                      ? `<g clip-path="url(#${mount.clipPathId})">${transformed}</g>`
+                      : transformed;
+                    return mount.contactShadowSvg
+                      ? `${mount.contactShadowSvg}\n${clipped}`
+                      : clipped;
+                  })()
+                : wrappedInnerSvg;
+
+            const upsertRes = await bridge.executeCommand({
+              type: 'upsert_layer',
+              id: effectiveLayerId,
+              ...(args.targetName ? { name: args.targetName } : {}),
+              ...(args.parentId ?? sourceLayer?.parentId
+                ? { parentId: args.parentId ?? sourceLayer?.parentId ?? undefined }
+                : {}),
+              innerSvg: bodyToMount,
+              ...(mount.clipPathDefsSvg ? { defsSvg: mount.clipPathDefsSvg } : {}),
+              transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 },
+            });
+            if (!upsertRes.ok) {
+              return formatToolResult({
+                ok: false,
+                error: upsertRes.error || `Failed to upsert mounted layer "${effectiveLayerId}"`,
+              });
+            }
+            appliedToCanvas = true;
+            upsertedLayerId = effectiveLayerId;
+          }
+        }
+
+        return formatToolResult({
+          ok: true,
+          data: {
+            ...mount,
+            appliedToCanvas,
+            ...(upsertedLayerId ? { upsertedLayerId } : {}),
+            ...(shouldApply ? {} : { innerSvg: wrappedInnerSvg }),
+          },
+        });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
     }
   );
 }

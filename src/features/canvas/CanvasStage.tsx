@@ -3,6 +3,7 @@ import {
   Camera,
   ChevronRight,
   Crop,
+  FileCode2,
   FolderOpen,
   Grid3x3,
   Magnet,
@@ -270,12 +271,15 @@ export const CanvasStage: React.FC = () => {
   const showRightDock = useStudioStore((s) => s.showRightDock);
   const toggleAllPanels = useStudioStore((s) => s.toggleAllPanels);
   const setShowRightDock = useStudioStore((s) => s.setShowRightDock);
+  const importSvgAsNewTab = useStudioStore((s) => s.importSvgAsNewTab);
 
   const mainRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const svgHostRef = useRef<HTMLDivElement>(null);
+  const fileDragDepthRef = useRef(0);
 
   const [spaceDown, setSpaceDown] = useState(false);
+  const [isDraggingSvg, setIsDraggingSvg] = useState(false);
   const [stageSize, setStageSize] = useState({ width: 900, height: 600 });
   const [selectionBox, setSelectionBox] = useState<SelectionBox | null>(null);
   const [marquee, setMarquee] = useState<MarqueeRect | null>(null);
@@ -294,6 +298,64 @@ export const CanvasStage: React.FC = () => {
   } | null>(null);
 
   const dragRef = useRef<DragSession | null>(null);
+
+  const isFileTransfer = (e: React.DragEvent) =>
+    Array.from(e.dataTransfer?.types ?? []).includes('Files');
+
+  const handleFileDragEnter = (e: React.DragEvent) => {
+    if (!isFileTransfer(e)) return;
+    e.preventDefault();
+    fileDragDepthRef.current += 1;
+    setIsDraggingSvg(true);
+  };
+
+  const handleFileDragOver = (e: React.DragEvent) => {
+    if (!isFileTransfer(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  };
+
+  const handleFileDragLeave = (e: React.DragEvent) => {
+    if (!isFileTransfer(e)) return;
+    e.preventDefault();
+    fileDragDepthRef.current = Math.max(0, fileDragDepthRef.current - 1);
+    if (fileDragDepthRef.current === 0) {
+      setIsDraggingSvg(false);
+    }
+  };
+
+  const handleFileDrop = async (e: React.DragEvent) => {
+    if (!isFileTransfer(e)) return;
+    e.preventDefault();
+    fileDragDepthRef.current = 0;
+    setIsDraggingSvg(false);
+
+    const droppedFiles = Array.from(e.dataTransfer.files ?? []);
+    const svgFiles = droppedFiles.filter(
+      (f) => f.name.toLowerCase().endsWith('.svg') || f.type === 'image/svg+xml'
+    );
+
+    if (svgFiles.length === 0) {
+      showToast('Drop a valid .svg file to import into editable layers');
+      return;
+    }
+
+    let importedCount = 0;
+    for (const file of svgFiles) {
+      try {
+        const text = await file.text();
+        if (!text.includes('<svg')) continue;
+        importSvgAsNewTab(file.name, text);
+        importedCount++;
+      } catch {
+        // Continue trying remaining files
+      }
+    }
+
+    if (importedCount === 0) {
+      showToast('Dropped file is not a valid SVG');
+    }
+  };
 
   // Observe stage container size
   useEffect(() => {
@@ -1982,8 +2044,27 @@ export const CanvasStage: React.FC = () => {
   return (
     <main
       ref={mainRef}
+      onDragEnter={handleFileDragEnter}
+      onDragOver={handleFileDragOver}
+      onDragLeave={handleFileDragLeave}
+      onDrop={(e) => void handleFileDrop(e)}
       className="flex-1 relative studio-canvas-bg overflow-hidden flex flex-col select-none"
     >
+      {/* Drag-and-Drop .svg Import Overlay */}
+      {isDraggingSvg && (
+        <div className="pointer-events-none absolute inset-0 z-50 bg-[#0B0D12]/80 backdrop-blur-[2px] flex items-center justify-center p-6">
+          <div className="rounded-xl border-2 border-dashed border-[#4F7CFF] bg-[#12151E]/95 px-10 py-8 shadow-[0_24px_70px_rgba(0,0,0,0.75)] flex flex-col items-center gap-2.5 text-center max-w-sm">
+            <div className="w-11 h-11 rounded-lg bg-[#1A2236] border border-[#4F7CFF]/50 flex items-center justify-center text-[#60A5FA]">
+              <FileCode2 className="w-6 h-6" />
+            </div>
+            <div className="text-sm font-semibold text-[#F1F5FF]">Drop .svg to Import</div>
+            <p className="text-xs text-[#9BA6C0] leading-relaxed">
+              Extracts viewBox, &lt;defs&gt;, and top-level layer groups into a new editable Studio
+              tab.
+            </p>
+          </div>
+        </div>
+      )}
       {/* Subtle Restore Buttons when Side Panels are Hidden via Tab / Shift+Tab */}
       {!showLeftRail && (
         <div className="absolute top-3 left-3 z-20">

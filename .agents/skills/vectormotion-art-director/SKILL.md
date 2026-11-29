@@ -31,7 +31,20 @@ Operate **VectorMotion Studio** strictly in **pure Adobe Illustrator Vector Mode
 - Read existing layers in 1 call with `batch_get_layers` (or `get_layer_svg({ layerId, includeChildren: true })`) before editing, and respect `inheritedTransformOffset` whenever present so coordinates never drift.
 - Check inline `auditIssues` returned by `upsert_layer` / `batch_upsert_layers` whenever `auditStatus !== "PASS"`.
 
-## 4. Fast Deterministic Inspection & Verification Workflow
-1. **Build:** Construct the scene on the default **16 MP (`5334×3000`, `16:9-4k`)** artboard (unless asked otherwise) using `batch_upsert_layers`.
+## 4. AI Illustrator Geometry & 0ms Perspective Toolkit
+- **Illustrator Vector Geometry (`paper-jsdom` headless, zero overhang):**
+  - `boolean_path` (`unite | subtract | intersect | exclude`): clean trims, highlights, and cutouts from raw paths or live canvas layers.
+  - `round_and_offset`: round sharp corners (`cornerRadius`) and/or generate inner/outer parallel offset paths (`offsetDistance`) for bevels and frames.
+  - `project_shadow`: project a skewed/scaled cast shadow or vertical reflection onto a flat/sloped baseline (always non-destructive). **Use ONLY for flat single-plane floors/walls; do NOT use for multi-level/stepped surfaces or curved shadows where manual clipped shadows are better.**
+  - `mirror_and_array`: mirror-unite half-paths for exact symmetry, or create linear / 1-point harmonic `perspective_array` repeating patterns.
+  - `expand_stroke`: convert stroked paths into clean closed filled vector paths.
+- **0ms Perspective & Mounting Math:**
+  - `create_perspective_box`: generate exact visible-face polygons for 1-point perspective boxes/shelves/beams (auto-culling unseen back/end caps) plus surface line equations `y(x) = m*x + b` and `skewDeg`.
+  - `get_layer_anchors`: read exact 9-point anchors and `data-vm-plane` equations for any live canvas layer.
+  - `mount_on_plane`: snap a layer/SVG flush onto a horizontal or sloped surface line `(x1,y1)->(x2,y2)` with zero floating, optional wall `skewY`, deterministic unique `<clipPath id="clip-mount-${layerId}">` in `<defs>` when `aboveEye: true`, and slope-matched contact shadows.
+- **Containment Tagging:** Add `data-vm-inside="parentLayerId"` on fills/highlights that must stay strictly inside a parent silhouette so `audit_seams` catches overhang deterministically.
+
+## 5. Fast Deterministic Inspection & Verification Workflow
+1. **Build:** Construct the scene on the default **16 MP (`5334×3000`, `16:9-4k`)** artboard (unless asked otherwise) using `batch_upsert_layers` and the Geometry/Perspective Toolkit.
 2. **Inspect:** Call `inspect_scene()` (full-canvas or zoomed `region`) to immediately retrieve a crisp snapshot, layer tree, bounding boxes, `spatialDiagnostics`, `seamAudit`, and `audit`.
 3. **Verify:** Confirm `run_stock_audit()` returns `status === "PASS"` (0 technical blockers) and `audit_seams()` returns 0 defects before finishing. Use `undo_last` to roll back an edit if needed.

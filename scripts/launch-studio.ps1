@@ -58,22 +58,34 @@ if (-not $UseNgrok) {
   }
 }
 
-# Check if port 4110 is already occupied before starting httpServer.js
-$PortListeners = Get-NetTCPConnection -LocalPort 4110 -State Listen -ErrorAction SilentlyContinue
-if ($PortListeners) {
-  $OwnerPid = ($PortListeners | Select-Object -First 1).OwningProcess
-  $OwnerProc = Get-Process -Id $OwnerPid -ErrorAction SilentlyContinue
-  $ProcName = if ($OwnerProc) { $OwnerProc.ProcessName } else { 'unknown' }
-  if ($ProcName -eq 'node') {
-    Write-Host "[INFO] Stopping stale node process on port 4110 (PID $OwnerPid)..." -ForegroundColor Yellow
-    Stop-Process -Id $OwnerPid -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Milliseconds 300
-  } else {
-    Write-Host "[ERROR] Port 4110 is already in use by '$ProcName' (PID $OwnerPid)." -ForegroundColor Red
-    Write-Host 'Close the existing process and try again.' -ForegroundColor Yellow
-    Read-Host 'Press Enter to exit'
-    exit 1
+# One-Click Clean Restart: silently stop any lingering tunnel processes and stale
+# Vite/MCP listeners on ports 3000 and 4110 so every click starts cleanly.
+$CleanedAny = $false
+
+foreach ($procName in @('ngrok', 'cloudflared')) {
+  $lingering = Get-Process -Name $procName -ErrorAction SilentlyContinue
+  if ($lingering) {
+    $CleanedAny = $true
+    $lingering | Stop-Process -Force -ErrorAction SilentlyContinue
   }
+}
+
+foreach ($port in @(3000, 4110)) {
+  $listeners = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
+  if ($listeners) {
+    $pids = $listeners | Select-Object -ExpandProperty OwningProcess -Unique
+    foreach ($ownerPid in $pids) {
+      if ($ownerPid -and $ownerPid -gt 0 -and $ownerPid -ne $PID) {
+        $CleanedAny = $true
+        Stop-Process -Id $ownerPid -Force -ErrorAction SilentlyContinue
+      }
+    }
+  }
+}
+
+if ($CleanedAny) {
+  Write-Host '[INFO] Cleaned up previous VectorMotion Studio / tunnel processes. Waiting 1s for ports to release...' -ForegroundColor Yellow
+  Start-Sleep -Seconds 1
 }
 
 $LogDir = Join-Path $RepoRoot '.tmp'

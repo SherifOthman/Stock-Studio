@@ -1,0 +1,864 @@
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+
+// Pure-JS headless Paper.js (jsdom-backed, zero node-canvas / node-gyp native dependencies)
+// and pure-JS paperjs-offset for parallel offsetting & stroke expansion.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const paperModule: any = require('paper-jsdom');
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const offsetModule: any = require('paperjs-offset');
+const PaperOffset = offsetModule.PaperOffset ?? offsetModule.default ?? offsetModule;
+
+export interface GeometryBBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface GeometryTransformOffset {
+  x?: number;
+  y?: number;
+  scaleX?: number;
+  scaleY?: number;
+  rotation?: number;
+}
+
+export interface GeometryPathInput {
+  d?: string;
+  svg?: string;
+  transformOffset?: GeometryTransformOffset;
+}
+
+export interface GeometryStyleOptions {
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  opacity?: number;
+  fillRule?: 'nonzero' | 'evenodd';
+}
+
+export type BooleanOperation = 'unite' | 'subtract' | 'intersect' | 'exclude';
+export type OffsetJoinType = 'round' | 'miter' | 'bevel';
+export type StrokeCapType = 'butt' | 'round' | 'square';
+
+function roundCoord(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  const r = Math.round(n * 100) / 100;
+  return Object.is(r, -0) ? 0 : r;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function rectToBBox(bounds: any): GeometryBBox {
+  if (!bounds || !Number.isFinite(bounds.x)) {
+    return { x: 0, y: 0, width: 0, height: 0 };
+  }
+  return {
+    x: roundCoord(bounds.x),
+    y: roundCoord(bounds.y),
+    width: roundCoord(Math.max(0, bounds.width)),
+    height: roundCoord(Math.max(0, bounds.height)),
+  };
+}
+
+/**
+ * Executes a Paper.js operation inside an isolated PaperScope and tears down the project
+ * in a `finally` block so sequential/concurrent MCP calls never leak paths or memory.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function withPaperScope<T>(fn: (scope: any) => T): T {
+  const scope = new paperModule.PaperScope();
+  scope.setup(new scope.Size(5334, 3000));
+  try {
+    return fn(scope);
+  } finally {
+    try {
+      if (scope.project) {
+        scope.project.clear();
+        scope.project.remove();
+      }
+    } catch {
+      // Ignore teardown cleanup errors
+    }
+  }
+}
+
+function escapeXmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+export function buildPathElement(d: string, style?: GeometryStyleOptions, extraAttrs?: Record<string, string>): string {
+  const attrs: string[] = [`d="${escapeXmlAttr(d)}"`];
+  const fill = style?.fill ?? '#64748B';
+  attrs.push(`fill="${escapeXmlAttr(fill)}"`);
+  if (style?.fillRule === 'evenodd') {
+    attrs.push('fill-rule="evenodd"');
+  }
+  if (style?.stroke) {
+    attrs.push(`stroke="${escapeXmlAttr(style.stroke)}"`);
+    if (style.strokeWidth !== undefined && style.strokeWidth > 0) {
+      attrs.push(`stroke-width="${roundCoord(style.strokeWidth)}"`);
+    }
+  }
+  if (style?.opacity !== undefined && style.opacity < 0.999) {
+    attrs.push(`opacity="${roundCoord(Math.max(0, Math.min(1, style.opacity)))}"`);
+  }
+  if (extraAttrs) {
+    for (const [k, v] of Object.entries(extraAttrs)) {
+      if (v !== undefined && v !== '') {
+        attrs.push(`${k}="${escapeXmlAttr(v)}"`);
+      }
+    }
+  }
+  return `<path ${attrs.join(' ')} />`;
+}
+
+/**
+ * Extracts primary paint attributes (fill, stroke, strokeWidth, opacity) from raw SVG markup
+ * so geometry operations can preserve original layer styling when desired.
+ */
+export function extractPrimarySvgStyle(svgMarkup?: string): GeometryStyleOptions {
+  if (!svgMarkup) return {};
+  const style: GeometryStyleOptions = {};
+  const fillMatch = svgMarkup.match(/\bfill\s*=\s*["']([^"']+)["']/i);
+  if (fillMatch && fillMatch[1] && fillMatch[1].toLowerCase() !== 'none') {
+    style.fill = fillMatch[1];
+  }
+  const strokeMatch = svgMarkup.match(/\bstroke\s*=\s*["']([^"']+)["']/i);
+  if (strokeMatch && strokeMatch[1] && strokeMatch[1].toLowerCase() !== 'none') {
+    style.stroke = strokeMatch[1];
+  }
+  const swMatch = svgMarkup.match(/\bstroke-width\s*=\s*["']([\d.]+)["']/i);
+  if (swMatch) {
+    const sw = parseFloat(swMatch[1]);
+    if (Number.isFinite(sw) && sw > 0) style.strokeWidth = sw;
+  }
+  const opMatch = svgMarkup.match(/\bopacity\s*=\s*["']([\d.]+)["']/i);
+  if (opMatch) {
+    const op = parseFloat(opMatch[1]);
+    if (Number.isFinite(op) && op >= 0 && op <= 1) style.opacity = op;
+  }
+  return style;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function applyTransformOffset(scope: any, item: any, offset?: GeometryTransformOffset): void {
+  if (!offset) return;
+  const sx = offset.scaleX ?? 1;
+  const sy = offset.scaleY ?? 1;
+  const rot = offset.rotation ?? 0;
+  const tx = offset.x ?? 0;
+  const ty = offset.y ?? 0;
+  if (
+    Math.abs(tx) < 1e-4 &&
+    Math.abs(ty) < 1e-4 &&
+    Math.abs(sx - 1) < 1e-4 &&
+    Math.abs(sy - 1) < 1e-4 &&
+    Math.abs(rot) < 1e-4
+  ) {
+    return;
+  }
+  const mat = new scope.Matrix();
+  mat.translate(tx, ty);
+  if (Math.abs(rot) > 1e-4) mat.rotate(rot);
+  if (Math.abs(sx - 1) > 1e-4 || Math.abs(sy - 1) > 1e-4) mat.scale(sx, sy);
+  item.transform(mat);
+}
+
+/**
+ * Parses a raw path `d` string or SVG markup fragment into normalized world-space Paper.js PathItem(s).
+ * Expands primitives (`rect`, `circle`, `ellipse`, `polygon`, `polyline`, `line`), bakes SVG transforms,
+ * ignores `<defs>` / `<clipPath>` definition nodes, and avoids double-counting CompoundPath children.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function importInputToPathItems(scope: any, input: GeometryPathInput): any[] {
+  let rawPaths: unknown[] = [];
+
+  if (input.d && input.d.trim()) {
+    const trimmed = input.d.trim();
+    // Multi-subpath M...M strings automatically become CompoundPath when parsed via CompoundPath
+    const moveCount = (trimmed.match(/[Mm]/g) || []).length;
+    const item =
+      moveCount > 1
+        ? new scope.CompoundPath(trimmed)
+        : new scope.Path(trimmed);
+    applyTransformOffset(scope, item, input.transformOffset);
+    rawPaths = [item];
+  } else if (input.svg && input.svg.trim()) {
+    const trimmed = input.svg.trim();
+    // Strip <defs>...</defs> blocks so clipPath/gradient children are not imported as drawable geometry
+    const withoutDefs = trimmed.replace(/<defs\b[^>]*>[\s\S]*?<\/defs>/gi, '');
+    const wrapped = /^<svg\b/i.test(withoutDefs)
+      ? withoutDefs
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5334 3000">${withoutDefs}</svg>`;
+
+    const imported = scope.project.importSVG(wrapped, {
+      insert: true,
+      expandShapes: true,
+      applyMatrix: true,
+    });
+
+    if (imported) {
+      applyTransformOffset(scope, imported, input.transformOffset);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const collected = imported.getItems({
+        recursive: true,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        match: (node: any) => {
+          if (node.clipMask) return false;
+          if (node.className === 'CompoundPath') return true;
+          if (node.className === 'Path') {
+            return node.parent?.className !== 'CompoundPath';
+          }
+          return false;
+        },
+      });
+      // Clone detached path items with baked world coordinates
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      rawPaths = collected.map((p: any) => {
+        const clone = p.clone({ insert: false });
+        if (clone.bounds && (clone.bounds.width > 0 || clone.bounds.height > 0)) {
+          return clone;
+        }
+        return null;
+      }).filter(Boolean);
+      imported.remove();
+    }
+  }
+
+  return rawPaths;
+}
+
+/**
+ * Unites an array of Paper.js PathItems into a single normalized closed PathItem for booleans/shadows.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function unitePathItems(scope: any, items: any[], closeOpenPaths = true): any {
+  if (items.length === 0) {
+    throw new Error('No vector path geometry found in input.');
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const prepared = items.map((item: any) => {
+    const clone = item.clone({ insert: false });
+    if (closeOpenPaths) {
+      if (clone.className === 'Path' && !clone.closed && clone.segments.length >= 3) {
+        clone.closed = true;
+      } else if (clone.className === 'CompoundPath') {
+        for (const child of clone.children ?? []) {
+          if (!child.closed && child.segments.length >= 3) child.closed = true;
+        }
+      }
+    }
+    if (typeof clone.reorient === 'function') {
+      clone.reorient();
+    }
+    return clone;
+  });
+
+  let acc = prepared[0];
+  for (let i = 1; i < prepared.length; i++) {
+    const next = acc.unite(prepared[i], { insert: false });
+    acc.remove();
+    prepared[i].remove();
+    acc = next;
+  }
+  if (typeof acc.reorient === 'function') {
+    acc.reorient();
+  }
+  return acc;
+}
+
+/**
+ * Exact analytical circular-arc cubic Bézier corner filleting on a Paper.js Path.
+ * Rounds sharp linear vertices by `radius` while clamping each vertex's effective radius
+ * to `min(edgePrev, edgeNext) * 0.49` so adjacent fillets never overlap or self-intersect.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function roundSinglePathCorners(scope: any, path: any, radius: number): any {
+  if (radius <= 0 || !path.segments || path.segments.length < 3) {
+    return path.clone({ insert: false });
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const segs: any[] = path.segments;
+  const n = segs.length;
+  const closed = Boolean(path.closed);
+  const out = new scope.Path({ closed, insert: false });
+
+  for (let i = 0; i < n; i++) {
+    const curr = segs[i];
+    const isEndpoint = !closed && (i === 0 || i === n - 1);
+    const hasHandles =
+      curr.handleIn.length > 0.05 || curr.handleOut.length > 0.05;
+
+    if (isEndpoint || hasHandles) {
+      out.add(curr.clone());
+      continue;
+    }
+
+    const prev = segs[(i - 1 + n) % n];
+    const next = segs[(i + 1) % n];
+
+    // Skip corners whose incoming or outgoing curve is already curved
+    if (prev.handleOut.length > 0.05 || next.handleIn.length > 0.05) {
+      out.add(curr.clone());
+      continue;
+    }
+
+    const pCurr = curr.point;
+    const vIn = prev.point.subtract(pCurr);
+    const vOut = next.point.subtract(pCurr);
+    const lenIn = vIn.length;
+    const lenOut = vOut.length;
+
+    if (lenIn < 0.5 || lenOut < 0.5) {
+      out.add(curr.clone());
+      continue;
+    }
+
+    const uIn = vIn.normalize();
+    const uOut = vOut.normalize();
+    const dot = Math.max(-1, Math.min(1, uIn.dot(uOut)));
+    const interiorAngle = Math.acos(dot);
+
+    // Nearly collinear (straight or 0-degree spike): skip fillet
+    if (interiorAngle > Math.PI - 0.02 || interiorAngle < 0.05) {
+      out.add(curr.clone());
+      continue;
+    }
+
+    const halfAngle = interiorAngle / 2;
+    const tanHalf = Math.tan(halfAngle);
+    if (tanHalf <= 1e-4) {
+      out.add(curr.clone());
+      continue;
+    }
+
+    // Distance along each edge from the vertex to the arc tangent point
+    const maxTrim = Math.min(lenIn, lenOut) * 0.49;
+    const desiredTrim = radius / tanHalf;
+    const actualTrim = Math.min(desiredTrim, maxTrim);
+    const actualRadius = actualTrim * tanHalf;
+
+    // Exact circular arc cubic Bézier handle length: (4/3) * tan(arcSweep / 4) * R
+    const arcSweep = Math.PI - interiorAngle;
+    const handleLen = (4 / 3) * Math.tan(arcSweep / 4) * actualRadius;
+
+    const pStart = pCurr.add(uIn.multiply(actualTrim));
+    const pEnd = pCurr.add(uOut.multiply(actualTrim));
+    const hOut = uIn.multiply(-handleLen);
+    const hIn = uOut.multiply(-handleLen);
+
+    out.add(new scope.Segment(pStart, null, hOut));
+    out.add(new scope.Segment(pEnd, hIn, null));
+  }
+
+  return out;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function roundPathItemCorners(scope: any, item: any, radius: number): any {
+  if (radius <= 0) return item.clone({ insert: false });
+  if (item.className === 'CompoundPath') {
+    const cp = new scope.CompoundPath({ insert: false });
+    for (const child of item.children ?? []) {
+      cp.addChild(roundSinglePathCorners(scope, child, radius));
+    }
+    return cp;
+  }
+  return roundSinglePathCorners(scope, item, radius);
+}
+
+export interface BooleanPathsResult {
+  d: string;
+  svg: string;
+  bbox: GeometryBBox;
+  isCompound: boolean;
+  pathCount: number;
+}
+
+export function runBooleanPaths(params: {
+  operation: BooleanOperation;
+  inputs: GeometryPathInput[];
+  style?: GeometryStyleOptions;
+}): BooleanPathsResult {
+  if (!params.inputs || params.inputs.length < 2) {
+    throw new Error('boolean_path requires at least 2 path inputs.');
+  }
+
+  return withPaperScope((scope) => {
+    const subjects = importInputToPathItems(scope, params.inputs[0]);
+    let acc = unitePathItems(scope, subjects, true);
+
+    for (let i = 1; i < params.inputs.length; i++) {
+      const operandItems = importInputToPathItems(scope, params.inputs[i]);
+      const operand = unitePathItems(scope, operandItems, true);
+      const result = acc[params.operation](operand, { insert: false });
+      acc.remove();
+      operand.remove();
+      acc = result;
+    }
+
+    if (typeof acc.reorient === 'function') {
+      acc.reorient();
+    }
+
+    const d = (acc.pathData || '').trim();
+    const isCompound = acc.className === 'CompoundPath' && (acc.children?.length ?? 0) > 1;
+    const pathCount = isCompound ? acc.children.length : d ? 1 : 0;
+    const bbox = rectToBBox(acc.bounds);
+    const style: GeometryStyleOptions = {
+      ...params.style,
+      ...(isCompound ? { fillRule: 'evenodd' as const } : {}),
+    };
+    const svg = d ? buildPathElement(d, style) : '';
+    return { d, svg, bbox, isCompound, pathCount };
+  });
+}
+
+export interface RoundAndOffsetResult {
+  d: string;
+  svg: string;
+  bbox: GeometryBBox;
+  appliedRadius: number;
+  appliedOffset: number;
+  isCompound: boolean;
+}
+
+export function runRoundAndOffset(params: {
+  input: GeometryPathInput;
+  cornerRadius?: number;
+  offsetDistance?: number;
+  join?: OffsetJoinType;
+  miterLimit?: number;
+  style?: GeometryStyleOptions;
+}): RoundAndOffsetResult {
+  const cornerRadius = Math.max(0, params.cornerRadius ?? 0);
+  const offsetDistance = params.offsetDistance ?? 0;
+  const join: OffsetJoinType = params.join ?? 'round';
+  const miterLimit = params.miterLimit ?? 10;
+
+  return withPaperScope((scope) => {
+    const items = importInputToPathItems(scope, params.input);
+    let current = unitePathItems(scope, items, true);
+
+    if (cornerRadius > 0) {
+      const rounded = roundPathItemCorners(scope, current, cornerRadius);
+      current.remove();
+      current = rounded;
+    }
+
+    if (Math.abs(offsetDistance) > 1e-4) {
+      const offsetResult = PaperOffset.offset(current, offsetDistance, {
+        join,
+        limit: miterLimit,
+        insert: false,
+      });
+      current.remove();
+      if (!offsetResult) {
+        throw new Error(
+          `Offset of ${offsetDistance}px collapsed the path completely (shape too narrow for negative inset).`
+        );
+      }
+      current = offsetResult;
+    }
+
+    if (typeof current.reorient === 'function') {
+      current.reorient();
+    }
+
+    const d = (current.pathData || '').trim();
+    const isCompound = current.className === 'CompoundPath' && (current.children?.length ?? 0) > 1;
+    const bbox = rectToBBox(current.bounds);
+    const style: GeometryStyleOptions = {
+      ...params.style,
+      ...(isCompound ? { fillRule: 'evenodd' as const } : {}),
+    };
+    const svg = d ? buildPathElement(d, style) : '';
+
+    return {
+      d,
+      svg,
+      bbox,
+      appliedRadius: cornerRadius,
+      appliedOffset: offsetDistance,
+      isCompound,
+    };
+  });
+}
+
+export interface ProjectShadowResult {
+  d: string;
+  svg: string;
+  bbox: GeometryBBox;
+  baselineY: number;
+  mode: 'cast' | 'reflection';
+}
+
+export function runProjectShadow(params: {
+  source: GeometryPathInput;
+  mode?: 'cast' | 'reflection';
+  baselineY?: number;
+  baseline?: { x1: number; y1: number; x2: number; y2: number };
+  lightAngleDeg?: number;
+  stretch?: number;
+  direction?: 'down' | 'up';
+  fill?: string;
+  opacity?: number;
+}): ProjectShadowResult {
+  const mode = params.mode ?? 'cast';
+  const lightAngleDeg = Math.max(-80, Math.min(80, params.lightAngleDeg ?? 30));
+  const stretch = Math.max(0.05, Math.min(3.5, params.stretch ?? 0.45));
+  const dirSign = params.direction === 'up' ? -1 : 1;
+  const fill = params.fill ?? '#0B1220';
+  const opacity = params.opacity ?? 0.28;
+
+  return withPaperScope((scope) => {
+    const items = importInputToPathItems(scope, params.source);
+    const silhouette = unitePathItems(scope, items, true);
+    const srcBounds = silhouette.bounds;
+
+    if (params.baseline) {
+      const { x1, y1, x2, y2 } = params.baseline;
+      const angleDeg = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+      const pivot = new scope.Point(x1, y1);
+
+      // Rotate into baseline-local frame (where baseline lies along y = y1)
+      silhouette.rotate(-angleDeg, pivot);
+
+      const shear = mode === 'cast' ? Math.tan((lightAngleDeg * Math.PI) / 180) * stretch : 0;
+      const sy = -stretch * dirSign;
+
+      // Affine transform around y = y1:
+      // x' = x + shear * (y1 - y)  => x' = x - shear * y + shear * y1
+      // y' = y1 + (y1 - y) * stretch * dirSign => y' = sy * y + y1 * (1 - sy)
+      const projMat = new scope.Matrix(
+        1,
+        0,
+        -shear,
+        sy,
+        shear * y1,
+        y1 * (1 - sy)
+      );
+      silhouette.transform(projMat);
+      silhouette.rotate(angleDeg, pivot);
+
+      if (typeof silhouette.reorient === 'function') silhouette.reorient();
+      const d = (silhouette.pathData || '').trim();
+      const isCompound =
+        silhouette.className === 'CompoundPath' && (silhouette.children?.length ?? 0) > 1;
+      const bbox = rectToBBox(silhouette.bounds);
+      const svg = d
+        ? buildPathElement(
+            d,
+            { fill, opacity, ...(isCompound ? { fillRule: 'evenodd' } : {}) },
+            { 'data-vm-role': 'shadow' }
+          )
+        : '';
+      return {
+        d,
+        svg,
+        bbox,
+        baselineY: roundCoord((y1 + y2) / 2),
+        mode,
+      };
+    }
+
+    const baselineY = params.baselineY ?? roundCoord(srcBounds.bottom);
+    const shear = mode === 'cast' ? Math.tan((lightAngleDeg * Math.PI) / 180) * stretch : 0;
+    const sy = -stretch * dirSign;
+
+    // Maps y = baselineY -> y' = baselineY, x' = x (anchored flush with zero gap)
+    // Maps y < baselineY (above baseline) -> y' = baselineY + (baselineY - y) * stretch * dirSign
+    //                                      -> x' = x + (baselineY - y) * tan(lightAngle) * stretch
+    const mat = new scope.Matrix(
+      1,
+      0,
+      -shear,
+      sy,
+      shear * baselineY,
+      baselineY * (1 - sy)
+    );
+    silhouette.transform(mat);
+    if (typeof silhouette.reorient === 'function') silhouette.reorient();
+
+    const d = (silhouette.pathData || '').trim();
+    const isCompound =
+      silhouette.className === 'CompoundPath' && (silhouette.children?.length ?? 0) > 1;
+    const bbox = rectToBBox(silhouette.bounds);
+    const svg = d
+      ? buildPathElement(
+          d,
+          { fill, opacity, ...(isCompound ? { fillRule: 'evenodd' } : {}) },
+          { 'data-vm-role': 'shadow' }
+        )
+      : '';
+
+    return { d, svg, bbox, baselineY: roundCoord(baselineY), mode };
+  });
+}
+
+export interface MirrorAndArrayInstance {
+  x: number;
+  y: number;
+  scale: number;
+  bbox: GeometryBBox;
+}
+
+export interface MirrorAndArrayResult {
+  svg: string;
+  paths: string[];
+  instances: MirrorAndArrayInstance[];
+  bbox: GeometryBBox;
+}
+
+export function runMirrorAndArray(params: {
+  input: GeometryPathInput;
+  mode: 'mirror_unite' | 'mirror_copy' | 'linear_array' | 'perspective_array';
+  axis?: 'vertical' | 'horizontal';
+  axisCoord?: number;
+  count?: number;
+  dx?: number;
+  dy?: number;
+  startAnchor?: { x: number; y: number };
+  endAnchor?: { x: number; y: number };
+  vp?: { x: number; y: number };
+  style?: GeometryStyleOptions;
+}): MirrorAndArrayResult {
+  return withPaperScope((scope) => {
+    const items = importInputToPathItems(scope, params.input);
+    const base = unitePathItems(scope, items, true);
+    const baseBounds = base.bounds;
+
+    if (params.mode === 'mirror_unite' || params.mode === 'mirror_copy') {
+      const axis = params.axis ?? 'vertical';
+      const coord =
+        params.axisCoord ?? (axis === 'vertical' ? baseBounds.right : baseBounds.bottom);
+      const mirrored = base.clone({ insert: false });
+      const pivot =
+        axis === 'vertical'
+          ? new scope.Point(coord, baseBounds.center.y)
+          : new scope.Point(baseBounds.center.x, coord);
+      mirrored.scale(axis === 'vertical' ? -1 : 1, axis === 'horizontal' ? -1 : 1, pivot);
+
+      if (params.mode === 'mirror_unite') {
+        const united = base.unite(mirrored, { insert: false });
+        if (typeof united.reorient === 'function') united.reorient();
+        const d = (united.pathData || '').trim();
+        const isCompound =
+          united.className === 'CompoundPath' && (united.children?.length ?? 0) > 1;
+        const bbox = rectToBBox(united.bounds);
+        const svg = d
+          ? buildPathElement(d, {
+              ...params.style,
+              ...(isCompound ? { fillRule: 'evenodd' } : {}),
+            })
+          : '';
+        return {
+          svg,
+          paths: d ? [d] : [],
+          instances: [{ x: bbox.x, y: bbox.y, scale: 1, bbox }],
+          bbox,
+        };
+      }
+
+      const d1 = (base.pathData || '').trim();
+      const d2 = (mirrored.pathData || '').trim();
+      const b1 = rectToBBox(base.bounds);
+      const b2 = rectToBBox(mirrored.bounds);
+      const unionRect = base.bounds.unite(mirrored.bounds);
+      const style1: GeometryStyleOptions = { ...params.style };
+      return {
+        svg: [buildPathElement(d1, style1), buildPathElement(d2, style1)].join('\n'),
+        paths: [d1, d2],
+        instances: [
+          { x: b1.x, y: b1.y, scale: 1, bbox: b1 },
+          { x: b2.x, y: b2.y, scale: 1, bbox: b2 },
+        ],
+        bbox: rectToBBox(unionRect),
+      };
+    }
+
+    const count = Math.max(2, Math.min(100, Math.round(params.count ?? 4)));
+    const paths: string[] = [];
+    const svgParts: string[] = [];
+    const instances: MirrorAndArrayInstance[] = [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let unionBounds: any = null;
+
+    if (params.mode === 'linear_array') {
+      const dx = params.dx ?? Math.round(baseBounds.width * 1.25);
+      const dy = params.dy ?? 0;
+
+      for (let i = 0; i < count; i++) {
+        const clone = base.clone({ insert: false });
+        clone.translate(new scope.Point(dx * i, dy * i));
+        const d = (clone.pathData || '').trim();
+        const isCompound =
+          clone.className === 'CompoundPath' && (clone.children?.length ?? 0) > 1;
+        const bbox = rectToBBox(clone.bounds);
+        unionBounds = unionBounds ? unionBounds.unite(clone.bounds) : clone.bounds;
+        paths.push(d);
+        svgParts.push(
+          buildPathElement(d, {
+            ...params.style,
+            ...(isCompound ? { fillRule: 'evenodd' } : {}),
+          })
+        );
+        instances.push({ x: bbox.x, y: bbox.y, scale: 1, bbox });
+      }
+    } else {
+      // Exact 1-point perspective harmonic foreshortening toward vanishing point `vp`
+      const start = params.startAnchor ?? { x: baseBounds.center.x, y: baseBounds.center.y };
+      const end = params.endAnchor ?? {
+        x: start.x + (params.dx ?? baseBounds.width * 3),
+        y: start.y + (params.dy ?? 0),
+      };
+      const vp = params.vp ?? { x: end.x + (end.x - start.x), y: end.y + (end.y - start.y) };
+
+      const dStart = Math.hypot(start.x - vp.x, start.y - vp.y);
+      const dEnd = Math.hypot(end.x - vp.x, end.y - vp.y);
+      const canHarmonic = dStart > 1 && dEnd > 1 && Math.abs(dStart - dEnd) > 1;
+
+      const baseRefX = baseBounds.center.x;
+      const baseRefY = baseBounds.center.y;
+
+      for (let i = 0; i < count; i++) {
+        const u = i / (count - 1);
+        let px: number;
+        let py: number;
+        let scale: number;
+
+        if (canHarmonic) {
+          // Projective harmonic interpolation: reciprocal distance to VP varies linearly
+          const invD = (1 - u) * (1 / dStart) + u * (1 / dEnd);
+          const dk = 1 / invD;
+          scale = dk / dStart;
+          const screenT = (dStart - dk) / (dStart - dEnd);
+          px = start.x + (end.x - start.x) * screenT;
+          py = start.y + (end.y - start.y) * screenT;
+        } else {
+          scale = 1;
+          px = start.x + (end.x - start.x) * u;
+          py = start.y + (end.y - start.y) * u;
+        }
+
+        const clone = base.clone({ insert: false });
+        clone.translate(new scope.Point(px - baseRefX, py - baseRefY));
+        if (Math.abs(scale - 1) > 1e-4) {
+          clone.scale(scale, new scope.Point(px, py));
+        }
+
+        const d = (clone.pathData || '').trim();
+        const isCompound =
+          clone.className === 'CompoundPath' && (clone.children?.length ?? 0) > 1;
+        const bbox = rectToBBox(clone.bounds);
+        unionBounds = unionBounds ? unionBounds.unite(clone.bounds) : clone.bounds;
+        paths.push(d);
+        svgParts.push(
+          buildPathElement(d, {
+            ...params.style,
+            ...(isCompound ? { fillRule: 'evenodd' } : {}),
+          })
+        );
+        instances.push({
+          x: roundCoord(px),
+          y: roundCoord(py),
+          scale: Math.round(scale * 10000) / 10000,
+          bbox,
+        });
+      }
+    }
+
+    return {
+      svg: svgParts.join('\n'),
+      paths,
+      instances,
+      bbox: rectToBBox(unionBounds),
+    };
+  });
+}
+
+export interface ExpandStrokeResult {
+  d: string;
+  svg: string;
+  bbox: GeometryBBox;
+  isCompound: boolean;
+}
+
+export function runExpandStroke(params: {
+  input: GeometryPathInput;
+  strokeWidth: number;
+  cap?: StrokeCapType;
+  join?: OffsetJoinType;
+  miterLimit?: number;
+  fill?: string;
+  opacity?: number;
+}): ExpandStrokeResult {
+  if (!Number.isFinite(params.strokeWidth) || params.strokeWidth <= 0) {
+    throw new Error('expand_stroke requires strokeWidth > 0.');
+  }
+
+  const halfWidth = params.strokeWidth / 2;
+  const cap: StrokeCapType = params.cap ?? 'round';
+  const join: OffsetJoinType = params.join ?? 'round';
+  const miterLimit = params.miterLimit ?? 10;
+
+  return withPaperScope((scope) => {
+    const items = importInputToPathItems(scope, params.input);
+    if (items.length === 0) {
+      throw new Error('No vector paths found to expand.');
+    }
+
+    // Expand each path individually and unite into one clean filled silhouette
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const expandedList: any[] = [];
+    for (const item of items) {
+      const expanded = PaperOffset.offsetStroke(item, halfWidth, {
+        cap,
+        join,
+        limit: miterLimit,
+        insert: false,
+      });
+      if (expanded) {
+        expandedList.push(expanded);
+      }
+    }
+
+    if (expandedList.length === 0) {
+      throw new Error('Stroke expansion produced empty geometry.');
+    }
+
+    let acc = expandedList[0];
+    for (let i = 1; i < expandedList.length; i++) {
+      const next = acc.unite(expandedList[i], { insert: false });
+      acc.remove();
+      expandedList[i].remove();
+      acc = next;
+    }
+
+    if (typeof acc.reorient === 'function') {
+      acc.reorient();
+    }
+
+    const d = (acc.pathData || '').trim();
+    const isCompound = acc.className === 'CompoundPath' && (acc.children?.length ?? 0) > 1;
+    const bbox = rectToBBox(acc.bounds);
+    const fill = params.fill ?? '#F8FAFC';
+    const svg = d
+      ? buildPathElement(d, {
+          fill,
+          opacity: params.opacity,
+          ...(isCompound ? { fillRule: 'evenodd' } : {}),
+        })
+      : '';
+
+    return { d, svg, bbox, isCompound };
+  });
+}

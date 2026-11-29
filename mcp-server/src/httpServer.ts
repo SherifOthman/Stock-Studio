@@ -7,6 +7,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { StudioWebSocketBridge } from './bridge.js';
 import { loadMcpServerEnv } from './envLoader.js';
+import { startNgrokTunnelMonitor } from './healthMonitor.js';
 import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from './tools.js';
 
 loadMcpServerEnv();
@@ -257,7 +258,8 @@ export async function startHttpServer(): Promise<void> {
 
     try {
       if (req.method === 'GET' && pathname === '/health') {
-        sendJson(res, 200, { ok: true, bridgeConnected: bridge.isConnected() });
+        const health = bridge.getHealth();
+        sendJson(res, 200, { ok: true, bridgeConnected: health.wsConnected, ...health });
         return;
       }
 
@@ -478,6 +480,7 @@ export async function startHttpServer(): Promise<void> {
         }
 
         if (req.method === 'POST') {
+          bridge.updateHealth({ lastMcpRequestAt: Date.now() });
           const raw = await readRawBody(req);
           const parsedBody = raw ? JSON.parse(raw) : undefined;
 
@@ -528,6 +531,12 @@ export async function startHttpServer(): Promise<void> {
   });
 
   bridge.start(httpServer);
+  const stopTunnelMonitor = startNgrokTunnelMonitor({
+    port: cfg.MCP_HTTP_PORT,
+    intervalMs: 10_000,
+    timeoutMs: 2_000,
+    onUpdate: (result) => bridge.updateHealth(result),
+  });
 
   await new Promise<void>((resolve) => {
     httpServer.listen(cfg.MCP_HTTP_PORT, () => {
@@ -538,6 +547,7 @@ export async function startHttpServer(): Promise<void> {
   });
 
   const shutdown = async () => {
+    stopTunnelMonitor();
     bridge.close();
     httpServer.close();
     process.exit(0);

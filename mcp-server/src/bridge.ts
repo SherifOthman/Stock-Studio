@@ -1,5 +1,6 @@
 import type http from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
+import type { BridgeHealthStatusPayload } from './healthMonitor.js';
 
 export interface BridgeCommandResult<T = unknown> {
   ok: boolean;
@@ -18,7 +19,7 @@ interface PendingRequest {
 /**
  * Lightweight WebSocket bridge matching src/adapters/bridgeAdapter.ts.
  * Forwards StudioCommandBus commands through a strict FIFO serial queue
- * with a hard 15s timeout and live terminal logging.
+ * with a hard 15s timeout, 10s ping/pong heartbeat, and live bridge_status broadcasts.
  */
 export class StudioWebSocketBridge {
   private wss: WebSocketServer | null = null;
@@ -28,6 +29,12 @@ export class StudioWebSocketBridge {
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private pongTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
   private queueTail: Promise<void> = Promise.resolve();
+  private healthState: BridgeHealthStatusPayload = {
+    wsConnected: false,
+    tunnelActive: false,
+    tunnelUrl: null,
+    lastMcpRequestAt: null,
+  };
 
   constructor(port = Number(process.env.STUDIO_BRIDGE_PORT || 4110)) {
     this.port = port;
@@ -41,6 +48,45 @@ export class StudioWebSocketBridge {
     if (this.pongTimeoutTimer) {
       clearTimeout(this.pongTimeoutTimer);
       this.pongTimeoutTimer = null;
+    }
+  }
+
+  private broadcastHealth(): void {
+    this.broadcast({
+      kind: 'bridge_status',
+      wsConnected: this.isConnected(),
+      tunnelActive: this.healthState.tunnelActive,
+      tunnelUrl: this.healthState.tunnelUrl,
+      lastMcpRequestAt: this.healthState.lastMcpRequestAt,
+    });
+  }
+
+  getHealth(): BridgeHealthStatusPayload {
+    return {
+      wsConnected: this.isConnected(),
+      tunnelActive: this.healthState.tunnelActive,
+      tunnelUrl: this.healthState.tunnelUrl,
+      lastMcpRequestAt: this.healthState.lastMcpRequestAt,
+    };
+  }
+
+  updateHealth(patch: Partial<Omit<BridgeHealthStatusPayload, 'wsConnected'>>): void {
+    const prev = this.healthState;
+    const next: BridgeHealthStatusPayload = {
+      wsConnected: this.isConnected(),
+      tunnelActive: patch.tunnelActive !== undefined ? patch.tunnelActive : prev.tunnelActive,
+      tunnelUrl: patch.tunnelUrl !== undefined ? patch.tunnelUrl : prev.tunnelUrl,
+      lastMcpRequestAt:
+        patch.lastMcpRequestAt !== undefined ? patch.lastMcpRequestAt : prev.lastMcpRequestAt,
+    };
+    const changed =
+      next.wsConnected !== prev.wsConnected ||
+      next.tunnelActive !== prev.tunnelActive ||
+      next.tunnelUrl !== prev.tunnelUrl ||
+      next.lastMcpRequestAt !== prev.lastMcpRequestAt;
+    this.healthState = next;
+    if (changed) {
+      this.broadcastHealth();
     }
   }
 
@@ -63,6 +109,7 @@ export class StudioWebSocketBridge {
         if (this.activeClient === ws) {
           console.error('[studio-bridge] Heartbeat pong timeout; terminating stale browser socket.');
           this.activeClient = null;
+          this.healthState.wsConnected = false;
           this.clearHeartbeat();
           try {
             ws.terminate();
@@ -70,8 +117,8 @@ export class StudioWebSocketBridge {
             // no-op
           }
         }
-      }, 8_000);
-    }, 15_000);
+      }, 4_000);
+    }, 10_000);
   }
 
   start(httpServer?: http.Server): void {
@@ -82,7 +129,9 @@ export class StudioWebSocketBridge {
 
     this.wss.on('connection', (ws) => {
       this.activeClient = ws;
+      this.healthState.wsConnected = true;
       this.startHeartbeat(ws);
+      this.broadcastHealth();
       console.error(`[studio-bridge] Browser tab connected on ws://localhost:${this.port}`);
 
       ws.on('message', (raw) => {
@@ -121,6 +170,7 @@ export class StudioWebSocketBridge {
       ws.on('close', () => {
         if (this.activeClient === ws) {
           this.activeClient = null;
+          this.healthState.wsConnected = false;
           this.clearHeartbeat();
         }
       });
@@ -128,6 +178,7 @@ export class StudioWebSocketBridge {
       ws.on('error', () => {
         if (this.activeClient === ws) {
           this.activeClient = null;
+          this.healthState.wsConnected = false;
           this.clearHeartbeat();
         }
       });

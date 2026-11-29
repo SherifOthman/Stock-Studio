@@ -24,11 +24,13 @@ import {
 } from '../core/document/svgEngine';
 import { parseSvgTransformAttrToMatrix } from '../core/document/transformMatrix';
 import { GeneratorId, PROCEDURAL_GENERATORS } from '../core/generators/proceduralRegistry';
+import { projectGallery } from '../core/storage/projectGallery';
 import {
   ARTBOARD_PRESETS,
   ArtboardPresetId,
   AuditReport,
   BridgeConnectionStatus,
+  BridgeHealthStatus,
   ClipboardLayerItem,
   CommandExecutionResult,
   CommandLogEntry,
@@ -121,12 +123,14 @@ interface StudioStoreState {
   playgroundOpen: boolean;
   exportOpen: boolean;
   shortcutsOpen: boolean;
+  galleryOpen: boolean;
   contextMenu: { x: number; y: number; layerId: string } | null;
 
   // Live SVG bounding boxes (for tightly framed 28x28 layer thumbnails)
   layerBBoxes: Record<string, CachedLayerBox>;
 
-  // Silent background IndexedDB cache
+  // Auto-saved Project Gallery & Asset Library (IndexedDB)
+  galleryProjects: StudioDocument[];
   libraryAssets: LibraryAsset[];
   libraryLoaded: boolean;
 
@@ -136,6 +140,9 @@ interface StudioStoreState {
   // Local Companion Bridge (disabled by default)
   bridgeStatus: BridgeConnectionStatus;
   bridgeDetail: string;
+  bridgeHealth: BridgeHealthStatus;
+  activeMcpRequestCount: number;
+  lastMcpEditAt: number | null;
 
   // Command execution log
   commandLog: CommandLogEntry[];
@@ -176,6 +183,7 @@ interface StudioStoreState {
   setPlaygroundOpen: (open: boolean) => void;
   setExportOpen: (open: boolean) => void;
   setShortcutsOpen: (open: boolean) => void;
+  setGalleryOpen: (open: boolean) => void;
   openContextMenu: (x: number, y: number, layerId: string) => void;
   closeContextMenu: () => void;
   setPlayback: (patch: Partial<PlaybackState>) => void;
@@ -200,7 +208,11 @@ interface StudioStoreState {
   copySelectedLayers: () => number;
   pasteClipboardLayers: () => Promise<string[]>;
 
-  // Background IndexedDB cache helpers
+  // Auto-saved Project Gallery & Asset Library helpers
+  refreshGallery: () => Promise<void>;
+  openProjectInTab: (projectId: string) => Promise<void>;
+  duplicateGalleryProject: (projectId: string) => Promise<StudioDocument | null>;
+  deleteGalleryProject: (projectId: string) => Promise<void>;
   refreshLibrary: () => Promise<void>;
   importSvgFileToLibrary: (name: string, rawSvg: string, source?: 'user' | 'ai') => Promise<LibraryAsset>;
   deleteLibraryAsset: (id: string) => Promise<void>;
@@ -674,12 +686,45 @@ function makeHistorySnapshot(state: {
   };
 }
 
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
+const READ_ONLY_MCP_COMMANDS = new Set([
+  'get_document',
+  'list_layers',
+  'get_layer_svg',
+  'inspect_scene',
+  'run_stock_audit',
+  'audit_seams',
+  'export_clean_svg',
+  'list_document_tabs',
+  'list_library_assets',
+  'list_generators',
+  'list_palettes',
+]);
+
+function upsertGalleryList(list: StudioDocument[], doc: StudioDocument): StudioDocument[] {
+  const next = list.filter((item) => item.id !== doc.id);
+  next.unshift(doc);
+  return next.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+
+const saveTimersByDocId = new Map<string, ReturnType<typeof setTimeout>>();
+
 function schedulePersistDocument(doc: StudioDocument): void {
-  if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    void defaultStorageAdapter.saveProject(doc);
-  }, 400);
+  const existing = saveTimersByDocId.get(doc.id);
+  if (existing) clearTimeout(existing);
+  const timer = setTimeout(() => {
+    saveTimersByDocId.delete(doc.id);
+    void projectGallery.saveProject(doc);
+  }, 250);
+  saveTimersByDocId.set(doc.id, timer);
+}
+
+function persistDocumentImmediately(doc: StudioDocument): Promise<void> {
+  const existing = saveTimersByDocId.get(doc.id);
+  if (existing) {
+    clearTimeout(existing);
+    saveTimersByDocId.delete(doc.id);
+  }
+  return projectGallery.saveProject(doc);
 }
 
 let commandBusSingleton: StudioCommandBus | null = null;
@@ -757,6 +802,9 @@ function getCommandBus(): StudioCommandBus {
           selectedLayerIds: validIds,
           selectedLayerId: validIds[validIds.length - 1] ?? null,
           isolatedGroupId: nextIsolated,
+          ...(changed
+            ? { galleryProjects: upsertGalleryList(state.galleryProjects, nextDoc) }
+            : {}),
         };
       });
     },
@@ -847,10 +895,12 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   playgroundOpen: false,
   exportOpen: false,
   shortcutsOpen: false,
+  galleryOpen: false,
   contextMenu: null,
 
   layerBBoxes: {},
 
+  galleryProjects: [initialDocument],
   libraryAssets: [],
   libraryLoaded: false,
 
@@ -864,6 +914,14 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
   bridgeStatus: 'disconnected',
   bridgeDetail: 'Browser-only mode',
+  bridgeHealth: {
+    wsConnected: false,
+    tunnelActive: false,
+    tunnelUrl: null,
+    lastMcpRequestAt: null,
+  },
+  activeMcpRequestCount: 0,
+  lastMcpEditAt: null,
 
   commandLog: [],
 
@@ -877,23 +935,51 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         bridgeDetail: detail ?? (status === 'disconnected' ? 'Browser-only mode' : ''),
       });
     });
+    defaultBridgeAdapter.subscribeHealth((health) => {
+      set({ bridgeHealth: health });
+    });
     defaultBridgeAdapter.startAutoConnect();
 
     try {
       const [projects, assets] = await Promise.all([
-        defaultStorageAdapter.listProjects(),
+        projectGallery.listProjects(),
         defaultStorageAdapter.listAssets(),
       ]);
 
       if (projects.length > 0) {
-        const loadedTabs = projects.map((proj) => makeTabFromDocument(proj));
-        const activeTab = loadedTabs[0];
+        const projectMap = new Map(projects.map((p) => [p.id, p]));
+        const session = projectGallery.loadOpenTabSession();
+
+        let restoredDocs: StudioDocument[] = [];
+        if (session.tabIds !== null) {
+          restoredDocs = session.tabIds
+            .map((id) => projectMap.get(id))
+            .filter((p): p is StudioDocument => Boolean(p));
+        } else {
+          // First session after upgrade: open up to 5 most recent projects cleanly
+          restoredDocs = projects.slice(0, 5);
+        }
+
+        if (restoredDocs.length === 0) {
+          restoredDocs = [projects[0]];
+        }
+
+        const loadedTabs = restoredDocs.map((proj) => makeTabFromDocument(proj));
+        const activeTab =
+          (session.activeTabId
+            ? loadedTabs.find((t) => t.id === session.activeTabId)
+            : undefined) ?? loadedTabs[0];
+
         const layers = extractLayers(
           activeTab.document.svgString,
           activeTab.document.motions,
           activeTab.document.lockedLayers
         );
         const audit = runConsistentAudit(activeTab.document);
+        projectGallery.saveOpenTabSession(
+          loadedTabs.map((t) => t.id),
+          activeTab.id
+        );
 
         lastCoalescedHistory = null;
         set({
@@ -910,12 +996,15 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
             activeTab.selectedLayerIds[activeTab.selectedLayerIds.length - 1] ?? null,
           isolatedGroupId: null,
           collapsedGroups: {},
+          galleryProjects: projects,
           libraryAssets: assets,
           libraryLoaded: true,
         });
       } else {
-        await defaultStorageAdapter.saveProject(initialDocument);
+        await persistDocumentImmediately(initialDocument);
+        projectGallery.saveOpenTabSession([initialDocument.id], initialDocument.id);
         set({
+          galleryProjects: [initialDocument],
           libraryAssets: assets,
           libraryLoaded: true,
         });
@@ -929,11 +1018,19 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     const bus = getCommandBus();
     const prevKey = activeCoalesceKey;
     activeCoalesceKey = options?.coalesceKey;
+    if (source === 'bridge') {
+      set((state) => ({ activeMcpRequestCount: state.activeMcpRequestCount + 1 }));
+    }
     let result: CommandExecutionResult;
     try {
       result = await bus.execute(command);
     } finally {
       activeCoalesceKey = prevKey;
+      if (source === 'bridge') {
+        set((state) => ({
+          activeMcpRequestCount: Math.max(0, state.activeMcpRequestCount - 1),
+        }));
+      }
     }
 
     const entry: CommandLogEntry = {
@@ -948,8 +1045,12 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       durationMs: result.durationMs,
     };
 
+    const isMcpWrite =
+      source === 'bridge' && result.ok && !READ_ONLY_MCP_COMMANDS.has(result.commandType);
+
     set((state) => ({
       commandLog: [entry, ...state.commandLog].slice(0, 40),
+      ...(isMcpWrite ? { lastMcpEditAt: Date.now() } : {}),
     }));
 
     return result;
@@ -1037,6 +1138,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         zoom: nextZoom,
         panX: nextPanX,
         panY: nextPanY,
+        galleryProjects: upsertGalleryList(state.galleryProjects, prevDoc),
         playback:
           previous.mode === 'vector'
             ? { ...state.playback, isPlaying: false, currentTime: 0 }
@@ -1092,6 +1194,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         zoom: nextZoom,
         panX: nextPanX,
         panY: nextPanY,
+        galleryProjects: upsertGalleryList(state.galleryProjects, nextDoc),
         playback:
           next.mode === 'vector'
             ? { ...state.playback, isPlaying: false, currentTime: 0 }
@@ -1338,6 +1441,15 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
 
+  setGalleryOpen: (galleryOpen) => {
+    set({ galleryOpen });
+    if (galleryOpen) {
+      // Flush active tab so thumbnail & timestamp in Gallery are always 100% current
+      const curDoc = get().document;
+      void persistDocumentImmediately(curDoc).then(() => get().refreshGallery());
+    }
+  },
+
   openContextMenu: (x, y, layerId) => set({ contextMenu: { x, y, layerId } }),
 
   closeContextMenu: () => set({ contextMenu: null }),
@@ -1458,10 +1570,15 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
     const layers = extractLayers(newDoc.svgString, newDoc.motions, newDoc.lockedLayers);
     const auditReport = runConsistentAudit(newDoc);
-    void defaultStorageAdapter.saveProject(newDoc);
+    void persistDocumentImmediately(newDoc);
+    const nextTabs = [...syncedTabs, newTab];
+    projectGallery.saveOpenTabSession(
+      nextTabs.map((t) => t.id),
+      newTab.id
+    );
 
     set({
-      tabs: [...syncedTabs, newTab],
+      tabs: nextTabs,
       activeTabId: newTab.id,
       document: newDoc,
       layers,
@@ -1477,6 +1594,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       panX: 0,
       panY: 0,
       contextMenu: null,
+      galleryProjects: upsertGalleryList(state.galleryProjects, newDoc),
       playback: { ...state.playback, isPlaying: false, currentTime: 0 },
     });
 
@@ -1513,6 +1631,10 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       layers.some((l) => l.id === id)
     );
     const auditReport = runConsistentAudit(target.document);
+    projectGallery.saveOpenTabSession(
+      syncedTabs.map((t) => t.id),
+      target.id
+    );
 
     set({
       tabs: syncedTabs,
@@ -1548,11 +1670,14 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         return { ...t, document: updatedDoc };
       });
       if (updatedDoc) {
-        void defaultStorageAdapter.saveProject(updatedDoc);
+        void persistDocumentImmediately(updatedDoc);
       }
       return {
         tabs: nextTabs,
         ...(state.activeTabId === tabId && updatedDoc ? { document: updatedDoc } : {}),
+        ...(updatedDoc
+          ? { galleryProjects: upsertGalleryList(state.galleryProjects, updatedDoc) }
+          : {}),
       };
     });
   },
@@ -1563,14 +1688,19 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     const idx = state.tabs.findIndex((t) => t.id === tabId);
     if (idx === -1) return;
 
-    void defaultStorageAdapter.deleteProject(tabId);
+    // Closing a tab NEVER deletes the project from the IndexedDB Gallery.
+    // Flush the closing tab's latest state so it remains safely archived in the Gallery.
+    const closingDoc = tabId === state.activeTabId ? state.document : state.tabs[idx].document;
+    void persistDocumentImmediately(closingDoc);
+    let nextGallery = upsertGalleryList(state.galleryProjects, closingDoc);
+
     const remaining = state.tabs.filter((t) => t.id !== tabId);
 
     if (remaining.length === 0) {
       // Always keep at least one blank tab open
       const width = ARTBOARD_PRESETS['16:9-4k'].width;
       const height = ARTBOARD_PRESETS['16:9-4k'].height;
-      const docId = `doc_${Date.now().toString(36)}`;
+      const docId = `doc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
       const blankDoc: StudioDocument = {
         id: docId,
         name: 'Untitled 1',
@@ -1588,7 +1718,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       };
       const blankTab = makeTabFromDocument(blankDoc);
       const layers = extractLayers(blankDoc.svgString, blankDoc.motions, blankDoc.lockedLayers);
-      void defaultStorageAdapter.saveProject(blankDoc);
+      void persistDocumentImmediately(blankDoc);
+      nextGallery = upsertGalleryList(nextGallery, blankDoc);
+      projectGallery.saveOpenTabSession([blankTab.id], blankTab.id);
       set({
         tabs: [blankTab],
         activeTabId: blankTab.id,
@@ -1606,12 +1738,17 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         panX: 0,
         panY: 0,
         contextMenu: null,
+        galleryProjects: nextGallery,
       });
       return;
     }
 
     if (state.activeTabId !== tabId) {
-      set({ tabs: remaining });
+      projectGallery.saveOpenTabSession(
+        remaining.map((t) => t.id),
+        state.activeTabId
+      );
+      set({ tabs: remaining, galleryProjects: nextGallery });
       return;
     }
 
@@ -1623,6 +1760,10 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     );
     const validSelected = nextActive.selectedLayerIds.filter((id) =>
       layers.some((l) => l.id === id)
+    );
+    projectGallery.saveOpenTabSession(
+      remaining.map((t) => t.id),
+      nextActive.id
     );
     set({
       tabs: remaining,
@@ -1641,6 +1782,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       panX: nextActive.panX,
       panY: nextActive.panY,
       contextMenu: null,
+      galleryProjects: nextGallery,
     });
   },
 
@@ -1670,6 +1812,21 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     const normalized = ensureValidStudioSvg(cleaned, safeW, safeH);
     const title = filename.replace(/\.svg$/i, '').trim() || 'Imported SVG';
 
+    // Detect artboard background hex if first layer has a full-canvas solid rect
+    let detectedBg = '#0D1220';
+    try {
+      const { svg: normSvg } = parseSvgRoot(normalized);
+      const firstRect = normSvg.querySelector('g > rect');
+      const fill = firstRect?.getAttribute('fill')?.trim() || '';
+      const rw = parseFloat(firstRect?.getAttribute('width') || '0');
+      const rh = parseFloat(firstRect?.getAttribute('height') || '0');
+      if (/^#[0-9a-fA-F]{6}$/.test(fill) && rw >= safeW * 0.95 && rh >= safeH * 0.95) {
+        detectedBg = fill;
+      }
+    } catch {
+      // Fall back to default studio backdrop color
+    }
+
     lastCoalescedHistory = null;
     const state = get();
     const syncedTabs = syncActiveTabInList(state.tabs, state.activeTabId, {
@@ -1694,7 +1851,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         width: safeW,
         height: safeH,
         backgroundMode: 'solid',
-        backgroundColor: '#0D1220',
+        backgroundColor: detectedBg,
       },
       svgString: normalized,
       motions: {},
@@ -1704,10 +1861,15 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
     const newTab = makeTabFromDocument(newDoc);
     const layers = extractLayers(newDoc.svgString, newDoc.motions, newDoc.lockedLayers);
-    void defaultStorageAdapter.saveProject(newDoc);
+    void persistDocumentImmediately(newDoc);
+    const nextTabs = [...syncedTabs, newTab];
+    projectGallery.saveOpenTabSession(
+      nextTabs.map((t) => t.id),
+      newTab.id
+    );
 
     set({
-      tabs: [...syncedTabs, newTab],
+      tabs: nextTabs,
       activeTabId: newTab.id,
       document: newDoc,
       layers,
@@ -1724,6 +1886,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       panX: 0,
       panY: 0,
       contextMenu: null,
+      galleryProjects: upsertGalleryList(state.galleryProjects, newDoc),
     });
     get().showToast(`Imported "${title}" (${layers.length} layer${layers.length === 1 ? '' : 's'})`);
   },
@@ -1827,6 +1990,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
           auditReport,
           selectedLayerIds: pastedIds,
           selectedLayerId: pastedIds[pastedIds.length - 1] ?? null,
+          galleryProjects: upsertGalleryList(cur.galleryProjects, nextDoc),
         });
       }
     });
@@ -1835,6 +1999,204 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       get().showToast(`Pasted ${pastedIds.length} layer${pastedIds.length === 1 ? '' : 's'}`);
     }
     return pastedIds;
+  },
+
+  refreshGallery: async () => {
+    const projects = await projectGallery.listProjects();
+    set({ galleryProjects: projects });
+  },
+
+  openProjectInTab: async (projectId) => {
+    const state = get();
+    const existingTab = state.tabs.find((t) => t.id === projectId);
+    if (existingTab) {
+      get().switchDocumentTab(projectId);
+      set({ galleryOpen: false });
+      return;
+    }
+
+    const doc =
+      state.galleryProjects.find((p) => p.id === projectId) ??
+      (await projectGallery.getProject(projectId));
+    if (!doc) {
+      get().showToast('Project could not be found in Gallery');
+      return;
+    }
+
+    lastCoalescedHistory = null;
+    const syncedTabs = syncActiveTabInList(state.tabs, state.activeTabId, {
+      document: state.document,
+      selectedLayerIds: state.selectedLayerIds,
+      isolatedGroupId: state.isolatedGroupId,
+      collapsedGroups: state.collapsedGroups,
+      historyPast: state.historyPast,
+      historyFuture: state.historyFuture,
+      mode: state.mode,
+      zoom: state.zoom,
+      panX: state.panX,
+      panY: state.panY,
+    });
+
+    const reopenedTab = makeTabFromDocument(doc);
+    const nextTabs = [...syncedTabs, reopenedTab];
+    const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
+    const auditReport = runConsistentAudit(doc);
+    projectGallery.saveOpenTabSession(
+      nextTabs.map((t) => t.id),
+      reopenedTab.id
+    );
+
+    set({
+      tabs: nextTabs,
+      activeTabId: reopenedTab.id,
+      document: doc,
+      layers,
+      auditReport,
+      historyPast: [],
+      historyFuture: [],
+      selectedLayerIds: reopenedTab.selectedLayerIds,
+      selectedLayerId:
+        reopenedTab.selectedLayerIds[reopenedTab.selectedLayerIds.length - 1] ?? null,
+      isolatedGroupId: null,
+      collapsedGroups: {},
+      mode: reopenedTab.mode,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      contextMenu: null,
+      galleryOpen: false,
+      playback: { ...state.playback, isPlaying: false, currentTime: 0 },
+    });
+    get().showToast(`Opened "${doc.name}"`);
+  },
+
+  duplicateGalleryProject: async (projectId) => {
+    const state = get();
+    const openTab = state.tabs.find((t) => t.id === projectId);
+    if (openTab) {
+      const latestDoc = openTab.id === state.activeTabId ? state.document : openTab.document;
+      await persistDocumentImmediately(latestDoc);
+    }
+
+    const copy = await projectGallery.duplicateProject(projectId);
+    if (!copy) return null;
+
+    set((s) => ({
+      galleryProjects: upsertGalleryList(s.galleryProjects, copy),
+    }));
+    get().showToast(`Duplicated "${copy.name}"`);
+    return copy;
+  },
+
+  deleteGalleryProject: async (projectId) => {
+    const timer = saveTimersByDocId.get(projectId);
+    if (timer) {
+      clearTimeout(timer);
+      saveTimersByDocId.delete(projectId);
+    }
+    await projectGallery.deleteProject(projectId);
+
+    const state = get();
+    const nextGallery = state.galleryProjects.filter((p) => p.id !== projectId);
+    const tabIdx = state.tabs.findIndex((t) => t.id === projectId);
+
+    if (tabIdx === -1) {
+      set({ galleryProjects: nextGallery });
+      get().showToast('Project deleted from Gallery');
+      return;
+    }
+
+    const remaining = state.tabs.filter((t) => t.id !== projectId);
+    if (remaining.length === 0) {
+      const width = ARTBOARD_PRESETS['16:9-4k'].width;
+      const height = ARTBOARD_PRESETS['16:9-4k'].height;
+      const docId = `doc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      const blankDoc: StudioDocument = {
+        id: docId,
+        name: 'Untitled 1',
+        artboard: {
+          preset: '16:9-4k',
+          width,
+          height,
+          backgroundMode: 'solid',
+          backgroundColor: '#0D1220',
+        },
+        svgString: createBlankStudioSvg(width, height, '#0D1220'),
+        motions: {},
+        lockedLayers: { BG_Backdrop: true },
+        updatedAt: Date.now(),
+      };
+      const blankTab = makeTabFromDocument(blankDoc);
+      const layers = extractLayers(blankDoc.svgString, blankDoc.motions, blankDoc.lockedLayers);
+      await persistDocumentImmediately(blankDoc);
+      const withBlankGallery = upsertGalleryList(nextGallery, blankDoc);
+      projectGallery.saveOpenTabSession([blankTab.id], blankTab.id);
+      set({
+        tabs: [blankTab],
+        activeTabId: blankTab.id,
+        document: blankDoc,
+        layers,
+        auditReport: runConsistentAudit(blankDoc),
+        historyPast: [],
+        historyFuture: [],
+        selectedLayerIds: [],
+        selectedLayerId: null,
+        isolatedGroupId: null,
+        collapsedGroups: {},
+        mode: 'vector',
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        contextMenu: null,
+        galleryProjects: withBlankGallery,
+      });
+      get().showToast('Project deleted from Gallery');
+      return;
+    }
+
+    if (state.activeTabId !== projectId) {
+      projectGallery.saveOpenTabSession(
+        remaining.map((t) => t.id),
+        state.activeTabId
+      );
+      set({ tabs: remaining, galleryProjects: nextGallery });
+      get().showToast('Project deleted from Gallery');
+      return;
+    }
+
+    const nextActive = remaining[Math.max(0, tabIdx - 1)];
+    const layers = extractLayers(
+      nextActive.document.svgString,
+      nextActive.document.motions,
+      nextActive.document.lockedLayers
+    );
+    const validSelected = nextActive.selectedLayerIds.filter((id) =>
+      layers.some((l) => l.id === id)
+    );
+    projectGallery.saveOpenTabSession(
+      remaining.map((t) => t.id),
+      nextActive.id
+    );
+    set({
+      tabs: remaining,
+      activeTabId: nextActive.id,
+      document: nextActive.document,
+      layers,
+      auditReport: runConsistentAudit(nextActive.document),
+      selectedLayerIds: validSelected,
+      selectedLayerId: validSelected[validSelected.length - 1] ?? null,
+      isolatedGroupId: nextActive.isolatedGroupId,
+      collapsedGroups: nextActive.collapsedGroups,
+      historyPast: nextActive.historyPast,
+      historyFuture: nextActive.historyFuture,
+      mode: nextActive.mode,
+      zoom: nextActive.zoom,
+      panX: nextActive.panX,
+      panY: nextActive.panY,
+      contextMenu: null,
+      galleryProjects: nextGallery,
+    });
+    get().showToast('Project deleted from Gallery');
   },
 
   refreshLibrary: async () => {
@@ -1867,16 +2229,16 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   exportBackupJson: async () => {
     // Ensure current active tab state is persisted right before exporting backup
     const state = get();
-    await defaultStorageAdapter.saveProject(state.document);
+    await persistDocumentImmediately(state.document);
     return defaultStorageAdapter.exportBackupJson();
   },
 
   importBackupJson: async (json) => {
     const res = await defaultStorageAdapter.importBackupJson(json);
     await get().refreshLibrary();
-    const projects = await defaultStorageAdapter.listProjects();
+    const projects = await projectGallery.listProjects();
     if (projects.length > 0) {
-      const loadedTabs = projects.map((proj) => makeTabFromDocument(proj));
+      const loadedTabs = projects.slice(0, 5).map((proj) => makeTabFromDocument(proj));
       const activeTab = loadedTabs[0];
       const layers = extractLayers(
         activeTab.document.svgString,
@@ -1884,6 +2246,10 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         activeTab.document.lockedLayers
       );
       const auditReport = runConsistentAudit(activeTab.document);
+      projectGallery.saveOpenTabSession(
+        loadedTabs.map((t) => t.id),
+        activeTab.id
+      );
       lastCoalescedHistory = null;
       set({
         tabs: loadedTabs,
@@ -1899,6 +2265,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
           activeTab.selectedLayerIds[activeTab.selectedLayerIds.length - 1] ?? null,
         isolatedGroupId: null,
         collapsedGroups: {},
+        galleryProjects: projects,
       });
     }
     return res;
@@ -1945,6 +2312,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       panX: 0,
       panY: 0,
       contextMenu: null,
+      galleryProjects: upsertGalleryList(state.galleryProjects, fresh),
       playback: { ...state.playback, isPlaying: false, currentTime: 0 },
     });
   },

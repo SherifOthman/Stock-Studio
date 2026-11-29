@@ -9,10 +9,13 @@
     "start": "tsx src/stdio.ts",
     "start:http": "tsx src/httpServer.ts",
     "build": "tsc --noEmit && tsc",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",
+    "paper-jsdom": "^0.17.0",
+    "paperjs-offset": "^2.2.2",
     "tsx": "^4.21.0",
     "ws": "^8.18.2",
     "zod": "^3.25.0"

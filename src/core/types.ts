@@ -308,7 +308,13 @@ export interface AuditReport {
   };
 }
 
-export type SeamDefectType = 'OUT_OF_BOUNDS' | 'STRAY_OR_EMPTY_PATH' | 'INTRA_GROUP_OCCLUSION';
+export type SeamDefectType =
+  | 'OUT_OF_BOUNDS'
+  | 'STRAY_OR_EMPTY_PATH'
+  | 'INTRA_GROUP_OCCLUSION'
+  | 'CONTAINMENT_VIOLATION'
+  | 'MITER_STEP_MISMATCH'
+  | 'SLOPED_SURFACE_FLAT_SHADOW';
 
 export type SeamDefectSeverity = 'high' | 'medium' | 'low';
 
@@ -442,6 +448,13 @@ export interface CommandLogEntry {
 }
 
 export type BridgeConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
+
+export interface BridgeHealthStatus {
+  wsConnected: boolean;
+  tunnelActive: boolean;
+  tunnelUrl: string | null;
+  lastMcpRequestAt: number | null;
+}
 
 export const DEFAULT_LAYER_MOTION: LayerMotionConfig = {
   preset: 'none',

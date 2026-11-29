@@ -5,6 +5,7 @@ import { getAncestorWorldMatrix, worldDeltaToLocalDelta } from './core/document/
 import { CanvasStage } from './features/canvas/CanvasStage';
 import { LayerContextMenu } from './features/contextMenu/LayerContextMenu';
 import { ExportDialog } from './features/export/ExportDialog';
+import { ProjectGalleryModal } from './features/gallery/ProjectGalleryModal';
 import { StudioHeader } from './features/header/StudioHeader';
 import { RightInspector } from './features/inspector/RightInspector';
 import { CommandPlaygroundDrawer } from './features/playground/CommandPlaygroundDrawer';
@@ -49,6 +50,22 @@ export default function App() {
   useEffect(() => {
     void initialize();
   }, [initialize]);
+
+  // Lightweight navigation guard ONLY while an active MCP edit is running
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      const state = useStudioStore.getState();
+      const isMcpEditing =
+        state.activeMcpRequestCount > 0 ||
+        (state.lastMcpEditAt !== null && Date.now() - state.lastMcpEditAt < 4000);
+      if (isMcpEditing) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, []);
 
   // Authentic Adobe Illustrator keyboard shortcuts (layout-independent via e.code where appropriate)
   useEffect(() => {
@@ -154,6 +171,7 @@ export default function App() {
         if (e.defaultPrevented) return;
         if (state.contextMenu) state.closeContextMenu();
         else if (state.shortcutsOpen) state.setShortcutsOpen(false);
+        else if (state.galleryOpen) state.setGalleryOpen(false);
         else if (state.exportOpen) state.setExportOpen(false);
         else if (state.playgroundOpen) state.setPlaygroundOpen(false);
         else if (state.activeTool !== 'select') state.setActiveTool('select');
@@ -414,6 +432,7 @@ export default function App() {
         </div>
 
         <CommandPlaygroundDrawer />
+        <ProjectGalleryModal />
         <ExportDialog />
         <LayerContextMenu />
       </div>

@@ -2,13 +2,21 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StudioWebSocketBridge } from './bridge.js';
 import { loadMcpServerEnv } from './envLoader.js';
+import { startNgrokTunnelMonitor } from './healthMonitor.js';
 import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from './tools.js';
 
 loadMcpServerEnv();
 
 export async function startStdioServer(): Promise<void> {
-  const bridge = new StudioWebSocketBridge();
+  const bridgePort = Number(process.env.STUDIO_BRIDGE_PORT || 4110);
+  const bridge = new StudioWebSocketBridge(bridgePort);
   bridge.start();
+  const stopTunnelMonitor = startNgrokTunnelMonitor({
+    port: bridgePort,
+    intervalMs: 10_000,
+    timeoutMs: 2_000,
+    onUpdate: (result) => bridge.updateHealth(result),
+  });
 
   const server = new McpServer(
     {
@@ -26,6 +34,7 @@ export async function startStdioServer(): Promise<void> {
   await server.connect(transport);
 
   const shutdown = () => {
+    stopTunnelMonitor();
     bridge.close();
     process.exit(0);
   };
