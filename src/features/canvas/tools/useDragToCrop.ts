@@ -99,13 +99,13 @@ export function useDragToCrop({
     try {
       const dataUrl = await defaultBrowserRenderAdapter.renderSnapshotBase64(
         document,
-        1280,
+        2048,
         undefined,
-        { format: 'png', maxDim: 1280 }
+        { format: 'png', maxDim: 2048 }
       );
       const ok = await copyPngDataUrlToClipboard(dataUrl);
       if (ok) {
-        showToast('Full preview copied (1280px PNG) — paste into Gemini!');
+        showToast('Full preview copied (2048px PNG) — paste into Gemini!');
       } else {
         showToast('Clipboard write blocked — allow clipboard access or use Export');
       }
@@ -189,9 +189,9 @@ export function useDragToCrop({
       try {
         const dataUrl = await defaultBrowserRenderAdapter.renderSnapshotBase64(
           document,
-          1280,
+          1536,
           crop,
-          { format: 'png', maxDim: 1280 }
+          { format: 'png', maxDim: 1536 }
         );
         const ok = await copyPngDataUrlToClipboard(dataUrl);
         if (ok) {
