@@ -132,7 +132,7 @@ function drawCoordinateRulerOverlay(
   viewHeight: number
 ): void {
   const maxSpan = Math.max(viewWidth, viewHeight);
-  const step = maxSpan <= 700 ? 100 : maxSpan <= 2600 ? 250 : 500;
+  const step = maxSpan <= 400 ? 50 : maxSpan <= 1100 ? 100 : maxSpan <= 3200 ? 250 : 500;
   const topBarH = 18;
   const leftBarW = 36;
 

@@ -9,6 +9,16 @@ function isBackdropLayer(meta: VectorLayerMeta, area: number, artboardArea: numb
   );
 }
 
+function isLightingOrShadowLayer(meta: VectorLayerMeta): boolean {
+  if (meta.role === 'lighting') return true;
+  return (
+    /^(?:(?:Layer|Asset)(?:_\d+)?_+)?(?:\d+_)?(?:Light|Glow|Shadow|Atmosphere|Beam|Cone)(?:_|\s|$)/i.test(
+      meta.id
+    ) ||
+    /^(?:Light|Glow|Shadow|Atmosphere|Beam|Cone)(?:_|\s|$)/i.test(meta.name.trim())
+  );
+}
+
 function fmtCoords(x: number, y: number): string {
   return `(${Math.round(x)}, ${Math.round(y)})`;
 }
@@ -170,7 +180,6 @@ function measurePathCommandBounds(d: string): PathBounds {
       const ny = isRel ? cy + y : y;
       includePt(cx, cy);
       includePt(nx, ny);
-      // Account for arc radius extent so full-circle arcs (same start/end) are not flagged microscopic
       const arx = Math.abs(rx);
       const ary = Math.abs(ry);
       if (arx > 0 || ary > 0) {
@@ -190,12 +199,12 @@ function measurePathCommandBounds(d: string): PathBounds {
 }
 
 /**
- * Zero-cost deterministic mathematical SVG geometry auditor (0ms, zero external APIs).
- * Strictly reports ONLY 100% objective geometry bugs (zero AABB contrast or protrusion heuristics):
+ * Zero-cost deterministic mathematical SVG geometry & Z-order auditor (0ms, zero external APIs).
+ * Strictly reports objective geometry bugs only (zero AABB contrast or protrusion heuristics):
  *  1. OUT_OF_BOUNDS — visible non-backdrop layers extending outside [0, width] x [0, height]
  *  2. STRAY_OR_EMPTY_PATH — empty <path d=""> or microscopic (< 2px) stray paths
- *
- * Visual contrast, silhouette separation, and visual seams are evaluated by Vision Critic (`visualCritique`).
+ *  3. INTRA_GROUP_OCCLUSION — small child detail (< 15% of parent group area) overlapped >= 30%
+ *     by a higher Z-order sibling layer inside the same semantic group (Z-order clipping)
  */
 export function runSeamAudit(
   svgString: string,
@@ -214,7 +223,12 @@ export function runSeamAudit(
     boxById.set(b.layerId, b);
   }
 
-  const layerById = new Map(layers.map((l) => [l.id, l]));
+  const layerById = new Map<string, VectorLayerMeta>();
+  const zIndexById = new Map<string, number>();
+  layers.forEach((l, idx) => {
+    layerById.set(l.id, l);
+    zIndexById.set(l.id, idx);
+  });
 
   // Resolve target scope (either full scene or subtree rooted at targetLayerId)
   let scopedIds: Set<string> | null = null;
@@ -351,7 +365,6 @@ export function runSeamAudit(
 
       const spanW = bounds.maxX - bounds.minX;
       const spanH = bounds.maxY - bounds.minY;
-      // Only flag when BOTH width and height are < 2px (so intentional horizontal/vertical stroke lines are not flagged)
       const strokeAttr = (pathEl.getAttribute('stroke') ?? '').trim().toLowerCase();
       const strokeWidth = parseFloat(pathEl.getAttribute('stroke-width') ?? '0');
       const hasVisibleStroke =
@@ -387,6 +400,98 @@ export function runSeamAudit(
     }
   }
 
+  // 3. Lightweight 0ms Intra-Group Z-Order Clipping Check (`INTRA_GROUP_OCCLUSION`)
+  // Flags small detail sub-layers (area < 15% of parent group) overlapped >= 30% by a higher Z-order sibling.
+  const MAX_DETAIL_AREA_RATIO = 0.15;
+  const MIN_OCCLUSION_RATIO = 0.30;
+
+  const collectVisibleDescendants = (rootId: string): VectorLayerMeta[] => {
+    const out: VectorLayerMeta[] = [];
+    const stack = [...(layerById.get(rootId)?.childIds ?? [])];
+    while (stack.length > 0) {
+      const cid = stack.pop()!;
+      const node = layerById.get(cid);
+      if (!node || !node.visible) continue;
+      out.push(node);
+      for (const grandChild of node.childIds) stack.push(grandChild);
+    }
+    return out;
+  };
+
+  for (const parent of scopedLayers) {
+    if (!parent.isGroup || parent.childIds.length < 2) continue;
+    const parentBox = boxById.get(parent.id);
+    if (!parentBox || parentBox.width <= 0 || parentBox.height <= 0) continue;
+    const parentArea = parentBox.width * parentBox.height;
+    if (isBackdropLayer(parent, parentArea, artboardArea) || isLightingOrShadowLayer(parent)) {
+      continue;
+    }
+
+    const directChildren = parent.childIds
+      .map((cid) => layerById.get(cid))
+      .filter((c): c is VectorLayerMeta => Boolean(c && c.visible))
+      .sort((a, b) => (zIndexById.get(a.id) ?? 0) - (zIndexById.get(b.id) ?? 0));
+
+    if (directChildren.length < 2) continue;
+
+    for (let i = 0; i < directChildren.length; i++) {
+      const lowerBranch = directChildren[i];
+      if (isLightingOrShadowLayer(lowerBranch)) continue;
+
+      // Candidate small detail layers: the earlier sibling itself (if small) OR any small nested detail child inside it
+      const detailCandidates = [lowerBranch, ...collectVisibleDescendants(lowerBranch.id)];
+
+      for (const detail of detailCandidates) {
+        if (isLightingOrShadowLayer(detail)) continue;
+        const detailBox = boxById.get(detail.id);
+        if (!detailBox || detailBox.width <= 0 || detailBox.height <= 0) continue;
+        const detailArea = detailBox.width * detailBox.height;
+        if (detailArea >= parentArea * MAX_DETAIL_AREA_RATIO) continue;
+
+        const detailRight = detailBox.x + detailBox.width;
+        const detailBottom = detailBox.y + detailBox.height;
+
+        for (let j = i + 1; j < directChildren.length; j++) {
+          const upperSibling = directChildren[j];
+          if (isLightingOrShadowLayer(upperSibling)) continue;
+          const upperBox = boxById.get(upperSibling.id);
+          if (!upperBox || upperBox.width <= 0 || upperBox.height <= 0) continue;
+
+          const ix = Math.max(detailBox.x, upperBox.x);
+          const iy = Math.max(detailBox.y, upperBox.y);
+          const ir = Math.min(detailRight, upperBox.x + upperBox.width);
+          const ib = Math.min(detailBottom, upperBox.y + upperBox.height);
+          if (ir <= ix || ib <= iy) continue;
+
+          const interArea = (ir - ix) * (ib - iy);
+          const overlapRatio = interArea / detailArea;
+          if (overlapRatio >= MIN_OCCLUSION_RATIO) {
+            const overlapPct = Math.round(overlapRatio * 100);
+            const areaPctOfParent = Math.round((detailArea / parentArea) * 1000) / 10;
+            const hitCx = (ix + ir) / 2;
+            const hitCy = (iy + ib) / 2;
+
+            pushDefect(`intra-occlusion:${parent.id}:${detail.id}:${upperSibling.id}`, {
+              type: 'INTRA_GROUP_OCCLUSION',
+              severity: 'medium',
+              groupId: parent.id,
+              layerId: detail.id,
+              relatedLayerId: upperSibling.id,
+              approxCoords: fmtCoords(hitCx, hitCy),
+              bbox: roundBox(detailBox),
+              detail: `Z-order clipping inside "${parent.id}": small detail "${detail.id}" (${areaPctOfParent}% of group area) is ${overlapPct}% overlapped by higher Z-order sibling "${upperSibling.id}".`,
+              suggestedFix: `Move "${detail.id}" above "${upperSibling.id}" in Z-order (arrange_layer / move_layer_in_tree) or trim "${upperSibling.id}" so it does not slice "${detail.id}".`,
+              metrics: {
+                overlapPct,
+                areaPctOfParent,
+              },
+            });
+          }
+        }
+      }
+    }
+  }
+
   // Sort high -> medium -> low
   const rank: Record<SeamDefect['severity'], number> = { high: 0, medium: 1, low: 2 };
   defects.sort((a, b) => rank[a.severity] - rank[b.severity]);
@@ -397,8 +502,8 @@ export function runSeamAudit(
 
   const summary =
     defects.length === 0
-      ? `Clean objective geometry — 0 out-of-bounds or stray/empty path bugs across ${scopedLayers.length} checked layer(s).`
-      : `Found ${defects.length} objective geometry bug(s) (${highCount} high, ${mediumCount} medium, ${lowCount} low).`;
+      ? `Clean objective geometry — 0 out-of-bounds, stray/empty path, or intra-group Z-order clipping bugs across ${scopedLayers.length} checked layer(s).`
+      : `Found ${defects.length} objective geometry/Z-order bug(s) (${highCount} high, ${mediumCount} medium, ${lowCount} low).`;
 
   return {
     scope: targetLayerId ? 'layer' : 'scene',

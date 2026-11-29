@@ -9,6 +9,12 @@ export interface VisionCriticDefect {
   exactSvgFix: string;
 }
 
+export interface VisionCriticTileInput {
+  label: string;
+  region: { x: number; y: number; width: number; height: number };
+  dataUrl: string;
+}
+
 export interface VisionCritiqueSuccess {
   enabled: true;
   status: 'ok';
@@ -16,7 +22,9 @@ export interface VisionCritiqueSuccess {
   latencyMs: number;
   verdict: 'PASS' | 'NEEDS_FIXES';
   score: number;
+  inspectedTileCount: number;
   comparedAgainstPrevious: boolean;
+  literalObservations: string[];
   regressions: string[];
   defects: VisionCriticDefect[];
 }
@@ -32,6 +40,7 @@ export type VisionCritiqueResult = VisionCritiqueSuccess | VisionCritiqueFallbac
 
 export interface VisionCriticInput {
   imageDataUrl: string;
+  tiles?: VisionCriticTileInput[];
   documentId?: string;
   regionKey?: string;
   artboard: { width: number; height: number };
@@ -54,9 +63,9 @@ const FAILOVER_MODELS = [
   'gemini-3.6-flash',
 ] as const;
 
-const HYDROGEN_TIMEOUT_MS = 22_000;
-const FLASH_TIMEOUT_MS = 12_000;
-const MAX_TOTAL_CRITIC_BUDGET_MS = 45_000;
+const HYDROGEN_TIMEOUT_MS = 28_000;
+const FLASH_TIMEOUT_MS = 14_000;
+const MAX_TOTAL_CRITIC_BUDGET_MS = 52_000;
 const TRANSIENT_RETRY_DELAY_MS = 1_000;
 const COOLDOWN_RATE_LIMIT_MS = 60_000;
 const COOLDOWN_FORBIDDEN_MS = 5 * 60_000;
@@ -123,7 +132,6 @@ function getOrderedCandidateKeys(allKeys: string[]): string[] {
     }
   }
 
-  // If every key is currently cooling, fall back to the one closest to expiring
   if (ready.length === 0 && cooling.length > 0) {
     cooling.sort((a, b) => a.until - b.until);
     return cooling.map((c) => c.key);
@@ -152,47 +160,51 @@ function maskKey(key: string): string {
   return `${key.slice(0, 4)}...${key.slice(-4)}`;
 }
 
-const DEFECT_HUNTER_SYSTEM_INSTRUCTION = `You are a precision Commercial Microstock Vector QA Defect Hunter inspecting an Adobe Illustrator / EPS-10 vector artwork render.
+function parseDataUrl(dataUrl: string): { mimeType: string; data: string } {
+  const mimeMatch = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,/i);
+  const mimeType = mimeMatch ? mimeMatch[1].toLowerCase() : 'image/jpeg';
+  const data = dataUrl.replace(/^data:image\/[^;]+;base64,/i, '');
+  return { mimeType, data };
+}
 
-COORDINATE RULER & ACCURACY:
-- The image includes a dark coordinate tick ruler along the TOP (X artboard coords) and LEFT (Y artboard coords) edges plus faint gridlines. Ignore the ruler overlay itself when judging artwork quality; use its exact numeric labels to report accurate artboard "(x, y)" coordinates and exact left/right orientation.
-- Report ONLY concrete, visually verified defects clearly visible in the pixels. NEVER hallucinate missing highlights, invisible artifacts, or speculative nitpicks.
-- FORBID generic scene descriptions, summaries, praise, or compliments. Return ONLY strict JSON matching the schema.
+const DEFECT_HUNTER_SYSTEM_INSTRUCTION = `You are a ruthless Adobe Stock / Freepik EPS-10 Print QA Inspector zooming at 400% billboard scale. A 10/10 score is almost NEVER given on a first draft—your sole job is to hunt down every visual flaw a human buyer would spot when zooming in.
 
-STRICT EPS-10 & LINELESS FLAT-VECTOR RULES (NEVER VIOLATE):
-1. FORBID recommending \`opacity < 1\`, \`fill-opacity < 1\`, \`stroke-opacity < 1\`, \`stop-opacity < 1\`, \`rgba()\`, \`<filter>\`, or \`<clipPath>\`. Every suggested fix MUST use 100% opaque solid #RRGGBB colors or opaque-stop EPS-10 gradients and clean closed paths.
-2. FORBID recommending artificial dark outline strokes, black keylines, or fake cuff/collar outline strokes on lineless flat-vector shapes.
-3. FORBID demanding unnatural color splits on continuous same-material regions (e.g., NEVER ask to recolor front bangs differently from back hair, or split a unified garment/prop into mismatched two-tone patches).
-4. FORBID forcing intentional artistic composition crops, breathing room, or asymmetrically framed elements to stretch artificially across the entire artboard.
+COORDINATE RULER & 400% TILE INSPECTION:
+- Every image (overview, 2x2 high-res quadrant tiles, and 1280px close-up zooms) includes a dark coordinate tick ruler along the TOP (X artboard coords) and LEFT (Y artboard coords) edges plus faint reference gridlines.
+- Ignore the ruler overlay itself when judging artwork quality; read its exact numeric labels to cite precise artboard "(x, y)" coordinates and exact left/right orientation.
+- Report ONLY concrete, pixel-verified findings you actually see in the close-up tiles/crop. Never write generic praise or vague summaries.
 
-REAL FIGURE-GROUND CONTRAST (KEEP CHECKING):
-- DO check real figure-ground separation at thumbnail size: flag foreground subjects or props that visually melt into the background wall/backdrop (e.g., a dark lamp blending into a dark wall) and suggest a clean tonal step or opaque rim highlight.
-- NEVER flag intentional uniform same-material regions (such as matching front/back hair, layered foliage of the same hue, or cohesive clothing folds) as contrast defects.
+MANDATORY DESCRIBE-FIRST INSPECTION PROTOCOL (\`literalObservations\` BEFORE \`defects\`):
+Before scoring or listing \`defects\`, you MUST populate \`literalObservations\` with factual pixel-level notes examining ALL FOUR areas across every tile/crop:
+1. **Z-Order Clipping**: Check every small detail (side mirror, door handle, charging port, badge, limb, flap, fastener) to see if a higher layer (e.g., window glass, body panel, sleeve, frame) slices through or partially hides it.
+2. **Abrupt Flat Cutoffs & Broken Continuity**: Check clouds, hills, ground shadows, horizon bands, and light cones for sudden flat straight horizontal/vertical cutoffs, shapes chopped in half to dodge lighting cones, or thin unintended dark slivers underneath.
+3. **Contact, Seams & Physical Logic**: Check cables, plugs, ports, holsters, wheels/ground contact, hands, handles, and joints for awkward entry angles, floating/disconnected gaps, misaligned bevels, or physical/logical contradictions (e.g., a charging plug sitting docked in the charger holster while a cable is simultaneously plugged into the car).
+4. **Silhouette Completeness & Contrast**: Check rounded objects for boxy/chopped vertical edges (e.g., flat vertical car rear or clipped roof curve), harsh pasted-on crease lines, mismatched corner radii, and dark foreground objects melting into dark backgrounds at thumbnail scale (while NEVER flagging intentional uniform same-material regions like black front/back hair or cohesive garment shading).
+
+If a HIGH-PRIORITY VERIFICATION FOCUS section is provided in the user prompt, you MUST ALSO explicitly answer every specific verification question inside \`literalObservations\` and log any confirmed flaw inside \`defects\`, without skipping the 4-point checklist above.
 
 BEFORE / AFTER REGRESSION CHECK:
-- When BOTH a BEFORE (Previous Pass) image and an AFTER (Current Pass) image are provided, compare them closely and populate \`regressions\` with any concrete way the AFTER pass made the artwork WORSE than BEFORE (e.g., broken hair/material color uniformity, ugly two-tone recoloring, deformed hands/fingers, worse proportions, newly misaligned seams, or injected artificial dark outline/cuff strokes).
-- If no BEFORE image is provided, or nothing regressed, return \`regressions: []\`.
+- When a BEFORE (Previous Pass) image is provided alongside the CURRENT image(s), compare them closely and populate \`regressions\` with any concrete way the current pass became WORSE than BEFORE (broken material/hair color uniformity, ugly two-tone patches, deformed geometry/hands, worse proportions, newly misaligned seams, or injected artificial dark outline strokes). Return \`regressions: []\` if first pass or nothing regressed.
 
-SPECIFIC DEFECTS TO HUNT:
-1. Real protruding corners, stray triangles, clipped shape edges, or awkward bevel overhangs jutting unintentionally out of silhouettes.
-2. Abrupt neck, collar, sleeve, wrist, or limb seam breaks and disconnected/floating parts that are clearly broken visually.
-3. Awkward, fused, overly thick, or malformed geometry/anatomy/hands or obvious z-order mistakes.
-4. Harsh unblended patches or mismatched corner radii on stacked shapes.
-5. Real low-contrast foreground objects melting into dark/matching backgrounds at thumbnail scale.
-
-If the render is commercial-stock clean with zero real visual defects and zero regressions, return verdict "PASS", score 9 or 10, regressions [], and defects [].`;
+HARD CONSISTENCY & STRICT EPS-10 RULES (NEVER VIOLATE):
+- **NEVER return \`score < 10\` with an empty \`defects: []\` array.** Every single deducted point MUST have a matching concrete defect entry with exact \`(x, y)\` coordinates read from the ruler.
+- \`verdict: "PASS"\` is ONLY allowed when \`score >= 9\` AND \`regressions\` is empty AND \`defects\` contains ZERO \`high\` or \`medium\` defects. Otherwise \`verdict\` MUST be \`"NEEDS_FIXES"\`.
+- Every \`exactSvgFix\` MUST be 100% EPS-10 compliant:
+  - FORBID recommending \`opacity < 1\`, \`fill-opacity < 1\`, \`stroke-opacity < 1\`, \`stop-opacity < 1\`, \`rgba()\`, \`<filter>\`, or \`<clipPath>\`.
+  - FORBID recommending artificial dark outline strokes, black keylines, or fake cuff strokes on lineless flat-vector shapes.
+  - FORBID demanding unnatural color splits on continuous same-material regions (e.g., front bangs vs. back hair) or forcing intentional composition crops to stretch across the full artboard.
+  - Recommend opaque solid \`#RRGGBB\` colors, opaque-stop \`linearGradient\`/\`radialGradient\` (\`stop-opacity="1"\`), Z-order moves, or exact anchor-point path edits.`;
 
 const CRITIQUE_RESPONSE_SCHEMA = {
   type: Type.OBJECT,
   properties: {
-    verdict: {
-      type: Type.STRING,
-      enum: ['PASS', 'NEEDS_FIXES'],
-      description: 'PASS only if zero regressions and zero high/medium defects exist; otherwise NEEDS_FIXES.',
-    },
-    score: {
-      type: Type.NUMBER,
-      description: 'Strict commercial stock QA score from 1 to 10.',
+    literalObservations: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.STRING,
+      },
+      description:
+        'Describe-first pixel-verified observations inspecting (1) Z-order clipping, (2) abrupt flat cutoffs & broken continuity, (3) contact, seams & physical logic, (4) silhouette completeness & contrast, plus direct answers to any priority focus questions.',
     },
     regressions: {
       type: Type.ARRAY,
@@ -200,7 +212,7 @@ const CRITIQUE_RESPONSE_SCHEMA = {
         type: Type.STRING,
       },
       description:
-        'List of concrete regressions where the AFTER image became worse than the BEFORE image (empty array if first pass or no regressions).',
+        'Concrete regressions where the current pass became worse than the BEFORE pass (empty array if first pass or no regressions).',
     },
     defects: {
       type: Type.ARRAY,
@@ -217,25 +229,41 @@ const CRITIQUE_RESPONSE_SCHEMA = {
           },
           approxCoords: {
             type: Type.STRING,
-            description: 'Estimated artboard coordinate string like "(1840, 920)" read from the ruler.',
+            description: 'Exact artboard coordinate string like "(1840, 920)" read from the coordinate ruler.',
           },
           visualFlaw: {
             type: Type.STRING,
-            description: 'Concise factual description of the verified visual defect.',
+            description: 'Concise factual description of the pixel-verified visual flaw.',
           },
           exactSvgFix: {
             type: Type.STRING,
-            description: 'Concrete EPS-10-safe vector coordinate/path/color fix (no opacity<1, no clipPath, no artificial dark strokes).',
+            description:
+              'Concrete EPS-10-safe vector coordinate/path/Z-order/opaque-color fix (NEVER opacity<1, clipPath, or fake dark strokes).',
           },
         },
         required: ['severity', 'layerId', 'approxCoords', 'visualFlaw', 'exactSvgFix'],
       },
     },
+    score: {
+      type: Type.NUMBER,
+      description:
+        'Ruthless commercial stock QA score from 1 to 10. NEVER < 10 with empty defects; every deducted point must correspond to a concrete defect.',
+    },
+    verdict: {
+      type: Type.STRING,
+      enum: ['PASS', 'NEEDS_FIXES'],
+      description:
+        'PASS ONLY if score >= 9 AND regressions is empty AND zero high/medium defects exist; otherwise NEEDS_FIXES.',
+    },
   },
-  required: ['verdict', 'score', 'regressions', 'defects'],
+  required: ['literalObservations', 'regressions', 'defects', 'score', 'verdict'],
 };
 
-function buildCoordinatePrompt(input: VisionCriticInput, hasPreviousImage: boolean): string {
+function buildCoordinatePrompt(
+  input: VisionCriticInput,
+  hasPreviousImage: boolean,
+  tileLabels: string[]
+): string {
   const reg = input.inspectedRegion ?? {
     x: 0,
     y: 0,
@@ -250,7 +278,7 @@ function buildCoordinatePrompt(input: VisionCriticInput, hasPreviousImage: boole
 
   const visibleBoxes = (input.boundingBoxes ?? [])
     .filter((b) => b.width > 0 && b.height > 0)
-    .slice(0, 60)
+    .slice(0, 75)
     .map(
       (b) =>
         `- ${b.layerId}: x=${Math.round(b.x)}, y=${Math.round(b.y)}, w=${Math.round(b.width)}, h=${Math.round(b.height)} (center ${Math.round(b.x + b.width / 2)}, ${Math.round(b.y + b.height / 2)})`
@@ -258,18 +286,26 @@ function buildCoordinatePrompt(input: VisionCriticInput, hasPreviousImage: boole
 
   const lines: string[] = [
     `ARTBOARD: ${input.artboard.width} x ${input.artboard.height} px`,
-    `IMAGE VIEWPORT (${isZoomed ? 'ZOOMED CROP' : 'FULL ARTBOARD'} — coordinate tick ruler drawn along top & left edges):`,
+    `INSPECTED VIEWPORT (${isZoomed ? 'SINGLE-OBJECT / REGION CLOSE-UP' : 'FULL ARTBOARD'} — coordinate tick ruler stamped on top & left edges):`,
     `- Top-left artboard coordinate: (${Math.round(reg.x)}, ${Math.round(reg.y)})`,
     `- Bottom-right artboard coordinate: (${Math.round(reg.x + reg.width)}, ${Math.round(reg.y + reg.height)})`,
     `- Center artboard coordinate: (${Math.round(reg.x + reg.width / 2)}, ${Math.round(reg.y + reg.height / 2)})`,
   ];
 
+  if (tileLabels.length > 0) {
+    lines.push(
+      '',
+      `HIGH-RES 2×2 DETAIL TILES INCLUDED (${tileLabels.length} overlapping quadrants — inspect EVERY tile at 400% scale):`,
+      ...tileLabels.map((lbl) => `- ${lbl}`)
+    );
+  }
+
   if (hasPreviousImage) {
     lines.push(
       '',
-      'COMPARISON MODE: Image 1 is BEFORE (previous pass) and Image 2 is AFTER (current pass).',
-      '- Audit Image 2 (AFTER) for defects.',
-      '- Explicitly populate `regressions` if any edit between BEFORE and AFTER worsened colors, hair/material uniformity, hands, proportions, alignment, or injected artificial dark outline/cuff strokes.'
+      'BEFORE / AFTER COMPARISON MODE:',
+      '- Compare the BEFORE overview against the CURRENT overview/tiles.',
+      '- Populate `regressions` if any edit worsened colors, uniformity, hands/anatomy, proportions, alignment, or added artificial dark strokes.'
     );
   }
 
@@ -277,21 +313,27 @@ function buildCoordinatePrompt(input: VisionCriticInput, hasPreviousImage: boole
     lines.push('', 'LAYER BOUNDING BOXES (artboard coords):', ...visibleBoxes);
   }
   if (input.seamAuditSummary) {
-    lines.push('', `OBJECTIVE GEOMETRY AUDIT CONTEXT: ${input.seamAuditSummary}`);
+    lines.push('', `OBJECTIVE GEOMETRY & Z-ORDER AUDIT CONTEXT: ${input.seamAuditSummary}`);
   }
   if (input.focus && input.focus.trim()) {
-    lines.push('', `PRIORITY QA FOCUS: ${input.focus.trim()}`);
+    lines.push(
+      '',
+      '=== HIGH-PRIORITY VERIFICATION FOCUS (ANSWER DIRECTLY IN literalObservations & defects — DO NOT SKIP THE 4-POINT CHECKLIST) ===',
+      input.focus.trim(),
+      '=== END HIGH-PRIORITY FOCUS ==='
+    );
   }
 
   lines.push(
     '',
-    'Inspect the rendered vector pixels critically using the coordinate tick ruler and return ONLY the defect-hunter JSON.'
+    'Inspect every close-up pixel ruthlessly at 400% EPS print scale. Fill literalObservations FIRST, then regressions, defects (every deducted point MUST have a concrete defect with exact ruler coordinates), score, and verdict. Return ONLY strict JSON.'
   );
 
   return lines.join('\n');
 }
 
 function parseCritiqueJson(rawText: string): {
+  literalObservations: string[];
   verdict: 'PASS' | 'NEEDS_FIXES';
   score: number;
   regressions: string[];
@@ -305,11 +347,18 @@ function parseCritiqueJson(rawText: string): {
     .trim();
 
   const parsed = JSON.parse(cleaned) as {
+    literalObservations?: unknown[];
     verdict?: string;
     score?: number;
     regressions?: unknown[];
     defects?: Array<Partial<VisionCriticDefect>>;
   };
+
+  const literalObservations: string[] = Array.isArray(parsed.literalObservations)
+    ? parsed.literalObservations
+        .filter((o): o is string => typeof o === 'string' && o.trim().length > 0)
+        .map((o) => o.trim())
+    : [];
 
   const regressions: string[] = Array.isArray(parsed.regressions)
     ? parsed.regressions
@@ -334,23 +383,24 @@ function parseCritiqueJson(rawText: string): {
           exactSvgFix:
             typeof d.exactSvgFix === 'string' && d.exactSvgFix.trim()
               ? d.exactSvgFix.trim()
-              : 'Adjust offending anchor point(s) or opaque fill contrast to resolve the flaw.',
+              : 'Adjust offending anchor point(s), Z-order, or opaque fill contrast to resolve the flaw.',
         }))
     : [];
+
+  const rawScore =
+    typeof parsed.score === 'number' && Number.isFinite(parsed.score)
+      ? parsed.score
+      : defects.length === 0 && regressions.length === 0
+        ? 10
+        : 6;
+  const score = Math.max(1, Math.min(10, Math.round(rawScore * 10) / 10));
 
   const hasMajorDefects =
     regressions.length > 0 || defects.some((d) => d.severity === 'high' || d.severity === 'medium');
   const verdict: 'PASS' | 'NEEDS_FIXES' =
-    parsed.verdict === 'PASS' && !hasMajorDefects ? 'PASS' : 'NEEDS_FIXES';
-  const rawScore =
-    typeof parsed.score === 'number' && Number.isFinite(parsed.score)
-      ? parsed.score
-      : verdict === 'PASS'
-        ? 9
-        : 6;
-  const score = Math.max(1, Math.min(10, Math.round(rawScore * 10) / 10));
+    parsed.verdict === 'PASS' && score >= 9 && !hasMajorDefects ? 'PASS' : 'NEEDS_FIXES';
 
-  return { verdict, score, regressions, defects };
+  return { literalObservations, verdict, score, regressions, defects };
 }
 
 class VisionTimeoutError extends Error {
@@ -364,8 +414,8 @@ class VisionTimeoutError extends Error {
 async function callSingleModelWithAbortTimeout(
   apiKey: string,
   model: (typeof FAILOVER_MODELS)[number],
-  mimeType: string,
-  cleanBase64: string,
+  overview: { mimeType: string; data: string },
+  tiles: Array<{ label: string; mimeType: string; data: string }>,
   promptText: string,
   timeoutMs: number,
   previousSnapshot?: CachedCriticSnapshot
@@ -386,35 +436,48 @@ async function callSingleModelWithAbortTimeout(
   const parts: Array<
     | { text: string }
     | { inlineData: { mimeType: string; data: string } }
-  > = previousSnapshot
-    ? [
-        { text: 'IMAGE 1 — BEFORE (Previous Pass):' },
-        {
-          inlineData: {
-            mimeType: previousSnapshot.mimeType,
-            data: previousSnapshot.data,
-          },
+  > = [];
+
+  if (previousSnapshot) {
+    parts.push(
+      { text: 'BEFORE (Previous Pass Overview):' },
+      {
+        inlineData: {
+          mimeType: previousSnapshot.mimeType,
+          data: previousSnapshot.data,
         },
-        { text: 'IMAGE 2 — AFTER (Current Pass — Audit This Image):' },
-        {
-          inlineData: {
-            mimeType,
-            data: cleanBase64,
-          },
+      }
+    );
+  }
+
+  parts.push(
+    {
+      text:
+        tiles.length > 0
+          ? 'CURRENT OVERVIEW (Full frame with artboard coordinate ruler):'
+          : 'CURRENT CLOSE-UP RENDER (High-resolution object crop with artboard coordinate ruler):',
+    },
+    {
+      inlineData: {
+        mimeType: overview.mimeType,
+        data: overview.data,
+      },
+    }
+  );
+
+  for (const tile of tiles) {
+    parts.push(
+      { text: `${tile.label} — 400% close-up detail quadrant with exact artboard coordinate ruler:` },
+      {
+        inlineData: {
+          mimeType: tile.mimeType,
+          data: tile.data,
         },
-        { text: promptText },
-      ]
-    : [
-        {
-          inlineData: {
-            mimeType,
-            data: cleanBase64,
-          },
-        },
-        {
-          text: promptText,
-        },
-      ];
+      }
+    );
+  }
+
+  parts.push({ text: promptText });
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeoutPromise = new Promise<never>((_, reject) => {
@@ -455,10 +518,12 @@ async function callSingleModelWithAbortTimeout(
 }
 
 /**
- * Vision Critic v2.0 — Multi-key, fast-timeout failover with Before/After Regression Diff.
- * - Strict AbortController timeouts: 22s on gemini-4-hydrogen -> 12s on gemini-3.8-flash -> 12s on gemini-3.6-flash.
- * - Automatic in-memory Before/After snapshot comparison per (documentId, regionKey).
- * - Never throws or causes inspect_scene DEADLINE_EXCEEDED: returns status: "timeout" cleanly if timed out.
+ * Vision Critic v1.0 Precision Print Inspector:
+ * - Supports Overview + 4 High-Res Overlapping 2x2 Quadrant Tiles in ONE multimodal request,
+ *   OR razor-sharp 1280px single-object close-up zooms.
+ * - Ruthless describe-first 400% EPS-10 Print QA Inspector prompt (`literalObservations` before `defects`).
+ * - Strict AbortController timeouts: 28s on gemini-4-hydrogen -> 14s on gemini-3.8-flash -> 14s on gemini-3.6-flash.
+ * - Graceful { status: "timeout" } fallback so inspect_scene NEVER fails with DEADLINE_EXCEEDED.
  */
 export async function runVisionCritic(input: VisionCriticInput): Promise<VisionCritiqueResult> {
   const startedAt = Date.now();
@@ -481,20 +546,31 @@ export async function runVisionCritic(input: VisionCriticInput): Promise<VisionC
     };
   }
 
-  const mimeMatch = input.imageDataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,/i);
-  const mimeType = mimeMatch ? mimeMatch[1].toLowerCase() : 'image/jpeg';
-  const cleanBase64 = input.imageDataUrl.replace(/^data:image\/[^;]+;base64,/i, '');
+  const overview = parseDataUrl(input.imageDataUrl);
+  const parsedTiles = (input.tiles ?? [])
+    .filter((t) => typeof t.dataUrl === 'string' && t.dataUrl.length > 0)
+    .map((t) => {
+      const parsed = parseDataUrl(t.dataUrl);
+      return {
+        label: t.label,
+        mimeType: parsed.mimeType,
+        data: parsed.data,
+      };
+    });
 
   const cacheKey = makeCacheKey(input.documentId, input.regionKey);
   const previousSnapshot = previousSnapshotCache.get(cacheKey);
   const hasPreviousImage = Boolean(previousSnapshot && previousSnapshot.data.length > 0);
-  const promptText = buildCoordinatePrompt(input, hasPreviousImage);
+  const promptText = buildCoordinatePrompt(
+    input,
+    hasPreviousImage,
+    parsedTiles.map((t) => t.label)
+  );
 
-  // Always cache the current snapshot at the end so the next pass can diff against it
   const persistCurrentSnapshot = () => {
     storeCachedSnapshot(cacheKey, {
-      mimeType,
-      data: cleanBase64,
+      mimeType: overview.mimeType,
+      data: overview.data,
       timestamp: Date.now(),
     });
   };
@@ -532,8 +608,8 @@ export async function runVisionCritic(input: VisionCriticInput): Promise<VisionC
           const rawText = await callSingleModelWithAbortTimeout(
             apiKey,
             model,
-            mimeType,
-            cleanBase64,
+            overview,
+            parsedTiles,
             promptText,
             Math.min(attemptTimeoutMs, MAX_TOTAL_CRITIC_BUDGET_MS - (Date.now() - startedAt)),
             previousSnapshot
@@ -542,7 +618,7 @@ export async function runVisionCritic(input: VisionCriticInput): Promise<VisionC
           const latencyMs = Date.now() - startedAt;
           persistCurrentSnapshot();
           console.error(
-            `[VisionCritic] ${model} (${maskKey(apiKey)}) -> ${parsed.verdict} ${parsed.score}/10, ${parsed.defects.length} defect(s), ${parsed.regressions.length} regression(s) (${latencyMs}ms)`
+            `[VisionCritic] ${model} (${maskKey(apiKey)}, ${parsedTiles.length} tile(s)) -> ${parsed.verdict} ${parsed.score}/10, ${parsed.defects.length} defect(s), ${parsed.regressions.length} regression(s) (${latencyMs}ms)`
           );
           return {
             enabled: true,
@@ -551,7 +627,9 @@ export async function runVisionCritic(input: VisionCriticInput): Promise<VisionC
             latencyMs,
             verdict: parsed.verdict,
             score: parsed.score,
+            inspectedTileCount: parsedTiles.length,
             comparedAgainstPrevious: hasPreviousImage,
+            literalObservations: parsed.literalObservations,
             regressions: parsed.regressions,
             defects: parsed.defects,
           };
@@ -567,13 +645,12 @@ export async function runVisionCritic(input: VisionCriticInput): Promise<VisionC
           failureNotes.push(shortErr);
           console.error(`[VisionCritic] Failed (${shortErr})`);
 
-          // On timeout: immediately step down to the faster fallback model instead of burning budget on the same slow model
+          // On timeout: immediately step down to the faster Flash fallback model
           if (isTimeout) {
             stepDownToNextModel = true;
             break;
           }
 
-          // Brief 1s retry once on fast 503 if plenty of budget remains
           if (status === 503 && !retriedTransient503 && MAX_TOTAL_CRITIC_BUDGET_MS - (Date.now() - startedAt) > 8_000) {
             retriedTransient503 = true;
             await new Promise((resolve) => setTimeout(resolve, TRANSIENT_RETRY_DELAY_MS));
@@ -582,18 +659,16 @@ export async function runVisionCritic(input: VisionCriticInput): Promise<VisionC
 
           if (status === 429 || status === 503) {
             keyCooldownUntil.set(apiKey, Date.now() + COOLDOWN_RATE_LIMIT_MS);
-            break; // Rotate to next key on same model
+            break;
           }
           if (status === 403 || status === 401) {
             keyCooldownUntil.set(apiKey, Date.now() + COOLDOWN_FORBIDDEN_MS);
-            break; // Rotate to next key
+            break;
           }
           if (status === 404 || status === 400) {
-            // Model unavailable or incompatible -> advance immediately to next model in chain
             stepDownToNextModel = true;
             break;
           }
-          // Transient network / JSON parse failure -> rotate to next key
           break;
         }
       }

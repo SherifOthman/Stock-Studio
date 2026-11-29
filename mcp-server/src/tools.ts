@@ -28,11 +28,12 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in
   - \`9:16-4k\` = \`3000×5334\` (~16.0 MP)
   - NEVER shrink to \`3840×2160\` unless explicitly requested by the user.
 
-## 2. Commercial Illustrator Quality, Contrast & Zero Invisible Clutter
+## 2. Commercial Illustrator Quality, Clean EPS-10 Gradients & Seamless Clouds/Lighting
 - Author 100% original vector geometry using clean SVG primitives and Bézier paths (never rely on third-party icon libraries; you may reuse the user's private components from workspace/my-kit/ via \`list_kit\` & \`insert_from_kit\`).
 - Contrast & separation: NEVER place dark foreground objects against dark backgrounds without a clear tonal step or opaque rim highlight (>= 25% luminance separation).
 - Zero invisible clutter: NEVER add near-invisible background shadow/recess rectangles whose color barely differs from the backdrop (avoids bloated selection boxes).
-- Flat shading + real EPS-10 gradients: Actively combine crisp multi-plane flat shading (base form + darker shadow facet + lighter highlight edge + structural sub-details + solid ground shadow) with smooth EPS-10 opaque-stop gradients (\`stop-opacity="1"\` via \`update_layer_paint\` or \`<defs>\`). Keep matching corner radii (\`rx\`/\`ry\`) on stacked bevel/highlight rectangles.
+- **Clean EPS-10 Gradients & Flat Shading**: Opaque \`linearGradient\` / \`radialGradient\` (\`stop-opacity="1"\`, via \`update_layer_paint\` or \`<defs>\`) are strongly encouraged for skies, glows, and lighting alongside crisp multi-plane flat shading (base form + darker shadow facet + lighter highlight edge + structural details + solid ground shadow). Keep matching corner radii (\`rx\`/\`ry\`) on stacked bevel/highlight rectangles.
+- **Seamless Clouds & Lighting Rule**: NEVER chop background clouds or waves abruptly in the middle or terminate clouds in a flat straight bottom line to avoid colliding with opaque light cones; instead extend clouds continuously behind the horizon/buildings and blend light cones cleanly against uniform sky zones or use color-matched flat-shaded highlight bands over overlapping surfaces.
 - STRICT PROHIBITIONS: NO live \`<text>\` or \`<tspan>\` elements, NO embedded \`<image>\` rasters, NO \`opacity\` / \`fill-opacity\` / \`stroke-opacity\` / \`stop-opacity\` < 1 (no rgba transparency), NO SVG \`<filter>\`, blur, or drop-shadow effects, and NO alpha \`<mask>\` or unnecessary \`<clipPath>\` hazards.
 
 ## 3. Human-Like Naming, Batch Reading & Zero Coordinate Drift
@@ -47,13 +48,13 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in
 - **Surgical Micro-Seam Edits Only**: When fixing micro-seams, adjust ONLY the offending anchor points—NEVER rewrite working organic paths from scratch and NEVER inject fake dark cuff/outline strokes inside a hand or lineless flat-vector layer.
 - **Instant Safe Rollback**: If \`visualCritique.regressions\` flags ANY regression or the visual QA score drops after an edit pass, call \`undo_last\` immediately before trying a cleaner surgical fix.
 
-## 5. Strict 2-Stage Inspection Order (Same Turn)
+## 5. Mandatory Per-Object 400% EPS Inspection Order (Same Turn)
 Never settle for a first draft. Complete this strict 2-stage inspection workflow in the SAME turn:
 1. **Build**: Construct the scene on the default 16 MP artboard (\`5334×3000\`, unless asked otherwise) layer-by-layer using \`batch_upsert_layers\`.
-2. **Stage 1 — Full-Canvas Inspection FIRST**: Always run 1 full-canvas \`inspect_scene()\` FIRST to audit overall composition, figure-ground background separation, \`visualCritique.defects\`, \`seamAudit.defects\` (objective OOB / stray paths), and \`audit.issues\`.
-3. **Stage 2 — Targeted Hero Region Zooms**: Next, run targeted \`inspect_scene({ region: { layerId: "<HeroGroupId>", padding: 80 } })\` zooms on the 2–3 most detailed hero groups PLUS any group flagged in Stage 1.
-4. **Surgical Refinement & Rollback Guard**: Read target layers with \`batch_get_layers\` / \`get_layer_svg({ includeChildren: true })\`, respect \`inheritedTransformOffset\`, fix ONLY verified \`high\`/\`medium\` defects, and re-inspect the edited region. If \`visualCritique.regressions\` reports a regression or score drop, call \`undo_last\` immediately.
-5. **Final Gate**: Confirm \`run_stock_audit()\` returns \`status === "PASS"\` (0 EPS-10 blockers) and \`visualCritique.verdict === "PASS"\` with \`regressions: []\`.`;
+2. **Stage 1 — Full-Canvas 2×2 Tiled Inspection + Seam Audit FIRST**: Run 1 full-canvas \`inspect_scene()\` (which automatically renders 1 Overview + 4 overlapping \`2×2\` high-res quadrant tiles for the 400% EPS Print Inspector) PLUS \`audit_seams()\` (checks \`OUT_OF_BOUNDS\`, \`STRAY_OR_EMPTY_PATH\`, and \`INTRA_GROUP_OCCLUSION\` Z-order clipping).
+3. **Stage 2 — Mandatory Individual Per-Object 1280px Zooms**: Call \`inspect_scene({ region: { layerId: "<HeroGroupId>", padding: 80 }, focus: "..." })\` individually on **each major foreground/hero object group** (e.g., car alone, charger+cable alone, canopy/background alone—typically 3–4 focused zooms) so the Vision Critic inspects every object at razor-sharp 1280px close-up detail. Use the optional \`focus\` parameter to ask specific visual verification questions (e.g., tricky joints, plug angles, or verifying a fix).
+4. **Surgical Refinement & Rollback Guard**: Read \`visualCritique.literalObservations\` AND \`visualCritique.defects\` carefully. Fetch target layers with \`batch_get_layers\` / \`get_layer_svg({ includeChildren: true })\`, respect \`inheritedTransformOffset\`, fix EVERY verified defect before finishing, and re-inspect. If \`visualCritique.regressions\` reports any regression or score drop, call \`undo_last\` immediately.
+5. **Final Gate**: Confirm \`run_stock_audit()\` returns \`status === "PASS"\` (0 EPS-10 blockers), \`audit_seams()\` returns 0 defects, and \`visualCritique.verdict === "PASS"\` (\`score >= 9\`, \`regressions: []\`).`;
 
 const NonZeroScaleSchema = z
   .number()
@@ -632,7 +633,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'inspect_scene',
-    'Visually inspect the live Vector canvas: returns a compact JPEG/PNG image block PLUS structured `visualCritique` (server-side Vision QA Defect Hunter), `seamAudit` (0ms math geometry defects), `spatialDiagnostics`, `audit.compositionHints` (WCAG contrast), bounding boxes, and optional layer tree (includeLayerTree defaults to false when region is set).',
+    'Visually inspect the live Vector canvas at 400% EPS print scale: automatically renders 1 Overview + 4 overlapping 2x2 high-res quadrant tiles on full/wide canvases (or a crisp 1280px close-up on single-object region zooms) for the server-side Vision Critic (`visualCritique` with `literalObservations`, `regressions`, and `defects`), plus a clean JPEG/PNG image block, `seamAudit` (0ms OOB / stray-path / intra-group Z-order clipping), `spatialDiagnostics`, and bounding boxes.',
     {
       includeLayerTree: z.boolean().optional(),
       format: z.enum(['jpeg', 'png']).optional(),
@@ -640,12 +641,12 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       visualReview: z
         .boolean()
         .optional()
-        .describe('Run server-side Vision Critic QA defect hunter (defaults to true when GEMINI_API_KEYS is configured).'),
+        .describe('Run server-side 400% EPS Print Vision Critic (defaults to true when GEMINI_API_KEYS is configured).'),
       focus: z
         .string()
-        .max(400)
+        .max(800)
         .optional()
-        .describe('Optional specific visual QA focus note for the Vision Critic (e.g. "check collar seam and wrist alignment").'),
+        .describe('Optional specific visual verification questions for the Vision Critic (appended inside the fixed 400% EPS-10 QA prompt so the full audit runs AND your specific questions about joints, plug angles, or fixes are directly answered).'),
       region: z
         .object({
           layerId: z.string().min(1).optional(),
@@ -668,6 +669,11 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         documentId?: string;
         snapshotBase64?: string;
         criticSnapshotBase64?: string;
+        criticTilesBase64?: Array<{
+          label: string;
+          region: { x: number; y: number; width: number; height: number };
+          dataUrl: string;
+        }>;
         artboard?: { width: number; height: number };
         inspectedRegion?: { x: number; y: number; width: number; height: number };
         boundingBoxes?: Array<{
@@ -697,10 +703,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       }
 
       const data = res.data ?? {};
-      const { snapshotBase64, criticSnapshotBase64, ...rawMeta } = data;
+      const { snapshotBase64, criticSnapshotBase64, criticTilesBase64, ...rawMeta } = data;
       const cleanMeta = stripMotionFromSceneData(rawMeta);
 
-      // Run Server-Side Vision Critic v2.0 in Node.js (outside the browser WS timeout!)
+      // Run Server-Side 400% EPS Print Vision Critic in Node.js (outside browser WS timeout)
       // Never throws or breaks inspect_scene if keys fail or time out.
       if (wantsVisualReview) {
         const criticImage =
@@ -720,6 +726,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
         const visualCritique = await runVisionCritic({
           imageDataUrl: criticImage ?? '',
+          tiles: Array.isArray(criticTilesBase64) ? criticTilesBase64 : undefined,
           documentId: typeof data.documentId === 'string' ? data.documentId : 'active',
           regionKey,
           artboard,
@@ -770,7 +777,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'audit_seams',
-    'Zero-cost deterministic mathematical SVG geometry auditor (0ms, no external APIs). Strictly reports 100% objective geometry bugs only: OUT_OF_BOUNDS (elements outside [0, width] x [0, height]) and STRAY_OR_EMPTY_PATH (empty <path d=""> or microscopic < 2px stray paths). Visual contrast and visual seams are evaluated by visualCritique in inspect_scene.',
+    'Zero-cost deterministic mathematical SVG geometry & Z-order auditor (0ms, no external APIs). Strictly reports objective bugs only: OUT_OF_BOUNDS (elements outside [0, width] x [0, height]), STRAY_OR_EMPTY_PATH (empty <path d=""> or microscopic < 2px stray paths), and INTRA_GROUP_OCCLUSION (small detail < 15% of parent group area overlapped >= 30% by a higher Z-order sibling). Visual contrast and visual seams are evaluated by visualCritique in inspect_scene.',
     {
       layerId: z
         .string()

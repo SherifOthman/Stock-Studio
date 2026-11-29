@@ -49,6 +49,7 @@ import {
   ArtboardPresetId,
   AuditReport,
   CommandExecutionResult,
+  CriticTileSnapshot,
   DocumentTabSummary,
   InheritedTransformOffset,
   LayerBoundingBox,
@@ -1586,6 +1587,13 @@ export class StudioCommandBus {
           };
         }
 
+        const inspectedRegion: SnapshotCropRegion = crop ?? {
+          x: 0,
+          y: 0,
+          width: doc.artboard.width,
+          height: doc.artboard.height,
+        };
+
         const shouldIncludeImage = cmd.includeImage !== false;
         const snapshotBase64 = shouldIncludeImage
           ? await this.deps.scene.captureSnapshotBase64(doc, crop, {
@@ -1594,15 +1602,70 @@ export class StudioCommandBus {
               maxDim: 960,
             })
           : undefined;
-        // Vision Critic JPEG with coordinate tick ruler: 960px (0.86) on zoomed crops for 2x faster latency, 1280px (0.90) on full canvas
-        const criticSnapshotBase64 = cmd.includeCriticSnapshot
-          ? await this.deps.scene.captureSnapshotBase64(doc, crop, {
+
+        // Vision Critic images are ALWAYS strictly JPEG (quality 0.88) — NEVER heavy PNG, even if format:'png' was passed.
+        // Full canvas or wide region (width > 1800 || height > 1200): 1 Overview (1024px) + 4 overlapping 2x2 Quadrant Tiles (~8% overlap, each 1024px).
+        // Single-object region zoom: 1 razor-sharp 1280px JPEG with exact artboard coordinate ruler.
+        const shouldTileForCritic =
+          !crop || inspectedRegion.width > 1800 || inspectedRegion.height > 1200;
+
+        let criticSnapshotBase64: string | undefined;
+        let criticTilesBase64: CriticTileSnapshot[] | undefined;
+
+        if (cmd.includeCriticSnapshot) {
+          if (shouldTileForCritic) {
+            const baseX = inspectedRegion.x;
+            const baseY = inspectedRegion.y;
+            const baseW = inspectedRegion.width;
+            const baseH = inspectedRegion.height;
+            // 54% span per quadrant yields ~8% center overlap so seam defects along midlines are never split cleanly off
+            const tileW = Math.min(baseW, Math.ceil(baseW * 0.54));
+            const tileH = Math.min(baseH, Math.ceil(baseH * 0.54));
+            const rightX = Math.max(baseX, baseX + baseW - tileW);
+            const bottomY = Math.max(baseY, baseY + baseH - tileH);
+
+            const tileSpecs: Array<{ name: string; region: SnapshotCropRegion }> = [
+              { name: 'Tile 1 (Top-Left', region: { x: baseX, y: baseY, width: tileW, height: tileH } },
+              { name: 'Tile 2 (Top-Right', region: { x: rightX, y: baseY, width: tileW, height: tileH } },
+              { name: 'Tile 3 (Bottom-Left', region: { x: baseX, y: bottomY, width: tileW, height: tileH } },
+              { name: 'Tile 4 (Bottom-Right', region: { x: rightX, y: bottomY, width: tileW, height: tileH } },
+            ];
+
+            const [overviewDataUrl, ...tileUrls] = await Promise.all([
+              this.deps.scene.captureSnapshotBase64(doc, crop, {
+                format: 'jpeg',
+                quality: 0.88,
+                maxDim: 1024,
+                drawCoordinateRuler: true,
+              }),
+              ...tileSpecs.map((spec) =>
+                this.deps.scene.captureSnapshotBase64(doc, spec.region, {
+                  format: 'jpeg',
+                  quality: 0.88,
+                  maxDim: 1024,
+                  drawCoordinateRuler: true,
+                })
+              ),
+            ]);
+
+            criticSnapshotBase64 = overviewDataUrl;
+            criticTilesBase64 = tileSpecs
+              .map((spec, idx) => ({
+                label: `${spec.name}: x=${Math.round(spec.region.x)}..${Math.round(spec.region.x + spec.region.width)}, y=${Math.round(spec.region.y)}..${Math.round(spec.region.y + spec.region.height)})`,
+                region: spec.region,
+                dataUrl: tileUrls[idx] ?? '',
+              }))
+              .filter((t) => t.dataUrl.length > 0);
+          } else {
+            criticSnapshotBase64 = await this.deps.scene.captureSnapshotBase64(doc, crop, {
               format: 'jpeg',
-              quality: crop ? 0.86 : 0.9,
-              maxDim: crop ? 960 : 1280,
+              quality: 0.88,
+              maxDim: 1280,
               drawCoordinateRuler: true,
-            })
-          : undefined;
+            });
+          }
+        }
+
         const seamAudit = runSeamAudit(
           doc.svgString,
           doc.artboard,
@@ -1617,13 +1680,6 @@ export class StudioCommandBus {
           ({ thumbnailMarkup: _omitThumb, motion, ...rest }) =>
             isVectorMode ? rest : { ...rest, motion }
         );
-
-        const inspectedRegion: SnapshotCropRegion = crop ?? {
-          x: 0,
-          y: 0,
-          width: doc.artboard.width,
-          height: doc.artboard.height,
-        };
 
         // Compact mode: honor `includeLayerTree: false` on BOTH full-canvas AND zoomed `region` calls.
         // Defaults to `false` when `region` is provided, and `true` on full-canvas calls unless explicitly set to `false`.
@@ -1679,6 +1735,7 @@ export class StudioCommandBus {
           seamAudit,
           ...(snapshotBase64 !== undefined ? { snapshotBase64 } : {}),
           ...(criticSnapshotBase64 !== undefined ? { criticSnapshotBase64 } : {}),
+          ...(criticTilesBase64 && criticTilesBase64.length > 0 ? { criticTilesBase64 } : {}),
           timestamp: Date.now(),
         };
         return report;

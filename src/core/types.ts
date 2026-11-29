@@ -307,7 +307,7 @@ export interface AuditReport {
   };
 }
 
-export type SeamDefectType = 'OUT_OF_BOUNDS' | 'STRAY_OR_EMPTY_PATH';
+export type SeamDefectType = 'OUT_OF_BOUNDS' | 'STRAY_OR_EMPTY_PATH' | 'INTRA_GROUP_OCCLUSION';
 
 export type SeamDefectSeverity = 'high' | 'medium' | 'low';
 
@@ -398,6 +398,12 @@ export type SceneInspectionLayer = Omit<VectorLayerMeta, 'motion' | 'thumbnailMa
   motion?: LayerMotionConfig;
 };
 
+export interface CriticTileSnapshot {
+  label: string;
+  region: SnapshotCropRegion;
+  dataUrl: string;
+}
+
 export interface SceneInspectionReport {
   documentId: string;
   documentName: string;
@@ -412,6 +418,7 @@ export interface SceneInspectionReport {
   seamAudit?: SeamAuditReport;
   snapshotBase64?: string;
   criticSnapshotBase64?: string;
+  criticTilesBase64?: CriticTileSnapshot[];
   timestamp: number;
 }
 
