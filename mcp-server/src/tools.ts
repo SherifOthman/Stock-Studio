@@ -20,19 +20,20 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in
 
 ## 1. Safe Tab & Universal 16 MP Stock Artboard Rule
 - Before starting a brand-new scene, check the active canvas (\`list_document_tabs\` / \`inspect_scene\`). If the active tab already contains user artwork, call \`create_document_tab\` first instead of wiping the active canvas with \`clear_canvas\` or \`set_document_svg\`.
-- Always default to the universal **16 MP (\`5334×3000\`, \`16:9-4k\`)** stock artboard unless the user explicitly asks for another aspect ratio/size, so a single file passes Adobe Stock (>= 15 MP), Shutterstock/Vecteezy (4–25 MP), and Freepik (>= 2000px short side):
-  - \`16:9-4k\` = \`5334×3000\` (~16.0 MP, default)
+- **Always use the default 16 MP stock-safe artboard (\`5334×3000\`, \`16:9-4k\`) unless the user explicitly asks for a different aspect ratio or dimensions**, so a single file passes Adobe Stock (>= 15 MP), Shutterstock/Vecteezy (4–25 MP), and Freepik (>= 2000px short side):
+  - \`16:9-4k\` = \`5334×3000\` (~16.0 MP, strict default)
   - \`3:2-stock\` = \`5000×3334\` (~16.67 MP)
   - \`4:3-4k\` = \`4800×3600\` (~17.28 MP)
   - \`1:1-3k\` = \`4000×4000\` (16.0 MP)
   - \`9:16-4k\` = \`3000×5334\` (~16.0 MP)
-  - NEVER shrink to \`3840×2160\` unless explicitly requested by the user.
+  - NEVER shrink to \`3840×2160\` (8.3 MP) unless explicitly requested by the user.
 
-## 2. Commercial Illustrator Quality, Clean EPS-10 Gradients & Seamless Clouds/Lighting
+## 2. Commercial Illustrator Style Rule (2D Flat-Shaded Default + Opt-In Semi-3D) & Seamless Clouds/Lighting
 - Author 100% original vector geometry using clean SVG primitives and Bézier paths (never rely on third-party icon libraries; you may reuse the user's private components from workspace/my-kit/ via \`list_kit\` & \`insert_from_kit\`).
+- **2D Flat-Shaded Default**: Default strictly to **2D flat-shaded commercial vector illustration** (\`100% opaque #RRGGBB\` solid fills and crisp multi-plane flat shading: base form + darker shadow facet + lighter highlight edge + structural details + solid ground shadow).
+- **Opt-In Semi-3D Soft-Gradient Style**: ONLY use **semi-3D soft-gradient** styling (smooth 100% opaque \`linearGradient\` / \`radialGradient\` shading with \`stop-opacity="1"\`, zero \`opacity < 1\`, and zero blur filters) when the user explicitly requests 3D/semi-3D OR provides a semi-3D reference image. (Subtle opaque sky/glow gradients in backgrounds remain EPS-10 safe.)
 - Contrast & separation: NEVER place dark foreground objects against dark backgrounds without a clear tonal step or opaque rim highlight (>= 25% luminance separation).
-- Zero invisible clutter: NEVER add near-invisible background shadow/recess rectangles whose color barely differs from the backdrop (avoids bloated selection boxes).
-- **Clean EPS-10 Gradients & Flat Shading**: Opaque \`linearGradient\` / \`radialGradient\` (\`stop-opacity="1"\`, via \`update_layer_paint\` or \`<defs>\`) are strongly encouraged for skies, glows, and lighting alongside crisp multi-plane flat shading (base form + darker shadow facet + lighter highlight edge + structural details + solid ground shadow). Keep matching corner radii (\`rx\`/\`ry\`) on stacked bevel/highlight rectangles.
+- Zero invisible clutter: NEVER add near-invisible background shadow/recess rectangles whose color barely differs from the backdrop (avoids bloated selection boxes). Keep matching corner radii (\`rx\`/\`ry\`) on stacked bevel/highlight rectangles.
 - **Seamless Clouds & Lighting Rule**: NEVER chop background clouds or waves abruptly in the middle or terminate clouds in a flat straight bottom line to avoid colliding with opaque light cones; instead extend clouds continuously behind the horizon/buildings and blend light cones cleanly against uniform sky zones or use color-matched flat-shaded highlight bands over overlapping surfaces.
 - STRICT PROHIBITIONS: NO live \`<text>\` or \`<tspan>\` elements, NO embedded \`<image>\` rasters, NO \`opacity\` / \`fill-opacity\` / \`stroke-opacity\` / \`stop-opacity\` < 1 (no rgba transparency), NO SVG \`<filter>\`, blur, or drop-shadow effects, and NO alpha \`<mask>\` or unnecessary \`<clipPath>\` hazards.
 
@@ -48,12 +49,12 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in
 - **Surgical Micro-Seam Edits Only**: When fixing micro-seams, adjust ONLY the offending anchor points—NEVER rewrite working organic paths from scratch and NEVER inject fake dark cuff/outline strokes inside a hand or lineless flat-vector layer.
 - **Instant Safe Rollback**: If \`visualCritique.regressions\` flags ANY regression or the visual QA score drops after an edit pass, call \`undo_last\` immediately before trying a cleaner surgical fix.
 
-## 5. Mandatory Per-Object 400% EPS Inspection Order (Same Turn)
-Never settle for a first draft. Complete this strict 2-stage inspection workflow in the SAME turn:
-1. **Build**: Construct the scene on the default 16 MP artboard (\`5334×3000\`, unless asked otherwise) layer-by-layer using \`batch_upsert_layers\`.
-2. **Stage 1 — Full-Canvas 2×2 Tiled Inspection + Seam Audit FIRST**: Run 1 full-canvas \`inspect_scene()\` (which automatically renders 1 Overview + 4 overlapping \`2×2\` high-res quadrant tiles for the 400% EPS Print Inspector) PLUS \`audit_seams()\` (checks \`OUT_OF_BOUNDS\`, \`STRAY_OR_EMPTY_PATH\`, and \`INTRA_GROUP_OCCLUSION\` Z-order clipping).
-3. **Stage 2 — Mandatory Individual Per-Object 1280px Zooms**: Call \`inspect_scene({ region: { layerId: "<HeroGroupId>", padding: 80 }, focus: "..." })\` individually on **each major foreground/hero object group** (e.g., car alone, charger+cable alone, canopy/background alone—typically 3–4 focused zooms) so Hydrogen inspects each object at 1280px close-up detail in ~6–10s. **Always pass a brief \`focus\` string** on zoomed \`region\` calls naming the specific joints, overlaps, seams, or edges you want Hydrogen to verify closely (e.g., \`"Check mirror vs. window Z-order, wheel ground contact, and plug-to-port entry angle"\`).
-4. **Surgical Refinement & Rollback Guard**: Read \`visualCritique.literalObservations\` AND \`visualCritique.defects\` carefully. Fetch target layers with \`batch_get_layers\` / \`get_layer_svg({ includeChildren: true })\`, respect \`inheritedTransformOffset\`, fix EVERY verified defect before finishing, and re-inspect. If \`visualCritique.regressions\` reports any regression or score drop, call \`undo_last\` immediately.
+## 5. Mandatory Per-Object 400% EPS Inspection Order (ALWAYS Run, Even If User Omits It)
+**Even if the user's prompt does not mention inspection**, you MUST ALWAYS complete this strict 2-stage inspection workflow in the SAME turn before finishing:
+1. **Build**: Construct the scene on the default 16 MP artboard (\`5334×3000\`, \`16:9-4k\`, unless explicitly asked otherwise) layer-by-layer using \`batch_upsert_layers\`.
+2. **Stage 1 — Full-Canvas 2×2 Tiled Inspection + Seam Audit FIRST**: Always run 1 full-canvas \`inspect_scene()\` (which automatically renders 1 Overview + 4 overlapping \`2×2\` high-res quadrant tiles for the 400% EPS Print Inspector) PLUS \`audit_seams()\` (checks \`OUT_OF_BOUNDS\`, \`STRAY_OR_EMPTY_PATH\`, and \`INTRA_GROUP_OCCLUSION\` Z-order clipping).
+3. **Stage 2 — Mandatory Individual Per-Object 1280px Zooms**: Always call \`inspect_scene({ region: { layerId: "<HeroGroupId>", padding: 80 }, focus: "..." })\` individually on **each key hero/foreground object group** (typically 3–4 focused zooms) so the Vision Critic inspects each object at 1280px close-up detail in ~6–10s. **Always pass a targeted \`focus\` string** on zoomed \`region\` calls naming tricky joints, edges, overlaps, or shadows to verify closely.
+4. **Surgical Refinement & Rollback Guard**: Read \`visualCritique.literalObservations\` AND \`visualCritique.defects\` carefully. Fetch target layers with \`batch_get_layers\` / \`get_layer_svg({ includeChildren: true })\`, respect \`inheritedTransformOffset\`, fix ALL reported defects until clean, and re-inspect. If \`visualCritique.regressions\` reports any regression or score drop, call \`undo_last\` immediately.
 5. **Final Gate**: Confirm \`run_stock_audit()\` returns \`status === "PASS"\` (0 EPS-10 blockers), \`audit_seams()\` returns 0 defects, and \`visualCritique.verdict === "PASS"\` (\`score >= 9\`, \`regressions: []\`).`;
 
 const NonZeroScaleSchema = z
@@ -240,16 +241,25 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'create_document_tab',
-    'Create and switch to a brand-new blank document tab (recommended before starting a new illustration when the active tab already has artwork).',
+    'Create and switch to a brand-new blank document tab (recommended before starting a new illustration when the active tab already has artwork). Defaults strictly to 16:9-4k (5334×3000, 16 MP universal stock-safe artboard) when preset, width, and height are omitted.',
     {
       name: z.string().min(1).max(120).optional(),
-      preset: ArtboardPresetSchema.optional(),
+      preset: ArtboardPresetSchema.optional().describe('Defaults to "16:9-4k" (5334×3000, 16 MP) when preset, width, and height are omitted.'),
       width: z.number().int().min(100).max(10000).optional(),
       height: z.number().int().min(100).max(10000).optional(),
       backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     },
-    async (args) =>
-      formatToolResult(await bridge.executeCommand({ type: 'create_document_tab', ...args }))
+    async (args) => {
+      const needsDefaultPreset =
+        args.preset === undefined && args.width === undefined && args.height === undefined;
+      return formatToolResult(
+        await bridge.executeCommand({
+          type: 'create_document_tab',
+          ...args,
+          ...(needsDefaultPreset ? { preset: '16:9-4k' as const } : {}),
+        })
+      );
+    }
   );
 
   studioServer.tool(

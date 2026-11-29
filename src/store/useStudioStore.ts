@@ -1389,12 +1389,12 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       panY: state.panY,
     });
 
-    const targetCategory = state.mode === 'motion' ? 'video' : 'stock';
     const requestedPresetObj = options?.preset ? ARTBOARD_PRESETS[options.preset] : undefined;
-    const defaultPresetId: ArtboardPresetId = state.mode === 'motion' ? '4k-uhd' : '16:9-4k';
+    const defaultPresetId: ArtboardPresetId = '16:9-4k';
     const defaultPresetObj = ARTBOARD_PRESETS[defaultPresetId];
 
-    // Preserve explicit custom width/height OR requested preset dimensions without ever overwriting them
+    // Preserve explicit custom width/height OR requested preset dimensions without ever overwriting them;
+    // when omitted, ALWAYS default strictly to 16:9-4k (5334x3000, 16 MP universal stock-safe size).
     const width = Math.max(
       100,
       Math.min(
@@ -1411,13 +1411,11 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     );
 
     const matchedPresetBySize = Object.values(ARTBOARD_PRESETS).find(
-      (p) => p.category === targetCategory && p.width === width && p.height === height
+      (p) => p.category === 'stock' && p.width === width && p.height === height
     )?.id as ArtboardPresetId | undefined;
 
-    // Never silently switch from Vector Studio to Motion Studio when creating a tab.
-    // Keep preset metadata aligned with the active workspace category while preserving exact width × height.
     const presetId: ArtboardPresetId =
-      options?.preset && requestedPresetObj?.category === targetCategory
+      options?.preset && requestedPresetObj
         ? options.preset
         : matchedPresetBySize ?? defaultPresetId;
 
