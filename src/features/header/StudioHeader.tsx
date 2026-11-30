@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ChevronDown,
+  Code2,
   Download,
+  Eraser,
   FileCode2,
   FileJson,
   FilePlus2,
@@ -15,12 +17,29 @@ import {
   Plug,
   PlugZap,
   Redo2,
-  Terminal,
+  Sparkles,
   Undo2,
   Upload,
 } from 'lucide-react';
 import { triggerBlobDownload } from '../../adapters/renderAdapter';
-import { Button, CustomSelect, StudioTooltip } from '../../components/ui/Primitives';
+import { StudioTooltip } from '../../components/ui/Primitives';
+import { Button } from '../../components/ui/shadcn/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../../components/ui/shadcn/dropdown-menu';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../components/ui/shadcn/select';
+import { StudioDivider, StudioSwitch } from '../../components/ui/StudioControls';
+import { ENABLE_MOTION_STUDIO } from '../../core/config/features';
 import { ARTBOARD_PRESETS, ArtboardPresetId } from '../../core/types';
 import { STUDIO_SHORTCUTS } from '../../core/utils/shortcuts';
 import { useStudioStore } from '../../store/useStudioStore';
@@ -45,8 +64,9 @@ export const StudioHeader: React.FC = () => {
   const bridgeDetail = useStudioStore((s) => s.bridgeDetail);
   const bridgeHealth = useStudioStore((s) => s.bridgeHealth);
   const toggleBridgeConnection = useStudioStore((s) => s.toggleBridgeConnection);
-  const playgroundOpen = useStudioStore((s) => s.playgroundOpen);
-  const setPlaygroundOpen = useStudioStore((s) => s.setPlaygroundOpen);
+  const liveRevealEnabled = useStudioStore((s) => s.liveRevealEnabled);
+  const setLiveRevealEnabled = useStudioStore((s) => s.setLiveRevealEnabled);
+  const setRawSvgOpen = useStudioStore((s) => s.setRawSvgOpen);
   const setExportOpen = useStudioStore((s) => s.setExportOpen);
   const galleryOpen = useStudioStore((s) => s.galleryOpen);
   const setGalleryOpen = useStudioStore((s) => s.setGalleryOpen);
@@ -56,11 +76,9 @@ export const StudioHeader: React.FC = () => {
   const showRightDock = useStudioStore((s) => s.showRightDock);
   const toggleRightDock = useStudioStore((s) => s.toggleRightDock);
 
-  const [fileMenuOpen, setFileMenuOpen] = useState(false);
   const [widthDraft, setWidthDraft] = useState(String(artboard.width));
   const [heightDraft, setHeightDraft] = useState(String(artboard.height));
   const cancelNextBlurRef = useRef(false);
-  const fileMenuRef = useRef<HTMLDivElement>(null);
   const svgFileInputRef = useRef<HTMLInputElement>(null);
   const jsonFileInputRef = useRef<HTMLInputElement>(null);
   const shortcutsAnchorRef = useRef<HTMLDivElement>(null);
@@ -78,27 +96,8 @@ export const StudioHeader: React.FC = () => {
     return () => clearInterval(timer);
   }, [bridgeHealth.wsConnected, bridgeHealth.lastMcpRequestAt]);
 
-  useEffect(() => {
-    if (!fileMenuOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (!fileMenuRef.current?.contains(e.target as Node)) {
-        setFileMenuOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setFileMenuOpen(false);
-    };
-    window.addEventListener('mousedown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('mousedown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [fileMenuOpen]);
-
-  // Strictly separate Vector presets (stock) vs Motion presets (video)
   const { presetOptions, activePresetValue } = useMemo(() => {
-    const targetCategory = mode === 'vector' ? 'stock' : 'video';
+    const targetCategory = ENABLE_MOTION_STUDIO && mode === 'motion' ? 'video' : 'stock';
     const basePresets = (Object.keys(ARTBOARD_PRESETS) as ArtboardPresetId[])
       .map((key) => ARTBOARD_PRESETS[key])
       .filter((p) => p.category === targetCategory);
@@ -107,18 +106,17 @@ export const StudioHeader: React.FC = () => {
       (p) => p.width === artboard.width && p.height === artboard.height
     );
 
-    const opts: Array<{ value: ArtboardPresetId | 'custom'; label: string; meta: string }> =
-      basePresets.map((p) => ({
+    const opts: Array<{ value: ArtboardPresetId | 'custom'; label: string }> = basePresets.map(
+      (p) => ({
         value: p.id,
         label: p.label,
-        meta: p.aspectLabel,
-      }));
+      })
+    );
 
     if (!exactMatch) {
       opts.push({
         value: 'custom',
-        label: 'Custom Size',
-        meta: `${artboard.width}×${artboard.height}`,
+        label: `Custom (${artboard.width}×${artboard.height})`,
       });
     }
 
@@ -129,11 +127,13 @@ export const StudioHeader: React.FC = () => {
   }, [mode, artboard.width, artboard.height]);
 
   const megapixels = (artboard.width * artboard.height) / 1_000_000;
-  const isStockSafeMp = megapixels >= 15 && megapixels <= 25;
 
-  const handleArtboardChange = async (preset: ArtboardPresetId | 'custom') => {
+  const handleArtboardChange = async (preset: string) => {
     if (preset === 'custom') return;
-    await dispatchCommand({ type: 'set_artboard', preset, recenterLayers: true }, 'ui');
+    await dispatchCommand(
+      { type: 'set_artboard', preset: preset as ArtboardPresetId, recenterLayers: true },
+      'ui'
+    );
     resetViewport();
   };
 
@@ -179,7 +179,6 @@ export const StudioHeader: React.FC = () => {
   };
 
   const handleBackupWorkspace = async () => {
-    setFileMenuOpen(false);
     try {
       const json = await exportBackupJson();
       const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
@@ -204,6 +203,11 @@ export const StudioHeader: React.FC = () => {
     } catch {
       showToast('Invalid workspace backup JSON');
     }
+  };
+
+  const handleClearCanvas = async () => {
+    await dispatchCommand({ type: 'clear_canvas' }, 'ui');
+    showToast('Canvas cleared');
   };
 
   const isWsConnected = bridgeHealth.wsConnected || bridgeStatus === 'connected';
@@ -241,17 +245,17 @@ export const StudioHeader: React.FC = () => {
     bridgeState === 'live'
       ? `${bridgeHealth.tunnelUrl ?? 'Public HTTPS tunnel active'} · Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)}`
       : bridgeState === 'local-only'
-        ? `Local WebSocket connected (ws://localhost:4110), but ngrok public tunnel is down — Gemini cannot reach Studio until tunnel restarts. Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)}`
+        ? `Local WebSocket connected (ws://localhost:4110), but ngrok public tunnel is down — remote MCP cannot reach Studio until tunnel restarts. Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)}`
         : bridgeState === 'connecting'
-          ? `Connecting to ws://localhost:4110...`
+          ? 'Connecting to ws://localhost:4110...'
           : `${bridgeDetail || 'Local MCP companion offline'} · ws://localhost:4110 (click to reconnect)`;
 
   return (
-    <header className="h-11 shrink-0 bg-[#12151E] border-b border-[#242B3D] px-2.5 flex items-center justify-between gap-2.5 select-none relative z-30">
-      {/* Left: Brand + File Menu + Undo/Redo */}
+    <header className="h-11 shrink-0 bg-[#10141C] border-b border-[#1F2636] px-2.5 flex items-center justify-between gap-3 select-none relative z-30">
+      {/* Left: Brand + File Menu (includes Import SVG) + Gallery + Undo/Redo */}
       <div className="flex items-center gap-2 min-w-0">
         <div className="flex items-center gap-2 shrink-0">
-          <div className="w-6 h-6 rounded-md bg-[#4F7CFF] flex items-center justify-center shrink-0">
+          <div className="w-6 h-6 rounded-md bg-[#3B82F6] flex items-center justify-center shrink-0">
             <svg
               viewBox="0 0 24 24"
               className="w-4 h-4 text-white"
@@ -263,149 +267,92 @@ export const StudioHeader: React.FC = () => {
               <circle cx="12" cy="14" r="2.2" fill="currentColor" stroke="none" />
             </svg>
           </div>
-          <span className="text-sm font-semibold tracking-tight text-[#F1F5FF] whitespace-nowrap shrink-0">
+          <span className="text-sm font-semibold tracking-tight text-[#F8FAFC] whitespace-nowrap shrink-0">
             VectorMotion Studio
           </span>
         </div>
 
-        <div className="h-5 w-px bg-[#242B3D] shrink-0" />
+        <StudioDivider orientation="vertical" className="h-5" />
 
-        {/* File Menu: New Blank Tab, Import .svg, Backup/Restore JSON */}
-        <div ref={fileMenuRef} className="relative shrink-0">
-          <Button
-            variant={fileMenuOpen ? 'primary' : 'ghost'}
-            size="xs"
-            onClick={() => setFileMenuOpen((v) => !v)}
-            aria-expanded={fileMenuOpen}
-            aria-haspopup="menu"
-            className="px-2 text-[#C5CFE4] hover:text-white"
-          >
-            <FolderOpen className="w-3.5 h-3.5" />
-            <span>File</span>
-            <ChevronDown className="w-3 h-3 opacity-70" />
-          </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="xs" className="px-2 text-[#CBD5E1] hover:text-white">
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>File</span>
+              <ChevronDown className="w-3 h-3 opacity-70" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem onSelect={() => createDocumentTab()}>
+              <FilePlus2 className="w-3.5 h-3.5 text-[#8B97B4]" />
+              <span>New Blank Tab</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => svgFileInputRef.current?.click()}>
+              <FileCode2 className="w-3.5 h-3.5 text-[#60A5FA]" />
+              <span>Import .svg as New Tab...</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => setRawSvgOpen(true)}>
+              <Code2 className="w-3.5 h-3.5 text-[#93C5FD]" />
+              <span>View Raw SVG...</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void handleClearCanvas()}>
+              <Eraser className="w-3.5 h-3.5 text-[#FBBF24]" />
+              <span>Clear Canvas</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void handleBackupWorkspace()}>
+              <FileJson className="w-3.5 h-3.5 text-[#8B97B4]" />
+              <span>Backup Workspace (.json)</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => jsonFileInputRef.current?.click()}>
+              <Upload className="w-3.5 h-3.5 text-[#8B97B4]" />
+              <span>Restore Backup (.json)...</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-          {fileMenuOpen && (
-            <div
-              role="menu"
-              className="absolute left-0 top-full mt-1.5 z-50 w-56 rounded-lg bg-[#131722] border border-[#2B3550] shadow-[0_18px_48px_rgba(0,0,0,0.75)] py-1 text-xs text-[#D5DDF0]"
-            >
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setFileMenuOpen(false);
-                  createDocumentTab();
-                }}
-                className="w-full px-2.5 h-7 flex items-center gap-2 hover:bg-[#1D2842] hover:text-white cursor-pointer transition-colors"
-              >
-                <FilePlus2 className="w-3.5 h-3.5 text-[#8B97B4]" />
-                <span>New Blank Tab</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setFileMenuOpen(false);
-                  setGalleryOpen(true);
-                }}
-                className="w-full px-2.5 h-7 flex items-center gap-2 hover:bg-[#1D2842] hover:text-white cursor-pointer transition-colors"
-              >
-                <LayoutGrid className="w-3.5 h-3.5 text-[#8B97B4]" />
-                <span>Open Project Gallery...</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setFileMenuOpen(false);
-                  svgFileInputRef.current?.click();
-                }}
-                className="w-full px-2.5 h-7 flex items-center gap-2 hover:bg-[#1D2842] hover:text-white cursor-pointer transition-colors"
-              >
-                <FileCode2 className="w-3.5 h-3.5 text-[#60A5FA]" />
-                <span>Import .svg as New Tab...</span>
-              </button>
-
-              <div className="h-px bg-[#202739] my-1" />
-
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => void handleBackupWorkspace()}
-                className="w-full px-2.5 h-7 flex items-center gap-2 hover:bg-[#1D2842] hover:text-white cursor-pointer transition-colors"
-              >
-                <FileJson className="w-3.5 h-3.5 text-[#8B97B4]" />
-                <span>Backup Workspace (.json)</span>
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setFileMenuOpen(false);
-                  jsonFileInputRef.current?.click();
-                }}
-                className="w-full px-2.5 h-7 flex items-center gap-2 hover:bg-[#1D2842] hover:text-white cursor-pointer transition-colors"
-              >
-                <Upload className="w-3.5 h-3.5 text-[#8B97B4]" />
-                <span>Restore Backup (.json)...</span>
-              </button>
-            </div>
-          )}
-
-          <input
-            ref={svgFileInputRef}
-            type="file"
-            accept=".svg,image/svg+xml"
-            multiple
-            className="hidden"
-            onChange={(e) => void handleImportSvgFile(e)}
-          />
-          <input
-            ref={jsonFileInputRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            onChange={(e) => void handleRestoreWorkspace(e)}
-          />
-        </div>
+        <input
+          ref={svgFileInputRef}
+          type="file"
+          accept=".svg,image/svg+xml"
+          multiple
+          className="hidden"
+          onChange={(e) => void handleImportSvgFile(e)}
+        />
+        <input
+          ref={jsonFileInputRef}
+          type="file"
+          accept=".json,application/json"
+          className="hidden"
+          onChange={(e) => void handleRestoreWorkspace(e)}
+        />
 
         <StudioTooltip content="Open Auto-Saved Project Gallery" side="bottom">
           <Button
-            variant={galleryOpen ? 'primary' : 'secondary'}
+            variant={galleryOpen ? 'default' : 'secondary'}
             size="xs"
             onClick={() => setGalleryOpen(true)}
-            className="px-2 shrink-0"
+            className="px-2.5 shrink-0"
           >
             <LayoutGrid className="w-3.5 h-3.5" />
             <span>Gallery</span>
-            <span className="ml-0.5 px-1 py-0 rounded bg-[#0B0D12]/60 text-[10px] font-mono tabular-nums text-[#93C5FD]">
+            <span className="text-[11px] font-mono tabular-nums text-[#93C5FD]">
               {galleryProjectCount}
             </span>
           </Button>
         </StudioTooltip>
 
-        <StudioTooltip content="Import .svg file into editable Studio layers" side="bottom">
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={() => svgFileInputRef.current?.click()}
-            className="px-2 text-[#C5CFE4] hover:text-white shrink-0"
-          >
-            <Upload className="w-3.5 h-3.5 text-[#60A5FA]" />
-            <span className="hidden xl:inline">Import SVG</span>
-          </Button>
-        </StudioTooltip>
+        <StudioDivider orientation="vertical" className="h-4" />
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-0.5 shrink-0">
           <StudioTooltip content="Undo" shortcut={STUDIO_SHORTCUTS.undo()} side="bottom">
             <Button
               variant="ghost"
-              size="xs"
+              size="icon"
               onClick={undo}
               disabled={!canUndo}
               aria-label="Undo"
-              className="w-7 px-0"
             >
               <Undo2 className="w-3.5 h-3.5" />
             </Button>
@@ -413,11 +360,10 @@ export const StudioHeader: React.FC = () => {
           <StudioTooltip content="Redo" shortcut={STUDIO_SHORTCUTS.redo()} side="bottom">
             <Button
               variant="ghost"
-              size="xs"
+              size="icon"
               onClick={redo}
               disabled={!canRedo}
               aria-label="Redo"
-              className="w-7 px-0"
             >
               <Redo2 className="w-3.5 h-3.5" />
             </Button>
@@ -425,53 +371,60 @@ export const StudioHeader: React.FC = () => {
         </div>
       </div>
 
-      {/* Center: Mode Switcher + Mode-Isolated Artboard Preset */}
-      <div className="flex items-center gap-2.5 shrink-0">
-        <div
-          role="tablist"
-          aria-label="Studio Mode"
-          className="flex items-center p-0.5 rounded-lg bg-[#0B0D12] border border-[#242B3D]"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'vector'}
-            onClick={() => setMode('vector')}
-            className={`h-7 px-3 rounded-md text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-              mode === 'vector'
-                ? 'bg-[#1A1F2E] text-white'
-                : 'text-[#8B97B4] hover:text-[#E6ECF8]'
-            }`}
+      {/* Center: Artboard Preset + Dimensions */}
+      <div className="flex items-center gap-2 shrink-0">
+        {ENABLE_MOTION_STUDIO && (
+          <div
+            role="tablist"
+            aria-label="Studio Mode"
+            className="flex items-center p-0.5 rounded-md bg-[#0B0E14] border border-[#1F2636]"
           >
-            <PenTool className="w-3.5 h-3.5" />
-            Vector Studio
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === 'motion'}
-            onClick={() => setMode('motion')}
-            className={`h-7 px-3 rounded-md text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-              mode === 'motion'
-                ? 'bg-[#1A1F2E] text-white'
-                : 'text-[#8B97B4] hover:text-[#E6ECF8]'
-            }`}
-          >
-            <Film className="w-3.5 h-3.5" />
-            Motion Studio
-          </button>
-        </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'vector'}
+              onClick={() => setMode('vector')}
+              className={`h-7 px-2.5 rounded text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+                mode === 'vector'
+                  ? 'bg-[#1A2131] text-white'
+                  : 'text-[#8B97B4] hover:text-[#E6ECF8]'
+              }`}
+            >
+              <PenTool className="w-3.5 h-3.5" />
+              Vector
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'motion'}
+              onClick={() => setMode('motion')}
+              className={`h-7 px-2.5 rounded text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+                mode === 'motion'
+                  ? 'bg-[#1A2131] text-white'
+                  : 'text-[#8B97B4] hover:text-[#E6ECF8]'
+              }`}
+            >
+              <Film className="w-3.5 h-3.5" />
+              Motion
+            </button>
+          </div>
+        )}
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <CustomSelect
-            ariaLabel="Artboard Preset"
-            value={activePresetValue}
-            options={presetOptions}
-            onChange={(preset) => void handleArtboardChange(preset)}
-            className="w-36"
-          />
+          <Select value={activePresetValue} onValueChange={(v) => void handleArtboardChange(v)}>
+            <SelectTrigger aria-label="Artboard Preset" className="w-40 h-7 text-[11px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {presetOptions.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-          <div className="hidden lg:flex items-center gap-1 bg-[#0B0D12] border border-[#242B3D] rounded-md h-8 px-1.5">
+          <div className="hidden lg:flex items-center gap-1 bg-[#0B0E14] border border-[#242B3D] rounded-md h-7 px-1.5">
             <label className="flex items-center gap-1 text-[10px] text-[#6F7C9B]">
               <span>W</span>
               <input
@@ -492,7 +445,7 @@ export const StudioHeader: React.FC = () => {
                     e.currentTarget.blur();
                   }
                 }}
-                className="w-12 bg-transparent text-[11px] font-mono tabular-nums text-[#E6ECF8] focus:outline-none focus:text-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                className="w-11 bg-transparent text-[11px] font-mono tabular-nums text-[#E6ECF8] focus:outline-none focus:text-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
             </label>
             <span className="text-[10px] text-[#4C5875]">×</span>
@@ -516,46 +469,31 @@ export const StudioHeader: React.FC = () => {
                     e.currentTarget.blur();
                   }
                 }}
-                className="w-12 bg-transparent text-[11px] font-mono tabular-nums text-[#E6ECF8] focus:outline-none focus:text-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                className="w-11 bg-transparent text-[11px] font-mono tabular-nums text-[#E6ECF8] focus:outline-none focus:text-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
             </label>
           </div>
 
-          <StudioTooltip
-            content={
-              isStockSafeMp
-                ? `${megapixels.toFixed(2)} MP — Universal stock-safe (15–25 MP)`
-                : `${megapixels.toFixed(2)} MP — Outside 15–25 MP microstock sweet spot`
-            }
-            side="bottom"
-          >
-            <span
-              className={`hidden xl:inline-flex items-center h-6 px-1.5 rounded text-[10px] font-mono tabular-nums font-medium border whitespace-nowrap ${
-                isStockSafeMp
-                  ? 'bg-[#0F291E] border-[#1E5B42] text-[#34D399]'
-                  : 'bg-[#291E0F] border-[#5C4118] text-[#FBBF24]'
-              }`}
-            >
-              {megapixels.toFixed(1)} MP
-            </span>
-          </StudioTooltip>
+          <span className="hidden xl:inline text-[11px] font-mono tabular-nums text-[#7D89A6] whitespace-nowrap px-0.5">
+            {megapixels.toFixed(1)} MP
+          </span>
         </div>
       </div>
 
-      {/* Right: Bridge + Toggleable Shortcuts Popover + MCP Bus + Export */}
-      <div className="flex items-center gap-1.5 shrink-0">
+      {/* Right: MCP Live Status & Live Reveal | Primary Export CTA | Workspace Utilities (Shortcuts, Inspector) */}
+      <div className="flex items-center gap-2 shrink-0">
         <StudioTooltip content={bridgeTooltip} side="bottom">
           <button
             type="button"
             onClick={toggleBridgeConnection}
-            className={`h-8 px-2.5 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+            className={`h-7 px-2.5 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               bridgeState === 'live'
-                ? 'bg-[#0F291E] border-[#1E5B42] text-[#34D399]'
+                ? 'bg-[#0F241B] border-[#1E5B42] text-[#34D399]'
                 : bridgeState === 'local-only'
                   ? 'bg-[#2B210E] border-[#664A18] text-[#FBBF24]'
                   : bridgeState === 'connecting'
-                    ? 'bg-[#0E1119] border-[#242B3D] text-[#8B97B4] hover:text-[#E6ECF8] hover:border-[#343E59]'
-                    : 'bg-[#26181A] border-[#532B30] text-[#F87171]'
+                    ? 'bg-[#0E1119] border-[#242B3D] text-[#8B97B4] hover:text-[#E6ECF8]'
+                    : 'bg-[#251518] border-[#532B30] text-[#F87171]'
             }`}
           >
             {bridgeState === 'live' ? (
@@ -569,55 +507,64 @@ export const StudioHeader: React.FC = () => {
           </button>
         </StudioTooltip>
 
-        <div ref={shortcutsAnchorRef} className="relative">
-          <StudioTooltip content="Toggle essential shortcuts" shortcut="?" side="bottom">
-            <Button
-              variant={shortcutsOpen ? 'primary' : 'secondary'}
-              size="sm"
-              onClick={() => setShortcutsOpen(!shortcutsOpen)}
-              aria-label="Keyboard Shortcuts"
-              aria-expanded={shortcutsOpen}
-              className="px-2.5"
-            >
-              <Keyboard className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Shortcuts</span>
-            </Button>
-          </StudioTooltip>
-          <ShortcutsPopover anchorRef={shortcutsAnchorRef} />
-        </div>
-
-        <StudioTooltip content="Toggle AI / MCP Command Bus Drawer" side="bottom">
-          <Button
-            variant={playgroundOpen ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setPlaygroundOpen(!playgroundOpen)}
-          >
-            <Terminal className="w-3.5 h-3.5" />
-            MCP Bus
-          </Button>
+        <StudioTooltip
+          content="Stagger newly arrived AI layers every 100ms (auto-flushes before Copy or Export)"
+          side="bottom"
+        >
+          <label className="hidden md:inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-[#1F2636] bg-[#0C1018] text-[11px] text-[#9BA6C0] cursor-pointer hover:border-[#2C374F] transition-colors">
+            <Sparkles
+              className={`w-3 h-3 ${liveRevealEnabled ? 'text-[#60A5FA]' : 'text-[#55607A]'}`}
+            />
+            <span className="whitespace-nowrap">Live Reveal</span>
+            <StudioSwitch
+              checked={liveRevealEnabled}
+              onCheckedChange={setLiveRevealEnabled}
+              aria-label="Toggle 100ms Live Reveal"
+            />
+          </label>
         </StudioTooltip>
 
-        <Button variant="primary" size="sm" onClick={() => setExportOpen(true)}>
+        <StudioDivider orientation="vertical" className="h-4" />
+
+        <Button variant="default" size="xs" onClick={() => setExportOpen(true)} className="px-3">
           <Download className="w-3.5 h-3.5" />
           Export
         </Button>
 
-        <StudioTooltip
-          content={showRightDock ? 'Hide Right Dock' : 'Show Right Dock'}
-          shortcut={STUDIO_SHORTCUTS.toggleRightDock()}
-          side="bottom"
-        >
-          <Button
-            variant={showRightDock ? 'secondary' : 'ghost'}
-            size="sm"
-            onClick={toggleRightDock}
-            aria-label={showRightDock ? 'Hide Right Dock' : 'Show Right Dock'}
-            aria-pressed={showRightDock}
-            className="w-8 px-0"
+        <StudioDivider orientation="vertical" className="h-4" />
+
+        <div className="flex items-center gap-0.5 shrink-0">
+          <div ref={shortcutsAnchorRef} className="relative">
+            <StudioTooltip content="Keyboard Shortcuts" shortcut="?" side="bottom">
+              <Button
+                variant={shortcutsOpen ? 'secondary' : 'ghost'}
+                size="icon"
+                onClick={() => setShortcutsOpen(!shortcutsOpen)}
+                aria-label="Keyboard Shortcuts"
+                aria-expanded={shortcutsOpen}
+              >
+                <Keyboard className="w-3.5 h-3.5" />
+              </Button>
+            </StudioTooltip>
+            <ShortcutsPopover anchorRef={shortcutsAnchorRef} />
+          </div>
+
+          <StudioTooltip
+            content={showRightDock ? 'Hide Inspector' : 'Show Inspector'}
+            shortcut="Tab"
+            side="bottom"
           >
-            <PanelRight className="w-3.5 h-3.5" />
-          </Button>
-        </StudioTooltip>
+            <Button
+              variant={showRightDock ? 'secondary' : 'ghost'}
+              size="icon"
+              onClick={toggleRightDock}
+              aria-label={showRightDock ? 'Hide Inspector' : 'Show Inspector'}
+              aria-pressed={showRightDock}
+            >
+              <PanelRight className="w-3.5 h-3.5" />
+            </Button>
+          </StudioTooltip>
+        </div>
       </div>
     </header>
   );

@@ -11,16 +11,30 @@ import {
   Upload,
 } from 'lucide-react';
 import { triggerBlobDownload } from '../../adapters/renderAdapter';
+import { StudioTooltip } from '../../components/ui/Primitives';
 import {
-  Button,
-  ConfirmDialog,
-  Input,
-  Modal,
-  StudioTooltip,
-} from '../../components/ui/Primitives';
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '../../components/ui/shadcn/alert-dialog';
+import { Button } from '../../components/ui/shadcn/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '../../components/ui/shadcn/dialog';
+import { StudioInput } from '../../components/ui/StudioControls';
 import { extractLayers } from '../../core/document/svgEngine';
 import { exportCleanSvg } from '../../core/export/exportCleanSvg';
 import { StudioDocument } from '../../core/types';
+import { isDocumentEmpty } from '../../lib/utils';
 import { useStudioStore } from '../../store/useStudioStore';
 
 function formatRelativeTime(timestamp: number): string {
@@ -82,7 +96,7 @@ const SvgThumbnailPreview: React.FC<{ doc: StudioDocument }> = ({ doc }) => {
   return (
     <div
       style={bgStyle}
-      className="w-full aspect-[16/10] rounded-t-lg overflow-hidden flex items-center justify-center relative border-b border-[#242B3D]"
+      className="w-full aspect-[16/10] rounded-t-lg overflow-hidden flex items-center justify-center relative border-b border-[#1F2636]"
     >
       {blobUrl ? (
         <img
@@ -92,7 +106,7 @@ const SvgThumbnailPreview: React.FC<{ doc: StudioDocument }> = ({ doc }) => {
           className="w-full h-full object-contain pointer-events-none select-none"
         />
       ) : (
-        <div className="w-full h-full bg-[#0E1119]" />
+        <div className="w-full h-full bg-[#0C0F16]" />
       )}
     </div>
   );
@@ -184,220 +198,247 @@ export const ProjectGalleryModal: React.FC = () => {
     }
   };
 
+  const handleRequestDelete = (proj: StudioDocument) => {
+    // Zero-nag instant delete on empty/blank documents
+    if (isDocumentEmpty(proj)) {
+      void deleteGalleryProject(proj.id);
+      return;
+    }
+    setPendingDelete(proj);
+  };
+
   return (
     <>
-      <Modal
-        open={galleryOpen}
-        onClose={() => setGalleryOpen(false)}
-        title="Project Gallery"
-        maxWidthClass="max-w-5xl"
-      >
-        <div className="space-y-4">
-          {/* Toolbar: Search + Import SVG + New Blank Tab */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="relative flex-1 min-w-[200px] max-w-sm">
-              <Search className="w-3.5 h-3.5 text-[#6F7C9B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search saved projects..."
-                aria-label="Search saved projects"
-                className="pl-8 h-8"
-              />
-            </div>
+      <Dialog open={galleryOpen} onOpenChange={setGalleryOpen}>
+        <DialogContent className="max-w-5xl p-0 flex flex-col max-h-[86vh]">
+          <DialogHeader>
+            <DialogTitle>Project Gallery</DialogTitle>
+            <DialogDescription>
+              Every document you edit or import is auto-saved locally in IndexedDB.
+            </DialogDescription>
+          </DialogHeader>
 
-            <div className="flex items-center gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => svgInputRef.current?.click()}
-              >
-                <Upload className="w-3.5 h-3.5 text-[#60A5FA]" />
-                Import SVG
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  createDocumentTab();
-                  setGalleryOpen(false);
-                }}
-              >
-                <FilePlus2 className="w-3.5 h-3.5" />
-                New Blank Tab
-              </Button>
-              <input
-                ref={svgInputRef}
-                type="file"
-                accept=".svg,image/svg+xml"
-                multiple
-                className="hidden"
-                onChange={(e) => void handleImportSvgFiles(e)}
-              />
-            </div>
-          </div>
-
-          {/* Project Cards Grid */}
-          {filteredProjects.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-[#242B3D] bg-[#0E1119] py-14 px-6 flex flex-col items-center justify-center text-center gap-2.5">
-              <LayoutGrid className="w-8 h-8 text-[#4C5875]" />
-              <div className="text-sm font-medium text-[#E6ECF8]">
-                {searchQuery.trim()
-                  ? `No projects matching "${searchQuery.trim()}"`
-                  : 'No saved projects yet'}
+          <div className="p-5 flex-1 min-h-0 flex flex-col gap-4 overflow-hidden">
+            {/* Toolbar: Search + Import SVG + New Blank Tab */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+              <div className="relative flex-1 min-w-[200px] max-w-sm">
+                <Search className="w-3.5 h-3.5 text-[#6F7C9B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <StudioInput
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search saved projects..."
+                  aria-label="Search saved projects"
+                  className="pl-8 h-8"
+                />
               </div>
-              <p className="text-xs text-[#8B97B4] max-w-sm">
-                Every document you edit or import is auto-saved here so closing a tab never loses
-                your artwork.
-              </p>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => svgInputRef.current?.click()}
+                >
+                  <Upload className="w-3.5 h-3.5 text-[#60A5FA]" />
+                  Import SVG
+                </Button>
+                <Button
+                  variant="default"
+                  size="sm"
+                  onClick={() => {
+                    createDocumentTab();
+                    setGalleryOpen(false);
+                  }}
+                >
+                  <FilePlus2 className="w-3.5 h-3.5" />
+                  New Blank Tab
+                </Button>
+                <input
+                  ref={svgInputRef}
+                  type="file"
+                  accept=".svg,image/svg+xml"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => void handleImportSvgFiles(e)}
+                />
+              </div>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-h-[58vh] overflow-y-auto studio-scroll pr-1">
-              {filteredProjects.map((proj) => {
-                const isActive = proj.id === activeTabId;
-                const isOpen = openTabIds.has(proj.id);
-                const layerCount = layerCounts.get(proj.id) ?? 0;
 
-                return (
-                  <div
-                    key={proj.id}
-                    className={`group rounded-lg bg-[#0E1119] border transition-colors flex flex-col overflow-hidden ${
-                      isActive
-                        ? 'border-[#4F7CFF]/70 shadow-[0_0_0_1px_rgba(79,124,255,0.25)]'
-                        : 'border-[#242B3D] hover:border-[#344060]'
-                    }`}
-                  >
-                    {/* Visual SVG Thumbnail */}
-                    <button
-                      type="button"
-                      onClick={() => void openProjectInTab(proj.id)}
-                      className="relative w-full text-left cursor-pointer focus:outline-none group/thumb"
+            {/* Project Cards Grid */}
+            {filteredProjects.length === 0 ? (
+              <div className="rounded-lg border border-dashed border-[#242B3D] bg-[#0C0F16] py-14 px-6 flex flex-col items-center justify-center text-center gap-2.5">
+                <LayoutGrid className="w-8 h-8 text-[#4C5875]" />
+                <div className="text-sm font-medium text-[#E6ECF8]">
+                  {searchQuery.trim()
+                    ? `No projects matching "${searchQuery.trim()}"`
+                    : 'No saved projects yet'}
+                </div>
+                <p className="text-xs text-[#8B97B4] max-w-sm">
+                  Every document you edit or import is auto-saved here so closing a tab never loses
+                  your artwork.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 overflow-y-auto studio-scroll pr-1 flex-1 min-h-0">
+                {filteredProjects.map((proj) => {
+                  const isActive = proj.id === activeTabId;
+                  const isOpen = openTabIds.has(proj.id);
+                  const layerCount = layerCounts.get(proj.id) ?? 0;
+
+                  return (
+                    <div
+                      key={proj.id}
+                      className={`group rounded-lg bg-[#0D1119] border transition-colors flex flex-col overflow-hidden ${
+                        isActive
+                          ? 'border-[#3B82F6]/70 shadow-[0_0_0_1px_rgba(59,130,246,0.22)]'
+                          : 'border-[#1F2636] hover:border-[#323E59]'
+                      }`}
                     >
-                      <SvgThumbnailPreview doc={proj} />
-                      <div className="absolute inset-0 bg-[#0B0D12]/0 group-hover/thumb:bg-[#0B0D12]/25 transition-colors flex items-center justify-center">
-                        <span className="opacity-0 group-hover/thumb:opacity-100 transition-opacity px-2.5 py-1 rounded-md bg-[#12151E]/95 border border-[#4F7CFF]/70 text-[11px] font-medium text-white shadow-md">
-                          {isActive ? 'Currently Active' : isOpen ? 'Switch to Tab' : 'Open in Tab'}
-                        </span>
-                      </div>
-
-                      {isActive ? (
-                        <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#4F7CFF] text-[10px] font-semibold text-white shadow-xs">
-                          Active
-                        </span>
-                      ) : isOpen ? (
-                        <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#12151E]/90 border border-[#2C3650] text-[10px] font-medium text-[#93C5FD]">
-                          Open Tab
-                        </span>
-                      ) : null}
-                    </button>
-
-                    {/* Metadata & Actions */}
-                    <div className="p-3 flex flex-col gap-2.5">
-                      <div className="min-w-0">
-                        <div
-                          title={proj.name}
-                          className="text-xs font-semibold text-[#F1F5FF] truncate"
-                        >
-                          {proj.name}
-                        </div>
-                        <div className="mt-1 flex items-center gap-2 text-[11px] text-[#7D89A6]">
-                          <span className="font-mono tabular-nums">
-                            {proj.artboard.width}×{proj.artboard.height}
+                      {/* Visual SVG Thumbnail */}
+                      <button
+                        type="button"
+                        onClick={() => void openProjectInTab(proj.id)}
+                        className="relative w-full text-left cursor-pointer focus:outline-none group/thumb"
+                      >
+                        <SvgThumbnailPreview doc={proj} />
+                        <div className="absolute inset-0 bg-[#090C12]/0 group-hover/thumb:bg-[#090C12]/25 transition-colors flex items-center justify-center">
+                          <span className="opacity-0 group-hover/thumb:opacity-100 transition-opacity px-2.5 py-1 rounded-md bg-[#11151C]/95 border border-[#3B82F6]/70 text-[11px] font-medium text-white shadow-md">
+                            {isActive
+                              ? 'Currently Active'
+                              : isOpen
+                                ? 'Switch to Tab'
+                                : 'Open in Tab'}
                           </span>
-                          <span>·</span>
-                          <span className="inline-flex items-center gap-1">
-                            <Layers className="w-3 h-3" />
-                            {layerCount}
-                          </span>
-                          <span>·</span>
-                          <span className="truncate">{formatRelativeTime(proj.updatedAt)}</span>
                         </div>
-                      </div>
 
-                      <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-[#1D2333]">
-                        <Button
-                          variant={isActive ? 'secondary' : 'primary'}
-                          size="xs"
-                          onClick={() => void openProjectInTab(proj.id)}
-                          className="flex-1"
-                        >
-                          <FolderOpen className="w-3 h-3" />
-                          <span>{isOpen ? 'Focus Tab' : 'Open in Tab'}</span>
-                        </Button>
+                        {isActive ? (
+                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#3B82F6] text-[10px] font-semibold text-white">
+                            Active
+                          </span>
+                        ) : isOpen ? (
+                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#11151C]/90 border border-[#2A3550] text-[10px] font-medium text-[#93C5FD]">
+                            Open Tab
+                          </span>
+                        ) : null}
+                      </button>
 
-                        <StudioTooltip content="Duplicate project" side="top">
-                          <Button
-                            variant="secondary"
-                            size="xs"
-                            aria-label={`Duplicate ${proj.name}`}
-                            onClick={() => void duplicateGalleryProject(proj.id)}
-                            className="w-7 px-0"
+                      {/* Metadata & Actions */}
+                      <div className="p-3 flex flex-col gap-2.5">
+                        <div className="min-w-0">
+                          <div
+                            title={proj.name}
+                            className="text-xs font-semibold text-[#F1F5FF] truncate"
                           >
-                            <Copy className="w-3.5 h-3.5" />
-                          </Button>
-                        </StudioTooltip>
+                            {proj.name}
+                          </div>
+                          <div className="mt-1 flex items-center gap-2 text-[11px] text-[#7D89A6]">
+                            <span className="font-mono tabular-nums">
+                              {proj.artboard.width}×{proj.artboard.height}
+                            </span>
+                            <span>·</span>
+                            <span className="inline-flex items-center gap-1">
+                              <Layers className="w-3 h-3" />
+                              {layerCount}
+                            </span>
+                            <span>·</span>
+                            <span className="truncate">{formatRelativeTime(proj.updatedAt)}</span>
+                          </div>
+                        </div>
 
-                        <StudioTooltip content="Export clean SVG" side="top">
+                        <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-[#1B2231]">
                           <Button
-                            variant="secondary"
+                            variant={isActive ? 'secondary' : 'default'}
                             size="xs"
-                            aria-label={`Export ${proj.name} as SVG`}
-                            onClick={() => handleExportProjectSvg(proj)}
-                            className="w-7 px-0"
+                            onClick={() => void openProjectInTab(proj.id)}
+                            className="flex-1"
                           >
-                            <Download className="w-3.5 h-3.5" />
+                            <FolderOpen className="w-3 h-3" />
+                            <span>{isOpen ? 'Focus Tab' : 'Open in Tab'}</span>
                           </Button>
-                        </StudioTooltip>
 
-                        <StudioTooltip content="Delete project" side="top">
-                          <Button
-                            variant="ghost"
-                            size="xs"
-                            aria-label={`Delete ${proj.name}`}
-                            onClick={() => setPendingDelete(proj)}
-                            className="w-7 px-0 text-[#8B97B4] hover:text-[#FCA5A5] hover:bg-[#3A1B20]"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </Button>
-                        </StudioTooltip>
+                          <StudioTooltip content="Duplicate project" side="top">
+                            <Button
+                              variant="secondary"
+                              size="icon"
+                              aria-label={`Duplicate ${proj.name}`}
+                              onClick={() => void duplicateGalleryProject(proj.id)}
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </Button>
+                          </StudioTooltip>
+
+                          <StudioTooltip content="Export clean SVG" side="top">
+                            <Button
+                              variant="secondary"
+                              size="icon"
+                              aria-label={`Export ${proj.name} as SVG`}
+                              onClick={() => handleExportProjectSvg(proj)}
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </Button>
+                          </StudioTooltip>
+
+                          <StudioTooltip content="Delete project" side="top">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Delete ${proj.name}`}
+                              onClick={() => handleRequestDelete(proj)}
+                              className="text-[#8B97B4] hover:text-[#FCA5A5] hover:bg-[#3A1B20]"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </Button>
+                          </StudioTooltip>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Footer info */}
+            <div className="pt-2 border-t border-[#1F2636] flex items-center justify-between gap-2 text-[11px] text-[#7D89A6] shrink-0">
+              <span>
+                {galleryProjects.length} saved project{galleryProjects.length === 1 ? '' : 's'} in
+                local IndexedDB
+              </span>
+              <span>Auto-saved continuously · Closing tabs never deletes projects</span>
             </div>
-          )}
-
-          {/* Footer info */}
-          <div className="pt-2 border-t border-[#202739] flex items-center justify-between gap-2 text-[11px] text-[#7D89A6]">
-            <span>
-              {galleryProjects.length} saved project{galleryProjects.length === 1 ? '' : 's'} in
-              local IndexedDB
-            </span>
-            <span>Auto-saved continuously · Closing tabs never deletes projects</span>
           </div>
-        </div>
-      </Modal>
+        </DialogContent>
+      </Dialog>
 
-      <ConfirmDialog
+      <AlertDialog
         open={pendingDelete !== null}
-        onClose={() => setPendingDelete(null)}
-        onConfirm={() => {
-          if (pendingDelete) {
-            void deleteGalleryProject(pendingDelete.id);
-          }
-          setPendingDelete(null);
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
         }}
-        title="Delete Project Permanently?"
-        description={
-          pendingDelete
-            ? `Permanently delete "${pendingDelete.name}" (${pendingDelete.artboard.width}×${pendingDelete.artboard.height}) from your local Gallery? This action cannot be undone.`
-            : ''
-        }
-        confirmLabel="Delete Project"
-        cancelLabel="Cancel"
-        variant="danger"
-      />
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Project Permanently?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete
+                ? `Permanently delete "${pendingDelete.name}" (${pendingDelete.artboard.width}×${pendingDelete.artboard.height}) from your local Gallery? This action cannot be undone.`
+                : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                if (pendingDelete) {
+                  void deleteGalleryProject(pendingDelete.id);
+                }
+                setPendingDelete(null);
+              }}
+            >
+              Delete Project
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 };

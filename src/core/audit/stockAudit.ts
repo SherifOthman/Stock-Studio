@@ -165,7 +165,11 @@ function resolveFillToRepresentativeRgb(
   }
   const urlMatch = trimmed.match(/^url\(\s*['"]?#([^'")\s]+)['"]?\s*\)$/i);
   if (urlMatch?.[1]) {
-    const grad = svg.querySelector(`[id="${CSS.escape(urlMatch[1])}"]`);
+    const escapedId =
+      typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        ? CSS.escape(urlMatch[1])
+        : urlMatch[1].replace(/["\\]/g, '\\$&');
+    const grad = svg.querySelector(`[id="${escapedId}"]`);
     if (grad) {
       const stops = Array.from(grad.querySelectorAll('stop'));
       let rSum = 0;
@@ -648,6 +652,16 @@ export function runStockAudit(
   const allElements = Array.from(svg.querySelectorAll('*'));
   let drawableElementCount = 0;
 
+  // Collect all IDs defined inside <defs> so we can flag any broken url(#id) references
+  const definedDefIds = new Set<string>();
+  for (const defsEl of Array.from(svg.querySelectorAll('defs'))) {
+    for (const defChild of Array.from(defsEl.querySelectorAll('[id]'))) {
+      const defId = defChild.getAttribute('id')?.trim();
+      if (defId) definedDefIds.add(defId);
+    }
+  }
+  const urlRefRegex = /url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/gi;
+
   for (const el of allElements) {
     const tag = el.tagName.toLowerCase();
     const layerId = getOwningLayerId(el);
@@ -822,7 +836,37 @@ export function runStockAudit(
       }
     }
 
-    // 6b. XML-Invalid IDs Starting With Digits
+    // 6b. Broken url(#id) References (Strict Blocking Error — missing <defs> target)
+    if (!el.closest('defs')) {
+      const refAttrs: Array<{ name: 'fill' | 'stroke' | 'clip-path' | 'mask'; raw: string }> = [];
+      for (const attrName of ['fill', 'stroke', 'clip-path', 'mask'] as const) {
+        const val = (styleMap.get(attrName) ?? el.getAttribute(attrName) ?? '').trim();
+        if (val && val.includes('url(')) {
+          refAttrs.push({ name: attrName, raw: val });
+        }
+      }
+      for (const { name: attrName, raw } of refAttrs) {
+        urlRefRegex.lastIndex = 0;
+        let match: RegExpExecArray | null;
+        while ((match = urlRefRegex.exec(raw)) !== null) {
+          const refId = match[1]?.trim();
+          if (refId && !definedDefIds.has(refId)) {
+            issues.push({
+              id: nextId(),
+              code: 'BROKEN_URL_REF',
+              severity: 'FAIL',
+              layerId,
+              elementTag: tag,
+              ...indexProp,
+              message: `Broken ${attrName}="url(#${refId})" on <${tag}>${layerId ? ` in ${layerId}` : ''}: "#${refId}" is not defined inside <defs>.`,
+              autoFixable: false,
+            });
+          }
+        }
+      }
+    }
+
+    // 6c. XML-Invalid IDs Starting With Digits
     const elId = el.getAttribute('id');
     if (elId && /^[0-9]/.test(elId.trim())) {
       issues.push({

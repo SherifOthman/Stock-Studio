@@ -20,6 +20,10 @@ interface UseDragToCropOptions {
   document: StudioDocument;
   clientToSvgCoords: (clientX: number, clientY: number) => { x: number; y: number };
   showToast: (message: string) => void;
+  /** Flush any in-progress 100ms Live Reveal animation so screenshots are never half-rendered */
+  onBeforeCapture?: () => void;
+  /** When true (e.g. Space key held), allow panning the canvas right inside Copy Zoom mode */
+  isPanOverrideActive?: boolean;
 }
 
 async function copyPngDataUrlToClipboard(dataUrl: string): Promise<boolean> {
@@ -59,6 +63,8 @@ export function useDragToCrop({
   document,
   clientToSvgCoords,
   showToast,
+  onBeforeCapture,
+  isPanOverrideActive = false,
 }: UseDragToCropOptions) {
   const [isCropMode, setIsCropMode] = useState(false);
   const [cropDraft, setCropDraft] = useState<CropDraftSvg | null>(null);
@@ -75,11 +81,12 @@ export function useDragToCrop({
         setCropDraft(null);
         return false;
       }
+      onBeforeCapture?.();
       return true;
     });
-  }, []);
+  }, [onBeforeCapture]);
 
-  // Press Esc to exit Drag-to-Crop mode immediately
+  // Press Esc to exit Copy Zoom mode immediately
   useEffect(() => {
     if (!isCropMode) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -95,6 +102,7 @@ export function useDragToCrop({
 
   const copyFullPreview = useCallback(async () => {
     if (isCopyingPreview) return;
+    onBeforeCapture?.();
     setIsCopyingPreview(true);
     try {
       const dataUrl = await defaultBrowserRenderAdapter.renderSnapshotBase64(
@@ -114,11 +122,52 @@ export function useDragToCrop({
     } finally {
       setIsCopyingPreview(false);
     }
-  }, [document, isCopyingPreview, showToast]);
+  }, [document, isCopyingPreview, showToast, onBeforeCapture]);
+
+  /** Captures an explicit SVG region (used by 1-click "Capture Visible View" inside Copy Zoom mode) */
+  const copyRegion = useCallback(
+    async (crop: SnapshotCropRegion, label = 'Zoomed view') => {
+      if (isCopyingPreview) return;
+      onBeforeCapture?.();
+      setCropDraft(null);
+      setIsCropMode(false);
+      setIsCopyingPreview(true);
+      try {
+        const clampedX = Math.max(0, Math.min(document.artboard.width - 1, Math.round(crop.x)));
+        const clampedY = Math.max(0, Math.min(document.artboard.height - 1, Math.round(crop.y)));
+        const clampedW = Math.max(
+          8,
+          Math.min(document.artboard.width - clampedX, Math.round(crop.width))
+        );
+        const clampedH = Math.max(
+          8,
+          Math.min(document.artboard.height - clampedY, Math.round(crop.height))
+        );
+        const dataUrl = await defaultBrowserRenderAdapter.renderSnapshotBase64(
+          document,
+          1536,
+          { x: clampedX, y: clampedY, width: clampedW, height: clampedH },
+          { format: 'png', maxDim: 1536 }
+        );
+        const ok = await copyPngDataUrlToClipboard(dataUrl);
+        if (ok) {
+          showToast(`${label} copied (${clampedW}×${clampedH}) — paste into Gemini!`);
+        } else {
+          showToast('Clipboard write blocked — allow clipboard access in browser');
+        }
+      } catch {
+        showToast('Failed to render zoomed snapshot');
+      } finally {
+        setIsCopyingPreview(false);
+      }
+    },
+    [document, isCopyingPreview, onBeforeCapture, showToast]
+  );
 
   const handleCropPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!isCropMode || e.button !== 0) return;
+      // Allow Space + Left-Drag or Middle-Mouse drag to bubble cleanly to CanvasStage for live panning!
+      if (!isCropMode || e.button !== 0 || isPanOverrideActive) return;
       e.preventDefault();
       e.stopPropagation();
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -132,7 +181,13 @@ export function useDragToCrop({
         endY: clampedY,
       });
     },
-    [isCropMode, clientToSvgCoords, document.artboard.width, document.artboard.height]
+    [
+      isCropMode,
+      isPanOverrideActive,
+      clientToSvgCoords,
+      document.artboard.width,
+      document.artboard.height,
+    ]
   );
 
   const handleCropPointerMove = useCallback(
@@ -171,41 +226,23 @@ export function useDragToCrop({
       );
 
       setCropDraft(null);
-      setIsCropMode(false);
 
       if (finalRect.width < 8 || finalRect.height < 8) {
-        showToast('Crop area too small — drag a wider region');
+        showToast('Drag a region to capture — or hold Space + Drag to pan first');
         return;
       }
 
-      const crop: SnapshotCropRegion = {
-        x: finalRect.x,
-        y: finalRect.y,
-        width: finalRect.width,
-        height: finalRect.height,
-      };
-
-      setIsCopyingPreview(true);
-      try {
-        const dataUrl = await defaultBrowserRenderAdapter.renderSnapshotBase64(
-          document,
-          1536,
-          crop,
-          { format: 'png', maxDim: 1536 }
-        );
-        const ok = await copyPngDataUrlToClipboard(dataUrl);
-        if (ok) {
-          showToast('Cropped region copied — paste into Gemini!');
-        } else {
-          showToast('Clipboard write blocked — allow clipboard access in browser');
-        }
-      } catch {
-        showToast('Failed to render cropped snapshot');
-      } finally {
-        setIsCopyingPreview(false);
-      }
+      await copyRegion(finalRect, 'Cropped region');
     },
-    [isCropMode, cropDraft, clientToSvgCoords, document, showToast]
+    [
+      isCropMode,
+      cropDraft,
+      clientToSvgCoords,
+      document.artboard.width,
+      document.artboard.height,
+      copyRegion,
+      showToast,
+    ]
   );
 
   const normalizedDraft = cropDraft
@@ -219,6 +256,7 @@ export function useDragToCrop({
     toggleCropMode,
     cancelCropMode,
     copyFullPreview,
+    copyRegion,
     handleCropPointerDown,
     handleCropPointerMove,
     handleCropPointerUp,

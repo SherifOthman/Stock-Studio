@@ -31,49 +31,34 @@ const KIT_DIR = path.join(REPO_ROOT, 'workspace', 'my-kit');
  * Official MCP Server Instructions — Illustrator Art-Director Constitution.
  * Explicitly scopes this MCP server to pure static commercial Vector/Illustrator SVG/EPS-10 authoring.
  */
-export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in pure Adobe Illustrator Vector Mode (static commercial SVG / EPS-10 illustration). Do NOT treat this as video or animation work — all tools create and refine static, print- and stock-ready vector artwork.
+export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in static Adobe Illustrator SVG / EPS-10 authoring mode. All tools create and refine static vector artwork.
 
-## 1. Safe Tab & Default 16 MP Stock Artboard
-- Before starting a brand-new scene, check the active canvas (\`list_document_tabs\` / \`inspect_scene\`). If the active tab already contains user artwork, call \`create_document_tab\` first instead of wiping the active canvas with \`clear_canvas\` or \`set_document_svg\`.
-- **Use the default 16 MP stock-safe artboard (\`5334×3000\`, \`16:9-4k\`) unless the user explicitly asks for a different aspect ratio or dimensions**, so a single file passes Adobe Stock (>= 15 MP), Shutterstock/Vecteezy (4–25 MP), and Freepik (>= 2000px short side):
-  - \`16:9-4k\` = \`5334×3000\` (~16.0 MP, default)
-  - \`3:2-stock\` = \`5000×3334\` (~16.67 MP)
-  - \`4:3-4k\` = \`4800×3600\` (~17.28 MP)
-  - \`1:1-3k\` = \`4000×4000\` (16.0 MP)
-  - \`9:16-4k\` = \`3000×5334\` (~16.0 MP)
+## 1. Artboard & Safe Tab Hygiene
+- Check the active canvas (\`list_document_tabs\` / \`inspect_scene\`) before starting a new illustration. If the active tab already contains artwork, open a fresh tab with \`create_document_tab\` rather than overwriting it.
+- Default artboard is \`5334×3000\` (\`16:9-4k\`, ~16 MP) unless the user asks for different dimensions or aspect ratio (\`3:2-stock\` 5000×3334, \`4:3-4k\` 4800×3600, \`1:1-3k\` 4000×4000, \`9:16-4k\` 3000×5334).
 
-## 2. Commercial Vector Craft & Technical Stock Rules
-- Author 100% original vector geometry using clean SVG primitives and Bézier paths (you may reuse private components from \`workspace/my-kit/\` via \`list_kit\` & \`insert_from_kit\`).
-- **Full Artistic Freedom**: Choose any vector illustration style appropriate to the brief (flat, cel-shaded, soft gradients, semi-3D, atmospheric/luminous, isometric, editorial, stylized characters, etc.). Native SVG \`opacity\`, \`fill-opacity\`, \`stroke-opacity\`, \`stop-opacity\`, gradients, and \`<clipPath>\` are fully supported and preserved cleanly for Adobe Illustrator's native EPS-10 transparency flattener (\`export_clean_svg\` defaults to \`flattenOpacity: false\`).
-- **Strict Technical Stock Prohibitions (Only These):**
+## 2. Technical EPS-10 Rules (Full Artistic Freedom)
+- You have complete artistic freedom in style, palette, shading, opacity, gradients, and \`<clipPath>\`. Native SVG \`opacity\`, \`fill-opacity\`, \`stroke-opacity\`, \`stop-opacity\`, gradients, and \`<clipPath>\` are preserved cleanly for Adobe Illustrator's EPS-10 exporter (\`export_clean_svg\` defaults to \`flattenOpacity: false\`).
+- Keep ONLY these hard technical rules:
   - NO embedded raster \`<image>\` elements.
   - NO SVG \`<filter>\` / \`<fe*>\` blurs or drop-shadows (these rasterize in EPS-10).
-  - NO live \`<text>\` / \`<tspan>\`, letters, words, or third-party logos/trademarks.
-  - Keep filled \`<path>\` shapes cleanly closed with \`Z\` (or set \`fill="none"\` for open strokes).
+  - NO live \`<text>\` / \`<tspan>\` elements (outline typography as paths if ever needed).
+  - Close filled \`<path>\` geometry cleanly with \`Z\` (or set \`fill="none"\` for open strokes), and ensure every \`url(#id)\` reference exists in \`<defs>\`.
 
-## 3. Clean Semantic Adobe Illustrator Layer Groups & Coordinate Discipline
-- Use clean, descriptive English layer names without numeric or generic prefixes (e.g., \`Background\`, \`Twilight_Window\`, \`Desk_Lamp\`, \`Solar_Panels\` — never \`00_Background\`, \`Layer_1\`, \`Asset_\`, or \`Group_2\`).
-- Use \`parentId\` on \`upsert_layer\` / \`batch_upsert_layers\` (or nested \`<g id="..." data-name="...">\` sub-groups) to organize logical Illustrator child sub-layers inside each subject group.
-- Before editing existing layers, read them in 1 call using \`batch_get_layers\` (or \`get_layer_svg({ layerId, includeChildren: true })\`) and respect \`inheritedTransformOffset\` when present so edits never drift by parent group offsets.
-- Check inline \`auditIssues\` returned by \`upsert_layer\` / \`batch_upsert_layers\` whenever \`auditStatus !== "PASS"\`.
+## 3. Clean Semantic Grouping for Fast Surgical Edits
+- Organize every distinct object in its own semantic Illustrator \`<g id="...">\` group (using descriptive English names like \`Background\`, \`Window_Frame\`, \`Desk_Lamp\`, and \`parentId\` for logical child sub-layers — avoid generic \`Layer_1\` or numeric prefixes).
+- Clean grouping lets you jump straight to any single object with \`get_layer_svg\` / \`batch_get_layers\` and surgically update it with \`upsert_layer\` without scanning or rewriting the rest of the scene.
+- Respect \`inheritedTransformOffset\` when editing nested layers, and note that \`<defs>\` are preserved across live edits (pruned only on final export).
 
-## 4. AI Illustrator Geometry & 0ms Perspective Toolkit (Use Instead of Guessing SVG Math!)
-- **Illustrator Vector Geometry (\`paper-jsdom\` headless, zero overhang):**
-  - \`boolean_path\` (\`unite | subtract | intersect | exclude\`): compute exact trims, highlights, and cutouts from raw paths or existing canvas layers.
-  - \`round_and_offset\`: round polygon corners by radius \`r\` and/or generate inner/outer parallel offset paths for bevels, rims, and frames.
-  - \`project_shadow\`: project a skewed/scaled cast shadow or vertical reflection from a layer's silhouette onto a flat or sloped baseline (always non-destructive). **Use ONLY for flat single-plane floors/walls; do NOT use for multi-level/stepped surfaces or curved shadows where manual clipped shadows are better.**
-  - \`mirror_and_array\`: mirror-unite half-paths for exact symmetry, or create linear / 1-point harmonic \`perspective_array\` repeating patterns (shutters, tiles, beams).
-  - \`expand_stroke\`: convert stroked paths into clean closed filled paths.
-- **0ms Perspective & Mounting Math:**
-  - \`create_perspective_box\`: given vanishing point \`vp\` and \`frontFace\`, outputs exact visible-face polygons (auto-culling hidden back/end caps), surface equations \`y(x) = m*x + b\`, and \`skewDeg\`.
-  - \`get_layer_anchors\`: inspect exact 9-point anchors and \`data-vm-plane\` equations of any live canvas layer.
-  - \`mount_on_plane\`: snap a layer/SVG flush onto a horizontal or sloped edge \`(x1,y1)->(x2,y2)\` with zero floating, optional wall \`skewY\`, deterministic unique \`<clipPath id="clip-mount-\${layerId}">\` in \`<defs>\` when \`aboveEye: true\`, and slope-matched contact shadows.
-- **Containment Tagging:** Add \`data-vm-inside="parentLayerId"\` on decorative fills/highlights that must stay strictly inside a parent silhouette so \`audit_seams\` catches overhang deterministically.
+## 4. Optional Geometry & Perspective Helpers (100% Optional)
+Use these pure-math helpers whenever they save time or eliminate tricky SVG math — or write raw SVG directly whenever preferred:
+- \`boolean_path\` (\`unite | subtract | intersect | exclude\`), \`round_and_offset\`, \`mirror_and_array\`, \`expand_stroke\`.
+- \`project_shadow\`: optional cast shadow or vertical reflection on a flat single-plane floor/wall (do not use for stepped/multi-level or curved surfaces where manual shadows work better).
+- \`create_perspective_box\`, \`get_layer_anchors\`, \`mount_on_plane\` (supports optional \`defsSvg\`, \`skewY\`, \`aboveEye\` clipping, and contact shadows).
 
-## 5. Fast Deterministic Inspection & Verification Workflow
-1. **Build**: Construct the scene layer-by-layer using \`batch_upsert_layers\` + the Geometry/Perspective Toolkit on the default 16 MP artboard (\`5334×3000\`, \`16:9-4k\`, unless asked otherwise).
-2. **Inspect**: Call \`inspect_scene()\` (full canvas or zoomed \`region\`) to immediately retrieve a crisp snapshot image, layer tree, bounding boxes, \`spatialDiagnostics\`, \`seamAudit\`, and \`audit\`.
-3. **Refine & Verify**: Use \`batch_get_layers\` / \`upsert_layer\` to refine geometry (or \`undo_last\` to roll back an edit). Before finishing, confirm \`run_stock_audit()\` returns \`status === "PASS"\` (0 technical blockers) and \`audit_seams()\` returns 0 defects.`;
+## 5. Fast Deterministic Verification
+- Use \`inspect_scene()\` (full canvas or zoomed \`region\`) for fast deterministic inspection (snapshot, layer tree, bounding boxes, \`audit\`, \`seamAudit\`).
+- Before finishing, verify \`run_stock_audit()\` passes with 0 \`FAIL\` blockers (including zero broken \`url(#...)\` refs) and \`audit_seams()\` is clean.`;
 
 const NonZeroScaleSchema = z
   .number()
@@ -1155,6 +1140,24 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           style: mergedStyle,
         });
 
+        // Never upsert an empty layer or delete source layers when a boolean produces empty geometry (e.g., disjoint intersect)
+        if (!result.d) {
+          return formatToolResult({
+            ok: true,
+            data: {
+              operation: args.operation,
+              ...result,
+              empty: true,
+              ...(args.targetLayerId
+                ? {
+                    skippedUpsertReason:
+                      'Boolean operation produced empty geometry; skipped canvas upsert and preserved source layers.',
+                  }
+                : {}),
+            },
+          });
+        }
+
         const canvasSync = await optionalUpsertAndCleanup({
           targetLayerId: args.targetLayerId,
           targetName: args.targetName,
@@ -1279,6 +1282,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       direction: z.enum(['down', 'up']).optional(),
       fill: z.string().optional().describe('Shadow fill color (default #0B1220).'),
       opacity: z.number().min(0.02).max(1).optional().describe('Shadow opacity (default 0.28).'),
+      style: StyleOptionsSchema,
       targetLayerId: z
         .string()
         .min(1)
@@ -1303,8 +1307,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           lightAngleDeg: args.lightAngleDeg,
           stretch: args.stretch,
           direction: args.direction,
-          fill: args.fill,
-          opacity: args.opacity,
+          fill: args.fill ?? args.style?.fill,
+          opacity: args.opacity ?? args.style?.opacity,
         });
 
         let upsertedLayerId: string | undefined;
@@ -1439,6 +1443,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       miterLimit: z.number().min(1).max(100).optional(),
       fill: z.string().optional(),
       opacity: z.number().min(0).max(1).optional(),
+      style: StyleOptionsSchema,
       targetLayerId: z.string().min(1).max(80).optional(),
       targetName: z.string().min(1).max(80).optional(),
       parentId: z.string().min(1).max(80).optional(),
@@ -1456,8 +1461,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           cap: args.cap,
           join: args.join,
           miterLimit: args.miterLimit,
-          fill: args.fill ?? inferredStyle.stroke ?? inferredStyle.fill,
-          opacity: args.opacity ?? inferredStyle.opacity,
+          fill: args.fill ?? args.style?.fill ?? inferredStyle.stroke ?? inferredStyle.fill,
+          opacity: args.opacity ?? args.style?.opacity ?? inferredStyle.opacity,
         });
 
         const canvasSync = await optionalUpsertAndCleanup({
@@ -1608,6 +1613,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .min(1)
         .optional()
         .describe('New SVG markup to mount (provide `bbox` or let headless parser measure it).'),
+      defsSvg: z
+        .string()
+        .optional()
+        .describe('Optional `<defs>` markup (gradients, clipPaths) referenced by `innerSvg`, merged cleanly with any generated mount clipPath.'),
       bbox: z
         .object({
           x: z.number(),
@@ -1743,6 +1752,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           if (
             sourceLayer &&
             !args.innerSvg &&
+            !args.defsSvg &&
             (!args.targetLayerId || args.targetLayerId === sourceLayer.id) &&
             !args.aboveEye &&
             !args.applySkewY &&
@@ -1781,8 +1791,18 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
                         Math.abs((tx.scaleX ?? 1) - 1) > 0.001 ||
                         Math.abs((tx.scaleY ?? 1) - 1) > 0.001 ||
                         Math.abs(tx.rotation ?? 0) > 0.01);
+                    // Strip outer layer id/data-name/data-vm-role when preserving its local transform
+                    // so re-upserting never creates nested duplicate XML IDs.
                     const innerWithOwnTx = hasLocalTx
-                      ? sourceLayer.outerSvg
+                      ? sourceLayer.outerSvg.replace(
+                          /^<g\b([^>]*)>/i,
+                          (_m, attrs: string) => {
+                            const cleanedAttrs = attrs
+                              .replace(/\s+(?:id|data-name|data-vm-role)\s*=\s*["'][^"']*["']/gi, '')
+                              .trim();
+                            return cleanedAttrs ? `<g ${cleanedAttrs}>` : '<g>';
+                          }
+                        )
                       : sourceLayer.innerSvg;
                     const translatePrefix =
                       Math.abs(mount.deltaX) > 0.01 || Math.abs(mount.deltaY) > 0.01
@@ -1803,6 +1823,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
                   })()
                 : wrappedInnerSvg;
 
+            const combinedDefsSvg = [args.defsSvg?.trim(), mount.clipPathDefsSvg?.trim()]
+              .filter(Boolean)
+              .join('\n');
+
             const upsertRes = await bridge.executeCommand({
               type: 'upsert_layer',
               id: effectiveLayerId,
@@ -1811,7 +1835,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
                 ? { parentId: args.parentId ?? sourceLayer?.parentId ?? undefined }
                 : {}),
               innerSvg: bodyToMount,
-              ...(mount.clipPathDefsSvg ? { defsSvg: mount.clipPathDefsSvg } : {}),
+              ...(combinedDefsSvg ? { defsSvg: combinedDefsSvg } : {}),
               transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0 },
             });
             if (!upsertRes.ok) {

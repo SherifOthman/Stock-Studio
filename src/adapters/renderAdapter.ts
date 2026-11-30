@@ -19,7 +19,9 @@ export interface SvgExportOptions {
 export interface ImageExportOptions {
   filename: string;
   format: 'png' | 'jpg';
-  resolutionPreset: '2k' | '4k' | 'native';
+  resolutionPreset: '1080p' | '2k' | '4k' | '16mp' | 'native' | 'custom';
+  customWidth?: number;
+  customHeight?: number;
   backgroundMode: ArtboardBackgroundMode;
   quality?: number;
 }
@@ -257,17 +259,30 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
   }
 
   async exportImage(doc: StudioDocument, options: ImageExportOptions): Promise<Blob> {
-    const targetLongEdge =
-      options.resolutionPreset === '2k'
-        ? 2560
-        : options.resolutionPreset === '4k'
-          ? 3840
-          : Math.max(doc.artboard.width, doc.artboard.height);
+    let dims: { width: number; height: number };
 
-    const dims =
-      options.resolutionPreset === 'native'
-        ? { width: doc.artboard.width, height: doc.artboard.height }
-        : computeTargetDimensions(doc.artboard.width, doc.artboard.height, targetLongEdge);
+    if (options.resolutionPreset === 'custom') {
+      const cw = Math.max(64, Math.min(10000, Math.round(options.customWidth ?? doc.artboard.width)));
+      const ch = Math.max(64, Math.min(10000, Math.round(options.customHeight ?? doc.artboard.height)));
+      dims = { width: cw, height: ch };
+    } else if (options.resolutionPreset === 'native') {
+      dims = { width: doc.artboard.width, height: doc.artboard.height };
+    } else if (options.resolutionPreset === '16mp') {
+      // Exact ~16 MP preserving artboard aspect ratio (5334x3000 for 16:9)
+      const aspect = doc.artboard.width / Math.max(1, doc.artboard.height);
+      const targetPixels = 16_000_000;
+      const w = Math.max(64, Math.min(10000, Math.round(Math.sqrt(targetPixels * aspect))));
+      const h = Math.max(64, Math.min(10000, Math.round(w / aspect)));
+      dims = { width: w, height: h };
+    } else {
+      const targetLongEdge =
+        options.resolutionPreset === '1080p'
+          ? 1920
+          : options.resolutionPreset === '2k'
+            ? 2560
+            : 3840;
+      dims = computeTargetDimensions(doc.artboard.width, doc.artboard.height, targetLongEdge);
+    }
 
     const effectiveBg: ArtboardBackgroundMode =
       options.format === 'jpg' && options.backgroundMode === 'transparent'

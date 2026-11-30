@@ -214,7 +214,8 @@ export type AuditHazardCode =
   | 'OPEN_FILLED_PATH'
   | 'EMPTY_PATH_GEOMETRY'
   | 'INVALID_XML_ID'
-  | 'OUT_OF_BOUNDS_GEOMETRY';
+  | 'OUT_OF_BOUNDS_GEOMETRY'
+  | 'BROKEN_URL_REF';
 
 export type CompositionHintCode =
   | 'FOREGROUND_OVERLAP'
@@ -445,6 +446,9 @@ export interface CommandLogEntry {
   ok: boolean;
   summary: string;
   durationMs: number;
+  affectedLayerId?: string;
+  affectedLayerIds?: string[];
+  details?: string;
 }
 
 export type BridgeConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';

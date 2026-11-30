@@ -5,7 +5,9 @@ import {
   StudioRenderAdapter,
 } from '../adapters/renderAdapter';
 import { defaultStorageAdapter } from '../adapters/storageAdapter';
+import { runSeamAudit } from '../core/audit/seamAudit';
 import { computeSpatialDiagnostics, runStockAudit } from '../core/audit/stockAudit';
+import { ENABLE_MOTION_STUDIO } from '../core/config/features';
 import { StudioCommand, StudioCommandBus } from '../core/commands/commandBus';
 import {
   createBlankStudioSvg,
@@ -39,6 +41,7 @@ import {
   LayerTransform,
   LibraryAsset,
   PlaybackState,
+  SeamAuditReport,
   StudioDocument,
   StudioMode,
   StudioTool,
@@ -46,7 +49,7 @@ import {
 } from '../core/types';
 
 export type LeftPanelTab = 'layers' | 'kit' | 'backdrops';
-export type RightDockTab = 'properties' | 'audit' | 'backdrops' | 'kit';
+export type RightDockTab = 'layers' | 'properties' | 'activity' | 'audit';
 
 export interface CachedLayerBox {
   x: number;
@@ -96,6 +99,7 @@ interface StudioStoreState {
   document: StudioDocument;
   layers: VectorLayerMeta[];
   auditReport: AuditReport;
+  seamAuditReport: SeamAuditReport;
 
   // Undo / Redo history (Adobe Illustrator-style snapshots with exact selection & mode)
   historyPast: HistoryEntry[];
@@ -121,10 +125,15 @@ interface StudioStoreState {
   panX: number;
   panY: number;
   playgroundOpen: boolean;
+  rawSvgOpen: boolean;
   exportOpen: boolean;
   shortcutsOpen: boolean;
   galleryOpen: boolean;
   contextMenu: { x: number; y: number; layerId: string } | null;
+
+  // Client-side 100ms staggered live reveal (zero MCP/network overhead)
+  liveRevealEnabled: boolean;
+  hiddenRevealLayerIds: string[];
 
   // Live SVG bounding boxes (for tightly framed 28x28 layer thumbnails)
   layerBBoxes: Record<string, CachedLayerBox>;
@@ -181,9 +190,13 @@ interface StudioStoreState {
   setViewport: (patch: Partial<{ zoom: number; panX: number; panY: number }>) => void;
   resetViewport: () => void;
   setPlaygroundOpen: (open: boolean) => void;
+  setRawSvgOpen: (open: boolean) => void;
   setExportOpen: (open: boolean) => void;
   setShortcutsOpen: (open: boolean) => void;
   setGalleryOpen: (open: boolean) => void;
+  setLiveRevealEnabled: (enabled: boolean) => void;
+  flushLiveReveal: () => void;
+  clearCommandLog: () => void;
   openContextMenu: (x: number, y: number, layerId: string) => void;
   closeContextMenu: () => void;
   setPlayback: (patch: Partial<PlaybackState>) => void;
@@ -572,12 +585,20 @@ function runConsistentAudit(doc: StudioDocument): AuditReport {
   return runStockAudit(doc.svgString, doc.artboard, boxes, spatial);
 }
 
+function runConsistentSeamAudit(doc: StudioDocument): SeamAuditReport {
+  const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
+  const boxes = measureLiveLayerBoundingBoxes(doc);
+  return runSeamAudit(doc.svgString, doc.artboard, layers, boxes);
+}
+
 function makeTabFromDocument(doc: StudioDocument): DocumentTabState {
   const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
   const firstSelectable =
     [...layers].reverse().find((l) => !l.locked)?.id ?? layers[layers.length - 1]?.id ?? null;
   const mode: StudioMode =
-    ARTBOARD_PRESETS[doc.artboard.preset]?.category === 'video' ? 'motion' : 'vector';
+    ENABLE_MOTION_STUDIO && ARTBOARD_PRESETS[doc.artboard.preset]?.category === 'video'
+      ? 'motion'
+      : 'vector';
   return {
     id: doc.id,
     document: doc,
@@ -631,6 +652,12 @@ const initialLayers = extractLayers(
   initialDocument.lockedLayers
 );
 const initialAudit = runStockAudit(initialDocument.svgString, initialDocument.artboard);
+const initialSeamAudit = runSeamAudit(
+  initialDocument.svgString,
+  initialDocument.artboard,
+  initialLayers,
+  []
+);
 const initialTab: DocumentTabState = {
   id: initialDocument.id,
   document: initialDocument,
@@ -647,12 +674,150 @@ const initialTab: DocumentTabState = {
 
 const MAX_HISTORY = 150;
 const COALESCE_WINDOW_MS = 750;
+const LIVE_REVEAL_INTERVAL_MS = 100;
 
 // History transaction & coalescing coordinator (pure module state — never leaks into React renders)
 let historyBatchDepth = 0;
 let activeCoalesceKey: string | undefined;
 let lastCoalescedHistory: { key: string; timestamp: number } | null = null;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
+let liveRevealTimer: ReturnType<typeof setInterval> | null = null;
+
+function stopLiveRevealTimer(): void {
+  if (liveRevealTimer !== null) {
+    clearInterval(liveRevealTimer);
+    liveRevealTimer = null;
+  }
+}
+
+function enqueueLiveRevealLayers(newLayerIds: string[]): void {
+  if (newLayerIds.length < 2) return;
+  // Reveal the first newly added layer immediately; stagger the remaining every 100ms
+  const masked = newLayerIds.slice(1);
+  useStudioStore.setState((state) => {
+    const existing = new Set(state.hiddenRevealLayerIds);
+    const merged = [...state.hiddenRevealLayerIds];
+    for (const id of masked) {
+      if (!existing.has(id)) {
+        existing.add(id);
+        merged.push(id);
+      }
+    }
+    return { hiddenRevealLayerIds: merged };
+  });
+
+  if (liveRevealTimer === null) {
+    liveRevealTimer = setInterval(() => {
+      const cur = useStudioStore.getState();
+      if (!cur.liveRevealEnabled || cur.hiddenRevealLayerIds.length === 0) {
+        stopLiveRevealTimer();
+        if (cur.hiddenRevealLayerIds.length > 0) {
+          useStudioStore.setState({ hiddenRevealLayerIds: [] });
+        }
+        return;
+      }
+      const nextHidden = cur.hiddenRevealLayerIds.slice(1);
+      useStudioStore.setState({ hiddenRevealLayerIds: nextHidden });
+      if (nextHidden.length === 0) {
+        stopLiveRevealTimer();
+      }
+    }, LIVE_REVEAL_INTERVAL_MS);
+  }
+}
+
+function formatReadableCommandEntry(
+  command: unknown,
+  result: CommandExecutionResult
+): {
+  summary: string;
+  affectedLayerId?: string;
+  affectedLayerIds?: string[];
+  details?: string;
+} {
+  const cmd = (command && typeof command === 'object' ? command : {}) as Record<string, unknown>;
+  const type = result.commandType;
+
+  if (!result.ok) {
+    return {
+      summary: result.error || `Failed ${type}`,
+      details: result.error,
+    };
+  }
+
+  let affectedLayerId: string | undefined;
+  let affectedLayerIds: string[] | undefined;
+
+  if (typeof cmd.id === 'string') affectedLayerId = cmd.id;
+  else if (typeof cmd.layerId === 'string') affectedLayerId = cmd.layerId;
+  else if (typeof cmd.targetLayerId === 'string') affectedLayerId = cmd.targetLayerId;
+  else if (typeof cmd.groupId === 'string') affectedLayerId = cmd.groupId;
+
+  if (Array.isArray(cmd.layers)) {
+    const ids = cmd.layers
+      .map((item) => (item && typeof item === 'object' ? (item as { id?: unknown }).id : undefined))
+      .filter((id): id is string => typeof id === 'string');
+    if (ids.length > 0) {
+      affectedLayerIds = ids;
+      affectedLayerId = ids[0];
+    }
+  } else if (Array.isArray(cmd.layerIds)) {
+    const ids = cmd.layerIds.filter((id): id is string => typeof id === 'string');
+    if (ids.length > 0) {
+      affectedLayerIds = ids;
+      affectedLayerId = ids[0];
+    }
+  }
+
+  let summary = type.replace(/_/g, ' ');
+  if (type === 'batch_upsert_layers' && affectedLayerIds) {
+    summary = `Upserted ${affectedLayerIds.length} layers`;
+  } else if (type === 'upsert_layer' && affectedLayerId) {
+    summary = `Upserted ${affectedLayerId}`;
+  } else if (type === 'delete_layer' && affectedLayerId) {
+    summary = `Deleted ${affectedLayerId}`;
+  } else if (type === 'rename_layer' && affectedLayerId) {
+    summary = `Renamed ${affectedLayerId}`;
+  } else if (type === 'set_layer_visibility' && affectedLayerId) {
+    summary = `${cmd.visible ? 'Showed' : 'Hid'} ${affectedLayerId}`;
+  } else if (type === 'inspect_scene') {
+    summary = 'Inspected live scene';
+  } else if (type === 'run_stock_audit') {
+    summary = 'Ran stock readiness audit';
+  } else if (type === 'audit_seams') {
+    summary = 'Ran geometric seam audit';
+  } else if (type === 'export_clean_svg') {
+    summary = 'Exported clean SVG';
+  } else if (type === 'get_layer_svg' && affectedLayerId) {
+    summary = `Read SVG for ${affectedLayerId}`;
+  } else if (type === 'set_artboard') {
+    summary = `Updated artboard${cmd.preset ? ` (${String(cmd.preset)})` : ''}`;
+  } else if (type === 'clear_canvas') {
+    summary = 'Cleared canvas';
+  } else if (affectedLayerId) {
+    summary = `${type.replace(/_/g, ' ')} · ${affectedLayerId}`;
+  }
+
+  let details: string | undefined;
+  try {
+    const compactPayload: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(cmd)) {
+      if (k === 'innerSvg' || k === 'defsSvg' || k === 'svgString') {
+        compactPayload[k] = typeof v === 'string' ? `<svg markup: ${v.length} chars>` : v;
+      } else if (k === 'layers' && Array.isArray(v)) {
+        compactPayload[k] = v.map((item) =>
+          item && typeof item === 'object' ? (item as { id?: string }).id ?? 'layer' : 'layer'
+        );
+      } else {
+        compactPayload[k] = v;
+      }
+    }
+    details = JSON.stringify(compactPayload, null, 2);
+  } catch {
+    details = undefined;
+  }
+
+  return { summary, affectedLayerId, affectedLayerIds, details };
+}
 
 function isDocumentMeaningfullyChanged(a: StudioDocument, b: StudioDocument): boolean {
   if (a.svgString !== b.svgString) return true;
@@ -838,7 +1003,11 @@ function getCommandBus(): StudioCommandBus {
       await useStudioStore.getState().refreshLibrary();
     },
     setAuditReport: (report) => {
-      useStudioStore.setState({ auditReport: report });
+      const doc = useStudioStore.getState().document;
+      useStudioStore.setState({
+        auditReport: report,
+        seamAuditReport: runConsistentSeamAudit(doc),
+      });
     },
     storage: defaultStorageAdapter,
     scene: {
@@ -873,13 +1042,14 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   document: initialDocument,
   layers: initialLayers,
   auditReport: initialAudit,
+  seamAuditReport: initialSeamAudit,
   historyPast: [],
   historyFuture: [],
 
   mode: 'vector',
   leftTab: 'layers',
-  rightDockTab: 'properties',
-  showLeftRail: true,
+  rightDockTab: 'layers',
+  showLeftRail: false,
   showRightDock: true,
   showGrid: false,
   snapToGrid: false,
@@ -893,10 +1063,13 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   panX: 0,
   panY: 0,
   playgroundOpen: false,
+  rawSvgOpen: false,
   exportOpen: false,
   shortcutsOpen: false,
   galleryOpen: false,
   contextMenu: null,
+  liveRevealEnabled: true,
+  hiddenRevealLayerIds: [],
 
   layerBBoxes: {},
 
@@ -976,19 +1149,23 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
           activeTab.document.lockedLayers
         );
         const audit = runConsistentAudit(activeTab.document);
+        const seamAudit = runConsistentSeamAudit(activeTab.document);
         projectGallery.saveOpenTabSession(
           loadedTabs.map((t) => t.id),
           activeTab.id
         );
 
         lastCoalescedHistory = null;
+        stopLiveRevealTimer();
         set({
           tabs: loadedTabs,
           activeTabId: activeTab.id,
-          mode: activeTab.mode,
+          mode: ENABLE_MOTION_STUDIO ? activeTab.mode : 'vector',
           document: activeTab.document,
           layers,
           auditReport: audit,
+          seamAuditReport: seamAudit,
+          hiddenRevealLayerIds: [],
           historyPast: [],
           historyFuture: [],
           selectedLayerIds: activeTab.selectedLayerIds,
@@ -1018,6 +1195,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     const bus = getCommandBus();
     const prevKey = activeCoalesceKey;
     activeCoalesceKey = options?.coalesceKey;
+    const prevLayerIds = new Set(get().layers.map((l) => l.id));
     if (source === 'bridge') {
       set((state) => ({ activeMcpRequestCount: state.activeMcpRequestCount + 1 }));
     }
@@ -1033,23 +1211,35 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       }
     }
 
+    // 100ms client-side staggered Live Reveal for multi-layer batch arrivals (zero MCP overhead)
+    if (result.ok && get().liveRevealEnabled && result.commandType === 'batch_upsert_layers') {
+      const newlyAddedIds = get()
+        .layers.map((l) => l.id)
+        .filter((id) => !prevLayerIds.has(id));
+      if (newlyAddedIds.length >= 2) {
+        enqueueLiveRevealLayers(newlyAddedIds);
+      }
+    }
+
+    const formatted = formatReadableCommandEntry(command, result);
     const entry: CommandLogEntry = {
       id: `cmd_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
       timestamp: Date.now(),
       source,
       commandType: result.commandType,
       ok: result.ok,
-      summary: result.ok
-        ? `Executed ${result.commandType}`
-        : result.error || `Failed ${result.commandType}`,
+      summary: formatted.summary,
       durationMs: result.durationMs,
+      affectedLayerId: formatted.affectedLayerId,
+      affectedLayerIds: formatted.affectedLayerIds,
+      details: formatted.details,
     };
 
     const isMcpWrite =
       source === 'bridge' && result.ok && !READ_ONLY_MCP_COMMANDS.has(result.commandType);
 
     set((state) => ({
-      commandLog: [entry, ...state.commandLog].slice(0, 40),
+      commandLog: [entry, ...state.commandLog].slice(0, 80),
       ...(isMcpWrite ? { lastMcpEditAt: Date.now() } : {}),
     }));
 
@@ -1093,6 +1283,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
   undo: () => {
     lastCoalescedHistory = null;
+    stopLiveRevealTimer();
     set((state) => {
       if (state.historyPast.length === 0) return state;
       const previous = state.historyPast[state.historyPast.length - 1];
@@ -1100,6 +1291,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       const prevDoc = previous.document;
       const layers = extractLayers(prevDoc.svgString, prevDoc.motions, prevDoc.lockedLayers);
       const auditReport = runConsistentAudit(prevDoc);
+      const seamAuditReport = runConsistentSeamAudit(prevDoc);
       const validIds = previous.selectedLayerIds.filter((id) => layers.some((l) => l.id === id));
       const artboardResized =
         prevDoc.artboard.width !== state.document.artboard.width ||
@@ -1117,7 +1309,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         collapsedGroups: state.collapsedGroups,
         historyPast: nextPast,
         historyFuture: nextFuture,
-        mode: previous.mode,
+        mode: ENABLE_MOTION_STUDIO ? previous.mode : 'vector',
         zoom: nextZoom,
         panX: nextPanX,
         panY: nextPanY,
@@ -1125,10 +1317,12 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
       return {
         tabs: nextTabs,
-        mode: previous.mode,
+        mode: ENABLE_MOTION_STUDIO ? previous.mode : 'vector',
         document: prevDoc,
         layers,
         auditReport,
+        seamAuditReport,
+        hiddenRevealLayerIds: [],
         selectedLayerIds: validIds,
         selectedLayerId: validIds[validIds.length - 1] ?? null,
         isolatedGroupId: null,
@@ -1140,7 +1334,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         panY: nextPanY,
         galleryProjects: upsertGalleryList(state.galleryProjects, prevDoc),
         playback:
-          previous.mode === 'vector'
+          previous.mode === 'vector' || !ENABLE_MOTION_STUDIO
             ? { ...state.playback, isPlaying: false, currentTime: 0 }
             : state.playback,
       };
@@ -1149,6 +1343,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
   redo: () => {
     lastCoalescedHistory = null;
+    stopLiveRevealTimer();
     set((state) => {
       if (state.historyFuture.length === 0) return state;
       const next = state.historyFuture[0];
@@ -1156,6 +1351,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       const nextDoc = next.document;
       const layers = extractLayers(nextDoc.svgString, nextDoc.motions, nextDoc.lockedLayers);
       const auditReport = runConsistentAudit(nextDoc);
+      const seamAuditReport = runConsistentSeamAudit(nextDoc);
       const validIds = next.selectedLayerIds.filter((id) => layers.some((l) => l.id === id));
       const artboardResized =
         nextDoc.artboard.width !== state.document.artboard.width ||
@@ -1173,7 +1369,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         collapsedGroups: state.collapsedGroups,
         historyPast: nextPast,
         historyFuture: remainingFuture,
-        mode: next.mode,
+        mode: ENABLE_MOTION_STUDIO ? next.mode : 'vector',
         zoom: nextZoom,
         panX: nextPanX,
         panY: nextPanY,
@@ -1181,10 +1377,12 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
       return {
         tabs: nextTabs,
-        mode: next.mode,
+        mode: ENABLE_MOTION_STUDIO ? next.mode : 'vector',
         document: nextDoc,
         layers,
         auditReport,
+        seamAuditReport,
+        hiddenRevealLayerIds: [],
         selectedLayerIds: validIds,
         selectedLayerId: validIds[validIds.length - 1] ?? null,
         isolatedGroupId: null,
@@ -1196,7 +1394,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         panY: nextPanY,
         galleryProjects: upsertGalleryList(state.galleryProjects, nextDoc),
         playback:
-          next.mode === 'vector'
+          next.mode === 'vector' || !ENABLE_MOTION_STUDIO
             ? { ...state.playback, isPlaying: false, currentTime: 0 }
             : state.playback,
       };
@@ -1342,13 +1540,10 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   setLeftTab: (leftTab) => set({ leftTab }),
   setRightDockTab: (rightDockTab) => set({ rightDockTab }),
   toggleAllPanels: () =>
-    set((state) => {
-      const anyVisible = state.showLeftRail || state.showRightDock;
-      return {
-        showLeftRail: !anyVisible,
-        showRightDock: !anyVisible,
-      };
-    }),
+    set((state) => ({
+      showLeftRail: false,
+      showRightDock: !state.showRightDock,
+    })),
   toggleRightDock: () => set((state) => ({ showRightDock: !state.showRightDock })),
   setShowRightDock: (showRightDock) => set({ showRightDock }),
   toggleGrid: () => set((state) => ({ showGrid: !state.showGrid })),
@@ -1428,7 +1623,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
   setViewport: (patch) =>
     set((state) => ({
-      zoom: patch.zoom !== undefined ? Math.max(0.15, Math.min(6, patch.zoom)) : state.zoom,
+      zoom: patch.zoom !== undefined ? Math.max(0.15, Math.min(12, patch.zoom)) : state.zoom,
       panX: patch.panX !== undefined ? patch.panX : state.panX,
       panY: patch.panY !== undefined ? patch.panY : state.panY,
     })),
@@ -1437,7 +1632,16 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
   setPlaygroundOpen: (playgroundOpen) => set({ playgroundOpen }),
 
-  setExportOpen: (exportOpen) => set({ exportOpen }),
+  setRawSvgOpen: (rawSvgOpen) => set({ rawSvgOpen }),
+
+  setExportOpen: (exportOpen) => {
+    if (exportOpen) {
+      stopLiveRevealTimer();
+      set({ exportOpen: true, hiddenRevealLayerIds: [] });
+    } else {
+      set({ exportOpen: false });
+    }
+  },
 
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
 
@@ -1449,6 +1653,24 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       void persistDocumentImmediately(curDoc).then(() => get().refreshGallery());
     }
   },
+
+  setLiveRevealEnabled: (liveRevealEnabled) => {
+    if (!liveRevealEnabled) {
+      stopLiveRevealTimer();
+      set({ liveRevealEnabled: false, hiddenRevealLayerIds: [] });
+    } else {
+      set({ liveRevealEnabled: true });
+    }
+  },
+
+  flushLiveReveal: () => {
+    stopLiveRevealTimer();
+    if (get().hiddenRevealLayerIds.length > 0) {
+      set({ hiddenRevealLayerIds: [] });
+    }
+  },
+
+  clearCommandLog: () => set({ commandLog: [] }),
 
   openContextMenu: (x, y, layerId) => set({ contextMenu: { x, y, layerId } }),
 
@@ -1464,7 +1686,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   refreshLiveAudit: () => {
     const doc = get().document;
     const auditReport = runConsistentAudit(doc);
-    set({ auditReport });
+    const seamAuditReport = runConsistentSeamAudit(doc);
+    set({ auditReport, seamAuditReport });
   },
 
   showToast: (message) => {
@@ -1570,6 +1793,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
     const layers = extractLayers(newDoc.svgString, newDoc.motions, newDoc.lockedLayers);
     const auditReport = runConsistentAudit(newDoc);
+    const seamAuditReport = runConsistentSeamAudit(newDoc);
+    stopLiveRevealTimer();
     void persistDocumentImmediately(newDoc);
     const nextTabs = [...syncedTabs, newTab];
     projectGallery.saveOpenTabSession(
@@ -1583,6 +1808,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       document: newDoc,
       layers,
       auditReport,
+      seamAuditReport,
+      hiddenRevealLayerIds: [],
       historyPast: [],
       historyFuture: [],
       selectedLayerIds: [],
@@ -1631,6 +1858,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       layers.some((l) => l.id === id)
     );
     const auditReport = runConsistentAudit(target.document);
+    const seamAuditReport = runConsistentSeamAudit(target.document);
+    stopLiveRevealTimer();
     projectGallery.saveOpenTabSession(
       syncedTabs.map((t) => t.id),
       target.id
@@ -1642,6 +1871,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       document: target.document,
       layers,
       auditReport,
+      seamAuditReport,
+      hiddenRevealLayerIds: [],
       selectedLayerIds: validSelected,
       selectedLayerId: validSelected[validSelected.length - 1] ?? null,
       isolatedGroupId: target.isolatedGroupId,
@@ -1721,12 +1952,15 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       void persistDocumentImmediately(blankDoc);
       nextGallery = upsertGalleryList(nextGallery, blankDoc);
       projectGallery.saveOpenTabSession([blankTab.id], blankTab.id);
+      stopLiveRevealTimer();
       set({
         tabs: [blankTab],
         activeTabId: blankTab.id,
         document: blankDoc,
         layers,
         auditReport: runConsistentAudit(blankDoc),
+        seamAuditReport: runConsistentSeamAudit(blankDoc),
+        hiddenRevealLayerIds: [],
         historyPast: [],
         historyFuture: [],
         selectedLayerIds: [],
@@ -1765,12 +1999,15 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       remaining.map((t) => t.id),
       nextActive.id
     );
+    stopLiveRevealTimer();
     set({
       tabs: remaining,
       activeTabId: nextActive.id,
       document: nextActive.document,
       layers,
       auditReport: runConsistentAudit(nextActive.document),
+      seamAuditReport: runConsistentSeamAudit(nextActive.document),
+      hiddenRevealLayerIds: [],
       selectedLayerIds: validSelected,
       selectedLayerId: validSelected[validSelected.length - 1] ?? null,
       isolatedGroupId: nextActive.isolatedGroupId,
@@ -1868,12 +2105,15 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       newTab.id
     );
 
+    stopLiveRevealTimer();
     set({
       tabs: nextTabs,
       activeTabId: newTab.id,
       document: newDoc,
       layers,
       auditReport: runConsistentAudit(newDoc),
+      seamAuditReport: runConsistentSeamAudit(newDoc),
+      hiddenRevealLayerIds: [],
       historyPast: [],
       historyFuture: [],
       selectedLayerIds: newTab.selectedLayerIds,
@@ -2041,6 +2281,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     const nextTabs = [...syncedTabs, reopenedTab];
     const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
     const auditReport = runConsistentAudit(doc);
+    const seamAuditReport = runConsistentSeamAudit(doc);
+    stopLiveRevealTimer();
     projectGallery.saveOpenTabSession(
       nextTabs.map((t) => t.id),
       reopenedTab.id
@@ -2052,6 +2294,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       document: doc,
       layers,
       auditReport,
+      seamAuditReport,
+      hiddenRevealLayerIds: [],
       historyPast: [],
       historyFuture: [],
       selectedLayerIds: reopenedTab.selectedLayerIds,
@@ -2131,12 +2375,15 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       await persistDocumentImmediately(blankDoc);
       const withBlankGallery = upsertGalleryList(nextGallery, blankDoc);
       projectGallery.saveOpenTabSession([blankTab.id], blankTab.id);
+      stopLiveRevealTimer();
       set({
         tabs: [blankTab],
         activeTabId: blankTab.id,
         document: blankDoc,
         layers,
         auditReport: runConsistentAudit(blankDoc),
+        seamAuditReport: runConsistentSeamAudit(blankDoc),
+        hiddenRevealLayerIds: [],
         historyPast: [],
         historyFuture: [],
         selectedLayerIds: [],
@@ -2177,12 +2424,15 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       remaining.map((t) => t.id),
       nextActive.id
     );
+    stopLiveRevealTimer();
     set({
       tabs: remaining,
       activeTabId: nextActive.id,
       document: nextActive.document,
       layers,
       auditReport: runConsistentAudit(nextActive.document),
+      seamAuditReport: runConsistentSeamAudit(nextActive.document),
+      hiddenRevealLayerIds: [],
       selectedLayerIds: validSelected,
       selectedLayerId: validSelected[validSelected.length - 1] ?? null,
       isolatedGroupId: nextActive.isolatedGroupId,
@@ -2281,6 +2531,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     };
     const layers = extractLayers(fresh.svgString, fresh.motions, fresh.lockedLayers);
     const auditReport = runConsistentAudit(fresh);
+    const seamAuditReport = runConsistentSeamAudit(fresh);
+    stopLiveRevealTimer();
     schedulePersistDocument(fresh);
     const nextPast = [...state.historyPast.slice(-(MAX_HISTORY - 1)), makeHistorySnapshot(state)];
     const nextTabs = syncActiveTabInList(state.tabs, state.activeTabId, {
@@ -2301,6 +2553,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       document: fresh,
       layers,
       auditReport,
+      seamAuditReport,
+      hiddenRevealLayerIds: [],
       historyPast: nextPast,
       historyFuture: [],
       selectedLayerIds: ['Focal_Core'],

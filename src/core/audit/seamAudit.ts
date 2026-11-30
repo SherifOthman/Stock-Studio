@@ -1258,9 +1258,13 @@ export function runSeamAudit(
 
     // 6. Sloped Surface Flat Shadow Check (`SLOPED_SURFACE_FLAT_SHADOW`, severity: 'medium')
     // Detects flat horizontal shadow ellipses (|rot| < 2°) resting across sloped structural edges (|slopeDeg| > 4°).
-    const slopedEdges = structuralEdges.filter(
-      (e) => Math.abs(e.slopeDeg) > 4 && Math.abs(e.slopeDeg) < 65
-    );
+    // Strictly exclude `lighting` (sunbeams/light cones) and `backdrop` (walls/hills) layers as supporting surfaces.
+    const slopedEdges = structuralEdges.filter((e) => {
+      if (e.isBackdropOrLighting) return false;
+      const edgeOwner = layerById.get(e.ownerId);
+      if (edgeOwner?.role === 'lighting' || edgeOwner?.role === 'backdrop') return false;
+      return Math.abs(e.slopeDeg) > 4 && Math.abs(e.slopeDeg) < 65;
+    });
 
     if (slopedEdges.length > 0) {
       for (const el of Array.from(svg.querySelectorAll('ellipse'))) {

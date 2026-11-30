@@ -12,21 +12,30 @@ export const ShortcutsPopover: React.FC<{
   const essentialShortcuts = useMemo(
     () => [
       {
-        title: 'Tools',
+        title: 'Canvas & Navigation',
         items: [
-          { keys: ['V'], action: 'Select & Transform' },
-          { keys: ['A'], action: 'Direct Selection (Anchors)' },
-          { keys: ['H'], action: 'Hand / Pan' },
-          { keys: ['P'], action: 'Pen (Bézier path)' },
-          { keys: ['N'], action: 'Pencil (Freehand Bézier)' },
-          { keys: ['M'], action: 'Rectangle' },
-          { keys: ['L'], action: 'Ellipse' },
-          { keys: ['\\'], action: 'Line Segment' },
-          { keys: ['I'], action: 'Eyedropper' },
+          { keys: ['Drag'], action: 'Pan anywhere on canvas' },
+          { keys: ['Click'], action: 'Inspect & highlight layer' },
+          { keys: ['Wheel'], action: 'Zoom smoothly at cursor' },
+          {
+            keys: [`${STUDIO_SHORTCUTS.fitToView()} / ${STUDIO_SHORTCUTS.zoomIn()}`],
+            action: 'Fit to View / Zoom In-Out',
+          },
+          { keys: ['Tab'], action: 'Toggle Right Inspector' },
         ],
       },
       {
-        title: 'Canvas & Arrange',
+        title: 'Quick Capture & Copy Zoom',
+        items: [
+          { keys: ['C'], action: 'Copy full PNG preview' },
+          { keys: ['Z'], action: 'Toggle Copy Zoom mode' },
+          { keys: ['Enter'], action: 'Capture current zoomed view' },
+          { keys: ['Space', 'Drag'], action: 'Pan canvas while in Copy Zoom' },
+          { keys: ['Esc'], action: 'Exit Copy Zoom / clear selection' },
+        ],
+      },
+      {
+        title: 'Document & Layers',
         items: [
           {
             keys: [`${STUDIO_SHORTCUTS.undo()} / ${STUDIO_SHORTCUTS.redo()}`],
@@ -34,32 +43,10 @@ export const ShortcutsPopover: React.FC<{
           },
           {
             keys: [`${STUDIO_SHORTCUTS.copy()} / ${STUDIO_SHORTCUTS.paste()}`],
-            action: 'Copy / Paste (across tabs)',
+            action: 'Copy / Paste layer across tabs',
           },
-          { keys: ['Alt', 'Drag'], action: 'Duplicate / Break handle' },
-          { keys: ['Alt', 'Click'], action: 'Toggle sharp / smooth anchor' },
-          { keys: ['Shift', 'Drag'], action: 'Constrain / Aspect lock' },
-          {
-            keys: [`${STUDIO_SHORTCUTS.group()} / ${STUDIO_SHORTCUTS.ungroup()}`],
-            action: 'Group / Ungroup',
-          },
-          { keys: [STUDIO_SHORTCUTS.duplicate()], action: 'Duplicate layer' },
-          {
-            keys: [`${STUDIO_SHORTCUTS.bringForward()} / ${STUDIO_SHORTCUTS.sendBackward()}`],
-            action: 'Bring Forward / Send Backward',
-          },
-          {
-            keys: [`${STUDIO_SHORTCUTS.bringToFront()} / ${STUDIO_SHORTCUTS.sendToBack()}`],
-            action: 'To Front / To Back',
-          },
-          {
-            keys: [`${STUDIO_SHORTCUTS.fitToView()} / ${STUDIO_SHORTCUTS.zoomIn()}`],
-            action: 'Fit / Zoom In-Out',
-          },
-          { keys: [STUDIO_SHORTCUTS.toggleGrid()], action: 'Toggle artboard grid' },
-          { keys: [STUDIO_SHORTCUTS.swapFillStroke()], action: 'Swap Fill & Stroke' },
-          { keys: ['Tab', STUDIO_SHORTCUTS.toggleRightDock()], action: 'Toggle panels / dock' },
-          { keys: ['Arrows'], action: 'Nudge (Shift 10×)' },
+          { keys: ['Del'], action: 'Delete selected layer' },
+          { keys: ['?'], action: 'Toggle shortcuts menu' },
         ],
       },
     ],
@@ -88,12 +75,12 @@ export const ShortcutsPopover: React.FC<{
     <div
       ref={popoverRef}
       role="dialog"
-      aria-label="Essential Shortcuts"
-      className="absolute right-0 top-full mt-1.5 z-50 w-80 rounded-lg bg-[#12151E] border border-[#2C354D] shadow-[0_18px_48px_rgba(0,0,0,0.68)] p-3 flex flex-col gap-3 select-none"
+      aria-label="Keyboard Shortcuts"
+      className="absolute right-0 top-full mt-1.5 z-50 w-80 rounded-lg bg-[#11151C] border border-[#242B3D] shadow-[0_18px_48px_rgba(0,0,0,0.72)] p-3.5 flex flex-col gap-3 select-none"
     >
       {essentialShortcuts.map((group) => (
         <div key={group.title} className="flex flex-col gap-1.5">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#6F7C9B]">
+          <div className="text-[11px] font-medium text-[#7D89A6]">
             {group.title}
           </div>
           <div className="flex flex-col gap-1">
@@ -102,12 +89,12 @@ export const ShortcutsPopover: React.FC<{
                 key={item.action}
                 className="flex items-center justify-between gap-2 text-[11px]"
               >
-                <span className="text-[#C5CFE4] truncate">{item.action}</span>
+                <span className="text-[#CBD5E1] truncate">{item.action}</span>
                 <div className="flex items-center gap-0.5 shrink-0">
                   {item.keys.map((k, idx) => (
                     <kbd
                       key={idx}
-                      className="px-1.5 py-0.5 rounded bg-[#1A1F2E] border border-[#2E3852] font-mono text-[10px] text-[#E6ECF8] leading-none"
+                      className="px-1.5 py-0.5 rounded bg-[#181E2B] border border-[#2A334A] font-mono text-[10px] text-[#F1F5FF] leading-none"
                     >
                       {k}
                     </kbd>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -6,14 +6,34 @@ import {
   FileCode2,
   Film,
   Image as ImageIcon,
+  Link2,
+  Unlink2,
   XCircle,
 } from 'lucide-react';
-import { triggerBlobDownload } from '../../adapters/renderAdapter';
-import { Button, CustomSelect, Modal, Switch } from '../../components/ui/Primitives';
+import { ImageExportOptions, triggerBlobDownload } from '../../adapters/renderAdapter';
+import { Button } from '../../components/ui/shadcn/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '../../components/ui/shadcn/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../components/ui/shadcn/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/shadcn/tabs';
+import { StudioInput, StudioSwitch } from '../../components/ui/StudioControls';
+import { ENABLE_MOTION_STUDIO } from '../../core/config/features';
 import { ArtboardBackgroundMode } from '../../core/types';
 import { useStudioStore } from '../../store/useStudioStore';
 
 type ExportTab = 'svg' | 'image' | 'video';
+type ImageResPreset = ImageExportOptions['resolutionPreset'];
 
 export const ExportDialog: React.FC = () => {
   const open = useStudioStore((s) => s.exportOpen);
@@ -22,8 +42,10 @@ export const ExportDialog: React.FC = () => {
   const doc = useStudioStore((s) => s.document);
   const auditReport = useStudioStore((s) => s.auditReport);
   const playback = useStudioStore((s) => s.playback);
+  const flushLiveReveal = useStudioStore((s) => s.flushLiveReveal);
   const getActiveRenderAdapter = useStudioStore((s) => s.getActiveRenderAdapter);
 
+  const allowVideo = ENABLE_MOTION_STUDIO && mode === 'motion';
   const [tab, setTab] = useState<ExportTab>('svg');
 
   // SVG Options
@@ -32,9 +54,13 @@ export const ExportDialog: React.FC = () => {
   const [svgIncludeHidden, setSvgIncludeHidden] = useState(false);
   const [svgBgMode, setSvgBgMode] = useState<ArtboardBackgroundMode>('solid');
 
-  // Image Options
+  // Image Options (1080p, 4K, 16 MP, Native, Custom W×H)
   const [imgFormat, setImgFormat] = useState<'png' | 'jpg'>('png');
-  const [imgRes, setImgRes] = useState<'2k' | '4k' | 'native'>('4k');
+  const [imgRes, setImgRes] = useState<ImageResPreset>('4k');
+  const [jpgQuality, setJpgQuality] = useState<number>(96);
+  const [customWidth, setCustomWidth] = useState<number>(doc.artboard.width);
+  const [customHeight, setCustomHeight] = useState<number>(doc.artboard.height);
+  const [lockAspect, setLockAspect] = useState(true);
   const [imgBgMode, setImgBgMode] = useState<ArtboardBackgroundMode>('solid');
 
   // Video Options (Motion Studio only)
@@ -50,14 +76,49 @@ export const ExportDialog: React.FC = () => {
   const [errorText, setErrorText] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  // Enforce strict Vector Studio isolation whenever mode or modal open state changes
+  const artboardRatio = useMemo(
+    () => doc.artboard.width / Math.max(1, doc.artboard.height),
+    [doc.artboard.width, doc.artboard.height]
+  );
+
   useEffect(() => {
-    if (mode === 'vector') {
-      if (tab === 'video') setTab('svg');
-      if (svgBgMode === 'black' || svgBgMode === 'chroma-green') setSvgBgMode('solid');
-      if (imgBgMode === 'black' || imgBgMode === 'chroma-green') setImgBgMode('solid');
+    if (open) {
+      setCustomWidth(doc.artboard.width);
+      setCustomHeight(doc.artboard.height);
+      setStatusText(null);
+      setErrorText(null);
     }
-  }, [mode, open, tab, svgBgMode, imgBgMode]);
+  }, [open, doc.artboard.width, doc.artboard.height]);
+
+  useEffect(() => {
+    if (!allowVideo && tab === 'video') {
+      setTab('svg');
+    }
+  }, [allowVideo, tab]);
+
+  const resolvedImageDims = useMemo(() => {
+    const aspect = artboardRatio;
+    if (imgRes === 'custom') {
+      return {
+        w: Math.max(64, Math.min(8192, Math.round(customWidth || doc.artboard.width))),
+        h: Math.max(64, Math.min(8192, Math.round(customHeight || doc.artboard.height))),
+      };
+    }
+    if (imgRes === 'native') {
+      return { w: doc.artboard.width, h: doc.artboard.height };
+    }
+    if (imgRes === '16mp') {
+      const targetPixels = 16_000_000;
+      const w = Math.max(64, Math.round(Math.sqrt(targetPixels * aspect)));
+      const h = Math.max(64, Math.round(w / aspect));
+      return { w, h };
+    }
+    const maxEdge = imgRes === '4k' ? 3840 : imgRes === '2k' ? 2560 : 1920;
+    if (aspect >= 1) {
+      return { w: maxEdge, h: Math.max(64, Math.round(maxEdge / aspect)) };
+    }
+    return { w: Math.max(64, Math.round(maxEdge * aspect)), h: maxEdge };
+  }, [imgRes, customWidth, customHeight, doc.artboard.width, doc.artboard.height, artboardRatio]);
 
   const safeBaseName =
     doc.name
@@ -66,9 +127,10 @@ export const ExportDialog: React.FC = () => {
       .replace(/^-|-$/g, '') || 'vectormotion-asset';
 
   const handleExportSvg = async () => {
+    flushLiveReveal();
     setBusy(true);
     setErrorText(null);
-    setStatusText('Building SVG...');
+    setStatusText('Building clean SVG...');
     try {
       const adapter = getActiveRenderAdapter();
       const blob = await adapter.exportSvg(doc, {
@@ -88,19 +150,27 @@ export const ExportDialog: React.FC = () => {
   };
 
   const handleExportImage = async () => {
+    flushLiveReveal();
     setBusy(true);
     setErrorText(null);
-    setStatusText(`Rendering ${imgRes.toUpperCase()} ${imgFormat.toUpperCase()}...`);
+    const suffix =
+      imgRes === 'custom' ? `${resolvedImageDims.w}x${resolvedImageDims.h}` : imgRes;
+    setStatusText(
+      `Rendering ${resolvedImageDims.w}×${resolvedImageDims.h} ${imgFormat.toUpperCase()}...`
+    );
     try {
       const adapter = getActiveRenderAdapter();
       const blob = await adapter.exportImage(doc, {
-        filename: `${safeBaseName}-${imgRes}.${imgFormat}`,
+        filename: `${safeBaseName}-${suffix}.${imgFormat}`,
         format: imgFormat,
         resolutionPreset: imgRes,
-        backgroundMode: imgBgMode,
+        customWidth: imgRes === 'custom' ? resolvedImageDims.w : undefined,
+        customHeight: imgRes === 'custom' ? resolvedImageDims.h : undefined,
+        backgroundMode: imgFormat === 'jpg' && imgBgMode === 'transparent' ? 'solid' : imgBgMode,
+        quality: imgFormat === 'jpg' ? jpgQuality / 100 : undefined,
       });
-      triggerBlobDownload(blob, `${safeBaseName}-${imgRes}.${imgFormat}`);
-      setStatusText(`Saved ${safeBaseName}-${imgRes}.${imgFormat}`);
+      triggerBlobDownload(blob, `${safeBaseName}-${suffix}.${imgFormat}`);
+      setStatusText(`Saved ${safeBaseName}-${suffix}.${imgFormat}`);
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : 'Image export failed');
     } finally {
@@ -109,6 +179,7 @@ export const ExportDialog: React.FC = () => {
   };
 
   const handleExportVideo = async () => {
+    flushLiveReveal();
     setBusy(true);
     setProgress(0);
     setErrorText(null);
@@ -144,326 +215,439 @@ export const ExportDialog: React.FC = () => {
     }
   };
 
+  const handleCustomWidthChange = (raw: string) => {
+    const val = parseInt(raw, 10);
+    if (!Number.isFinite(val)) return;
+    setCustomWidth(val);
+    if (lockAspect && val > 0) {
+      setCustomHeight(Math.max(64, Math.round(val / artboardRatio)));
+    }
+  };
+
+  const handleCustomHeightChange = (raw: string) => {
+    const val = parseInt(raw, 10);
+    if (!Number.isFinite(val)) return;
+    setCustomHeight(val);
+    if (lockAspect && val > 0) {
+      setCustomWidth(Math.max(64, Math.round(val * artboardRatio)));
+    }
+  };
+
   const hasWebCodecs = typeof VideoEncoder !== 'undefined';
 
   return (
-    <Modal
+    <Dialog
       open={open}
-      onClose={() => {
-        if (!busy) setOpen(false);
+      onOpenChange={(next) => {
+        if (!busy) setOpen(next);
       }}
-      title="Export"
-      subtitle={`${doc.name} · ${doc.artboard.width}×${doc.artboard.height}`}
-      maxWidthClass="max-w-lg"
     >
-      <div className="flex flex-col gap-4">
-        {/* Format Tabs (Strictly isolated: hide Stock Video in Vector Studio) */}
-        <div
-          className={`grid ${
-            mode === 'motion' ? 'grid-cols-3' : 'grid-cols-2'
-          } gap-1 p-1 bg-[#0B0D12] border border-[#242B3D] rounded-lg`}
-        >
-          {(mode === 'motion'
-            ? [
-                { id: 'svg' as const, label: 'SVG Vector', icon: <FileCode2 className="w-3.5 h-3.5" /> },
-                { id: 'image' as const, label: '4K Image', icon: <ImageIcon className="w-3.5 h-3.5" /> },
-                { id: 'video' as const, label: 'Stock Video', icon: <Film className="w-3.5 h-3.5" /> },
-              ]
-            : [
-                { id: 'svg' as const, label: 'SVG Vector', icon: <FileCode2 className="w-3.5 h-3.5" /> },
-                { id: 'image' as const, label: '4K Image', icon: <ImageIcon className="w-3.5 h-3.5" /> },
-              ]
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setTab(item.id);
-                setErrorText(null);
-                setStatusText(null);
-              }}
-              className={`h-8 rounded-md text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                tab === item.id
-                  ? 'bg-[#1A2236] text-white border border-[#4F7CFF]/50'
-                  : 'text-[#8B97B4] hover:text-white'
-              }`}
-            >
-              {item.icon}
-              {item.label}
-            </button>
-          ))}
-        </div>
+      <DialogContent className="max-w-lg p-0">
+        <DialogHeader>
+          <DialogTitle>Export Artwork</DialogTitle>
+          <DialogDescription className="font-mono tabular-nums text-[11px]">
+            {doc.name} · {doc.artboard.width}×{doc.artboard.height}
+          </DialogDescription>
+        </DialogHeader>
 
-        {/* TAB 1: Commercial SVG */}
-        {tab === 'svg' && (
-          <div className="flex flex-col gap-3">
-            <div
-              className={`rounded-md border px-3 py-2 flex items-center gap-2 text-xs font-medium ${
-                auditReport.status === 'PASS'
-                  ? 'bg-[#0F241D] border-[#1D5440] text-[#6EE7B7]'
-                  : auditReport.status === 'WARN'
-                    ? 'bg-[#251E11] border-[#59441C] text-[#FCD34D]'
-                    : 'bg-[#2A151B] border-[#5C2332] text-[#FCA5A5]'
-              }`}
-            >
-              {auditReport.status === 'PASS' ? (
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-              ) : auditReport.status === 'WARN' ? (
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-              ) : (
-                <XCircle className="w-4 h-4 shrink-0" />
+        <div className="p-5 flex flex-col gap-4">
+          <Tabs
+            value={tab}
+            onValueChange={(v) => {
+              if (busy) return;
+              setTab(v as ExportTab);
+              setErrorText(null);
+              setStatusText(null);
+            }}
+          >
+            <TabsList className={`w-full grid ${allowVideo ? 'grid-cols-3' : 'grid-cols-2'}`}>
+              <TabsTrigger value="svg">
+                <FileCode2 className="w-3.5 h-3.5" />
+                Clean SVG
+              </TabsTrigger>
+              <TabsTrigger value="image">
+                <ImageIcon className="w-3.5 h-3.5" />
+                PNG / JPG
+              </TabsTrigger>
+              {allowVideo && (
+                <TabsTrigger value="video">
+                  <Film className="w-3.5 h-3.5" />
+                  Video
+                </TabsTrigger>
               )}
-              <span>Stock Audit: {auditReport.status}</span>
-            </div>
+            </TabsList>
 
-            <div className="flex flex-col gap-3 bg-[#151924] border border-[#242B3D] rounded-lg p-3.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-[#E6ECF8]">Flatten Opacity (EPS-10 Solid RGB)</span>
-                <Switch checked={svgFlatten} onChange={setSvgFlatten} />
+            {/* TAB 1: Clean SVG */}
+            <TabsContent value="svg" className="mt-4 flex flex-col gap-3">
+              <div
+                className={`rounded-md border px-3 py-2 flex items-center gap-2 text-xs font-medium ${
+                  auditReport.status === 'PASS'
+                    ? 'bg-[#0F241D] border-[#1D5440] text-[#6EE7B7]'
+                    : auditReport.status === 'WARN'
+                      ? 'bg-[#251E11] border-[#59441C] text-[#FCD34D]'
+                      : 'bg-[#2A151B] border-[#5C2332] text-[#FCA5A5]'
+                }`}
+              >
+                {auditReport.status === 'PASS' ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                ) : auditReport.status === 'WARN' ? (
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                ) : (
+                  <XCircle className="w-4 h-4 shrink-0" />
+                )}
+                <span>Stock Audit: {auditReport.status}</span>
               </div>
 
-              <div className="flex items-center justify-between pt-2.5 border-t border-[#242B3D] gap-4">
-                <span className="text-xs text-[#E6ECF8]">Backdrop</span>
-                <CustomSelect
-                  ariaLabel="SVG Backdrop"
-                  align="right"
-                  value={svgBgMode}
-                  options={
-                    mode === 'motion'
-                      ? [
-                          { value: 'solid', label: 'Solid Artboard' },
-                          { value: 'transparent', label: 'Transparent (No BG)' },
-                          { value: 'black', label: 'Pure Black' },
-                        ]
-                      : [
-                          { value: 'solid', label: 'Solid Artboard' },
-                          { value: 'transparent', label: 'Transparent (No BG)' },
-                        ]
-                  }
-                  onChange={setSvgBgMode}
-                  className="w-44"
-                />
-              </div>
+              <div className="flex flex-col gap-3 bg-[#151A25] border border-[#222A3C] rounded-lg p-3.5">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="text-xs text-[#E6ECF8]">Backdrop</span>
+                  <Select
+                    value={svgBgMode}
+                    onValueChange={(v) => setSvgBgMode(v as ArtboardBackgroundMode)}
+                  >
+                    <SelectTrigger aria-label="SVG Backdrop" className="w-44 h-7 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="solid">Solid Artboard</SelectItem>
+                      <SelectItem value="transparent">Transparent (No BG)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
 
-              <div className="flex items-center justify-between pt-2.5 border-t border-[#242B3D]">
-                <span className="text-xs text-[#E6ECF8]">Clip to Artboard</span>
-                <Switch checked={svgClipToArtboard} onChange={setSvgClipToArtboard} />
-              </div>
-
-              <div className="flex items-center justify-between pt-2.5 border-t border-[#242B3D]">
-                <span className="text-xs text-[#E6ECF8]">Include Hidden Layers</span>
-                <Switch checked={svgIncludeHidden} onChange={setSvgIncludeHidden} />
-              </div>
-            </div>
-
-            <Button variant="primary" size="md" disabled={busy} onClick={() => void handleExportSvg()}>
-              <Download className="w-4 h-4" />
-              Download SVG
-            </Button>
-          </div>
-        )}
-
-        {/* TAB 2: Image */}
-        {tab === 'image' && (
-          <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-3 bg-[#151924] border border-[#242B3D] rounded-lg p-3.5">
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] text-[#8B97B4]">Resolution</span>
-                <CustomSelect
-                  ariaLabel="Image Resolution"
-                  value={imgRes}
-                  options={[
-                    { value: '4k', label: '4K UHD', meta: '3840px' },
-                    { value: '2k', label: '2K QHD', meta: '2560px' },
-                    {
-                      value: 'native',
-                      label: 'Native',
-                      meta: `${doc.artboard.width}×${doc.artboard.height}`,
-                    },
-                  ]}
-                  onChange={setImgRes}
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] text-[#8B97B4]">Format</span>
-                <CustomSelect
-                  ariaLabel="Image Format"
-                  align="right"
-                  value={imgFormat}
-                  options={[
-                    { value: 'png', label: 'PNG (Alpha)' },
-                    { value: 'jpg', label: 'JPG (96%)' },
-                  ]}
-                  onChange={(fmt) => {
-                    setImgFormat(fmt);
-                    if (fmt === 'jpg' && imgBgMode === 'transparent') {
-                      setImgBgMode('solid');
-                    }
-                  }}
-                />
-              </div>
-
-              <div className="col-span-2 flex flex-col gap-1.5">
-                <span className="text-[11px] text-[#8B97B4]">Backdrop</span>
-                <CustomSelect
-                  ariaLabel="Image Backdrop"
-                  value={imgBgMode}
-                  options={
-                    mode === 'motion'
-                      ? imgFormat === 'png'
-                        ? [
-                            { value: 'solid', label: 'Solid Artboard' },
-                            { value: 'transparent', label: 'Transparent Alpha' },
-                            { value: 'black', label: 'Pure Black (#000000)' },
-                            { value: 'chroma-green', label: 'Chroma Green (#00FF00)' },
-                          ]
-                        : [
-                            { value: 'solid', label: 'Solid Artboard' },
-                            { value: 'black', label: 'Pure Black (#000000)' },
-                            { value: 'chroma-green', label: 'Chroma Green (#00FF00)' },
-                          ]
-                      : imgFormat === 'png'
-                        ? [
-                            { value: 'solid', label: 'Solid Artboard' },
-                            { value: 'transparent', label: 'Transparent Alpha' },
-                          ]
-                        : [{ value: 'solid', label: 'Solid Artboard' }]
-                  }
-                  onChange={setImgBgMode}
-                />
-              </div>
-            </div>
-
-            <Button variant="primary" size="md" disabled={busy} onClick={() => void handleExportImage()}>
-              <Download className="w-4 h-4" />
-              Export {imgRes.toUpperCase()} {imgFormat.toUpperCase()}
-            </Button>
-          </div>
-        )}
-
-        {/* TAB 3: Stock Video (Motion Studio only) */}
-        {mode === 'motion' && tab === 'video' && (
-          <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-3 bg-[#151924] border border-[#242B3D] rounded-lg p-3.5">
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] text-[#8B97B4]">Resolution</span>
-                <CustomSelect
-                  ariaLabel="Video Resolution"
-                  value={vidRes}
-                  options={[
-                    { value: '1080p', label: '1080p HD' },
-                    { value: '4k', label: '4K UHD' },
-                  ]}
-                  onChange={setVidRes}
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] text-[#8B97B4]">Frame Rate</span>
-                <CustomSelect
-                  ariaLabel="Video FPS"
-                  align="right"
-                  value={String(vidFps)}
-                  options={[
-                    { value: '30', label: '30 fps' },
-                    { value: '60', label: '60 fps' },
-                  ]}
-                  onChange={(v) => setVidFps(Number(v) as 30 | 60)}
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] text-[#8B97B4]">Duration</span>
-                <CustomSelect
-                  ariaLabel="Video Duration"
-                  value={String(vidDuration)}
-                  options={[3, 5, 8, 10, 15].map((s) => ({ value: String(s), label: `${s}s` }))}
-                  onChange={(v) => setVidDuration(Number(v))}
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] text-[#8B97B4]">Backdrop</span>
-                <CustomSelect
-                  ariaLabel="Video Backdrop"
-                  align="right"
-                  value={vidBgMode}
-                  options={[
-                    { value: 'solid', label: 'Solid (MP4)' },
-                    { value: 'black', label: 'Black #000000' },
-                    { value: 'chroma-green', label: 'Chroma #00FF00' },
-                    { value: 'transparent', label: 'Alpha (WebM)' },
-                  ]}
-                  onChange={setVidBgMode}
-                />
-              </div>
-
-              <div className="col-span-2 flex items-center justify-between pt-2 border-t border-[#242B3D]">
-                <span className="text-xs text-[#E6ECF8]">Seamless Loop</span>
-                <Switch checked={vidSeamless} onChange={setVidSeamless} />
-              </div>
-
-              <div className="col-span-2 text-[11px] text-[#7D89A6] font-mono">
-                Encoder:{' '}
-                <span className="text-[#C5CFE4]">
-                  {vidBgMode === 'transparent'
-                    ? 'WebM VP9 Alpha'
-                    : hasWebCodecs
-                      ? 'WebCodecs H.264 MP4'
-                      : 'MediaRecorder WebM'}
-                </span>
-              </div>
-            </div>
-
-            {busy && (
-              <div className="flex flex-col gap-1.5">
-                <div className="h-1.5 rounded-full bg-[#1A1F2E] overflow-hidden">
-                  <div
-                    style={{ width: `${Math.round(progress * 100)}%` }}
-                    className="h-full bg-[#4F7CFF] transition-all duration-150"
+                <div className="flex items-center justify-between pt-2.5 border-t border-[#222A3C]">
+                  <span className="text-xs text-[#E6ECF8]">
+                    Flatten Opacity (EPS-10 Solid RGB)
+                  </span>
+                  <StudioSwitch
+                    checked={svgFlatten}
+                    onCheckedChange={setSvgFlatten}
+                    aria-label="Flatten Opacity"
                   />
                 </div>
-                <div className="flex items-center justify-between text-[11px] text-[#9BA6C0] font-mono tabular-nums">
-                  <span>{statusText}</span>
-                  <span>{Math.round(progress * 100)}%</span>
+
+                <div className="flex items-center justify-between pt-2.5 border-t border-[#222A3C]">
+                  <span className="text-xs text-[#E6ECF8]">Clip to Artboard</span>
+                  <StudioSwitch
+                    checked={svgClipToArtboard}
+                    onCheckedChange={setSvgClipToArtboard}
+                    aria-label="Clip to Artboard"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between pt-2.5 border-t border-[#222A3C]">
+                  <span className="text-xs text-[#E6ECF8]">Include Hidden Layers</span>
+                  <StudioSwitch
+                    checked={svgIncludeHidden}
+                    onCheckedChange={setSvgIncludeHidden}
+                    aria-label="Include Hidden Layers"
+                  />
                 </div>
               </div>
-            )}
 
-            <div className="flex items-center gap-2">
               <Button
-                variant="primary"
+                variant="default"
                 size="md"
-                className="flex-1"
                 disabled={busy}
-                onClick={() => void handleExportVideo()}
+                onClick={() => void handleExportSvg()}
               >
-                <Film className="w-4 h-4" />
-                {busy ? 'Rendering...' : 'Export Video'}
+                <Download className="w-4 h-4" />
+                Download Clean SVG
               </Button>
-              {busy && (
-                <Button variant="danger" size="md" onClick={() => abortRef.current?.abort()}>
-                  Cancel
-                </Button>
-              )}
+            </TabsContent>
+
+            {/* TAB 2: Flexible Raster PNG / JPG */}
+            <TabsContent value="image" className="mt-4 flex flex-col gap-3">
+              <div className="grid grid-cols-2 gap-3 bg-[#151A25] border border-[#222A3C] rounded-lg p-3.5">
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[11px] text-[#8B97B4]">Format</span>
+                  <Select
+                    value={imgFormat}
+                    onValueChange={(v) => {
+                      const fmt = v as 'png' | 'jpg';
+                      setImgFormat(fmt);
+                      if (fmt === 'jpg' && imgBgMode === 'transparent') {
+                        setImgBgMode('solid');
+                      }
+                    }}
+                  >
+                    <SelectTrigger aria-label="Image Format">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="png">PNG (Lossless / Alpha)</SelectItem>
+                      <SelectItem value="jpg">JPG (96% Quality)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[11px] text-[#8B97B4]">Resolution</span>
+                  <Select
+                    value={imgRes}
+                    onValueChange={(v) => setImgRes(v as ImageResPreset)}
+                  >
+                    <SelectTrigger aria-label="Image Resolution">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1080p">1080p HD (1920px)</SelectItem>
+                      <SelectItem value="4k">4K UHD (3840px)</SelectItem>
+                      <SelectItem value="16mp">16 MP Stock</SelectItem>
+                      <SelectItem value="native">
+                        Native ({doc.artboard.width}×{doc.artboard.height})
+                      </SelectItem>
+                      <SelectItem value="custom">Custom W × H...</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {imgRes === 'custom' && (
+                  <div className="col-span-2 flex items-end gap-2 pt-1">
+                    <div className="flex-1 flex flex-col gap-1">
+                      <span className="text-[10px] text-[#7D89A6]">Width (px)</span>
+                      <StudioInput
+                        type="number"
+                        min={64}
+                        max={8192}
+                        value={customWidth}
+                        onChange={(e) => handleCustomWidthChange(e.target.value)}
+                        aria-label="Custom Export Width"
+                        className="font-mono tabular-nums"
+                      />
+                    </div>
+                    <Button
+                      variant={lockAspect ? 'secondary' : 'ghost'}
+                      size="icon-sm"
+                      onClick={() => setLockAspect((v) => !v)}
+                      title={lockAspect ? 'Aspect ratio locked' : 'Aspect ratio unlocked'}
+                      aria-label={lockAspect ? 'Unlock aspect ratio' : 'Lock aspect ratio'}
+                    >
+                      {lockAspect ? (
+                        <Link2 className="w-3.5 h-3.5 text-[#60A5FA]" />
+                      ) : (
+                        <Unlink2 className="w-3.5 h-3.5" />
+                      )}
+                    </Button>
+                    <div className="flex-1 flex flex-col gap-1">
+                      <span className="text-[10px] text-[#7D89A6]">Height (px)</span>
+                      <StudioInput
+                        type="number"
+                        min={64}
+                        max={8192}
+                        value={customHeight}
+                        onChange={(e) => handleCustomHeightChange(e.target.value)}
+                        aria-label="Custom Export Height"
+                        className="font-mono tabular-nums"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div className="col-span-2 flex flex-col gap-1.5">
+                  <span className="text-[11px] text-[#8B97B4]">Backdrop</span>
+                  <Select
+                    value={imgFormat === 'jpg' && imgBgMode === 'transparent' ? 'solid' : imgBgMode}
+                    onValueChange={(v) => setImgBgMode(v as ArtboardBackgroundMode)}
+                  >
+                    <SelectTrigger aria-label="Image Backdrop">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="solid">Solid Artboard</SelectItem>
+                      {imgFormat === 'png' && (
+                        <SelectItem value="transparent">Transparent Alpha</SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {imgFormat === 'jpg' && (
+                  <div className="col-span-2 flex flex-col gap-1.5 pt-1">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="text-[#8B97B4]">JPG Quality</span>
+                      <span className="font-mono tabular-nums text-[#E6ECF8]">{jpgQuality}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={60}
+                      max={100}
+                      step={1}
+                      value={jpgQuality}
+                      onChange={(e) => setJpgQuality(Number(e.target.value))}
+                      aria-label="JPG Compression Quality"
+                      className="studio-range w-full"
+                    />
+                  </div>
+                )}
+
+                <div className="col-span-2 pt-2 border-t border-[#222A3C] flex items-center justify-between text-[11px] text-[#7D89A6]">
+                  <span>Output Dimensions</span>
+                  <span className="font-mono tabular-nums text-[#E6ECF8]">
+                    {resolvedImageDims.w} × {resolvedImageDims.h} px (
+                    {((resolvedImageDims.w * resolvedImageDims.h) / 1_000_000).toFixed(1)} MP)
+                  </span>
+                </div>
+              </div>
+
+              <Button
+                variant="default"
+                size="md"
+                disabled={busy}
+                onClick={() => void handleExportImage()}
+              >
+                <Download className="w-4 h-4" />
+                Export {resolvedImageDims.w}×{resolvedImageDims.h} {imgFormat.toUpperCase()}
+              </Button>
+            </TabsContent>
+
+            {/* TAB 3: Video (Only when ENABLE_MOTION_STUDIO && mode === 'motion') */}
+            {allowVideo && (
+              <TabsContent value="video" className="mt-4 flex flex-col gap-3">
+                <div className="grid grid-cols-2 gap-3 bg-[#151A25] border border-[#222A3C] rounded-lg p-3.5">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[11px] text-[#8B97B4]">Resolution</span>
+                    <Select
+                      value={vidRes}
+                      onValueChange={(v) => setVidRes(v as '1080p' | '4k')}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1080p">1080p HD</SelectItem>
+                        <SelectItem value="4k">4K UHD</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[11px] text-[#8B97B4]">Frame Rate</span>
+                    <Select
+                      value={String(vidFps)}
+                      onValueChange={(v) => setVidFps(Number(v) as 30 | 60)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="30">30 fps</SelectItem>
+                        <SelectItem value="60">60 fps</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[11px] text-[#8B97B4]">Duration</span>
+                    <Select
+                      value={String(vidDuration)}
+                      onValueChange={(v) => setVidDuration(Number(v))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {[3, 5, 8, 10, 15].map((s) => (
+                          <SelectItem key={s} value={String(s)}>
+                            {s}s
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[11px] text-[#8B97B4]">Backdrop</span>
+                    <Select
+                      value={vidBgMode}
+                      onValueChange={(v) => setVidBgMode(v as ArtboardBackgroundMode)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="solid">Solid (MP4)</SelectItem>
+                        <SelectItem value="black">Black #000000</SelectItem>
+                        <SelectItem value="chroma-green">Chroma #00FF00</SelectItem>
+                        <SelectItem value="transparent">Alpha (WebM)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="col-span-2 flex items-center justify-between pt-2 border-t border-[#222A3C]">
+                    <span className="text-xs text-[#E6ECF8]">Seamless Loop</span>
+                    <StudioSwitch
+                      checked={vidSeamless}
+                      onCheckedChange={setVidSeamless}
+                      aria-label="Seamless Loop"
+                    />
+                  </div>
+
+                  <div className="col-span-2 text-[11px] text-[#7D89A6] font-mono">
+                    Encoder:{' '}
+                    <span className="text-[#CBD5E1]">
+                      {vidBgMode === 'transparent'
+                        ? 'WebM VP9 Alpha'
+                        : hasWebCodecs
+                          ? 'WebCodecs H.264 MP4'
+                          : 'MediaRecorder WebM'}
+                    </span>
+                  </div>
+                </div>
+
+                {busy && (
+                  <div className="flex flex-col gap-1.5">
+                    <div className="h-1.5 rounded-full bg-[#1A1F2E] overflow-hidden">
+                      <div
+                        style={{ width: `${Math.round(progress * 100)}%` }}
+                        className="h-full bg-[#3B82F6] transition-all duration-150"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-[#9BA6C0] font-mono tabular-nums">
+                      <span>{statusText}</span>
+                      <span>{Math.round(progress * 100)}%</span>
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="default"
+                    size="md"
+                    className="flex-1"
+                    disabled={busy}
+                    onClick={() => void handleExportVideo()}
+                  >
+                    <Film className="w-4 h-4" />
+                    {busy ? 'Rendering...' : 'Export Video'}
+                  </Button>
+                  {busy && (
+                    <Button
+                      variant="destructive"
+                      size="md"
+                      onClick={() => abortRef.current?.abort()}
+                    >
+                      Cancel
+                    </Button>
+                  )}
+                </div>
+              </TabsContent>
+            )}
+          </Tabs>
+
+          {!busy && statusText && (
+            <div className="text-xs text-[#6EE7B7] bg-[#0F241D] border border-[#1D5440] rounded-md px-3 py-2">
+              {statusText}
             </div>
-          </div>
-        )}
+          )}
 
-        {!busy && statusText && (
-          <div className="text-xs text-[#6EE7B7] bg-[#0F241D] border border-[#1D5440] rounded-md px-3 py-2">
-            {statusText}
-          </div>
-        )}
-
-        {errorText && (
-          <div className="text-xs text-[#FCA5A5] bg-[#2A151B] border border-[#5C2332] rounded-md px-3 py-2">
-            {errorText}
-          </div>
-        )}
-      </div>
-    </Modal>
+          {errorText && (
+            <div className="text-xs text-[#FCA5A5] bg-[#2A151B] border border-[#5C2332] rounded-md px-3 py-2">
+              {errorText}
+            </div>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 };

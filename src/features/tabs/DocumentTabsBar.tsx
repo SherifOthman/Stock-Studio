@@ -1,30 +1,18 @@
 import React, { useState } from 'react';
 import { FileCode2, Plus, X } from 'lucide-react';
-import { ConfirmDialog, StudioTooltip } from '../../components/ui/Primitives';
-import { extractLayers } from '../../core/document/svgEngine';
-import { StudioDocument } from '../../core/types';
+import { StudioTooltip } from '../../components/ui/Primitives';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '../../components/ui/shadcn/alert-dialog';
+import { isDocumentEmpty } from '../../lib/utils';
 import { DocumentTabState, useStudioStore } from '../../store/useStudioStore';
-
-function isTabNonEmpty(
-  tab: DocumentTabState,
-  activeTabId: string,
-  activeDoc: StudioDocument
-): boolean {
-  const doc = tab.id === activeTabId ? activeDoc : tab.document;
-  try {
-    const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
-    if (layers.length === 0) return false;
-    if (layers.length > 1) return true;
-    const only = layers[0];
-    // Treat a fresh blank canvas containing only the default BG_Backdrop rect as empty
-    if (only.id === 'BG_Backdrop' && only.childIds.length === 0 && only.elementCount <= 1) {
-      return false;
-    }
-    return true;
-  } catch {
-    return true;
-  }
-}
 
 export const DocumentTabsBar: React.FC = () => {
   const tabs = useStudioStore((s) => s.tabs);
@@ -53,12 +41,13 @@ export const DocumentTabsBar: React.FC = () => {
   };
 
   const handleRequestCloseTab = (tab: DocumentTabState) => {
-    if (isTabNonEmpty(tab, activeTabId, activeDocument)) {
-      const displayName = tab.id === activeTabId ? activeDocument.name : tab.document.name;
-      setPendingCloseTab({ id: tab.id, name: displayName });
-    } else {
+    const targetDoc = tab.id === activeTabId ? activeDocument : tab.document;
+    // Zero-nag instant close on blank/empty documents
+    if (isDocumentEmpty(targetDoc)) {
       closeDocumentTab(tab.id);
+      return;
     }
+    setPendingCloseTab({ id: tab.id, name: targetDoc.name });
   };
 
   return (
@@ -66,11 +55,14 @@ export const DocumentTabsBar: React.FC = () => {
       <div
         role="tablist"
         aria-label="Open Documents"
-        className="h-8 shrink-0 bg-[#0E1119] border-b border-[#242B3D] px-1.5 flex items-center gap-1 overflow-x-auto studio-scroll select-none"
+        className="h-8 shrink-0 bg-[#0C0F16] border-b border-[#1F2636] px-1.5 flex items-center justify-start gap-1 overflow-x-auto studio-scroll select-none"
       >
         {tabs.map((tab) => {
           const isActive = tab.id === activeTabId;
           const isEditing = editingTabId === tab.id;
+          const docName = isActive ? activeDocument.name : tab.document.name;
+          const artboard = isActive ? activeDocument.artboard : tab.document.artboard;
+
           return (
             <div
               key={tab.id}
@@ -81,12 +73,12 @@ export const DocumentTabsBar: React.FC = () => {
               }}
               onDoubleClick={(e) => {
                 e.stopPropagation();
-                beginRename(tab.id, tab.document.name);
+                beginRename(tab.id, docName);
               }}
-              className={`group h-7 max-w-[210px] min-w-[116px] px-2 rounded-t-md border border-b-0 flex items-center gap-1.5 text-[11px] transition-colors cursor-pointer shrink-0 ${
+              className={`group h-7 max-w-[220px] min-w-[120px] px-2 rounded-t-md border border-b-0 flex items-center gap-1.5 text-[11px] transition-colors cursor-pointer shrink-0 ${
                 isActive
-                  ? 'bg-[#171C2B] border-[#2C354D] border-t-2 border-t-[#4F7CFF] text-white'
-                  : 'bg-[#111520] border-transparent text-[#8B97B4] hover:text-[#D5DDF0] hover:bg-[#151A28]'
+                  ? 'bg-[#151A25] border-[#263046] border-t-2 border-t-[#3B82F6] text-[#F8FAFC]'
+                  : 'bg-[#0F131C] border-transparent text-[#8B97B4] hover:text-[#DCE4F5] hover:bg-[#131824]'
               }`}
             >
               <FileCode2
@@ -104,19 +96,19 @@ export const DocumentTabsBar: React.FC = () => {
                     if (e.key === 'Escape') setEditingTabId(null);
                   }}
                   onClick={(e) => e.stopPropagation()}
-                  className="flex-1 min-w-0 h-5 px-1 bg-[#0B0D12] border border-[#4F7CFF] rounded text-[11px] text-white focus:outline-none"
+                  className="flex-1 min-w-0 h-5 px-1 bg-[#090C12] border border-[#3B82F6] rounded text-[11px] text-white focus:outline-none"
                 />
               ) : (
                 <span
                   title="Double-click to rename document"
-                  className="flex-1 min-w-0 truncate font-medium"
+                  className="flex-1 min-w-0 truncate font-medium text-left"
                 >
-                  {tab.document.name}
+                  {docName}
                 </span>
               )}
 
               <span className="text-[9px] font-mono tabular-nums text-[#64708C] shrink-0 hidden sm:inline">
-                {tab.document.artboard.width}×{tab.document.artboard.height}
+                {artboard.width}×{artboard.height}
               </span>
 
               <StudioTooltip
@@ -125,15 +117,15 @@ export const DocumentTabsBar: React.FC = () => {
               >
                 <button
                   type="button"
-                  aria-label={`Close ${tab.document.name}`}
+                  aria-label={`Close ${docName}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     handleRequestCloseTab(tab);
                   }}
                   className={`w-4 h-4 rounded flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                     isActive
-                      ? 'text-[#7D89A6] hover:text-white hover:bg-[#242D45]'
-                      : 'text-[#5F6C8A] opacity-60 group-hover:opacity-100 hover:text-white hover:bg-[#242D45]'
+                      ? 'text-[#7D89A6] hover:text-white hover:bg-[#232C42]'
+                      : 'text-[#5F6C8A] opacity-60 group-hover:opacity-100 hover:text-white hover:bg-[#232C42]'
                   }`}
                 >
                   <X className="w-2.5 h-2.5" />
@@ -148,33 +140,46 @@ export const DocumentTabsBar: React.FC = () => {
             type="button"
             aria-label="New blank document tab"
             onClick={() => createDocumentTab()}
-            className="h-6 w-6 rounded flex items-center justify-center text-[#8B97B4] hover:text-white hover:bg-[#1A1F2E] transition-colors cursor-pointer shrink-0 ml-0.5"
+            className="h-6 w-6 rounded flex items-center justify-center text-[#8B97B4] hover:text-white hover:bg-[#171C29] transition-colors cursor-pointer shrink-0 ml-0.5"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
         </StudioTooltip>
       </div>
 
-      <ConfirmDialog
+      <AlertDialog
         open={pendingCloseTab !== null}
-        onClose={() => setPendingCloseTab(null)}
-        onConfirm={() => {
-          if (pendingCloseTab) {
-            closeDocumentTab(pendingCloseTab.id);
-          }
-          setPendingCloseTab(null);
+        onOpenChange={(open) => {
+          if (!open) setPendingCloseTab(null);
         }}
-        title="Close Tab?"
-        description={
-          pendingCloseTab
-            ? `Close "${pendingCloseTab.name}"? You can reopen it anytime, though this tab's undo history will reset.`
-            : ''
-        }
-        note="Your project is automatically saved in the Gallery and will not be deleted."
-        confirmLabel="Close Tab"
-        cancelLabel="Keep Open"
-        variant="primary"
-      />
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Close Tab?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingCloseTab
+                ? `Close "${pendingCloseTab.name}"? You can reopen it anytime, though this tab's undo history will reset.`
+                : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="rounded-md bg-[#0E1729] border border-[#223659] px-3 py-2 text-[11px] text-[#93C5FD]">
+            Your project is automatically saved in the Gallery and will not be deleted.
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep Open</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (pendingCloseTab) {
+                  closeDocumentTab(pendingCloseTab.id);
+                }
+                setPendingCloseTab(null);
+              }}
+            >
+              Close Tab
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 };

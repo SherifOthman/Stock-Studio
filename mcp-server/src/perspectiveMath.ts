@@ -101,6 +101,14 @@ function formatPoints(pts: Point2D[]): string {
   return pts.map((p) => `${r2(p.x)},${r2(p.y)}`).join(' ');
 }
 
+function escapeXmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
 function makeFace(
   pts: Point2D[],
   fill: string,
@@ -111,12 +119,12 @@ function makeFace(
   const planeAttr = planeEdge
     ? ` data-vm-plane="${planeEdge.x1},${planeEdge.y1},${planeEdge.x2},${planeEdge.y2}"`
     : '';
-  const roleAttr = faceRole ? ` data-vm-face="${faceRole}"` : '';
+  const roleAttr = faceRole ? ` data-vm-face="${escapeXmlAttr(faceRole)}"` : '';
   return {
     points: pts.map((p) => ({ x: r2(p.x), y: r2(p.y) })),
     pointsAttr,
     fill,
-    svg: `<polygon points="${pointsAttr}" fill="${fill}"${planeAttr}${roleAttr} />`,
+    svg: `<polygon points="${pointsAttr}" fill="${escapeXmlAttr(fill)}"${planeAttr}${roleAttr} />`,
   };
 }
 
@@ -132,6 +140,17 @@ export function createPerspectiveBox(input: PerspectiveBoxInput): PerspectiveBox
   const fy = frontFace.y;
   const fw = frontFace.width;
   const fh = frontFace.height;
+
+  if (
+    !Number.isFinite(vp.x) ||
+    !Number.isFinite(vp.y) ||
+    !Number.isFinite(fx) ||
+    !Number.isFinite(fy) ||
+    !Number.isFinite(fw) ||
+    !Number.isFinite(fh)
+  ) {
+    throw new Error('vp and frontFace coordinates must be finite numbers.');
+  }
 
   if (fw <= 0 || fh <= 0) {
     throw new Error('frontFace width and height must be positive.');
@@ -466,7 +485,9 @@ export function computePlaneMount(input: PlaneMountInput): PlaneMountComputation
 
   let skewTransformAttr: string | undefined;
   if (input.applySkewY && Math.abs(skewDeg) > 0.05) {
-    skewTransformAttr = `translate(${r2(targetX)} ${r2(targetY)}) skewY(${r2(skewDeg)}) translate(${r2(-targetX)} ${r2(-targetY)})`;
+    // Clamp extreme near-90deg shear angles so SVG tan(skewY) never approaches Infinity
+    const clampedSkew = Math.max(-82, Math.min(82, skewDeg));
+    skewTransformAttr = `translate(${r2(targetX)} ${r2(targetY)}) skewY(${r2(clampedSkew)}) translate(${r2(-targetX)} ${r2(-targetY)})`;
   }
 
   // Deterministic unique <clipPath> ID so multiple aboveEye mounts on the same shelf never collide
@@ -480,8 +501,10 @@ export function computePlaneMount(input: PlaneMountInput): PlaneMountComputation
     const padTop = Math.max(4000, box.height * 4);
     const leftX = Math.min(p1.x, mountedBBox.x) - padX;
     const rightX = Math.max(p2.x, mountedBBox.x + mountedBBox.width) + padX;
-    const leftY = Math.abs(dx) > 1e-6 ? slopeM * leftX + interceptB : p1.y;
-    const rightY = Math.abs(dx) > 1e-6 ? slopeM * rightX + interceptB : p2.y;
+    const isHorizontalOrSloped = Math.abs(dx) > 1e-6;
+    const flatY = Math.min(p1.y, p2.y);
+    const leftY = isHorizontalOrSloped ? slopeM * leftX + interceptB : flatY;
+    const rightY = isHorizontalOrSloped ? slopeM * rightX + interceptB : flatY;
     const topY = Math.min(leftY, rightY, mountedBBox.y) - padTop;
     const clipPts = formatPoints([
       { x: leftX, y: topY },

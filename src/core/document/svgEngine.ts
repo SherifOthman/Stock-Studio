@@ -911,7 +911,7 @@ export function ensureValidStudioSvg(
     topIdx++;
   }
 
-  pruneOrphanedDefs(svg);
+  // Keep all <defs> intact during live editing; unused <defs> are pruned only at final export.
   return serializeSvgRoot(svg);
 }
 
@@ -1409,7 +1409,7 @@ export function upsertLayerSvg(
     ancestor = ancestor.parentElement;
   }
 
-  pruneOrphanedDefs(svg);
+  // Keep all <defs> intact during live editing (shared gradients/clipPaths may be referenced by subsequent layers).
   return { svgString: serializeSvgRoot(svg), layerId, parentId: finalParentId };
 }
 
@@ -1949,13 +1949,7 @@ export function updateLayerPaintSvg(
     }
   }
 
-  pruneOrphanedDefs(svg);
-  for (const defs of Array.from(svg.querySelectorAll('defs'))) {
-    if (defs.children.length === 0) {
-      defs.remove();
-    }
-  }
-
+  // Keep all <defs> intact during live editing; unused <defs> are pruned only at final export.
   return serializeSvgRoot(svg);
 }
 
@@ -2268,7 +2262,7 @@ export function deleteLayerSvg(svgString: string, layerId: string): string {
     throw new Error(`Layer "${layerId}" not found`);
   }
   g.remove();
-  pruneOrphanedDefs(svg);
+  // Keep all <defs> intact during live editing; unused <defs> are pruned only at final export.
   return serializeSvgRoot(svg);
 }
 

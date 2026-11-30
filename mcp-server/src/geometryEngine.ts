@@ -188,7 +188,12 @@ function importInputToPathItems(scope: any, input: GeometryPathInput): any[] {
         ? new scope.CompoundPath(trimmed)
         : new scope.Path(trimmed);
     applyTransformOffset(scope, item, input.transformOffset);
-    rawPaths = [item];
+    if (item.bounds && (item.bounds.width > 0 || item.bounds.height > 0)) {
+      rawPaths = [item];
+    } else {
+      item.remove();
+      rawPaths = [];
+    }
   } else if (input.svg && input.svg.trim()) {
     const trimmed = input.svg.trim();
     // Strip <defs>...</defs> blocks so clipPath/gradient children are not imported as drawable geometry
@@ -446,7 +451,8 @@ export function runRoundAndOffset(params: {
 
   return withPaperScope((scope) => {
     const items = importInputToPathItems(scope, params.input);
-    let current = unitePathItems(scope, items, true);
+    const preserveOpen = items.length === 1 && Math.abs(offsetDistance) <= 1e-4;
+    let current = unitePathItems(scope, items, !preserveOpen);
 
     if (cornerRadius > 0) {
       const rounded = roundPathItemCorners(scope, current, cornerRadius);
@@ -461,7 +467,12 @@ export function runRoundAndOffset(params: {
         insert: false,
       });
       current.remove();
-      if (!offsetResult) {
+      const offsetD = offsetResult ? (offsetResult.pathData || '').trim() : '';
+      const hasArea =
+        Boolean(offsetResult?.bounds) &&
+        (offsetResult.bounds.width > 0.01 || offsetResult.bounds.height > 0.01);
+      if (!offsetResult || !offsetD || !hasArea) {
+        if (offsetResult && typeof offsetResult.remove === 'function') offsetResult.remove();
         throw new Error(
           `Offset of ${offsetDistance}px collapsed the path completely (shape too narrow for negative inset).`
         );
@@ -525,8 +536,22 @@ export function runProjectShadow(params: {
     const srcBounds = silhouette.bounds;
 
     if (params.baseline) {
-      const { x1, y1, x2, y2 } = params.baseline;
-      const angleDeg = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
+      // Normalize left-to-right so right-to-left endpoints never flip cast direction by 180deg
+      const rawB = params.baseline;
+      const [p1, p2] =
+        rawB.x1 <= rawB.x2
+          ? [
+              { x: rawB.x1, y: rawB.y1 },
+              { x: rawB.x2, y: rawB.y2 },
+            ]
+          : [
+              { x: rawB.x2, y: rawB.y2 },
+              { x: rawB.x1, y: rawB.y1 },
+            ];
+      const { x: x1, y: y1 } = p1;
+      const { x: x2, y: y2 } = p2;
+      const segLen = Math.hypot(x2 - x1, y2 - y1);
+      const angleDeg = segLen > 1e-6 ? (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI : 0;
       const pivot = new scope.Point(x1, y1);
 
       // Rotate into baseline-local frame (where baseline lies along y = y1)
@@ -670,12 +695,21 @@ export function runMirrorAndArray(params: {
 
       const d1 = (base.pathData || '').trim();
       const d2 = (mirrored.pathData || '').trim();
+      const isCompound1 = base.className === 'CompoundPath' && (base.children?.length ?? 0) > 1;
+      const isCompound2 = mirrored.className === 'CompoundPath' && (mirrored.children?.length ?? 0) > 1;
       const b1 = rectToBBox(base.bounds);
       const b2 = rectToBBox(mirrored.bounds);
       const unionRect = base.bounds.unite(mirrored.bounds);
-      const style1: GeometryStyleOptions = { ...params.style };
+      const style1: GeometryStyleOptions = {
+        ...params.style,
+        ...(isCompound1 ? { fillRule: 'evenodd' as const } : {}),
+      };
+      const style2: GeometryStyleOptions = {
+        ...params.style,
+        ...(isCompound2 ? { fillRule: 'evenodd' as const } : {}),
+      };
       return {
-        svg: [buildPathElement(d1, style1), buildPathElement(d2, style1)].join('\n'),
+        svg: [buildPathElement(d1, style1), buildPathElement(d2, style2)].join('\n'),
         paths: [d1, d2],
         instances: [
           { x: b1.x, y: b1.y, scale: 1, bbox: b1 },
@@ -816,16 +850,57 @@ export function runExpandStroke(params: {
       throw new Error('No vector paths found to expand.');
     }
 
+    // paperjs-offset natively supports 'butt' and 'round' caps only.
+    // For SVG 'square' caps on open paths, extend start/end endpoints along their exact tangents by halfWidth and expand with 'butt'.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const extendOpenPathForSquareCap = (path: any): any => {
+      const clone = path.clone({ insert: false });
+      if (clone.closed || !clone.segments || clone.segments.length < 2 || clone.length <= 1e-4) {
+        return clone;
+      }
+      const startTan = clone.getTangentAt(0);
+      const endTan = clone.getTangentAt(clone.length);
+      if (startTan && startTan.length > 1e-4) {
+        const p0 = clone.firstSegment.point.subtract(startTan.normalize(halfWidth));
+        clone.insert(0, new scope.Segment(p0));
+      }
+      if (endTan && endTan.length > 1e-4) {
+        const pEnd = clone.lastSegment.point.add(endTan.normalize(halfWidth));
+        clone.add(new scope.Segment(pEnd));
+      }
+      return clone;
+    };
+
+    const effectiveCap = cap === 'square' ? 'butt' : cap;
+
     // Expand each path individually and unite into one clean filled silhouette
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const expandedList: any[] = [];
     for (const item of items) {
-      const expanded = PaperOffset.offsetStroke(item, halfWidth, {
-        cap,
+      let preparedItem = item;
+      let createdTemp = false;
+      if (cap === 'square') {
+        if (item.className === 'CompoundPath') {
+          const cp = new scope.CompoundPath({ insert: false });
+          for (const child of item.children ?? []) {
+            cp.addChild(extendOpenPathForSquareCap(child));
+          }
+          preparedItem = cp;
+          createdTemp = true;
+        } else {
+          preparedItem = extendOpenPathForSquareCap(item);
+          createdTemp = true;
+        }
+      }
+      const expanded = PaperOffset.offsetStroke(preparedItem, halfWidth, {
+        cap: effectiveCap,
         join,
         limit: miterLimit,
         insert: false,
       });
+      if (createdTemp && typeof preparedItem.remove === 'function') {
+        preparedItem.remove();
+      }
       if (expanded) {
         expandedList.push(expanded);
       }
