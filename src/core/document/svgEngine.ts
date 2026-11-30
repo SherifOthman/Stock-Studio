@@ -652,7 +652,7 @@ export function updateShapeParamsSvg(
     el.setAttribute('points', buildStarPoints(cx, cy, rx, ry, points, innerRatio));
   }
 
-  if ((explicitKind === 'line' || tag === 'line') && params.strokeWidth !== undefined) {
+  if (params.strokeWidth !== undefined) {
     const sw = Math.max(1, Math.min(120, Math.round(params.strokeWidth)));
     el.setAttribute('stroke-width', String(sw));
   }
