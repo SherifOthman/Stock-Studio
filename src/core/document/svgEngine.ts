@@ -331,6 +331,132 @@ function collectIdReferences(root: Element): Set<string> {
 }
 
 /**
+ * Transitively collects all `<defs>` entries referenced by `targetEl` (and its descendants)
+ * via `url(#id)`, `href="#id"`, or `xlink:href="#id"` and serializes them cleanly without `<defs>` wrapper.
+ */
+export function extractReferencedDefsMarkup(svg: Element, targetEl: Element): string {
+  const defsList = Array.from(svg.querySelectorAll('defs'));
+  if (defsList.length === 0) return '';
+
+  const defEntriesById = new Map<string, Element>();
+  const orderedEntries: Element[] = [];
+  for (const defs of defsList) {
+    for (const child of Array.from(defs.children)) {
+      orderedEntries.push(child);
+      const id = child.getAttribute('id');
+      if (id) defEntriesById.set(id, child);
+      for (const nested of Array.from(child.querySelectorAll('[id]'))) {
+        const nid = nested.getAttribute('id');
+        if (nid) defEntriesById.set(nid, child);
+      }
+    }
+  }
+  if (orderedEntries.length === 0) return '';
+
+  const reachableEntries = new Set<Element>();
+  const visitedIds = new Set<string>();
+  const queue = Array.from(collectIdReferences(targetEl));
+
+  while (queue.length > 0) {
+    const refId = queue.pop()!;
+    if (visitedIds.has(refId)) continue;
+    visitedIds.add(refId);
+    const entry = defEntriesById.get(refId);
+    if (!entry) continue;
+    if (!reachableEntries.has(entry)) {
+      reachableEntries.add(entry);
+      for (const nestedRef of collectIdReferences(entry)) {
+        if (!visitedIds.has(nestedRef)) {
+          queue.push(nestedRef);
+        }
+      }
+    }
+  }
+
+  if (reachableEntries.size === 0) return '';
+  const serializer = new XMLSerializer();
+  return orderedEntries
+    .filter((entry) => reachableEntries.has(entry))
+    .map((entry) =>
+      serializer
+        .serializeToString(entry)
+        .replace(/\s+xmlns(?:(?::svg))?="http:\/\/www\.w3\.org\/2000\/svg"/g, '')
+    )
+    .join('\n');
+}
+
+/**
+ * Non-destructively filters an SVG document string so only the specified `isolatedLayerIds`
+ * (along with their ancestor `<g>` transform/clip wrappers, their full descendant subtrees,
+ * and `<defs>`) remain visible. `BG_*` backdrops are excluded unless explicitly listed in
+ * `isolatedLayerIds` (or an ancestor/descendant of a listed layer).
+ */
+export function filterSvgToIsolatedLayers(
+  svgString: string,
+  isolatedLayerIds: string[]
+): string {
+  const targetIds = new Set(isolatedLayerIds.map((id) => id.trim()).filter(Boolean));
+  if (targetIds.size === 0) return svgString;
+
+  const { svg } = parseSvgRoot(svgString);
+  svg.setAttribute('xmlns', SVG_NS);
+
+  const matchedGroups = Array.from(svg.querySelectorAll('g[id]')).filter((g) => {
+    if (g.closest('defs')) return false;
+    const id = g.getAttribute('id');
+    return Boolean(id && targetIds.has(id));
+  });
+
+  const keepNodes = new Set<Element>();
+  const forceVisibleNodes = new Set<Element>();
+
+  for (const g of matchedGroups) {
+    keepNodes.add(g);
+    forceVisibleNodes.add(g);
+    for (const desc of Array.from(g.querySelectorAll('*'))) {
+      keepNodes.add(desc);
+    }
+    let parent = g.parentElement;
+    while (parent && parent !== svg) {
+      keepNodes.add(parent);
+      forceVisibleNodes.add(parent);
+      parent = parent.parentElement;
+    }
+  }
+
+  const NON_VISUAL_ROOT_TAGS = new Set(['defs', 'title', 'desc', 'metadata', 'style']);
+
+  const pruneChildren = (container: Element) => {
+    for (const child of Array.from(container.children)) {
+      const tag = child.tagName.toLowerCase();
+      if (container === svg && NON_VISUAL_ROOT_TAGS.has(tag)) {
+        continue;
+      }
+      if (!keepNodes.has(child)) {
+        child.remove();
+        continue;
+      }
+      if (forceVisibleNodes.has(child)) {
+        if (child.getAttribute('display') === 'none') {
+          child.removeAttribute('display');
+        }
+        if (child.getAttribute('visibility') === 'hidden') {
+          child.removeAttribute('visibility');
+        }
+      }
+      // Recurse into ancestor wrappers so non-isolated siblings are pruned,
+      // while matched target groups retain their full descendant subtrees intact.
+      if (!matchedGroups.includes(child)) {
+        pruneChildren(child);
+      }
+    }
+  };
+
+  pruneChildren(svg);
+  return serializeSvgRoot(svg);
+}
+
+/**
  * Transitively removes unreferenced `<defs>` definitions (gradients, clipPaths, masks,
  * patterns, filters, symbols, markers) that are not reachable from any non-`<defs>` element.
  */
@@ -1201,6 +1327,7 @@ export function getLayerSvgDetails(
     .map((node) => serializer.serializeToString(node))
     .join('');
   const outerSvg = serializer.serializeToString(g);
+  const referencedDefsSvg = extractReferencedDefsMarkup(svg, g);
 
   return {
     id,
@@ -1214,6 +1341,7 @@ export function getLayerSvgDetails(
     transform,
     innerSvg,
     outerSvg,
+    ...(referencedDefsSvg ? { referencedDefsSvg } : {}),
   };
 }
 

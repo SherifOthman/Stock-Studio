@@ -70,6 +70,7 @@ export interface DocumentTabState {
   document: StudioDocument;
   selectedLayerIds: string[];
   isolatedGroupId: string | null;
+  isolatedLayerIds: string[];
   collapsedGroups: Record<string, boolean>;
   historyPast: HistoryEntry[];
   historyFuture: HistoryEntry[];
@@ -123,6 +124,8 @@ interface StudioStoreState {
   selectedLayerId: string | null;
   /** Illustrator-style double-click group isolation mode */
   isolatedGroupId: string | null;
+  /** Non-destructive Multi-Solo isolation layer IDs (renders over neutral mid-gray checkerboard) */
+  isolatedLayerIds: string[];
   collapsedGroups: Record<string, boolean>;
   activeTool: StudioTool;
   zoom: number;
@@ -189,6 +192,10 @@ interface StudioStoreState {
   toggleLayerSelection: (layerId: string) => void;
   clearSelection: () => void;
   setIsolatedGroupId: (groupId: string | null) => void;
+  toggleSoloLayer: (layerId: string) => void;
+  setIsolatedLayerIds: (layerIds: string[]) => void;
+  clearSoloLayers: () => void;
+  copyIsolatedShot: (layerIds?: string[]) => Promise<boolean>;
   toggleGroupCollapse: (groupId: string) => void;
   toggleLayerLock: (layerId: string) => void;
   setActiveTool: (tool: StudioTool) => void;
@@ -612,6 +619,7 @@ function makeTabFromDocument(doc: StudioDocument): DocumentTabState {
     document: doc,
     selectedLayerIds: firstSelectable ? [firstSelectable] : [],
     isolatedGroupId: null,
+    isolatedLayerIds: [],
     collapsedGroups: {},
     historyPast: [],
     historyFuture: [],
@@ -671,6 +679,7 @@ const initialTab: DocumentTabState = {
   document: initialDocument,
   selectedLayerIds: ['Focal_Core'],
   isolatedGroupId: null,
+  isolatedLayerIds: [],
   collapsedGroups: {},
   historyPast: [],
   historyFuture: [],
@@ -952,6 +961,9 @@ function getCommandBus(): StudioCommandBus {
             layers.some(
               (l) => l.id === targetTab.isolatedGroupId && l.isGroup && l.childIds.length > 0
             );
+          const validSoloIds = (targetTab.isolatedLayerIds ?? []).filter((id) =>
+            layers.some((l) => l.id === id)
+          );
 
           let historyPast = targetTab.historyPast;
           let historyFuture = targetTab.historyFuture;
@@ -978,6 +990,7 @@ function getCommandBus(): StudioCommandBus {
                   document: nextDoc,
                   selectedLayerIds: validIds,
                   isolatedGroupId: isolatedStillValid ? targetTab.isolatedGroupId : null,
+                  isolatedLayerIds: validSoloIds,
                   historyPast,
                   historyFuture,
                 }
@@ -1008,6 +1021,9 @@ function getCommandBus(): StudioCommandBus {
           layers.some(
             (l) => l.id === state.isolatedGroupId && l.isGroup && l.childIds.length > 0
           );
+        const validSoloIds = state.isolatedLayerIds.filter((id) =>
+          layers.some((l) => l.id === id)
+        );
 
         let historyPast = state.historyPast;
         let historyFuture = state.historyFuture;
@@ -1046,6 +1062,7 @@ function getCommandBus(): StudioCommandBus {
           document: nextDoc,
           selectedLayerIds: validIds,
           isolatedGroupId: nextIsolated,
+          isolatedLayerIds: validSoloIds,
           collapsedGroups: state.collapsedGroups,
           historyPast,
           historyFuture,
@@ -1064,6 +1081,7 @@ function getCommandBus(): StudioCommandBus {
           selectedLayerIds: validIds,
           selectedLayerId: validIds[validIds.length - 1] ?? null,
           isolatedGroupId: nextIsolated,
+          isolatedLayerIds: validSoloIds,
           ...(changed
             ? { galleryProjects: upsertGalleryList(state.galleryProjects, nextDoc) }
             : {}),
@@ -1229,6 +1247,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   selectedLayerIds: ['Focal_Core'],
   selectedLayerId: 'Focal_Core',
   isolatedGroupId: null,
+  isolatedLayerIds: [],
   collapsedGroups: {},
   activeTool: 'select',
   zoom: 1,
@@ -1364,6 +1383,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
           selectedLayerId:
             activeTab.selectedLayerIds[activeTab.selectedLayerIds.length - 1] ?? null,
           isolatedGroupId: null,
+          isolatedLayerIds: [],
           collapsedGroups: {},
           galleryProjects: projects,
           libraryAssets: assets,
@@ -1508,6 +1528,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         document: prevDoc,
         selectedLayerIds: validIds,
         isolatedGroupId: null,
+        isolatedLayerIds: [],
         collapsedGroups: state.collapsedGroups,
         historyPast: nextPast,
         historyFuture: nextFuture,
@@ -1528,6 +1549,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         selectedLayerIds: validIds,
         selectedLayerId: validIds[validIds.length - 1] ?? null,
         isolatedGroupId: null,
+        isolatedLayerIds: [],
         historyPast: nextPast,
         historyFuture: nextFuture,
         contextMenu: null,
@@ -1568,6 +1590,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         document: nextDoc,
         selectedLayerIds: validIds,
         isolatedGroupId: null,
+        isolatedLayerIds: [],
         collapsedGroups: state.collapsedGroups,
         historyPast: nextPast,
         historyFuture: remainingFuture,
@@ -1588,6 +1611,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         selectedLayerIds: validIds,
         selectedLayerId: validIds[validIds.length - 1] ?? null,
         isolatedGroupId: null,
+        isolatedLayerIds: [],
         historyPast: nextPast,
         historyFuture: remainingFuture,
         contextMenu: null,
@@ -1713,6 +1737,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         document: nextDoc,
         selectedLayerIds: state.selectedLayerIds,
         isolatedGroupId: state.isolatedGroupId,
+        isolatedLayerIds: state.isolatedLayerIds,
         collapsedGroups: state.collapsedGroups,
         historyPast: state.historyPast,
         historyFuture: state.historyFuture,
@@ -1785,7 +1810,123 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
   clearSelection: () => set({ selectedLayerIds: [], selectedLayerId: null }),
 
-  setIsolatedGroupId: (isolatedGroupId) => set({ isolatedGroupId }),
+  setIsolatedGroupId: (isolatedGroupId) =>
+    set({
+      isolatedGroupId,
+      isolatedLayerIds: isolatedGroupId ? [isolatedGroupId] : [],
+    }),
+
+  toggleSoloLayer: (layerId) =>
+    set((state) => {
+      const exists = state.isolatedLayerIds.includes(layerId);
+      const next = exists
+        ? state.isolatedLayerIds.filter((id) => id !== layerId)
+        : [...state.isolatedLayerIds, layerId];
+      const nextGroup =
+        next.length === 1 && state.layers.find((l) => l.id === next[0])?.isGroup
+          ? next[0]
+          : null;
+      return {
+        isolatedLayerIds: next,
+        isolatedGroupId: nextGroup,
+      };
+    }),
+
+  setIsolatedLayerIds: (layerIds) =>
+    set((state) => {
+      const unique = Array.from(new Set(layerIds.filter(Boolean)));
+      const nextGroup =
+        unique.length === 1 && state.layers.find((l) => l.id === unique[0])?.isGroup
+          ? unique[0]
+          : null;
+      return {
+        isolatedLayerIds: unique,
+        isolatedGroupId: nextGroup,
+      };
+    }),
+
+  clearSoloLayers: () => set({ isolatedLayerIds: [], isolatedGroupId: null }),
+
+  copyIsolatedShot: async (explicitLayerIds) => {
+    const state = get();
+    const targetIds = Array.from(
+      new Set((explicitLayerIds && explicitLayerIds.length > 0 ? explicitLayerIds : state.isolatedLayerIds).filter(Boolean))
+    );
+    if (targetIds.length === 0) {
+      state.showToast('Solo one or more layers first to copy an isolated shot');
+      return false;
+    }
+
+    state.flushLiveReveal();
+    const doc = state.document;
+    const boxes = measureLiveLayerBoundingBoxes(doc);
+    const boxMap = new Map(boxes.map((b) => [b.layerId, b]));
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+
+    for (const id of targetIds) {
+      const liveBox = boxMap.get(id);
+      const cached = state.layerBBoxes[id];
+      const box =
+        liveBox && (liveBox.width > 0 || liveBox.height > 0)
+          ? liveBox
+          : cached && (cached.width > 0 || cached.height > 0)
+            ? cached
+            : null;
+      if (!box) continue;
+      minX = Math.min(minX, box.x);
+      minY = Math.min(minY, box.y);
+      maxX = Math.max(maxX, box.x + box.width);
+      maxY = Math.max(maxY, box.y + box.height);
+    }
+
+    let crop: { x: number; y: number; width: number; height: number } | undefined;
+    if (Number.isFinite(minX) && Number.isFinite(minY) && maxX > minX && maxY > minY) {
+      const span = Math.max(maxX - minX, maxY - minY);
+      const pad = Math.max(40, Math.round(span * 0.08));
+      const x = Math.max(0, Math.floor(minX - pad));
+      const y = Math.max(0, Math.floor(minY - pad));
+      const right = Math.min(doc.artboard.width, Math.ceil(maxX + pad));
+      const bottom = Math.min(doc.artboard.height, Math.ceil(maxY + pad));
+      if (right > x && bottom > y) {
+        crop = {
+          x,
+          y,
+          width: Math.max(8, right - x),
+          height: Math.max(8, bottom - y),
+        };
+      }
+    }
+
+    try {
+      const dataUrl = await defaultBrowserRenderAdapter.renderSnapshotBase64(doc, 1536, crop, {
+        format: 'png',
+        maxDim: 1536,
+        isolateLayerIds: targetIds,
+        backdropMode: 'checkerboard',
+      });
+      if (!dataUrl || typeof navigator === 'undefined' || !navigator.clipboard?.write) {
+        state.showToast('Clipboard write blocked — allow clipboard access in browser');
+        return false;
+      }
+      const res = await fetch(dataUrl);
+      const blob = await res.blob();
+      const pngBlob = blob.type === 'image/png' ? blob : new Blob([blob], { type: 'image/png' });
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+      const label =
+        targetIds.length === 1
+          ? state.layers.find((l) => l.id === targetIds[0])?.name || targetIds[0]
+          : `${targetIds.length} layers`;
+      state.showToast(`Isolated shot copied (${label}) — ready to paste`);
+      return true;
+    } catch {
+      state.showToast('Failed to copy isolated shot to clipboard');
+      return false;
+    }
+  },
 
   toggleGroupCollapse: (groupId) =>
     set((state) => ({
@@ -1934,6 +2075,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       document: state.document,
       selectedLayerIds: state.selectedLayerIds,
       isolatedGroupId: state.isolatedGroupId,
+      isolatedLayerIds: state.isolatedLayerIds,
       collapsedGroups: state.collapsedGroups,
       historyPast: state.historyPast,
       historyFuture: state.historyFuture,
@@ -2001,6 +2143,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       document: newDoc,
       selectedLayerIds: [],
       isolatedGroupId: null,
+      isolatedLayerIds: [],
       collapsedGroups: {},
       historyPast: [],
       historyFuture: [],
@@ -2034,6 +2177,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       selectedLayerIds: [],
       selectedLayerId: null,
       isolatedGroupId: null,
+      isolatedLayerIds: [],
       collapsedGroups: {},
       mode: newMode,
       zoom: 1,
@@ -2054,6 +2198,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       document: state.document,
       selectedLayerIds: state.selectedLayerIds,
       isolatedGroupId: state.isolatedGroupId,
+      isolatedLayerIds: state.isolatedLayerIds,
       collapsedGroups: state.collapsedGroups,
       historyPast: state.historyPast,
       historyFuture: state.historyFuture,
@@ -2099,6 +2244,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       selectedLayerIds: validSelected,
       selectedLayerId: validSelected[validSelected.length - 1] ?? null,
       isolatedGroupId: target.isolatedGroupId,
+      isolatedLayerIds: target.isolatedLayerIds ?? [],
       collapsedGroups: target.collapsedGroups,
       historyPast: target.historyPast,
       historyFuture: target.historyFuture,
@@ -2189,6 +2335,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         selectedLayerIds: [],
         selectedLayerId: null,
         isolatedGroupId: null,
+        isolatedLayerIds: [],
         collapsedGroups: {},
         mode: 'vector',
         zoom: 1,
@@ -2234,6 +2381,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       selectedLayerIds: validSelected,
       selectedLayerId: validSelected[validSelected.length - 1] ?? null,
       isolatedGroupId: nextActive.isolatedGroupId,
+      isolatedLayerIds: nextActive.isolatedLayerIds ?? [],
       collapsedGroups: nextActive.collapsedGroups,
       historyPast: nextActive.historyPast,
       historyFuture: nextActive.historyFuture,
@@ -2252,6 +2400,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       document: state.document,
       selectedLayerIds: state.selectedLayerIds,
       isolatedGroupId: state.isolatedGroupId,
+      isolatedLayerIds: state.isolatedLayerIds,
       collapsedGroups: state.collapsedGroups,
       historyPast: state.historyPast,
       historyFuture: state.historyFuture,
@@ -2293,6 +2442,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       document: state.document,
       selectedLayerIds: state.selectedLayerIds,
       isolatedGroupId: state.isolatedGroupId,
+      isolatedLayerIds: state.isolatedLayerIds,
       collapsedGroups: state.collapsedGroups,
       historyPast: state.historyPast,
       historyFuture: state.historyFuture,
@@ -2343,6 +2493,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       selectedLayerId:
         newTab.selectedLayerIds[newTab.selectedLayerIds.length - 1] ?? null,
       isolatedGroupId: null,
+      isolatedLayerIds: [],
       collapsedGroups: {},
       mode: 'vector',
       zoom: 1,
@@ -2438,6 +2589,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
           document: nextDoc,
           selectedLayerIds: pastedIds,
           isolatedGroupId: cur.isolatedGroupId,
+          isolatedLayerIds: cur.isolatedLayerIds,
           collapsedGroups: cur.collapsedGroups,
           historyPast: cur.historyPast,
           historyFuture: cur.historyFuture,
@@ -2491,6 +2643,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       document: state.document,
       selectedLayerIds: state.selectedLayerIds,
       isolatedGroupId: state.isolatedGroupId,
+      isolatedLayerIds: state.isolatedLayerIds,
       collapsedGroups: state.collapsedGroups,
       historyPast: state.historyPast,
       historyFuture: state.historyFuture,
@@ -2525,6 +2678,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       selectedLayerId:
         reopenedTab.selectedLayerIds[reopenedTab.selectedLayerIds.length - 1] ?? null,
       isolatedGroupId: null,
+      isolatedLayerIds: [],
       collapsedGroups: {},
       mode: reopenedTab.mode,
       zoom: 1,
@@ -2612,6 +2766,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         selectedLayerIds: [],
         selectedLayerId: null,
         isolatedGroupId: null,
+        isolatedLayerIds: [],
         collapsedGroups: {},
         mode: 'vector',
         zoom: 1,
@@ -2659,6 +2814,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       selectedLayerIds: validSelected,
       selectedLayerId: validSelected[validSelected.length - 1] ?? null,
       isolatedGroupId: nextActive.isolatedGroupId,
+      isolatedLayerIds: nextActive.isolatedLayerIds ?? [],
       collapsedGroups: nextActive.collapsedGroups,
       historyPast: nextActive.historyPast,
       historyFuture: nextActive.historyFuture,
@@ -2737,6 +2893,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         selectedLayerId:
           activeTab.selectedLayerIds[activeTab.selectedLayerIds.length - 1] ?? null,
         isolatedGroupId: null,
+        isolatedLayerIds: [],
         collapsedGroups: {},
         galleryProjects: projects,
       });
@@ -2762,6 +2919,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       document: fresh,
       selectedLayerIds: ['Focal_Core'],
       isolatedGroupId: null,
+      isolatedLayerIds: [],
       collapsedGroups: {},
       historyPast: nextPast,
       historyFuture: [],
@@ -2783,6 +2941,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       selectedLayerIds: ['Focal_Core'],
       selectedLayerId: 'Focal_Core',
       isolatedGroupId: null,
+      isolatedLayerIds: [],
       collapsedGroups: {},
       activeTool: 'select',
       zoom: 1,

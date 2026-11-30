@@ -35,8 +35,9 @@ function scrubExportHygiene(svgString: string): string {
   };
   removeComments(doc);
 
-  // 3. Strip all internal data-vm-*, editor, and generator attributes from every element
+  // 3. Strip all internal data-vm-*, editor, generator, and redundant nested xmlns attributes
   for (const el of [svg, ...Array.from(svg.querySelectorAll('*'))]) {
+    const isRoot = el === svg;
     for (const attr of Array.from(el.attributes)) {
       const lower = attr.name.toLowerCase();
       if (
@@ -51,14 +52,22 @@ function scrubExportHygiene(svgString: string): string {
         lower === 'data-name' ||
         lower === 'data-locked' ||
         lower === 'data-selected' ||
-        lower === 'generator'
+        lower === 'generator' ||
+        (!isRoot && (lower === 'xmlns' || lower === 'xmlns:svg'))
       ) {
         el.removeAttribute(attr.name);
       }
     }
   }
 
-  return `<?xml version="1.0" encoding="UTF-8"?>\n${serializeSvgRoot(svg)}`;
+  // XMLSerializer can re-emit redundant xmlns="http://www.w3.org/2000/svg" on nested elements
+  // created via DOMParser fragments; strip them cleanly while preserving the root <svg xmlns="...">.
+  const serialized = serializeSvgRoot(svg).replace(
+    /(<(?!svg\b)[a-zA-Z][\w:-]*\b[^>]*?)\s+xmlns(?::svg)?\s*=\s*(?:"http:\/\/www\.w3\.org\/2000\/svg"|'http:\/\/www\.w3\.org\/2000\/svg')/gi,
+    '$1'
+  );
+
+  return `<?xml version="1.0" encoding="UTF-8"?>\n${serialized}`;
 }
 
 /**

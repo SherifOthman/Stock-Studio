@@ -43,6 +43,10 @@ export interface PerspectiveBoxInput {
     right?: string;
     inner?: string;
   };
+  /** When true, generates subtle 12–18% lightness-shifted <linearGradient> defs per visible face for atmospheric depth */
+  autoGradient?: boolean;
+  /** Optional deterministic prefix for generated <linearGradient> IDs (derived from targetLayerId when upserted) */
+  gradientIdPrefix?: string;
 }
 
 export interface PerspectiveBoxResult {
@@ -68,6 +72,7 @@ export interface PerspectiveBoxResult {
     primaryMountPlane: SurfaceEquation;
   };
   bbox: { x: number; y: number; width: number; height: number };
+  defsSvg?: string;
   svg: string;
 }
 
@@ -108,6 +113,55 @@ function escapeXmlAttr(value: string): string {
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+function sanitizeGradPrefix(raw: string): string {
+  return raw.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'pbox';
+}
+
+function shiftHexLightness(hex: string, deltaPct: number): string {
+  const m = hex.trim().match(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
+  if (!m) return hex;
+  const raw = m[1].length === 3 ? m[1].split('').map((c) => c + c).join('') : m[1];
+  const r = parseInt(raw.slice(0, 2), 16) / 255;
+  const g = parseInt(raw.slice(2, 4), 16) / 255;
+  const b = parseInt(raw.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  let l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  l = Math.max(0.03, Math.min(0.98, l + deltaPct));
+  const hue2rgb = (p: number, q: number, t: number) => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+  let rr: number;
+  let gg: number;
+  let bb: number;
+  if (s === 0) {
+    rr = gg = bb = l;
+  } else {
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    rr = hue2rgb(p, q, h + 1 / 3);
+    gg = hue2rgb(p, q, h);
+    bb = hue2rgb(p, q, h - 1 / 3);
+  }
+  const toByte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255))).toString(16).padStart(2, '0');
+  return `#${toByte(rr)}${toByte(gg)}${toByte(bb)}`.toUpperCase();
 }
 
 function makeFace(
@@ -227,9 +281,51 @@ export function createPerspectiveBox(input: PerspectiveBoxInput): PerspectiveBox
       )
     : undefined;
 
+  const useAutoGradient = Boolean(input.autoGradient);
+  const gradPrefix = sanitizeGradPrefix(
+    input.gradientIdPrefix || `pbox_${Math.round(fx)}_${Math.round(fy)}_${Math.round(fw)}_${Math.round(fh)}`
+  );
+  const defsEntries: string[] = [];
+
+  const resolveFaceFill = (
+    role: 'front' | 'top' | 'bottom' | 'left' | 'right' | 'inner',
+    baseColor: string
+  ): string => {
+    if (!useAutoGradient || !baseColor.trim().startsWith('#')) return baseColor;
+    const gradId = `${gradPrefix}_${role}_grad`;
+    // Subtle editorial depth: 14–16% total lightness shift across each face
+    const cfg: Record<
+      typeof role,
+      { x1: string; y1: string; x2: string; y2: string; topDelta: number; botDelta: number }
+    > = {
+      front: { x1: '0%', y1: '0%', x2: '0%', y2: '100%', topDelta: 0.075, botDelta: -0.075 },
+      top: { x1: '0%', y1: '100%', x2: '0%', y2: '0%', topDelta: 0.08, botDelta: -0.07 },
+      bottom: { x1: '0%', y1: '0%', x2: '0%', y2: '100%', topDelta: -0.03, botDelta: -0.15 },
+      left: { x1: '100%', y1: '0%', x2: '0%', y2: '100%', topDelta: 0.07, botDelta: -0.085 },
+      right: { x1: '0%', y1: '0%', x2: '100%', y2: '100%', topDelta: 0.07, botDelta: -0.085 },
+      inner: { x1: '0%', y1: '0%', x2: '0%', y2: '100%', topDelta: -0.08, botDelta: 0.06 },
+    };
+    const c = cfg[role];
+    const startHex = shiftHexLightness(baseColor, c.topDelta);
+    const endHex = shiftHexLightness(baseColor, c.botDelta);
+    defsEntries.push(
+      `<linearGradient id="${escapeXmlAttr(gradId)}" x1="${c.x1}" y1="${c.y1}" x2="${c.x2}" y2="${c.y2}">` +
+        `<stop offset="0%" stop-color="${startHex}" />` +
+        `<stop offset="100%" stop-color="${endHex}" />` +
+        `</linearGradient>`
+    );
+    return `url(#${gradId})`;
+  };
+
   const faceMeta = { aboveEye, vp };
   const visibleFaces: PerspectiveBoxResult['visibleFaces'] = {
-    front: makeFace([fTL, fTR, fBR, fBL], colors.front, frontTopEdge, 'front', faceMeta),
+    front: makeFace(
+      [fTL, fTR, fBR, fBL],
+      resolveFaceFill('front', colors.front),
+      frontTopEdge,
+      'front',
+      faceMeta
+    ),
   };
   const hiddenFaces: string[] = ['back'];
 
@@ -239,10 +335,16 @@ export function createPerspectiveBox(input: PerspectiveBoxInput): PerspectiveBox
     const topPlane = Math.abs(recedingTopLeft.skewDeg) >= Math.abs(recedingTopRight.skewDeg)
       ? recedingTopLeft
       : recedingTopRight;
-    visibleFaces.top = makeFace([fTL, fTR, bTR, bTL], colors.top, topPlane, 'top', {
-      ...faceMeta,
-      topCenterLine,
-    });
+    visibleFaces.top = makeFace(
+      [fTL, fTR, bTR, bTL],
+      resolveFaceFill('top', colors.top),
+      topPlane,
+      'top',
+      {
+        ...faceMeta,
+        topCenterLine,
+      }
+    );
     svgLayers.push(visibleFaces.top.svg);
   } else {
     hiddenFaces.push('top');
@@ -252,21 +354,39 @@ export function createPerspectiveBox(input: PerspectiveBoxInput): PerspectiveBox
     const bottomPlane = Math.abs(recedingBottomLeft.skewDeg) >= Math.abs(recedingBottomRight.skewDeg)
       ? recedingBottomLeft
       : recedingBottomRight;
-    visibleFaces.bottom = makeFace([fBL, fBR, bBR, bBL], colors.bottom, bottomPlane, 'bottom', faceMeta);
+    visibleFaces.bottom = makeFace(
+      [fBL, fBR, bBR, bBL],
+      resolveFaceFill('bottom', colors.bottom),
+      bottomPlane,
+      'bottom',
+      faceMeta
+    );
     svgLayers.push(visibleFaces.bottom.svg);
   } else {
     hiddenFaces.push('bottom');
   }
 
   if (showLeft) {
-    visibleFaces.left = makeFace([fTL, bTL, bBL, fBL], colors.left, recedingTopLeft, 'left', faceMeta);
+    visibleFaces.left = makeFace(
+      [fTL, bTL, bBL, fBL],
+      resolveFaceFill('left', colors.left),
+      recedingTopLeft,
+      'left',
+      faceMeta
+    );
     svgLayers.push(visibleFaces.left.svg);
   } else {
     hiddenFaces.push('left');
   }
 
   if (showRight) {
-    visibleFaces.right = makeFace([fTR, bTR, bBR, fBR], colors.right, recedingTopRight, 'right', faceMeta);
+    visibleFaces.right = makeFace(
+      [fTR, bTR, bBR, fBR],
+      resolveFaceFill('right', colors.right),
+      recedingTopRight,
+      'right',
+      faceMeta
+    );
     svgLayers.push(visibleFaces.right.svg);
   } else {
     hiddenFaces.push('right');
@@ -284,7 +404,9 @@ export function createPerspectiveBox(input: PerspectiveBoxInput): PerspectiveBox
       { x: fx + fw - t, y: fy + fh - t },
       { x: fx + t, y: fy + fh - t },
     ];
-    svgLayers.push(makeFace(innerPts, colors.inner, undefined, 'inner', faceMeta).svg);
+    svgLayers.push(
+      makeFace(innerPts, resolveFaceFill('inner', colors.inner), undefined, 'inner', faceMeta).svg
+    );
   }
 
   // Compute exact overall bounding box across all visible vertices
@@ -333,6 +455,7 @@ export function createPerspectiveBox(input: PerspectiveBoxInput): PerspectiveBox
       width: r2(maxX - minX),
       height: r2(maxY - minY),
     },
+    ...(defsEntries.length > 0 ? { defsSvg: defsEntries.join('\n') } : {}),
     svg: svgLayers.join('\n'),
   };
 }
@@ -443,9 +566,13 @@ export function computeLayerAnchors(
       }
     }
     // Put horizontal front mount edges first so callers picking planes[0] on an above-eye shelf
-    // never accidentally select a steeply sloped receding side edge.
+    // never accidentally select a steeply sloped receding side edge, and deduplicate shared edges.
     taggedPlanes.sort((a, b) => Number(b.isFrontHorizontal) - Number(a.isFrontHorizontal));
+    const seenPlaneKeys = new Set<string>();
     for (const entry of taggedPlanes) {
+      const key = `${entry.eq.x1},${entry.eq.y1},${entry.eq.x2},${entry.eq.y2}`;
+      if (seenPlaneKeys.has(key)) continue;
+      seenPlaneKeys.add(key);
       planes.push(entry.eq);
     }
   }

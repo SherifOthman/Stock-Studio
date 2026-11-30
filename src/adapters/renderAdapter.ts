@@ -1,5 +1,9 @@
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
-import { buildAnimatedSvgFrame, prepareExportSvg } from '../core/document/svgEngine';
+import {
+  buildAnimatedSvgFrame,
+  filterSvgToIsolatedLayers,
+  prepareExportSvg,
+} from '../core/document/svgEngine';
 import { exportCleanSvg } from '../core/export/exportCleanSvg';
 import {
   ArtboardBackgroundMode,
@@ -118,6 +122,29 @@ async function drawSvgToCanvas(
 
   const img = await svgStringToImage(svgString);
   ctx.drawImage(img, 0, 0, width, height);
+}
+
+/**
+ * Neutral mid-gray checkerboard backdrop (#64748B / #78869B) used during Solo / isolated
+ * layer inspection so both light (clouds, highlights, glass) and dark (shadows, foliage)
+ * vector details remain clearly visible with zero background interference.
+ */
+function drawNeutralCheckerboard(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  tileSize = 16
+): void {
+  const step = Math.max(4, Math.round(tileSize));
+  ctx.fillStyle = '#64748B';
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = '#78869B';
+  for (let y = 0; y < height; y += step) {
+    const row = Math.floor(y / step);
+    for (let x = (row % 2) * step; x < width; x += step * 2) {
+      ctx.fillRect(x, y, step, step);
+    }
+  }
 }
 
 /**
@@ -338,19 +365,33 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
     const srcHeight = crop ? Math.max(1, crop.height) : doc.artboard.height;
     const dims = computeTargetDimensions(srcWidth, srcHeight, targetMaxDim);
 
+    const isolateIds = options?.isolateLayerIds?.filter(Boolean) ?? [];
+    const isIsolated = isolateIds.length > 0;
+    const resolvedBackdropMode: 'document' | 'checkerboard' =
+      options?.backdropMode ?? (isIsolated ? 'checkerboard' : 'document');
+
     // JPEG has no alpha channel: paint solid document background so transparent regions never turn black
     const effectiveBgMode: ArtboardBackgroundMode =
-      format === 'jpeg' && doc.artboard.backgroundMode === 'transparent'
-        ? 'solid'
-        : doc.artboard.backgroundMode;
+      resolvedBackdropMode === 'checkerboard'
+        ? 'transparent'
+        : format === 'jpeg' && doc.artboard.backgroundMode === 'transparent'
+          ? 'solid'
+          : doc.artboard.backgroundMode;
     const effectiveBgColor = doc.artboard.backgroundColor || '#0D1220';
 
-    let preparedSvg = prepareExportSvg(doc.svgString, {
-      backgroundMode: effectiveBgMode,
-      backgroundColor: effectiveBgColor,
-      flattenOpacity: false,
-      includeHiddenLayers: false,
-    });
+    let preparedSvg: string;
+    if (isIsolated) {
+      // Non-destructively isolate only the requested layer(s) + ancestor wrappers + <defs>.
+      // Do NOT run applyBackgroundOverride so an explicitly isolated BG_* layer is preserved.
+      preparedSvg = filterSvgToIsolatedLayers(doc.svgString, isolateIds);
+    } else {
+      preparedSvg = prepareExportSvg(doc.svgString, {
+        backgroundMode: effectiveBgMode,
+        backgroundColor: effectiveBgColor,
+        flattenOpacity: false,
+        includeHiddenLayers: false,
+      });
+    }
 
     const viewBoxStr = crop
       ? `${crop.x} ${crop.y} ${srcWidth} ${srcHeight}`
@@ -378,14 +419,20 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
       ctx.translate(0, bannerH);
     }
 
-    await drawSvgToCanvas(
-      ctx,
-      preparedSvg,
-      dims.width,
-      dims.height,
-      effectiveBgMode,
-      effectiveBgColor
-    );
+    if (resolvedBackdropMode === 'checkerboard') {
+      drawNeutralCheckerboard(ctx, dims.width, dims.height, 16);
+      const img = await svgStringToImage(preparedSvg);
+      ctx.drawImage(img, 0, 0, dims.width, dims.height);
+    } else {
+      await drawSvgToCanvas(
+        ctx,
+        preparedSvg,
+        dims.width,
+        dims.height,
+        effectiveBgMode,
+        effectiveBgColor
+      );
+    }
 
     if (options?.drawCoordinateRuler) {
       drawCoordinateRulerOverlay(

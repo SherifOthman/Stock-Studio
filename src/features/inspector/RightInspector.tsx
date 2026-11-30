@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  Camera,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -90,8 +91,10 @@ const LayersInspectorTab: React.FC = () => {
   const selectedLayerIds = useStudioStore((s) => s.selectedLayerIds);
   const setSelectedLayerId = useStudioStore((s) => s.setSelectedLayerId);
   const toggleLayerSelection = useStudioStore((s) => s.toggleLayerSelection);
-  const isolatedGroupId = useStudioStore((s) => s.isolatedGroupId);
-  const setIsolatedGroupId = useStudioStore((s) => s.setIsolatedGroupId);
+  const isolatedLayerIds = useStudioStore((s) => s.isolatedLayerIds);
+  const toggleSoloLayer = useStudioStore((s) => s.toggleSoloLayer);
+  const clearSoloLayers = useStudioStore((s) => s.clearSoloLayers);
+  const copyIsolatedShot = useStudioStore((s) => s.copyIsolatedShot);
   const collapsedGroups = useStudioStore((s) => s.collapsedGroups);
   const toggleGroupCollapse = useStudioStore((s) => s.toggleGroupCollapse);
   const dispatchCommand = useStudioStore((s) => s.dispatchCommand);
@@ -151,10 +154,9 @@ const LayersInspectorTab: React.FC = () => {
 
   const handleToggleSolo = (e: React.MouseEvent, layer: VectorLayerMeta) => {
     e.stopPropagation();
-    if (isolatedGroupId === layer.id) {
-      setIsolatedGroupId(null);
-    } else {
-      setIsolatedGroupId(layer.id);
+    const alreadySolo = isolatedLayerIds.includes(layer.id);
+    toggleSoloLayer(layer.id);
+    if (!alreadySolo) {
       setSelectedLayerId(layer.id);
     }
   };
@@ -191,16 +193,31 @@ const LayersInspectorTab: React.FC = () => {
           />
         </div>
 
-        {isolatedGroupId && (
-          <div className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-[#15223D] border border-[#2B4982] text-[11px] text-[#93C5FD]">
-            <span className="truncate font-mono">Solo: #{isolatedGroupId}</span>
-            <button
-              type="button"
-              onClick={() => setIsolatedGroupId(null)}
-              className="text-[10px] font-medium text-white hover:underline cursor-pointer shrink-0"
-            >
-              Exit
-            </button>
+        {isolatedLayerIds.length > 0 && (
+          <div className="flex items-center justify-between gap-1.5 px-2 py-1 rounded bg-[#15223D] border border-[#2B4982] text-[11px] text-[#93C5FD]">
+            <span className="truncate font-mono">
+              {isolatedLayerIds.length === 1
+                ? `Solo: #${isolatedLayerIds[0]}`
+                : `Solo: ${isolatedLayerIds.length} layers`}
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => void copyIsolatedShot()}
+                title="Copy isolated PNG over neutral checkerboard"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#1E3158] hover:bg-[#284274] text-[10px] font-medium text-[#E6ECF8] cursor-pointer whitespace-nowrap"
+              >
+                <Camera className="w-2.5 h-2.5" />
+                <span>Shot</span>
+              </button>
+              <button
+                type="button"
+                onClick={clearSoloLayers}
+                className="text-[10px] font-medium text-white hover:underline cursor-pointer shrink-0"
+              >
+                Exit
+              </button>
+            </div>
           </div>
         )}
       </div>
@@ -214,7 +231,7 @@ const LayersInspectorTab: React.FC = () => {
         ) : (
           visibleRows.map((layer) => {
             const isSelected = selectedLayerIds.includes(layer.id);
-            const isSolo = isolatedGroupId === layer.id;
+            const isSolo = isolatedLayerIds.includes(layer.id);
             const hasChildren = layer.isGroup && layer.childIds.length > 0;
             const isCollapsed = Boolean(collapsedGroups[layer.id]);
             const indentPx = search.trim() ? 0 : Math.min(layer.depth, 5) * 14;
@@ -302,10 +319,19 @@ const LayersInspectorTab: React.FC = () => {
                     </button>
                   </StudioTooltip>
 
-                  <StudioTooltip content={isSolo ? 'Exit isolate' : 'Isolate / Solo layer'} side="top">
+                  <StudioTooltip
+                    content={
+                      isSolo
+                        ? 'Remove from Solo view'
+                        : isolatedLayerIds.length > 0
+                          ? 'Add to Solo view'
+                          : 'Solo / Isolate layer'
+                    }
+                    side="top"
+                  >
                     <button
                       type="button"
-                      aria-label={isSolo ? 'Exit isolate' : `Isolate ${layer.name}`}
+                      aria-label={isSolo ? `Remove ${layer.name} from solo` : `Solo ${layer.name}`}
                       onClick={(e) => handleToggleSolo(e, layer)}
                       className={`w-5 h-5 rounded flex items-center justify-center transition-colors cursor-pointer ${
                         isSolo
@@ -373,8 +399,9 @@ const PropertiesInspectorTab: React.FC = () => {
   const layers = useStudioStore((s) => s.layers);
   const layerBBoxes = useStudioStore((s) => s.layerBBoxes);
   const selectedLayerIds = useStudioStore((s) => s.selectedLayerIds);
-  const isolatedGroupId = useStudioStore((s) => s.isolatedGroupId);
-  const setIsolatedGroupId = useStudioStore((s) => s.setIsolatedGroupId);
+  const isolatedLayerIds = useStudioStore((s) => s.isolatedLayerIds);
+  const toggleSoloLayer = useStudioStore((s) => s.toggleSoloLayer);
+  const copyIsolatedShot = useStudioStore((s) => s.copyIsolatedShot);
   const toggleLayerLock = useStudioStore((s) => s.toggleLayerLock);
   const dispatchCommand = useStudioStore((s) => s.dispatchCommand);
   const showToast = useStudioStore((s) => s.showToast);
@@ -442,7 +469,7 @@ const PropertiesInspectorTab: React.FC = () => {
     await dispatchCommand({ type: 'delete_layer', layerId: primary.id }, 'ui');
   };
 
-  const isSolo = isolatedGroupId === primary.id;
+  const isSolo = isolatedLayerIds.includes(primary.id);
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto studio-scroll divide-y divide-[#1D2333]">
@@ -585,26 +612,39 @@ const PropertiesInspectorTab: React.FC = () => {
           <Button
             variant={isSolo ? 'default' : 'secondary'}
             size="xs"
-            onClick={() => setIsolatedGroupId(isSolo ? null : primary.id)}
+            onClick={() => toggleSoloLayer(primary.id)}
           >
             <Focus className="w-3 h-3" />
-            {isSolo ? 'Exit Solo' : 'Isolate'}
+            {isSolo ? 'Unsolo' : 'Solo Layer'}
           </Button>
+          <Button
+            variant="secondary"
+            size="xs"
+            onClick={() =>
+              void copyIsolatedShot(
+                isolatedLayerIds.length > 0 && isSolo ? isolatedLayerIds : [primary.id]
+              )
+            }
+          >
+            <Camera className="w-3 h-3" />
+            Isolated Shot
+          </Button>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
           <Button variant="secondary" size="xs" onClick={() => void handleDuplicate()}>
             <Copy className="w-3 h-3" />
             Duplicate
           </Button>
+          <Button
+            variant="destructive"
+            size="xs"
+            disabled={primary.locked}
+            onClick={() => void handleDelete()}
+          >
+            <Trash2 className="w-3 h-3" />
+            Delete
+          </Button>
         </div>
-        <Button
-          variant="destructive"
-          size="xs"
-          disabled={primary.locked}
-          onClick={() => void handleDelete()}
-          className="w-full"
-        >
-          <Trash2 className="w-3 h-3" />
-          Delete Layer
-        </Button>
       </div>
     </div>
   );

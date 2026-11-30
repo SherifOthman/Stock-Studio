@@ -424,6 +424,8 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     includeLayerTree: z.boolean().optional(),
     format: z.enum(['jpeg', 'png']).optional(),
     includeImage: z.boolean().optional(),
+    isolate: z.boolean().optional(),
+    isolateLayerIds: z.array(z.string().min(1).max(80)).min(1).max(20).optional(),
     region: z
       .object({
         layerId: z.string().min(1).optional(),
@@ -483,6 +485,8 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
           mode: z.enum(['full', 'layer', 'rect']),
           layerId: z.string().min(1).max(80).optional(),
           paddingPx: z.number().min(0).max(2000).optional(),
+          isolate: z.boolean().optional(),
+          isolateLayerIds: z.array(z.string().min(1).max(80)).min(1).max(20).optional(),
           rect: z
             .object({
               x: z.number(),
@@ -1652,6 +1656,41 @@ export class StudioCommandBus {
           };
         }
 
+        const effectiveIsolateIds =
+          cmd.isolateLayerIds && cmd.isolateLayerIds.length > 0
+            ? cmd.isolateLayerIds
+            : cmd.isolate && cmd.region?.layerId
+              ? [cmd.region.layerId]
+              : undefined;
+
+        // If isolating multiple layers without an explicit crop, auto-frame their combined bounds
+        if (!crop && effectiveIsolateIds && effectiveIsolateIds.length > 0) {
+          const matchedBoxes = effectiveIsolateIds
+            .map((id) => boundingBoxes.find((b) => b.layerId === id))
+            .filter(
+              (b): b is LayerBoundingBox => Boolean(b && (b.width > 0 || b.height > 0))
+            );
+          if (matchedBoxes.length > 0) {
+            const pad = cmd.region?.padding ?? 80;
+            const minX = Math.min(...matchedBoxes.map((b) => b.x));
+            const minY = Math.min(...matchedBoxes.map((b) => b.y));
+            const maxX = Math.max(...matchedBoxes.map((b) => b.x + b.width));
+            const maxY = Math.max(...matchedBoxes.map((b) => b.y + b.height));
+            const x = Math.max(0, Math.floor(minX - pad));
+            const y = Math.max(0, Math.floor(minY - pad));
+            const right = Math.min(doc.artboard.width, Math.ceil(maxX + pad));
+            const bottom = Math.min(doc.artboard.height, Math.ceil(maxY + pad));
+            if (right > x && bottom > y) {
+              crop = {
+                x,
+                y,
+                width: Math.max(2, right - x),
+                height: Math.max(2, bottom - y),
+              };
+            }
+          }
+        }
+
         const inspectedRegion: SnapshotCropRegion = crop ?? {
           x: 0,
           y: 0,
@@ -1665,6 +1704,12 @@ export class StudioCommandBus {
               format: cmd.format ?? 'jpeg',
               quality: 0.88,
               maxDim: 960,
+              ...(effectiveIsolateIds
+                ? {
+                    isolateLayerIds: effectiveIsolateIds,
+                    backdropMode: 'checkerboard' as const,
+                  }
+                : {}),
             })
           : undefined;
 
@@ -1728,6 +1773,7 @@ export class StudioCommandBus {
           documentName: doc.name,
           artboard: doc.artboard,
           inspectedRegion,
+          ...(effectiveIsolateIds ? { isolatedLayerIds: effectiveIsolateIds } : {}),
           layerCount: reportLayerCount,
           ...(reportLayerCount !== layers.length ? { totalLayerCount: layers.length } : {}),
           ...(includeLayerTree ? { layers: allSanitizedLayers } : {}),
@@ -1749,6 +1795,7 @@ export class StudioCommandBus {
           label: string;
           mode: 'full' | 'layer' | 'rect';
           layerId?: string;
+          isolateLayerIds?: string[];
           bannerText: string;
           region: SnapshotCropRegion;
           dataUrl: string;
@@ -1810,6 +1857,14 @@ export class StudioCommandBus {
             };
           }
 
+          const effectiveIsolateIds =
+            spec.isolateLayerIds && spec.isolateLayerIds.length > 0
+              ? spec.isolateLayerIds
+              : spec.isolate && spec.layerId
+                ? [spec.layerId]
+                : undefined;
+
+          // If full/layer mode with isolateLayerIds and no crop yet, auto-crop to combined isolated layers when mode === 'layer'
           const region: SnapshotCropRegion = crop ?? {
             x: 0,
             y: 0,
@@ -1823,13 +1878,20 @@ export class StudioCommandBus {
               : spec.mode === 'rect'
                 ? ` (${region.x},${region.y} ${region.width}×${region.height})`
                 : ' (full)';
-          const bannerText = `${numStr} — ${spec.label}${suffix}`;
+          const isolatedTag = effectiveIsolateIds ? ' [ISOLATED]' : '';
+          const bannerText = `${numStr} — ${spec.label}${suffix}${isolatedTag}`;
 
           const dataUrl = await this.deps.scene.captureSnapshotBase64(doc, crop, {
             format: 'jpeg',
             quality: 0.92,
             maxDim: spec.mode === 'full' ? 1600 : 1400,
             headerBannerText: bannerText,
+            ...(effectiveIsolateIds
+              ? {
+                  isolateLayerIds: effectiveIsolateIds,
+                  backdropMode: 'checkerboard' as const,
+                }
+              : {}),
           });
 
           renderedShots.push({
@@ -1837,6 +1899,7 @@ export class StudioCommandBus {
             label: spec.label,
             mode: spec.mode,
             ...(spec.layerId ? { layerId: spec.layerId } : {}),
+            ...(effectiveIsolateIds ? { isolateLayerIds: effectiveIsolateIds } : {}),
             bannerText,
             region,
             dataUrl,

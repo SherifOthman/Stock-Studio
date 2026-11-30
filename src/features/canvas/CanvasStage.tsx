@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Camera,
-  ChevronRight,
   Crop,
   FileCode2,
-  FolderOpen,
+  Focus,
   Maximize2,
   Scan,
   X,
@@ -65,7 +64,9 @@ export const CanvasStage: React.FC = () => {
   const setSelectedLayerId = useStudioStore((s) => s.setSelectedLayerId);
   const clearSelection = useStudioStore((s) => s.clearSelection);
   const isolatedGroupId = useStudioStore((s) => s.isolatedGroupId);
-  const setIsolatedGroupId = useStudioStore((s) => s.setIsolatedGroupId);
+  const isolatedLayerIds = useStudioStore((s) => s.isolatedLayerIds);
+  const clearSoloLayers = useStudioStore((s) => s.clearSoloLayers);
+  const copyIsolatedShot = useStudioStore((s) => s.copyIsolatedShot);
   const zoom = useStudioStore((s) => s.zoom);
   const panX = useStudioStore((s) => s.panX);
   const panY = useStudioStore((s) => s.panY);
@@ -90,6 +91,7 @@ export const CanvasStage: React.FC = () => {
   const [isDraggingSvg, setIsDraggingSvg] = useState(false);
   const [stageSize, setStageSize] = useState({ width: 900, height: 600 });
   const [selectionBox, setSelectionBox] = useState<SelectionOverlayBox | null>(null);
+  const [isCopyingIsolated, setIsCopyingIsolated] = useState(false);
 
   // Drag & Drop .svg import handlers
   const isFileTransfer = (e: React.DragEvent) =>
@@ -442,18 +444,27 @@ export const CanvasStage: React.FC = () => {
     refreshLiveAudit,
   ]);
 
-  // Apply purely visual Isolation Mode dimming + Smooth Progressive Live Draw fade-in masking
+  // Apply purely visual non-destructive Multi-Solo isolation + Smooth Progressive Live Draw fade-in masking
   useEffect(() => {
     const svgEl = svgHostRef.current?.querySelector('svg');
     if (!svgEl) return;
 
+    const NON_VISUAL_ROOT_TAGS = new Set(['defs', 'title', 'desc', 'metadata', 'style']);
     const hiddenSet = new Set(hiddenRevealLayerIds);
     const fadeMs = Math.min(260, Math.max(120, Math.round(liveRevealDelayMs * 1.4)));
-    const allGroups = Array.from(svgEl.querySelectorAll<SVGGElement>('g[id]'));
 
+    // Reset any prior inline display overrides across all non-defs elements
+    for (const el of Array.from(svgEl.querySelectorAll<SVGElement>('*'))) {
+      if (el.closest('defs')) continue;
+      if (el.style.display) {
+        el.style.display = '';
+      }
+    }
+
+    const allGroups = Array.from(svgEl.querySelectorAll<SVGGElement>('g[id]'));
     for (const g of allGroups) {
       const id = g.getAttribute('id') || '';
-      if (hiddenSet.has(id)) {
+      if (hiddenSet.has(id) && isolatedLayerIds.length === 0) {
         g.style.transition = `opacity ${fadeMs}ms ease-out`;
         g.style.opacity = '0';
         g.style.pointerEvents = 'none';
@@ -464,29 +475,67 @@ export const CanvasStage: React.FC = () => {
       }
     }
 
-    if (!isolatedGroupId) return;
+    if (isolatedLayerIds.length === 0) return;
 
-    const isolatedEl = svgEl.querySelector<SVGGElement>(
-      `g[id="${CSS.escape(isolatedGroupId)}"]`
-    );
-    if (!isolatedEl) return;
+    const targetSet = new Set(isolatedLayerIds);
+    const matchedGroups = allGroups.filter((g) => {
+      if (g.closest('defs')) return false;
+      const id = g.getAttribute('id');
+      return Boolean(id && targetSet.has(id));
+    });
+    if (matchedGroups.length === 0) return;
 
-    let curr: Element | null = isolatedEl;
-    while (curr && curr !== svgEl) {
-      const parent: Element | null = curr.parentElement;
-      if (!parent) break;
-      for (const sibling of Array.from(parent.children)) {
-        if (sibling === curr) continue;
-        if (sibling.tagName.toLowerCase() === 'g' && sibling.hasAttribute('id')) {
-          const sibId = sibling.getAttribute('id') || '';
-          if (!sibId.startsWith('BG_') && !hiddenSet.has(sibId)) {
-            (sibling as SVGGElement).style.opacity = '0.2';
-          }
+    const matchedSet = new Set<Element>(matchedGroups);
+    const keepNodes = new Set<Element>();
+    const forceVisibleNodes = new Set<Element>();
+
+    for (const g of matchedGroups) {
+      keepNodes.add(g);
+      forceVisibleNodes.add(g);
+      for (const desc of Array.from(g.querySelectorAll('*'))) {
+        keepNodes.add(desc);
+      }
+      let parent: Element | null = g.parentElement;
+      while (parent && parent !== svgEl) {
+        keepNodes.add(parent);
+        forceVisibleNodes.add(parent);
+        parent = parent.parentElement;
+      }
+    }
+
+    const applyIsolationTree = (container: Element) => {
+      for (const child of Array.from(container.children)) {
+        const tag = child.tagName.toLowerCase();
+        if (container === svgEl && NON_VISUAL_ROOT_TAGS.has(tag)) continue;
+
+        const svgChild = child as SVGElement;
+        if (!keepNodes.has(child)) {
+          svgChild.style.display = 'none';
+          continue;
+        }
+
+        if (forceVisibleNodes.has(child) && child.getAttribute('display') === 'none') {
+          svgChild.style.display = 'inline';
+        } else {
+          svgChild.style.display = '';
+        }
+
+        // Recurse into ancestor wrappers to hide non-isolated siblings,
+        // while keeping full descendant subtrees of explicitly matched target groups visible.
+        if (!matchedSet.has(child)) {
+          applyIsolationTree(child);
         }
       }
-      curr = parent;
-    }
-  }, [isolatedGroupId, hiddenRevealLayerIds, document.svgString, document.artboard.backgroundMode]);
+    };
+
+    applyIsolationTree(svgEl);
+  }, [
+    isolatedLayerIds,
+    hiddenRevealLayerIds,
+    liveRevealDelayMs,
+    document.svgString,
+    document.artboard.backgroundMode,
+  ]);
 
   // Compute crisp read-only highlight bounding box for selected layer(s)
   const computeSelectionBoxForIds = useCallback(
@@ -593,21 +642,40 @@ export const CanvasStage: React.FC = () => {
       if (!svgEl) return null;
 
       const byId = new Map(layers.map((l) => [l.id, l]));
+      const soloSet = new Set(isolatedLayerIds);
+      const isSoloActive = soloSet.size > 0;
       const stack = window.document.elementsFromPoint(clientX, clientY);
 
       for (const el of stack) {
         if (!svgEl.contains(el) || el === svgEl) continue;
-        const id = findOwningManagedLayerId(el, svgEl, isolatedGroupId);
+        const id = findOwningManagedLayerId(
+          el,
+          svgEl,
+          isSoloActive ? null : isolatedGroupId
+        );
         if (!id) continue;
         const meta = byId.get(id);
-        if (!meta || !meta.visible) continue;
-        if (meta.id.startsWith('BG_') && document.artboard.backgroundMode !== 'solid') continue;
+        if (!meta) continue;
+        if (!isSoloActive && !meta.visible) continue;
+        if (
+          !isSoloActive &&
+          meta.id.startsWith('BG_') &&
+          document.artboard.backgroundMode !== 'solid'
+        ) {
+          continue;
+        }
         return id;
       }
 
       return null;
     },
-    [layers, findOwningManagedLayerId, document.artboard.backgroundMode, isolatedGroupId]
+    [
+      layers,
+      findOwningManagedLayerId,
+      document.artboard.backgroundMode,
+      isolatedGroupId,
+      isolatedLayerIds,
+    ]
   );
 
   // Drag anywhere to pan (>=4px threshold); click <4px to inspect layer or clear selection
@@ -670,10 +738,6 @@ export const CanvasStage: React.FC = () => {
       if (hitId) {
         setSelectedLayerId(hitId);
       } else {
-        if (isolatedGroupId !== null) {
-          const isoMeta = layers.find((l) => l.id === isolatedGroupId);
-          setIsolatedGroupId(isoMeta?.parentId ?? null);
-        }
         clearSelection();
         setSelectionBox(null);
       }
@@ -690,25 +754,35 @@ export const CanvasStage: React.FC = () => {
     }
   };
 
-  // Isolation breadcrumb path
-  const isolationChain = useMemo(() => {
-    if (!isolatedGroupId) return [];
-    const byId = new Map(layers.map((l) => [l.id, l]));
-    const chain: Array<{ id: string; name: string }> = [];
-    let curr: string | null = isolatedGroupId;
-    while (curr) {
-      const meta = byId.get(curr);
-      if (!meta) break;
-      chain.unshift({ id: meta.id, name: meta.name });
-      curr = meta.parentId;
+  // Solo mode summary
+  const isSoloMode = isolatedLayerIds.length > 0;
+  const soloSummary = useMemo(() => {
+    if (isolatedLayerIds.length === 0) return '';
+    if (isolatedLayerIds.length === 1) {
+      const meta = layers.find((l) => l.id === isolatedLayerIds[0]);
+      return meta?.name || isolatedLayerIds[0];
     }
-    return chain;
-  }, [isolatedGroupId, layers]);
+    return `${isolatedLayerIds.length} layers`;
+  }, [isolatedLayerIds, layers]);
 
-  const artboardBgClass =
-    document.artboard.backgroundMode === 'transparent' ? 'studio-checkerboard' : '';
-  const artboardBgStyle: React.CSSProperties =
-    document.artboard.backgroundMode === 'solid'
+  const handleCopyIsolatedShot = useCallback(async () => {
+    if (isCopyingIsolated) return;
+    setIsCopyingIsolated(true);
+    try {
+      await copyIsolatedShot();
+    } finally {
+      setIsCopyingIsolated(false);
+    }
+  }, [copyIsolatedShot, isCopyingIsolated]);
+
+  const artboardBgClass = isSoloMode
+    ? 'studio-mid-checkerboard'
+    : document.artboard.backgroundMode === 'transparent'
+      ? 'studio-checkerboard'
+      : '';
+  const artboardBgStyle: React.CSSProperties = isSoloMode
+    ? {}
+    : document.artboard.backgroundMode === 'solid'
       ? { backgroundColor: document.artboard.backgroundColor }
       : document.artboard.backgroundMode === 'black'
         ? { backgroundColor: '#000000' }
@@ -747,40 +821,30 @@ export const CanvasStage: React.FC = () => {
         </div>
       )}
 
-      {/* Group Isolation Breadcrumb Banner */}
-      {isolationChain.length > 0 && !dragCrop.isCropMode && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#11151C]/95 border border-[#3B82F6]/50 text-xs text-[#E6ECF8] shadow-lg">
+      {/* Multi-Solo Isolation Toolbar */}
+      {isSoloMode && !dragCrop.isCropMode && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#11151C]/96 border border-[#3B82F6]/55 text-xs text-[#E6ECF8] shadow-[0_10px_28px_rgba(0,0,0,0.6)]">
+          <Focus className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
+          <span className="font-medium text-[#F8FAFC] max-w-[200px] truncate whitespace-nowrap">
+            Solo · {soloSummary}
+          </span>
+          <StudioDivider orientation="vertical" />
           <button
             type="button"
-            onClick={() => setIsolatedGroupId(null)}
-            className="inline-flex items-center gap-1 text-[#8B97B4] hover:text-white cursor-pointer"
+            disabled={isCopyingIsolated}
+            onClick={() => void handleCopyIsolatedShot()}
+            className="h-6 px-2 rounded bg-[#1A2540] hover:bg-[#243459] border border-[#3B82F6]/50 text-[11px] font-medium text-[#E6ECF8] inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
           >
-            <FolderOpen className="w-3.5 h-3.5" />
-            <span>Scene</span>
+            <Camera className="w-3 h-3 text-[#60A5FA]" />
+            <span>{isCopyingIsolated ? 'Copying...' : 'Copy Isolated Shot'}</span>
           </button>
-          {isolationChain.map((item, idx) => (
-            <React.Fragment key={item.id}>
-              <ChevronRight className="w-3 h-3 text-[#55607A]" />
-              <button
-                type="button"
-                onClick={() => setIsolatedGroupId(item.id)}
-                className={`cursor-pointer ${
-                  idx === isolationChain.length - 1
-                    ? 'font-medium text-[#60A5FA]'
-                    : 'text-[#9BA6C0] hover:text-white'
-                }`}
-              >
-                {item.name}
-              </button>
-            </React.Fragment>
-          ))}
           <button
             type="button"
-            onClick={() => setIsolatedGroupId(null)}
-            aria-label="Exit Isolation"
-            className="ml-1.5 p-0.5 rounded hover:bg-[#1E2538] text-[#8B97B4] hover:text-white cursor-pointer"
+            onClick={clearSoloLayers}
+            className="h-6 px-2 rounded hover:bg-[#1E2538] text-[11px] font-medium text-[#9BA6C0] hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="w-3 h-3" />
+            <span>Exit Solo</span>
           </button>
         </div>
       )}

@@ -280,6 +280,7 @@ export interface LayerSvgDetails {
   transform: LayerTransform;
   innerSvg: string;
   outerSvg: string;
+  referencedDefsSvg?: string;
   boundingBox?: LayerBoundingBox;
   inheritedTransformOffset?: InheritedTransformOffset;
   children?: LayerSvgDetails[];
@@ -372,6 +373,10 @@ export interface SnapshotRenderOptions {
   drawCoordinateRuler?: boolean;
   /** Optional slim dark header bar drawn above the artwork (zero artwork overlap) */
   headerBannerText?: string;
+  /** Non-destructive isolated rendering: keep only these layer IDs (+ ancestor wrappers & defs) */
+  isolateLayerIds?: string[];
+  /** Backdrop mode when rendering snapshots (defaults to 'checkerboard' when isolateLayerIds is set) */
+  backdropMode?: 'document' | 'checkerboard';
 }
 
 export interface InspectionBannerState {
@@ -427,6 +432,7 @@ export interface SceneInspectionReport {
   boundingBoxes: LayerBoundingBox[];
   spatialDiagnostics?: SpatialDiagnostics;
   inspectedRegion?: SnapshotCropRegion;
+  isolatedLayerIds?: string[];
   audit: AuditReport;
   seamAudit?: SeamAuditReport;
   snapshotBase64?: string;

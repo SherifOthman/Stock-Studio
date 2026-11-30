@@ -21,17 +21,24 @@ import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from '../src/tools.js';
 import {
   runBlendPaths,
   runCreate2PtPerspectiveBox,
+  runCreateWaterReflection,
   runGenerateOrganicAsset,
   runWrapToCylinder,
 } from '../src/vectorToolsEngine.js';
 import { runSeamAudit } from '../../src/core/audit/seamAudit.js';
 import { runStockAudit } from '../../src/core/audit/stockAudit.js';
 import { StudioCommandBus } from '../../src/core/commands/commandBus.js';
-import { createBlankStudioSvg, extractLayers } from '../../src/core/document/svgEngine.js';
+import {
+  createBlankStudioSvg,
+  extractLayers,
+  filterSvgToIsolatedLayers,
+} from '../../src/core/document/svgEngine.js';
+import { exportCleanSvg } from '../../src/core/export/exportCleanSvg.js';
 import type {
   ArtboardPresetId,
   DocumentTabSummary,
   LayerBoundingBox,
+  SnapshotRenderOptions,
   StudioDocument,
   VectorLayerMeta,
 } from '../../src/core/types.js';
@@ -120,8 +127,9 @@ if (typeof globalThis.DOMPoint === 'undefined') {
   (globalThis as unknown as { DOMPoint: typeof SimpleDOMPoint }).DOMPoint = SimpleDOMPoint;
 }
 
-function wrapArtboard(innerSvg: string, width = 2000, height = 1500): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><g id="Layer_Test">${innerSvg}</g></svg>`;
+function wrapArtboard(innerSvg: string, width = 2000, height = 1500, defsSvg = ''): string {
+  const defsBlock = defsSvg.trim() ? `<defs>${defsSvg}</defs>` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">${defsBlock}<g id="Layer_Test">${innerSvg}</g></svg>`;
 }
 
 function makeLayerMeta(overrides: Partial<VectorLayerMeta> & { id: string }): VectorLayerMeta {
@@ -858,7 +866,7 @@ test('PHASE 3 UNIT: generate_organic_asset determinism, all 3 kinds, 3 semantic 
       `${kind}: bbox.maxY escaped maxY=${bbox.y + bbox.height}`
     );
 
-    const audit = runStockAudit(wrapArtboard(run1.svg), { width: 2000, height: 1500 });
+    const audit = runStockAudit(wrapArtboard(run1.svg, 2000, 1500, run1.defsSvg), { width: 2000, height: 1500 });
     assert.equal(
       audit.hazardCount.fail,
       0,
@@ -1267,7 +1275,7 @@ test('FIX 3: generate_organic_asset produces inset soft clouds, cohesive foliage
     const op = Number(rim.getAttribute('opacity') ?? '1');
     assert.ok(op > 0 && op < 1, `cloud_bank sunlit_rim should be softly semi-transparent, got opacity=${op}`);
   }
-  assert.equal(runStockAudit(wrapArtboard(cloud.svg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+  assert.equal(runStockAudit(wrapArtboard(cloud.svg, 2000, 1500, cloud.defsSvg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
 
   // 2. foliage_cluster: single connected canopy (zero detached floating blobs), inset inside bbox, directional sunlit_rim
   const foliageBbox = { x: 300, y: 200, width: 520, height: 340 };
@@ -1288,7 +1296,7 @@ test('FIX 3: generate_organic_asset produces inset soft clouds, cohesive foliage
   const foliageMid = Array.from(foliageDoc.querySelectorAll('[data-vm-organic-group="midtone_body"] path'));
   const foliageRim = Array.from(foliageDoc.querySelectorAll('[data-vm-organic-group="sunlit_rim"] path'));
   assert.equal(foliageShadow.length, 1);
-  assert.equal(foliageMid.length, 1);
+  assert.ok(foliageMid.length >= 1, 'foliage_cluster midtone_body must emit main crown plus optional interior depth pockets');
   assert.equal(
     measurePathDCoords(foliageShadow[0].getAttribute('d') || '').subpathCount,
     1,
@@ -1297,7 +1305,7 @@ test('FIX 3: generate_organic_asset produces inset soft clouds, cohesive foliage
   assert.equal(
     measurePathDCoords(foliageMid[0].getAttribute('d') || '').subpathCount,
     1,
-    'foliage_cluster midtone_body must be a single connected crown (zero floating blobs)'
+    'foliage_cluster primary midtone_body must be a single connected crown (zero floating blobs)'
   );
   assert.ok(foliageRim.length >= 1);
   for (const rim of foliageRim) {
@@ -1312,7 +1320,7 @@ test('FIX 3: generate_organic_asset produces inset soft clouds, cohesive foliage
     rimCenterY < midCenterY,
     `foliage_cluster sunlit_rim (centerY=${rimCenterY.toFixed(1)}) should sit higher on the sunlit upper crown than midtone_body (${midCenterY.toFixed(1)})`
   );
-  assert.equal(runStockAudit(wrapArtboard(foliage.svg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+  assert.equal(runStockAudit(wrapArtboard(foliage.svg, 2000, 1500, foliage.defsSvg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
 
   // 3. water_ripples: thin needle-tapered semi-transparent shimmer strokes, denser/brighter near horizon, sparser/softer in foreground
   const waterBbox = { x: 100, y: 600, width: 1200, height: 450 };
@@ -1355,6 +1363,445 @@ test('FIX 3: generate_organic_asset produces inset soft clouds, cohesive foliage
     avgTopOp > avgBotOp,
     `Water ripples should be brighter near horizon (avgTop=${avgTopOp.toFixed(3)}) than foreground (avgBot=${avgBotOp.toFixed(3)})`
   );
-  assert.equal(runStockAudit(wrapArtboard(water.svg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+  assert.equal(runStockAudit(wrapArtboard(water.svg, 2000, 1500, water.defsSvg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
 });
+
+// =========================================================================
+// SUITE 5: Realism, Reflection & Solo-Inspection Upgrade (Workstreams 1-5)
+// =========================================================================
+
+test('WORKSTREAM 1: wrap_to_cylinder bottomPitchDeg=0 flat ground base, get_layer_anchors plane dedupe & exportCleanSvg nested xmlns cleanup', () => {
+  // 1. wrap_to_cylinder: tall tower with pitchDeg=-8 and bottomPitchDeg=0 -> curved roof + flat flush ground base
+  const cx = 1000;
+  const radius = 200;
+  const topY = 300;
+  const bottomY = 1200;
+  const facadeSvg = `
+    <g>
+      <line x1="0" y1="0" x2="400" y2="0" stroke="#CBD5E1" stroke-width="2" />
+      <line x1="0" y1="100" x2="400" y2="100" stroke="#CBD5E1" stroke-width="2" />
+      <line x1="0" y1="200" x2="400" y2="200" stroke="#CBD5E1" stroke-width="2" />
+    </g>
+  `;
+  const tower = runWrapToCylinder({
+    input: { svg: facadeSvg },
+    sourceRect: { x: 0, y: 0, width: 400, height: 200 },
+    cylinder: {
+      cx,
+      radius,
+      topY,
+      bottomY,
+      pitchDeg: -8,
+      bottomPitchDeg: 0,
+      angleStartDeg: -90,
+      angleEndDeg: 90,
+    },
+  });
+  const silBox = measurePathDCoords(tower.silhouetteD);
+  const expectedTopArchY = topY + radius * Math.sin((-8 * Math.PI) / 180);
+  assert.ok(
+    Math.abs(silBox.minY - expectedTopArchY) < 0.8,
+    `Tower roof must arch upward to ~${expectedTopArchY.toFixed(1)}, got ${silBox.minY}`
+  );
+  assert.ok(
+    Math.abs(silBox.maxY - bottomY) < 0.5,
+    `Tower bottom base must stay flush at y=${bottomY}, got maxY=${silBox.maxY}`
+  );
+  const towerPaths = extractPathAttrs(tower.svg);
+  const baseLineBox = measurePathDCoords(towerPaths[2].d);
+  assert.ok(
+    Math.abs(baseLineBox.minY - bottomY) < 0.5 && Math.abs(baseLineBox.maxY - bottomY) < 0.5,
+    `Bottom wrapped floor line must lie completely flat at y=${bottomY}, got [${baseLineBox.minY}, ${baseLineBox.maxY}]`
+  );
+  assert.equal(runStockAudit(wrapArtboard(`<path d="${tower.silhouetteD}" fill="#1E293B" />${tower.svg}`), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+
+  // Legacy behavior preserved when bottomPitchDeg is omitted
+  const legacyCup = runWrapToCylinder({
+    input: { svg: facadeSvg },
+    sourceRect: { x: 0, y: 0, width: 400, height: 200 },
+    cylinder: { cx, radius, topY, bottomY, pitchDeg: -8, angleStartDeg: -90, angleEndDeg: 90 },
+  });
+  const legacyBaseBox = measurePathDCoords(extractPathAttrs(legacyCup.svg)[2].d);
+  assert.ok(
+    legacyBaseBox.minY < bottomY - 20,
+    `Omitting bottomPitchDeg must preserve legacy curved bottom arch, got minY=${legacyBaseBox.minY}`
+  );
+
+  // 2. computeLayerAnchors deduplicates repeated identical data-vm-plane segments
+  const dupPlaneMarkup = `
+    <polygon points="100,200 500,200 500,260 100,260" data-vm-plane="100,200,500,200" />
+    <polygon points="100,200 500,200 460,180 140,180" data-vm-plane="100,200,500,200" />
+    <polygon points="100,260 500,260 460,240 140,240" data-vm-plane="100,260,500,260" />
+  `;
+  const anchors = computeLayerAnchors({ x: 100, y: 180, width: 400, height: 80 }, dupPlaneMarkup);
+  assert.equal(anchors.planes.length, 2, `Expected duplicate plane deduplicated to 2 unique planes, got ${anchors.planes.length}`);
+
+  // 3. exportCleanSvg strips redundant nested xmlns on descendants while keeping root xmlns
+  const dirtySvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
+      <g id="BG_Backdrop" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="0" width="1200" height="800" fill="#0F172A" xmlns="http://www.w3.org/2000/svg" /></g>
+      <g id="Hero_Box" xmlns="http://www.w3.org/2000/svg"><path d="M 100 100 L 300 100 L 300 300 L 100 300 Z" fill="#3B82F6" xmlns="http://www.w3.org/2000/svg" /></g>
+    </svg>`;
+  const exported = exportCleanSvg(dirtySvg, {
+    backgroundMode: 'solid',
+    backgroundColor: '#0F172A',
+    flattenOpacity: false,
+    clipToArtboard: false,
+  });
+  const xmlnsMatches = exported.match(/\bxmlns="http:\/\/www\.w3\.org\/2000\/svg"/g) || [];
+  assert.equal(xmlnsMatches.length, 1, `exportCleanSvg must emit exactly 1 root xmlns attribute, found ${xmlnsMatches.length}`);
+});
+
+test('WORKSTREAM 2: v3 feathered organic <defs>, directional softFalloff project_shadow & autoGradient perspective boxes (0 FAIL EPS-10)', () => {
+  // 1. generate_organic_asset emits feathered <defs> gradients with distinct IDs per prefix and zero <filter>/<mask>
+  const cloudA = runGenerateOrganicAsset({
+    kind: 'cloud_bank',
+    bbox: { x: 100, y: 100, width: 500, height: 220 },
+    seed: 12,
+    gradientIdPrefix: 'Cloud_A',
+  });
+  const cloudB = runGenerateOrganicAsset({
+    kind: 'cloud_bank',
+    bbox: { x: 100, y: 100, width: 500, height: 220 },
+    seed: 12,
+    gradientIdPrefix: 'Cloud_B',
+  });
+  assert.ok(cloudA.defsSvg.includes('<linearGradient'), 'cloud_bank v3 must emit feathered <linearGradient> defs');
+  assert.notEqual(cloudA.defsSvg, cloudB.defsSvg, 'Distinct gradientIdPrefix values must produce non-colliding <defs> IDs');
+  assert.equal(/<(filter|mask|image)\b/i.test(cloudA.svg + cloudA.defsSvg), false);
+
+  const foliage = runGenerateOrganicAsset({
+    kind: 'foliage_cluster',
+    bbox: { x: 200, y: 200, width: 460, height: 300 },
+    seed: 99,
+    gradientIdPrefix: 'Bush_1',
+  });
+  assert.ok(foliage.defsSvg.includes('<linearGradient') && foliage.defsSvg.includes('<radialGradient'));
+  assert.equal(/<(filter|mask|image)\b/i.test(foliage.svg + foliage.defsSvg), false);
+
+  // 2. project_shadow: softFalloff=true (default for cast) emits true directional userSpaceOnUse gradient + contactBoost
+  const softShadow = runProjectShadow({
+    source: { svg: '<rect x="400" y="300" width="120" height="300" />' },
+    baselineY: 600,
+    lightAngleDeg: 38,
+    stretch: 0.65,
+    gradientIdPrefix: 'shd_tower',
+  });
+  assert.equal(softShadow.softFalloff, true);
+  assert.ok(softShadow.defsSvg && softShadow.defsSvg.includes('gradientUnits="userSpaceOnUse"'));
+  assert.ok(softShadow.svg.includes('fill="url(#'));
+  // Directional vector check: x1 !== x2 when lightAngleDeg = 38
+  const x1m = softShadow.defsSvg!.match(/x1="([^"]+)"/);
+  const x2m = softShadow.defsSvg!.match(/x2="([^"]+)"/);
+  assert.ok(x1m && x2m && Math.abs(Number(x2m[1]) - Number(x1m[1])) > 20, 'Directional shadow gradient must align along angled cast vector');
+  // contactBoost emits a second base contact-occlusion path
+  assert.ok(extractPathAttrs(softShadow.svg).length >= 2, 'softFalloff + contactBoost must emit both cast body and contact core paths');
+  assert.equal(/<(filter|mask|image)\b/i.test(softShadow.svg + softShadow.defsSvg!), false);
+  assert.equal(runStockAudit(wrapArtboard(softShadow.svg, 2000, 1500, softShadow.defsSvg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+
+  // softFalloff: false falls back cleanly to solid graphic shadow with no defsSvg
+  const flatShadow = runProjectShadow({
+    source: { svg: '<rect x="400" y="300" width="120" height="300" />' },
+    baselineY: 600,
+    lightAngleDeg: 38,
+    softFalloff: false,
+  });
+  assert.equal(flatShadow.softFalloff, false);
+  assert.equal(flatShadow.defsSvg, undefined);
+  assert.equal(extractPathAttrs(flatShadow.svg).length, 1);
+
+  // 3. create_perspective_box & create_2pt_perspective_box with autoGradient: true
+  const pBox1 = createPerspectiveBox({
+    vp: { x: 1000, y: 500 },
+    frontFace: { x: 300, y: 700, width: 420, height: 220 },
+    depthRatio: 0.3,
+    autoGradient: true,
+    gradientIdPrefix: 'pbox_desk',
+  });
+  assert.ok(pBox1.defsSvg && pBox1.defsSvg.includes('<linearGradient'));
+  assert.ok(pBox1.svg.includes('fill="url(#pbox_desk_'));
+  assert.equal(runStockAudit(wrapArtboard(pBox1.svg, 2000, 1500, pBox1.defsSvg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+
+  const pBox2 = runCreate2PtPerspectiveBox({
+    vpLeft: { x: 100, y: 600 },
+    vpRight: { x: 1900, y: 600 },
+    frontEdge: { x: 960, topY: 750, bottomY: 1150 },
+    autoGradient: true,
+    gradientIdPrefix: 'pbox2_bldg',
+  });
+  assert.ok(pBox2.defsSvg && pBox2.defsSvg.includes('<linearGradient'));
+  assert.ok(pBox2.svg.includes('fill="url(#pbox2_bldg_'));
+  assert.equal(runStockAudit(wrapArtboard(pBox2.svg, 2000, 1500, pBox2.defsSvg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+});
+
+test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, backdrop role), Solo/Isolated Inspection (BG_* + ancestor preservation, non-destructive) & MCP docs audit', async () => {
+  let doc: StudioDocument = {
+    id: 'ws345_doc',
+    name: 'Waterfront Scene',
+    artboard: {
+      preset: '16:9-4k',
+      width: 2400,
+      height: 1600,
+      backgroundMode: 'solid',
+      backgroundColor: '#0F172A',
+    },
+    svgString: createBlankStudioSvg(2400, 1600, '#0F172A'),
+    motions: {},
+    lockedLayers: { BG_Backdrop: true },
+    updatedAt: Date.now(),
+  };
+
+  const snapshotCalls: Array<{ docId: string; options?: SnapshotRenderOptions }> = [];
+
+  const bus = new StudioCommandBus({
+    getDocument: () => doc,
+    getMode: () => 'vector',
+    commitDocument: (next) => {
+      doc = next;
+    },
+    setSelectedLayerIds: () => {},
+    undo: () => ({ undone: false, historyRemaining: 0, documentName: doc.name, layerCount: 1 }),
+    refreshLibrary: async () => {},
+    setAuditReport: () => {},
+    storage: {
+      listProjects: async () => [doc],
+      getProject: async () => doc,
+      saveProject: async () => {},
+      deleteProject: async () => {},
+      listAssets: async () => [],
+      saveAsset: async () => {},
+      deleteAsset: async () => {},
+      exportBackupJson: async () => '{}',
+      importBackupJson: async () => ({ projectsImported: 0, assetsImported: 0 }),
+    },
+    scene: {
+      measureBoundingBoxes: (targetDoc) => {
+        const d = targetDoc ?? doc;
+        return extractLayers(d.svgString, d.motions, d.lockedLayers).map((l) => {
+          if (l.id === 'Waterfront_Tower') {
+            return { layerId: l.id, name: l.name, x: 700, y: 300, width: 280, height: 600, outOfBounds: false };
+          }
+          if (l.id === 'BG_Backdrop') {
+            return { layerId: l.id, name: l.name, x: 0, y: 0, width: 2400, height: 1600, outOfBounds: false };
+          }
+          return { layerId: l.id, name: l.name, x: 200, y: 200, width: 300, height: 250, outOfBounds: false };
+        });
+      },
+      captureSnapshotBase64: async (targetDoc, _crop, options) => {
+        snapshotCalls.push({ docId: (targetDoc ?? doc).id, options });
+        return 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA==';
+      },
+    },
+  });
+
+  const bridge = {
+    isConnected: () => true,
+    broadcast: () => {},
+    getMcpActiveTabId: () => 'ws345_doc',
+    setMcpActiveTabId: () => {},
+    runSerializedForTab: <T>(_tabId: string | undefined, fn: () => Promise<T>) => fn(),
+    executeCommand: (cmd: unknown) => bus.execute(cmd),
+  } as unknown as StudioWebSocketBridge;
+
+  const server = new McpServer(
+    { name: 'ws345-test-server', version: '1.0.0' },
+    { instructions: STUDIO_MCP_INSTRUCTIONS }
+  );
+  registerStudioTools(server, bridge);
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'ws345-client', version: '1.0.0' });
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+
+  const inspectionDir = getInspectionShotsDir();
+  let createdFiles: string[] = [];
+
+  try {
+    // 1. Upsert a nested multi-colored waterfront tower referencing a <linearGradient> in <defs>
+    const towerUpsert = await callToolJson(client, 'upsert_layer', {
+      id: 'Waterfront_Tower',
+      name: 'Waterfront Tower',
+      defsSvg: `<linearGradient id="tower_glass_grad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#38BDF8" /><stop offset="100%" stop-color="#1E3A8A" /></linearGradient>`,
+      innerSvg: `
+        <g id="Tower_Facade_Sub" transform="translate(0, 0)">
+          <rect id="Tower_Body_Rect" x="700" y="300" width="280" height="600" fill="url(#tower_glass_grad)" />
+          <rect id="Tower_Crown_Band" x="720" y="320" width="240" height="40" fill="#F59E0B" />
+        </g>
+      `,
+    });
+    assert.equal(towerUpsert.ok, true, towerUpsert.error);
+
+    // 2. Call create_water_reflection via MCP (no fadeColor -> smooth downward slice opacity fade)
+    const reflRes = await callToolJson<{
+      svg: string;
+      defsSvg: string;
+      sliceCount: number;
+      preservedDefCount: number;
+      upsertedLayerId?: string;
+    }>(client, 'create_water_reflection', {
+      sourceLayerId: 'Waterfront_Tower',
+      waterlineY: 900,
+      verticalScale: 0.6,
+      opacity: 0.56,
+      rippleSlices: 10,
+      waveAmplitudePx: 9,
+      targetLayerId: 'Tower_Water_Reflection',
+    });
+    assert.equal(reflRes.ok, true, reflRes.error);
+    assert.equal(reflRes.data?.upsertedLayerId, 'Tower_Water_Reflection');
+    assert.equal(reflRes.data?.sliceCount, 10);
+    assert.ok(
+      (reflRes.data?.preservedDefCount ?? 0) >= 1,
+      `create_water_reflection must extract and preserve source <defs> gradients, got preservedDefCount=${reflRes.data?.preservedDefCount}`
+    );
+    assert.ok(reflRes.data?.svg.includes('data-vm-role="reflection"'));
+    assert.ok(reflRes.data?.svg.includes('#F59E0B'), 'Reflection must preserve multi-color fills');
+    assert.ok(reflRes.data?.svg.includes('url(#Tower_Water_Reflection_def_tower_glass_grad)'), 'Reflection must rewrite source gradient url(#...) cleanly');
+
+    // Verify default role="backdrop" on upserted reflection layer
+    const reflLayerMeta = extractLayers(doc.svgString, {}, {}).find((l) => l.id === 'Tower_Water_Reflection');
+    assert.equal(reflLayerMeta?.role, 'backdrop', 'create_water_reflection must default upserted layer role to "backdrop"');
+
+    // Verify ZERO duplicate XML id="..." attributes across the entire document SVG (including across all 10 ripple slices!)
+    const allIds = [...doc.svgString.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+    const uniqueIds = new Set(allIds);
+    assert.equal(
+      allIds.length,
+      uniqueIds.size,
+      `Exported SVG must have ZERO duplicate IDs, duplicates: ${allIds.filter((id, i) => allIds.indexOf(id) !== i).join(', ')}`
+    );
+
+    // Verify ZERO <filter>/<mask>/<image> and 0 FAIL in stockAudit + 0 MITER_STEP_MISMATCH in seamAudit
+    assert.equal(/<(filter|mask|image)\b/i.test(doc.svgString), false);
+    const stockReport = runStockAudit(doc.svgString, doc.artboard);
+    assert.equal(
+      stockReport.hazardCount.fail,
+      0,
+      `Reflection canvas failed stockAudit: ${stockReport.issues.filter((i) => i.severity === 'FAIL').map((i) => i.message).join('; ')}`
+    );
+    const seamReport = runSeamAudit(
+      doc.svgString,
+      doc.artboard,
+      extractLayers(doc.svgString, {}, {}),
+      [
+        { layerId: 'Waterfront_Tower', name: 'Waterfront Tower', x: 700, y: 300, width: 280, height: 600, outOfBounds: false },
+        { layerId: 'Tower_Water_Reflection', name: 'Tower_Water_Reflection', x: 691, y: 900, width: 298, height: 360, outOfBounds: false },
+      ]
+    );
+    assert.equal(seamReport.defects.filter((d) => d.type === 'MITER_STEP_MISMATCH').length, 0);
+
+    // Also verify runCreateWaterReflection with fadeColor emits water fade linearGradient wash
+    const tinted = runCreateWaterReflection({
+      sources: [
+        {
+          layerId: 'Waterfront_Tower',
+          outerSvg: '<g id="Waterfront_Tower"><rect id="Inner_R" x="700" y="300" width="280" height="600" fill="#38BDF8" /></g>',
+          bbox: { x: 700, y: 300, width: 280, height: 600 },
+        },
+      ],
+      waterlineY: 900,
+      rippleSlices: 6,
+      fadeColor: '#0C4A6E',
+      idPrefix: 'tinted_refl',
+    });
+    assert.ok(tinted.defsSvg.includes('id="tinted_refl_water_fade"'));
+    assert.ok(tinted.svg.includes('fill="url(#tinted_refl_water_fade)"'));
+    assert.equal(tinted.svg.includes('id="Inner_R"'), false, 'Cloned child IDs must be stripped across slices');
+
+    // 3. Workstream 4: filterSvgToIsolatedLayers unit assertions (nested ancestor preservation + explicit BG_* isolation)
+    const nestedIsoDoc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1600">
+      <defs><linearGradient id="g1"><stop offset="0%" stop-color="#fff" /></linearGradient></defs>
+      <g id="BG_Backdrop"><rect x="0" y="0" width="2400" height="1600" fill="#0F172A" /></g>
+      <g id="Parent_Wrapper" transform="translate(100, 50)">
+        <g id="Target_Child"><rect x="10" y="10" width="80" height="80" fill="url(#g1)" /></g>
+        <g id="Sibling_Child"><circle cx="200" cy="200" r="40" fill="#EF4444" /></g>
+      </g>
+      <g id="Other_Top"><rect x="500" y="500" width="100" height="100" fill="#10B981" /></g>
+    </svg>`;
+
+    const isoChildSvg = filterSvgToIsolatedLayers(nestedIsoDoc, ['Target_Child']);
+    const parser = new DOMParser();
+    const isoChildDom = parser.parseFromString(isoChildSvg, 'image/svg+xml');
+    assert.ok(isoChildDom.getElementById('Parent_Wrapper'), 'Ancestor <g> wrapper must remain in isolated SVG');
+    assert.equal(isoChildDom.getElementById('Parent_Wrapper')?.getAttribute('transform'), 'translate(100, 50)', 'Ancestor transform must be preserved');
+    assert.ok(isoChildDom.getElementById('Target_Child'), 'Isolated target child must remain in isolated SVG');
+    assert.equal(isoChildDom.getElementById('Sibling_Child'), null, 'Non-isolated sibling must be pruned from isolated SVG');
+    assert.equal(isoChildDom.getElementById('BG_Backdrop'), null, 'Non-isolated BG_Backdrop must be pruned from isolated SVG');
+    assert.equal(isoChildDom.getElementById('Other_Top'), null, 'Non-isolated top layer must be pruned from isolated SVG');
+    assert.ok(isoChildSvg.includes('id="g1"'), '<defs> must be preserved intact');
+
+    // Explicitly isolating a BG_* layer MUST keep it visible!
+    const isoBgSvg = filterSvgToIsolatedLayers(nestedIsoDoc, ['BG_Backdrop']);
+    const isoBgDom = parser.parseFromString(isoBgSvg, 'image/svg+xml');
+    assert.ok(isoBgDom.getElementById('BG_Backdrop'), 'Explicitly isolated BG_Backdrop must remain in isolated SVG');
+    assert.equal(isoBgDom.getElementById('Parent_Wrapper'), null, 'Non-isolated layers must be pruned when BG_Backdrop is soloed');
+
+    // 4. Workstream 4: End-to-end MCP inspect_scene & request_visual_inspection with isolate & isolateLayerIds (100% non-destructive)
+    const svgBeforeIsolation = doc.svgString;
+    snapshotCalls.length = 0;
+
+    const isoInspect = await callToolJson<{ isolatedLayerIds?: string[] }>(client, 'inspect_scene', {
+      includeImage: true,
+      isolate: true,
+      region: { layerId: 'Waterfront_Tower', padding: 40 },
+    });
+    assert.equal(isoInspect.ok, true, isoInspect.error);
+    assert.deepEqual(isoInspect.data?.isolatedLayerIds, ['Waterfront_Tower']);
+    assert.equal(snapshotCalls.length, 1);
+    assert.deepEqual(snapshotCalls[0].options?.isolateLayerIds, ['Waterfront_Tower']);
+    assert.equal(snapshotCalls[0].options?.backdropMode, 'checkerboard');
+
+    // Explicit BG_Backdrop isolation via inspect_scene
+    const bgInspect = await callToolJson<{ isolatedLayerIds?: string[] }>(client, 'inspect_scene', {
+      includeImage: true,
+      isolateLayerIds: ['BG_Backdrop'],
+    });
+    assert.equal(bgInspect.ok, true, bgInspect.error);
+    assert.deepEqual(bgInspect.data?.isolatedLayerIds, ['BG_Backdrop']);
+    assert.deepEqual(snapshotCalls[1].options?.isolateLayerIds, ['BG_Backdrop']);
+
+    // request_visual_inspection with isolated shots appends [ISOLATED] banner tag
+    const isoShots = await callToolJson<{
+      files: string[];
+      shots: Array<{ label: string; bannerText: string; isolateLayerIds?: string[] }>;
+    }>(client, 'request_visual_inspection', {
+      shots: [
+        { label: 'tower_solo', mode: 'layer', layerId: 'Waterfront_Tower', isolate: true },
+        { label: 'bg_solo', mode: 'full', isolateLayerIds: ['BG_Backdrop'] },
+      ],
+    });
+    assert.equal(isoShots.ok, true, isoShots.error);
+    createdFiles = isoShots.data?.files ?? [];
+    assert.match(isoShots.data?.shots[0].bannerText || '', /\[ISOLATED\]/);
+    assert.deepEqual(isoShots.data?.shots[0].isolateLayerIds, ['Waterfront_Tower']);
+    assert.match(isoShots.data?.shots[1].bannerText || '', /\[ISOLATED\]/);
+    assert.deepEqual(isoShots.data?.shots[1].isolateLayerIds, ['BG_Backdrop']);
+
+    // Document SVG MUST be completely untouched (non-destructive isolation)
+    assert.equal(doc.svgString, svgBeforeIsolation, 'Isolated inspection must never mutate document SVG or visibility flags');
+
+    // 5. Workstream 5: MCP instructions & tool documentation contract check
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /bottomPitchDeg/);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /autoGradient/);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /softFalloff/);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /create_water_reflection/);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /isolate/i);
+
+    const listed = await client.listTools();
+    const byName = new Map(listed.tools.map((t) => [t.name, t]));
+    assert.ok(byName.has('create_water_reflection'));
+    assert.match(byName.get('wrap_to_cylinder')?.description || '', /bottomPitchDeg/);
+    assert.match(byName.get('project_shadow')?.description || '', /softFalloff/);
+    assert.match(byName.get('create_perspective_box')?.description || '', /autoGradient/);
+    assert.match(byName.get('create_2pt_perspective_box')?.description || '', /autoGradient/);
+    assert.match(byName.get('request_visual_inspection')?.description || '', /isolate/i);
+    assert.match(byName.get('inspect_scene')?.description || '', /isolate/i);
+  } finally {
+    for (const file of createdFiles) {
+      const p = path.join(inspectionDir, file);
+      if (fs.existsSync(p)) fs.unlinkSync(p);
+    }
+    await client.close();
+    await server.close();
+  }
+});
+
 

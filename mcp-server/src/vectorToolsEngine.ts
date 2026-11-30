@@ -83,6 +83,53 @@ function lerpHexColor(colorA: string, colorB: string, t: number): string {
   );
 }
 
+function sanitizeIdToken(raw: string, fallback = 'vm'): string {
+  return raw.trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || fallback;
+}
+
+function shiftHexLightness(hex: string, deltaPct: number): string {
+  const parsed = parseHexColor(hex);
+  if (!parsed) return hex;
+  const r = parsed.r / 255;
+  const g = parsed.g / 255;
+  const b = parsed.b / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  let l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (max === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  l = Math.max(0.03, Math.min(0.98, l + deltaPct));
+  const hue2rgb = (p: number, q: number, t: number) => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+  let rr: number;
+  let gg: number;
+  let bb: number;
+  if (s === 0) {
+    rr = gg = bb = l;
+  } else {
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    rr = hue2rgb(p, q, h + 1 / 3);
+    gg = hue2rgb(p, q, h);
+    bb = hue2rgb(p, q, h - 1 / 3);
+  }
+  return rgbToHex(rr * 255, gg * 255, bb * 255);
+}
+
 function computePointsBBox(points: Vec2[]): GeometryBBox {
   let minX = Infinity;
   let minY = Infinity;
@@ -171,6 +218,10 @@ export interface Perspective2PtBoxInput {
     top?: string;
     bottom?: string;
   };
+  /** When true, generates subtle 12–18% lightness-shifted <linearGradient> defs per visible face for atmospheric depth */
+  autoGradient?: boolean;
+  /** Optional deterministic prefix for generated <linearGradient> IDs (derived from targetLayerId on auto-upsert) */
+  gradientIdPrefix?: string;
 }
 
 export interface Perspective2PtBoxResult {
@@ -186,6 +237,7 @@ export interface Perspective2PtBoxResult {
     bottomQuad?: Quad2D;
   };
   bbox: GeometryBBox;
+  defsSvg?: string;
   svg: string;
 }
 
@@ -271,6 +323,42 @@ export function runCreate2PtPerspectiveBox(
     rightQuad.bl,
   ];
 
+  const useAutoGradient = Boolean(input.autoGradient);
+  const gradPrefix = sanitizeIdToken(
+    input.gradientIdPrefix ||
+      `box2pt_${Math.round(frontEdge.x)}_${Math.round(frontEdge.topY)}_${Math.round(frontEdge.bottomY)}`,
+    'box2pt'
+  );
+  const defsEntries: string[] = [];
+
+  const resolveFaceFill = (
+    role: 'left' | 'right' | 'top' | 'bottom',
+    baseColor: string
+  ): string => {
+    if (!useAutoGradient || !parseHexColor(baseColor)) return baseColor;
+    const gradId = `${gradPrefix}_${role}_grad`;
+    // Subtle editorial depth: ~14–16% lightness shift per face
+    const cfg: Record<
+      typeof role,
+      { x1: string; y1: string; x2: string; y2: string; topDelta: number; botDelta: number }
+    > = {
+      left: { x1: '100%', y1: '0%', x2: '0%', y2: '100%', topDelta: 0.075, botDelta: -0.08 },
+      right: { x1: '0%', y1: '0%', x2: '100%', y2: '100%', topDelta: 0.08, botDelta: -0.075 },
+      top: { x1: '50%', y1: '100%', x2: '50%', y2: '0%', topDelta: 0.08, botDelta: -0.07 },
+      bottom: { x1: '50%', y1: '0%', x2: '50%', y2: '100%', topDelta: -0.03, botDelta: -0.15 },
+    };
+    const c = cfg[role];
+    const startHex = shiftHexLightness(baseColor, c.topDelta);
+    const endHex = shiftHexLightness(baseColor, c.botDelta);
+    defsEntries.push(
+      `<linearGradient id="${escapeXmlAttr(gradId)}" x1="${c.x1}" y1="${c.y1}" x2="${c.x2}" y2="${c.y2}">` +
+        `<stop offset="0%" stop-color="${startHex}" />` +
+        `<stop offset="100%" stop-color="${endHex}" />` +
+        `</linearGradient>`
+    );
+    return `url(#${gradId})`;
+  };
+
   // Draw top or bottom cap first (back-to-front painter's order), then left & right front walls
   if (topQuad) {
     visibleFaces.push('top');
@@ -278,7 +366,7 @@ export function runCreate2PtPerspectiveBox(
     svgParts.push(
       buildPathElement(
         quadToClosedPathD(topQuad),
-        { fill: colors.top },
+        { fill: resolveFaceFill('top', colors.top) },
         {
           'data-vm-face': 'top',
           'data-vm-above-eye': 'false',
@@ -295,7 +383,7 @@ export function runCreate2PtPerspectiveBox(
     svgParts.push(
       buildPathElement(
         quadToClosedPathD(bottomQuad),
-        { fill: colors.bottom },
+        { fill: resolveFaceFill('bottom', colors.bottom) },
         {
           'data-vm-face': 'bottom',
           'data-vm-above-eye': 'true',
@@ -310,7 +398,7 @@ export function runCreate2PtPerspectiveBox(
   svgParts.push(
     buildPathElement(
       quadToClosedPathD(leftQuad),
-      { fill: colors.left },
+      { fill: resolveFaceFill('left', colors.left) },
       {
         'data-vm-face': 'left',
         'data-vm-plane': `${leftQuad.tl.x},${leftQuad.tl.y},${leftQuad.tr.x},${leftQuad.tr.y}`,
@@ -320,7 +408,7 @@ export function runCreate2PtPerspectiveBox(
   svgParts.push(
     buildPathElement(
       quadToClosedPathD(rightQuad),
-      { fill: colors.right },
+      { fill: resolveFaceFill('right', colors.right) },
       {
         'data-vm-face': 'right',
         'data-vm-plane': `${rightQuad.tl.x},${rightQuad.tl.y},${rightQuad.tr.x},${rightQuad.tr.y}`,
@@ -341,6 +429,7 @@ export function runCreate2PtPerspectiveBox(
       ...(bottomQuad ? { bottomQuad } : {}),
     },
     bbox: computePointsBBox(allPts),
+    ...(defsEntries.length > 0 ? { defsSvg: defsEntries.join('\n') } : {}),
     svg: svgParts.join('\n'),
   };
 }
@@ -355,6 +444,8 @@ export interface CylinderSpec {
   topY: number;
   bottomY: number;
   pitchDeg?: number;
+  /** Optional independent pitch angle at bottomY (defaults to pitchDeg; pass 0 for flat ground-anchored towers) */
+  bottomPitchDeg?: number;
   angleStartDeg?: number;
   angleEndDeg?: number;
   /** Optional symmetric arc span in degrees (used when angleStartDeg and angleEndDeg are omitted) */
@@ -419,44 +510,50 @@ function isStraightPiece(piece: CubicPiece2D): boolean {
 
 /**
  * Builds the exact closed cubic Bézier cylinder front-wall silhouette spanning θ ∈ [-90°, +90°]
- * and v ∈ [0, 1] (`topY` to `bottomY`), matching `mapPoint(u, v)` at every boundary point.
+ * and v ∈ [0, 1] (`topY` to `bottomY`), matching `mapPoint(u, v)` with independent top/bottom pitch.
  */
 function buildCylinderSilhouetteD(
   cx: number,
   radius: number,
   topY: number,
   bottomY: number,
-  sinPitch: number
+  sinTopPitch: number,
+  sinBottomPitch: number = sinTopPitch
 ): string {
   const KAPPA = 0.5522847498307936;
-  const ry = radius * sinPitch;
+  const ryTop = radius * sinTopPitch;
+  const ryBot = radius * sinBottomPitch;
   const leftX = roundCoord(cx - radius);
   const rightX = roundCoord(cx + radius);
   const midX = roundCoord(cx);
   const kR = radius * KAPPA;
-  const kRy = ry * KAPPA;
+  const kRyTop = ryTop * KAPPA;
+  const kRyBot = ryBot * KAPPA;
 
-  if (Math.abs(ry) < 0.01) {
-    return [
-      `M ${leftX} ${roundCoord(topY)}`,
-      `L ${rightX} ${roundCoord(topY)}`,
-      `L ${rightX} ${roundCoord(bottomY)}`,
-      `L ${leftX} ${roundCoord(bottomY)}`,
-      'Z',
-    ].join(' ');
+  const cmds: string[] = [`M ${leftX} ${roundCoord(topY)}`];
+
+  if (Math.abs(ryTop) < 0.01) {
+    cmds.push(`L ${rightX} ${roundCoord(topY)}`);
+  } else {
+    cmds.push(
+      `C ${leftX} ${roundCoord(topY + kRyTop)} ${roundCoord(cx - kR)} ${roundCoord(topY + ryTop)} ${midX} ${roundCoord(topY + ryTop)}`,
+      `C ${roundCoord(cx + kR)} ${roundCoord(topY + ryTop)} ${rightX} ${roundCoord(topY + kRyTop)} ${rightX} ${roundCoord(topY)}`
+    );
   }
 
-  // Top curve: (-90° -> 0° -> +90°): (cx - R, topY) -> (cx, topY + ry) -> (cx + R, topY)
-  // Bottom curve: (+90° -> 0° -> -90°): (cx + R, bottomY) -> (cx, bottomY + ry) -> (cx - R, bottomY)
-  return [
-    `M ${leftX} ${roundCoord(topY)}`,
-    `C ${leftX} ${roundCoord(topY + kRy)} ${roundCoord(cx - kR)} ${roundCoord(topY + ry)} ${midX} ${roundCoord(topY + ry)}`,
-    `C ${roundCoord(cx + kR)} ${roundCoord(topY + ry)} ${rightX} ${roundCoord(topY + kRy)} ${rightX} ${roundCoord(topY)}`,
-    `L ${rightX} ${roundCoord(bottomY)}`,
-    `C ${rightX} ${roundCoord(bottomY + kRy)} ${roundCoord(cx + kR)} ${roundCoord(bottomY + ry)} ${midX} ${roundCoord(bottomY + ry)}`,
-    `C ${roundCoord(cx - kR)} ${roundCoord(bottomY + ry)} ${leftX} ${roundCoord(bottomY + kRy)} ${leftX} ${roundCoord(bottomY)}`,
-    'Z',
-  ].join(' ');
+  cmds.push(`L ${rightX} ${roundCoord(bottomY)}`);
+
+  if (Math.abs(ryBot) < 0.01) {
+    cmds.push(`L ${leftX} ${roundCoord(bottomY)}`);
+  } else {
+    cmds.push(
+      `C ${rightX} ${roundCoord(bottomY + kRyBot)} ${roundCoord(cx + kR)} ${roundCoord(bottomY + ryBot)} ${midX} ${roundCoord(bottomY + ryBot)}`,
+      `C ${roundCoord(cx - kR)} ${roundCoord(bottomY + ryBot)} ${leftX} ${roundCoord(bottomY + kRyBot)} ${leftX} ${roundCoord(bottomY)}`
+    );
+  }
+
+  cmds.push('Z');
+  return cmds.join(' ');
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -533,6 +630,7 @@ export function runWrapToCylinder(params: {
   }
 
   const pitchDeg = Math.max(-75, Math.min(75, cylinder.pitchDeg ?? 14));
+  const bottomPitchDeg = Math.max(-75, Math.min(75, cylinder.bottomPitchDeg ?? pitchDeg));
   const halfSpanFromAlias =
     cylinder.spanAngleDeg !== undefined && Number.isFinite(cylinder.spanAngleDeg)
       ? Math.max(1, Math.min(180, Math.abs(cylinder.spanAngleDeg))) / 2
@@ -546,7 +644,11 @@ export function runWrapToCylinder(params: {
   }
 
   const tolerancePx = Math.max(0.25, Math.min(50, params.subdivideTolerancePx ?? 1.5));
-  const sinPitch = Math.sin((pitchDeg * Math.PI) / 180);
+  const topPitchRad = (pitchDeg * Math.PI) / 180;
+  const bottomPitchRad = (bottomPitchDeg * Math.PI) / 180;
+  const dPitchRadDv = bottomPitchRad - topPitchRad;
+  const sinTopPitch = Math.sin(topPitchRad);
+  const sinBottomPitch = Math.sin(bottomPitchRad);
   const startRad = (angleStartDeg * Math.PI) / 180;
   const spanRad = ((angleEndDeg - angleStartDeg) * Math.PI) / 180;
   const dThetaDsx = spanRad / sourceRect.width;
@@ -562,26 +664,33 @@ export function runWrapToCylinder(params: {
     const v = (p.y - sourceRect.y) / sourceRect.height;
     const theta = clampTheta(startRad + u * spanRad);
     const cosT = Math.abs(Math.cos(theta)) < 1e-9 ? 0 : Math.cos(theta);
+    const pitchRadV = topPitchRad + dPitchRadDv * v;
+    const sinPitchV = Math.sin(pitchRadV);
     const y0 = cylinder.topY + v * (cylinder.bottomY - cylinder.topY);
     return {
       x: cylinder.cx + R * Math.sin(theta),
-      y: y0 + R * sinPitch * cosT,
+      y: y0 + R * sinPitchV * cosT,
     };
   };
 
-  const mapTangent = (p: Vec2, v: Vec2): Vec2 => {
+  const mapTangent = (p: Vec2, vVec: Vec2): Vec2 => {
     const u = (p.x - sourceRect.x) / sourceRect.width;
+    const v = (p.y - sourceRect.y) / sourceRect.height;
     const rawTheta = startRad + u * spanRad;
     const theta = clampTheta(rawTheta);
     // Clamp cos(theta) cleanly at ±90° so tangent handles remain exact & bounded without grazing overshoot
     const rawCos = Math.cos(theta);
     const cosT = Math.abs(rawCos) < 1e-9 ? 0 : rawCos;
     const sinT = Math.sin(theta);
+    const pitchRadV = topPitchRad + dPitchRadDv * v;
+    const sinPitchV = Math.sin(pitchRadV);
+    const dSinPitchDv = Math.cos(pitchRadV) * dPitchRadDv;
     const dXdsx = R * cosT * dThetaDsx;
-    const dYdsx = -R * sinPitch * sinT * dThetaDsx;
+    const dYdsx = -R * sinPitchV * sinT * dThetaDsx;
+    const dYdsy = dy0Dsy + (R * cosT * dSinPitchDv) / sourceRect.height;
     return {
-      x: dXdsx * v.x,
-      y: dYdsx * v.x + dy0Dsy * v.y,
+      x: dXdsx * vVec.x,
+      y: dYdsx * vVec.x + dYdsy * vVec.y,
     };
   };
 
@@ -669,7 +778,8 @@ export function runWrapToCylinder(params: {
     R,
     cylinder.topY,
     cylinder.bottomY,
-    sinPitch
+    sinTopPitch,
+    sinBottomPitch
   );
 
   return withPaperScope((scope) => {
@@ -980,6 +1090,7 @@ export interface OrganicAssetPalette {
 
 export interface GenerateOrganicAssetResult {
   svg: string;
+  defsSvg: string;
   kind: OrganicAssetKind;
   seed: number;
   pathCount: number;
@@ -1012,6 +1123,8 @@ export function runGenerateOrganicAsset(params: {
   lightAngleDeg?: number;
   palette?: OrganicAssetPalette;
   density?: number;
+  /** Optional deterministic prefix for generated <defs> gradient IDs (derived from targetLayerId on auto-upsert) */
+  gradientIdPrefix?: string;
 }): GenerateOrganicAssetResult {
   const { kind, bbox } = params;
   if (
@@ -1033,18 +1146,26 @@ export function runGenerateOrganicAsset(params: {
   const lx = Math.cos(lightRad);
   const ly = Math.sin(lightRad);
   const palette = params.palette ?? DEFAULT_ORGANIC_PALETTES[kind];
+  const gradScope = sanitizeIdToken(
+    params.gradientIdPrefix ||
+      `${kind}_${Math.round(bbox.x)}_${Math.round(bbox.y)}_${Math.round(bbox.width)}`,
+    kind
+  );
+  const gradPrefix = `org_${gradScope}_${seed}`;
 
   return withPaperScope((scope) => {
     interface StyledOrganicPath {
       d: string;
+      fill?: string;
       opacity?: number;
     }
 
+    const defsEntries: string[] = [];
     const shadowPaths: StyledOrganicPath[] = [];
     const midtonePaths: StyledOrganicPath[] = [];
     const highlightPaths: StyledOrganicPath[] = [];
 
-    const padX = bbox.width * 0.04;
+    const padX = bbox.width * 0.045;
     const padY = bbox.height * 0.055;
     const innerX = bbox.x + padX;
     const innerY = bbox.y + padY;
@@ -1100,7 +1221,7 @@ export function runGenerateOrganicAsset(params: {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const extractOrganicD = (item: any, keepSingleComponent = false): string => {
       if (!item) return '';
-      let target = keepSingleComponent ? keepLargestConnectedComponent(item) : item;
+      const target = keepSingleComponent ? keepLargestConnectedComponent(item) : item;
       if (!target) return '';
       if (typeof target.reorient === 'function') target.reorient();
       const d = (target.pathData || '').trim();
@@ -1120,38 +1241,6 @@ export function runGenerateOrganicAsset(params: {
       return e;
     };
 
-    const makeTaperedHorizontalWisp = (
-      cx: number,
-      cy: number,
-      halfW: number,
-      halfH: number
-    ) => {
-      const p = new scope.Path({ closed: true, insert: false });
-      const left = new scope.Point(cx - halfW, cy);
-      const top = new scope.Point(cx, cy - halfH);
-      const right = new scope.Point(cx + halfW, cy);
-      const bottom = new scope.Point(cx, cy + halfH);
-      const hw = halfW * 0.56;
-      const tipK = halfW * 0.22;
-      p.add(
-        new scope.Segment(
-          left,
-          new scope.Point(tipK, halfH * 0.14),
-          new scope.Point(tipK, -halfH * 0.14)
-        )
-      );
-      p.add(new scope.Segment(top, new scope.Point(-hw, 0), new scope.Point(hw, 0)));
-      p.add(
-        new scope.Segment(
-          right,
-          new scope.Point(-tipK, -halfH * 0.14),
-          new scope.Point(-tipK, halfH * 0.14)
-        )
-      );
-      p.add(new scope.Segment(bottom, new scope.Point(hw, 0), new scope.Point(-hw, 0)));
-      return p;
-    };
-
     const allBoundsPts: Vec2[] = [];
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const recordItemBounds = (item: any) => {
@@ -1163,246 +1252,294 @@ export function runGenerateOrganicAsset(params: {
     };
 
     if (kind === 'cloud_bank') {
-      // Painterly multi-scale billowing cumulus cloud strictly inside inset bbox (zero hard bbox clipping!)
+      // v3 Atmospheric Multi-Puff Clouds — feathered vertical <linearGradient> shading, zero pointy side spikes, zero harsh sticker rim
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const lobes: any[] = [];
-      const baseLineY = innerY + innerH * 0.78;
+      const baseLobes: any[] = [];
+      const bellyY = innerY + innerH * 0.72;
 
-      // 1. Smoothly tapered left & right horizontal tail wisps + softly undulating base lobes
-      const baseSpanWisp = makeTaperedHorizontalWisp(
-        innerX + innerW * 0.5,
-        baseLineY + innerH * 0.04,
-        innerW * 0.49,
-        innerH * 0.15
-      );
-      lobes.push(baseSpanWisp);
-
-      // Left & right tapering tail wisps with gentle vertical variation
-      const leftTailW = innerW * (0.17 + rand() * 0.05);
-      const leftTailH = innerH * (0.09 + rand() * 0.03);
-      lobes.push(
-        makeTaperedHorizontalWisp(
-          innerX + leftTailW * 0.96,
-          baseLineY + innerH * (0.05 + (rand() - 0.5) * 0.04),
-          leftTailW,
-          leftTailH
-        )
-      );
-      const rightTailW = innerW * (0.17 + rand() * 0.05);
-      const rightTailH = innerH * (0.09 + rand() * 0.03);
-      lobes.push(
-        makeTaperedHorizontalWisp(
-          innerX + innerW - rightTailW * 0.96,
-          baseLineY + innerH * (0.05 + (rand() - 0.5) * 0.04),
-          rightTailW,
-          rightTailH
-        )
-      );
-
-      // Gently undulating soft belly pillows (NO straight guillotine cut!)
-      const bellyCount = 4;
-      for (let i = 0; i < bellyCount; i++) {
-        const u = 0.2 + (i / (bellyCount - 1)) * 0.6;
-        const bx = innerX + innerW * u;
-        const rx = innerW * (0.13 + rand() * 0.05);
-        const ry = innerH * (0.14 + rand() * 0.04);
-        const by = baseLineY + innerH * (0.03 + (rand() - 0.5) * 0.05);
-        lobes.push(makeEllipse(bx, Math.min(innerY + innerH - ry, by), rx, ry));
+      // 1. Soft rounded cumulus base pillows spanning cleanly inside inset margins (no sharp tapered triangles!)
+      const pillowCount = 5;
+      for (let i = 0; i < pillowCount; i++) {
+        const u = 0.14 + (i / (pillowCount - 1)) * 0.72;
+        const edgeTaper = Math.sin(((u - 0.04) / 0.92) * Math.PI);
+        const rx = innerW * (0.11 + 0.07 * edgeTaper + rand() * 0.03);
+        const ry = innerH * (0.12 + 0.09 * edgeTaper + rand() * 0.03);
+        const cx = Math.max(innerX + rx + 1, Math.min(innerX + innerW - rx - 1, innerX + innerW * u));
+        const cy = Math.min(innerY + innerH - ry - 1, bellyY + innerH * (0.04 - 0.05 * edgeTaper + (rand() - 0.5) * 0.03));
+        baseLobes.push(makeEllipse(cx, cy, rx, ry));
       }
 
-      // 2. Asymmetric multi-scale Hero Main Dome(s)
-      const heroU = 0.38 + rand() * 0.24; // off-center natural composition
-      const heroRx = Math.min(innerW * 0.24, innerH * (0.44 + rand() * 0.08));
-      const heroRy = Math.min(innerH * 0.42, heroRx * (0.86 + rand() * 0.14));
+      // 2. Two to three asymmetric multi-scale billowing cumulus hero domes
+      const heroU = 0.36 + rand() * 0.28;
+      const heroRx = Math.min(innerW * 0.24, innerH * (0.42 + rand() * 0.08));
+      const heroRy = Math.min(innerH * 0.4, heroRx * (0.84 + rand() * 0.14));
       const heroCx = innerX + innerW * heroU;
-      const heroCy = Math.max(innerY + heroRy + 1, baseLineY - heroRy * 0.72);
-      lobes.push(makeEllipse(heroCx, heroCy, heroRx, heroRy));
+      const heroCy = Math.max(innerY + heroRy + 1, bellyY - heroRy * 0.66);
+      baseLobes.push(makeEllipse(heroCx, heroCy, heroRx, heroRy));
 
-      // Companion secondary hero peak shifted asymmetrically from primary hero
       const compSide = heroU > 0.5 ? -1 : 1;
-      const compRx = heroRx * (0.72 + rand() * 0.14);
-      const compRy = heroRy * (0.74 + rand() * 0.14);
+      const compRx = heroRx * (0.74 + rand() * 0.14);
+      const compRy = heroRy * (0.76 + rand() * 0.14);
       const compCx = Math.max(
         innerX + compRx + 2,
-        Math.min(innerX + innerW - compRx - 2, heroCx + compSide * heroRx * (0.95 + rand() * 0.35))
+        Math.min(innerX + innerW - compRx - 2, heroCx + compSide * heroRx * (0.92 + rand() * 0.28))
       );
-      const compCy = Math.max(innerY + compRy + 2, baseLineY - compRy * 0.62);
-      lobes.push(makeEllipse(compCx, compCy, compRx, compRy));
+      const compCy = Math.max(innerY + compRy + 2, bellyY - compRy * 0.56);
+      baseLobes.push(makeEllipse(compCx, compCy, compRx, compRy));
 
-      // 3. Multi-scale shoulder billows & smaller organic valley puffs stepping down toward the wisps
-      const shoulderCount = 3 + Math.min(5, Math.ceil(density * 0.7));
+      // Secondary shoulder billows stepping softly down toward the rounded flanks
+      const shoulderCount = 3 + Math.min(4, Math.ceil(density * 0.5));
       for (let i = 0; i < shoulderCount; i++) {
-        const u = 0.14 + (i / Math.max(1, shoulderCount - 1)) * 0.72 + (rand() - 0.5) * 0.05;
-        const clampedU = Math.max(0.12, Math.min(0.88, u));
+        const u = 0.16 + (i / Math.max(1, shoulderCount - 1)) * 0.68 + (rand() - 0.5) * 0.05;
+        const clampedU = Math.max(0.14, Math.min(0.86, u));
         const arch = Math.sin(clampedU * Math.PI);
-        const scale = (0.34 + 0.48 * arch) * (0.72 + rand() * 0.46);
-        const rx = Math.max(innerW * 0.06, Math.min(innerW * 0.18, heroRx * scale * (1.05 + rand() * 0.25)));
-        const ry = Math.max(innerH * 0.09, Math.min(innerH * 0.34, rx * (0.72 + rand() * 0.26)));
+        const rx = Math.max(innerW * 0.075, Math.min(innerW * 0.17, heroRx * (0.42 + 0.44 * arch) * (0.85 + rand() * 0.3)));
+        const ry = Math.max(innerH * 0.1, Math.min(innerH * 0.32, rx * (0.74 + rand() * 0.2)));
         const cx = Math.max(innerX + rx + 1, Math.min(innerX + innerW - rx - 1, innerX + innerW * clampedU));
         const cy = Math.max(
           innerY + ry + 1,
-          Math.min(baseLineY - ry * 0.15, baseLineY - ry * (0.45 + 0.4 * arch) + (rand() - 0.5) * innerH * 0.06)
+          Math.min(bellyY - ry * 0.12, bellyY - ry * (0.4 + 0.36 * arch))
         );
-        lobes.push(makeEllipse(cx, cy, rx, ry));
+        baseLobes.push(makeEllipse(cx, cy, rx, ry));
       }
 
-      const rawBody = unitePathItems(scope, lobes, true);
-      for (const l of lobes) l.remove();
+      const rawBody = unitePathItems(scope, baseLobes, true);
+      for (const l of baseLobes) l.remove();
       const bodyShape = keepLargestConnectedComponent(rawBody);
       fitInsideBoxWithoutClip(bodyShape, innerX, innerY, innerW, innerH);
       recordItemBounds(bodyShape);
-
-      // 3-tone painterly shading strictly inside smooth bodyShape (zero sharp corner L-artifacts!)
-      const shadowMass = bodyShape.clone({ insert: false });
-
-      // Midtone body: gently shifted toward light/upward to reveal soft shaded underside cushion
-      const upLightY = Math.min(-0.4, ly);
-      const midShiftX = lx * innerW * 0.02;
-      const midShiftY = upLightY * innerH * 0.14;
-      const bodyForMid = bodyShape.clone({ insert: false });
-      bodyForMid.translate(new scope.Point(midShiftX, midShiftY));
-      const midtoneShape = bodyShape.intersect(bodyForMid, { insert: false });
-      bodyForMid.remove();
-
-      // Subtle inner-clipped sunlit rim highlight along upper dome crests ONLY (never thick harsh rim or bottom wrap!)
-      const rimShiftMag = Math.max(2, Math.min(innerH * 0.065, 14));
-      const rimShiftX = -lx * rimShiftMag * 0.7;
-      const rimShiftY = -upLightY * rimShiftMag;
-      const bodyForRim = bodyShape.clone({ insert: false });
-      bodyForRim.translate(new scope.Point(rimShiftX, rimShiftY));
-      const rawRim = bodyShape.subtract(bodyForRim, { insert: false });
-      bodyForRim.remove();
-
-      // Soft upper-crown elliptical mask prevents any rim sliver from wrapping down onto the cloud belly
       const bb = bodyShape.bounds;
-      const upperCrownMask = makeEllipse(
-        bb.center.x + lx * bb.width * 0.06,
-        bb.top + bb.height * 0.22,
-        bb.width * 0.54,
-        bb.height * 0.52
-      );
-      const sunlitRim = rawRim.intersect(upperCrownMask, { insert: false });
-      rawRim.remove();
-      upperCrownMask.remove();
-      bodyShape.remove();
 
-      const shadowD = extractOrganicD(shadowMass, true);
-      const midD = extractOrganicD(midtoneShape, false);
-      const rimD = extractOrganicD(sunlitRim, false);
-      if (shadowD) shadowPaths.push({ d: shadowD });
-      if (midD) midtonePaths.push({ d: midD });
-      if (rimD) highlightPaths.push({ d: rimD, opacity: 0.78 });
-    } else if (kind === 'foliage_cluster') {
-      // Cohesive botanical canopy domes with grounded base, scalloped leaf-cluster silhouette & sunlit crown crescents
+      // Build 2 overlapping soft foreground billowing puffs inside the cloud silhouette for atmospheric volume
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const crownParts: any[] = [];
-      const cxMid = innerX + innerW * 0.5;
-      const baseCenterY = innerY + innerH * 0.78;
+      const midPuffParts: any[] = [
+        makeEllipse(heroCx + lx * heroRx * 0.08, heroCy + heroRy * 0.14, heroRx * 0.92, heroRy * 0.86),
+        makeEllipse(compCx + lx * compRx * 0.08, compCy + compRy * 0.12, compRx * 0.9, compRy * 0.84),
+        makeEllipse(
+          bb.center.x - compSide * bb.width * 0.18,
+          bb.top + bb.height * 0.52,
+          bb.width * 0.24,
+          bb.height * 0.26
+        ),
+      ];
+      const rawMidPuff = unitePathItems(scope, midPuffParts, true);
+      for (const p of midPuffParts) p.remove();
+      const midPuffClipped = rawMidPuff.intersect(bodyShape, { insert: false });
+      rawMidPuff.remove();
+
+      // Soft atmospheric sunlit crown puff (NOT a thin solid outline!)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const crownParts: any[] = [
+        makeEllipse(heroCx + lx * heroRx * 0.12, heroCy - heroRy * 0.06, heroRx * 0.78, heroRy * 0.68),
+        makeEllipse(compCx + lx * compRx * 0.12, compCy - compRy * 0.04, compRx * 0.72, compRy * 0.64),
+      ];
+      const rawCrown = unitePathItems(scope, crownParts, true);
+      for (const p of crownParts) p.remove();
+      const crownClipped = rawCrown.intersect(bodyShape, { insert: false });
+      rawCrown.remove();
+
+      // Pure EPS-10 feathered vertical <linearGradient> definitions (sunlit top -> midtone body -> softly fading lower base)
+      const shadowGradId = `${gradPrefix}_cloud_shadow`;
+      const midGradId = `${gradPrefix}_cloud_mid`;
+      const rimGradId = `${gradPrefix}_cloud_rim`;
+      const shadowTopHex = lerpHexColor(palette.midtone, palette.shadow, 0.35);
+      const midTopHex = lerpHexColor(palette.highlight, palette.midtone, 0.25);
+
+      defsEntries.push(
+        `<linearGradient id="${escapeXmlAttr(shadowGradId)}" x1="0%" y1="0%" x2="0%" y2="100%">` +
+          `<stop offset="0%" stop-color="${shadowTopHex}" stop-opacity="0.95" />` +
+          `<stop offset="68%" stop-color="${escapeXmlAttr(palette.shadow)}" stop-opacity="0.78" />` +
+          `<stop offset="100%" stop-color="${escapeXmlAttr(palette.shadow)}" stop-opacity="0.14" />` +
+          `</linearGradient>`,
+        `<linearGradient id="${escapeXmlAttr(midGradId)}" x1="0%" y1="0%" x2="0%" y2="100%">` +
+          `<stop offset="0%" stop-color="${midTopHex}" stop-opacity="0.96" />` +
+          `<stop offset="62%" stop-color="${escapeXmlAttr(palette.midtone)}" stop-opacity="0.82" />` +
+          `<stop offset="100%" stop-color="${escapeXmlAttr(palette.midtone)}" stop-opacity="0.06" />` +
+          `</linearGradient>`,
+        `<linearGradient id="${escapeXmlAttr(rimGradId)}" x1="${roundCoord(50 - lx * 18)}%" y1="0%" x2="${roundCoord(50 + lx * 18)}%" y2="100%">` +
+          `<stop offset="0%" stop-color="${escapeXmlAttr(palette.highlight)}" stop-opacity="0.92" />` +
+          `<stop offset="55%" stop-color="${escapeXmlAttr(palette.highlight)}" stop-opacity="0.42" />` +
+          `<stop offset="100%" stop-color="${escapeXmlAttr(palette.highlight)}" stop-opacity="0" />` +
+          `</linearGradient>`
+      );
+
+      const shadowD = extractOrganicD(bodyShape, true);
+      const midD = extractOrganicD(midPuffClipped, false);
+      const rimD = extractOrganicD(crownClipped, false);
+      if (shadowD) shadowPaths.push({ d: shadowD, fill: `url(#${shadowGradId})` });
+      if (midD) midtonePaths.push({ d: midD, fill: `url(#${midGradId})` });
+      if (rimD) highlightPaths.push({ d: rimD, fill: `url(#${rimGradId})`, opacity: 0.78 });
+    } else if (kind === 'foliage_cluster') {
+      // v3 Multi-Crown Botanical Foliage — NO giant flat horizontal saucer base!
+      // Builds 3–6 overlapping multi-scale botanical domes with varied heights, scalloped leaf tufts,
+      // directional gradient-shaded tiers, deeper interior shadow pockets, and soft sunlit crown accents.
+      const domeCount = Math.max(3, Math.min(6, 3 + Math.floor(density / 2)));
       const minDim = Math.min(innerW, innerH);
+      const domes: Array<{ cx: number; cy: number; rx: number; ry: number }> = [];
 
-      // 1. Grounded softly-curved base core (anchors the canopy firmly and prevents any detached blobs)
-      const baseRx = innerW * 0.42;
-      const baseRy = innerH * 0.2;
-      crownParts.push(makeEllipse(cxMid, baseCenterY, baseRx, baseRy));
-
-      // 2. Cohesive overlapping primary rounded canopy domes (central peak + left & right shoulders)
-      const peakShift = (rand() - 0.5) * innerW * 0.14;
-      const mainDomeRx = Math.min(innerW * 0.28, innerH * 0.42);
-      const mainDomeRy = Math.min(innerH * 0.4, mainDomeRx * (0.9 + rand() * 0.12));
-      const mainDomeCx = cxMid + peakShift;
-      const mainDomeCy = Math.max(innerY + mainDomeRy + 2, innerY + innerH * 0.42);
-      const domes: Array<{ cx: number; cy: number; rx: number; ry: number }> = [
-        { cx: mainDomeCx, cy: mainDomeCy, rx: mainDomeRx, ry: mainDomeRy },
-      ];
-
-      const sideSpecs = [
-        { dir: -1, dist: 0.72 + rand() * 0.16, scale: 0.74 + rand() * 0.14, yDrop: 0.14 + rand() * 0.08 },
-        { dir: 1, dist: 0.72 + rand() * 0.16, scale: 0.72 + rand() * 0.16, yDrop: 0.14 + rand() * 0.08 },
-        { dir: -1, dist: 1.18 + rand() * 0.16, scale: 0.52 + rand() * 0.12, yDrop: 0.28 + rand() * 0.06 },
-        { dir: 1, dist: 1.18 + rand() * 0.16, scale: 0.52 + rand() * 0.12, yDrop: 0.28 + rand() * 0.06 },
-      ];
-
-      for (const spec of sideSpecs) {
-        const rx = Math.max(minDim * 0.12, mainDomeRx * spec.scale);
-        const ry = Math.max(minDim * 0.12, mainDomeRy * spec.scale * (0.88 + rand() * 0.16));
-        const cx = Math.max(
-          innerX + rx + 2,
-          Math.min(innerX + innerW - rx - 2, mainDomeCx + spec.dir * mainDomeRx * spec.dist)
+      // Distribute overlapping canopy domes evenly across full innerW with natural height rhythm
+      const baseFootY = innerY + innerH * 0.92;
+      for (let i = 0; i < domeCount; i++) {
+        const u = domeCount === 1 ? 0.5 : (i + 0.5) / domeCount;
+        // Arch envelope: central domes taller, outer flanks slightly more compact, with organic asymmetry
+        const arch = Math.sin(u * Math.PI);
+        const jitterX = (rand() - 0.5) * (innerW / domeCount) * 0.24;
+        // Wide enough overlap between adjacent domes so the entire bush unites cleanly without a saucer base
+        const rx = Math.max(
+          minDim * 0.16,
+          Math.min(innerW * 0.34, (innerW / domeCount) * (0.86 + 0.26 * arch + rand() * 0.14))
         );
-        const cy = Math.max(
-          innerY + ry + 2,
-          Math.min(baseCenterY, mainDomeCy + innerH * spec.yDrop)
+        const ry = Math.max(
+          minDim * 0.18,
+          Math.min(innerH * 0.44, innerH * (0.24 + 0.19 * arch + (rand() - 0.35) * 0.08))
         );
+        const cx = Math.max(innerX + rx * 0.92, Math.min(innerX + innerW - rx * 0.92, innerX + innerW * u + jitterX));
+        const bottomTarget = baseFootY - (1 - arch) * innerH * (0.04 + rand() * 0.04);
+        const cy = Math.max(innerY + ry + 2, bottomTarget - ry * (0.88 + rand() * 0.12));
         domes.push({ cx, cy, rx, ry });
       }
 
-      for (const d of domes) {
-        crownParts.push(makeEllipse(d.cx, d.cy, d.rx, d.ry));
+      // Add 1–2 upper secondary crown lobes bridging dome valleys for lush layered silhouette
+      const bridgeCount = Math.max(1, Math.min(3, domeCount - 2));
+      for (let i = 0; i < bridgeCount; i++) {
+        const a = domes[i];
+        const b = domes[i + 1];
+        if (!a || !b) continue;
+        const bx = (a.cx + b.cx) / 2 + (rand() - 0.5) * innerW * 0.03;
+        const rx = Math.max(a.rx, b.rx) * (0.68 + rand() * 0.14);
+        const ry = Math.max(a.ry, b.ry) * (0.72 + rand() * 0.16);
+        const by = Math.max(innerY + ry + 2, Math.min(a.cy, b.cy) - innerH * (0.05 + rand() * 0.08));
+        domes.push({ cx: bx, cy: by, rx, ry });
       }
 
-      // 3. Smooth scalloped botanical leaf-cluster tufts hugging the outer dome arcs (>55% overlapped = zero detached blobs!)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const crownParts: any[] = domes.map((d) => makeEllipse(d.cx, d.cy, d.rx, d.ry));
+
+      // Smooth scalloped botanical leaf-cluster tufts hugging upper/outer dome arcs (grounded bottom, zero detached blobs)
       const scallopCount = 8 + density * 2;
       for (let i = 0; i < scallopCount; i++) {
         const host = domes[i % domes.length];
-        // Upper 220° arc around each host dome so bottom stays softly grounded
-        const t = (i / scallopCount) * Math.PI * 1.15 - Math.PI * 1.075 + (rand() - 0.5) * 0.22;
-        const tuftR = Math.max(4, minDim * (0.065 + rand() * 0.048));
-        const tx = host.cx + Math.cos(t) * host.rx * 0.78;
-        const ty = host.cy + Math.sin(t) * host.ry * 0.78;
+        const t = -Math.PI * 0.96 + (i / Math.max(1, scallopCount - 1)) * Math.PI * 0.92 + (rand() - 0.5) * 0.18;
+        const tuftR = Math.max(4, minDim * (0.065 + rand() * 0.045));
+        const tx = host.cx + Math.cos(t) * host.rx * 0.76;
+        const ty = host.cy + Math.sin(t) * host.ry * 0.74;
         const clampedTx = Math.max(innerX + tuftR, Math.min(innerX + innerW - tuftR, tx));
-        const clampedTy = Math.max(innerY + tuftR, Math.min(innerY + innerH - tuftR, ty));
-        crownParts.push(makeEllipse(clampedTx, clampedTy, tuftR * (1.0 + rand() * 0.18), tuftR));
+        const clampedTy = Math.max(innerY + tuftR, Math.min(baseFootY - tuftR * 0.6, ty));
+        crownParts.push(makeEllipse(clampedTx, clampedTy, tuftR * (1.02 + rand() * 0.16), tuftR));
       }
 
       const rawMid = unitePathItems(scope, crownParts, true);
       for (const p of crownParts) p.remove();
       const midShape = keepLargestConnectedComponent(rawMid);
-      fitInsideBoxWithoutClip(midShape, innerX + innerW * 0.02, innerY, innerW * 0.96, innerH * 0.94);
+      fitInsideBoxWithoutClip(midShape, innerX + innerW * 0.015, innerY, innerW * 0.97, innerH * 0.95);
 
       // Rear / under-canopy shadow mass tucked cleanly beneath and opposite lightAngleDeg
       const upLightY = Math.min(-0.35, ly);
       const shadowMass = midShape.clone({ insert: false });
-      shadowMass.scale(1.03, 1.02, midShape.bounds.center);
+      shadowMass.scale(1.015, 1.015, midShape.bounds.center);
       shadowMass.translate(
         new scope.Point(
-          -lx * innerW * 0.025,
-          Math.max(innerH * 0.045, -upLightY * innerH * 0.06)
+          -lx * innerW * 0.018,
+          Math.max(innerH * 0.032, -upLightY * innerH * 0.045)
         )
       );
       fitInsideBoxWithoutClip(shadowMass, innerX, innerY, innerW, innerH);
       recordItemBounds(shadowMass);
       recordItemBounds(midShape);
 
+      // Interior shaded canopy pockets nestled between crowns for lush editorial depth
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const pocketItems: any[] = [];
+      for (let i = 0; i < Math.min(3, domes.length - 1); i++) {
+        const dA = domes[i];
+        const dB = domes[i + 1];
+        const px = (dA.cx + dB.cx) / 2 - lx * minDim * 0.05;
+        const py = Math.max(dA.cy, dB.cy) + minDim * 0.1;
+        const pEll = makeEllipse(px, py, Math.min(dA.rx, dB.rx) * 0.56, Math.min(dA.ry, dB.ry) * 0.44);
+        const clippedPocket = pEll.intersect(midShape, { insert: false });
+        pEll.remove();
+        pocketItems.push(clippedPocket);
+      }
+
       // Sunlit top-edge crown crescents oriented strictly toward lightAngleDeg
-      const rimDepth = Math.max(3, Math.min(innerH * 0.11, 24));
+      const rimDepth = Math.max(4, Math.min(innerH * 0.14, 28));
       const midShiftedAway = midShape.clone({ insert: false });
-      midShiftedAway.translate(new scope.Point(-lx * rimDepth * 0.85, -upLightY * rimDepth));
+      midShiftedAway.translate(new scope.Point(-lx * rimDepth * 0.8, -upLightY * rimDepth));
       const rawSunCrescent = midShape.subtract(midShiftedAway, { insert: false });
       midShiftedAway.remove();
 
-      // Restrict sunlit highlights to the upper light-facing crown hemisphere via smooth elliptical mask
       const mb = midShape.bounds;
       const lightHemisphere = makeEllipse(
-        mb.center.x + lx * mb.width * 0.18,
+        mb.center.x + lx * mb.width * 0.16,
         mb.top + mb.height * 0.24,
-        mb.width * 0.56,
-        mb.height * 0.5
+        mb.width * 0.58,
+        mb.height * 0.52
       );
       const sunlitCrescent = rawSunCrescent.intersect(lightHemisphere, { insert: false });
       rawSunCrescent.remove();
       lightHemisphere.remove();
 
+      // Pure EPS-10 directional gradient defs for lush botanical shading
+      const shadowGradId = `${gradPrefix}_foliage_shadow`;
+      const midGradId = `${gradPrefix}_foliage_mid`;
+      const pocketGradId = `${gradPrefix}_foliage_pocket`;
+      const rimGradId = `${gradPrefix}_foliage_rim`;
+      const deepShadowHex = shiftHexLightness(palette.shadow, -0.07);
+      const litMidHex = shiftHexLightness(palette.midtone, 0.08);
+      const shadedMidHex = lerpHexColor(palette.midtone, palette.shadow, 0.55);
+
+      defsEntries.push(
+        `<linearGradient id="${escapeXmlAttr(shadowGradId)}" x1="${roundCoord(50 + lx * 28)}%" y1="0%" x2="${roundCoord(50 - lx * 28)}%" y2="100%">` +
+          `<stop offset="0%" stop-color="${escapeXmlAttr(palette.shadow)}" />` +
+          `<stop offset="100%" stop-color="${deepShadowHex}" />` +
+          `</linearGradient>`,
+        `<linearGradient id="${escapeXmlAttr(midGradId)}" x1="${roundCoord(50 + lx * 32)}%" y1="0%" x2="${roundCoord(50 - lx * 32)}%" y2="100%">` +
+          `<stop offset="0%" stop-color="${litMidHex}" />` +
+          `<stop offset="56%" stop-color="${escapeXmlAttr(palette.midtone)}" />` +
+          `<stop offset="100%" stop-color="${shadedMidHex}" />` +
+          `</linearGradient>`,
+        `<radialGradient id="${escapeXmlAttr(pocketGradId)}" cx="50%" cy="55%" r="55%">` +
+          `<stop offset="0%" stop-color="${deepShadowHex}" stop-opacity="0.55" />` +
+          `<stop offset="100%" stop-color="${escapeXmlAttr(palette.shadow)}" stop-opacity="0" />` +
+          `</radialGradient>`,
+        `<linearGradient id="${escapeXmlAttr(rimGradId)}" x1="${roundCoord(50 + lx * 30)}%" y1="0%" x2="${roundCoord(50 - lx * 30)}%" y2="100%">` +
+          `<stop offset="0%" stop-color="${escapeXmlAttr(palette.highlight)}" stop-opacity="0.92" />` +
+          `<stop offset="72%" stop-color="${litMidHex}" stop-opacity="0.32" />` +
+          `<stop offset="100%" stop-color="${escapeXmlAttr(palette.midtone)}" stop-opacity="0" />` +
+          `</linearGradient>`
+      );
+
       const shadowD = extractOrganicD(shadowMass, true);
       const midD = extractOrganicD(midShape, true);
       const hiD = extractOrganicD(sunlitCrescent, false);
-      if (shadowD) shadowPaths.push({ d: shadowD });
-      if (midD) midtonePaths.push({ d: midD });
-      if (hiD) highlightPaths.push({ d: hiD, opacity: 0.85 });
+      if (shadowD) shadowPaths.push({ d: shadowD, fill: `url(#${shadowGradId})` });
+      if (midD) midtonePaths.push({ d: midD, fill: `url(#${midGradId})` });
+      for (const pocket of pocketItems) {
+        const pd = extractOrganicD(pocket, false);
+        if (pd) midtonePaths.push({ d: pd, fill: `url(#${pocketGradId})`, opacity: 0.72 });
+      }
+      if (hiD) highlightPaths.push({ d: hiD, fill: `url(#${rimGradId})`, opacity: 0.85 });
     } else {
-      // water_ripples — thin, delicate perspective-foreshortened horizontal shimmer strokes
-      // Brightest & densest near the top/horizon (2–4px tall), fading softer & sparser toward foreground (6–12px max)
+      // v3 water_ripples — thin, delicate perspective-foreshortened horizontal shimmer strokes
+      // with horizontally feathered <linearGradient> fills (0% -> 25% peak -> 75% peak -> 100% 0)
       const totalRipples = 12 + density * 4;
       const sunAxisX = innerX + innerW * (0.5 + lx * 0.18);
+
+      const shadowRippleGrad = `${gradPrefix}_ripple_shadow`;
+      const midRippleGrad = `${gradPrefix}_ripple_mid`;
+      const hiRippleGrad = `${gradPrefix}_ripple_hi`;
+      const makeFeatherGrad = (id: string, color: string) =>
+        `<linearGradient id="${escapeXmlAttr(id)}" x1="0%" y1="0%" x2="100%" y2="0%">` +
+        `<stop offset="0%" stop-color="${escapeXmlAttr(color)}" stop-opacity="0" />` +
+        `<stop offset="24%" stop-color="${escapeXmlAttr(color)}" stop-opacity="1" />` +
+        `<stop offset="76%" stop-color="${escapeXmlAttr(color)}" stop-opacity="1" />` +
+        `<stop offset="100%" stop-color="${escapeXmlAttr(color)}" stop-opacity="0" />` +
+        `</linearGradient>`;
+      defsEntries.push(
+        makeFeatherGrad(shadowRippleGrad, palette.shadow),
+        makeFeatherGrad(midRippleGrad, palette.midtone),
+        makeFeatherGrad(hiRippleGrad, palette.highlight)
+      );
 
       const buildShimmerStroke = (cx: number, cy: number, halfW: number, halfH: number) => {
         const p = new scope.Path({ closed: true, insert: false });
@@ -1410,8 +1547,8 @@ export function runGenerateOrganicAsset(params: {
         const top = new scope.Point(cx, cy - halfH);
         const right = new scope.Point(cx + halfW, cy);
         const bottom = new scope.Point(cx, cy + halfH);
-        const hw = halfW * 0.46;
-        const tipLead = halfW * 0.24;
+        const hw = halfW * 0.48;
+        const tipLead = halfW * 0.22;
         p.add(
           new scope.Segment(
             left,
@@ -1436,7 +1573,6 @@ export function runGenerateOrganicAsset(params: {
         forcedBand?: 'shadow' | 'midtone' | 'highlight'
       ) => {
         const v = Math.max(0, Math.min(1, vPersp));
-        // Perspective height: 1.8..3.8px near horizon (v=0) -> 6..11.2px max in foreground (v=1)
         const maxAllowedH = Math.min(11.5, bbox.height * 0.06);
         const minHorizonH = Math.min(2.2, maxAllowedH * 0.45);
         const horizonCapH = Math.min(3.8, maxAllowedH * 0.65);
@@ -1453,7 +1589,6 @@ export function runGenerateOrganicAsset(params: {
           Math.min(innerY + innerH - halfH, innerY + v * innerH)
         );
 
-        // Slender elongated horizontal shimmer width (foreshortened shorter near horizon, wider in foreground)
         const halfW = Math.max(
           halfH * 6,
           Math.min(
@@ -1461,7 +1596,6 @@ export function runGenerateOrganicAsset(params: {
             innerW * (0.045 + 0.11 * v) * (0.7 + rand() * 0.7)
           )
         );
-        // Tighter horizontal clustering around sun reflection axis near horizon, broader across water in foreground
         const spread = innerW * (0.28 + 0.22 * v);
         const rawCx = sunAxisX + (rand() - 0.5) * 2 * spread;
         const cx = Math.max(
@@ -1469,7 +1603,6 @@ export function runGenerateOrganicAsset(params: {
           Math.min(innerX + innerW - halfW, rawCx)
         );
 
-        // Opacity brightest near horizon (0.58..0.75) fading softer toward bottom foreground (0.18..0.36)
         const opacity = roundCoord(
           Math.max(
             0.18,
@@ -1498,20 +1631,17 @@ export function runGenerateOrganicAsset(params: {
                 ? 'shadow'
                 : 'midtone');
 
-        if (band === 'shadow') shadowPaths.push({ d, opacity });
-        else if (band === 'midtone') midtonePaths.push({ d, opacity });
-        else highlightPaths.push({ d, opacity });
+        if (band === 'shadow') shadowPaths.push({ d, fill: `url(#${shadowRippleGrad})`, opacity });
+        else if (band === 'midtone') midtonePaths.push({ d, fill: `url(#${midRippleGrad})`, opacity });
+        else highlightPaths.push({ d, fill: `url(#${hiRippleGrad})`, opacity });
       };
 
       for (let i = 0; i < totalRipples; i++) {
-        // Steep power curve concentrates shimmer density near the top/horizon (v ~ 0)
-        // and spreads ripples sparser toward the foreground (v ~ 1)
         const u = (i + 0.25 + rand() * 0.5) / totalRipples;
         const vPersp = Math.pow(Math.max(0, Math.min(1, u)), 1.85);
         emitRipple(vPersp);
       }
 
-      // Guarantee each semantic group has at least 1 balanced ripple
       if (highlightPaths.length === 0) emitRipple(0.08, 'highlight');
       if (midtonePaths.length === 0) emitRipple(0.45, 'midtone');
       if (shadowPaths.length === 0) emitRipple(0.84, 'shadow');
@@ -1520,12 +1650,12 @@ export function runGenerateOrganicAsset(params: {
     const buildGroup = (
       groupRole: string,
       items: StyledOrganicPath[],
-      fill: string
+      defaultFill: string
     ): string => {
       const inner = items
         .map((item) =>
           buildPathElement(item.d, {
-            fill,
+            fill: item.fill ?? defaultFill,
             ...(item.opacity !== undefined ? { opacity: item.opacity } : {}),
           })
         )
@@ -1552,6 +1682,7 @@ export function runGenerateOrganicAsset(params: {
 
     return {
       svg: groupsSvg,
+      defsSvg: defsEntries.join('\n'),
       kind,
       seed,
       pathCount: totalPaths,
@@ -1560,3 +1691,257 @@ export function runGenerateOrganicAsset(params: {
     };
   });
 }
+
+// =========================================================================
+// 5. create_water_reflection — Pure EPS-10 True-Color Rippled Water Reflection
+// =========================================================================
+
+export interface WaterReflectionSource {
+  layerId: string;
+  outerSvg: string;
+  referencedDefsSvg?: string;
+  bbox: GeometryBBox;
+}
+
+export interface CreateWaterReflectionResult {
+  svg: string;
+  defsSvg: string;
+  bbox: GeometryBBox;
+  waterlineY: number;
+  verticalScale: number;
+  sliceCount: number;
+  preservedDefCount: number;
+}
+
+/**
+ * Reflects one or more live colored vector layers (preserving their exact gradients, cylindrical curves,
+ * and nested group transforms) vertically across `waterlineY` with perspective-spaced `<clipPath>`
+ * ripple slices, smooth downward opacity fade, and optional water tint wash — 100% pure EPS-10 SVG
+ * with ZERO `<filter>`, ZERO `<mask>`, and ZERO duplicate element IDs across repeated slices.
+ */
+export function runCreateWaterReflection(params: {
+  sources: WaterReflectionSource[];
+  waterlineY: number;
+  verticalScale?: number;
+  opacity?: number;
+  rippleSlices?: number;
+  waveAmplitudePx?: number;
+  fadeColor?: string;
+  idPrefix?: string;
+}): CreateWaterReflectionResult {
+  if (!params.sources || params.sources.length === 0) {
+    throw new Error('create_water_reflection requires at least one source layer.');
+  }
+  if (!Number.isFinite(params.waterlineY)) {
+    throw new Error('waterlineY must be a finite number.');
+  }
+
+  const waterlineY = roundCoord(params.waterlineY);
+  const verticalScale = Math.max(0.15, Math.min(1.0, params.verticalScale ?? 0.55));
+  const peakOpacity = Math.max(0.05, Math.min(1.0, params.opacity ?? 0.52));
+  const rippleSlices = Math.max(0, Math.min(32, Math.round(params.rippleSlices ?? 14)));
+  const waveAmplitudePx = Math.max(0, Math.min(60, params.waveAmplitudePx ?? 8));
+  const prefix = sanitizeIdToken(
+    params.idPrefix || `wrefl_${params.sources[0].layerId}_${Math.round(waterlineY)}`,
+    'wrefl'
+  );
+
+  // 1. Collect & deduplicate all referenced <defs> blocks across source layers
+  const rawDefsChunks: string[] = [];
+  const defIdMap = new Map<string, string>();
+  const seenDefIds = new Set<string>();
+
+  for (const src of params.sources) {
+    if (!src.referencedDefsSvg?.trim()) continue;
+    // Strip wrapping <defs>...</defs> if present
+    const innerDefs = src.referencedDefsSvg
+      .trim()
+      .replace(/^<defs\b[^>]*>/i, '')
+      .replace(/<\/defs>\s*$/i, '')
+      .trim();
+    if (!innerDefs) continue;
+
+    // Scan top-level & nested IDs inside the defs snippet
+    const idScan = /\bid\s*=\s*["']([^"']+)["']/gi;
+    let m: RegExpExecArray | null;
+    while ((m = idScan.exec(innerDefs)) !== null) {
+      const oldId = m[1];
+      if (!defIdMap.has(oldId)) {
+        defIdMap.set(oldId, `${prefix}_def_${sanitizeIdToken(oldId, 'd')}`);
+      }
+    }
+
+    // Only append defs snippet once per unique set of definition IDs
+    const sig = Array.from(innerDefs.matchAll(/\bid\s*=\s*["']([^"']+)["']/gi))
+      .map((x) => x[1])
+      .join('|');
+    if (sig && !seenDefIds.has(sig)) {
+      seenDefIds.add(sig);
+      rawDefsChunks.push(innerDefs);
+    } else if (!sig) {
+      rawDefsChunks.push(innerDefs);
+    }
+  }
+
+  const rewriteDefRefs = (markup: string): string => {
+    let out = markup;
+    for (const [oldId, newId] of defIdMap.entries()) {
+      const escaped = oldId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      out = out
+        .replace(new RegExp(`url\\(\\s*['"]?#${escaped}['"]?\\s*\\)`, 'g'), `url(#${newId})`)
+        .replace(new RegExp(`(xlink:href|href)\\s*=\\s*["']#${escaped}["']`, 'g'), `$1="#${newId}"`);
+    }
+    return out;
+  };
+
+  const rewriteDefsIdsAndRefs = (defsMarkup: string): string => {
+    let out = rewriteDefRefs(defsMarkup);
+    for (const [oldId, newId] of defIdMap.entries()) {
+      const escaped = oldId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      out = out.replace(new RegExp(`\\bid\\s*=\\s*["']${escaped}["']`, 'g'), `id="${newId}"`);
+    }
+    return out;
+  };
+
+  // Rewrite <defs> definitions cleanly with unique namespaced IDs
+  const defsEntries: string[] = rawDefsChunks.map((chunk) => rewriteDefsIdsAndRefs(chunk));
+
+  // 2. Prepare cloned source artwork markup:
+  //    - Rewrite all url(#...) & href="#..." to point to namespaced reflection <defs>
+  //    - Strip ALL element id="..." attributes on cloned geometry/groups so repeating across
+  //      rippleSlices NEVER produces duplicate XML IDs!
+  //    - Strip internal data-vm-* attributes that could confuse downstream auditors
+  const cleanedSourceSnippets: string[] = [];
+  let srcMinX = Infinity;
+  let srcMaxX = -Infinity;
+  let srcMinY = Infinity;
+  let srcMaxY = -Infinity;
+
+  for (const src of params.sources) {
+    const b = src.bbox;
+    if (Number.isFinite(b.x) && Number.isFinite(b.width) && b.width > 0) {
+      srcMinX = Math.min(srcMinX, b.x);
+      srcMaxX = Math.max(srcMaxX, b.x + b.width);
+    }
+    if (Number.isFinite(b.y) && Number.isFinite(b.height) && b.height > 0) {
+      srcMinY = Math.min(srcMinY, b.y);
+      srcMaxY = Math.max(srcMaxY, b.y + b.height);
+    }
+
+    const cleaned = rewriteDefRefs(src.outerSvg)
+      .replace(/\s+id\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
+      .replace(/\s+data-vm-[a-z0-9-]+\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
+      .replace(/\s+xmlns(?::svg)?\s*=\s*(?:"http:\/\/www\.w3\.org\/2000\/svg"|'http:\/\/www\.w3\.org\/2000\/svg')/gi, '')
+      .trim();
+
+    if (cleaned) {
+      cleanedSourceSnippets.push(cleaned);
+    }
+  }
+
+  if (!Number.isFinite(srcMinX) || !Number.isFinite(srcMinY)) {
+    srcMinX = 0;
+    srcMaxX = 600;
+    srcMinY = Math.max(0, waterlineY - 400);
+    srcMaxY = waterlineY;
+  }
+
+  // Reflected vertical extent below waterlineY
+  const aboveSpan = Math.max(24, waterlineY - srcMinY);
+  const reflHeight = roundCoord(aboveSpan * verticalScale);
+  const reflBottomY = roundCoord(waterlineY + reflHeight);
+  const padX = Math.max(24, waveAmplitudePx + 16);
+  const clipLeftX = roundCoord(srcMinX - padX);
+  const clipWidth = roundCoord(Math.max(16, srcMaxX - srcMinX) + padX * 2);
+
+  // Vertical reflection transform around y = waterlineY:
+  // y' = waterlineY - verticalScale * (y - waterlineY)
+  const flipTransform = `translate(0 ${waterlineY}) scale(1 ${roundCoord(-verticalScale)}) translate(0 ${roundCoord(-waterlineY)})`;
+  const combinedSourceBody = cleanedSourceSnippets.join('\n');
+
+  const sliceGroups: string[] = [];
+
+  if (rippleSlices === 0) {
+    const clipId = `${prefix}_clip_full`;
+    defsEntries.push(
+      `<clipPath id="${escapeXmlAttr(clipId)}">` +
+        `<rect x="${clipLeftX}" y="${waterlineY}" width="${clipWidth}" height="${reflHeight}" />` +
+        `</clipPath>`
+    );
+    sliceGroups.push(
+      `<g clip-path="url(#${escapeXmlAttr(clipId)})" opacity="${roundCoord(peakOpacity)}">` +
+        `<g transform="${flipTransform}">\n${combinedSourceBody}\n</g>` +
+        `</g>`
+    );
+  } else {
+    for (let i = 0; i < rippleSlices; i++) {
+      // Perspective-spaced horizontal bands: tighter near waterlineY, wider deeper into foreground water
+      const t0 = Math.pow(i / rippleSlices, 1.32);
+      const t1 = Math.pow((i + 1) / rippleSlices, 1.32);
+      const tMid = (t0 + t1) / 2;
+      const y0 = roundCoord(waterlineY + t0 * reflHeight);
+      const y1 = roundCoord(waterlineY + t1 * reflHeight);
+      const bandH = roundCoord(Math.max(1, y1 - y0 + 0.6)); // +0.6px prevents subpixel hairlines
+
+      // Smooth sinusoidal alternating horizontal shimmer wave (stronger further down into open water)
+      const waveDx = roundCoord(
+        Math.sin((i + 0.5) * 1.65) * waveAmplitudePx * (0.28 + 0.72 * tMid)
+      );
+      // Smoothly step slice opacity downward from peakOpacity near waterline to soft tail
+      const sliceOpacity = roundCoord(
+        Math.max(0.05, peakOpacity * (1 - 0.84 * Math.pow(tMid, 0.92)))
+      );
+
+      const clipId = `${prefix}_slice_${i}`;
+      defsEntries.push(
+        `<clipPath id="${escapeXmlAttr(clipId)}">` +
+          `<rect x="${clipLeftX}" y="${y0}" width="${clipWidth}" height="${bandH}" />` +
+          `</clipPath>`
+      );
+
+      const sliceTransform =
+        Math.abs(waveDx) >= 0.05 ? `translate(${waveDx} 0) ${flipTransform}` : flipTransform;
+
+      sliceGroups.push(
+        `<g clip-path="url(#${escapeXmlAttr(clipId)})" opacity="${sliceOpacity}">` +
+          `<g transform="${sliceTransform}">\n${combinedSourceBody}\n</g>` +
+          `</g>`
+      );
+    }
+  }
+
+  // Optional water tint wash fading reflection into deep water toward bottom
+  if (params.fadeColor && params.fadeColor.trim()) {
+    const fadeGradId = `${prefix}_water_fade`;
+    const fadeColor = params.fadeColor.trim();
+    defsEntries.push(
+      `<linearGradient id="${escapeXmlAttr(fadeGradId)}" x1="0%" y1="0%" x2="0%" y2="100%">` +
+        `<stop offset="0%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.06" />` +
+        `<stop offset="55%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.46" />` +
+        `<stop offset="100%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.88" />` +
+        `</linearGradient>`
+    );
+    sliceGroups.push(
+      `<rect x="${roundCoord(srcMinX - waveAmplitudePx)}" y="${waterlineY}" width="${roundCoord(Math.max(16, srcMaxX - srcMinX) + waveAmplitudePx * 2)}" height="${reflHeight}" fill="url(#${escapeXmlAttr(fadeGradId)})" />`
+    );
+  }
+
+  const svg = `<g data-vm-role="reflection">\n${sliceGroups.join('\n')}\n</g>`;
+  const bbox: GeometryBBox = {
+    x: roundCoord(srcMinX - waveAmplitudePx),
+    y: waterlineY,
+    width: roundCoord(Math.max(16, srcMaxX - srcMinX) + waveAmplitudePx * 2),
+    height: roundCoord(Math.max(1, reflBottomY - waterlineY)),
+  };
+
+  return {
+    svg,
+    defsSvg: defsEntries.join('\n'),
+    bbox,
+    waterlineY,
+    verticalScale,
+    sliceCount: rippleSlices === 0 ? 1 : rippleSlices,
+    preservedDefCount: defIdMap.size,
+  };
+}
+

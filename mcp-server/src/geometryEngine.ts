@@ -571,9 +571,11 @@ export function runRoundAndOffset(params: {
 export interface ProjectShadowResult {
   d: string;
   svg: string;
+  defsSvg?: string;
   bbox: GeometryBBox;
   baselineY: number;
   mode: 'cast' | 'reflection';
+  softFalloff: boolean;
   clipped: boolean;
   clippedOut?: boolean;
 }
@@ -588,6 +590,9 @@ export function runProjectShadow(params: {
   direction?: 'down' | 'up';
   fill?: string;
   opacity?: number;
+  softFalloff?: boolean;
+  contactBoost?: boolean;
+  gradientIdPrefix?: string;
   clipPolygon?: Array<{ x: number; y: number }>;
   clipInput?: GeometryPathInput;
 }): ProjectShadowResult {
@@ -596,74 +601,109 @@ export function runProjectShadow(params: {
   const stretch = Math.max(0.05, Math.min(3.5, params.stretch ?? 0.45));
   const dirSign = params.direction === 'up' ? -1 : 1;
   const fill = params.fill ?? '#0B1220';
-  const opacity = params.opacity ?? 0.28;
+  const opacity = Math.max(0.02, Math.min(1, params.opacity ?? 0.28));
+  const softFalloff = params.softFalloff ?? mode === 'cast';
+  const contactBoost = params.contactBoost ?? softFalloff;
 
   return withPaperScope((scope) => {
     const items = importInputToPathItems(scope, params.source);
-    let silhouette = unitePathItems(scope, items, true);
-    const srcBounds = silhouette.bounds;
+    const sourceUnion = unitePathItems(scope, items, true);
+    const srcBounds = sourceUnion.bounds;
+    let silhouette = sourceUnion.clone({ insert: false });
+    let contactCore = softFalloff && contactBoost ? sourceUnion.clone({ insert: false }) : null;
+    sourceUnion.remove();
+
     let resolvedBaselineY: number;
+    let gradStart = { x: srcBounds.center.x, y: srcBounds.bottom };
+    let gradEnd = { x: srcBounds.center.x, y: srcBounds.bottom + 100 };
 
-    if (params.baseline) {
-      // Normalize left-to-right so right-to-left endpoints never flip cast direction by 180deg
-      const rawB = params.baseline;
-      const [p1, p2] =
-        rawB.x1 <= rawB.x2
-          ? [
-              { x: rawB.x1, y: rawB.y1 },
-              { x: rawB.x2, y: rawB.y2 },
-            ]
-          : [
-              { x: rawB.x2, y: rawB.y2 },
-              { x: rawB.x1, y: rawB.y1 },
-            ];
-      const { x: x1, y: y1 } = p1;
-      const { x: x2, y: y2 } = p2;
-      const segLen = Math.hypot(x2 - x1, y2 - y1);
-      const angleDeg = segLen > 1e-6 ? (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI : 0;
-      const pivot = new scope.Point(x1, y1);
+    const applyProjectionToItem = (
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      item: any,
+      effectiveStretch: number
+    ): { start: { x: number; y: number }; end: { x: number; y: number }; baseY: number } => {
+      if (params.baseline) {
+        const rawB = params.baseline;
+        const [p1, p2] =
+          rawB.x1 <= rawB.x2
+            ? [
+                { x: rawB.x1, y: rawB.y1 },
+                { x: rawB.x2, y: rawB.y2 },
+              ]
+            : [
+                { x: rawB.x2, y: rawB.y2 },
+                { x: rawB.x1, y: rawB.y1 },
+              ];
+        const { x: x1, y: y1 } = p1;
+        const { x: x2, y: y2 } = p2;
+        const segLen = Math.hypot(x2 - x1, y2 - y1);
+        const angleDeg = segLen > 1e-6 ? (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI : 0;
+        const pivot = new scope.Point(x1, y1);
 
-      // Rotate into baseline-local frame (where baseline lies along y = y1)
-      silhouette.rotate(-angleDeg, pivot);
+        // Rotate into baseline-local frame (where baseline lies along y = y1)
+        item.rotate(-angleDeg, pivot);
+        const localBounds = item.bounds;
+        const localBaseAnchor = new scope.Point(localBounds.center.x, y1);
+        const localFarSrcY =
+          Math.abs(localBounds.top - y1) >= Math.abs(localBounds.bottom - y1)
+            ? localBounds.top
+            : localBounds.bottom;
+        const localFarSrc = new scope.Point(localBounds.center.x, localFarSrcY);
 
-      const shear = mode === 'cast' ? Math.tan((lightAngleDeg * Math.PI) / 180) * stretch : 0;
-      const sy = -stretch * dirSign;
+        const shear = mode === 'cast' ? Math.tan((lightAngleDeg * Math.PI) / 180) * effectiveStretch : 0;
+        const sy = -effectiveStretch * dirSign;
 
-      // Affine transform around y = y1:
-      // x' = x + shear * (y1 - y)  => x' = x - shear * y + shear * y1
-      // y' = y1 + (y1 - y) * stretch * dirSign => y' = sy * y + y1 * (1 - sy)
-      const projMat = new scope.Matrix(
-        1,
-        0,
-        -shear,
-        sy,
-        shear * y1,
-        y1 * (1 - sy)
-      );
-      silhouette.transform(projMat);
-      silhouette.rotate(angleDeg, pivot);
-      resolvedBaselineY = roundCoord((y1 + y2) / 2);
-    } else {
+        const projMat = new scope.Matrix(1, 0, -shear, sy, shear * y1, y1 * (1 - sy));
+        item.transform(projMat);
+
+        const localTip = projMat.transform(localFarSrc);
+        const worldStart = localBaseAnchor.rotate(angleDeg, pivot);
+        const worldEnd = localTip.rotate(angleDeg, pivot);
+        item.rotate(angleDeg, pivot);
+
+        return {
+          start: { x: worldStart.x, y: worldStart.y },
+          end: { x: worldEnd.x, y: worldEnd.y },
+          baseY: roundCoord((y1 + y2) / 2),
+        };
+      }
+
       const baselineY = params.baselineY ?? roundCoord(srcBounds.bottom);
-      const shear = mode === 'cast' ? Math.tan((lightAngleDeg * Math.PI) / 180) * stretch : 0;
-      const sy = -stretch * dirSign;
+      const shear = mode === 'cast' ? Math.tan((lightAngleDeg * Math.PI) / 180) * effectiveStretch : 0;
+      const sy = -effectiveStretch * dirSign;
 
-      // Maps y = baselineY -> y' = baselineY, x' = x (anchored flush with zero gap)
-      // Maps y < baselineY (above baseline) -> y' = baselineY + (baselineY - y) * stretch * dirSign
-      //                                      -> x' = x + (baselineY - y) * tan(lightAngle) * stretch
-      const mat = new scope.Matrix(
-        1,
-        0,
-        -shear,
-        sy,
-        shear * baselineY,
-        baselineY * (1 - sy)
-      );
-      silhouette.transform(mat);
-      resolvedBaselineY = roundCoord(baselineY);
+      const mat = new scope.Matrix(1, 0, -shear, sy, shear * baselineY, baselineY * (1 - sy));
+      const basePt = new scope.Point(srcBounds.center.x, baselineY);
+      const farSrcY =
+        Math.abs(srcBounds.top - baselineY) >= Math.abs(srcBounds.bottom - baselineY)
+          ? srcBounds.top
+          : srcBounds.bottom;
+      const farSrcPt = new scope.Point(srcBounds.center.x, farSrcY);
+      const tipPt = mat.transform(farSrcPt);
+      item.transform(mat);
+
+      return {
+        start: { x: basePt.x, y: basePt.y },
+        end: { x: tipPt.x, y: tipPt.y },
+        baseY: roundCoord(baselineY),
+      };
+    };
+
+    const mainProj = applyProjectionToItem(silhouette, stretch);
+    resolvedBaselineY = mainProj.baseY;
+    gradStart = mainProj.start;
+    gradEnd = mainProj.end;
+
+    let contactGradEnd = mainProj.end;
+    if (contactCore) {
+      const contactProj = applyProjectionToItem(contactCore, Math.max(0.05, stretch * 0.28));
+      contactGradEnd = contactProj.end;
     }
 
+    // Build optional clip mask once and apply to both main shadow and contact core
     let clipped = false;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let clipShape: any = null;
     if (params.clipPolygon && params.clipPolygon.length >= 3) {
       const clipPath = new scope.Path({ closed: true, insert: false });
       for (const pt of params.clipPolygon) {
@@ -673,22 +713,28 @@ export function runProjectShadow(params: {
       }
       if (clipPath.segments.length >= 3) {
         if (typeof clipPath.reorient === 'function') clipPath.reorient();
-        const intersected = silhouette.intersect(clipPath, { insert: false });
-        silhouette.remove();
-        silhouette = intersected;
-        clipped = true;
+        clipShape = clipPath;
+      } else {
+        clipPath.remove();
       }
-      clipPath.remove();
     } else if (params.clipInput) {
       const clipItems = importInputToPathItems(scope, params.clipInput);
       if (clipItems.length > 0) {
-        const clipUnion = unitePathItems(scope, clipItems, true);
-        const intersected = silhouette.intersect(clipUnion, { insert: false });
-        silhouette.remove();
-        clipUnion.remove();
-        silhouette = intersected;
-        clipped = true;
+        clipShape = unitePathItems(scope, clipItems, true);
       }
+    }
+
+    if (clipShape) {
+      const intersected = silhouette.intersect(clipShape, { insert: false });
+      silhouette.remove();
+      silhouette = intersected;
+      if (contactCore) {
+        const contactClipped = contactCore.intersect(clipShape, { insert: false });
+        contactCore.remove();
+        contactCore = contactClipped;
+      }
+      clipShape.remove();
+      clipped = true;
     }
 
     if (typeof silhouette.reorient === 'function') silhouette.reorient();
@@ -699,29 +745,101 @@ export function runProjectShadow(params: {
     const bbox = rectToBBox(silhouette.bounds);
     const hasArea = Boolean(d) && (bbox.width > 0.01 || bbox.height > 0.01);
     if (!hasArea) {
+      if (contactCore && typeof contactCore.remove === 'function') contactCore.remove();
       return {
         d: '',
         svg: '',
         bbox: { x: 0, y: 0, width: 0, height: 0 },
         baselineY: resolvedBaselineY,
         mode,
+        softFalloff,
         clipped,
         ...(clipped ? { clippedOut: true } : {}),
       };
     }
 
-    const svg = buildPathElement(
-      d,
-      { fill, opacity, ...(isCompound ? { fillRule: 'evenodd' } : {}) },
-      { 'data-vm-role': 'shadow' }
-    );
+    if (!softFalloff) {
+      if (contactCore && typeof contactCore.remove === 'function') contactCore.remove();
+      const svg = buildPathElement(
+        d,
+        { fill, opacity, ...(isCompound ? { fillRule: 'evenodd' } : {}) },
+        { 'data-vm-role': mode === 'reflection' ? 'reflection' : 'shadow' }
+      );
+      return {
+        d,
+        svg,
+        bbox,
+        baselineY: resolvedBaselineY,
+        mode,
+        softFalloff: false,
+        clipped,
+      };
+    }
+
+    // Ensure gradient vector has non-zero length even for ultra-flat shadows
+    if (Math.hypot(gradEnd.x - gradStart.x, gradEnd.y - gradStart.y) < 1) {
+      gradEnd = { x: gradStart.x, y: gradStart.y + Math.max(4, bbox.height) * dirSign };
+    }
+
+    const prefixBase = (params.gradientIdPrefix || `shd_${Math.round(bbox.x)}_${Math.round(bbox.y)}_${Math.round(lightAngleDeg)}`)
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'shd';
+    const gradId = `${prefixBase}_falloff`;
+    const midOpacity = roundCoord(Math.max(0.02, opacity * 0.5));
+    const defsParts: string[] = [
+      `<linearGradient id="${escapeXmlAttr(gradId)}" gradientUnits="userSpaceOnUse" x1="${roundCoord(gradStart.x)}" y1="${roundCoord(gradStart.y)}" x2="${roundCoord(gradEnd.x)}" y2="${roundCoord(gradEnd.y)}">` +
+        `<stop offset="0%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="${roundCoord(opacity)}" />` +
+        `<stop offset="50%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="${midOpacity}" />` +
+        `<stop offset="100%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="0.02" />` +
+        `</linearGradient>`,
+    ];
+
+    const svgParts: string[] = [
+      buildPathElement(
+        d,
+        { fill: `url(#${gradId})`, ...(isCompound ? { fillRule: 'evenodd' } : {}) },
+        { 'data-vm-role': 'shadow' }
+      ),
+    ];
+
+    if (contactCore) {
+      if (typeof contactCore.reorient === 'function') contactCore.reorient();
+      const contactD = (contactCore.pathData || '').trim();
+      const contactBox = rectToBBox(contactCore.bounds);
+      const contactCompound =
+        contactCore.className === 'CompoundPath' && (contactCore.children?.length ?? 0) > 1;
+      if (contactD && (contactBox.width > 0.5 || contactBox.height > 0.5)) {
+        const cEnd =
+          Math.hypot(contactGradEnd.x - gradStart.x, contactGradEnd.y - gradStart.y) >= 1
+            ? contactGradEnd
+            : { x: gradStart.x, y: gradStart.y + Math.max(3, contactBox.height) * dirSign };
+        const contactGradId = `${prefixBase}_contact`;
+        const contactOp = roundCoord(Math.min(0.65, opacity * 0.72));
+        defsParts.push(
+          `<linearGradient id="${escapeXmlAttr(contactGradId)}" gradientUnits="userSpaceOnUse" x1="${roundCoord(gradStart.x)}" y1="${roundCoord(gradStart.y)}" x2="${roundCoord(cEnd.x)}" y2="${roundCoord(cEnd.y)}">` +
+            `<stop offset="0%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="${contactOp}" />` +
+            `<stop offset="100%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="0" />` +
+            `</linearGradient>`
+        );
+        svgParts.push(
+          buildPathElement(
+            contactD,
+            { fill: `url(#${contactGradId})`, ...(contactCompound ? { fillRule: 'evenodd' } : {}) },
+            { 'data-vm-role': 'shadow' }
+          )
+        );
+      }
+      contactCore.remove();
+    }
 
     return {
       d,
-      svg,
+      svg: svgParts.join('\n'),
+      defsSvg: defsParts.join('\n'),
       bbox,
       baselineY: resolvedBaselineY,
       mode,
+      softFalloff: true,
       clipped,
     };
   });

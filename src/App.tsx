@@ -121,7 +121,7 @@ export default function App() {
         return;
       }
 
-      // Escape: close popovers/modals, exit isolation, or clear selection
+      // Escape: close popovers/modals, exit isolation/solo, or clear selection
       if (e.key === 'Escape') {
         if (e.defaultPrevented) return;
         if (state.contextMenu) state.closeContextMenu();
@@ -129,7 +129,9 @@ export default function App() {
         else if (state.rawSvgOpen) state.setRawSvgOpen(false);
         else if (state.galleryOpen) state.setGalleryOpen(false);
         else if (state.exportOpen) state.setExportOpen(false);
-        else if (state.isolatedGroupId) {
+        else if (state.isolatedLayerIds.length > 0) {
+          state.clearSoloLayers();
+        } else if (state.isolatedGroupId) {
           const exitingGroupId = state.isolatedGroupId;
           const exitingMeta = state.layers.find((l) => l.id === exitingGroupId);
           state.setIsolatedGroupId(exitingMeta?.parentId ?? null);

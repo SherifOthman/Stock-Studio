@@ -30,6 +30,7 @@ import {
 import {
   runBlendPaths,
   runCreate2PtPerspectiveBox,
+  runCreateWaterReflection,
   runGenerateOrganicAsset,
   runWrapToCylinder,
 } from './vectorToolsEngine.js';
@@ -52,30 +53,32 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in
 - Default artboard is \`5334×3000\` (\`16:9-4k\`, ~16 MP) unless the user asks for different dimensions or aspect ratio (\`3:2-stock\` 5000×3334, \`4:3-4k\` 4800×3600, \`1:1-3k\` 4000×4000, \`9:16-4k\` 3000×5334).
 
 ## 2. Technical EPS-10 Rules (Full Artistic Freedom)
-- You have complete artistic freedom in style, palette, shading, opacity, gradients, and \`<clipPath>\`. Native SVG \`opacity\`, \`fill-opacity\`, \`stroke-opacity\`, \`stop-opacity\`, gradients, and \`<clipPath>\` are preserved cleanly for Adobe Illustrator's EPS-10 exporter (\`export_clean_svg\` defaults to \`flattenOpacity: false\`).
+- You have complete artistic freedom in style, palette, shading, opacity, gradients, and \`<clipPath>\`. Native SVG \`opacity\`, \`fill-opacity\`, \`stroke-opacity\`, \`stop-opacity\`, gradients, and \`<clipPath>\` are preserved cleanly for Adobe Illustrator's EPS-10 exporter (\`export_clean_svg\` defaults to \`flattenOpacity: false\` and strips redundant nested \`xmlns\` attributes).
 - Keep ONLY these hard technical rules:
   - NO embedded raster \`<image>\` elements.
   - NO SVG \`<filter>\` / \`<fe*>\` blurs or drop-shadows (these rasterize in EPS-10).
+  - NO SVG \`<mask>\` elements (use \`<clipPath>\` and gradient \`stop-opacity\` instead).
   - NO live \`<text>\` / \`<tspan>\` elements (outline typography as paths if ever needed).
   - Close filled \`<path>\` geometry cleanly with \`Z\` (or set \`fill="none"\` for open strokes), and ensure every \`url(#id)\` reference exists in \`<defs>\`.
 
 ## 3. Clean Semantic Grouping for Fast Surgical Edits
 - Organize every distinct object in its own semantic Illustrator \`<g id="...">\` group (using descriptive English names like \`Background\`, \`Window_Frame\`, \`Desk_Lamp\`, and \`parentId\` for logical child sub-layers — avoid generic \`Layer_1\` or numeric prefixes).
-- Clean grouping lets you jump straight to any single object with \`get_layer_svg\` / \`batch_get_layers\` and surgically update it with \`upsert_layer\` without scanning or rewriting the rest of the scene.
+- Clean grouping lets you jump straight to any single object with \`get_layer_svg\` / \`batch_get_layers\` (which also returns \`referencedDefsSvg\`) and surgically update it with \`upsert_layer\` without scanning or rewriting the rest of the scene.
 - Respect \`inheritedTransformOffset\` when editing nested layers, and note that \`<defs>\` are preserved across live edits (pruned only on final export).
 
-## 4. Optional Geometry, Perspective & Organic Helpers (100% Optional)
-Use these pure-math helpers whenever they save time or eliminate tricky SVG math — or write raw SVG directly whenever preferred:
+## 4. Pure-Math Geometry, Realism, Perspective & Reflection Helpers (100% Optional)
+Use these pure-math EPS-10 helpers whenever they save time or eliminate tricky SVG math — or write raw SVG directly whenever preferred:
 - \`boolean_path\` (\`unite | subtract | intersect | exclude\`), \`round_and_offset\`, \`mirror_and_array\`, \`expand_stroke\`.
-- \`project_shadow\`: optional cast shadow or vertical reflection on a flat single-plane floor/wall with optional \`clipToLayerId\` / \`clipPolygon\` (do not use for stepped/multi-level or curved surfaces where manual shadows work better).
-- \`create_perspective_box\` (1-point box with \`topCenterLine\` & horizontal above-eye \`primaryMountPlane\`), \`create_2pt_perspective_box\` (2-point box returning \`project_to_quad\`-ready quads), \`get_layer_anchors\`, \`mount_on_plane\` (supports \`tuckPx\`, \`defsSvg\`, \`skewY\`, \`aboveEye\` clipping with automatic contact-shadow suppression).
-- \`project_to_quad\` (2/3-point perspective homography), \`wrap_to_cylinder\` (cylindrical UV label/artwork wrapper), \`spline_path\` (smooth centripetal Bézier curves with width taper & \`simplifyTolerancePx\`), \`revolve_profile\` (3D cylindrical/domed vessels with Fresnel glass & opt-in creases), \`extrude_path\` (2.5D rigid extrusion & directional bevel), \`blend_paths\` (Illustrator Object -> Blend morph), \`generate_organic_asset\` (deterministic seeded \`cloud_bank\`, \`foliage_cluster\`, \`water_ripples\`).
+- \`project_shadow\`: cast shadow on flat/sloped floors or tabletops with \`softFalloff: true\` (default for \`mode: "cast"\` — directional cast-vector \`<linearGradient>\` fading softly from base to far tip + \`contactBoost\` dark base core) and optional \`clipToLayerId\` / \`clipPolygon\`. For water reflections of multi-colored scenes, prefer \`create_water_reflection\` instead.
+- \`create_water_reflection\`: reflects one or more live colored layers (preserving their exact gradients, cylindrical curves, and nested group transforms) vertically below \`waterlineY\` with perspective-spaced \`<clipPath>\` ripple slices, smooth downward opacity fade, and optional \`fadeColor\` water-tint wash (defaults \`role: "backdrop"\`).
+- \`create_perspective_box\` (1-point box with optional \`autoGradient: true\` subtle editorial face shading, \`topCenterLine\`, and horizontal above-eye \`primaryMountPlane\`), \`create_2pt_perspective_box\` (2-point box with optional \`autoGradient: true\` returning \`project_to_quad\`-ready quads), \`get_layer_anchors\` (deduplicated planes), \`mount_on_plane\` (supports \`tuckPx\`, \`defsSvg\`, \`skewY\`, \`aboveEye\` clipping with automatic contact-shadow suppression).
+- \`project_to_quad\` (2/3-point perspective homography), \`wrap_to_cylinder\` (cylindrical UV wrapper with \`silhouetteD\` and optional \`bottomPitchDeg: 0\` so tall curved towers have a curved roof AND a flush flat ground base), \`spline_path\` (smooth centripetal Bézier curves with width taper & \`simplifyTolerancePx\`), \`revolve_profile\` (3D cylindrical/domed vessels with Fresnel glass & opt-in creases), \`extrude_path\` (2.5D rigid extrusion & directional bevel), \`blend_paths\` (Illustrator Object -> Blend morph), \`generate_organic_asset\` (deterministic seeded v3 feathered \`cloud_bank\`, multi-crown \`foliage_cluster\`, and feathered \`water_ripples\` with auto-hoisted \`<defs>\`).
 
-## 5. Mandatory Multi-Shot Visual Inspection & Verification Workflow
-- Use \`inspect_scene()\` (full canvas or zoomed \`region\`) for fast deterministic geometry/tree/audit checks.
+## 5. Mandatory Multi-Shot & Isolated Visual Inspection Workflow
+- Use \`inspect_scene()\` (full canvas, zoomed \`region\`, or non-destructive \`isolate: true\` / \`isolateLayerIds\` over a neutral mid-gray checkerboard) for fast deterministic geometry/tree/audit checks.
 - When your client cannot display MCP image blocks directly (e.g. Gemini Web), you MUST use \`request_visual_inspection(shots)\` with this 2-pass visual QA discipline:
-  1. **Pass 1 (Full 10-Shot Budget):** Immediately after completing the first full pass of an illustration, you MUST call \`request_visual_inspection\` using the FULL 10-shot budget — \`1 full\` overview shot PLUS \`9 tight layer/rect close-ups\` targeting curves, seams, shadows, contact joints, overlaps, and fine hero details (never rely on a single full-canvas shot alone). Pause and wait for the user to paste the screenshots into chat.
-  2. **Pass 2 (Verification Inspection After Fixes):** After applying visual fixes from Pass 1, you SHOULD run a second \`request_visual_inspection\` call (up to 10 shots covering every repaired region, a few extra spot-check zooms, and a \`full\` shot) to verify every fix visually instead of assuming edits succeeded blindly.
+  1. **Pass 1 (Full 10-Shot Budget):** Immediately after completing the first full pass of an illustration, you MUST call \`request_visual_inspection\` using the FULL 10-shot budget — \`1 full\` overview shot PLUS \`9 tight layer/rect close-ups\` targeting curves, seams, shadows, contact joints, overlaps, and fine hero details (never rely on a single full-canvas shot alone). Use \`isolate: true\` (or \`isolateLayerIds: [...]\`) on 1–3 shots whenever inspecting translucent, subtle, or overlapping elements (clouds, foliage crowns, shadows, reflections, glass vessels) so they render cleanly over a neutral mid-gray checkerboard without background clutter. Pause and wait for the user to paste the screenshots into chat.
+  2. **Pass 2 (Verification Inspection After Fixes):** After applying visual fixes from Pass 1, you SHOULD run a second \`request_visual_inspection\` call (up to 10 shots covering every repaired region, isolated re-checks as needed, and a \`full\` shot) to verify every fix visually instead of assuming edits succeeded blindly.
 - Before finishing, verify \`run_stock_audit()\` passes with 0 \`FAIL\` blockers (including zero broken \`url(#...)\` refs) and \`audit_seams()\` is clean.`;
 
 const NonZeroScaleSchema = z
@@ -443,7 +446,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'get_layer_svg',
-    'Read the exact inner SVG markup, child layer IDs, colors, transform, inheritedTransformOffset (when nested inside a transformed parent group), and live bounding box of a layer. Set includeChildren: true to fetch all nested child sub-layers in 1 call.',
+    'Read the exact inner SVG markup, outerSvg, referencedDefsSvg (all `<defs>` gradients/clipPaths transitively referenced by this layer), child layer IDs, colors, transform, inheritedTransformOffset (when nested inside a transformed parent group), and live bounding box of a layer. Set includeChildren: true to fetch all nested child sub-layers in 1 call.',
     {
       ...OptionalTabIdField,
       layerId: z.string().min(1),
@@ -458,7 +461,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'batch_get_layers',
-    'Read multiple layers (innerSvg, bbox, transform, and inheritedTransformOffset) in a single call to save tool budget and avoid coordinate drift. Optionally pass includeChildren: true.',
+    'Read multiple layers (innerSvg, outerSvg, referencedDefsSvg, bbox, transform, and inheritedTransformOffset) in a single call to save tool budget and avoid coordinate drift. Optionally pass includeChildren: true.',
     {
       ...OptionalTabIdField,
       layerIds: z.array(z.string().min(1)).min(1),
@@ -772,12 +775,21 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'inspect_scene',
-    'Fast, deterministic live Vector canvas inspection (<1s, zero external API calls). Always renders directly offscreen from the resolved target tab SVG state (even when the user is viewing another tab). Returns a crisp JPEG/PNG snapshot (full canvas or zoomed region), layer tree, bounding boxes, `spatialDiagnostics`, `audit` (stock audit), and `seamAudit`.',
+    'Fast, deterministic live Vector canvas inspection (<1s, zero external API calls). Always renders directly offscreen from the resolved target tab SVG state (even when the user is viewing another tab). Supports non-destructive isolated/solo inspection (`isolate: true` with `region.layerId`, or `isolateLayerIds: [...]`) over a neutral mid-gray checkerboard backdrop without mutating any document visibility flags (preserving ancestor `<g>` wrappers and explicitly isolated `BG_*` layers). Returns a crisp JPEG/PNG snapshot, layer tree, bounding boxes, `spatialDiagnostics`, `audit` (stock audit), and `seamAudit`.',
     {
       ...OptionalTabIdField,
       includeLayerTree: z.boolean().optional(),
       format: z.enum(['jpeg', 'png']).optional(),
       includeImage: z.boolean().optional(),
+      isolate: z
+        .boolean()
+        .optional()
+        .describe('When true with `region.layerId`, renders ONLY that layer (and its descendants/ancestors) over a neutral mid-gray checkerboard without modifying document visibility.'),
+      isolateLayerIds: z
+        .array(z.string().min(1))
+        .min(1)
+        .optional()
+        .describe('Optional list of layer IDs to render in isolation over a neutral mid-gray checkerboard (auto-frames their combined bbox when `region` is omitted).'),
       region: z
         .object({
           layerId: z.string().min(1).optional(),
@@ -799,6 +811,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         snapshotBase64?: string;
         artboard?: { width: number; height: number };
         inspectedRegion?: { x: number; y: number; width: number; height: number };
+        isolatedLayerIds?: string[];
         boundingBoxes?: Array<{
           layerId: string;
           name?: string;
@@ -815,6 +828,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           includeLayerTree,
           includeImage,
           format,
+          ...(args?.isolate !== undefined ? { isolate: args.isolate } : {}),
+          ...(args?.isolateLayerIds ? { isolateLayerIds: args.isolateLayerIds } : {}),
           ...(args?.region ? { region: args.region } : {}),
         },
         args?.tabId
@@ -915,7 +930,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'export_clean_svg',
-    'Export the target Vector document as a clean, Adobe Illustrator-compatible SVG string preserving exact nested group IDs, pure transforms, native SVG opacity, and <clipPath> (flattenOpacity and clipToArtboard both default to false).',
+    'Export the target Vector document as a clean, Adobe Illustrator-compatible SVG string preserving exact nested group IDs, pure transforms, native SVG opacity, and <clipPath>, while automatically pruning unused `<defs>` and stripping redundant nested `xmlns` attributes on child elements (`flattenOpacity` and `clipToArtboard` both default to false).',
     {
       ...OptionalTabIdField,
       backgroundMode: z.enum(['solid', 'transparent']).optional(),
@@ -1108,6 +1123,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     parentId: string | null;
     innerSvg: string;
     outerSvg: string;
+    referencedDefsSvg?: string;
     boundingBox?: { x: number; y: number; width: number; height: number };
     transform?: {
       x: number;
@@ -1204,6 +1220,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     targetLayerId?: string;
     targetName?: string;
     parentId?: string;
+    role?: 'backdrop' | 'lighting' | 'foreground';
     innerSvg: string;
     defsSvg?: string;
     replaceSource?: boolean;
@@ -1222,6 +1239,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         id: params.targetLayerId,
         ...(params.targetName ? { name: params.targetName } : {}),
         ...(params.parentId ? { parentId: params.parentId } : {}),
+        ...(params.role ? { role: params.role } : {}),
         innerSvg: params.innerSvg,
         ...(params.defsSvg ? { defsSvg: params.defsSvg } : {}),
       },
@@ -1257,7 +1275,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.1 boolean_path
   studioServer.tool(
     'boolean_path',
-    'Pure-JS Illustrator Pathfinder boolean operations (`unite`, `subtract`, `intersect`, `exclude`) across 2+ raw SVG paths or existing canvas layers. Returns clean closed SVG `<path>` + `d` + `bbox`, and optionally auto-upserts when `targetLayerId` is passed. `replaceSource` defaults strictly to false (non-destructive).',
+    'Pure-JS Illustrator Pathfinder boolean operations (`unite`, `subtract`, `intersect`, `exclude`) across 2+ raw SVG paths or existing canvas layers. Returns clean closed SVG `<path>` + `d` + `bbox`, and optionally auto-upserts when `targetLayerId` is passed. `replaceSource` defaults strictly to false (non-destructive). WHEN TO USE: merging overlapping shapes into one clean silhouette, punching window/arch cutouts, or trimming geometry cleanly. WHEN NOT TO USE: open stroked linework (booleans require closed shapes).',
     {
       ...OptionalTabIdField,
       operation: z.enum(['unite', 'subtract', 'intersect', 'exclude']),
@@ -1355,7 +1373,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.2 round_and_offset
   studioServer.tool(
     'round_and_offset',
-    'Round sharp polygon/path corners by `cornerRadius` (clamped safely on acute corners) and/or generate parallel outer (`+`) or inner (`-`) offset paths for bevels, frames, and wall thickness with zero outward corner overshoot. Returns clean `<path>` + `d` + `bbox`; optionally auto-upserts via `targetLayerId`. `replaceSource` defaults strictly to false.',
+    'Round sharp polygon/path corners by `cornerRadius` (clamped safely on acute corners) and/or generate parallel outer (`+`) or inner (`-`) offset paths for bevels, frames, and wall thickness with zero outward corner overshoot. Returns clean `<path>` + `d` + `bbox`; optionally auto-upserts via `targetLayerId`. `replaceSource` defaults strictly to false. WHEN TO USE: chamfered/rounded architectural frames, inset borders, plaques, and thickened outlines. WHEN NOT TO USE: smooth freeform curves through control points (use `spline_path`).',
     {
       ...OptionalTabIdField,
       input: PathInputSchema,
@@ -1416,10 +1434,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
-  // 5.3 project_shadow (Always Non-Destructive + Clipping + Explicit When to use / When NOT to use)
+  // 5.3 project_shadow (Always Non-Destructive + Clipping + Soft Directional Falloff + Explicit When to use / When NOT to use)
   studioServer.tool(
     'project_shadow',
-    'Project a layer/path union silhouette into a skewed/scaled cast shadow or vertical reflection anchored flush to a flat or sloped baseline, with optional surface clipping via `clipToLayerId` or `clipPolygon` so shadows never spill off tabletops or stairs. ALWAYS non-destructive (never deletes or modifies source layers). WHEN TO USE: flat single-plane floors, tabletops, shelves, or planar walls with a clear baseline. WHEN NOT TO USE: multi-level/stepped surfaces (stairs, split shelves), curved/organic host objects, or soft volumetric ambient occlusion where manual clipped shadow shapes are more accurate.',
+    'Project a layer/path union silhouette into a skewed/scaled cast shadow or flat silhouette reflection anchored flush to a flat or sloped baseline, with optional surface clipping via `clipToLayerId` or `clipPolygon` so shadows never spill off tabletops or stairs. Supports EPS-10 `softFalloff` (defaults to `true` for `mode: "cast"` — emits a true directional `userSpaceOnUse` `<linearGradient>` aligned along the exact cast vector from the base anchor to the farthest projected tip, fading softly from base opacity to ~4% at the tip) and `contactBoost` (tight clipped dark contact shadow core hugging the base), auto-hoisting `<defs>` on upsert. ALWAYS non-destructive (never deletes or modifies source layers). WHEN TO USE: flat or sloped single-plane floors, tabletops, shelves, or planar walls with a clear baseline. WHEN NOT TO USE: multi-colored rippled water reflections (use `create_water_reflection` instead), multi-level/stepped surfaces (stairs, split shelves), or curved/organic host objects where manual clipped shadow shapes are more accurate.',
     {
       ...OptionalTabIdField,
       source: PathInputSchema,
@@ -1451,7 +1469,15 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .describe('Vertical squash/stretch factor along the receiving plane (default 0.45).'),
       direction: z.enum(['down', 'up']).optional(),
       fill: z.string().optional().describe('Shadow fill color (default #0B1220).'),
-      opacity: z.number().min(0.02).max(1).optional().describe('Shadow opacity (default 0.28).'),
+      opacity: z.number().min(0.02).max(1).optional().describe('Peak shadow opacity near the contact base (default 0.28).'),
+      softFalloff: z
+        .boolean()
+        .optional()
+        .describe('When true (default for mode="cast"), emits a directional userSpaceOnUse <linearGradient> along the cast vector fading smoothly from base opacity toward ~4% at the far tip. Set false for crisp graphic solid shadow fills.'),
+      contactBoost: z
+        .boolean()
+        .optional()
+        .describe('When true (default when softFalloff is enabled), adds a tight clipped darker contact-occlusion core along the base anchor.'),
       clipToLayerId: z
         .string()
         .min(1)
@@ -1469,7 +1495,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .min(1)
         .max(80)
         .optional()
-        .describe('Optional shadow layer ID to auto-upsert onto the Studio canvas.'),
+        .describe('Optional shadow layer ID to auto-upsert onto the Studio canvas (automatically hoists gradient <defs>).'),
       targetName: z.string().min(1).max(80).optional(),
       parentId: z.string().min(1).max(80).optional(),
       insertBelowSource: z
@@ -1498,6 +1524,9 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             direction: args.direction,
             fill: args.fill ?? args.style?.fill,
             opacity: args.opacity ?? args.style?.opacity,
+            softFalloff: args.softFalloff,
+            contactBoost: args.contactBoost,
+            gradientIdPrefix: args.targetLayerId ? `shd_${args.targetLayerId}` : undefined,
             clipPolygon: args.clipPolygon,
             clipInput,
           });
@@ -1530,6 +1559,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
                 ...(parentId ? { parentId } : {}),
                 role: 'lighting',
                 innerSvg: result.svg,
+                ...(result.defsSvg ? { defsSvg: result.defsSvg } : {}),
               },
               targetTabId
             );
@@ -1576,7 +1606,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.4 mirror_and_array
   studioServer.tool(
     'mirror_and_array',
-    'Mirror-unite half-paths along a vertical/horizontal axis for exact bilateral symmetry, mirror-copy, or generate repeating linear / 1-point harmonic perspective arrays (shutters, tiles, arches, ceiling beams). Optionally auto-upserts via `targetLayerId`. `replaceSource` defaults strictly to false.',
+    'Mirror-unite half-paths along a vertical/horizontal axis for exact bilateral symmetry, mirror-copy, or generate repeating linear / 1-point harmonic perspective arrays (shutters, tiles, arches, ceiling beams). Optionally auto-upserts via `targetLayerId`. `replaceSource` defaults strictly to false. WHEN TO USE: symmetric emblems/furniture, fence posts, columns, receding lamp posts, or evenly spaced window bays. WHEN NOT TO USE: wrapping patterns around a cylinder (use `wrap_to_cylinder`).',
     {
       ...OptionalTabIdField,
       input: PathInputSchema,
@@ -1652,7 +1682,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.5 expand_stroke
   studioServer.tool(
     'expand_stroke',
-    'Convert stroked SVG paths/lines/curves into clean closed filled vector `<path>` silhouettes (Illustrator Expand Stroke). Optionally auto-upserts via `targetLayerId`. `replaceSource` defaults strictly to false.',
+    'Convert stroked SVG paths/lines/curves into clean closed filled vector `<path>` silhouettes (Illustrator Expand Stroke). Optionally auto-upserts via `targetLayerId`. `replaceSource` defaults strictly to false. WHEN TO USE: turning bold line art, frames, neon tubes, or uniform ribbons into clean filled paths for boolean operations or gradient fills. WHEN NOT TO USE: tapered variable-width curves (use `spline_path` with `startWidth`/`endWidth` + `expandToFilledShape: true`).',
     {
       ...OptionalTabIdField,
       input: PathInputSchema,
@@ -1714,7 +1744,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.6 create_perspective_box
   studioServer.tool(
     'create_perspective_box',
-    '0ms 1-point perspective architectural box/shelf/beam generator. Given vanishing point `vp: {x, y}` and `frontFace: {x, y, width, height}`, returns exact visible-face polygons (auto-culling hidden back/end caps), exact surface line equations `y(x) = m*x + b`, `topCenterLine` (mid-depth tabletop mount line when below eye), horizontal `primaryMountPlane` when `aboveEye: true`, `skewDeg`, and `data-vm-plane`/`data-vm-above-eye`/`data-vm-vp` tags for downstream `mount_on_plane` calls. Optionally auto-upserts via `targetLayerId`.',
+    '0ms 1-point perspective architectural box/shelf/beam generator. Given vanishing point `vp: {x, y}` and `frontFace: {x, y, width, height}`, returns exact visible-face polygons (auto-culling hidden back/end caps), exact surface line equations `y(x) = m*x + b`, `topCenterLine` (mid-depth tabletop mount line when below eye), horizontal `primaryMountPlane` when `aboveEye: true`, `skewDeg`, and `data-vm-plane`/`data-vm-above-eye`/`data-vm-vp` tags for downstream `mount_on_plane` calls. Set `autoGradient: true` for subtle editorial EPS-10 depth gradients (14–16% lightness shift per visible face, auto-hoisted to `<defs>`). Optionally auto-upserts via `targetLayerId`. WHEN TO USE: 1-point rooms, shelves, tables, beams, and cabinetry facing the viewer. WHEN NOT TO USE: 2-point angled corner buildings/furniture (use `create_2pt_perspective_box`).',
     {
       ...OptionalTabIdField,
       vp: z.object({ x: z.number(), y: z.number() }),
@@ -1750,6 +1780,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           inner: z.string().optional(),
         })
         .optional(),
+      autoGradient: z
+        .boolean()
+        .optional()
+        .describe('When true, shades each visible face with a subtle editorial EPS-10 <linearGradient> (14-16% lightness shift) hoisted to <defs>. Defaults to false for flat solid faces.'),
       targetLayerId: z.string().min(1).max(80).optional(),
       targetName: z.string().min(1).max(80).optional(),
       parentId: z.string().min(1).max(80).optional(),
@@ -1764,6 +1798,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           depthPx: args.depthPx,
           thickness: args.thickness,
           colors: args.colors,
+          autoGradient: args.autoGradient,
+          gradientIdPrefix: args.targetLayerId ? `pbox_${args.targetLayerId}` : undefined,
         });
 
         const canvasSync = await optionalUpsertAndCleanup({
@@ -1772,6 +1808,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           targetName: args.targetName,
           parentId: args.parentId,
           innerSvg: result.svg,
+          defsSvg: result.defsSvg,
         });
 
         if (canvasSync.upsertError) {
@@ -1791,7 +1828,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.7 get_layer_anchors
   studioServer.tool(
     'get_layer_anchors',
-    'Query exact 9-point bounding box anchors (topLeft, topCenter, topRight, centerLeft, center, centerRight, bottomLeft, bottomCenter, bottomRight), optional `topCenterLine`, and any embedded `data-vm-plane` surface equations (accurately preserving `aboveEye` from `data-vm-above-eye`/`data-vm-vp`) for an existing Studio canvas layer.',
+    'Query exact 9-point bounding box anchors (topLeft, topCenter, topRight, centerLeft, center, centerRight, bottomLeft, bottomCenter, bottomRight), optional `topCenterLine`, and deduplicated embedded `data-vm-plane` surface equations (accurately preserving `aboveEye` from `data-vm-above-eye`/`data-vm-vp`) for an existing Studio canvas layer. WHEN TO USE: snapping props flush onto existing shelves, tables, or walls via `mount_on_plane`.',
     {
       ...OptionalTabIdField,
       layerId: z.string().min(1),
@@ -2440,7 +2477,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.5 create_2pt_perspective_box (Phase 3)
   studioServer.tool(
     'create_2pt_perspective_box',
-    'Exact 2-point perspective architectural box/building/furniture generator. Given left and right vanishing points (`vpLeft`, `vpRight`) and a vertical front corner (`frontEdge: { x, topY, bottomY }`), emits strictly closed EPS-10 `<path>` faces (auto-culling hidden caps relative to the horizon) AND returns exact `{ tl, tr, br, bl }` quads (`leftQuad`, `rightQuad`, optional `topQuad`/`bottomQuad`) directly compatible with `project_to_quad`. Optionally auto-upserts via `targetLayerId`. WHEN TO USE: street corner buildings, angled cabinets, isometric-like 2-point furniture, or packaging boxes. WHEN NOT TO USE: 1-point frontal rooms (use `create_perspective_box`).',
+    'Exact 2-point perspective architectural box/building/furniture generator. Given left and right vanishing points (`vpLeft`, `vpRight`) and a vertical front corner (`frontEdge: { x, topY, bottomY }`), emits strictly closed EPS-10 `<path>` faces (auto-culling hidden caps relative to the horizon) AND returns exact `{ tl, tr, br, bl }` quads (`leftQuad`, `rightQuad`, optional `topQuad`/`bottomQuad`) directly compatible with `project_to_quad`. Set `autoGradient: true` for subtle editorial EPS-10 depth gradients (14–16% lightness shift per visible face, auto-hoisted to `<defs>`). Optionally auto-upserts via `targetLayerId`. WHEN TO USE: street corner buildings, angled cabinets, isometric-like 2-point furniture, or packaging boxes. WHEN NOT TO USE: 1-point frontal rooms (use `create_perspective_box`).',
     {
       ...OptionalTabIdField,
       vpLeft: Point2DSchema,
@@ -2470,6 +2507,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           bottom: z.string().optional(),
         })
         .optional(),
+      autoGradient: z
+        .boolean()
+        .optional()
+        .describe('When true, shades each visible face with a subtle editorial EPS-10 <linearGradient> (14-16% lightness shift) hoisted to <defs>. Defaults to false for flat solid faces.'),
       targetLayerId: z.string().min(1).max(80).optional(),
       targetName: z.string().min(1).max(80).optional(),
       parentId: z.string().min(1).max(80).optional(),
@@ -2484,6 +2525,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           leftWidthRatio: args.leftWidthRatio,
           rightWidthRatio: args.rightWidthRatio,
           colors: args.colors,
+          autoGradient: args.autoGradient,
+          gradientIdPrefix: args.targetLayerId ? `pbox2_${args.targetLayerId}` : undefined,
         });
 
         const canvasSync = await optionalUpsertAndCleanup({
@@ -2492,6 +2535,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           targetName: args.targetName,
           parentId: args.parentId,
           innerSvg: result.svg,
+          defsSvg: result.defsSvg,
           replaceSource: false,
         });
 
@@ -2509,10 +2553,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
-  // 6.6 wrap_to_cylinder (Phase 3)
+  // 6.6 wrap_to_cylinder (Phase 3 + Variable Bottom Pitch for Tall Towers)
   studioServer.tool(
     'wrap_to_cylinder',
-    'Cylindrical UV label and artwork wrapper. Maps flat 2D vector artwork inside `sourceRect` cleanly onto the front surface of a tilted cylinder (`cx`, `radius`, `topY`, `bottomY`, `pitchDeg`, `angleStartDeg` -90..90, `angleEndDeg` -90..90) with exact 2×2 Jacobian tangents and adaptive Bézier subdivision within `subdivideTolerancePx`. Also returns `silhouetteD` — the exact matching closed EPS-10 cylinder body outline (`±90°`) so wrapped floor lines meet the silhouette edges with zero gap and vertical mullions align flush with the top/bottom curves. Emits 100% pure EPS-10 `<path>` markup preserving per-element fills, strokes, and ancestor `<g opacity>`. Optionally auto-upserts via `targetLayerId`. WHEN TO USE: curved glass towers, wine/bottle labels, coffee cup sleeves, stripes/emblems wrapped around `revolve_profile` vessels or pillars. WHEN NOT TO USE: flat planar walls (use `project_to_quad`).',
+    'Cylindrical UV label and artwork wrapper. Maps flat 2D vector artwork inside `sourceRect` cleanly onto the front surface of a tilted cylinder (`cx`, `radius`, `topY`, `bottomY`, `pitchDeg`, optional `bottomPitchDeg`, `angleStartDeg` -90..90, `angleEndDeg` -90..90) with exact 2×2 Jacobian tangents and adaptive Bézier subdivision within `subdivideTolerancePx`. Set `bottomPitchDeg: 0` alongside negative `pitchDeg` (e.g. `-8°`) on tall curved towers/skyscrapers so the roof arches upward while the base sits completely flush along a flat ground/horizon line with zero arch gap (omitting `bottomPitchDeg` defaults to `pitchDeg` for bottles/cups). Returns `silhouetteD` — the exact matching closed EPS-10 cylinder body outline (`±90°`) so wrapped floor lines meet the silhouette edges with zero gap and vertical mullions align flush with the top/bottom curves. Emits 100% pure EPS-10 `<path>` markup preserving per-element fills, strokes, and ancestor `<g opacity>`. Optionally auto-upserts via `targetLayerId`. WHEN TO USE: curved glass towers, wine/bottle labels, coffee cup sleeves, stripes/emblems wrapped around `revolve_profile` vessels or pillars. WHEN NOT TO USE: flat planar walls (use `project_to_quad`).',
     {
       ...OptionalTabIdField,
       input: PathInputSchema,
@@ -2527,7 +2571,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         radius: z.number().positive(),
         topY: z.number(),
         bottomY: z.number(),
-        pitchDeg: z.number().min(-75).max(75).optional().describe('Camera pitch in degrees matching revolve_profile (default 14).'),
+        pitchDeg: z.number().min(-75).max(75).optional().describe('Top camera pitch in degrees matching revolve_profile (default 14; use negative e.g. -8 when looking up at tall towers).'),
+        bottomPitchDeg: z.number().min(-75).max(75).optional().describe('Optional bottom-base pitch in degrees (defaults to `pitchDeg`). Set to `0` on tall towers resting on a flat ground/horizon line so the base stays flush while the roof curves.'),
         angleStartDeg: z.number().min(-90).max(90).optional().describe('Left wrap angle in degrees, -90..90 (default -65).'),
         angleEndDeg: z.number().min(-90).max(90).optional().describe('Right wrap angle in degrees, -90..90 (default 65).'),
       }),
@@ -2637,10 +2682,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
-  // 6.8 generate_organic_asset (Phase 3)
+  // 6.8 generate_organic_asset (v3 Feathered Pure-Vector Realism)
   studioServer.tool(
     'generate_organic_asset',
-    'Deterministic seeded pure-vector organic asset builder (`cloud_bank`, `foliage_cluster`, `water_ripples`). Emits 3 semantic EPS-10 closed `<path>` groups (`shadow_mass`, `midtone_body`, `sunlit_rim`) strictly clamped inside `bbox` and lit consistently along `lightAngleDeg`. Identical inputs + `seed` produce byte-for-byte identical SVG. Optionally auto-upserts via `targetLayerId`.',
+    'Deterministic seeded pure-vector organic asset builder (`cloud_bank`, `foliage_cluster`, `water_ripples`) with feathered EPS-10 `<defs>` gradients (ZERO `<filter>` or `<mask>`). Emits 3 semantic closed `<path>` groups (`shadow_mass`, `midtone_body`, `sunlit_rim`) plus self-contained `defsSvg` (auto-hoisted to `<defs>` on `targetLayerId` upsert): atmospheric multi-puff clouds fading softly at the base, multi-crown botanical foliage with interior shaded canopy pockets (no flat saucer base), and horizontally feathered perspective water shimmers. Identical inputs + `seed` produce byte-for-byte identical SVG. WHEN TO USE: clouds, hedges/tree canopies, and glistening water ripples. WHEN NOT TO USE: hero botanical close-ups requiring custom named leaf/petal anatomy (use `spline_path` + `revolve_profile`).',
     {
       ...OptionalTabIdField,
       kind: z.enum(['cloud_bank', 'foliage_cluster', 'water_ripples']),
@@ -2679,6 +2724,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           lightAngleDeg: args.lightAngleDeg,
           palette: args.palette,
           density: args.density,
+          gradientIdPrefix: args.targetLayerId ? `org_${args.targetLayerId}` : undefined,
         });
 
         const canvasSync = await optionalUpsertAndCleanup({
@@ -2687,6 +2733,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           targetName: args.targetName,
           parentId: args.parentId,
           innerSvg: result.svg,
+          defsSvg: result.defsSvg,
           replaceSource: false,
         });
 
@@ -2704,10 +2751,138 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
+  // 6.9 create_water_reflection (Pure EPS-10 Multi-Color Rippled Water Reflection)
+  studioServer.tool(
+    'create_water_reflection',
+    'Pure EPS-10 true-color rippled water reflection generator. Reflects one or more live Studio canvas layers (`sourceLayerId` or `sourceLayerIds`) vertically below `waterlineY`, preserving all original colors, nested group transforms, and referenced `<defs>` gradients/clipPaths (namespaced cleanly with ZERO duplicate element IDs). Slices the reflection across perspective-spaced horizontal `<clipPath>` ripple bands (`rippleSlices`) with alternating sinusoidal horizontal shimmer offsets and smooth downward opacity fade, plus an optional pure-vector vertical `fadeColor` water-tint wash. Wraps output in `<g data-vm-role="reflection">` and defaults `role` to `"backdrop"` on auto-upsert so `audit_seams` and `run_stock_audit` stay clean. WHEN TO USE: reflecting skylines, towers, trees, boats, sunsets, or waterfront architecture in lakes, rivers, puddles, or wet plazas. WHEN NOT TO USE: dark monochrome cast shadows on dry floors/tables (use `project_shadow`).',
+    {
+      ...OptionalTabIdField,
+      sourceLayerId: z
+        .string()
+        .min(1)
+        .max(80)
+        .optional()
+        .describe('Single existing Studio canvas layer/group ID to reflect (use `sourceLayerIds` to reflect multiple layers together).'),
+      sourceLayerIds: z
+        .array(z.string().min(1).max(80))
+        .min(1)
+        .optional()
+        .describe('Array of existing Studio canvas layer/group IDs to reflect together in Z-order.'),
+      waterlineY: z
+        .number()
+        .describe('Horizontal shoreline / water surface Y coordinate around which the reflection mirrors downward.'),
+      verticalScale: z
+        .number()
+        .min(0.15)
+        .max(1)
+        .optional()
+        .describe('Vertical foreshortening scale of the reflection below waterlineY (default 0.55).'),
+      opacity: z
+        .number()
+        .min(0.05)
+        .max(1)
+        .optional()
+        .describe('Peak reflection opacity near waterlineY before fading smoothly downward (default 0.52).'),
+      rippleSlices: z
+        .number()
+        .int()
+        .min(0)
+        .max(32)
+        .optional()
+        .describe('Number of perspective-spaced horizontal <clipPath> ripple bands (default 14; 0 = mirror-calm glass water).'),
+      waveAmplitudePx: z
+        .number()
+        .min(0)
+        .max(60)
+        .optional()
+        .describe('Max sinusoidal horizontal shimmer shift in pixels across ripple bands (default 8).'),
+      fadeColor: z
+        .string()
+        .optional()
+        .describe('Optional #RRGGBB water-tint hex color to layer a vertical linearGradient fade wash over the reflection (when omitted, slices smoothly fade opacity downward).'),
+      targetLayerId: z
+        .string()
+        .min(1)
+        .max(80)
+        .optional()
+        .describe('Optional reflection layer ID to auto-upsert onto the Studio canvas (hoists namespaced <defs> automatically).'),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+      role: z
+        .enum(['backdrop', 'lighting', 'foreground'])
+        .optional()
+        .describe('Semantic layer role on upsert (defaults to "backdrop" to prevent noisy foreground overlap hints).'),
+    },
+    async (args) => {
+      const targetTabId = resolveTargetTabId(args.tabId);
+      return runSerialized(targetTabId, async () => {
+        try {
+          const requestedIds = Array.from(
+            new Set([
+              ...(args.sourceLayerIds ?? []),
+              ...(args.sourceLayerId ? [args.sourceLayerId] : []),
+            ])
+          );
+          if (requestedIds.length === 0) {
+            return formatToolResult({
+              ok: false,
+              error: 'create_water_reflection requires either `sourceLayerId` or `sourceLayerIds`.',
+            });
+          }
+
+          const sources = [];
+          for (const srcId of requestedIds) {
+            const layer = await fetchCanvasLayer(srcId, targetTabId);
+            const fallbackBox = { x: 0, y: Math.max(0, args.waterlineY - 400), width: 600, height: 400 };
+            sources.push({
+              layerId: layer.id,
+              outerSvg: layer.outerSvg || layer.innerSvg,
+              referencedDefsSvg: layer.referencedDefsSvg,
+              bbox: layer.boundingBox ?? fallbackBox,
+            });
+          }
+
+          const result = runCreateWaterReflection({
+            sources,
+            waterlineY: args.waterlineY,
+            verticalScale: args.verticalScale,
+            opacity: args.opacity,
+            rippleSlices: args.rippleSlices,
+            waveAmplitudePx: args.waveAmplitudePx,
+            fadeColor: args.fadeColor,
+            idPrefix: args.targetLayerId,
+          });
+
+          const canvasSync = await optionalUpsertAndCleanup({
+            tabId: targetTabId,
+            targetLayerId: args.targetLayerId,
+            targetName: args.targetName,
+            parentId: args.parentId,
+            role: args.role ?? 'backdrop',
+            innerSvg: result.svg,
+            defsSvg: result.defsSvg,
+            replaceSource: false,
+          });
+
+          if (canvasSync.upsertError) {
+            return formatToolResult({ ok: false, error: canvasSync.upsertError });
+          }
+
+          return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
+        } catch (err) {
+          return formatToolResult({
+            ok: false,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      });
+    }
+  );
+
   // 7. Visual Inspection Shots to Disk (for clients without inline MCP image display, e.g. Gemini Web)
   studioServer.tool(
     'request_visual_inspection',
-    'Capture up to 10 auto-cropped, clearly labeled high-res JPEG inspection shots (full canvas, specific layer close-ups, or exact coordinate rects) rendered offscreen directly from the target tab SVG state (never affected by which tab the user is browsing) and save them to `inspection-shots/` (`01_<label>.jpg` ... `10_<label>.jpg`), clearing previous shots first and notifying the Studio UI with an "Open Folder" banner. Does NOT modify the SVG document. WORKFLOW REQUIREMENT: (1) After completing the first full pass of an illustration, ALWAYS use the full 10-shot budget (`1 full` + `9 tight layer/rect close-ups` covering curves, seams, shadows, joints, and fine details) rather than relying on a single full-canvas shot. (2) After applying fixes from Pass 1, run a second verification inspection (up to 10 shots: every repaired region, extra spot-check zooms, and a `full` shot) instead of assuming fixes worked blindly. Pause after calling this tool and wait for the user to paste the saved screenshots from `inspection-shots/` into chat.',
+    'Capture up to 10 auto-cropped, clearly labeled high-res JPEG inspection shots (full canvas, specific layer close-ups, or exact coordinate rects) rendered offscreen directly from the target tab SVG state (never affected by which tab the user is browsing) and save them to `inspection-shots/` (`01_<label>.jpg` ... `10_<label>.jpg`), clearing previous shots first and notifying the Studio UI with an "Open Folder" banner. Supports non-destructive per-shot layer isolation (`isolate: true` or `isolateLayerIds: [...]`) rendered over a neutral mid-gray checkerboard with `[ISOLATED]` in the shot banner so translucent/subtle/cluttered objects (clouds, foliage, reflections, shadows, glass) can be inspected with zero background distraction. Does NOT modify the SVG document. WORKFLOW REQUIREMENT: (1) After completing the first full pass of an illustration, ALWAYS use the full 10-shot budget (`1 full` + `9 tight layer/rect close-ups` covering curves, seams, shadows, joints, and fine details, using `isolate: true` on 1–3 key translucent/overlapping assets). (2) After applying fixes from Pass 1, run a second verification inspection (up to 10 shots: every repaired region, isolated re-checks as needed, and a `full` shot) instead of assuming fixes worked blindly. Pause after calling this tool and wait for the user to paste the saved screenshots from `inspection-shots/` into chat.',
     {
       ...OptionalTabIdField,
       shots: z
@@ -2743,6 +2918,15 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
                 })
                 .optional()
                 .describe('Required when `mode === "rect"`. Exact artboard crop region.'),
+              isolate: z
+                .boolean()
+                .optional()
+                .describe('When true on a "layer" shot, hides all other layers non-destructively and renders this layer over a neutral mid-gray checkerboard with `[ISOLATED]` in the banner.'),
+              isolateLayerIds: z
+                .array(z.string().min(1).max(80))
+                .min(1)
+                .optional()
+                .describe('Optional explicit list of layer IDs to isolate together over a neutral mid-gray checkerboard (works with "layer", "rect", or "full" modes).'),
             })
             .refine(
               (s) => (s.mode === 'layer' ? Boolean(s.layerId) : s.mode === 'rect' ? Boolean(s.rect) : true),
@@ -2761,6 +2945,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             label: string;
             mode: 'full' | 'layer' | 'rect';
             layerId?: string;
+            isolateLayerIds?: string[];
             bannerText: string;
             region: { x: number; y: number; width: number; height: number };
             dataUrl: string;
@@ -2807,6 +2992,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
               label: s.label,
               mode: s.mode,
               ...(s.layerId ? { layerId: s.layerId } : {}),
+              ...(s.isolateLayerIds ? { isolateLayerIds: s.isolateLayerIds } : {}),
               bannerText: s.bannerText,
               region: s.region,
             })),
