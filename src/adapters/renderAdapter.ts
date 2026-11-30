@@ -367,12 +367,16 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
 
     const isolateIds = options?.isolateLayerIds?.filter(Boolean) ?? [];
     const isIsolated = isolateIds.length > 0;
-    const resolvedBackdropMode: 'document' | 'checkerboard' =
-      options?.backdropMode ?? (isIsolated ? 'checkerboard' : 'document');
+    const resolvedBackdropMode: 'document' | 'checkerboard' | 'solid' =
+      options?.backdropMode ?? (isIsolated ? 'solid' : 'document');
+    const resolvedSolidColor =
+      options?.backdropColor && /^#[0-9a-fA-F]{6}$/.test(options.backdropColor.trim())
+        ? options.backdropColor.trim()
+        : '#F1F5F9';
 
     // JPEG has no alpha channel: paint solid document background so transparent regions never turn black
     const effectiveBgMode: ArtboardBackgroundMode =
-      resolvedBackdropMode === 'checkerboard'
+      resolvedBackdropMode === 'checkerboard' || resolvedBackdropMode === 'solid'
         ? 'transparent'
         : format === 'jpeg' && doc.artboard.backgroundMode === 'transparent'
           ? 'solid'
@@ -421,6 +425,11 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
 
     if (resolvedBackdropMode === 'checkerboard') {
       drawNeutralCheckerboard(ctx, dims.width, dims.height, 16);
+      const img = await svgStringToImage(preparedSvg);
+      ctx.drawImage(img, 0, 0, dims.width, dims.height);
+    } else if (resolvedBackdropMode === 'solid') {
+      ctx.fillStyle = resolvedSolidColor;
+      ctx.fillRect(0, 0, dims.width, dims.height);
       const img = await svgStringToImage(preparedSvg);
       ctx.drawImage(img, 0, 0, dims.width, dims.height);
     } else {

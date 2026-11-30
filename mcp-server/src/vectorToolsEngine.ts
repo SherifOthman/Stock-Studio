@@ -4,6 +4,7 @@ import {
   GeometryBBox,
   GeometryPathInput,
   GeometryStyleOptions,
+  getHeadlessDomConstructors,
   importInputToPathItems,
   rectToBBox,
   roundCoord,
@@ -1310,40 +1311,40 @@ export function runGenerateOrganicAsset(params: {
       recordItemBounds(bodyShape);
       const bb = bodyShape.bounds;
 
-      // Build 2 overlapping soft foreground billowing puffs inside the cloud silhouette for atmospheric volume
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const midPuffParts: any[] = [
-        makeEllipse(heroCx + lx * heroRx * 0.08, heroCy + heroRy * 0.14, heroRx * 0.92, heroRy * 0.86),
-        makeEllipse(compCx + lx * compRx * 0.08, compCy + compRy * 0.12, compRx * 0.9, compRy * 0.84),
-        makeEllipse(
-          bb.center.x - compSide * bb.width * 0.18,
-          bb.top + bb.height * 0.52,
-          bb.width * 0.24,
-          bb.height * 0.26
-        ),
-      ];
-      const rawMidPuff = unitePathItems(scope, midPuffParts, true);
-      for (const p of midPuffParts) p.remove();
-      const midPuffClipped = rawMidPuff.intersect(bodyShape, { insert: false });
-      rawMidPuff.remove();
+      // Build cohesive full-width upper billowing midtone_body by shifting the entire multi-puff silhouette
+      // slightly upward and sunward, then intersecting with bodyShape so shadow_mass naturally cradles
+      // the full cloud underside and shadowed flanks without circular patch seams.
+      const midShifted = bodyShape.clone({ insert: false });
+      midShifted.translate(
+        new scope.Point(lx * bb.width * 0.025, -Math.max(4, bb.height * 0.16))
+      );
+      const midPuffClipped = midShifted.intersect(bodyShape, { insert: false });
+      midShifted.remove();
 
-      // Soft atmospheric sunlit crown puff (NOT a thin solid outline!)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const crownParts: any[] = [
-        makeEllipse(heroCx + lx * heroRx * 0.12, heroCy - heroRy * 0.06, heroRx * 0.78, heroRy * 0.68),
-        makeEllipse(compCx + lx * compRx * 0.12, compCy - compRy * 0.04, compRx * 0.72, compRy * 0.64),
-      ];
-      const rawCrown = unitePathItems(scope, crownParts, true);
-      for (const p of crownParts) p.remove();
-      const crownClipped = rawCrown.intersect(bodyShape, { insert: false });
-      rawCrown.remove();
+      // Build continuous directional sunlit upper-crown highlight spanning ALL upper billowing puffs
+      // (zero isolated circular patches, zero harsh sticker rim).
+      const crownDropY = Math.max(5, bb.height * 0.24);
+      const bodyShiftedAway = bodyShape.clone({ insert: false });
+      bodyShiftedAway.translate(new scope.Point(-lx * bb.width * 0.045, crownDropY));
+      const rawCrownCrescent = bodyShape.subtract(bodyShiftedAway, { insert: false });
+      bodyShiftedAway.remove();
+
+      const upperCrownBand = makeEllipse(
+        bb.center.x + lx * bb.width * 0.06,
+        bb.top + bb.height * 0.18,
+        bb.width * 0.56,
+        bb.height * 0.48
+      );
+      const crownClipped = rawCrownCrescent.intersect(upperCrownBand, { insert: false });
+      rawCrownCrescent.remove();
+      upperCrownBand.remove();
 
       // Pure EPS-10 feathered vertical <linearGradient> definitions (sunlit top -> midtone body -> softly fading lower base)
       const shadowGradId = `${gradPrefix}_cloud_shadow`;
       const midGradId = `${gradPrefix}_cloud_mid`;
       const rimGradId = `${gradPrefix}_cloud_rim`;
       const shadowTopHex = lerpHexColor(palette.midtone, palette.shadow, 0.35);
-      const midTopHex = lerpHexColor(palette.highlight, palette.midtone, 0.25);
+      const midTopHex = lerpHexColor(palette.highlight, palette.midtone, 0.22);
 
       defsEntries.push(
         `<linearGradient id="${escapeXmlAttr(shadowGradId)}" x1="0%" y1="0%" x2="0%" y2="100%">` +
@@ -1368,7 +1369,7 @@ export function runGenerateOrganicAsset(params: {
       const rimD = extractOrganicD(crownClipped, false);
       if (shadowD) shadowPaths.push({ d: shadowD, fill: `url(#${shadowGradId})` });
       if (midD) midtonePaths.push({ d: midD, fill: `url(#${midGradId})` });
-      if (rimD) highlightPaths.push({ d: rimD, fill: `url(#${rimGradId})`, opacity: 0.78 });
+      if (rimD) highlightPaths.push({ d: rimD, fill: `url(#${rimGradId})`, opacity: 0.8 });
     } else if (kind === 'foliage_cluster') {
       // v3 Multi-Crown Botanical Foliage — NO giant flat horizontal saucer base!
       // Builds 3–6 overlapping multi-scale botanical domes with varied heights, scalloped leaf tufts,
@@ -1693,7 +1694,7 @@ export function runGenerateOrganicAsset(params: {
 }
 
 // =========================================================================
-// 5. create_water_reflection — Pure EPS-10 True-Color Rippled Water Reflection
+// 5. create_water_reflection — Pure EPS-10 Continuous Wave-Warped Reflection
 // =========================================================================
 
 export interface WaterReflectionSource {
@@ -1710,14 +1711,155 @@ export interface CreateWaterReflectionResult {
   waterlineY: number;
   verticalScale: number;
   sliceCount: number;
+  waveCycles: number;
   preservedDefCount: number;
 }
 
+interface ReflectionPaintAttrs {
+  fill: string;
+  stroke?: string;
+  strokeWidth?: string;
+  strokeLinecap?: string;
+  strokeLinejoin?: string;
+  fillRule?: string;
+  opacity: number;
+  fillOpacity?: string;
+  strokeOpacity?: string;
+}
+
+const REFLECTION_PRIMITIVE_TAGS = new Set([
+  'path',
+  'rect',
+  'circle',
+  'ellipse',
+  'polygon',
+  'polyline',
+  'line',
+]);
+
+const REFLECTION_SKIP_TAGS = new Set([
+  'defs',
+  'clippath',
+  'mask',
+  'filter',
+  'style',
+  'title',
+  'desc',
+  'metadata',
+]);
+
+function flipGradientCoordValue(
+  raw: string,
+  isUserSpace: boolean,
+  waterlineY: number,
+  verticalScale: number
+): string {
+  const trimmed = raw.trim();
+  if (trimmed.endsWith('%')) {
+    const pct = parseFloat(trimmed);
+    if (!Number.isFinite(pct)) return raw;
+    if (isUserSpace) {
+      return `${roundCoord(waterlineY - verticalScale * (pct - waterlineY))}%`;
+    }
+    return `${roundCoord(100 - pct)}%`;
+  }
+  const num = parseFloat(trimmed);
+  if (!Number.isFinite(num)) return raw;
+  if (isUserSpace) {
+    return String(roundCoord(waterlineY - verticalScale * (num - waterlineY)));
+  }
+  return String(roundCoord(1 - num));
+}
+
 /**
- * Reflects one or more live colored vector layers (preserving their exact gradients, cylindrical curves,
- * and nested group transforms) vertically across `waterlineY` with perspective-spaced `<clipPath>`
- * ripple slices, smooth downward opacity fade, and optional water tint wash — 100% pure EPS-10 SVG
- * with ZERO `<filter>`, ZERO `<mask>`, and ZERO duplicate element IDs across repeated slices.
+ * Vertically flips Y coordinates on reflected `<linearGradient>` / `<radialGradient>` definitions
+ * so gradients invert optically with the reflected geometry.
+ */
+function flipReflectedGradientDefs(
+  defsMarkup: string,
+  waterlineY: number,
+  verticalScale: number
+): string {
+  return defsMarkup.replace(
+    /<(linearGradient|radialGradient)\b([^>]*)>/gi,
+    (_full, tag: string, attrs: string) => {
+      const isUserSpace = /gradientUnits\s*=\s*["']userSpaceOnUse["']/i.test(attrs);
+      const isLinear = tag.toLowerCase() === 'lineargradient';
+      const targetAttrNames = isLinear ? ['y1', 'y2'] : ['cy', 'fy'];
+      let nextAttrs = attrs;
+
+      for (const attrName of targetAttrNames) {
+        const rx = new RegExp(`(\\b${attrName}\\s*=\\s*)(["'])([^"']+)\\2`, 'i');
+        if (rx.test(nextAttrs)) {
+          nextAttrs = nextAttrs.replace(rx, (_m, prefix: string, q: string, val: string) => {
+            const flipped = flipGradientCoordValue(val, isUserSpace, waterlineY, verticalScale);
+            return `${prefix}${q}${flipped}${q}`;
+          });
+        }
+      }
+      return `<${tag}${nextAttrs}>`;
+    }
+  );
+}
+
+function parseStyleProp(styleAttr: string | null, prop: string): string | undefined {
+  if (!styleAttr) return undefined;
+  const rx = new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`, 'i');
+  const match = styleAttr.match(rx);
+  return match ? match[1].trim() : undefined;
+}
+
+function getSvgAttrOrStyle(el: Element, attr: string): string | undefined {
+  const inline = parseStyleProp(el.getAttribute('style'), attr);
+  if (inline !== undefined && inline !== '') return inline;
+  const val = el.getAttribute(attr);
+  return val !== null && val !== '' ? val.trim() : undefined;
+}
+
+function buildWarpedPathElement(d: string, paint: ReflectionPaintAttrs): string {
+  const attrs: string[] = [`d="${escapeXmlAttr(d)}"`];
+  attrs.push(`fill="${escapeXmlAttr(paint.fill)}"`);
+  if (paint.fillRule && paint.fillRule !== 'nonzero') {
+    attrs.push(`fill-rule="${escapeXmlAttr(paint.fillRule)}"`);
+  }
+  if (paint.fillOpacity !== undefined && paint.fillOpacity !== '1') {
+    attrs.push(`fill-opacity="${escapeXmlAttr(paint.fillOpacity)}"`);
+  }
+  if (paint.stroke && paint.stroke.toLowerCase() !== 'none') {
+    attrs.push(`stroke="${escapeXmlAttr(paint.stroke)}"`);
+    if (paint.strokeWidth) {
+      attrs.push(`stroke-width="${escapeXmlAttr(paint.strokeWidth)}"`);
+    }
+    if (paint.strokeLinecap) {
+      attrs.push(`stroke-linecap="${escapeXmlAttr(paint.strokeLinecap)}"`);
+    }
+    if (paint.strokeLinejoin) {
+      attrs.push(`stroke-linejoin="${escapeXmlAttr(paint.strokeLinejoin)}"`);
+    }
+    if (paint.strokeOpacity !== undefined && paint.strokeOpacity !== '1') {
+      attrs.push(`stroke-opacity="${escapeXmlAttr(paint.strokeOpacity)}"`);
+    }
+  }
+  if (Number.isFinite(paint.opacity) && paint.opacity < 0.999) {
+    attrs.push(`opacity="${roundCoord(Math.max(0, Math.min(1, paint.opacity)))}"`);
+  }
+  return `<path ${attrs.join(' ')} />`;
+}
+
+/**
+ * Reflects one or more live colored vector layers (preserving their exact gradients, strokes,
+ * cylindrical curves, and nested group transforms) vertically across `waterlineY` using
+ * continuous sinusoidal cubic Bézier wave warping (zero stair-stepping, zero slice seam lines):
+ *
+ * - Converts reflected source primitives (`path`, `polygon`, `rect`, `circle`, `ellipse`, `line`)
+ *   into cubic Béziers, flips vertically around `waterlineY` with `verticalScale`, adaptively
+ *   subdivides vertical/sloped edges, and smoothly displaces all points & cubic control handles via:
+ *     `dx(y) = waveAmplitudePx * t^0.85 * sin(2π * waveCycles * t^0.72)`
+ * - Pure EPS-10 vertical downward fade (ZERO `<mask>`, ZERO `<filter>`):
+ *   - When `fadeColor` is omitted: strictly flush zero-overlap `<clipPath>` bands (`y[i+1] === y[i] + h[i]`)
+ *     stepping opacity smoothly downward with ZERO horizontal translate shift.
+ *   - When `fadeColor` is provided: ONE single smoothly warped reflection group (no slice duplication!)
+ *     with a vertical `<linearGradient>` wash of `fadeColor` clipped strictly to the warped reflection silhouette.
  */
 export function runCreateWaterReflection(params: {
   sources: WaterReflectionSource[];
@@ -1741,6 +1883,10 @@ export function runCreateWaterReflection(params: {
   const peakOpacity = Math.max(0.05, Math.min(1.0, params.opacity ?? 0.52));
   const rippleSlices = Math.max(0, Math.min(32, Math.round(params.rippleSlices ?? 14)));
   const waveAmplitudePx = Math.max(0, Math.min(60, params.waveAmplitudePx ?? 8));
+  const waveCycles =
+    rippleSlices === 0 || waveAmplitudePx <= 0.01
+      ? 0
+      : Math.max(3, Math.min(8, Math.round(rippleSlices / 3) || 5));
   const prefix = sanitizeIdToken(
     params.idPrefix || `wrefl_${params.sources[0].layerId}_${Math.round(waterlineY)}`,
     'wrefl'
@@ -1753,7 +1899,6 @@ export function runCreateWaterReflection(params: {
 
   for (const src of params.sources) {
     if (!src.referencedDefsSvg?.trim()) continue;
-    // Strip wrapping <defs>...</defs> if present
     const innerDefs = src.referencedDefsSvg
       .trim()
       .replace(/^<defs\b[^>]*>/i, '')
@@ -1761,7 +1906,6 @@ export function runCreateWaterReflection(params: {
       .trim();
     if (!innerDefs) continue;
 
-    // Scan top-level & nested IDs inside the defs snippet
     const idScan = /\bid\s*=\s*["']([^"']+)["']/gi;
     let m: RegExpExecArray | null;
     while ((m = idScan.exec(innerDefs)) !== null) {
@@ -1771,7 +1915,6 @@ export function runCreateWaterReflection(params: {
       }
     }
 
-    // Only append defs snippet once per unique set of definition IDs
     const sig = Array.from(innerDefs.matchAll(/\bid\s*=\s*["']([^"']+)["']/gi))
       .map((x) => x[1])
       .join('|');
@@ -1800,17 +1943,12 @@ export function runCreateWaterReflection(params: {
       const escaped = oldId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       out = out.replace(new RegExp(`\\bid\\s*=\\s*["']${escaped}["']`, 'g'), `id="${newId}"`);
     }
-    return out;
+    return flipReflectedGradientDefs(out, waterlineY, verticalScale);
   };
 
-  // Rewrite <defs> definitions cleanly with unique namespaced IDs
   const defsEntries: string[] = rawDefsChunks.map((chunk) => rewriteDefsIdsAndRefs(chunk));
 
-  // 2. Prepare cloned source artwork markup:
-  //    - Rewrite all url(#...) & href="#..." to point to namespaced reflection <defs>
-  //    - Strip ALL element id="..." attributes on cloned geometry/groups so repeating across
-  //      rippleSlices NEVER produces duplicate XML IDs!
-  //    - Strip internal data-vm-* attributes that could confuse downstream auditors
+  // 2. Prepare cloned source artwork markup & determine vertical reflection extent
   const cleanedSourceSnippets: string[] = [];
   let srcMinX = Infinity;
   let srcMaxX = -Infinity;
@@ -1829,6 +1967,7 @@ export function runCreateWaterReflection(params: {
     }
 
     const cleaned = rewriteDefRefs(src.outerSvg)
+      .replace(/<defs\b[^>]*>[\s\S]*?<\/defs>/gi, '')
       .replace(/\s+id\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
       .replace(/\s+data-vm-[a-z0-9-]+\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
       .replace(/\s+xmlns(?::svg)?\s*=\s*(?:"http:\/\/www\.w3\.org\/2000\/svg"|'http:\/\/www\.w3\.org\/2000\/svg')/gi, '')
@@ -1846,91 +1985,458 @@ export function runCreateWaterReflection(params: {
     srcMaxY = waterlineY;
   }
 
-  // Reflected vertical extent below waterlineY
   const aboveSpan = Math.max(24, waterlineY - srcMinY);
   const reflHeight = roundCoord(aboveSpan * verticalScale);
   const reflBottomY = roundCoord(waterlineY + reflHeight);
-  const padX = Math.max(24, waveAmplitudePx + 16);
-  const clipLeftX = roundCoord(srcMinX - padX);
-  const clipWidth = roundCoord(Math.max(16, srcMaxX - srcMinX) + padX * 2);
 
-  // Vertical reflection transform around y = waterlineY:
-  // y' = waterlineY - verticalScale * (y - waterlineY)
-  const flipTransform = `translate(0 ${waterlineY}) scale(1 ${roundCoord(-verticalScale)}) translate(0 ${roundCoord(-waterlineY)})`;
+  // 3. Continuous sinusoidal cubic Bézier wave warping via Paper.js
+  interface WarpedPathRecord {
+    d: string;
+    elementSvg: string;
+    isClosed: boolean;
+    hasFill: boolean;
+  }
+
+  const warpedRecords: WarpedPathRecord[] = [];
+  let warpedMinX = Infinity;
+  let warpedMaxX = -Infinity;
+  let warpedMinY = Infinity;
+  let warpedMaxY = -Infinity;
+
+  const recordWarpedPoint = (p: Vec2): void => {
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
+    if (p.x < warpedMinX) warpedMinX = p.x;
+    if (p.x > warpedMaxX) warpedMaxX = p.x;
+    if (p.y < warpedMinY) warpedMinY = p.y;
+    if (p.y > warpedMaxY) warpedMaxY = p.y;
+  };
+
+  const evalNormalizedT = (yRefl: number): number =>
+    Math.max(0, Math.min(1, (yRefl - waterlineY) / Math.max(1, reflHeight)));
+
+  const evalWavePhase = (yRefl: number): number => {
+    if (waveCycles <= 0) return 0;
+    const t = evalNormalizedT(yRefl);
+    return waveCycles * Math.pow(t, 0.72);
+  };
+
+  const evalWaveDx = (yRefl: number): number => {
+    if (waveCycles <= 0 || waveAmplitudePx <= 0.01) return 0;
+    const t = evalNormalizedT(yRefl);
+    if (t <= 0) return 0;
+    return (
+      waveAmplitudePx *
+      Math.pow(t, 0.85) *
+      Math.sin(2 * Math.PI * waveCycles * Math.pow(t, 0.72))
+    );
+  };
+
+  // Exact analytical d(dx)/d(yRefl) for C1-continuous cubic Bézier tangent handles
+  const evalWaveDdxDy = (yRefl: number): number => {
+    if (waveCycles <= 0 || waveAmplitudePx <= 0.01) return 0;
+    const rawT = (yRefl - waterlineY) / Math.max(1, reflHeight);
+    if (rawT <= 1e-4 || rawT >= 1) return 0;
+    const t = rawT;
+    const phi = 2 * Math.PI * waveCycles * Math.pow(t, 0.72);
+    const dAmp = 0.85 * Math.pow(t, -0.15) * Math.sin(phi);
+    const dOsc =
+      Math.pow(t, 0.85) *
+      Math.cos(phi) *
+      (2 * Math.PI * waveCycles * 0.72 * Math.pow(t, -0.28));
+    return (waveAmplitudePx * (dAmp + dOsc)) / Math.max(1, reflHeight);
+  };
+
+  const warpPoint = (srcPt: Vec2): Vec2 => {
+    const yRefl = waterlineY - verticalScale * (srcPt.y - waterlineY);
+    const xRefl = srcPt.x + evalWaveDx(yRefl);
+    return { x: xRefl, y: yRefl };
+  };
+
+  const mapTangentVec = (srcPt: Vec2, tangent: Vec2): Vec2 => {
+    const yRefl = waterlineY - verticalScale * (srcPt.y - waterlineY);
+    const dyRefl = -verticalScale * tangent.y;
+    const ddxDy = evalWaveDdxDy(yRefl);
+    return {
+      x: tangent.x + ddxDy * dyRefl,
+      y: dyRefl,
+    };
+  };
+
+  const MAX_WAVE_SUBDIV_DEPTH = 6;
+  const WAVE_ERROR_TOLERANCE_PX = 0.75;
+  const MAX_PHASE_SPAN_PER_CUBIC = 0.18;
+
+  const warpCubicAdaptive = (piece: CubicPiece2D, depth: number): CubicPiece2D[] => {
+    const q0 = warpPoint(piece.p0);
+    const q3 = warpPoint(piece.p3);
+    const h0 = mapTangentVec(piece.p0, { x: piece.c1.x - piece.p0.x, y: piece.c1.y - piece.p0.y });
+    const h1 = mapTangentVec(piece.p3, { x: piece.c2.x - piece.p3.x, y: piece.c2.y - piece.p3.y });
+
+    const mapped: CubicPiece2D = {
+      p0: q0,
+      c1: { x: q0.x + h0.x, y: q0.y + h0.y },
+      c2: { x: q3.x + h1.x, y: q3.y + h1.y },
+      p3: q3,
+    };
+
+    if (depth < MAX_WAVE_SUBDIV_DEPTH) {
+      // Force subdivision across wave phase spans so straight vertical edges bend into silky S-waves
+      const phaseSpan = Math.abs(evalWavePhase(q3.y) - evalWavePhase(q0.y));
+      let mustSplit =
+        waveCycles > 0 && waveAmplitudePx > 0.05 && phaseSpan > MAX_PHASE_SPAN_PER_CUBIC;
+
+      if (!mustSplit) {
+        for (const s of [0.25, 0.5, 0.75]) {
+          const expected = warpPoint(evalCubic2D(piece, s));
+          const approx = evalCubic2D(mapped, s);
+          if (Math.hypot(expected.x - approx.x, expected.y - approx.y) > WAVE_ERROR_TOLERANCE_PX) {
+            mustSplit = true;
+            break;
+          }
+        }
+      }
+
+      if (mustSplit) {
+        const [left, right] = splitCubicMid2D(piece);
+        return [...warpCubicAdaptive(left, depth + 1), ...warpCubicAdaptive(right, depth + 1)];
+      }
+    }
+
+    return [mapped];
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const warpSinglePaperPathToD = (pathItem: any): string => {
+    const curves = pathItem.curves ?? [];
+    if (curves.length === 0) return '';
+    const closed = Boolean(pathItem.closed);
+    const cmds: string[] = [];
+
+    for (let i = 0; i < curves.length; i++) {
+      const c = curves[i];
+      const srcPiece: CubicPiece2D = {
+        p0: { x: c.point1.x, y: c.point1.y },
+        c1: { x: c.point1.x + c.handle1.x, y: c.point1.y + c.handle1.y },
+        c2: { x: c.point2.x + c.handle2.x, y: c.point2.y + c.handle2.y },
+        p3: { x: c.point2.x, y: c.point2.y },
+      };
+
+      const warpedPieces = warpCubicAdaptive(srcPiece, 0);
+      for (let j = 0; j < warpedPieces.length; j++) {
+        const wp = warpedPieces[j];
+        recordWarpedPoint(wp.p0);
+        recordWarpedPoint(wp.p3);
+        if (i === 0 && j === 0) {
+          cmds.push(`M ${roundCoord(wp.p0.x)} ${roundCoord(wp.p0.y)}`);
+        }
+        const isFlatHoriz =
+          Math.abs(wp.p3.y - wp.p0.y) < 0.05 &&
+          isStraightPiece(srcPiece) &&
+          Math.abs(wp.c1.y - wp.p0.y) < 0.05 &&
+          Math.abs(wp.c2.y - wp.p3.y) < 0.05;
+        if (isFlatHoriz || (waveCycles === 0 && isStraightPiece(srcPiece))) {
+          cmds.push(`L ${roundCoord(wp.p3.x)} ${roundCoord(wp.p3.y)}`);
+        } else {
+          cmds.push(
+            `C ${roundCoord(wp.c1.x)} ${roundCoord(wp.c1.y)} ${roundCoord(wp.c2.x)} ${roundCoord(wp.c2.y)} ${roundCoord(wp.p3.x)} ${roundCoord(wp.p3.y)}`
+          );
+        }
+      }
+    }
+
+    if (closed) cmds.push('Z');
+    return cmds.join(' ');
+  };
+
   const combinedSourceBody = cleanedSourceSnippets.join('\n');
 
-  const sliceGroups: string[] = [];
+  if (combinedSourceBody.trim()) {
+    withPaperScope((scope) => {
+      // Tag every drawable primitive in exact Z-order via jsdom DOMParser so we preserve
+      // 100% of original paint attributes (including url(#...) gradients, strokes, opacity, fill-rule)
+      // while letting Paper.js bake all nested <g transform> matrices & expand all primitives to Béziers.
+      const styleByTagId = new Map<string, ReflectionPaintAttrs>();
+      const { DOMParser: DomParserCtor, XMLSerializer: XmlSerializerCtor } =
+        getHeadlessDomConstructors();
 
-  if (rippleSlices === 0) {
+      let taggedSvgForPaper = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5334 3000">${combinedSourceBody}</svg>`;
+
+      if (DomParserCtor && XmlSerializerCtor) {
+        const parser = new DomParserCtor();
+        const parsedDoc = parser.parseFromString(taggedSvgForPaper, 'image/svg+xml');
+        const svgRoot = parsedDoc?.documentElement;
+        if (svgRoot) {
+          let seq = 0;
+          const walkAndTag = (
+            el: Element,
+            inherited: {
+              fill?: string;
+              stroke?: string;
+              strokeWidth?: string;
+              strokeLinecap?: string;
+              strokeLinejoin?: string;
+              fillRule?: string;
+              fillOpacity?: string;
+              strokeOpacity?: string;
+              opacity: number;
+            }
+          ): void => {
+            const tag = el.tagName.toLowerCase();
+            if (REFLECTION_SKIP_TAGS.has(tag)) return;
+            const display = getSvgAttrOrStyle(el, 'display');
+            const visibility = getSvgAttrOrStyle(el, 'visibility');
+            if (display === 'none' || visibility === 'hidden') return;
+
+            const ownOpStr = getSvgAttrOrStyle(el, 'opacity');
+            const ownOp = ownOpStr !== undefined ? parseFloat(ownOpStr) : 1;
+            const curOpacity =
+              inherited.opacity * (Number.isFinite(ownOp) ? Math.max(0, Math.min(1, ownOp)) : 1);
+
+            const curStyle = {
+              fill: getSvgAttrOrStyle(el, 'fill') ?? inherited.fill,
+              stroke: getSvgAttrOrStyle(el, 'stroke') ?? inherited.stroke,
+              strokeWidth: getSvgAttrOrStyle(el, 'stroke-width') ?? inherited.strokeWidth,
+              strokeLinecap: getSvgAttrOrStyle(el, 'stroke-linecap') ?? inherited.strokeLinecap,
+              strokeLinejoin: getSvgAttrOrStyle(el, 'stroke-linejoin') ?? inherited.strokeLinejoin,
+              fillRule: getSvgAttrOrStyle(el, 'fill-rule') ?? inherited.fillRule,
+              fillOpacity: getSvgAttrOrStyle(el, 'fill-opacity') ?? inherited.fillOpacity,
+              strokeOpacity: getSvgAttrOrStyle(el, 'stroke-opacity') ?? inherited.strokeOpacity,
+              opacity: curOpacity,
+            };
+
+            if (REFLECTION_PRIMITIVE_TAGS.has(tag)) {
+              const tagId = `__vmw_${seq++}`;
+              el.setAttribute('id', tagId);
+              const defaultFill = tag === 'line' || tag === 'polyline' ? 'none' : '#000000';
+              styleByTagId.set(tagId, {
+                fill: curStyle.fill ?? defaultFill,
+                stroke: curStyle.stroke,
+                strokeWidth: curStyle.strokeWidth,
+                strokeLinecap: curStyle.strokeLinecap,
+                strokeLinejoin: curStyle.strokeLinejoin,
+                fillRule: curStyle.fillRule,
+                opacity: curStyle.opacity,
+                fillOpacity: curStyle.fillOpacity,
+                strokeOpacity: curStyle.strokeOpacity,
+              });
+              return;
+            }
+
+            const children = Array.from(el.children);
+            for (const child of children) {
+              walkAndTag(child, curStyle);
+            }
+          };
+
+          walkAndTag(svgRoot, { opacity: 1 });
+          const serializer = new XmlSerializerCtor();
+          taggedSvgForPaper = serializer.serializeToString(svgRoot);
+        }
+      }
+
+      const imported = scope.project.importSVG(taggedSvgForPaper, {
+        insert: true,
+        expandShapes: true,
+        applyMatrix: true,
+      });
+
+      if (imported) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const collected = imported.getItems({
+          recursive: true,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          match: (node: any) => {
+            if (node.clipMask) return false;
+            if (node.className === 'CompoundPath') return true;
+            if (node.className === 'Path') {
+              return node.parent?.className !== 'CompoundPath';
+            }
+            return false;
+          },
+        });
+
+        for (const item of collected) {
+          const itemName = typeof item.name === 'string' ? item.name : '';
+          const taggedPaint = itemName ? styleByTagId.get(itemName) : undefined;
+          let paint: ReflectionPaintAttrs;
+          if (taggedPaint) {
+            paint = taggedPaint;
+          } else {
+            const fallback = extractPaperStyle(item);
+            let effectiveOpacity = 1;
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            let curr: any = item;
+            while (curr && curr.className !== 'Layer') {
+              if (typeof curr.opacity === 'number' && Number.isFinite(curr.opacity)) {
+                effectiveOpacity *= curr.opacity;
+              }
+              curr = curr.parent;
+            }
+            paint = {
+              fill: fallback.fill ?? 'none',
+              stroke: fallback.stroke,
+              strokeWidth:
+                fallback.strokeWidth !== undefined ? String(roundCoord(fallback.strokeWidth)) : undefined,
+              fillRule: fallback.fillRule,
+              opacity: Math.max(0, Math.min(1, effectiveOpacity)),
+            };
+          }
+
+          let warpedD = '';
+          let isClosed = false;
+          if (item.className === 'CompoundPath') {
+            const parts: string[] = [];
+            for (const child of item.children ?? []) {
+              const partD = warpSinglePaperPathToD(child);
+              if (partD) parts.push(partD);
+              if (child.closed) isClosed = true;
+            }
+            warpedD = parts.join(' ');
+          } else {
+            warpedD = warpSinglePaperPathToD(item);
+            isClosed = Boolean(item.closed);
+          }
+
+          if (!warpedD) continue;
+          // Skip completely invisible no-fill no-stroke primitives
+          if (
+            paint.fill.toLowerCase() === 'none' &&
+            (!paint.stroke || paint.stroke.toLowerCase() === 'none')
+          ) {
+            continue;
+          }
+
+          warpedRecords.push({
+            d: warpedD,
+            elementSvg: buildWarpedPathElement(warpedD, paint),
+            isClosed,
+            hasFill: paint.fill.toLowerCase() !== 'none',
+          });
+        }
+
+        imported.remove();
+      }
+    });
+  }
+
+  const padX = Math.max(24, waveAmplitudePx + 16);
+  const clipLeftX = roundCoord(
+    Math.min(srcMinX, Number.isFinite(warpedMinX) ? warpedMinX : srcMinX) - padX
+  );
+  const clipRightX = roundCoord(
+    Math.max(srcMaxX, Number.isFinite(warpedMaxX) ? warpedMaxX : srcMaxX) + padX
+  );
+  const clipWidth = roundCoord(Math.max(16, clipRightX - clipLeftX));
+
+  const warpedMarkupBody = warpedRecords.map((r) => r.elementSvg).join('\n');
+  const hasFadeColor = Boolean(params.fadeColor && params.fadeColor.trim());
+  const outputGroups: string[] = [];
+  let emittedSliceCount = 1;
+
+  if (hasFadeColor) {
+    // Single-pass smoothly warped reflection (ZERO slice duplication!) + vertical fadeColor wash
+    // clipped strictly to the united silhouette of the warped reflection.
+    const fadeColor = params.fadeColor!.trim();
+    const waterlineClipId = `${prefix}_waterline_clip`;
+    const fadeClipId = `${prefix}_fade_clip`;
+    const fadeGradId = `${prefix}_water_fade`;
+
+    defsEntries.push(
+      `<clipPath id="${escapeXmlAttr(waterlineClipId)}">` +
+        `<rect x="${clipLeftX}" y="${waterlineY}" width="${clipWidth}" height="${reflHeight}" />` +
+        `</clipPath>`
+    );
+
+    const silhouetteClipPaths = warpedRecords
+      .filter((r) => r.isClosed && r.hasFill)
+      .map((r) => `<path d="${escapeXmlAttr(r.d)}" />`);
+
+    const useSilhouetteClip = silhouetteClipPaths.length > 0;
+    if (useSilhouetteClip) {
+      defsEntries.push(
+        `<clipPath id="${escapeXmlAttr(fadeClipId)}">\n${silhouetteClipPaths.join('\n')}\n</clipPath>`
+      );
+    }
+
+    defsEntries.push(
+      `<linearGradient id="${escapeXmlAttr(fadeGradId)}" x1="0%" y1="0%" x2="0%" y2="100%">` +
+        `<stop offset="0%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.06" />` +
+        `<stop offset="55%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.48" />` +
+        `<stop offset="100%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.9" />` +
+        `</linearGradient>`
+    );
+
+    const fadeWashRect = useSilhouetteClip
+      ? `<rect x="${clipLeftX}" y="${waterlineY}" width="${clipWidth}" height="${reflHeight}" fill="url(#${escapeXmlAttr(fadeGradId)})" clip-path="url(#${escapeXmlAttr(fadeClipId)})" />`
+      : `<rect x="${clipLeftX}" y="${waterlineY}" width="${clipWidth}" height="${reflHeight}" fill="url(#${escapeXmlAttr(fadeGradId)})" />`;
+
+    outputGroups.push(
+      `<g clip-path="url(#${escapeXmlAttr(waterlineClipId)})">` +
+        `<g opacity="${roundCoord(peakOpacity)}">\n${warpedMarkupBody}\n</g>\n` +
+        `${fadeWashRect}` +
+        `</g>`
+    );
+    emittedSliceCount = 1;
+  } else if (rippleSlices === 0) {
     const clipId = `${prefix}_clip_full`;
     defsEntries.push(
       `<clipPath id="${escapeXmlAttr(clipId)}">` +
         `<rect x="${clipLeftX}" y="${waterlineY}" width="${clipWidth}" height="${reflHeight}" />` +
         `</clipPath>`
     );
-    sliceGroups.push(
-      `<g clip-path="url(#${escapeXmlAttr(clipId)})" opacity="${roundCoord(peakOpacity)}">` +
-        `<g transform="${flipTransform}">\n${combinedSourceBody}\n</g>` +
-        `</g>`
+    outputGroups.push(
+      `<g clip-path="url(#${escapeXmlAttr(clipId)})" opacity="${roundCoord(peakOpacity)}">\n${warpedMarkupBody}\n</g>`
     );
+    emittedSliceCount = 1;
   } else {
+    // Pure EPS-10 downward opacity fade across strictly flush ZERO-OVERLAP <clipPath> bands
+    // (`slice[i+1].y === slice[i].y + slice[i].height`) with ZERO horizontal translate shift!
+    const bandYs: number[] = [];
+    for (let i = 0; i <= rippleSlices; i++) {
+      if (i === 0) {
+        bandYs.push(waterlineY);
+      } else if (i === rippleSlices) {
+        bandYs.push(reflBottomY);
+      } else {
+        const t = Math.pow(i / rippleSlices, 1.32);
+        bandYs.push(roundCoord(waterlineY + t * reflHeight));
+      }
+    }
+
+    let validBandCount = 0;
     for (let i = 0; i < rippleSlices; i++) {
-      // Perspective-spaced horizontal bands: tighter near waterlineY, wider deeper into foreground water
-      const t0 = Math.pow(i / rippleSlices, 1.32);
-      const t1 = Math.pow((i + 1) / rippleSlices, 1.32);
-      const tMid = (t0 + t1) / 2;
-      const y0 = roundCoord(waterlineY + t0 * reflHeight);
-      const y1 = roundCoord(waterlineY + t1 * reflHeight);
-      const bandH = roundCoord(Math.max(1, y1 - y0 + 0.6)); // +0.6px prevents subpixel hairlines
+      const y0 = bandYs[i];
+      const y1 = bandYs[i + 1];
+      const bandH = roundCoord(y1 - y0);
+      if (bandH <= 0) continue;
 
-      // Smooth sinusoidal alternating horizontal shimmer wave (stronger further down into open water)
-      const waveDx = roundCoord(
-        Math.sin((i + 0.5) * 1.65) * waveAmplitudePx * (0.28 + 0.72 * tMid)
-      );
-      // Smoothly step slice opacity downward from peakOpacity near waterline to soft tail
+      const tMid = ((y0 + y1) / 2 - waterlineY) / Math.max(1, reflHeight);
       const sliceOpacity = roundCoord(
-        Math.max(0.05, peakOpacity * (1 - 0.84 * Math.pow(tMid, 0.92)))
+        Math.max(0.05, peakOpacity * (1 - 0.84 * Math.pow(Math.max(0, Math.min(1, tMid)), 0.92)))
       );
 
-      const clipId = `${prefix}_slice_${i}`;
+      const clipId = `${prefix}_slice_${validBandCount}`;
       defsEntries.push(
         `<clipPath id="${escapeXmlAttr(clipId)}">` +
           `<rect x="${clipLeftX}" y="${y0}" width="${clipWidth}" height="${bandH}" />` +
           `</clipPath>`
       );
 
-      const sliceTransform =
-        Math.abs(waveDx) >= 0.05 ? `translate(${waveDx} 0) ${flipTransform}` : flipTransform;
-
-      sliceGroups.push(
-        `<g clip-path="url(#${escapeXmlAttr(clipId)})" opacity="${sliceOpacity}">` +
-          `<g transform="${sliceTransform}">\n${combinedSourceBody}\n</g>` +
-          `</g>`
+      outputGroups.push(
+        `<g clip-path="url(#${escapeXmlAttr(clipId)})" opacity="${sliceOpacity}">\n${warpedMarkupBody}\n</g>`
       );
+      validBandCount++;
     }
+    emittedSliceCount = Math.max(1, validBandCount);
   }
 
-  // Optional water tint wash fading reflection into deep water toward bottom
-  if (params.fadeColor && params.fadeColor.trim()) {
-    const fadeGradId = `${prefix}_water_fade`;
-    const fadeColor = params.fadeColor.trim();
-    defsEntries.push(
-      `<linearGradient id="${escapeXmlAttr(fadeGradId)}" x1="0%" y1="0%" x2="0%" y2="100%">` +
-        `<stop offset="0%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.06" />` +
-        `<stop offset="55%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.46" />` +
-        `<stop offset="100%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.88" />` +
-        `</linearGradient>`
-    );
-    sliceGroups.push(
-      `<rect x="${roundCoord(srcMinX - waveAmplitudePx)}" y="${waterlineY}" width="${roundCoord(Math.max(16, srcMaxX - srcMinX) + waveAmplitudePx * 2)}" height="${reflHeight}" fill="url(#${escapeXmlAttr(fadeGradId)})" />`
-    );
-  }
-
-  const svg = `<g data-vm-role="reflection">\n${sliceGroups.join('\n')}\n</g>`;
+  const svg = `<g data-vm-role="reflection">\n${outputGroups.join('\n')}\n</g>`;
+  const finalMinX = Number.isFinite(warpedMinX) ? Math.min(srcMinX - waveAmplitudePx, warpedMinX) : srcMinX - waveAmplitudePx;
+  const finalMaxX = Number.isFinite(warpedMaxX) ? Math.max(srcMaxX + waveAmplitudePx, warpedMaxX) : srcMaxX + waveAmplitudePx;
   const bbox: GeometryBBox = {
-    x: roundCoord(srcMinX - waveAmplitudePx),
+    x: roundCoord(finalMinX),
     y: waterlineY,
-    width: roundCoord(Math.max(16, srcMaxX - srcMinX) + waveAmplitudePx * 2),
+    width: roundCoord(Math.max(16, finalMaxX - finalMinX)),
     height: roundCoord(Math.max(1, reflBottomY - waterlineY)),
   };
 
@@ -1940,8 +2446,10 @@ export function runCreateWaterReflection(params: {
     bbox,
     waterlineY,
     verticalScale,
-    sliceCount: rippleSlices === 0 ? 1 : rippleSlices,
+    sliceCount: emittedSliceCount,
+    waveCycles,
     preservedDefCount: defIdMap.size,
   };
 }
+
 

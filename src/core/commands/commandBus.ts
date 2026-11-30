@@ -426,6 +426,10 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     includeImage: z.boolean().optional(),
     isolate: z.boolean().optional(),
     isolateLayerIds: z.array(z.string().min(1).max(80)).min(1).max(20).optional(),
+    isolateBackground: z
+      .string()
+      .regex(/^(checkerboard|#[0-9a-fA-F]{6})$/i)
+      .optional(),
     region: z
       .object({
         layerId: z.string().min(1).optional(),
@@ -487,6 +491,10 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
           paddingPx: z.number().min(0).max(2000).optional(),
           isolate: z.boolean().optional(),
           isolateLayerIds: z.array(z.string().min(1).max(80)).min(1).max(20).optional(),
+          isolateBackground: z
+            .string()
+            .regex(/^(checkerboard|#[0-9a-fA-F]{6})$/i)
+            .optional(),
           rect: z
             .object({
               x: z.number(),
@@ -1698,6 +1706,19 @@ export class StudioCommandBus {
           height: doc.artboard.height,
         };
 
+        const resolveIsolateBackdrop = (
+          bg?: string
+        ): Pick<SnapshotRenderOptions, 'backdropMode' | 'backdropColor'> => {
+          const trimmed = bg?.trim();
+          if (trimmed && trimmed.toLowerCase() === 'checkerboard') {
+            return { backdropMode: 'checkerboard' };
+          }
+          if (trimmed && /^#[0-9a-fA-F]{6}$/.test(trimmed)) {
+            return { backdropMode: 'solid', backdropColor: trimmed.toUpperCase() };
+          }
+          return { backdropMode: 'solid', backdropColor: '#F1F5F9' };
+        };
+
         const shouldIncludeImage = cmd.includeImage !== false;
         const snapshotBase64 = shouldIncludeImage
           ? await this.deps.scene.captureSnapshotBase64(doc, crop, {
@@ -1707,7 +1728,7 @@ export class StudioCommandBus {
               ...(effectiveIsolateIds
                 ? {
                     isolateLayerIds: effectiveIsolateIds,
-                    backdropMode: 'checkerboard' as const,
+                    ...resolveIsolateBackdrop(cmd.isolateBackground),
                   }
                 : {}),
             })
@@ -1881,6 +1902,13 @@ export class StudioCommandBus {
           const isolatedTag = effectiveIsolateIds ? ' [ISOLATED]' : '';
           const bannerText = `${numStr} — ${spec.label}${suffix}${isolatedTag}`;
 
+          const isolateBackdropOpts: Pick<SnapshotRenderOptions, 'backdropMode' | 'backdropColor'> =
+            spec.isolateBackground?.trim().toLowerCase() === 'checkerboard'
+              ? { backdropMode: 'checkerboard' }
+              : spec.isolateBackground && /^#[0-9a-fA-F]{6}$/.test(spec.isolateBackground.trim())
+                ? { backdropMode: 'solid', backdropColor: spec.isolateBackground.trim().toUpperCase() }
+                : { backdropMode: 'solid', backdropColor: '#F1F5F9' };
+
           const dataUrl = await this.deps.scene.captureSnapshotBase64(doc, crop, {
             format: 'jpeg',
             quality: 0.92,
@@ -1889,7 +1917,7 @@ export class StudioCommandBus {
             ...(effectiveIsolateIds
               ? {
                   isolateLayerIds: effectiveIsolateIds,
-                  backdropMode: 'checkerboard' as const,
+                  ...isolateBackdropOpts,
                 }
               : {}),
           });

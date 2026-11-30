@@ -65,6 +65,8 @@ export const CanvasStage: React.FC = () => {
   const clearSelection = useStudioStore((s) => s.clearSelection);
   const isolatedGroupId = useStudioStore((s) => s.isolatedGroupId);
   const isolatedLayerIds = useStudioStore((s) => s.isolatedLayerIds);
+  const soloBackdrop = useStudioStore((s) => s.soloBackdrop);
+  const setSoloBackdrop = useStudioStore((s) => s.setSoloBackdrop);
   const clearSoloLayers = useStudioStore((s) => s.clearSoloLayers);
   const copyIsolatedShot = useStudioStore((s) => s.copyIsolatedShot);
   const zoom = useStudioStore((s) => s.zoom);
@@ -776,12 +778,16 @@ export const CanvasStage: React.FC = () => {
   }, [copyIsolatedShot, isCopyingIsolated]);
 
   const artboardBgClass = isSoloMode
-    ? 'studio-mid-checkerboard'
+    ? soloBackdrop === 'checkerboard'
+      ? 'studio-mid-checkerboard'
+      : ''
     : document.artboard.backgroundMode === 'transparent'
       ? 'studio-checkerboard'
       : '';
   const artboardBgStyle: React.CSSProperties = isSoloMode
-    ? {}
+    ? soloBackdrop === 'checkerboard'
+      ? {}
+      : { backgroundColor: soloBackdrop || '#F1F5F9' }
     : document.artboard.backgroundMode === 'solid'
       ? { backgroundColor: document.artboard.backgroundColor }
       : document.artboard.backgroundMode === 'black'
@@ -825,9 +831,42 @@ export const CanvasStage: React.FC = () => {
       {isSoloMode && !dragCrop.isCropMode && (
         <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#11151C]/96 border border-[#3B82F6]/55 text-xs text-[#E6ECF8] shadow-[0_10px_28px_rgba(0,0,0,0.6)]">
           <Focus className="w-3.5 h-3.5 text-[#60A5FA] shrink-0" />
-          <span className="font-medium text-[#F8FAFC] max-w-[200px] truncate whitespace-nowrap">
+          <span className="font-medium text-[#F8FAFC] max-w-[180px] truncate whitespace-nowrap">
             Solo · {soloSummary}
           </span>
+          <StudioDivider orientation="vertical" />
+          <div className="flex items-center gap-1" role="group" aria-label="Solo backdrop">
+            {(
+              [
+                { value: '#F1F5F9', label: 'Light (#F1F5F9)' },
+                { value: '#0F172A', label: 'Dark (#0F172A)' },
+                { value: '#64748B', label: 'Mid-Gray (#64748B)' },
+                { value: 'checkerboard', label: 'Checkerboard' },
+              ] as const
+            ).map((opt) => {
+              const active = soloBackdrop === opt.value;
+              return (
+                <StudioTooltip key={opt.value} content={`Backdrop: ${opt.label}`} side="bottom">
+                  <button
+                    type="button"
+                    aria-label={`Solo backdrop ${opt.label}`}
+                    aria-pressed={active}
+                    onClick={() => setSoloBackdrop(opt.value)}
+                    className={`h-5 w-5 rounded border transition-all cursor-pointer shrink-0 ${
+                      opt.value === 'checkerboard' ? 'studio-mid-checkerboard' : ''
+                    } ${
+                      active
+                        ? 'border-[#60A5FA] ring-1 ring-[#60A5FA] scale-105'
+                        : 'border-[#334155] hover:border-[#94A3B8]'
+                    }`}
+                    style={
+                      opt.value === 'checkerboard' ? undefined : { backgroundColor: opt.value }
+                    }
+                  />
+                </StudioTooltip>
+              );
+            })}
+          </div>
           <StudioDivider orientation="vertical" />
           <button
             type="button"

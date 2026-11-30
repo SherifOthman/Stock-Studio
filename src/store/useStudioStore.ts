@@ -124,8 +124,10 @@ interface StudioStoreState {
   selectedLayerId: string | null;
   /** Illustrator-style double-click group isolation mode */
   isolatedGroupId: string | null;
-  /** Non-destructive Multi-Solo isolation layer IDs (renders over neutral mid-gray checkerboard) */
+  /** Non-destructive Multi-Solo isolation layer IDs */
   isolatedLayerIds: string[];
+  /** Backdrop used during Solo isolation & Copy Isolated Shot ('#F1F5F9' | '#0F172A' | '#64748B' | 'checkerboard') */
+  soloBackdrop: string;
   collapsedGroups: Record<string, boolean>;
   activeTool: StudioTool;
   zoom: number;
@@ -194,6 +196,7 @@ interface StudioStoreState {
   setIsolatedGroupId: (groupId: string | null) => void;
   toggleSoloLayer: (layerId: string) => void;
   setIsolatedLayerIds: (layerIds: string[]) => void;
+  setSoloBackdrop: (backdrop: string) => void;
   clearSoloLayers: () => void;
   copyIsolatedShot: (layerIds?: string[]) => Promise<boolean>;
   toggleGroupCollapse: (groupId: string) => void;
@@ -1248,6 +1251,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   selectedLayerId: 'Focal_Core',
   isolatedGroupId: null,
   isolatedLayerIds: [],
+  soloBackdrop: '#F1F5F9',
   collapsedGroups: {},
   activeTool: 'select',
   zoom: 1,
@@ -1845,6 +1849,17 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       };
     }),
 
+  setSoloBackdrop: (backdrop) => {
+    const trimmed = backdrop.trim();
+    if (trimmed.toLowerCase() === 'checkerboard') {
+      set({ soloBackdrop: 'checkerboard' });
+    } else if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) {
+      set({ soloBackdrop: trimmed.toUpperCase() });
+    } else {
+      set({ soloBackdrop: '#F1F5F9' });
+    }
+  },
+
   clearSoloLayers: () => set({ isolatedLayerIds: [], isolatedGroupId: null }),
 
   copyIsolatedShot: async (explicitLayerIds) => {
@@ -1902,11 +1917,18 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     }
 
     try {
+      const backdropOpts =
+        state.soloBackdrop === 'checkerboard'
+          ? { backdropMode: 'checkerboard' as const }
+          : {
+              backdropMode: 'solid' as const,
+              backdropColor: state.soloBackdrop || '#F1F5F9',
+            };
       const dataUrl = await defaultBrowserRenderAdapter.renderSnapshotBase64(doc, 1536, crop, {
         format: 'png',
         maxDim: 1536,
         isolateLayerIds: targetIds,
-        backdropMode: 'checkerboard',
+        ...backdropOpts,
       });
       if (!dataUrl || typeof navigator === 'undefined' || !navigator.clipboard?.write) {
         state.showToast('Clipboard write blocked — allow clipboard access in browser');

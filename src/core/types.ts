@@ -375,8 +375,10 @@ export interface SnapshotRenderOptions {
   headerBannerText?: string;
   /** Non-destructive isolated rendering: keep only these layer IDs (+ ancestor wrappers & defs) */
   isolateLayerIds?: string[];
-  /** Backdrop mode when rendering snapshots (defaults to 'checkerboard' when isolateLayerIds is set) */
-  backdropMode?: 'document' | 'checkerboard';
+  /** Backdrop mode when rendering snapshots (defaults to 'solid' with '#F1F5F9' when isolateLayerIds is set) */
+  backdropMode?: 'document' | 'checkerboard' | 'solid';
+  /** Solid #RRGGBB background color used when backdropMode === 'solid' (defaults to '#F1F5F9') */
+  backdropColor?: string;
 }
 
 export interface InspectionBannerState {

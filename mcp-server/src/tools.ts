@@ -70,14 +70,14 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in
 Use these pure-math EPS-10 helpers whenever they save time or eliminate tricky SVG math — or write raw SVG directly whenever preferred:
 - \`boolean_path\` (\`unite | subtract | intersect | exclude\`), \`round_and_offset\`, \`mirror_and_array\`, \`expand_stroke\`.
 - \`project_shadow\`: cast shadow on flat/sloped floors or tabletops with \`softFalloff: true\` (default for \`mode: "cast"\` — directional cast-vector \`<linearGradient>\` fading softly from base to far tip + \`contactBoost\` dark base core) and optional \`clipToLayerId\` / \`clipPolygon\`. For water reflections of multi-colored scenes, prefer \`create_water_reflection\` instead.
-- \`create_water_reflection\`: reflects one or more live colored layers (preserving their exact gradients, cylindrical curves, and nested group transforms) vertically below \`waterlineY\` with perspective-spaced \`<clipPath>\` ripple slices, smooth downward opacity fade, and optional \`fadeColor\` water-tint wash (defaults \`role: "backdrop"\`).
+- \`create_water_reflection\`: reflects one or more live colored layers (preserving their exact gradients, strokes, cylindrical curves, and nested group transforms) vertically below \`waterlineY\` using **continuous sinusoidal cubic Bézier wave warping** (silky S-wave curves with zero stair-stepping and zero slice overlap seam lines). Uses strictly flush zero-overlap opacity bands when \`fadeColor\` is omitted, or a single-pass silhouette-clipped \`fadeColor\` vertical gradient wash when provided (defaults \`role: "backdrop"\`).
 - \`create_perspective_box\` (1-point box with optional \`autoGradient: true\` subtle editorial face shading, \`topCenterLine\`, and horizontal above-eye \`primaryMountPlane\`), \`create_2pt_perspective_box\` (2-point box with optional \`autoGradient: true\` returning \`project_to_quad\`-ready quads), \`get_layer_anchors\` (deduplicated planes), \`mount_on_plane\` (supports \`tuckPx\`, \`defsSvg\`, \`skewY\`, \`aboveEye\` clipping with automatic contact-shadow suppression).
-- \`project_to_quad\` (2/3-point perspective homography), \`wrap_to_cylinder\` (cylindrical UV wrapper with \`silhouetteD\` and optional \`bottomPitchDeg: 0\` so tall curved towers have a curved roof AND a flush flat ground base), \`spline_path\` (smooth centripetal Bézier curves with width taper & \`simplifyTolerancePx\`), \`revolve_profile\` (3D cylindrical/domed vessels with Fresnel glass & opt-in creases), \`extrude_path\` (2.5D rigid extrusion & directional bevel), \`blend_paths\` (Illustrator Object -> Blend morph), \`generate_organic_asset\` (deterministic seeded v3 feathered \`cloud_bank\`, multi-crown \`foliage_cluster\`, and feathered \`water_ripples\` with auto-hoisted \`<defs>\`).
+- \`project_to_quad\` (2/3-point perspective homography), \`wrap_to_cylinder\` (cylindrical UV wrapper with \`silhouetteD\` and optional \`bottomPitchDeg: 0\` so tall curved towers have a curved roof AND a flush flat ground base), \`spline_path\` (smooth centripetal Bézier curves with width taper & \`simplifyTolerancePx\`), \`revolve_profile\` (3D cylindrical/domed vessels with Fresnel glass & opt-in creases), \`extrude_path\` (2.5D rigid extrusion & directional bevel), \`blend_paths\` (Illustrator Object -> Blend morph), \`generate_organic_asset\` (deterministic seeded v3 feathered full-width multi-puff \`cloud_bank\`, multi-crown \`foliage_cluster\`, and feathered \`water_ripples\` with auto-hoisted \`<defs>\`).
 
 ## 5. Mandatory Multi-Shot & Isolated Visual Inspection Workflow
-- Use \`inspect_scene()\` (full canvas, zoomed \`region\`, or non-destructive \`isolate: true\` / \`isolateLayerIds\` over a neutral mid-gray checkerboard) for fast deterministic geometry/tree/audit checks.
+- Use \`inspect_scene()\` (full canvas, zoomed \`region\`, or non-destructive \`isolate: true\` / \`isolateLayerIds\` with optional \`isolateBackground\` — solid \`#RRGGBB\` hex or \`"checkerboard"\`, defaulting to clean solid light neutral \`#F1F5F9\`; pass \`"#0F172A"\` when inspecting bright/translucent clouds, ripples, or glints) for fast deterministic geometry/tree/audit checks.
 - When your client cannot display MCP image blocks directly (e.g. Gemini Web), you MUST use \`request_visual_inspection(shots)\` with this 2-pass visual QA discipline:
-  1. **Pass 1 (Full 10-Shot Budget):** Immediately after completing the first full pass of an illustration, you MUST call \`request_visual_inspection\` using the FULL 10-shot budget — \`1 full\` overview shot PLUS \`9 tight layer/rect close-ups\` targeting curves, seams, shadows, contact joints, overlaps, and fine hero details (never rely on a single full-canvas shot alone). Use \`isolate: true\` (or \`isolateLayerIds: [...]\`) on 1–3 shots whenever inspecting translucent, subtle, or overlapping elements (clouds, foliage crowns, shadows, reflections, glass vessels) so they render cleanly over a neutral mid-gray checkerboard without background clutter. Pause and wait for the user to paste the screenshots into chat.
+  1. **Pass 1 (Full 10-Shot Budget):** Immediately after completing the first full pass of an illustration, you MUST call \`request_visual_inspection\` using the FULL 10-shot budget — \`1 full\` overview shot PLUS \`9 tight layer/rect close-ups\` targeting curves, seams, shadows, contact joints, overlaps, and fine hero details (never rely on a single full-canvas shot alone). Use \`isolate: true\` (or \`isolateLayerIds: [...]\`) on 1–3 shots whenever inspecting translucent, subtle, or overlapping elements (clouds, foliage crowns, shadows, reflections, glass vessels), setting \`isolateBackground: "#0F172A"\` for bright/translucent light assets or keeping the default clean \`"#F1F5F9"\` for dark shapes. Pause and wait for the user to paste the screenshots into chat.
   2. **Pass 2 (Verification Inspection After Fixes):** After applying visual fixes from Pass 1, you SHOULD run a second \`request_visual_inspection\` call (up to 10 shots covering every repaired region, isolated re-checks as needed, and a \`full\` shot) to verify every fix visually instead of assuming edits succeeded blindly.
 - Before finishing, verify \`run_stock_audit()\` passes with 0 \`FAIL\` blockers (including zero broken \`url(#...)\` refs) and \`audit_seams()\` is clean.`;
 
@@ -775,7 +775,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'inspect_scene',
-    'Fast, deterministic live Vector canvas inspection (<1s, zero external API calls). Always renders directly offscreen from the resolved target tab SVG state (even when the user is viewing another tab). Supports non-destructive isolated/solo inspection (`isolate: true` with `region.layerId`, or `isolateLayerIds: [...]`) over a neutral mid-gray checkerboard backdrop without mutating any document visibility flags (preserving ancestor `<g>` wrappers and explicitly isolated `BG_*` layers). Returns a crisp JPEG/PNG snapshot, layer tree, bounding boxes, `spatialDiagnostics`, `audit` (stock audit), and `seamAudit`.',
+    'Fast, deterministic live Vector canvas inspection (<1s, zero external API calls). Always renders directly offscreen from the resolved target tab SVG state (even when the user is viewing another tab). Supports non-destructive isolated/solo inspection (`isolate: true` with `region.layerId`, or `isolateLayerIds: [...]`) with selectable `isolateBackground` (any `#RRGGBB` hex color or `"checkerboard"`, defaulting to clean solid light neutral `#F1F5F9`; pass `"#0F172A"` for bright/translucent clouds, ripples, or glints) without mutating any document visibility flags (preserving ancestor `<g>` wrappers and explicitly isolated `BG_*` layers). Returns a crisp JPEG/PNG snapshot, layer tree, bounding boxes, `spatialDiagnostics`, `audit` (stock audit), and `seamAudit`.',
     {
       ...OptionalTabIdField,
       includeLayerTree: z.boolean().optional(),
@@ -784,12 +784,17 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       isolate: z
         .boolean()
         .optional()
-        .describe('When true with `region.layerId`, renders ONLY that layer (and its descendants/ancestors) over a neutral mid-gray checkerboard without modifying document visibility.'),
+        .describe('When true with `region.layerId`, renders ONLY that layer (and its descendants/ancestors) over `isolateBackground` (default `#F1F5F9`) without modifying document visibility.'),
       isolateLayerIds: z
         .array(z.string().min(1))
         .min(1)
         .optional()
-        .describe('Optional list of layer IDs to render in isolation over a neutral mid-gray checkerboard (auto-frames their combined bbox when `region` is omitted).'),
+        .describe('Optional list of layer IDs to render in isolation over `isolateBackground` (default `#F1F5F9`; auto-frames their combined bbox when `region` is omitted).'),
+      isolateBackground: z
+        .string()
+        .regex(/^(checkerboard|#[0-9a-fA-F]{6})$/i)
+        .optional()
+        .describe('Backdrop for isolated rendering: any `#RRGGBB` solid hex color (default `"#F1F5F9"`, or `"#0F172A"` for bright/translucent clouds, ripples, glints) or `"checkerboard"`.'),
       region: z
         .object({
           layerId: z.string().min(1).optional(),
@@ -830,6 +835,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           format,
           ...(args?.isolate !== undefined ? { isolate: args.isolate } : {}),
           ...(args?.isolateLayerIds ? { isolateLayerIds: args.isolateLayerIds } : {}),
+          ...(args?.isolateBackground ? { isolateBackground: args.isolateBackground } : {}),
           ...(args?.region ? { region: args.region } : {}),
         },
         args?.tabId
@@ -2685,7 +2691,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.8 generate_organic_asset (v3 Feathered Pure-Vector Realism)
   studioServer.tool(
     'generate_organic_asset',
-    'Deterministic seeded pure-vector organic asset builder (`cloud_bank`, `foliage_cluster`, `water_ripples`) with feathered EPS-10 `<defs>` gradients (ZERO `<filter>` or `<mask>`). Emits 3 semantic closed `<path>` groups (`shadow_mass`, `midtone_body`, `sunlit_rim`) plus self-contained `defsSvg` (auto-hoisted to `<defs>` on `targetLayerId` upsert): atmospheric multi-puff clouds fading softly at the base, multi-crown botanical foliage with interior shaded canopy pockets (no flat saucer base), and horizontally feathered perspective water shimmers. Identical inputs + `seed` produce byte-for-byte identical SVG. WHEN TO USE: clouds, hedges/tree canopies, and glistening water ripples. WHEN NOT TO USE: hero botanical close-ups requiring custom named leaf/petal anatomy (use `spline_path` + `revolve_profile`).',
+    'Deterministic seeded pure-vector organic asset builder (`cloud_bank`, `foliage_cluster`, `water_ripples`) with feathered EPS-10 `<defs>` gradients (ZERO `<filter>` or `<mask>`). Emits 3 semantic closed `<path>` groups (`shadow_mass`, `midtone_body`, `sunlit_rim`) plus self-contained `defsSvg` (auto-hoisted to `<defs>` on `targetLayerId` upsert): cohesive full-width multi-puff clouds where `midtone_body` spans all upper billowing puffs above a cradled lower `shadow_mass` belly and `sunlit_rim` highlights all upper crowns seamlessly, multi-crown botanical foliage with interior shaded canopy pockets (no flat saucer base), and horizontally feathered perspective water shimmers. Identical inputs + `seed` produce byte-for-byte identical SVG. WHEN TO USE: clouds, hedges/tree canopies, and glistening water ripples. WHEN NOT TO USE: hero botanical close-ups requiring custom named leaf/petal anatomy (use `spline_path` + `revolve_profile`).',
     {
       ...OptionalTabIdField,
       kind: z.enum(['cloud_bank', 'foliage_cluster', 'water_ripples']),
@@ -2751,10 +2757,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
-  // 6.9 create_water_reflection (Pure EPS-10 Multi-Color Rippled Water Reflection)
+  // 6.9 create_water_reflection (Pure EPS-10 Continuous Wave-Warped Water Reflection)
   studioServer.tool(
     'create_water_reflection',
-    'Pure EPS-10 true-color rippled water reflection generator. Reflects one or more live Studio canvas layers (`sourceLayerId` or `sourceLayerIds`) vertically below `waterlineY`, preserving all original colors, nested group transforms, and referenced `<defs>` gradients/clipPaths (namespaced cleanly with ZERO duplicate element IDs). Slices the reflection across perspective-spaced horizontal `<clipPath>` ripple bands (`rippleSlices`) with alternating sinusoidal horizontal shimmer offsets and smooth downward opacity fade, plus an optional pure-vector vertical `fadeColor` water-tint wash. Wraps output in `<g data-vm-role="reflection">` and defaults `role` to `"backdrop"` on auto-upsert so `audit_seams` and `run_stock_audit` stay clean. WHEN TO USE: reflecting skylines, towers, trees, boats, sunsets, or waterfront architecture in lakes, rivers, puddles, or wet plazas. WHEN NOT TO USE: dark monochrome cast shadows on dry floors/tables (use `project_shadow`).',
+    'Pure EPS-10 true-color continuous wave-warped water reflection generator. Reflects one or more live Studio canvas layers (`sourceLayerId` or `sourceLayerIds`) vertically below `waterlineY`, preserving all original colors, strokes, nested group transforms, and optically flipped referenced `<defs>` gradients (namespaced cleanly with ZERO duplicate element IDs). Converts source primitives into cubic Béziers and applies adaptive continuous sinusoidal S-wave warping (ZERO blocky stair-stepping and ZERO horizontal overlap seam lines). When `fadeColor` is omitted, fades opacity smoothly downward across strictly flush zero-overlap `<clipPath>` bands (`rippleSlices`); when `fadeColor` is provided, emits ONE single smoothly warped reflection group (no slice duplication) with a vertical `fadeColor` `<linearGradient>` wash clipped strictly to the warped reflection silhouette. Wraps output in `<g data-vm-role="reflection">` and defaults `role` to `"backdrop"` on auto-upsert. WHEN TO USE: reflecting skylines, towers, trees, boats, sunsets, or waterfront architecture in lakes, rivers, puddles, or wet plazas. WHEN NOT TO USE: dark monochrome cast shadows on dry floors/tables (use `project_shadow`).',
     {
       ...OptionalTabIdField,
       sourceLayerId: z
@@ -2789,17 +2795,17 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .min(0)
         .max(32)
         .optional()
-        .describe('Number of perspective-spaced horizontal <clipPath> ripple bands (default 14; 0 = mirror-calm glass water).'),
+        .describe('Controls vertical opacity-fade bands (flush zero-overlap when `fadeColor` is omitted) and scales continuous sinusoidal wave cycles (default 14; 0 = mirror-calm glass water with zero wave).'),
       waveAmplitudePx: z
         .number()
         .min(0)
         .max(60)
         .optional()
-        .describe('Max sinusoidal horizontal shimmer shift in pixels across ripple bands (default 8).'),
+        .describe('Max continuous sinusoidal horizontal Bézier wave amplitude in pixels (default 8).'),
       fadeColor: z
         .string()
         .optional()
-        .describe('Optional #RRGGBB water-tint hex color to layer a vertical linearGradient fade wash over the reflection (when omitted, slices smoothly fade opacity downward).'),
+        .describe('Optional #RRGGBB water-tint hex color: emits ONE single continuously warped reflection group (zero slice duplication) with a vertical `<linearGradient>` wash clipped strictly to the reflection silhouette.'),
       targetLayerId: z
         .string()
         .min(1)
@@ -2882,7 +2888,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 7. Visual Inspection Shots to Disk (for clients without inline MCP image display, e.g. Gemini Web)
   studioServer.tool(
     'request_visual_inspection',
-    'Capture up to 10 auto-cropped, clearly labeled high-res JPEG inspection shots (full canvas, specific layer close-ups, or exact coordinate rects) rendered offscreen directly from the target tab SVG state (never affected by which tab the user is browsing) and save them to `inspection-shots/` (`01_<label>.jpg` ... `10_<label>.jpg`), clearing previous shots first and notifying the Studio UI with an "Open Folder" banner. Supports non-destructive per-shot layer isolation (`isolate: true` or `isolateLayerIds: [...]`) rendered over a neutral mid-gray checkerboard with `[ISOLATED]` in the shot banner so translucent/subtle/cluttered objects (clouds, foliage, reflections, shadows, glass) can be inspected with zero background distraction. Does NOT modify the SVG document. WORKFLOW REQUIREMENT: (1) After completing the first full pass of an illustration, ALWAYS use the full 10-shot budget (`1 full` + `9 tight layer/rect close-ups` covering curves, seams, shadows, joints, and fine details, using `isolate: true` on 1–3 key translucent/overlapping assets). (2) After applying fixes from Pass 1, run a second verification inspection (up to 10 shots: every repaired region, isolated re-checks as needed, and a `full` shot) instead of assuming fixes worked blindly. Pause after calling this tool and wait for the user to paste the saved screenshots from `inspection-shots/` into chat.',
+    'Capture up to 10 auto-cropped, clearly labeled high-res JPEG inspection shots (full canvas, specific layer close-ups, or exact coordinate rects) rendered offscreen directly from the target tab SVG state (never affected by which tab the user is browsing) and save them to `inspection-shots/` (`01_<label>.jpg` ... `10_<label>.jpg`), clearing previous shots first and notifying the Studio UI with an "Open Folder" banner. Supports non-destructive per-shot layer isolation (`isolate: true` or `isolateLayerIds: [...]`) with selectable `isolateBackground` (any `#RRGGBB` solid hex color or `"checkerboard"`, defaulting to clean solid light neutral `#F1F5F9`; pass `"#0F172A"` for bright/translucent clouds, ripples, or glints) and `[ISOLATED]` in the shot banner so translucent/subtle/cluttered objects can be inspected cleanly without background clutter. Does NOT modify the SVG document. WORKFLOW REQUIREMENT: (1) After completing the first full pass of an illustration, ALWAYS use the full 10-shot budget (`1 full` + `9 tight layer/rect close-ups` covering curves, seams, shadows, joints, and fine details, using `isolate: true` on 1–3 key translucent/overlapping assets). (2) After applying fixes from Pass 1, run a second verification inspection (up to 10 shots: every repaired region, isolated re-checks as needed, and a `full` shot) instead of assuming fixes worked blindly. Pause after calling this tool and wait for the user to paste the saved screenshots from `inspection-shots/` into chat.',
     {
       ...OptionalTabIdField,
       shots: z
@@ -2921,12 +2927,17 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
               isolate: z
                 .boolean()
                 .optional()
-                .describe('When true on a "layer" shot, hides all other layers non-destructively and renders this layer over a neutral mid-gray checkerboard with `[ISOLATED]` in the banner.'),
+                .describe('When true on a "layer" shot, hides all other layers non-destructively and renders this layer over `isolateBackground` (default `#F1F5F9`) with `[ISOLATED]` in the banner.'),
               isolateLayerIds: z
                 .array(z.string().min(1).max(80))
                 .min(1)
                 .optional()
-                .describe('Optional explicit list of layer IDs to isolate together over a neutral mid-gray checkerboard (works with "layer", "rect", or "full" modes).'),
+                .describe('Optional explicit list of layer IDs to isolate together over `isolateBackground` (default `#F1F5F9`; works with "layer", "rect", or "full" modes).'),
+              isolateBackground: z
+                .string()
+                .regex(/^(checkerboard|#[0-9a-fA-F]{6})$/i)
+                .optional()
+                .describe('Optional per-shot backdrop when isolated: any `#RRGGBB` solid hex (default `"#F1F5F9"`; use `"#0F172A"` for bright/translucent clouds, ripples, glints) or `"checkerboard"`.'),
             })
             .refine(
               (s) => (s.mode === 'layer' ? Boolean(s.layerId) : s.mode === 'rect' ? Boolean(s.rect) : true),

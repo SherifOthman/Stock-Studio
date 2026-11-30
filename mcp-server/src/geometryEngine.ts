@@ -84,6 +84,21 @@ export function withPaperScope<T>(fn: (scope: any) => T): T {
   }
 }
 
+/**
+ * Returns jsdom's DOMParser and XMLSerializer from the headless paper-jsdom runtime
+ * (zero additional npm dependencies).
+ */
+export function getHeadlessDomConstructors(): {
+  DOMParser?: typeof DOMParser;
+  XMLSerializer?: typeof XMLSerializer;
+} {
+  const defaultView = paperModule?.document?.defaultView ?? paperModule?.window;
+  return {
+    DOMParser: defaultView?.DOMParser,
+    XMLSerializer: defaultView?.XMLSerializer,
+  };
+}
+
 export function escapeXmlAttr(value: string): string {
   return value
     .replace(/&/g, '&amp;')

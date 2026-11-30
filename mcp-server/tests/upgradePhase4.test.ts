@@ -1629,11 +1629,12 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
     });
     assert.equal(towerUpsert.ok, true, towerUpsert.error);
 
-    // 2. Call create_water_reflection via MCP (no fadeColor -> smooth downward slice opacity fade)
+    // 2. Call create_water_reflection via MCP (no fadeColor -> continuous cubic Bézier wave warp + strictly flush zero-overlap opacity bands)
     const reflRes = await callToolJson<{
       svg: string;
       defsSvg: string;
       sliceCount: number;
+      waveCycles: number;
       preservedDefCount: number;
       upsertedLayerId?: string;
     }>(client, 'create_water_reflection', {
@@ -1648,6 +1649,7 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
     assert.equal(reflRes.ok, true, reflRes.error);
     assert.equal(reflRes.data?.upsertedLayerId, 'Tower_Water_Reflection');
     assert.equal(reflRes.data?.sliceCount, 10);
+    assert.ok((reflRes.data?.waveCycles ?? 0) >= 3, 'Continuous sinusoidal wave should emit >= 3 wave cycles');
     assert.ok(
       (reflRes.data?.preservedDefCount ?? 0) >= 1,
       `create_water_reflection must extract and preserve source <defs> gradients, got preservedDefCount=${reflRes.data?.preservedDefCount}`
@@ -1656,11 +1658,40 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
     assert.ok(reflRes.data?.svg.includes('#F59E0B'), 'Reflection must preserve multi-color fills');
     assert.ok(reflRes.data?.svg.includes('url(#Tower_Water_Reflection_def_tower_glass_grad)'), 'Reflection must rewrite source gradient url(#...) cleanly');
 
+    // Verify continuous cubic Bézier S-wave warping (zero horizontal stair-step translate(dx 0)!)
+    assert.equal(
+      /\btranslate\(\s*-?\d+(?:\.\d+)?\s+0\s*\)/.test(reflRes.data?.svg || ''),
+      false,
+      'Continuous wave reflection must NOT use rigid horizontal translate(dx 0) stair-stepping'
+    );
+    const warpedPathDs = [...(reflRes.data?.svg || '').matchAll(/\bd="([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(warpedPathDs.length > 0, 'Expected warped <path d="..."> geometry');
+    assert.ok(
+      warpedPathDs.some((d) => /\bC\s/.test(d)),
+      'Warped vertical tower walls must contain smooth cubic Bézier (C) S-wave segments'
+    );
+    // Verify strictly flush ZERO-OVERLAP <clipPath> fade bands (`slice[i+1].y === slice[i].y + slice[i].height`)
+    const sliceRects = [
+      ...(reflRes.data?.defsSvg || '').matchAll(
+        /<clipPath id="Tower_Water_Reflection_slice_\d+"><rect [^>]*y="([\d.-]+)"[^>]*height="([\d.-]+)"/g
+      ),
+    ].map((m) => ({ y: parseFloat(m[1]), height: parseFloat(m[2]) }));
+    assert.equal(sliceRects.length, 10, 'Expected 10 flush opacity-fade clipPath bands');
+    for (let i = 0; i < sliceRects.length - 1; i++) {
+      const endY = Math.round((sliceRects[i].y + sliceRects[i].height) * 100) / 100;
+      const nextY = Math.round(sliceRects[i + 1].y * 100) / 100;
+      assert.equal(
+        endY,
+        nextY,
+        `Fade slice ${i} bottom (${endY}) must equal slice ${i + 1} top (${nextY}) with ZERO overlap`
+      );
+    }
+
     // Verify default role="backdrop" on upserted reflection layer
     const reflLayerMeta = extractLayers(doc.svgString, {}, {}).find((l) => l.id === 'Tower_Water_Reflection');
     assert.equal(reflLayerMeta?.role, 'backdrop', 'create_water_reflection must default upserted layer role to "backdrop"');
 
-    // Verify ZERO duplicate XML id="..." attributes across the entire document SVG (including across all 10 ripple slices!)
+    // Verify ZERO duplicate XML id="..." attributes across the entire document SVG (including across all 10 flush fade bands!)
     const allIds = [...doc.svgString.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
     const uniqueIds = new Set(allIds);
     assert.equal(
@@ -1688,7 +1719,8 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
     );
     assert.equal(seamReport.defects.filter((d) => d.type === 'MITER_STEP_MISMATCH').length, 0);
 
-    // Also verify runCreateWaterReflection with fadeColor emits water fade linearGradient wash
+    // Verify fadeColor mode emits ONE single continuously warped reflection group (ZERO slice duplication!)
+    // plus a vertical fadeColor linearGradient wash clipped strictly to the warped reflection silhouette
     const tinted = runCreateWaterReflection({
       sources: [
         {
@@ -1698,13 +1730,67 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
         },
       ],
       waterlineY: 900,
-      rippleSlices: 6,
+      rippleSlices: 12,
+      waveAmplitudePx: 10,
       fadeColor: '#0C4A6E',
       idPrefix: 'tinted_refl',
     });
+    assert.equal(tinted.sliceCount, 1, 'fadeColor mode must render ONE single warped reflection group with zero slice duplication');
+    assert.equal(tinted.defsSvg.includes('tinted_refl_slice_'), false, 'fadeColor mode must not emit repeated slice clipPaths');
+    assert.ok(tinted.defsSvg.includes('id="tinted_refl_fade_clip"'), 'fadeColor wash must be clipped strictly to warped reflection silhouette');
     assert.ok(tinted.defsSvg.includes('id="tinted_refl_water_fade"'));
     assert.ok(tinted.svg.includes('fill="url(#tinted_refl_water_fade)"'));
-    assert.equal(tinted.svg.includes('id="Inner_R"'), false, 'Cloned child IDs must be stripped across slices');
+    assert.ok(tinted.svg.includes('clip-path="url(#tinted_refl_fade_clip)"'));
+    assert.equal(tinted.svg.includes('id="Inner_R"'), false, 'Cloned child IDs must be stripped');
+    assert.equal(
+      runStockAudit(wrapArtboard(tinted.svg, 2400, 1600, tinted.defsSvg), { width: 2400, height: 1600 }).hazardCount.fail,
+      0
+    );
+
+    // Verify cloud_bank puff alignment: midtone_body spans >= 80% of shadow_mass width and sunlit_rim spans >= 65%
+    const cloudAligned = runGenerateOrganicAsset({
+      kind: 'cloud_bank',
+      bbox: { x: 100, y: 100, width: 1200, height: 420 },
+      seed: 101,
+      density: 6,
+      gradientIdPrefix: 'cloud_align_test',
+    });
+    const extractGroupWidth = (svgMarkup: string, groupRole: string): number => {
+      const m = svgMarkup.match(new RegExp(`<g data-vm-organic-group="${groupRole}">([\\s\\S]*?)<\\/g>`));
+      assert.ok(m, `Expected organic group ${groupRole}`);
+      const dMatches = [...m[1].matchAll(/\bd="([^"]+)"/g)].map((x) => x[1]);
+      assert.ok(dMatches.length > 0, `Expected path d in ${groupRole}`);
+      let minX = Infinity;
+      let maxX = -Infinity;
+      for (const d of dMatches) {
+        const nums = [...d.matchAll(/[MLC]\s*([^MLCZ]+)/gi)];
+        for (const seg of nums) {
+          const coords = (seg[1].match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+          for (let k = 0; k < coords.length; k += 2) {
+            if (Number.isFinite(coords[k])) {
+              minX = Math.min(minX, coords[k]);
+              maxX = Math.max(maxX, coords[k]);
+            }
+          }
+        }
+      }
+      return maxX - minX;
+    };
+    const shadowW = extractGroupWidth(cloudAligned.svg, 'shadow_mass');
+    const midtoneW = extractGroupWidth(cloudAligned.svg, 'midtone_body');
+    const sunlitW = extractGroupWidth(cloudAligned.svg, 'sunlit_rim');
+    assert.ok(
+      midtoneW >= shadowW * 0.8,
+      `cloud_bank midtone_body width (${midtoneW.toFixed(1)}) must span >= 80% of shadow_mass width (${shadowW.toFixed(1)})`
+    );
+    assert.ok(
+      sunlitW >= shadowW * 0.65,
+      `cloud_bank sunlit_rim width (${sunlitW.toFixed(1)}) must span >= 65% of shadow_mass width (${shadowW.toFixed(1)})`
+    );
+    assert.equal(
+      runStockAudit(wrapArtboard(cloudAligned.svg, 2000, 1000, cloudAligned.defsSvg), { width: 2000, height: 1000 }).hazardCount.fail,
+      0
+    );
 
     // 3. Workstream 4: filterSvgToIsolatedLayers unit assertions (nested ancestor preservation + explicit BG_* isolation)
     const nestedIsoDoc = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1600">
@@ -1734,10 +1820,11 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
     assert.ok(isoBgDom.getElementById('BG_Backdrop'), 'Explicitly isolated BG_Backdrop must remain in isolated SVG');
     assert.equal(isoBgDom.getElementById('Parent_Wrapper'), null, 'Non-isolated layers must be pruned when BG_Backdrop is soloed');
 
-    // 4. Workstream 4: End-to-end MCP inspect_scene & request_visual_inspection with isolate & isolateLayerIds (100% non-destructive)
+    // 4. Workstream 4: End-to-end MCP inspect_scene & request_visual_inspection with isolate, isolateLayerIds & isolateBackground (100% non-destructive)
     const svgBeforeIsolation = doc.svgString;
     snapshotCalls.length = 0;
 
+    // Default isolateBackground -> solid light neutral #F1F5F9
     const isoInspect = await callToolJson<{ isolatedLayerIds?: string[] }>(client, 'inspect_scene', {
       includeImage: true,
       isolate: true,
@@ -1747,33 +1834,43 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
     assert.deepEqual(isoInspect.data?.isolatedLayerIds, ['Waterfront_Tower']);
     assert.equal(snapshotCalls.length, 1);
     assert.deepEqual(snapshotCalls[0].options?.isolateLayerIds, ['Waterfront_Tower']);
-    assert.equal(snapshotCalls[0].options?.backdropMode, 'checkerboard');
+    assert.equal(snapshotCalls[0].options?.backdropMode, 'solid');
+    assert.equal(snapshotCalls[0].options?.backdropColor, '#F1F5F9');
 
-    // Explicit BG_Backdrop isolation via inspect_scene
+    // Explicit dark solid backdrop (#0F172A) for bright/translucent layers
     const bgInspect = await callToolJson<{ isolatedLayerIds?: string[] }>(client, 'inspect_scene', {
       includeImage: true,
       isolateLayerIds: ['BG_Backdrop'],
+      isolateBackground: '#0F172A',
     });
     assert.equal(bgInspect.ok, true, bgInspect.error);
     assert.deepEqual(bgInspect.data?.isolatedLayerIds, ['BG_Backdrop']);
     assert.deepEqual(snapshotCalls[1].options?.isolateLayerIds, ['BG_Backdrop']);
+    assert.equal(snapshotCalls[1].options?.backdropMode, 'solid');
+    assert.equal(snapshotCalls[1].options?.backdropColor, '#0F172A');
 
-    // request_visual_inspection with isolated shots appends [ISOLATED] banner tag
+    // request_visual_inspection with default (#F1F5F9), dark (#0F172A), and checkerboard isolateBackground options
     const isoShots = await callToolJson<{
       files: string[];
       shots: Array<{ label: string; bannerText: string; isolateLayerIds?: string[] }>;
     }>(client, 'request_visual_inspection', {
       shots: [
         { label: 'tower_solo', mode: 'layer', layerId: 'Waterfront_Tower', isolate: true },
-        { label: 'bg_solo', mode: 'full', isolateLayerIds: ['BG_Backdrop'] },
+        { label: 'bg_solo_dark', mode: 'full', isolateLayerIds: ['BG_Backdrop'], isolateBackground: '#0F172A' },
+        { label: 'tower_solo_checker', mode: 'layer', layerId: 'Waterfront_Tower', isolate: true, isolateBackground: 'checkerboard' },
       ],
     });
     assert.equal(isoShots.ok, true, isoShots.error);
     createdFiles = isoShots.data?.files ?? [];
     assert.match(isoShots.data?.shots[0].bannerText || '', /\[ISOLATED\]/);
     assert.deepEqual(isoShots.data?.shots[0].isolateLayerIds, ['Waterfront_Tower']);
+    assert.equal(snapshotCalls[2].options?.backdropMode, 'solid');
+    assert.equal(snapshotCalls[2].options?.backdropColor, '#F1F5F9');
     assert.match(isoShots.data?.shots[1].bannerText || '', /\[ISOLATED\]/);
     assert.deepEqual(isoShots.data?.shots[1].isolateLayerIds, ['BG_Backdrop']);
+    assert.equal(snapshotCalls[3].options?.backdropMode, 'solid');
+    assert.equal(snapshotCalls[3].options?.backdropColor, '#0F172A');
+    assert.equal(snapshotCalls[4].options?.backdropMode, 'checkerboard');
 
     // Document SVG MUST be completely untouched (non-destructive isolation)
     assert.equal(doc.svgString, svgBeforeIsolation, 'Isolated inspection must never mutate document SVG or visibility flags');
@@ -1783,7 +1880,7 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
     assert.match(STUDIO_MCP_INSTRUCTIONS, /autoGradient/);
     assert.match(STUDIO_MCP_INSTRUCTIONS, /softFalloff/);
     assert.match(STUDIO_MCP_INSTRUCTIONS, /create_water_reflection/);
-    assert.match(STUDIO_MCP_INSTRUCTIONS, /isolate/i);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /isolateBackground/);
 
     const listed = await client.listTools();
     const byName = new Map(listed.tools.map((t) => [t.name, t]));
@@ -1792,8 +1889,8 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
     assert.match(byName.get('project_shadow')?.description || '', /softFalloff/);
     assert.match(byName.get('create_perspective_box')?.description || '', /autoGradient/);
     assert.match(byName.get('create_2pt_perspective_box')?.description || '', /autoGradient/);
-    assert.match(byName.get('request_visual_inspection')?.description || '', /isolate/i);
-    assert.match(byName.get('inspect_scene')?.description || '', /isolate/i);
+    assert.match(byName.get('request_visual_inspection')?.description || '', /isolateBackground/);
+    assert.match(byName.get('inspect_scene')?.description || '', /isolateBackground/);
   } finally {
     for (const file of createdFiles) {
       const p = path.join(inspectionDir, file);
