@@ -10,7 +10,12 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebSocket } from 'ws';
 import { StudioWebSocketBridge } from '../src/bridge.js';
 import { runProjectToQuad, runSplinePath } from '../src/formEngine.js';
-import { runProjectShadow, runRoundAndOffset } from '../src/geometryEngine.js';
+import {
+  importInputToPathItems,
+  runProjectShadow,
+  runRoundAndOffset,
+  withPaperScope,
+} from '../src/geometryEngine.js';
 import { getInspectionShotsDir } from '../src/inspectionManager.js';
 import {
   computeLayerAnchors,
@@ -1881,6 +1886,8 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
     assert.match(STUDIO_MCP_INSTRUCTIONS, /softFalloff/);
     assert.match(STUDIO_MCP_INSTRUCTIONS, /create_water_reflection/);
     assert.match(STUDIO_MCP_INSTRUCTIONS, /isolateBackground/);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /Unified Perspective System/);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /Ground Everything First/);
 
     const listed = await client.listTools();
     const byName = new Map(listed.tools.map((t) => [t.name, t]));
@@ -1891,6 +1898,38 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
     assert.match(byName.get('create_2pt_perspective_box')?.description || '', /autoGradient/);
     assert.match(byName.get('request_visual_inspection')?.description || '', /isolateBackground/);
     assert.match(byName.get('inspect_scene')?.description || '', /isolateBackground/);
+    assert.match(byName.get('group_layers')?.description || '', /bottom-to-top.*layerIds/i);
+
+    // 6. Verify group_layers via MCP strictly preserves bottom-to-top `layerIds` child Z-order (never reverts to old DOM creation order)
+    for (const [id, x] of [
+      ['Wall_A', 100],
+      ['Cylinder_B', 200],
+      ['Facade_C', 300],
+      ['Roof_D', 400],
+    ] as const) {
+      const up = await callToolJson(client, 'upsert_layer', {
+        id,
+        name: id,
+        innerSvg: `<rect x="${x}" y="100" width="80" height="80" fill="#64748B" />`,
+      });
+      assert.equal(up.ok, true, up.error);
+    }
+
+    const grpRes = await callToolJson<{ groupId: string }>(client, 'group_layers', {
+      layerIds: ['Roof_D', 'Wall_A', 'Facade_C'],
+      groupId: 'Ordered_Architecture',
+      groupName: 'Ordered Architecture',
+    });
+    assert.equal(grpRes.ok, true, grpRes.error);
+    assert.equal(grpRes.data?.groupId, 'Ordered_Architecture');
+
+    const grpMeta = extractLayers(doc.svgString, {}, {}).find((l) => l.id === 'Ordered_Architecture');
+    assert.ok(grpMeta, 'Expected Ordered_Architecture group in document');
+    assert.deepEqual(
+      grpMeta.childIds,
+      ['Roof_D', 'Wall_A', 'Facade_C'],
+      'group_layers must order direct children strictly in the exact bottom-to-top layerIds sequence'
+    );
   } finally {
     for (const file of createdFiles) {
       const p = path.join(inspectionDir, file);
@@ -1900,5 +1939,95 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
     await server.close();
   }
 });
+
+test('REGRESSION: cloud_bank covers rightmost/leftmost puffs cleanly (no dark corner notch) & tucks flank base tails smoothly', () => {
+  for (const seed of [17, 42, 101, 202]) {
+    for (const lightAngleDeg of [-55, -125]) {
+      const cloud = runGenerateOrganicAsset({
+        kind: 'cloud_bank',
+        bbox: { x: 100, y: 100, width: 1200, height: 420 },
+        seed,
+        lightAngleDeg,
+        density: 6,
+        gradientIdPrefix: `cloud_notch_${seed}_${Math.abs(lightAngleDeg)}`,
+      });
+
+      withPaperScope((scope) => {
+        const loadGroupItem = (groupRole: string) => {
+          const m = cloud.svg.match(
+            new RegExp(`<g data-vm-organic-group="${groupRole}">([\\s\\S]*?)<\\/g>`)
+          );
+          assert.ok(m, `Expected organic group ${groupRole}`);
+          const items = importInputToPathItems(scope, { svg: m[1] });
+          assert.ok(items.length > 0, `Expected geometry in ${groupRole}`);
+          return items[0];
+        };
+
+        const shadowItem = loadGroupItem('shadow_mass');
+        const midItem = loadGroupItem('midtone_body');
+        const rimItem = loadGroupItem('sunlit_rim');
+
+        const sb = shadowItem.bounds;
+        const mb = midItem.bounds;
+        const rb = rimItem.bounds;
+
+        // midtone_body must cover both the far-left and far-right puff extents cleanly (zero dark corner triangle notch!)
+        assert.ok(
+          mb.left <= sb.left + sb.width * 0.02,
+          `seed=${seed} light=${lightAngleDeg}: midtone left (${mb.left.toFixed(1)}) missed far-left puff (${sb.left.toFixed(1)})`
+        );
+        assert.ok(
+          mb.right >= sb.right - sb.width * 0.02,
+          `seed=${seed} light=${lightAngleDeg}: midtone right (${mb.right.toFixed(1)}) left dark wedge on far-right puff (${sb.right.toFixed(1)})`
+        );
+        assert.ok(
+          mb.bottom < sb.bottom - 10,
+          `seed=${seed}: shadow_mass belly (${sb.bottom.toFixed(1)}) must cradle cleanly beneath midtone_body (${mb.bottom.toFixed(1)})`
+        );
+
+        // sunlit_rim must span smoothly across upper puffs including both flank shoulders
+        assert.ok(
+          rb.left <= sb.left + sb.width * 0.06,
+          `seed=${seed} light=${lightAngleDeg}: sunlit_rim left (${rb.left.toFixed(1)}) missed left shoulder (${sb.left.toFixed(1)})`
+        );
+        assert.ok(
+          rb.right >= sb.right - sb.width * 0.06,
+          `seed=${seed} light=${lightAngleDeg}: sunlit_rim right (${rb.right.toFixed(1)}) missed right shoulder (${sb.right.toFixed(1)})`
+        );
+
+        // Sample actual perimeter of shadow_mass: extreme left/right flank tips must tuck upward above the central belly
+        const samplePts: Array<{ x: number; y: number }> = [];
+        const paths = shadowItem.className === 'CompoundPath' ? shadowItem.children : [shadowItem];
+        for (const p of paths) {
+          const len = p.length || 0;
+          const steps = 160;
+          for (let s = 0; s < steps; s++) {
+            const pt = p.getPointAt((s / steps) * len);
+            if (pt) samplePts.push({ x: pt.x, y: pt.y });
+          }
+        }
+        const rightFlankPts = samplePts.filter((p) => p.x >= sb.right - sb.width * 0.04);
+        const leftFlankPts = samplePts.filter((p) => p.x <= sb.left + sb.width * 0.04);
+        assert.ok(rightFlankPts.length > 0 && leftFlankPts.length > 0);
+        const rightFlankMaxY = Math.max(...rightFlankPts.map((p) => p.y));
+        const leftFlankMaxY = Math.max(...leftFlankPts.map((p) => p.y));
+        assert.ok(
+          rightFlankMaxY < sb.bottom - 12,
+          `seed=${seed}: right base flank (${rightFlankMaxY.toFixed(1)}) must tuck smoothly above central belly (${sb.bottom.toFixed(1)})`
+        );
+        assert.ok(
+          leftFlankMaxY < sb.bottom - 12,
+          `seed=${seed}: left base flank (${leftFlankMaxY.toFixed(1)}) must tuck smoothly above central belly (${sb.bottom.toFixed(1)})`
+        );
+      });
+
+      assert.equal(
+        runStockAudit(wrapArtboard(cloud.svg, 2000, 1000, cloud.defsSvg), { width: 2000, height: 1000 }).hazardCount.fail,
+        0
+      );
+    }
+  }
+});
+
 
 

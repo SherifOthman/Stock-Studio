@@ -74,6 +74,10 @@ Use these pure-math EPS-10 helpers whenever they save time or eliminate tricky S
 - \`create_perspective_box\` (1-point box with optional \`autoGradient: true\` subtle editorial face shading, \`topCenterLine\`, and horizontal above-eye \`primaryMountPlane\`), \`create_2pt_perspective_box\` (2-point box with optional \`autoGradient: true\` returning \`project_to_quad\`-ready quads), \`get_layer_anchors\` (deduplicated planes), \`mount_on_plane\` (supports \`tuckPx\`, \`defsSvg\`, \`skewY\`, \`aboveEye\` clipping with automatic contact-shadow suppression).
 - \`project_to_quad\` (2/3-point perspective homography), \`wrap_to_cylinder\` (cylindrical UV wrapper with \`silhouetteD\` and optional \`bottomPitchDeg: 0\` so tall curved towers have a curved roof AND a flush flat ground base), \`spline_path\` (smooth centripetal Bézier curves with width taper & \`simplifyTolerancePx\`), \`revolve_profile\` (3D cylindrical/domed vessels with Fresnel glass & opt-in creases), \`extrude_path\` (2.5D rigid extrusion & directional bevel), \`blend_paths\` (Illustrator Object -> Blend morph), \`generate_organic_asset\` (deterministic seeded v3 feathered full-width multi-puff \`cloud_bank\`, multi-crown \`foliage_cluster\`, and feathered \`water_ripples\` with auto-hoisted \`<defs>\`).
 
+## 4.5. Unified Camera & Scene Grounding Rules (Mandatory)
+- **Unified Perspective System:** Never mix \`create_perspective_box\` (1-point frontal) with \`create_2pt_perspective_box\` (2-point angled) on connected structures (e.g., a deck, porch, or annex attached to a 2-point building MUST use \`create_2pt_perspective_box\` with the exact same \`vpLeft\` / \`vpRight\`).
+- **Ground Everything First:** Always build a continuous land/floor/foundation plane under architectural subjects before placing props, and only use tools that genuinely belong to the scene's design (never shoehorn unrelated geometry just to showcase a tool).
+
 ## 5. Mandatory Multi-Shot & Isolated Visual Inspection Workflow
 - Use \`inspect_scene()\` (full canvas, zoomed \`region\`, or non-destructive \`isolate: true\` / \`isolateLayerIds\` with optional \`isolateBackground\` — solid \`#RRGGBB\` hex or \`"checkerboard"\`, defaulting to clean solid light neutral \`#F1F5F9\`; pass \`"#0F172A"\` when inspecting bright/translucent clouds, ripples, or glints) for fast deterministic geometry/tree/audit checks.
 - When your client cannot display MCP image blocks directly (e.g. Gemini Web), you MUST use \`request_visual_inspection(shots)\` with this 2-pass visual QA discipline:
@@ -613,10 +617,13 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'group_layers',
-    'Group one or more layers into a named Illustrator parent <g> container (optionally nested under parentId).',
+    'Group one or more layers into a named Illustrator parent <g> container (optionally nested under parentId). Children inside the newly created group are ordered strictly in the exact bottom-to-top sequence passed in `layerIds` (consistent with `reorder_layers`).',
     {
       ...OptionalTabIdField,
-      layerIds: z.array(z.string().min(1)).min(1),
+      layerIds: z
+        .array(z.string().min(1))
+        .min(1)
+        .describe('Layer IDs to group, ordered strictly bottom-to-top as they should stack inside the new group.'),
       groupId: z.string().min(1).max(80),
       groupName: z.string().min(1).max(80),
       parentId: z.string().min(1).max(80).optional(),

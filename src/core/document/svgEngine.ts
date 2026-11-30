@@ -2177,7 +2177,11 @@ export function groupLayersSvg(
     return { svgString, groupId: null };
   }
 
-  const anchorEl = topSelected[topSelected.length - 1];
+  const orderedAll = Array.from(svg.querySelectorAll('g[id]'));
+  // Anchor the new group at the topmost (highest Z-order) member in the parent container so it never sinks behind unrelated siblings
+  const anchorEl = topSelected.reduce((best, el) =>
+    orderedAll.indexOf(el) > orderedAll.indexOf(best) ? el : best
+  );
   let targetParent: Element = anchorEl.parentElement ?? svg;
   if (options?.parentId) {
     const explicitParent = findLayerGroup(svg, options.parentId);
@@ -2211,11 +2215,8 @@ export function groupLayersSvg(
     targetParent.insertBefore(groupEl, anchorEl.nextSibling);
   }
 
-  const orderedAll = Array.from(svg.querySelectorAll('g[id]'));
-  const sortedSelected = topSelected.sort(
-    (a, b) => orderedAll.indexOf(a) - orderedAll.indexOf(b)
-  );
-  for (const el of sortedSelected) {
+  // Strictly respect the exact bottom-to-top `layerIds` sequence passed by the caller (consistent with `reorder_layers`)
+  for (const el of topSelected) {
     groupEl.appendChild(el);
   }
 

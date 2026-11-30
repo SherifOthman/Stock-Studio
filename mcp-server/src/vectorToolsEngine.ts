@@ -1253,24 +1253,35 @@ export function runGenerateOrganicAsset(params: {
     };
 
     if (kind === 'cloud_bank') {
-      // v3 Atmospheric Multi-Puff Clouds — feathered vertical <linearGradient> shading, zero pointy side spikes, zero harsh sticker rim
+      // v3.2 Atmospheric Multi-Puff Clouds — feathered vertical <linearGradient> shading, tucked soft flanks,
+      // full-width notch-free midtone_body & sunlit_rim coverage across every puff (zero corner wedges).
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const baseLobes: any[] = [];
       const bellyY = innerY + innerH * 0.72;
 
-      // 1. Soft rounded cumulus base pillows spanning cleanly inside inset margins (no sharp tapered triangles!)
+      // 1. Soft cumulus base pillows tucked upward at left/right ends (zero stiff protruding flat oval wing lips!)
       const pillowCount = 5;
       for (let i = 0; i < pillowCount; i++) {
-        const u = 0.14 + (i / (pillowCount - 1)) * 0.72;
-        const edgeTaper = Math.sin(((u - 0.04) / 0.92) * Math.PI);
-        const rx = innerW * (0.11 + 0.07 * edgeTaper + rand() * 0.03);
-        const ry = innerH * (0.12 + 0.09 * edgeTaper + rand() * 0.03);
-        const cx = Math.max(innerX + rx + 1, Math.min(innerX + innerW - rx - 1, innerX + innerW * u));
-        const cy = Math.min(innerY + innerH - ry - 1, bellyY + innerH * (0.04 - 0.05 * edgeTaper + (rand() - 0.5) * 0.03));
+        const frac = i / (pillowCount - 1); // 0..1
+        const u = 0.21 + frac * 0.58;
+        const arch = Math.sin(frac * Math.PI); // 0 at outer flanks, 1 at center
+        const isFlank = i === 0 || i === pillowCount - 1;
+        // Keep flank lobes plumper & tucked slightly higher so tails blend seamlessly into the lower contour
+        const ry = innerH * (0.145 + 0.085 * arch + rand() * 0.025);
+        const maxFlankRx = isFlank ? Math.min(innerW * 0.145, ry * 1.48) : innerW * 0.2;
+        const rawRx = innerW * (0.11 + 0.065 * arch + rand() * 0.025);
+        const rx = Math.max(innerW * 0.095, Math.min(maxFlankRx, rawRx));
+        const cx = Math.max(innerX + rx + 2, Math.min(innerX + innerW - rx - 2, innerX + innerW * u));
+        // Outer flanks tuck upward (`-0.065 * innerH`) while central belly sits softly lower
+        const flankLift = (1 - arch) * innerH * 0.065;
+        const cy = Math.min(
+          innerY + innerH - ry - 1,
+          bellyY - flankLift + innerH * (0.025 * arch + (rand() - 0.5) * 0.02)
+        );
         baseLobes.push(makeEllipse(cx, cy, rx, ry));
       }
 
-      // 2. Two to three asymmetric multi-scale billowing cumulus hero domes
+      // 2. Two asymmetric multi-scale billowing cumulus hero domes
       const heroU = 0.36 + rand() * 0.28;
       const heroRx = Math.min(innerW * 0.24, innerH * (0.42 + rand() * 0.08));
       const heroRy = Math.min(innerH * 0.4, heroRx * (0.84 + rand() * 0.14));
@@ -1283,23 +1294,27 @@ export function runGenerateOrganicAsset(params: {
       const compRy = heroRy * (0.76 + rand() * 0.14);
       const compCx = Math.max(
         innerX + compRx + 2,
-        Math.min(innerX + innerW - compRx - 2, heroCx + compSide * heroRx * (0.92 + rand() * 0.28))
+        Math.min(innerX + innerW - compRx - 2, heroCx + compSide * heroRx * (0.9 + rand() * 0.25))
       );
       const compCy = Math.max(innerY + compRy + 2, bellyY - compRy * 0.56);
       baseLobes.push(makeEllipse(compCx, compCy, compRx, compRy));
 
-      // Secondary shoulder billows stepping softly down toward the rounded flanks
+      // Secondary shoulder billows smoothly crowning both flanks so left/right edges round off organically
       const shoulderCount = 3 + Math.min(4, Math.ceil(density * 0.5));
       for (let i = 0; i < shoulderCount; i++) {
-        const u = 0.16 + (i / Math.max(1, shoulderCount - 1)) * 0.68 + (rand() - 0.5) * 0.05;
-        const clampedU = Math.max(0.14, Math.min(0.86, u));
+        const frac = shoulderCount === 1 ? 0.5 : i / (shoulderCount - 1);
+        const u = 0.2 + frac * 0.6 + (rand() - 0.5) * 0.035;
+        const clampedU = Math.max(0.18, Math.min(0.82, u));
         const arch = Math.sin(clampedU * Math.PI);
-        const rx = Math.max(innerW * 0.075, Math.min(innerW * 0.17, heroRx * (0.42 + 0.44 * arch) * (0.85 + rand() * 0.3)));
-        const ry = Math.max(innerH * 0.1, Math.min(innerH * 0.32, rx * (0.74 + rand() * 0.2)));
-        const cx = Math.max(innerX + rx + 1, Math.min(innerX + innerW - rx - 1, innerX + innerW * clampedU));
+        const rx = Math.max(
+          innerW * 0.085,
+          Math.min(innerW * 0.17, heroRx * (0.46 + 0.42 * arch) * (0.88 + rand() * 0.24))
+        );
+        const ry = Math.max(innerH * 0.125, Math.min(innerH * 0.32, rx * (0.78 + rand() * 0.18)));
+        const cx = Math.max(innerX + rx + 2, Math.min(innerX + innerW - rx - 2, innerX + innerW * clampedU));
         const cy = Math.max(
           innerY + ry + 1,
-          Math.min(bellyY - ry * 0.12, bellyY - ry * (0.4 + 0.36 * arch))
+          Math.min(bellyY - ry * 0.28, bellyY - ry * (0.44 + 0.32 * arch))
         );
         baseLobes.push(makeEllipse(cx, cy, rx, ry));
       }
@@ -1311,29 +1326,31 @@ export function runGenerateOrganicAsset(params: {
       recordItemBounds(bodyShape);
       const bb = bodyShape.bounds;
 
-      // Build cohesive full-width upper billowing midtone_body by shifting the entire multi-puff silhouette
-      // slightly upward and sunward, then intersecting with bodyShape so shadow_mass naturally cradles
-      // the full cloud underside and shadowed flanks without circular patch seams.
-      const midShifted = bodyShape.clone({ insert: false });
-      midShifted.translate(
-        new scope.Point(lx * bb.width * 0.025, -Math.max(4, bb.height * 0.16))
-      );
-      const midPuffClipped = midShifted.intersect(bodyShape, { insert: false });
-      midShifted.remove();
+      // Build cohesive full-width notch-free midtone_body:
+      // Expand horizontally (1.08x around center) and lift purely vertically (-0.11 * bb.height)
+      // with ZERO horizontal translation so BOTH the far-left and far-right flank puffs are 100%
+      // covered cleanly without exposing a dark triangular corner wedge on either flank, while
+      // shadow_mass softly cradles the undulating lower cloud belly.
+      const midMask = bodyShape.clone({ insert: false });
+      midMask.scale(1.08, 1.0, bb.center);
+      midMask.translate(new scope.Point(0, -Math.max(4, bb.height * 0.11)));
+      const midPuffClipped = midMask.intersect(bodyShape, { insert: false });
+      midMask.remove();
 
       // Build continuous directional sunlit upper-crown highlight spanning ALL upper billowing puffs
-      // (zero isolated circular patches, zero harsh sticker rim).
-      const crownDropY = Math.max(5, bb.height * 0.24);
-      const bodyShiftedAway = bodyShape.clone({ insert: false });
-      bodyShiftedAway.translate(new scope.Point(-lx * bb.width * 0.045, crownDropY));
-      const rawCrownCrescent = bodyShape.subtract(bodyShiftedAway, { insert: false });
-      bodyShiftedAway.remove();
+      // including both far-left and far-right shoulders with ZERO diagonal corner clip notch.
+      const crownDropY = Math.max(5, bb.height * 0.22);
+      const bodyShiftedDown = bodyShape.clone({ insert: false });
+      bodyShiftedDown.translate(new scope.Point(-lx * bb.width * 0.01, crownDropY));
+      const rawCrownCrescent = bodyShape.subtract(bodyShiftedDown, { insert: false });
+      bodyShiftedDown.remove();
 
+      // Wide gentle upper canopy band covering both flank shoulders cleanly without slicing off the far-right/left puff
       const upperCrownBand = makeEllipse(
-        bb.center.x + lx * bb.width * 0.06,
-        bb.top + bb.height * 0.18,
-        bb.width * 0.56,
-        bb.height * 0.48
+        bb.center.x,
+        bb.top + bb.height * 0.24,
+        bb.width * 0.68,
+        bb.height * 0.58
       );
       const crownClipped = rawCrownCrescent.intersect(upperCrownBand, { insert: false });
       rawCrownCrescent.remove();
