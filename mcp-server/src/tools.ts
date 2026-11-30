@@ -31,7 +31,6 @@ import {
   runBlendPaths,
   runCreate2PtPerspectiveBox,
   runCreateWaterReflection,
-  runGenerateOrganicAsset,
   runWrapToCylinder,
 } from './vectorToolsEngine.js';
 import { saveInspectionShotsToDisk } from './inspectionManager.js';
@@ -42,48 +41,33 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const KIT_DIR = path.join(REPO_ROOT, 'workspace', 'my-kit');
 
 /**
- * Official MCP Server Instructions — Illustrator Art-Director Constitution.
- * Explicitly scopes this MCP server to pure static commercial Vector/Illustrator SVG/EPS-10 authoring.
+ * Official MCP Server Instructions — VectorMotion Studio v1.0 (Freedom-First + Strict EPS-10).
  */
-export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio in static Adobe Illustrator SVG / EPS-10 authoring mode. All tools create and refine static vector artwork.
+export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MCP Server v1.0 for commercial Adobe Illustrator SVG / EPS-10 production.
 
-## 1. Artboard & Tab-Isolated Hygiene
-- Check open tabs (\`list_document_tabs\` / \`inspect_scene\`) before starting a new illustration. If the active tab already contains artwork, open a fresh tab with \`create_document_tab\` rather than overwriting it.
-- MCP commands automatically target the server's tracked \`mcpActiveTabId\` (updated by \`create_document_tab\` / \`switch_document_tab\`), or any explicit \`tabId\` you pass — so browsing other tabs in the Studio UI will NEVER hijack your in-flight edits or visual inspection shots.
-- Default artboard is \`5334×3000\` (\`16:9-4k\`, ~16 MP) unless the user asks for different dimensions or aspect ratio (\`3:2-stock\` 5000×3334, \`4:3-4k\` 4800×3600, \`1:1-3k\` 4000×4000, \`9:16-4k\` 3000×5334).
+## 1. Full Creative Freedom
+- No forced flat-2D or template style. Draw freely with \`batch_upsert_layers\` / \`upsert_layer\` using smooth cubic/quadratic Bézier curves (\`C\`/\`Q\`), multi-stop gradients, organic forms, and rich detail appropriate to the user's request.
+- Organize distinct subjects into clean semantic \`<g id="...">\` groups (with descriptive English names and \`parentId\` for sub-layers) so you can surgically inspect or update any object with \`get_layer_svg\` / \`upsert_layer\`.
+- Check open tabs (\`list_document_tabs\` / \`inspect_scene\`) before starting a new illustration; open a fresh tab with \`create_document_tab\` rather than overwriting existing artwork. MCP tracks \`mcpActiveTabId\` independently of human UI tab browsing (default artboard \`5334×3000\`, \`16:9-4k\`).
 
-## 2. Technical EPS-10 Rules (Full Artistic Freedom)
-- You have complete artistic freedom in style, palette, shading, opacity, gradients, and \`<clipPath>\`. Native SVG \`opacity\`, \`fill-opacity\`, \`stroke-opacity\`, \`stop-opacity\`, gradients, and \`<clipPath>\` are preserved cleanly for Adobe Illustrator's EPS-10 exporter (\`export_clean_svg\` defaults to \`flattenOpacity: false\` and strips redundant nested \`xmlns\` attributes).
-- Keep ONLY these hard technical rules:
-  - NO embedded raster \`<image>\` elements.
-  - NO SVG \`<filter>\` / \`<fe*>\` blurs or drop-shadows (these rasterize in EPS-10).
-  - NO SVG \`<mask>\` elements (use \`<clipPath>\` and gradient \`stop-opacity\` instead).
-  - NO live \`<text>\` / \`<tspan>\` elements (outline typography as paths if ever needed).
-  - Close filled \`<path>\` geometry cleanly with \`Z\` (or set \`fill="none"\` for open strokes), and ensure every \`url(#id)\` reference exists in \`<defs>\`.
+## 2. Strict EPS-10 Technical Constraints (Non-Negotiable)
+- NEVER use \`<filter>\`, \`<feGaussianBlur>\`, \`<image>\`, \`<text>\`/\`<tspan>\`, or \`<mask>\`.
+- Use only pure vector paths/primitives, native \`<linearGradient>\` / \`<radialGradient>\`, native \`opacity\` (\`fill-opacity\`, \`stroke-opacity\`, \`stop-opacity\`), and minimal \`<clipPath>\` when genuinely needed.
+- NEVER let large glow \`<circle>\`/\`<ellipse>\` elements spill outside artboard bounds (\`x < 0\` or \`y < 0\` or beyond \`width\`/\`height\`). For sun halos or atmospheric glows, always fill a bounded \`<rect x="0" y="0" width="W" height="H">\` using a \`gradientUnits="userSpaceOnUse"\` \`<radialGradient>\`.
+- Close filled \`<path>\` geometry cleanly with \`Z\` (or set \`fill="none"\` for open strokes), and ensure every \`url(#id)\` reference exists in \`<defs>\`.
 
-## 3. Clean Semantic Grouping for Fast Surgical Edits
-- Organize every distinct object in its own semantic Illustrator \`<g id="...">\` group (using descriptive English names like \`Background\`, \`Window_Frame\`, \`Desk_Lamp\`, and \`parentId\` for logical child sub-layers — avoid generic \`Layer_1\` or numeric prefixes).
-- Clean grouping lets you jump straight to any single object with \`get_layer_svg\` / \`batch_get_layers\` (which also returns \`referencedDefsSvg\`) and surgically update it with \`upsert_layer\` without scanning or rewriting the rest of the scene.
-- Respect \`inheritedTransformOffset\` when editing nested layers, and note that \`<defs>\` are preserved across live edits (pruned only on final export).
+## 3. Accurate Tool Expectations (Use Math Tools Surgically)
+- \`revolve_profile\`: Use for 3D turned/cylindrical vessels (pots, vases, glasses, bottles, lanterns). Any attached cap/base must match the vessel's elliptical \`pitchDeg\` curvature (never flat 2D rectangles), and any plant/stem inside a pot must sit ABOVE the pot layer originating from the inner dark cavity.
+- \`wrap_to_cylinder\`: Use for wrapping facades, labels, or patterns onto curved cylinders/towers (use \`bottomPitchDeg: 0\` with negative top \`pitchDeg\` for tall towers on a flat ground line).
+- \`create_water_reflection\`: Always use for waterfront reflections instead of hand-drawing flat mirrored rectangles; pass \`fadeColor\` matching the deep water tone.
+- \`project_to_quad\`: Use to map detailed flat artwork/facades onto angled 2-point walls.
+- \`spline_path\`: Use for smooth tapered organic strokes (trunks, branches, cables, ribbons).
+- \`project_shadow\`: Solid flat-base objects only (\`softFalloff: true\` directional gradient by default, \`contactBoost: false\` default for a single clean shadow path); NEVER use on multi-legged furniture (chairs, tables, benches) — draw one unified directional gradient shadow polygon manually anchored to the feet instead.
+- Keep roof soffits (\`bottom\` overhang faces) behind upper-floor walls so they never slice across upper windows.
+- Structural box/mount/extrude helpers (\`create_perspective_box\`, \`create_2pt_perspective_box\`, \`mount_on_plane\`, \`extrude_path\`, with optional \`autoGradient: true\`) are strictly OPTIONAL and never mandatory. When you choose to use perspective boxes on connected structures, keep a Unified Perspective System (never mix 1-point and 2-point boxes on the same connected building) and Ground Everything First with a continuous land/floor plane.
 
-## 4. Pure-Math Geometry, Realism, Perspective & Reflection Helpers (100% Optional)
-Use these pure-math EPS-10 helpers whenever they save time or eliminate tricky SVG math — or write raw SVG directly whenever preferred:
-- \`boolean_path\` (\`unite | subtract | intersect | exclude\`), \`round_and_offset\`, \`mirror_and_array\`, \`expand_stroke\`.
-- \`project_shadow\`: cast shadow on flat/sloped floors or tabletops with \`softFalloff: true\` (default for \`mode: "cast"\` — directional cast-vector \`<linearGradient>\` fading softly from base to far tip + \`contactBoost\` dark base core) and optional \`clipToLayerId\` / \`clipPolygon\`. For water reflections of multi-colored scenes, prefer \`create_water_reflection\` instead.
-- \`create_water_reflection\`: reflects one or more live colored layers (preserving their exact gradients, strokes, cylindrical curves, and nested group transforms) vertically below \`waterlineY\` using **continuous sinusoidal cubic Bézier wave warping** (silky S-wave curves with zero stair-stepping and zero slice overlap seam lines). Uses strictly flush zero-overlap opacity bands when \`fadeColor\` is omitted, or a single-pass silhouette-clipped \`fadeColor\` vertical gradient wash when provided (defaults \`role: "backdrop"\`).
-- \`create_perspective_box\` (1-point box with optional \`autoGradient: true\` subtle editorial face shading, \`topCenterLine\`, and horizontal above-eye \`primaryMountPlane\`), \`create_2pt_perspective_box\` (2-point box with optional \`autoGradient: true\` returning \`project_to_quad\`-ready quads), \`get_layer_anchors\` (deduplicated planes), \`mount_on_plane\` (supports \`tuckPx\`, \`defsSvg\`, \`skewY\`, \`aboveEye\` clipping with automatic contact-shadow suppression).
-- \`project_to_quad\` (2/3-point perspective homography), \`wrap_to_cylinder\` (cylindrical UV wrapper with \`silhouetteD\` and optional \`bottomPitchDeg: 0\` so tall curved towers have a curved roof AND a flush flat ground base), \`spline_path\` (smooth centripetal Bézier curves with width taper & \`simplifyTolerancePx\`), \`revolve_profile\` (3D cylindrical/domed vessels with Fresnel glass & opt-in creases), \`extrude_path\` (2.5D rigid extrusion & directional bevel), \`blend_paths\` (Illustrator Object -> Blend morph), \`generate_organic_asset\` (deterministic seeded v3 feathered full-width multi-puff \`cloud_bank\`, multi-crown \`foliage_cluster\`, and feathered \`water_ripples\` with auto-hoisted \`<defs>\`).
-
-## 4.5. Unified Camera & Scene Grounding Rules (Mandatory)
-- **Unified Perspective System:** Never mix \`create_perspective_box\` (1-point frontal) with \`create_2pt_perspective_box\` (2-point angled) on connected structures (e.g., a deck, porch, or annex attached to a 2-point building MUST use \`create_2pt_perspective_box\` with the exact same \`vpLeft\` / \`vpRight\`).
-- **Ground Everything First:** Always build a continuous land/floor/foundation plane under architectural subjects before placing props, and only use tools that genuinely belong to the scene's design (never shoehorn unrelated geometry just to showcase a tool).
-
-## 5. Mandatory Multi-Shot & Isolated Visual Inspection Workflow
-- Use \`inspect_scene()\` (full canvas, zoomed \`region\`, or non-destructive \`isolate: true\` / \`isolateLayerIds\` with optional \`isolateBackground\` — solid \`#RRGGBB\` hex or \`"checkerboard"\`, defaulting to clean solid light neutral \`#F1F5F9\`; pass \`"#0F172A"\` when inspecting bright/translucent clouds, ripples, or glints) for fast deterministic geometry/tree/audit checks.
-- When your client cannot display MCP image blocks directly (e.g. Gemini Web), you MUST use \`request_visual_inspection(shots)\` with this 2-pass visual QA discipline:
-  1. **Pass 1 (Full 10-Shot Budget):** Immediately after completing the first full pass of an illustration, you MUST call \`request_visual_inspection\` using the FULL 10-shot budget — \`1 full\` overview shot PLUS \`9 tight layer/rect close-ups\` targeting curves, seams, shadows, contact joints, overlaps, and fine hero details (never rely on a single full-canvas shot alone). Use \`isolate: true\` (or \`isolateLayerIds: [...]\`) on 1–3 shots whenever inspecting translucent, subtle, or overlapping elements (clouds, foliage crowns, shadows, reflections, glass vessels), setting \`isolateBackground: "#0F172A"\` for bright/translucent light assets or keeping the default clean \`"#F1F5F9"\` for dark shapes. Pause and wait for the user to paste the screenshots into chat.
-  2. **Pass 2 (Verification Inspection After Fixes):** After applying visual fixes from Pass 1, you SHOULD run a second \`request_visual_inspection\` call (up to 10 shots covering every repaired region, isolated re-checks as needed, and a \`full\` shot) to verify every fix visually instead of assuming edits succeeded blindly.
-- Before finishing, verify \`run_stock_audit()\` passes with 0 \`FAIL\` blockers (including zero broken \`url(#...)\` refs) and \`audit_seams()\` is clean.`;
+## 4. Mandatory Verification
+- After Pass 1, run \`run_stock_audit\` (must have \`0\` technical blockers / \`0 FAIL\`), \`audit_seams\`, and \`request_visual_inspection\` (use the 10-shot budget: \`1 full\` overview + tight close-ups + isolated solid-hex \`isolateBackground\` checks where helpful, e.g. \`"#0F172A"\` for bright/translucent layers or default \`"#F1F5F9"\`), then fix any visible defects and run a Pass 2 verification inspection before finalizing.`;
 
 const NonZeroScaleSchema = z
   .number()
@@ -898,7 +882,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'audit_seams',
-    'Zero-cost deterministic mathematical SVG geometry & Z-order auditor (0ms, no external APIs). Reports 6 objective defect checks: OUT_OF_BOUNDS, STRAY_OR_EMPTY_PATH, INTRA_GROUP_OCCLUSION, CONTAINMENT_VIOLATION (high — elements tagged data-vm-inside="parentId" spilling outside parent silhouette), MITER_STEP_MISMATCH (medium — 2–30px vertical step mismatches at shared architectural corner edges), and SLOPED_SURFACE_FLAT_SHADOW (medium — horizontal shadow ellipses crossing sloped planes).',
+    'Zero-cost deterministic mathematical SVG geometry & Z-order auditor (0ms, no external APIs). Reports 6 objective defect checks: OUT_OF_BOUNDS, STRAY_OR_EMPTY_PATH, INTRA_GROUP_OCCLUSION, CONTAINMENT_VIOLATION (high — elements tagged data-vm-inside="parentId" spilling outside parent silhouette), MITER_STEP_MISMATCH (medium — 2–30px vertical step mismatches at shared architectural/furniture corner edges; skips natural/organic layers), and SLOPED_SURFACE_FLAT_SHADOW (medium — horizontal shadow ellipses crossing sloped planes).',
     {
       ...OptionalTabIdField,
       layerId: z
@@ -1450,7 +1434,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.3 project_shadow (Always Non-Destructive + Clipping + Soft Directional Falloff + Explicit When to use / When NOT to use)
   studioServer.tool(
     'project_shadow',
-    'Project a layer/path union silhouette into a skewed/scaled cast shadow or flat silhouette reflection anchored flush to a flat or sloped baseline, with optional surface clipping via `clipToLayerId` or `clipPolygon` so shadows never spill off tabletops or stairs. Supports EPS-10 `softFalloff` (defaults to `true` for `mode: "cast"` — emits a true directional `userSpaceOnUse` `<linearGradient>` aligned along the exact cast vector from the base anchor to the farthest projected tip, fading softly from base opacity to ~4% at the tip) and `contactBoost` (tight clipped dark contact shadow core hugging the base), auto-hoisting `<defs>` on upsert. ALWAYS non-destructive (never deletes or modifies source layers). WHEN TO USE: flat or sloped single-plane floors, tabletops, shelves, or planar walls with a clear baseline. WHEN NOT TO USE: multi-colored rippled water reflections (use `create_water_reflection` instead), multi-level/stepped surfaces (stairs, split shelves), or curved/organic host objects where manual clipped shadow shapes are more accurate.',
+    'Project a solid flat-base layer/path union silhouette into ONE clean directional cast shadow anchored flush to a flat or sloped baseline, with optional surface clipping via `clipToLayerId` or `clipPolygon` so shadows never spill off tabletops or ledges. Supports EPS-10 `softFalloff` (defaults to `true` for `mode: "cast"` — emits a true directional `userSpaceOnUse` `<linearGradient>` along the cast vector fading softly from base opacity toward ~2% at the tip) and opt-in `contactBoost` (defaults to `false` so only ONE clean shadow path is emitted with zero double-shadow artifacts), auto-hoisting `<defs>` on upsert. ALWAYS non-destructive. WHEN TO USE: solid, flat-base grounded objects whose bottom rests on one plane (planters, bottles, pillars, boxes, solid lanterns). WHEN NOT TO USE: multi-legged 3D furniture (chairs, tables, benches) where feet touch the floor at different Y depths — a single `baselineY` fragments the legs and creates jagged `evenodd` holes (for multi-legged furniture, draw one unified directional gradient shadow polygon manually anchored to the feet); also do not use for multi-colored water reflections (use `create_water_reflection`).',
     {
       ...OptionalTabIdField,
       source: PathInputSchema,
@@ -1486,11 +1470,11 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       softFalloff: z
         .boolean()
         .optional()
-        .describe('When true (default for mode="cast"), emits a directional userSpaceOnUse <linearGradient> along the cast vector fading smoothly from base opacity toward ~4% at the far tip. Set false for crisp graphic solid shadow fills.'),
+        .describe('When true (default for mode="cast"), emits a directional userSpaceOnUse <linearGradient> along the cast vector fading smoothly from base opacity toward ~2% at the far tip. Set false for crisp graphic solid shadow fills.'),
       contactBoost: z
         .boolean()
         .optional()
-        .describe('When true (default when softFalloff is enabled), adds a tight clipped darker contact-occlusion core along the base anchor.'),
+        .describe('When true (defaults to false), adds a secondary tighter contact-occlusion core along the base anchor. Leave false for one clean single directional gradient shadow path without double-shadow artifacts.'),
       clipToLayerId: z
         .string()
         .min(1)
@@ -1757,7 +1741,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.6 create_perspective_box
   studioServer.tool(
     'create_perspective_box',
-    '0ms 1-point perspective architectural box/shelf/beam generator. Given vanishing point `vp: {x, y}` and `frontFace: {x, y, width, height}`, returns exact visible-face polygons (auto-culling hidden back/end caps), exact surface line equations `y(x) = m*x + b`, `topCenterLine` (mid-depth tabletop mount line when below eye), horizontal `primaryMountPlane` when `aboveEye: true`, `skewDeg`, and `data-vm-plane`/`data-vm-above-eye`/`data-vm-vp` tags for downstream `mount_on_plane` calls. Set `autoGradient: true` for subtle editorial EPS-10 depth gradients (14–16% lightness shift per visible face, auto-hoisted to `<defs>`). Optionally auto-upserts via `targetLayerId`. WHEN TO USE: 1-point rooms, shelves, tables, beams, and cabinetry facing the viewer. WHEN NOT TO USE: 2-point angled corner buildings/furniture (use `create_2pt_perspective_box`).',
+    'OPTIONAL structural helper (never mandatory, and never intended to restrict creative styling or force flat/sealed cubes): 0ms 1-point perspective architectural box/shelf/beam generator. Given vanishing point `vp: {x, y}` and `frontFace: {x, y, width, height}`, returns exact visible-face polygons (auto-culling hidden back/end caps), exact surface line equations `y(x) = m*x + b`, `topCenterLine` (mid-depth tabletop mount line when below eye), horizontal `primaryMountPlane` when `aboveEye: true`, `skewDeg`, and `data-vm-plane`/`data-vm-above-eye`/`data-vm-vp` tags for downstream `mount_on_plane` calls. Set `autoGradient: true` for subtle editorial EPS-10 depth gradients (14–16% lightness shift per visible face, auto-hoisted to `<defs>`). Optionally auto-upserts via `targetLayerId`. WHEN TO USE: optionally scaffolding 1-point rooms, shelves, tables, beams, or cabinetry facing the viewer. WHEN NOT TO USE: 2-point angled corner buildings/furniture (use `create_2pt_perspective_box` or draw custom Bézier architecture directly).',
     {
       ...OptionalTabIdField,
       vp: z.object({ x: z.number(), y: z.number() }),
@@ -1877,7 +1861,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.8 mount_on_plane
   studioServer.tool(
     'mount_on_plane',
-    '0ms surface-mounting solver: snaps an existing canvas layer (`layerId`) or new `innerSvg` flush onto a horizontal or sloped surface line `(x1,y1)->(x2,y2)` with zero floating. Supports optional `tuckPx` (defaults to 4px when `aboveEye: true` so objects tuck realistically behind a shelf lip), wall-plane `skewY(skewDeg)`, unique `<clipPath id="clip-mount-${layerId}">` when `aboveEye: true`, and slope-matched contact shadows (automatically suppressed when `aboveEye: true` so shadows never bleed onto the shelf front face). Auto-upserts when `targetLayerId` or `layerId` is provided (set `applyToCanvas: false` to compute math only). WHEN NOT TO USE: stepped/multi-level shelves or curved organic host objects where manual placement is more accurate.',
+    'OPTIONAL structural helper (never mandatory, and never intended to restrict creative styling or force flat/sealed cubes): 0ms surface-mounting solver that snaps an existing canvas layer (`layerId`) or new `innerSvg` flush onto a horizontal or sloped surface line `(x1,y1)->(x2,y2)` with zero floating. Supports optional `tuckPx` (defaults to 4px when `aboveEye: true` so objects tuck realistically behind a shelf lip), wall-plane `skewY(skewDeg)`, unique `<clipPath id="clip-mount-${layerId}">` when `aboveEye: true`, and slope-matched contact shadows (automatically suppressed when `aboveEye: true` so shadows never bleed onto the shelf front face). Auto-upserts when `targetLayerId` or `layerId` is provided (set `applyToCanvas: false` to compute math only). WHEN NOT TO USE: stepped/multi-level shelves or curved organic host objects where direct hand placement is more accurate.',
     {
       ...OptionalTabIdField,
       layerId: z
@@ -2425,7 +2409,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.4 extrude_path
   studioServer.tool(
     'extrude_path',
-    '2.5D Illustrator Extrude & Bevel for rigid shapes, logos, badges, tiles, and slabs. Offsets a closed front path by `vector: { dx, dy }`, computes visible outward-facing side-wall quads shaded smoothly against `lightAngleDeg` between `sideDark` and `sideLit`, and optionally generates directionally lit inner chamfer/bevel facets (`bevelPx`) shaded against `lightAngleDeg` (lit edges toward the light, shadowed edges away from the light). Returns clean SVG/JSON by default and optionally auto-upserts via `targetLayerId` (always non-destructive). WHEN TO USE: isometric/oblique slabs, extruded signs, thick buttons, wooden blocks, plaques, or geometric icons. WHEN NOT TO USE: 1-point perspective architectural rooms converging to a vanishing point (use `create_perspective_box`) or round lathe vessels (use `revolve_profile`).',
+    'OPTIONAL structural helper (never mandatory, and never intended to restrict creative styling or force flat/sealed cubes): 2.5D Illustrator Extrude & Bevel for rigid shapes, logos, badges, tiles, and slabs. Offsets a closed front path by `vector: { dx, dy }`, computes visible outward-facing side-wall quads shaded smoothly against `lightAngleDeg` between `sideDark` and `sideLit`, and optionally generates directionally lit inner chamfer/bevel facets (`bevelPx`) shaded against `lightAngleDeg` (lit edges toward the light, shadowed edges away from the light). Returns clean SVG/JSON by default and optionally auto-upserts via `targetLayerId` (always non-destructive). WHEN TO USE: optionally creating isometric/oblique slabs, extruded signs, thick buttons, wooden blocks, plaques, or geometric icons. WHEN NOT TO USE: organic hand-drawn forms, 1-point perspective architectural rooms converging to a vanishing point, or round lathe vessels (use `revolve_profile`).',
     {
       ...OptionalTabIdField,
       input: PathInputSchema,
@@ -2490,7 +2474,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.5 create_2pt_perspective_box (Phase 3)
   studioServer.tool(
     'create_2pt_perspective_box',
-    'Exact 2-point perspective architectural box/building/furniture generator. Given left and right vanishing points (`vpLeft`, `vpRight`) and a vertical front corner (`frontEdge: { x, topY, bottomY }`), emits strictly closed EPS-10 `<path>` faces (auto-culling hidden caps relative to the horizon) AND returns exact `{ tl, tr, br, bl }` quads (`leftQuad`, `rightQuad`, optional `topQuad`/`bottomQuad`) directly compatible with `project_to_quad`. Set `autoGradient: true` for subtle editorial EPS-10 depth gradients (14–16% lightness shift per visible face, auto-hoisted to `<defs>`). Optionally auto-upserts via `targetLayerId`. WHEN TO USE: street corner buildings, angled cabinets, isometric-like 2-point furniture, or packaging boxes. WHEN NOT TO USE: 1-point frontal rooms (use `create_perspective_box`).',
+    'OPTIONAL structural helper (never mandatory, and never intended to restrict creative styling or force flat/sealed cubes): exact 2-point perspective architectural box/building/furniture generator. Given left and right vanishing points (`vpLeft`, `vpRight`) and a vertical front corner (`frontEdge: { x, topY, bottomY }`), emits strictly closed EPS-10 `<path>` faces (auto-culling hidden caps relative to the horizon) AND returns exact `{ tl, tr, br, bl }` quads (`leftQuad`, `rightQuad`, optional `topQuad`/`bottomQuad`) directly compatible with `project_to_quad`. Set `autoGradient: true` for subtle editorial EPS-10 depth gradients (14–16% lightness shift per visible face, auto-hoisted to `<defs>`). Optionally auto-upserts via `targetLayerId`. WHEN TO USE: optionally scaffolding street corner buildings, angled cabinets, 2-point furniture, or packaging boxes. WHEN NOT TO USE: organic or custom-sculpted architecture drawn directly with Bézier paths, or 1-point frontal rooms (use `create_perspective_box`).',
     {
       ...OptionalTabIdField,
       vpLeft: Point2DSchema,
@@ -2695,76 +2679,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
-  // 6.8 generate_organic_asset (v3 Feathered Pure-Vector Realism)
-  studioServer.tool(
-    'generate_organic_asset',
-    'Deterministic seeded pure-vector organic asset builder (`cloud_bank`, `foliage_cluster`, `water_ripples`) with feathered EPS-10 `<defs>` gradients (ZERO `<filter>` or `<mask>`). Emits 3 semantic closed `<path>` groups (`shadow_mass`, `midtone_body`, `sunlit_rim`) plus self-contained `defsSvg` (auto-hoisted to `<defs>` on `targetLayerId` upsert): cohesive full-width multi-puff clouds where `midtone_body` spans all upper billowing puffs above a cradled lower `shadow_mass` belly and `sunlit_rim` highlights all upper crowns seamlessly, multi-crown botanical foliage with interior shaded canopy pockets (no flat saucer base), and horizontally feathered perspective water shimmers. Identical inputs + `seed` produce byte-for-byte identical SVG. WHEN TO USE: clouds, hedges/tree canopies, and glistening water ripples. WHEN NOT TO USE: hero botanical close-ups requiring custom named leaf/petal anatomy (use `spline_path` + `revolve_profile`).',
-    {
-      ...OptionalTabIdField,
-      kind: z.enum(['cloud_bank', 'foliage_cluster', 'water_ripples']),
-      bbox: z.object({
-        x: z.number(),
-        y: z.number(),
-        width: z.number().min(4),
-        height: z.number().min(4),
-      }),
-      seed: z.number().int().optional().describe('Deterministic PRNG seed (default 42).'),
-      lightAngleDeg: z
-        .number()
-        .min(-360)
-        .max(360)
-        .optional()
-        .describe('Directional light angle in degrees (default -55, top-right/top-left sunlight).'),
-      palette: z
-        .object({
-          shadow: z.string(),
-          midtone: z.string(),
-          highlight: z.string(),
-        })
-        .optional(),
-      density: z.number().min(1).max(10).optional().describe('Detail density 1..10 (default 5).'),
-      targetLayerId: z.string().min(1).max(80).optional(),
-      targetName: z.string().min(1).max(80).optional(),
-      parentId: z.string().min(1).max(80).optional(),
-    },
-    async (args) => {
-      try {
-        const targetTabId = resolveTargetTabId(args.tabId);
-        const result = runGenerateOrganicAsset({
-          kind: args.kind,
-          bbox: args.bbox,
-          seed: args.seed,
-          lightAngleDeg: args.lightAngleDeg,
-          palette: args.palette,
-          density: args.density,
-          gradientIdPrefix: args.targetLayerId ? `org_${args.targetLayerId}` : undefined,
-        });
-
-        const canvasSync = await optionalUpsertAndCleanup({
-          tabId: targetTabId,
-          targetLayerId: args.targetLayerId,
-          targetName: args.targetName,
-          parentId: args.parentId,
-          innerSvg: result.svg,
-          defsSvg: result.defsSvg,
-          replaceSource: false,
-        });
-
-        if (canvasSync.upsertError) {
-          return formatToolResult({ ok: false, error: canvasSync.upsertError });
-        }
-
-        return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
-      } catch (err) {
-        return formatToolResult({
-          ok: false,
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
-    }
-  );
-
-  // 6.9 create_water_reflection (Pure EPS-10 Continuous Wave-Warped Water Reflection)
+  // 6.8 create_water_reflection (Pure EPS-10 Continuous Wave-Warped Water Reflection)
   studioServer.tool(
     'create_water_reflection',
     'Pure EPS-10 true-color continuous wave-warped water reflection generator. Reflects one or more live Studio canvas layers (`sourceLayerId` or `sourceLayerIds`) vertically below `waterlineY`, preserving all original colors, strokes, nested group transforms, and optically flipped referenced `<defs>` gradients (namespaced cleanly with ZERO duplicate element IDs). Converts source primitives into cubic Béziers and applies adaptive continuous sinusoidal S-wave warping (ZERO blocky stair-stepping and ZERO horizontal overlap seam lines). When `fadeColor` is omitted, fades opacity smoothly downward across strictly flush zero-overlap `<clipPath>` bands (`rippleSlices`); when `fadeColor` is provided, emits ONE single smoothly warped reflection group (no slice duplication) with a vertical `fadeColor` `<linearGradient>` wash clipped strictly to the warped reflection silhouette. Wraps output in `<g data-vm-role="reflection">` and defaults `role` to `"backdrop"` on auto-upsert. WHEN TO USE: reflecting skylines, towers, trees, boats, sunsets, or waterfront architecture in lakes, rivers, puddles, or wet plazas. WHEN NOT TO USE: dark monochrome cast shadows on dry floors/tables (use `project_shadow`).',

@@ -40,6 +40,35 @@ function hasExcludedNonStructuralAncestor(
   return false;
 }
 
+const NATURAL_ORGANIC_TOKEN_RE =
+  /\b(?:pine[a-z]*|spruce[a-z]*|trees?|treeline|treetops?|treetrunks?|forests?|foliage|bush(?:es|y)?|grass(?:es|y|land)?|reeds?|reedy|rocks?|rocky|boulders?|(?:lake|sea|river)?shores?(?:line)?s?|mountains?(?:side|range|peak)?s?|(?:foot)?hills?(?:side|top)?s?|clouds?(?:scape|bank|y)?|waters?(?:line|way|fall)?s?|waves?|smoke|birds?)\b/i;
+
+function matchesNaturalOrganicPattern(text: string | undefined): boolean {
+  if (!text) return false;
+  const normalized = text
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/[^a-zA-Z]+/g, ' ')
+    .trim();
+  return normalized.length > 0 && NATURAL_ORGANIC_TOKEN_RE.test(normalized);
+}
+
+function isNaturalOrganicLayerOrAncestor(
+  layerId: string,
+  layerById: Map<string, VectorLayerMeta>
+): boolean {
+  if (matchesNaturalOrganicPattern(layerId)) return true;
+  let curr = layerById.get(layerId);
+  let guard = 0;
+  while (curr && guard++ < 24) {
+    if (matchesNaturalOrganicPattern(curr.id) || matchesNaturalOrganicPattern(curr.name)) {
+      return true;
+    }
+    curr = curr.parentId ? layerById.get(curr.parentId) : undefined;
+  }
+  return false;
+}
+
 function hasExcludedDomRoleAncestor(el: Element): boolean {
   let curr: Element | null = el;
   while (curr && curr.tagName.toLowerCase() !== 'svg') {
@@ -1315,10 +1344,13 @@ export function runSeamAudit(
     }
 
     // 5. Structural Miter/Step Mismatch Check (`MITER_STEP_MISMATCH`, severity: 'medium')
-    // Flags 2–30px vertical step mismatches where two structural edges from different non-backdrop layers
-    // meet end-to-end horizontally within <= 4px at a shared corner X.
+    // Flags 2–30px vertical step mismatches where two structural edges from different non-backdrop,
+    // non-organic architectural/furniture layers meet end-to-end horizontally within <= 4px at a shared corner X.
     const miterEdges = structuralEdges.filter(
-      (e) => !e.isBackdropOrLighting && (!scopedIds || scopedIds.has(e.ownerId))
+      (e) =>
+        !e.isBackdropOrLighting &&
+        !isNaturalOrganicLayerOrAncestor(e.ownerId, layerById) &&
+        (!scopedIds || scopedIds.has(e.ownerId))
     );
 
     const CORNER_X_TOL = 4;

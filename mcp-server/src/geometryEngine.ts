@@ -618,7 +618,7 @@ export function runProjectShadow(params: {
   const fill = params.fill ?? '#0B1220';
   const opacity = Math.max(0.02, Math.min(1, params.opacity ?? 0.28));
   const softFalloff = params.softFalloff ?? mode === 'cast';
-  const contactBoost = params.contactBoost ?? softFalloff;
+  const contactBoost = params.contactBoost ?? false;
 
   return withPaperScope((scope) => {
     const items = importInputToPathItems(scope, params.source);

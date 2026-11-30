@@ -1015,18 +1015,7 @@ test('PHASE 3 MCP INTEGRATION & 10-SHOT WORKFLOW CONTRACT: all 4 new tools + cli
     assert.equal(blendRes.ok, true, blendRes.error);
     assert.equal(blendRes.data?.stepCount, 5);
 
-    const cloudRes = await callToolJson<{ upsertedLayerId?: string }>(
-      client,
-      'generate_organic_asset',
-      {
-        kind: 'cloud_bank',
-        bbox: { x: 600, y: 200, width: 1100, height: 340 },
-        seed: 77,
-        targetLayerId: 'Sky_Cloud_Bank',
-      }
-    );
-    assert.equal(cloudRes.ok, true, cloudRes.error);
-    assert.equal(cloudRes.data?.upsertedLayerId, 'Sky_Cloud_Bank');
+    assert.equal(listed.tools.some((t) => t.name === 'generate_organic_asset'), false, 'generate_organic_asset must not be registered in v1.0');
 
     // 3. Test project_shadow clipToLayerId via MCP
     await callToolJson(client, 'batch_upsert_layers', {
@@ -1483,7 +1472,7 @@ test('WORKSTREAM 2: v3 feathered organic <defs>, directional softFalloff project
   assert.ok(foliage.defsSvg.includes('<linearGradient') && foliage.defsSvg.includes('<radialGradient'));
   assert.equal(/<(filter|mask|image)\b/i.test(foliage.svg + foliage.defsSvg), false);
 
-  // 2. project_shadow: softFalloff=true (default for cast) emits true directional userSpaceOnUse gradient + contactBoost
+  // 2. project_shadow: softFalloff=true (default for cast) emits ONE single directional userSpaceOnUse gradient path by default (contactBoost=false)
   const softShadow = runProjectShadow({
     source: { svg: '<rect x="400" y="300" width="120" height="300" />' },
     baselineY: 600,
@@ -1498,10 +1487,21 @@ test('WORKSTREAM 2: v3 feathered organic <defs>, directional softFalloff project
   const x1m = softShadow.defsSvg!.match(/x1="([^"]+)"/);
   const x2m = softShadow.defsSvg!.match(/x2="([^"]+)"/);
   assert.ok(x1m && x2m && Math.abs(Number(x2m[1]) - Number(x1m[1])) > 20, 'Directional shadow gradient must align along angled cast vector');
-  // contactBoost emits a second base contact-occlusion path
-  assert.ok(extractPathAttrs(softShadow.svg).length >= 2, 'softFalloff + contactBoost must emit both cast body and contact core paths');
+  // Default contactBoost=false emits strictly ONE clean shadow path (zero double-shadow artifact)
+  assert.equal(extractPathAttrs(softShadow.svg).length, 1, 'project_shadow must default contactBoost=false and emit ONE single shadow path');
   assert.equal(/<(filter|mask|image)\b/i.test(softShadow.svg + softShadow.defsSvg!), false);
   assert.equal(runStockAudit(wrapArtboard(softShadow.svg, 2000, 1500, softShadow.defsSvg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+
+  // Explicit contactBoost=true still emits both cast body and base contact-occlusion core
+  const boostedShadow = runProjectShadow({
+    source: { svg: '<rect x="400" y="300" width="120" height="300" />' },
+    baselineY: 600,
+    lightAngleDeg: 38,
+    stretch: 0.65,
+    contactBoost: true,
+    gradientIdPrefix: 'shd_tower_boost',
+  });
+  assert.ok(extractPathAttrs(boostedShadow.svg).length >= 2, 'Explicit contactBoost: true must emit both cast body and contact core paths');
 
   // softFalloff: false falls back cleanly to solid graphic shadow with no defsSvg
   const flatShadow = runProjectShadow({
@@ -1880,10 +1880,13 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
     // Document SVG MUST be completely untouched (non-destructive isolation)
     assert.equal(doc.svgString, svgBeforeIsolation, 'Isolated inspection must never mutate document SVG or visibility flags');
 
-    // 5. Workstream 5: MCP instructions & tool documentation contract check
+    // 5. Workstream 5 + v1.0 Cleanup: MCP instructions & tool documentation contract check
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /Full Creative Freedom/);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /gradientUnits="userSpaceOnUse"/);
     assert.match(STUDIO_MCP_INSTRUCTIONS, /bottomPitchDeg/);
     assert.match(STUDIO_MCP_INSTRUCTIONS, /autoGradient/);
     assert.match(STUDIO_MCP_INSTRUCTIONS, /softFalloff/);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /contactBoost: false/);
     assert.match(STUDIO_MCP_INSTRUCTIONS, /create_water_reflection/);
     assert.match(STUDIO_MCP_INSTRUCTIONS, /isolateBackground/);
     assert.match(STUDIO_MCP_INSTRUCTIONS, /Unified Perspective System/);
@@ -1891,11 +1894,18 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
 
     const listed = await client.listTools();
     const byName = new Map(listed.tools.map((t) => [t.name, t]));
+    assert.equal(byName.has('generate_organic_asset'), false, 'generate_organic_asset must be unregistered in v1.0');
     assert.ok(byName.has('create_water_reflection'));
     assert.match(byName.get('wrap_to_cylinder')?.description || '', /bottomPitchDeg/);
     assert.match(byName.get('project_shadow')?.description || '', /softFalloff/);
+    assert.match(byName.get('project_shadow')?.description || '', /multi-legged/i);
+    assert.match(byName.get('project_shadow')?.description || '', /flat-base/i);
+    assert.match(byName.get('create_perspective_box')?.description || '', /OPTIONAL structural helper/);
     assert.match(byName.get('create_perspective_box')?.description || '', /autoGradient/);
+    assert.match(byName.get('create_2pt_perspective_box')?.description || '', /OPTIONAL structural helper/);
     assert.match(byName.get('create_2pt_perspective_box')?.description || '', /autoGradient/);
+    assert.match(byName.get('mount_on_plane')?.description || '', /OPTIONAL structural helper/);
+    assert.match(byName.get('extrude_path')?.description || '', /OPTIONAL structural helper/);
     assert.match(byName.get('request_visual_inspection')?.description || '', /isolateBackground/);
     assert.match(byName.get('inspect_scene')?.description || '', /isolateBackground/);
     assert.match(byName.get('group_layers')?.description || '', /bottom-to-top.*layerIds/i);
@@ -2027,6 +2037,72 @@ test('REGRESSION: cloud_bank covers rightmost/leftmost puffs cleanly (no dark co
       );
     }
   }
+});
+
+test('v1.0 CLEANUP: audit_seams skips MITER_STEP_MISMATCH on natural/organic layers while still catching architectural joins', () => {
+  const organicLayerNames = [
+    'Pine_Canopy',
+    'Spruce_Stand',
+    'Oak_Tree',
+    'Forest_Edge',
+    'Foliage_Mid',
+    'Bush_Left',
+    'Grass_Bank',
+    'Reed_Cluster',
+    'Rock_Outcrop',
+    'Boulder_01',
+    'Shore_Bank',
+    'Mountain_Ridge',
+    'Hill_Slope',
+    'Cloud_Layer',
+    'Water_Edge',
+    'Wave_Crest',
+    'Chimney_Smoke',
+    'Bird_Flock',
+  ];
+
+  // Every organic pattern paired with an architectural wall must skip MITER_STEP_MISMATCH
+  for (const organicId of organicLayerNames) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
+      <g id="${organicId}" data-layer-name="${organicId}">
+        <rect x="100" y="300" width="200" height="40" fill="#166534" />
+      </g>
+      <g id="Cabin_Wall" data-layer-name="Cabin Wall">
+        <rect x="300" y="310" width="200" height="40" fill="#78350F" />
+      </g>
+    </svg>`;
+    const layers = extractLayers(svg, {}, {});
+    const boxes = [
+      { id: organicId, name: organicId, x: 100, y: 300, width: 200, height: 40 },
+      { id: 'Cabin_Wall', name: 'Cabin Wall', x: 300, y: 310, width: 200, height: 40 },
+    ];
+    const report = runSeamAudit(svg, { width: 1200, height: 800 }, layers, boxes);
+    assert.equal(
+      report.defects.filter((d) => d.type === 'MITER_STEP_MISMATCH').length,
+      0,
+      `Natural/organic layer "${organicId}" must not trigger MITER_STEP_MISMATCH`
+    );
+  }
+
+  // Architectural walls (including "Street_*" which must NOT falsely match "tree") must still trigger MITER_STEP_MISMATCH
+  const archSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
+    <g id="Street_Wall_Left" data-layer-name="Street Wall Left">
+      <rect x="100" y="300" width="200" height="40" fill="#64748B" />
+    </g>
+    <g id="Street_Wall_Right" data-layer-name="Street Wall Right">
+      <rect x="300" y="312" width="200" height="40" fill="#475569" />
+    </g>
+  </svg>`;
+  const archLayers = extractLayers(archSvg, {}, {});
+  const archBoxes = [
+    { id: 'Street_Wall_Left', name: 'Street Wall Left', x: 100, y: 300, width: 200, height: 40 },
+    { id: 'Street_Wall_Right', name: 'Street Wall Right', x: 300, y: 312, width: 200, height: 40 },
+  ];
+  const archReport = runSeamAudit(archSvg, { width: 1200, height: 800 }, archLayers, archBoxes);
+  assert.ok(
+    archReport.defects.some((d) => d.type === 'MITER_STEP_MISMATCH'),
+    'Architectural Street_Wall join must still flag MITER_STEP_MISMATCH (must not falsely match "tree")'
+  );
 });
 
 
