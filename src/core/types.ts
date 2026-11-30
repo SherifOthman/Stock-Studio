@@ -239,6 +239,7 @@ export interface DocumentTabSummary {
   preset: ArtboardPresetId;
   layerCount: number;
   isActive: boolean;
+  isMcpTarget?: boolean;
 }
 
 export interface ClipboardLayerItem {
@@ -298,6 +299,7 @@ export interface AuditIssue {
 export interface AuditReport {
   status: 'PASS' | 'WARN' | 'FAIL';
   issues: AuditIssue[];
+  infoSummary?: Partial<Record<AuditHazardCode, number>>;
   compositionHints: CompositionHint[];
   summary: string;
   checkedAt: number;

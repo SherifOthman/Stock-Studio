@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type http from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { BridgeHealthStatusPayload } from './healthMonitor.js';
@@ -29,7 +30,9 @@ export class StudioWebSocketBridge {
   private port: number;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private pongTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
-  private queueTail: Promise<void> = Promise.resolve();
+  private mcpActiveTabId: string | null = null;
+  private docQueues = new Map<string, Promise<void>>();
+  private heldTabLocks = new AsyncLocalStorage<Set<string>>();
   private healthState: BridgeHealthStatusPayload = {
     wsConnected: false,
     tunnelActive: false,
@@ -39,6 +42,14 @@ export class StudioWebSocketBridge {
 
   constructor(port = Number(process.env.STUDIO_BRIDGE_PORT || 4110)) {
     this.port = port;
+  }
+
+  getMcpActiveTabId(): string | null {
+    return this.mcpActiveTabId;
+  }
+
+  setMcpActiveTabId(tabId: string | null): void {
+    this.mcpActiveTabId = tabId && tabId.trim().length > 0 ? tabId.trim() : null;
   }
 
   private clearHeartbeat(): void {
@@ -207,17 +218,51 @@ export class StudioWebSocketBridge {
     }
   }
 
+  /**
+   * Per-document re-entrant async serial mutex.
+   * Serializes all mutations/compound read-modify-write tool calls targeting the same document tab
+   * in strict FIFO order without deadlocking nested executeCommand calls inside the same tab lock.
+   */
+  runSerializedForTab<T>(tabId: string | undefined, task: () => Promise<T>): Promise<T> {
+    const key =
+      typeof tabId === 'string' && tabId.trim().length > 0
+        ? tabId.trim()
+        : this.mcpActiveTabId ?? '__default__';
+    const held = this.heldTabLocks.getStore();
+    if (held && held.has(key)) {
+      return task();
+    }
+
+    const prevTail = this.docQueues.get(key) ?? Promise.resolve();
+    const nextHeld = new Set(held ?? []);
+    nextHeld.add(key);
+
+    const runTask = () => this.heldTabLocks.run(nextHeld, task);
+    const resultPromise = prevTail.then(runTask, runTask);
+    const newTail = resultPromise.then(
+      () => undefined,
+      () => undefined
+    );
+    this.docQueues.set(key, newTail);
+    void newTail.finally(() => {
+      if (this.docQueues.get(key) === newTail) {
+        this.docQueues.delete(key);
+      }
+    });
+    return resultPromise;
+  }
+
   executeCommand<T = unknown>(
     command: Record<string, unknown>,
     timeoutMs = 15_000
   ): Promise<BridgeCommandResult<T>> {
-    const runTask = () => this.executeCommandDirect<T>(command, timeoutMs);
-    const resultPromise = this.queueTail.then(runTask, runTask);
-    this.queueTail = resultPromise.then(
-      () => undefined,
-      () => undefined
+    const explicitTabId =
+      typeof command.tabId === 'string' && command.tabId.trim().length > 0
+        ? command.tabId
+        : undefined;
+    return this.runSerializedForTab(explicitTabId, () =>
+      this.executeCommandDirect<T>(command, timeoutMs)
     );
-    return resultPromise;
   }
 
   private executeCommandDirect<T = unknown>(

@@ -1,0 +1,1029 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import test from 'node:test';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { WebSocket } from 'ws';
+import { StudioWebSocketBridge } from '../src/bridge.js';
+import { runProjectToQuad, runSplinePath } from '../src/formEngine.js';
+import { runProjectShadow, runRoundAndOffset } from '../src/geometryEngine.js';
+import { getInspectionShotsDir } from '../src/inspectionManager.js';
+import {
+  computeLayerAnchors,
+  computePlaneMount,
+  createPerspectiveBox,
+} from '../src/perspectiveMath.js';
+import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from '../src/tools.js';
+import {
+  runBlendPaths,
+  runCreate2PtPerspectiveBox,
+  runGenerateOrganicAsset,
+  runWrapToCylinder,
+} from '../src/vectorToolsEngine.js';
+import { runSeamAudit } from '../../src/core/audit/seamAudit.js';
+import { runStockAudit } from '../../src/core/audit/stockAudit.js';
+import { StudioCommandBus } from '../../src/core/commands/commandBus.js';
+import { createBlankStudioSvg, extractLayers } from '../../src/core/document/svgEngine.js';
+import type {
+  ArtboardPresetId,
+  DocumentTabSummary,
+  LayerBoundingBox,
+  StudioDocument,
+  VectorLayerMeta,
+} from '../../src/core/types.js';
+
+const require = createRequire(import.meta.url);
+const { JSDOM } = require('jsdom') as {
+  JSDOM: new () => {
+    window: {
+      DOMParser: typeof DOMParser;
+      XMLSerializer: typeof XMLSerializer;
+      Node: typeof Node;
+      Element: typeof Element;
+    };
+  };
+};
+const jsdomWin = new JSDOM().window;
+if (typeof globalThis.DOMParser === 'undefined') globalThis.DOMParser = jsdomWin.DOMParser;
+if (typeof globalThis.XMLSerializer === 'undefined') globalThis.XMLSerializer = jsdomWin.XMLSerializer;
+if (typeof globalThis.Node === 'undefined') globalThis.Node = jsdomWin.Node;
+if (typeof globalThis.Element === 'undefined') globalThis.Element = jsdomWin.Element;
+if (typeof globalThis.CSS === 'undefined') {
+  (globalThis as unknown as { CSS: { escape: (s: string) => string } }).CSS = {
+    escape: (s: string) => s.replace(/([^\w-])/g, '\\$1'),
+  };
+}
+if (typeof globalThis.DOMMatrix === 'undefined') {
+  class SimpleDOMMatrix {
+    a = 1;
+    b = 0;
+    c = 0;
+    d = 1;
+    e = 0;
+    f = 0;
+    constructor(init?: number[] | string) {
+      if (Array.isArray(init) && init.length === 6) {
+        [this.a, this.b, this.c, this.d, this.e, this.f] = init;
+      }
+    }
+    multiply(m: SimpleDOMMatrix): SimpleDOMMatrix {
+      return new SimpleDOMMatrix([
+        this.a * m.a + this.c * m.b,
+        this.b * m.a + this.d * m.b,
+        this.a * m.c + this.c * m.d,
+        this.b * m.c + this.d * m.d,
+        this.a * m.e + this.c * m.f + this.e,
+        this.b * m.e + this.d * m.f + this.f,
+      ]);
+    }
+    translate(tx: number, ty = 0): SimpleDOMMatrix {
+      return this.multiply(new SimpleDOMMatrix([1, 0, 0, 1, tx, ty]));
+    }
+    scale(sx: number, sy = sx): SimpleDOMMatrix {
+      return this.multiply(new SimpleDOMMatrix([sx, 0, 0, sy, 0, 0]));
+    }
+    rotate(deg: number): SimpleDOMMatrix {
+      const rad = (deg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      return this.multiply(new SimpleDOMMatrix([cos, sin, -sin, cos, 0, 0]));
+    }
+    inverse(): SimpleDOMMatrix {
+      const det = this.a * this.d - this.b * this.c;
+      if (Math.abs(det) < 1e-12) return new SimpleDOMMatrix([1, 0, 0, 1, 0, 0]);
+      return new SimpleDOMMatrix([
+        this.d / det,
+        -this.b / det,
+        -this.c / det,
+        this.a / det,
+        (this.c * this.f - this.d * this.e) / det,
+        (this.b * this.e - this.a * this.f) / det,
+      ]);
+    }
+  }
+  (globalThis as unknown as { DOMMatrix: typeof SimpleDOMMatrix }).DOMMatrix = SimpleDOMMatrix;
+}
+if (typeof globalThis.DOMPoint === 'undefined') {
+  class SimpleDOMPoint {
+    constructor(public x = 0, public y = 0) {}
+    matrixTransform(m: { a: number; b: number; c: number; d: number; e: number; f: number }) {
+      return new SimpleDOMPoint(
+        m.a * this.x + m.c * this.y + m.e,
+        m.b * this.x + m.d * this.y + m.f
+      );
+    }
+  }
+  (globalThis as unknown as { DOMPoint: typeof SimpleDOMPoint }).DOMPoint = SimpleDOMPoint;
+}
+
+function wrapArtboard(innerSvg: string, width = 2000, height = 1500): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><g id="Layer_Test">${innerSvg}</g></svg>`;
+}
+
+function makeLayerMeta(overrides: Partial<VectorLayerMeta> & { id: string }): VectorLayerMeta {
+  return {
+    id: overrides.id,
+    name: overrides.name ?? overrides.id,
+    parentId: overrides.parentId ?? null,
+    depth: overrides.depth ?? 0,
+    isGroup: overrides.isGroup ?? false,
+    childIds: overrides.childIds ?? [],
+    visible: overrides.visible ?? true,
+    locked: overrides.locked ?? false,
+    role: overrides.role,
+    transform: overrides.transform ?? {
+      x: 0,
+      y: 0,
+      scaleX: 1,
+      scaleY: 1,
+      rotation: 0,
+      originX: 0,
+      originY: 0,
+    },
+    colors: overrides.colors ?? [],
+    elementCount: overrides.elementCount ?? 1,
+    motion: overrides.motion ?? {
+      preset: 'none',
+      enabled: false,
+      intensity: 1,
+      speed: 1,
+      phaseOffset: 0,
+      easing: 'sine',
+    },
+    thumbnailMarkup: overrides.thumbnailMarkup ?? '',
+  };
+}
+
+async function callToolJson<T = Record<string, unknown>>(
+  client: Client,
+  name: string,
+  args: Record<string, unknown> = {}
+): Promise<{ ok: boolean; data?: T; error?: string }> {
+  const res = await client.callTool({ name, arguments: args });
+  const content = res.content as Array<{ type: string; text?: string }>;
+  const textChunk = content.find((c) => c.type === 'text' && c.text);
+  assert.ok(textChunk?.text, `Tool "${name}" returned no text payload`);
+  if (res.isError) return { ok: false, error: textChunk.text };
+  return { ok: true, data: JSON.parse(textChunk.text) as T };
+}
+
+// =========================================================================
+// SUITE 1: Tab Isolation, Offscreen Inspection Rendering & Concurrency Mutex
+// =========================================================================
+
+test('PHASE 1 TAB ISOLATION & MUTEX: UI tab switch never hijacks MCP edits or visual inspection, and 10 concurrent mutations serialize cleanly', async () => {
+  const makeDoc = (id: string, name: string, w = 2400, h = 1600): StudioDocument => ({
+    id,
+    name,
+    artboard: {
+      preset: '3:2-stock',
+      width: w,
+      height: h,
+      backgroundMode: 'solid',
+      backgroundColor: '#0F172A',
+    },
+    svgString: createBlankStudioSvg(w, h, '#0F172A'),
+    motions: {},
+    lockedLayers: { BG_Backdrop: true },
+    updatedAt: Date.now(),
+  });
+
+  const tabs: StudioDocument[] = [makeDoc('tab_a', 'Scene A'), makeDoc('tab_b', 'Scene B')];
+  let uiActiveTabId = 'tab_a';
+  const capturedDocIds: string[] = [];
+  let tabSeq = 2;
+
+  const getTabDoc = (tabId?: string): StudioDocument => {
+    const resolvedId = tabId ?? uiActiveTabId;
+    const found = tabs.find((t) => t.id === resolvedId);
+    if (!found) {
+      throw new Error(`Document tab "${resolvedId}" not found.`);
+    }
+    return found;
+  };
+
+  const toSummary = (doc: StudioDocument): DocumentTabSummary => ({
+    id: doc.id,
+    name: doc.name,
+    width: doc.artboard.width,
+    height: doc.artboard.height,
+    preset: doc.artboard.preset,
+    layerCount: extractLayers(doc.svgString, doc.motions, doc.lockedLayers).length,
+    isActive: doc.id === uiActiveTabId,
+  });
+
+  const bus = new StudioCommandBus({
+    getDocument: (tabId) => getTabDoc(tabId),
+    getMode: () => 'vector',
+    commitDocument: (nextDoc, _recordHistory, tabId) => {
+      const resolvedId = tabId ?? uiActiveTabId;
+      const idx = tabs.findIndex((t) => t.id === resolvedId);
+      if (idx < 0) throw new Error(`Document tab "${resolvedId}" not found.`);
+      tabs[idx] = nextDoc;
+    },
+    setSelectedLayerIds: () => {},
+    undo: (tabId) => {
+      const d = getTabDoc(tabId);
+      return {
+        undone: false,
+        historyRemaining: 0,
+        documentName: d.name,
+        layerCount: extractLayers(d.svgString, d.motions, d.lockedLayers).length,
+      };
+    },
+    refreshLibrary: async () => {},
+    setAuditReport: () => {},
+    tabs: {
+      listTabs: () => tabs.map(toSummary),
+      createTab: (opts) => {
+        const id = `tab_${++tabSeq}`;
+        const preset: ArtboardPresetId = opts?.preset ?? '16:9-4k';
+        const w = opts?.width ?? 5334;
+        const h = opts?.height ?? 3000;
+        const doc = makeDoc(id, opts?.name ?? `Tab ${tabSeq}`, w, h);
+        doc.artboard.preset = preset;
+        tabs.push(doc);
+        uiActiveTabId = id;
+        return toSummary(doc);
+      },
+      switchTab: (tabId) => {
+        const found = tabs.find((t) => t.id === tabId);
+        if (!found) throw new Error(`Tab "${tabId}" not found`);
+        uiActiveTabId = found.id;
+        return toSummary(found);
+      },
+    },
+    storage: {
+      listProjects: async () => tabs,
+      getProject: async (id) => tabs.find((t) => t.id === id) ?? null,
+      saveProject: async () => {},
+      deleteProject: async () => {},
+      listAssets: async () => [],
+      saveAsset: async () => {},
+      deleteAsset: async () => {},
+      exportBackupJson: async () => '{}',
+      importBackupJson: async () => ({ projectsImported: 0, assetsImported: 0 }),
+    },
+    scene: {
+      measureBoundingBoxes: (doc) => {
+        const target = doc ?? getTabDoc();
+        return extractLayers(target.svgString, target.motions, target.lockedLayers).map((l) => ({
+          layerId: l.id,
+          name: l.name,
+          x: 100,
+          y: 100,
+          width: 300,
+          height: 200,
+          outOfBounds: false,
+        }));
+      },
+      captureSnapshotBase64: async (doc) => {
+        const targetDoc = doc ?? getTabDoc();
+        capturedDocIds.push(targetDoc.id);
+        return 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA==';
+      },
+    },
+  });
+
+  // Start real WebSocket server + real StudioWebSocketBridge to test real mutex & mcpActiveTabId
+  const httpServer = http.createServer();
+  await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', () => resolve()));
+  const addr = httpServer.address();
+  assert.ok(addr && typeof addr === 'object');
+  const bridge = new StudioWebSocketBridge(addr.port);
+  bridge.start(httpServer);
+
+  const ws = new WebSocket(`ws://127.0.0.1:${addr.port}`);
+  ws.on('message', async (raw) => {
+    const msg = JSON.parse(raw.toString()) as {
+      kind?: string;
+      requestId?: string;
+      payload?: Record<string, unknown>;
+    };
+    if (msg.kind === 'execute_command' && msg.requestId && msg.payload) {
+      // Slight jitter to provoke races if serialization were missing
+      await new Promise((r) => setTimeout(r, 4));
+      const result = await bus.execute(msg.payload);
+      ws.send(JSON.stringify({ kind: 'command_result', requestId: msg.requestId, result }));
+    }
+  });
+  await new Promise<void>((resolve, reject) => {
+    ws.once('open', () => resolve());
+    ws.once('error', reject);
+  });
+
+  const server = new McpServer(
+    { name: 'phase4-tab-test', version: '1.0.0' },
+    { instructions: STUDIO_MCP_INSTRUCTIONS }
+  );
+  registerStudioTools(server, bridge);
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'phase4-client', version: '1.0.0' });
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+
+  const inspectionDir = getInspectionShotsDir();
+  let createdFiles: string[] = [];
+
+  try {
+    // 1. MCP explicitly targets tab_a via switch_document_tab -> sets mcpActiveTabId = 'tab_a'
+    const sw = await callToolJson(client, 'switch_document_tab', { tabId: 'tab_a' });
+    assert.equal(sw.ok, true);
+    assert.equal(bridge.getMcpActiveTabId(), 'tab_a');
+
+    // 2. Human user clicks Tab B in the Studio UI! (mcpActiveTabId MUST remain 'tab_a')
+    uiActiveTabId = 'tab_b';
+
+    const tabList = await callToolJson<{
+      mcpActiveTabId: string;
+      tabs: Array<{ id: string; isActive: boolean; isMcpTarget: boolean }>;
+    }>(client, 'list_document_tabs');
+    assert.equal(tabList.ok, true);
+    assert.equal(tabList.data?.mcpActiveTabId, 'tab_a');
+    assert.equal(tabList.data?.tabs.find((t) => t.id === 'tab_a')?.isMcpTarget, true);
+    assert.equal(tabList.data?.tabs.find((t) => t.id === 'tab_a')?.isActive, false);
+    assert.equal(tabList.data?.tabs.find((t) => t.id === 'tab_b')?.isActive, true);
+    assert.equal(tabList.data?.tabs.find((t) => t.id === 'tab_b')?.isMcpTarget, false);
+
+    // 3. AI upserts a layer WITHOUT passing tabId -> MUST land on tab_a, leaving UI-active tab_b untouched!
+    const upsertA = await callToolJson(client, 'upsert_layer', {
+      id: 'Hero_On_TabA',
+      innerSvg: '<rect x="120" y="120" width="260" height="180" fill="#3B82F6" />',
+    });
+    assert.equal(upsertA.ok, true);
+    assert.ok(getTabDoc('tab_a').svgString.includes('id="Hero_On_TabA"'));
+    assert.equal(getTabDoc('tab_b').svgString.includes('id="Hero_On_TabA"'), false);
+
+    // 4. AI calls inspect_scene and request_visual_inspection while UI is STILL viewing tab_b ->
+    //    BOTH MUST capture/render from tab_a's offscreen document state, NEVER tab_b!
+    capturedDocIds.length = 0;
+    const inspectA = await callToolJson<{ documentId?: string }>(client, 'inspect_scene', {
+      includeImage: true,
+    });
+    assert.equal(inspectA.ok, true);
+    assert.equal(inspectA.data?.documentId, 'tab_a');
+
+    const visualA = await callToolJson<{ files: string[]; count: number }>(
+      client,
+      'request_visual_inspection',
+      {
+        shots: [
+          { label: 'tab_a_full', mode: 'full' },
+          { label: 'tab_a_hero', mode: 'layer', layerId: 'Hero_On_TabA' },
+        ],
+      }
+    );
+    assert.equal(visualA.ok, true);
+    assert.equal(visualA.data?.count, 2);
+    createdFiles = visualA.data?.files ?? [];
+    assert.ok(capturedDocIds.length >= 3, 'Expected snapshots captured for inspect_scene + 2 inspection shots');
+    assert.ok(
+      capturedDocIds.every((id) => id === 'tab_a'),
+      `Every background inspection snapshot must render target tab_a, got: ${JSON.stringify(capturedDocIds)}`
+    );
+
+    // 5. Explicit tabId override edits tab_b directly without changing mcpActiveTabId
+    const overrideB = await callToolJson(client, 'upsert_layer', {
+      tabId: 'tab_b',
+      id: 'Direct_On_TabB',
+      innerSvg: '<circle cx="400" cy="300" r="80" fill="#10B981" />',
+    });
+    assert.equal(overrideB.ok, true);
+    assert.ok(getTabDoc('tab_b').svgString.includes('id="Direct_On_TabB"'));
+    assert.equal(getTabDoc('tab_a').svgString.includes('id="Direct_On_TabB"'), false);
+    assert.equal(bridge.getMcpActiveTabId(), 'tab_a');
+
+    // Invalid tabId fails cleanly without corrupting any tab
+    const badTab = await callToolJson(client, 'upsert_layer', {
+      tabId: 'nonexistent_tab_999',
+      id: 'Should_Fail',
+      innerSvg: '<rect x="0" y="0" width="10" height="10" />',
+    });
+    assert.equal(badTab.ok, false);
+
+    // 6. Concurrency stress test: 10 concurrent mutations fired via Promise.all on tab_a
+    //    including compound read-compute-write tools (round_and_offset) -> zero lost writes, zero deadlocks!
+    const concurrentCalls = Array.from({ length: 10 }, (_, idx) => {
+      if (idx === 9) {
+        return callToolJson(client, 'round_and_offset', {
+          input: { layerId: 'Hero_On_TabA' },
+          cornerRadius: 16,
+          offsetDistance: -12,
+          targetLayerId: 'Concurrent_Compound_9',
+        });
+      }
+      return callToolJson(client, 'upsert_layer', {
+        id: `Concurrent_Layer_${idx}`,
+        innerSvg: `<rect x="${100 + idx * 40}" y="400" width="30" height="30" fill="#F59E0B" />`,
+      });
+    });
+
+    const results = await Promise.all(concurrentCalls);
+    for (let i = 0; i < results.length; i++) {
+      assert.equal(results[i].ok, true, `Concurrent call ${i} failed: ${results[i].error}`);
+    }
+    const finalTabALayers = new Set(
+      extractLayers(getTabDoc('tab_a').svgString, {}, {}).map((l) => l.id)
+    );
+    for (let i = 0; i < 9; i++) {
+      assert.ok(finalTabALayers.has(`Concurrent_Layer_${i}`), `Lost concurrent layer Concurrent_Layer_${i}`);
+    }
+    assert.ok(finalTabALayers.has('Concurrent_Compound_9'), 'Lost concurrent compound tool layer');
+    assert.equal(getTabDoc('tab_b').svgString.includes('Concurrent_Layer_'), false);
+  } finally {
+    for (const file of createdFiles) {
+      const p = path.join(inspectionDir, file);
+      if (fs.existsSync(p)) fs.unlinkSync(p);
+    }
+    await client.close();
+    await server.close();
+    ws.close();
+    bridge.close();
+    await new Promise<void>((resolve) => httpServer.close(() => resolve()));
+  }
+});
+
+// =========================================================================
+// SUITE 2: Phase 1 Geometry & Auditor Bug Fixes
+// =========================================================================
+
+test('PHASE 1 GEOMETRY: create_perspective_box primaryMountPlane, topCenterLine, computeLayerAnchors metadata, mount_on_plane tuckPx & shadow suppression', () => {
+  const vp = { x: 2667, y: 1500 };
+
+  // 1. Above-eye shelf -> primaryMountPlane MUST be horizontal frontTopEdge (skewDeg === 0), NEVER sloped side edge
+  const shelf = createPerspectiveBox({
+    vp,
+    frontFace: { x: 300, y: 500, width: 900, height: 60 },
+    depthRatio: 0.3,
+  });
+  assert.equal(shelf.aboveEye, true);
+  assert.deepEqual(shelf.surfaces.primaryMountPlane, shelf.surfaces.frontTopEdge);
+  assert.equal(shelf.surfaces.primaryMountPlane.skewDeg, 0);
+  assert.equal(shelf.surfaces.topCenterLine, undefined);
+  assert.ok(shelf.svg.includes('data-vm-above-eye="true"'));
+  assert.ok(shelf.svg.includes('data-vm-vp="2667,1500"'));
+
+  // 2. Below-eye tabletop -> emits topCenterLine mid-depth horizontal plane + data-vm-above-eye="false"
+  const table = createPerspectiveBox({
+    vp,
+    frontFace: { x: 800, y: 1900, width: 1200, height: 120 },
+    depthRatio: 0.35,
+  });
+  assert.equal(table.aboveEye, false);
+  assert.ok(table.surfaces.topCenterLine, 'Below-eye box must emit topCenterLine');
+  assert.equal(table.surfaces.topCenterLine!.skewDeg, 0);
+  assert.ok(
+    table.surfaces.topCenterLine!.y1 < table.surfaces.frontTopEdge.y1,
+    'topCenterLine must sit recessed behind frontTopEdge on the visible top face'
+  );
+  assert.ok(table.svg.includes('data-vm-above-eye="false"'));
+  assert.ok(table.svg.includes('data-vm-top-center='));
+
+  // 3. computeLayerAnchors parses data-vm-above-eye / data-vm-vp / data-vm-top-center accurately
+  const shelfAnchors = computeLayerAnchors(shelf.bbox, shelf.svg);
+  assert.ok(shelfAnchors.planes.length >= 1);
+  assert.equal(shelfAnchors.planes[0].aboveEye, true);
+  assert.equal(shelfAnchors.planes[0].skewDeg, 0);
+
+  const tableAnchors = computeLayerAnchors(table.bbox, table.svg);
+  assert.ok(tableAnchors.topCenterLine, 'computeLayerAnchors must parse topCenterLine from box SVG');
+  assert.equal(tableAnchors.planes[0].aboveEye, false);
+
+  // Without metadata, aboveEye defaults safely to false (never guesses from cy < 900!)
+  const noMetaAnchors = computeLayerAnchors(
+    { x: 100, y: 100, width: 400, height: 80 },
+    '<polygon points="100,100 500,100 500,180 100,180" data-vm-plane="100,100,500,100" />'
+  );
+  assert.equal(noMetaAnchors.planes[0].aboveEye, false);
+
+  // 4. computePlaneMount: aboveEye auto-suppresses contactShadow & applies default tuckPx=4; explicit tuckPx honored
+  const mAboveDefault = computePlaneMount({
+    layerId: 'Bottle_Top',
+    objectBBox: { x: 0, y: 0, width: 80, height: 180 },
+    plane: shelf.surfaces.primaryMountPlane,
+    positionT: 0.5,
+    aboveEye: true,
+    contactShadow: { enabled: true },
+  });
+  assert.equal(mAboveDefault.contactShadowSuppressed, true);
+  assert.equal(mAboveDefault.contactShadowSvg, undefined);
+  assert.equal(mAboveDefault.tuckPxApplied, 4);
+  assert.equal(mAboveDefault.placedCoords.y, shelf.surfaces.primaryMountPlane.y1);
+  assert.equal(
+    mAboveDefault.mountedBBox.y + mAboveDefault.mountedBBox.height,
+    shelf.surfaces.primaryMountPlane.y1 + 4
+  );
+
+  const mAboveExplicitZero = computePlaneMount({
+    layerId: 'Bottle_Flush',
+    objectBBox: { x: 0, y: 0, width: 80, height: 180 },
+    plane: shelf.surfaces.primaryMountPlane,
+    positionT: 0.5,
+    aboveEye: true,
+    tuckPx: 0,
+  });
+  assert.equal(mAboveExplicitZero.tuckPxApplied, undefined);
+  assert.equal(
+    mAboveExplicitZero.mountedBBox.y + mAboveExplicitZero.mountedBBox.height,
+    shelf.surfaces.primaryMountPlane.y1
+  );
+
+  const mBelow = computePlaneMount({
+    layerId: 'Mug_MidTable',
+    objectBBox: { x: 0, y: 0, width: 90, height: 120 },
+    plane: table.surfaces.topCenterLine!,
+    positionT: 0.5,
+    aboveEye: false,
+    contactShadow: { enabled: true },
+  });
+  assert.equal(mBelow.contactShadowSuppressed, undefined);
+  assert.ok(mBelow.contactShadowSvg?.includes('<ellipse'));
+  assert.equal(mBelow.tuckPxApplied, undefined);
+});
+
+test('PHASE 1 GEOMETRY: project_shadow clipPolygon/clipInput, round_and_offset 0.00px inset overshoot, spline_path simplifyTolerancePx', () => {
+  // 1. project_shadow clipping strictly inside a tabletop polygon
+  const mug = { svg: '<rect x="360" y="200" width="80" height="200" />' };
+  const clipPoly = [
+    { x: 200, y: 400 },
+    { x: 500, y: 400 },
+    { x: 500, y: 460 },
+    { x: 200, y: 460 },
+  ];
+  const clipped = runProjectShadow({
+    source: mug,
+    baselineY: 400,
+    lightAngleDeg: 55,
+    stretch: 0.9,
+    clipPolygon: clipPoly,
+  });
+  assert.equal(clipped.clipped, true);
+  assert.equal(Boolean(clipped.clippedOut), false);
+  assert.ok(clipped.bbox.x >= 199.5 && clipped.bbox.x + clipped.bbox.width <= 500.5);
+  assert.ok(clipped.bbox.y >= 399.5 && clipped.bbox.y + clipped.bbox.height <= 460.5);
+
+  // Completely outside clip polygon -> clippedOut: true, d: ''
+  const clippedOut = runProjectShadow({
+    source: mug,
+    baselineY: 400,
+    lightAngleDeg: 25,
+    stretch: 0.5,
+    clipPolygon: [
+      { x: 900, y: 900 },
+      { x: 1100, y: 900 },
+      { x: 1100, y: 1000 },
+      { x: 900, y: 1000 },
+    ],
+  });
+  assert.equal(clippedOut.clipped, true);
+  assert.equal(clippedOut.clippedOut, true);
+  assert.equal(clippedOut.d, '');
+
+  // 2. round_and_offset: cornerRadius > 0 + negative offsetDistance has 0.00px outward overshoot!
+  const sharpBox = { svg: '<rect x="100" y="200" width="300" height="200" />' };
+  const insetRounded = runRoundAndOffset({
+    input: sharpBox,
+    cornerRadius: 24,
+    offsetDistance: -15,
+  });
+  assert.ok(insetRounded.d.includes('c') || insetRounded.d.includes('C'), 'Expected rounded fillet curves');
+  assert.ok(Math.abs(insetRounded.bbox.x - 115) <= 0.5, `Expected x=115, got ${insetRounded.bbox.x}`);
+  assert.ok(Math.abs(insetRounded.bbox.y - 215) <= 0.5, `Expected y=215, got ${insetRounded.bbox.y}`);
+  assert.ok(Math.abs(insetRounded.bbox.width - 270) <= 0.5, `Expected width=270, got ${insetRounded.bbox.width}`);
+  assert.ok(Math.abs(insetRounded.bbox.height - 170) <= 0.5, `Expected height=170, got ${insetRounded.bbox.height}`);
+
+  // 3. spline_path: tapered ribbon rail simplification reduces anchor bloat significantly
+  const pts = [
+    { x: 100, y: 500 },
+    { x: 260, y: 310 },
+    { x: 480, y: 280 },
+    { x: 700, y: 390 },
+    { x: 900, y: 240 },
+  ];
+  const rawTaper = runSplinePath({
+    points: pts,
+    expandToFilledShape: true,
+    startWidth: 32,
+    endWidth: 6,
+    simplifyTolerancePx: 0,
+  });
+  const cleanTaper = runSplinePath({
+    points: pts,
+    expandToFilledShape: true,
+    startWidth: 32,
+    endWidth: 6,
+    simplifyTolerancePx: 0.75,
+  });
+  assert.ok(
+    cleanTaper.anchorCount < rawTaper.anchorCount * 0.45,
+    `Expected simplified tapered ribbon (${cleanTaper.anchorCount} anchors) to be much lighter than raw (${rawTaper.anchorCount} anchors)`
+  );
+  assert.equal(runStockAudit(wrapArtboard(cleanTaper.svg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+});
+
+test('PHASE 1 AUDITORS: stockAudit aggregates INFO into infoSummary & seamAudit eliminates reflection/scatter false positives', () => {
+  // 1. stockAudit INFO aggregation
+  const manyInfoSvg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
+      <defs>
+        <clipPath id="cp1"><rect x="0" y="0" width="400" height="400" /></clipPath>
+      </defs>
+      <g id="Soft_Layer" clip-path="url(#cp1)">
+        <rect x="20" y="20" width="100" height="100" fill="#3B82F6" opacity="0.4" />
+        <rect x="140" y="20" width="100" height="100" fill="#10B981" opacity="0.5" />
+        <rect x="260" y="20" width="100" height="100" fill="#F59E0B" opacity="0.6" />
+        <rect x="380" y="20" width="100" height="100" fill="#EF4444" opacity="0.7" />
+      </g>
+    </svg>`;
+  const stockReport = runStockAudit(manyInfoSvg, { width: 1200, height: 800 });
+  assert.equal(stockReport.status, 'PASS');
+  assert.equal(stockReport.hazardCount.fail, 0);
+  assert.equal(stockReport.hazardCount.info, 6, 'hazardCount.info must keep exact count (4 opacity + 2 clip notes)');
+  assert.equal(stockReport.infoSummary?.SEMI_TRANSPARENT_OPACITY, 4);
+  assert.equal(stockReport.infoSummary?.CLIP_OR_MASK_COMPLEXITY, 2);
+  assert.equal(
+    stockReport.issues.filter((i) => i.severity === 'INFO').length,
+    0,
+    'INFO items must be summarized in infoSummary instead of flooding issues[]'
+  );
+
+  // 2. seamAudit: MITER_STEP_MISMATCH ignores reflection/lighting/shadow ancestors
+  const reflectionSvg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1000">
+      <g id="Beam_Main"><rect x="100" y="200" width="400" height="40" fill="#475569" /></g>
+      <g id="Glass_Reflection" data-vm-role="lighting"><rect x="500" y="212" width="400" height="40" fill="#FFFFFF" opacity="0.2" /></g>
+    </svg>`;
+  const reflReport = runSeamAudit(
+    reflectionSvg,
+    { width: 1200, height: 1000 },
+    [makeLayerMeta({ id: 'Beam_Main' }), makeLayerMeta({ id: 'Glass_Reflection', role: 'lighting' })],
+    [
+      { layerId: 'Beam_Main', name: 'Beam_Main', x: 100, y: 200, width: 400, height: 40, outOfBounds: false },
+      { layerId: 'Glass_Reflection', name: 'Glass_Reflection', x: 500, y: 212, width: 400, height: 40, outOfBounds: false },
+    ]
+  );
+  assert.equal(
+    reflReport.defects.filter((d) => d.type === 'MITER_STEP_MISMATCH').length,
+    0,
+    'Reflection/lighting layer must not trigger MITER_STEP_MISMATCH'
+  );
+
+  // 3. seamAudit: INTRA_GROUP_OCCLUSION checks individual child shape bboxes (sparse scatter must NOT false-positive!)
+  const scatterSvg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1000">
+      <g id="Props_Group">
+        <g id="Center_Logo"><rect x="450" y="450" width="120" height="120" fill="#3B82F6" /></g>
+        <g id="Corner_Sparkles">
+          <circle cx="120" cy="120" r="20" fill="#FDE68A" />
+          <circle cx="920" cy="880" r="20" fill="#FDE68A" />
+        </g>
+      </g>
+    </svg>`;
+  const scatterLayers = [
+    makeLayerMeta({ id: 'Props_Group', isGroup: true, childIds: ['Center_Logo', 'Corner_Sparkles'] }),
+    makeLayerMeta({ id: 'Center_Logo', parentId: 'Props_Group', depth: 1 }),
+    makeLayerMeta({ id: 'Corner_Sparkles', parentId: 'Props_Group', depth: 1, elementCount: 2 }),
+  ];
+  const scatterBoxes: LayerBoundingBox[] = [
+    { layerId: 'Props_Group', name: 'Props_Group', x: 100, y: 100, width: 840, height: 800, outOfBounds: false },
+    { layerId: 'Center_Logo', name: 'Center_Logo', x: 450, y: 450, width: 120, height: 120, outOfBounds: false },
+    // Combined group bbox completely covers Center_Logo, even though individual circles are far in the corners!
+    { layerId: 'Corner_Sparkles', name: 'Corner_Sparkles', x: 100, y: 100, width: 840, height: 800, outOfBounds: false },
+  ];
+  const scatterReport = runSeamAudit(scatterSvg, { width: 1200, height: 1000 }, scatterLayers, scatterBoxes);
+  assert.equal(
+    scatterReport.defects.filter((d) => d.type === 'INTRA_GROUP_OCCLUSION').length,
+    0,
+    'Sparse scatter layer whose individual child shapes do not overlap Center_Logo must not trigger INTRA_GROUP_OCCLUSION'
+  );
+});
+
+// =========================================================================
+// SUITE 3: Phase 3 Pure-Vector EPS-10 Tools (Unit + MCP Integration)
+// =========================================================================
+
+test('PHASE 3 UNIT: create_2pt_perspective_box horizon culling, VP ray collinearity & project_to_quad interop', () => {
+  const vpLeft = { x: 200, y: 700 };
+  const vpRight = { x: 1800, y: 700 };
+
+  // Below horizon -> topQuad visible, bottomQuad hidden
+  const below = runCreate2PtPerspectiveBox({
+    vpLeft,
+    vpRight,
+    frontEdge: { x: 960, topY: 900, bottomY: 1300 },
+    leftWidthRatio: 0.35,
+    rightWidthRatio: 0.4,
+  });
+  assert.ok(below.quads.topQuad, 'Below-horizon 2pt box must expose topQuad');
+  assert.equal(below.quads.bottomQuad, undefined);
+  assert.ok(below.visibleFaces.includes('top'));
+  assert.ok(below.hiddenFaces.includes('bottom'));
+
+  // Collinearity check: leftQuad.tl must lie exactly on the ray from frontEdge top to vpLeft
+  const dx1 = below.quads.leftQuad.tl.x - 960;
+  const dy1 = below.quads.leftQuad.tl.y - 900;
+  const dx2 = vpLeft.x - 960;
+  const dy2 = vpLeft.y - 900;
+  const cross = Math.abs(dx1 * dy2 - dy1 * dx2);
+  assert.ok(cross < 1.0, `Expected leftQuad.tl collinear with vpLeft ray, cross=${cross}`);
+
+  // Above horizon -> bottomQuad visible, topQuad hidden
+  const above = runCreate2PtPerspectiveBox({
+    vpLeft,
+    vpRight,
+    frontEdge: { x: 1000, topY: 200, bottomY: 500 },
+  });
+  assert.ok(above.quads.bottomQuad, 'Above-horizon 2pt box must expose bottomQuad');
+  assert.equal(above.quads.topQuad, undefined);
+
+  // Straddling horizon -> neither topQuad nor bottomQuad visible
+  const straddle = runCreate2PtPerspectiveBox({
+    vpLeft,
+    vpRight,
+    frontEdge: { x: 1000, topY: 400, bottomY: 1000 },
+  });
+  assert.equal(straddle.quads.topQuad, undefined);
+  assert.equal(straddle.quads.bottomQuad, undefined);
+
+  // Seamless interop: pipe leftQuad directly into project_to_quad!
+  const projectedPoster = runProjectToQuad({
+    input: { svg: '<rect x="0" y="0" width="200" height="300" fill="#F59E0B" />' },
+    sourceRect: { x: 0, y: 0, width: 200, height: 300 },
+    targetQuad: below.quads.leftQuad,
+  });
+  assert.equal(projectedPoster.pathCount, 1);
+  assert.equal(
+    runStockAudit(wrapArtboard(below.svg + projectedPoster.svg), { width: 2000, height: 1500 }).hazardCount.fail,
+    0
+  );
+});
+
+test('PHASE 3 UNIT: wrap_to_cylinder analytical UV mapping, adaptive curve subdivision & EPS-10 compliance', () => {
+  const cx = 800;
+  const radius = 160;
+  const pitchDeg = 18;
+  const wrapped = runWrapToCylinder({
+    input: { svg: '<rect x="0" y="0" width="300" height="120" fill="#2563EB" />' },
+    sourceRect: { x: 0, y: 0, width: 300, height: 120 },
+    cylinder: {
+      cx,
+      topY: 400,
+      bottomY: 640,
+      radius,
+      pitchDeg,
+      spanAngleDeg: 130,
+    },
+    subdivideTolerancePx: 0.8,
+  });
+
+  assert.equal(wrapped.pathCount, 1);
+  assert.ok(wrapped.subdivisionCount > 0, 'Straight horizontal edges must adaptively subdivide along cylinder curvature');
+  assert.equal(/\b(NaN|Infinity)\b/.test(wrapped.svg), false);
+  // Analytical X half-width = R * sin(65 deg) = 160 * 0.9063 ≈ 145.0 -> total width ≈ 290.0
+  const expectedWidth = 2 * radius * Math.sin((65 * Math.PI) / 180);
+  assert.ok(
+    Math.abs(wrapped.bbox.width - expectedWidth) <= 2.5,
+    `Expected wrapped width ~${expectedWidth.toFixed(1)}, got ${wrapped.bbox.width}`
+  );
+  // Centerline bows downward by R * sin(pitch) * (1 - cos(65 deg)) > 0
+  const expectedBow = radius * Math.sin((pitchDeg * Math.PI) / 180) * (1 - Math.cos((65 * Math.PI) / 180));
+  assert.ok(wrapped.bbox.height > 240 + expectedBow * 0.7);
+  assert.equal(runStockAudit(wrapArtboard(wrapped.svg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+});
+
+test('PHASE 3 UNIT: blend_paths morph steps, easing, hex color & opacity interpolation, open & closed EPS-10 output', () => {
+  const closedBlend = runBlendPaths({
+    pathA: { svg: '<rect x="100" y="200" width="140" height="140" />' },
+    pathB: { svg: '<circle cx="800" cy="270" r="90" />' },
+    steps: 6,
+    easing: 'easeInOut',
+    colorA: '#1D4ED8',
+    colorB: '#F59E0B',
+    opacityA: 1,
+    opacityB: 0.4,
+  });
+  assert.equal(closedBlend.stepCount, 6);
+  assert.equal(closedBlend.paths.length, 6);
+  assert.equal(closedBlend.colors[0], '#1D4ED8');
+  assert.equal(closedBlend.colors[5], '#F59E0B');
+  assert.notEqual(closedBlend.colors[2], closedBlend.colors[0]);
+  assert.notEqual(closedBlend.colors[2], closedBlend.colors[5]);
+  assert.equal(runStockAudit(wrapArtboard(closedBlend.svg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+
+  // Open stroke morph enforces fill="none"
+  const openBlend = runBlendPaths({
+    pathA: { d: 'M 100 100 Q 300 20 500 100' },
+    pathB: { d: 'M 100 400 Q 300 480 500 400' },
+    steps: 5,
+    easing: 'easeOut',
+    colorA: '#38BDF8',
+    colorB: '#818CF8',
+    strokeWidth: 4,
+  });
+  assert.equal(openBlend.stepCount, 5);
+  assert.ok(openBlend.svg.includes('fill="none"'));
+  assert.equal(runStockAudit(wrapArtboard(openBlend.svg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+});
+
+test('PHASE 3 UNIT: generate_organic_asset determinism, all 3 kinds, 3 semantic tone groups, strict bbox containment & EPS-10 pass', () => {
+  const bbox = { x: 200, y: 150, width: 640, height: 320 };
+  const kinds = ['cloud_bank', 'foliage_cluster', 'water_ripples'] as const;
+
+  for (const kind of kinds) {
+    const run1 = runGenerateOrganicAsset({ kind, bbox, seed: 1337, density: 6 });
+    const run2 = runGenerateOrganicAsset({ kind, bbox, seed: 1337, density: 6 });
+    const diffSeed = runGenerateOrganicAsset({ kind, bbox, seed: 4242, density: 6 });
+
+    // Strict determinism
+    assert.equal(run1.svg, run2.svg, `${kind}: identical seed must produce byte-for-byte identical SVG`);
+    assert.notEqual(run1.svg, diffSeed.svg, `${kind}: different seed must produce a distinct variation`);
+    assert.deepEqual(run1.groups, ['shadow_mass', 'midtone_body', 'sunlit_rim']);
+    assert.ok(run1.svg.includes('data-vm-organic-group="shadow_mass"'));
+    assert.ok(run1.svg.includes('data-vm-organic-group="midtone_body"'));
+    assert.ok(run1.svg.includes('data-vm-organic-group="sunlit_rim"'));
+    assert.equal(/\b(NaN|Infinity)\b/.test(run1.svg), false);
+
+    // Strict bbox containment
+    assert.ok(run1.bbox.x >= bbox.x - 1.5, `${kind}: bbox.x=${run1.bbox.x} escaped minX=${bbox.x}`);
+    assert.ok(run1.bbox.y >= bbox.y - 1.5, `${kind}: bbox.y=${run1.bbox.y} escaped minY=${bbox.y}`);
+    assert.ok(
+      run1.bbox.x + run1.bbox.width <= bbox.x + bbox.width + 1.5,
+      `${kind}: bbox.maxX escaped maxX=${bbox.x + bbox.width}`
+    );
+    assert.ok(
+      run1.bbox.y + run1.bbox.height <= bbox.y + bbox.height + 1.5,
+      `${kind}: bbox.maxY escaped maxY=${bbox.y + bbox.height}`
+    );
+
+    const audit = runStockAudit(wrapArtboard(run1.svg), { width: 2000, height: 1500 });
+    assert.equal(
+      audit.hazardCount.fail,
+      0,
+      `${kind}: failed stock audit: ${audit.issues.filter((i) => i.severity === 'FAIL').map((i) => i.message).join('; ')}`
+    );
+  }
+});
+
+test('PHASE 3 MCP INTEGRATION & 10-SHOT WORKFLOW CONTRACT: all 4 new tools + clipToLayerId + instructions enforce Pass 1 (10-shot) & Pass 2 verification', async () => {
+  let doc: StudioDocument = {
+    id: 'p3_doc',
+    name: 'Phase 3 Scene',
+    artboard: {
+      preset: '16:9-4k',
+      width: 5334,
+      height: 3000,
+      backgroundMode: 'solid',
+      backgroundColor: '#0F172A',
+    },
+    svgString: createBlankStudioSvg(5334, 3000, '#0F172A'),
+    motions: {},
+    lockedLayers: { BG_Backdrop: true },
+    updatedAt: Date.now(),
+  };
+
+  const bus = new StudioCommandBus({
+    getDocument: () => doc,
+    getMode: () => 'vector',
+    commitDocument: (next) => {
+      doc = next;
+    },
+    setSelectedLayerIds: () => {},
+    undo: () => ({ undone: false, historyRemaining: 0, documentName: doc.name, layerCount: 1 }),
+    refreshLibrary: async () => {},
+    setAuditReport: () => {},
+    storage: {
+      listProjects: async () => [doc],
+      getProject: async () => doc,
+      saveProject: async () => {},
+      deleteProject: async () => {},
+      listAssets: async () => [],
+      saveAsset: async () => {},
+      deleteAsset: async () => {},
+      exportBackupJson: async () => '{}',
+      importBackupJson: async () => ({ projectsImported: 0, assetsImported: 0 }),
+    },
+    scene: {
+      measureBoundingBoxes: () => [],
+      captureSnapshotBase64: async () => 'data:image/jpeg;base64,/9j/4AAQSkZJRg==',
+    },
+  });
+
+  const bridge = {
+    isConnected: () => true,
+    broadcast: () => {},
+    getMcpActiveTabId: () => 'p3_doc',
+    setMcpActiveTabId: () => {},
+    runSerializedForTab: <T>(_tabId: string | undefined, fn: () => Promise<T>) => fn(),
+    executeCommand: (cmd: unknown) => bus.execute(cmd),
+  } as unknown as StudioWebSocketBridge;
+
+  const server = new McpServer(
+    { name: 'phase3-integration', version: '1.0.0' },
+    { instructions: STUDIO_MCP_INSTRUCTIONS }
+  );
+  registerStudioTools(server, bridge);
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'phase3-client', version: '1.0.0' });
+  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+
+  try {
+    // 1. Contract check on MCP server instructions & request_visual_inspection tool description
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /10-shot/i);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /Pass 1/i);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /Pass 2/i);
+    const listed = await client.listTools();
+    const inspectTool = listed.tools.find((t) => t.name === 'request_visual_inspection');
+    assert.ok(inspectTool);
+    assert.match(inspectTool.description || '', /10-shot|1 full/i);
+    assert.match(inspectTool.description || '', /Pass 2|second/i);
+    assert.ok(listed.tools.some((t) => t.name === 'insert_from_kit'), 'insert_from_kit name must be preserved');
+
+    // 2. Invoke all 4 new Phase 3 tools via MCP with targetLayerId auto-upsert
+    const box2pt = await callToolJson<{ upsertedLayerId?: string; quads: { leftQuad: unknown } }>(
+      client,
+      'create_2pt_perspective_box',
+      {
+        vpLeft: { x: 400, y: 1200 },
+        vpRight: { x: 4900, y: 1200 },
+        frontEdge: { x: 2500, topY: 1400, bottomY: 2200 },
+        targetLayerId: 'Corner_Building_2Pt',
+      }
+    );
+    assert.equal(box2pt.ok, true, box2pt.error);
+    assert.equal(box2pt.data?.upsertedLayerId, 'Corner_Building_2Pt');
+
+    const wrapRes = await callToolJson<{ upsertedLayerId?: string }>(client, 'wrap_to_cylinder', {
+      input: { svg: '<rect x="0" y="0" width="240" height="100" fill="#F59E0B" />' },
+      sourceRect: { x: 0, y: 0, width: 240, height: 100 },
+      cylinder: { cx: 1200, topY: 1500, bottomY: 1750, radius: 140, pitchDeg: 14, spanAngleDeg: 120 },
+      targetLayerId: 'Wrapped_Can_Label',
+    });
+    assert.equal(wrapRes.ok, true, wrapRes.error);
+    assert.equal(wrapRes.data?.upsertedLayerId, 'Wrapped_Can_Label');
+
+    const blendRes = await callToolJson<{ upsertedLayerId?: string; stepCount: number }>(
+      client,
+      'blend_paths',
+      {
+        pathA: { svg: '<circle cx="3200" cy="700" r="60" />' },
+        pathB: { svg: '<circle cx="3900" cy="700" r="120" />' },
+        steps: 5,
+        colorA: '#38BDF8',
+        colorB: '#6366F1',
+        targetLayerId: 'Orb_Blend_Ribbon',
+      }
+    );
+    assert.equal(blendRes.ok, true, blendRes.error);
+    assert.equal(blendRes.data?.stepCount, 5);
+
+    const cloudRes = await callToolJson<{ upsertedLayerId?: string }>(
+      client,
+      'generate_organic_asset',
+      {
+        kind: 'cloud_bank',
+        bbox: { x: 600, y: 200, width: 1100, height: 340 },
+        seed: 77,
+        targetLayerId: 'Sky_Cloud_Bank',
+      }
+    );
+    assert.equal(cloudRes.ok, true, cloudRes.error);
+    assert.equal(cloudRes.data?.upsertedLayerId, 'Sky_Cloud_Bank');
+
+    // 3. Test project_shadow clipToLayerId via MCP
+    await callToolJson(client, 'batch_upsert_layers', {
+      layers: [
+        { id: 'Desk_Surface', innerSvg: '<rect x="200" y="2300" width="700" height="220" fill="#78350F" />' },
+        { id: 'Desk_Lamp', innerSvg: '<rect x="420" y="1900" width="120" height="400" fill="#1E293B" />' },
+      ],
+    });
+    const clippedShadow = await callToolJson<{ clipped?: boolean; upsertedLayerId?: string }>(
+      client,
+      'project_shadow',
+      {
+        source: { layerId: 'Desk_Lamp' },
+        baselineY: 2300,
+        lightAngleDeg: 40,
+        stretch: 0.7,
+        clipToLayerId: 'Desk_Surface',
+        targetLayerId: 'Desk_Lamp_Shadow',
+      }
+    );
+    assert.equal(clippedShadow.ok, true, clippedShadow.error);
+    assert.equal(clippedShadow.data?.clipped, true);
+    assert.equal(clippedShadow.data?.upsertedLayerId, 'Desk_Lamp_Shadow');
+
+    // 4. Full stock audit passes with 0 FAILs on the complete Phase 3 canvas
+    const audit = runStockAudit(doc.svgString, doc.artboard);
+    assert.equal(
+      audit.hazardCount.fail,
+      0,
+      `Phase 3 canvas failed stock audit: ${audit.issues.filter((i) => i.severity === 'FAIL').map((i) => i.message).join('; ')}`
+    );
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});

@@ -12,11 +12,49 @@ function isBackdropLayer(meta: VectorLayerMeta, area: number, artboardArea: numb
 function isLightingOrShadowLayer(meta: VectorLayerMeta): boolean {
   if (meta.role === 'lighting') return true;
   return (
-    /^(?:(?:Layer|Asset)(?:_\d+)?_+)?(?:\d+_)?(?:Light|Glow|Shadow|Atmosphere|Beam|Cone)(?:_|\s|$)/i.test(
+    /(?:^|[_\s-])(?:Light|Lighting|Glow|Bloom|Shadow|Shadows|Atmosphere|Sunbeam|LightBeam|Cone|Reflection|Reflections|Refl|Mirror|Caustic|Shimmer|Highlight|Glare)(?:$|[_\s-])/i.test(
       meta.id
     ) ||
-    /^(?:Light|Glow|Shadow|Atmosphere|Beam|Cone)(?:_|\s|$)/i.test(meta.name.trim())
+    /(?:^|[_\s-])(?:Light|Lighting|Glow|Bloom|Shadow|Shadows|Atmosphere|Sunbeam|LightBeam|Cone|Reflection|Reflections|Refl|Mirror|Caustic|Shimmer|Highlight|Glare)(?:$|[_\s-])/i.test(
+      meta.name.trim()
+    )
   );
+}
+
+function hasExcludedNonStructuralAncestor(
+  meta: VectorLayerMeta | undefined,
+  layerById: Map<string, VectorLayerMeta>,
+  boxById: Map<string, LayerBoundingBox>,
+  artboardArea: number
+): boolean {
+  let curr = meta;
+  let guard = 0;
+  while (curr && guard++ < 24) {
+    const b = boxById.get(curr.id);
+    const area = b ? b.width * b.height : 0;
+    if (isBackdropLayer(curr, area, artboardArea) || isLightingOrShadowLayer(curr)) {
+      return true;
+    }
+    curr = curr.parentId ? layerById.get(curr.parentId) : undefined;
+  }
+  return false;
+}
+
+function hasExcludedDomRoleAncestor(el: Element): boolean {
+  let curr: Element | null = el;
+  while (curr && curr.tagName.toLowerCase() !== 'svg') {
+    const vmRole = (curr.getAttribute('data-vm-role') ?? '').trim().toLowerCase();
+    if (
+      vmRole === 'shadow' ||
+      vmRole === 'reflection' ||
+      vmRole === 'lighting' ||
+      vmRole === 'backdrop'
+    ) {
+      return true;
+    }
+    curr = curr.parentElement;
+  }
+  return false;
 }
 
 function fmtCoords(x: number, y: number): string {
@@ -908,6 +946,77 @@ export function runSeamAudit(
     return out;
   };
 
+  // Measure individual drawable child element bounds inside a leaf layer so sparse multi-element
+  // scatter groups (e.g., spaced trees, street lamps, stars) do not cause false occlusion alerts
+  // from the empty whitespace inside their combined outer bounding box.
+  const leafElementBoundsCache = new Map<
+    string,
+    Array<{ x: number; y: number; right: number; bottom: number; area: number }> | null
+  >();
+
+  const getLeafChildShapeBoxes = (
+    leafId: string
+  ): Array<{ x: number; y: number; right: number; bottom: number; area: number }> | null => {
+    if (leafElementBoundsCache.has(leafId)) {
+      return leafElementBoundsCache.get(leafId) ?? null;
+    }
+    if (!svg || svg.tagName.toLowerCase() !== 'svg') {
+      leafElementBoundsCache.set(leafId, null);
+      return null;
+    }
+    let gEl: Element | null = null;
+    for (const candidate of Array.from(svg.querySelectorAll('g[id]'))) {
+      if (candidate.getAttribute('id') === leafId) {
+        gEl = candidate;
+        break;
+      }
+    }
+    if (!gEl) {
+      leafElementBoundsCache.set(leafId, null);
+      return null;
+    }
+
+    const shapes = Array.from(
+      gEl.querySelectorAll('path, rect, polygon, polyline, circle, ellipse')
+    ).filter((s) => !s.closest('defs'));
+
+    if (shapes.length < 2) {
+      leafElementBoundsCache.set(leafId, null);
+      return null;
+    }
+
+    const boxes: Array<{ x: number; y: number; right: number; bottom: number; area: number }> = [];
+    for (const shape of shapes) {
+      const rings = sampleShapePolygons(shape);
+      if (rings.length === 0) continue;
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const ring of rings) {
+        for (const pt of ring) {
+          if (pt.x < minX) minX = pt.x;
+          if (pt.x > maxX) maxX = pt.x;
+          if (pt.y < minY) minY = pt.y;
+          if (pt.y > maxY) maxY = pt.y;
+        }
+      }
+      if (Number.isFinite(minX) && maxX > minX && maxY > minY) {
+        boxes.push({
+          x: minX,
+          y: minY,
+          right: maxX,
+          bottom: maxY,
+          area: (maxX - minX) * (maxY - minY),
+        });
+      }
+    }
+
+    const result = boxes.length >= 2 ? boxes : null;
+    leafElementBoundsCache.set(leafId, result);
+    return result;
+  };
+
   for (const parent of scopedLayers) {
     if (!parent.isGroup || parent.childIds.length < 2) continue;
     const parentBox = boxById.get(parent.id);
@@ -951,13 +1060,37 @@ export function runSeamAudit(
             const ib = Math.min(detailBottom, upperBox.y + upperBox.height);
             if (ir <= ix || ib <= iy) continue;
 
-            const interArea = (ir - ix) * (ib - iy);
-            const overlapRatio = interArea / detailArea;
+            // Refine occlusion against individual child element bounds inside multi-element upperLeaf
+            let effectiveInterArea = (ir - ix) * (ib - iy);
+            let hitCx = (ix + ir) / 2;
+            let hitCy = (iy + ib) / 2;
+
+            const childBoxes = getLeafChildShapeBoxes(upperLeaf.id);
+            if (childBoxes && childBoxes.length >= 2) {
+              let childInterAreaSum = 0;
+              let bestChildInter = 0;
+              for (const cb of childBoxes) {
+                const cix = Math.max(detailBox.x, cb.x);
+                const ciy = Math.max(detailBox.y, cb.y);
+                const cir = Math.min(detailRight, cb.right);
+                const cib = Math.min(detailBottom, cb.bottom);
+                if (cir > cix && cib > ciy) {
+                  const ca = (cir - cix) * (cib - ciy);
+                  childInterAreaSum += ca;
+                  if (ca > bestChildInter) {
+                    bestChildInter = ca;
+                    hitCx = (cix + cir) / 2;
+                    hitCy = (ciy + cib) / 2;
+                  }
+                }
+              }
+              effectiveInterArea = Math.min(effectiveInterArea, childInterAreaSum);
+            }
+
+            const overlapRatio = effectiveInterArea / detailArea;
             if (overlapRatio >= MIN_OCCLUSION_RATIO) {
               const overlapPct = Math.round(overlapRatio * 100);
               const areaPctOfParent = Math.round((detailArea / parentArea) * 1000) / 10;
-              const hitCx = (ix + ir) / 2;
-              const hitCy = (iy + ib) / 2;
 
               pushDefect(`intra-occlusion:${parent.id}:${detail.id}:${upperLeaf.id}`, {
                 type: 'INTRA_GROUP_OCCLUSION',
@@ -1104,14 +1237,9 @@ export function runSeamAudit(
       const ownerMeta = layerById.get(ownerId);
       if (ownerMeta && !ownerMeta.visible) continue;
 
-      const ownerBox = boxById.get(ownerId);
-      const ownerArea = ownerBox ? ownerBox.width * ownerBox.height : 0;
       const isBgOrLight =
-        Boolean(
-          ownerMeta &&
-            (isBackdropLayer(ownerMeta, ownerArea, artboardArea) ||
-              isLightingOrShadowLayer(ownerMeta))
-        ) || el.getAttribute('data-vm-role') === 'shadow';
+        hasExcludedNonStructuralAncestor(ownerMeta, layerById, boxById, artboardArea) ||
+        hasExcludedDomRoleAncestor(el);
 
       const mat = getWorldMatrix(el);
       const tag = el.tagName.toLowerCase();

@@ -64,6 +64,7 @@ export interface PerspectiveBoxResult {
     recedingTopRight: SurfaceEquation;
     recedingBottomLeft: SurfaceEquation;
     recedingBottomRight: SurfaceEquation;
+    topCenterLine?: SurfaceEquation;
     primaryMountPlane: SurfaceEquation;
   };
   bbox: { x: number; y: number; width: number; height: number };
@@ -113,18 +114,25 @@ function makeFace(
   pts: Point2D[],
   fill: string,
   planeEdge?: SurfaceEquation,
-  faceRole?: string
+  faceRole?: string,
+  meta?: { aboveEye?: boolean; vp?: Point2D; topCenterLine?: SurfaceEquation }
 ): PerspectiveFaceOutput {
   const pointsAttr = formatPoints(pts);
   const planeAttr = planeEdge
     ? ` data-vm-plane="${planeEdge.x1},${planeEdge.y1},${planeEdge.x2},${planeEdge.y2}"`
     : '';
   const roleAttr = faceRole ? ` data-vm-face="${escapeXmlAttr(faceRole)}"` : '';
+  const aboveEyeAttr =
+    meta?.aboveEye !== undefined ? ` data-vm-above-eye="${meta.aboveEye ? 'true' : 'false'}"` : '';
+  const vpAttr = meta?.vp ? ` data-vm-vp="${r2(meta.vp.x)},${r2(meta.vp.y)}"` : '';
+  const topCenterAttr = meta?.topCenterLine
+    ? ` data-vm-top-center="${meta.topCenterLine.x1},${meta.topCenterLine.y1},${meta.topCenterLine.x2},${meta.topCenterLine.y2}"`
+    : '';
   return {
     points: pts.map((p) => ({ x: r2(p.x), y: r2(p.y) })),
     pointsAttr,
     fill,
-    svg: `<polygon points="${pointsAttr}" fill="${escapeXmlAttr(fill)}"${planeAttr}${roleAttr} />`,
+    svg: `<polygon points="${pointsAttr}" fill="${escapeXmlAttr(fill)}"${planeAttr}${roleAttr}${aboveEyeAttr}${vpAttr}${topCenterAttr} />`,
   };
 }
 
@@ -204,15 +212,24 @@ export function createPerspectiveBox(input: PerspectiveBoxInput): PerspectiveBox
   const showLeft = vp.x < fx - 0.5;
   const showRight = vp.x > fx + fw + 0.5;
 
+  const aboveEye = fy + fh < vp.y;
   const frontTopEdge = buildSurfaceEquation(fTL, fTR, vp.y);
   const frontBottomEdge = buildSurfaceEquation(fBL, fBR, vp.y);
   const recedingTopLeft = buildSurfaceEquation(fTL, bTL, vp.y);
   const recedingTopRight = buildSurfaceEquation(fTR, bTR, vp.y);
   const recedingBottomLeft = buildSurfaceEquation(fBL, bBL, vp.y);
   const recedingBottomRight = buildSurfaceEquation(fBR, bBR, vp.y);
+  const topCenterLine = !aboveEye
+    ? buildSurfaceEquation(
+        { x: (fTL.x + bTL.x) / 2, y: (fTL.y + bTL.y) / 2 },
+        { x: (fTR.x + bTR.x) / 2, y: (fTR.y + bTR.y) / 2 },
+        vp.y
+      )
+    : undefined;
 
+  const faceMeta = { aboveEye, vp };
   const visibleFaces: PerspectiveBoxResult['visibleFaces'] = {
-    front: makeFace([fTL, fTR, fBR, fBL], colors.front, frontTopEdge, 'front'),
+    front: makeFace([fTL, fTR, fBR, fBL], colors.front, frontTopEdge, 'front', faceMeta),
   };
   const hiddenFaces: string[] = ['back'];
 
@@ -222,7 +239,10 @@ export function createPerspectiveBox(input: PerspectiveBoxInput): PerspectiveBox
     const topPlane = Math.abs(recedingTopLeft.skewDeg) >= Math.abs(recedingTopRight.skewDeg)
       ? recedingTopLeft
       : recedingTopRight;
-    visibleFaces.top = makeFace([fTL, fTR, bTR, bTL], colors.top, topPlane, 'top');
+    visibleFaces.top = makeFace([fTL, fTR, bTR, bTL], colors.top, topPlane, 'top', {
+      ...faceMeta,
+      topCenterLine,
+    });
     svgLayers.push(visibleFaces.top.svg);
   } else {
     hiddenFaces.push('top');
@@ -232,21 +252,21 @@ export function createPerspectiveBox(input: PerspectiveBoxInput): PerspectiveBox
     const bottomPlane = Math.abs(recedingBottomLeft.skewDeg) >= Math.abs(recedingBottomRight.skewDeg)
       ? recedingBottomLeft
       : recedingBottomRight;
-    visibleFaces.bottom = makeFace([fBL, fBR, bBR, bBL], colors.bottom, bottomPlane, 'bottom');
+    visibleFaces.bottom = makeFace([fBL, fBR, bBR, bBL], colors.bottom, bottomPlane, 'bottom', faceMeta);
     svgLayers.push(visibleFaces.bottom.svg);
   } else {
     hiddenFaces.push('bottom');
   }
 
   if (showLeft) {
-    visibleFaces.left = makeFace([fTL, bTL, bBL, fBL], colors.left, recedingTopLeft, 'left');
+    visibleFaces.left = makeFace([fTL, bTL, bBL, fBL], colors.left, recedingTopLeft, 'left', faceMeta);
     svgLayers.push(visibleFaces.left.svg);
   } else {
     hiddenFaces.push('left');
   }
 
   if (showRight) {
-    visibleFaces.right = makeFace([fTR, bTR, bBR, fBR], colors.right, recedingTopRight, 'right');
+    visibleFaces.right = makeFace([fTR, bTR, bBR, fBR], colors.right, recedingTopRight, 'right', faceMeta);
     svgLayers.push(visibleFaces.right.svg);
   } else {
     hiddenFaces.push('right');
@@ -264,7 +284,7 @@ export function createPerspectiveBox(input: PerspectiveBoxInput): PerspectiveBox
       { x: fx + fw - t, y: fy + fh - t },
       { x: fx + t, y: fy + fh - t },
     ];
-    svgLayers.push(makeFace(innerPts, colors.inner, undefined, 'inner').svg);
+    svgLayers.push(makeFace(innerPts, colors.inner, undefined, 'inner', faceMeta).svg);
   }
 
   // Compute exact overall bounding box across all visible vertices
@@ -280,10 +300,12 @@ export function createPerspectiveBox(input: PerspectiveBoxInput): PerspectiveBox
   const maxX = Math.max(...allPts.map((p) => p.x));
   const maxY = Math.max(...allPts.map((p) => p.y));
 
-  // Choose primary mounting plane: if shelf is a receding side-wall shelf, pick the receding top edge;
-  // otherwise use the front top edge.
-  const primaryMountPlane =
-    showRight && !showLeft
+  // Choose primary mounting plane:
+  // For shelves/boxes above eye level (`aboveEye: true`), ALWAYS use the horizontal `frontTopEdge`
+  // so items sit horizontally on top of the shelf rather than tipping onto a steep side edge.
+  const primaryMountPlane = aboveEye
+    ? frontTopEdge
+    : showRight && !showLeft
       ? recedingTopRight
       : showLeft && !showRight
         ? recedingTopLeft
@@ -292,7 +314,7 @@ export function createPerspectiveBox(input: PerspectiveBoxInput): PerspectiveBox
   return {
     vp: { x: r2(vp.x), y: r2(vp.y) },
     depthRatioUsed: Math.round(depthRatio * 10000) / 10000,
-    aboveEye: fy + fh < vp.y,
+    aboveEye,
     visibleFaces,
     hiddenFaces,
     surfaces: {
@@ -302,6 +324,7 @@ export function createPerspectiveBox(input: PerspectiveBoxInput): PerspectiveBox
       recedingTopRight,
       recedingBottomLeft,
       recedingBottomRight,
+      ...(topCenterLine ? { topCenterLine } : {}),
       primaryMountPlane,
     },
     bbox: {
@@ -327,6 +350,7 @@ export interface LayerAnchorsResult {
     bottomCenter: Point2D;
     bottomRight: Point2D;
   };
+  topCenterLine?: SurfaceEquation;
   planes: SurfaceEquation[];
 }
 
@@ -344,20 +368,85 @@ export function computeLayerAnchors(
   const bottom = r2(y + h);
 
   const planes: SurfaceEquation[] = [];
+  let topCenterLine: SurfaceEquation | undefined;
+
   if (svgMarkup) {
-    const planeRegex = /data-vm-plane\s*=\s*["']([^"']+)["']/gi;
-    let m: RegExpExecArray | null;
-    while ((m = planeRegex.exec(svgMarkup)) !== null) {
-      const nums = m[1].split(/[\s,]+/).map(Number);
-      if (nums.length === 4 && nums.every((n) => Number.isFinite(n))) {
-        planes.push(
-          buildSurfaceEquation(
-            { x: nums[0], y: nums[1] },
-            { x: nums[2], y: nums[3] },
-            cy
-          )
-        );
+    // Parse explicit horizon/aboveEye metadata stamped by create_perspective_box
+    // (never fall back to layer center `cy`, which falsely reports below-eye tabletops as aboveEye: true)
+    const vpMatch = svgMarkup.match(/data-vm-vp\s*=\s*["']([^"']+)["']/i);
+    let globalVpY: number | undefined;
+    if (vpMatch) {
+      const vpNums = vpMatch[1].split(/[\s,]+/).map(Number);
+      if (vpNums.length >= 2 && Number.isFinite(vpNums[1])) {
+        globalVpY = vpNums[1];
       }
+    }
+    const aboveEyeMatch = svgMarkup.match(/data-vm-above-eye\s*=\s*["'](true|false)["']/i);
+    const globalAboveEye =
+      aboveEyeMatch ? aboveEyeMatch[1].toLowerCase() === 'true' : undefined;
+
+    const buildTaggedPlane = (
+      nums: number[],
+      tagContext?: string
+    ): SurfaceEquation => {
+      let localVpY = globalVpY;
+      let localAboveEye = globalAboveEye;
+      if (tagContext) {
+        const tagVp = tagContext.match(/data-vm-vp\s*=\s*["']([^"']+)["']/i);
+        if (tagVp) {
+          const parsed = tagVp[1].split(/[\s,]+/).map(Number);
+          if (parsed.length >= 2 && Number.isFinite(parsed[1])) {
+            localVpY = parsed[1];
+          }
+        }
+        const tagAbove = tagContext.match(/data-vm-above-eye\s*=\s*["'](true|false)["']/i);
+        if (tagAbove) {
+          localAboveEye = tagAbove[1].toLowerCase() === 'true';
+        }
+      }
+      // If we have an explicit vanishing point Y, compute exact midY < vpY;
+      // otherwise use explicit data-vm-above-eye or safely default to false (below eye level).
+      const eq = buildSurfaceEquation(
+        { x: nums[0], y: nums[1] },
+        { x: nums[2], y: nums[3] },
+        localVpY !== undefined ? localVpY : -Infinity
+      );
+      if (localAboveEye !== undefined && localVpY === undefined) {
+        eq.aboveEye = localAboveEye;
+      }
+      return eq;
+    };
+
+    const taggedPlanes: Array<{ eq: SurfaceEquation; isFrontHorizontal: boolean }> = [];
+    const tagRegex = /<[^>]*data-vm-(?:plane|top-center)\s*=[^>]*>/gi;
+    let tagMatch: RegExpExecArray | null;
+    while ((tagMatch = tagRegex.exec(svgMarkup)) !== null) {
+      const tag = tagMatch[0];
+      const planeAttr = tag.match(/data-vm-plane\s*=\s*["']([^"']+)["']/i);
+      if (planeAttr) {
+        const nums = planeAttr[1].split(/[\s,]+/).map(Number);
+        if (nums.length === 4 && nums.every((n) => Number.isFinite(n))) {
+          const eq = buildTaggedPlane(nums, tag);
+          const isFrontFace = /data-vm-face\s*=\s*["']front["']/i.test(tag);
+          taggedPlanes.push({
+            eq,
+            isFrontHorizontal: (isFrontFace || eq.aboveEye) && Math.abs(eq.skewDeg) < 0.05,
+          });
+        }
+      }
+      const tcAttr = tag.match(/data-vm-top-center\s*=\s*["']([^"']+)["']/i);
+      if (tcAttr && !topCenterLine) {
+        const nums = tcAttr[1].split(/[\s,]+/).map(Number);
+        if (nums.length === 4 && nums.every((n) => Number.isFinite(n))) {
+          topCenterLine = buildTaggedPlane(nums, tag);
+        }
+      }
+    }
+    // Put horizontal front mount edges first so callers picking planes[0] on an above-eye shelf
+    // never accidentally select a steeply sloped receding side edge.
+    taggedPlanes.sort((a, b) => Number(b.isFrontHorizontal) - Number(a.isFrontHorizontal));
+    for (const entry of taggedPlanes) {
+      planes.push(entry.eq);
     }
   }
 
@@ -374,6 +463,7 @@ export function computeLayerAnchors(
       bottomCenter: { x: cx, y: bottom },
       bottomRight: { x: right, y: bottom },
     },
+    ...(topCenterLine ? { topCenterLine } : {}),
     planes,
   };
 }
@@ -389,6 +479,8 @@ export interface PlaneMountInput {
   anchorPoint?: MountAnchorPoint;
   applySkewY?: boolean;
   aboveEye?: boolean;
+  /** Downward pixel tuck behind an above-eye shelf lip (defaults to 4 when aboveEye is true, 0 otherwise) */
+  tuckPx?: number;
   contactShadow?: {
     enabled: boolean;
     widthRatio?: number;
@@ -411,8 +503,12 @@ export interface PlaneMountComputation {
   clipPathId?: string;
   /** Complete `<clipPath id="...">...</clipPath>` markup for `<defs>` when aboveEye is true */
   clipPathDefsSvg?: string;
-  /** Slope-aligned contact shadow `<ellipse>` markup when contactShadow.enabled is true */
+  /** Slope-aligned contact shadow `<ellipse>` markup when contactShadow.enabled is true and aboveEye is false */
   contactShadowSvg?: string;
+  /** True when contactShadow was automatically suppressed because aboveEye is true */
+  contactShadowSuppressed?: boolean;
+  /** Applied downward tuck in px behind shelf lip */
+  tuckPxApplied?: number;
   /** Estimated mounted world-space bounding box */
   mountedBBox: { x: number; y: number; width: number; height: number };
 }
@@ -473,8 +569,15 @@ export function computePlaneMount(input: PlaneMountInput): PlaneMountComputation
     srcAnchorY = box.y + box.height / 2;
   }
 
+  const effectiveTuckPx =
+    input.tuckPx !== undefined && Number.isFinite(input.tuckPx)
+      ? Math.max(0, Math.min(100, input.tuckPx))
+      : input.aboveEye
+        ? 4
+        : 0;
+
   const deltaX = targetX - srcAnchorX;
-  const deltaY = targetY - srcAnchorY;
+  const deltaY = targetY + effectiveTuckPx - srcAnchorY;
 
   const mountedBBox = {
     x: r2(box.x + deltaX),
@@ -516,17 +619,24 @@ export function computePlaneMount(input: PlaneMountInput): PlaneMountComputation
   }
 
   let contactShadowSvg: string | undefined;
+  let contactShadowSuppressed = false;
   if (input.contactShadow?.enabled) {
-    const widthRatio = input.contactShadow.widthRatio ?? 0.92;
-    const rx = r2(Math.max(4, (box.width * widthRatio) / 2));
-    const ry = r2(Math.max(2, (input.contactShadow.heightPx ?? Math.max(8, box.width * 0.08)) / 2));
-    const fill = input.contactShadow.fill ?? '#0B1220';
-    const opacity = r2(Math.max(0.05, Math.min(1, input.contactShadow.opacity ?? 0.28)));
-    const rotAttr =
-      Math.abs(skewDeg) > 0.05
-        ? ` transform="rotate(${r2(skewDeg)} ${r2(targetX)} ${r2(targetY)})"`
-        : '';
-    contactShadowSvg = `<ellipse cx="${r2(targetX)}" cy="${r2(targetY)}" rx="${rx}" ry="${ry}" fill="${fill}" opacity="${opacity}" data-vm-role="shadow"${rotAttr} />`;
+    // On an above-eye shelf, the horizontal top face is hidden behind the front lip,
+    // so a contact shadow ellipse would bleed onto the shelf's vertical front face. Suppress automatically.
+    if (input.aboveEye) {
+      contactShadowSuppressed = true;
+    } else {
+      const widthRatio = input.contactShadow.widthRatio ?? 0.92;
+      const rx = r2(Math.max(4, (box.width * widthRatio) / 2));
+      const ry = r2(Math.max(2, (input.contactShadow.heightPx ?? Math.max(8, box.width * 0.08)) / 2));
+      const fill = input.contactShadow.fill ?? '#0B1220';
+      const opacity = r2(Math.max(0.05, Math.min(1, input.contactShadow.opacity ?? 0.28)));
+      const rotAttr =
+        Math.abs(skewDeg) > 0.05
+          ? ` transform="rotate(${r2(skewDeg)} ${r2(targetX)} ${r2(targetY)})"`
+          : '';
+      contactShadowSvg = `<ellipse cx="${r2(targetX)}" cy="${r2(targetY)}" rx="${rx}" ry="${ry}" fill="${fill}" opacity="${opacity}" data-vm-role="shadow"${rotAttr} />`;
+    }
   }
 
   return {
@@ -539,6 +649,8 @@ export function computePlaneMount(input: PlaneMountInput): PlaneMountComputation
     ...(skewTransformAttr ? { skewTransformAttr } : {}),
     ...(clipPathId ? { clipPathId, clipPathDefsSvg } : {}),
     ...(contactShadowSvg ? { contactShadowSvg } : {}),
+    ...(contactShadowSuppressed ? { contactShadowSuppressed: true } : {}),
+    ...(effectiveTuckPx > 0 ? { tuckPxApplied: r2(effectiveTuckPx) } : {}),
     mountedBBox,
   };
 }

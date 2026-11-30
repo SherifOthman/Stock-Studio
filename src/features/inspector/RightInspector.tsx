@@ -886,6 +886,21 @@ const AuditInspectorTab: React.FC = () => {
             })}
           </div>
         )}
+        {auditReport.infoSummary && Object.keys(auditReport.infoSummary).length > 0 && (
+          <div className="rounded-md bg-[#0C1220] border border-[#1E2A42] px-2.5 py-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-[#8FA3C7]">
+            <span className="font-medium text-[#93C5FD]">EPS Notes:</span>
+            {Object.entries(auditReport.infoSummary).map(([code, count]) => (
+              <span key={code} className="font-mono tabular-nums">
+                {code === 'SEMI_TRANSPARENT_OPACITY'
+                  ? 'Opacity'
+                  : code === 'CLIP_OR_MASK_COMPLEXITY'
+                    ? 'Clips/Masks'
+                    : code}
+                : {count}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Geometric Seam & Perspective Audit */}

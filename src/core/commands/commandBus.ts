@@ -147,9 +147,14 @@ function toCompactBBox(box?: LayerBoundingBox): {
   };
 }
 
+const OptionalTabIdField = {
+  tabId: z.string().min(1).max(80).optional(),
+};
+
 export const StudioCommandSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('set_artboard'),
+    ...OptionalTabIdField,
     preset: ArtboardPresetSchema.optional(),
     width: z.number().int().min(100).max(10000).optional(),
     height: z.number().int().min(100).max(10000).optional(),
@@ -159,11 +164,13 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('set_document_svg'),
+    ...OptionalTabIdField,
     svg: z.string().min(10),
     name: z.string().min(1).max(120).optional(),
   }),
   z.object({
     type: z.literal('clear_canvas'),
+    ...OptionalTabIdField,
     preset: ArtboardPresetSchema.optional(),
     width: z.number().int().min(100).max(10000).optional(),
     height: z.number().int().min(100).max(10000).optional(),
@@ -172,31 +179,38 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   UpsertLayerItemSchema.extend({
     type: z.literal('upsert_layer'),
+    ...OptionalTabIdField,
   }),
   z.object({
     type: z.literal('batch_upsert_layers'),
+    ...OptionalTabIdField,
     layers: z.array(UpsertLayerItemSchema).min(1),
   }),
   z.object({
     type: z.literal('get_layer_svg'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1),
     includeChildren: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('batch_get_layers'),
+    ...OptionalTabIdField,
     layerIds: z.array(z.string().min(1)).min(1),
     includeChildren: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('undo_last'),
+    ...OptionalTabIdField,
   }),
   z.object({
     type: z.literal('update_layer_transform'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1),
     transform: LayerTransformPartialSchema,
   }),
   z.object({
     type: z.literal('batch_update_transforms'),
+    ...OptionalTabIdField,
     updates: z
       .array(
         z.object({
@@ -208,6 +222,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('align_layers'),
+    ...OptionalTabIdField,
     layerIds: z.array(z.string().min(1)).min(1),
     alignment: z.enum([
       'left',
@@ -222,6 +237,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('flip_layer'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1),
     axis: z.enum(['horizontal', 'vertical']),
     visualCenter: z
@@ -235,11 +251,13 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('arrange_layer'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1),
     action: z.enum(['front', 'forward', 'backward', 'back']),
   }),
   z.object({
     type: z.literal('update_shape_params'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1),
     params: z.object({
       rx: z.number().min(0).optional(),
@@ -251,18 +269,21 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('recolor_layer'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1),
     fromColor: z.string().min(3),
     toColor: z.string().min(3),
   }),
   z.object({
     type: z.literal('update_layer_path'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1),
     pathIndex: z.number().int().min(0).optional(),
     d: z.string().min(1),
   }),
   z.object({
     type: z.literal('update_layer_paint'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1),
     fill: z
       .object({
@@ -293,16 +314,19 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('reorder_layers'),
+    ...OptionalTabIdField,
     orderedLayerIds: z.array(z.string().min(1)).min(1),
   }),
   z.object({
     type: z.literal('move_layer_in_tree'),
+    ...OptionalTabIdField,
     sourceLayerId: z.string().min(1),
     targetLayerId: z.string().min(1),
     position: z.enum(['before', 'after', 'inside']),
   }),
   z.object({
     type: z.literal('group_layers'),
+    ...OptionalTabIdField,
     layerIds: z.array(z.string().min(1)).min(1),
     groupId: z.string().min(1).max(80).optional(),
     groupName: z.string().min(1).max(80).optional(),
@@ -310,26 +334,31 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('ungroup_layer'),
+    ...OptionalTabIdField,
     groupId: z.string().min(1),
   }),
   z.object({
     type: z.literal('toggle_layer_visibility'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1),
     visible: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('set_layer_visibility'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1),
     visible: z.boolean().optional(),
     locked: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('rename_layer'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1),
     newName: z.string().min(1).max(80),
   }),
   z.object({
     type: z.literal('duplicate_layer'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1),
     newId: z.string().min(1).max(80).optional(),
     newName: z.string().min(1).max(80).optional(),
@@ -339,10 +368,12 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('delete_layer'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1),
   }),
   z.object({
     type: z.literal('insert_library_asset'),
+    ...OptionalTabIdField,
     assetId: z.string().min(1),
     x: z.number().optional(),
     y: z.number().optional(),
@@ -352,6 +383,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('set_layer_motion'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1),
     motion: z.object({
       preset: MotionPresetSchema.optional(),
@@ -365,6 +397,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('apply_generator'),
+    ...OptionalTabIdField,
     generatorId: z.enum([
       'solid',
       'clean-gradient',
@@ -387,6 +420,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('inspect_scene'),
+    ...OptionalTabIdField,
     includeLayerTree: z.boolean().optional(),
     format: z.enum(['jpeg', 'png']).optional(),
     includeImage: z.boolean().optional(),
@@ -403,18 +437,22 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('audit_seams'),
+    ...OptionalTabIdField,
     layerId: z.string().min(1).optional(),
   }),
   z.object({
     type: z.literal('run_stock_audit'),
+    ...OptionalTabIdField,
   }),
   z.object({
     type: z.literal('flatten_for_illustrator'),
+    ...OptionalTabIdField,
     canvasBgHex: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     removeFilters: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('export_clean_svg'),
+    ...OptionalTabIdField,
     backgroundMode: BackgroundModeSchema.optional(),
     flattenOpacity: z.boolean().optional(),
     includeHiddenLayers: z.boolean().optional(),
@@ -437,6 +475,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('capture_inspection_shots'),
+    ...OptionalTabIdField,
     shots: z
       .array(
         z.object({
@@ -493,18 +532,18 @@ export interface CommandBusTabsPort {
 }
 
 export interface StudioCommandBusDeps {
-  getDocument: () => StudioDocument;
+  getDocument: (tabId?: string) => StudioDocument;
   getMode?: () => StudioMode;
-  commitDocument: (next: StudioDocument, recordHistory: boolean) => void;
-  undo?: () => {
+  commitDocument: (next: StudioDocument, recordHistory: boolean, tabId?: string) => void;
+  undo?: (tabId?: string) => {
     undone: boolean;
     historyRemaining: number;
     documentName: string;
     layerCount: number;
   };
-  setSelectedLayerIds: (layerIds: string[]) => void;
+  setSelectedLayerIds: (layerIds: string[], tabId?: string) => void;
   refreshLibrary: () => Promise<void>;
-  setAuditReport: (report: AuditReport) => void;
+  setAuditReport: (report: AuditReport, tabId?: string) => void;
   storage: CommandBusStoragePort;
   scene: CommandBusScenePort;
   tabs?: CommandBusTabsPort;
@@ -563,12 +602,12 @@ export class StudioCommandBus {
     return results;
   }
 
-  private dispatchAudit(doc: StudioDocument): AuditReport {
+  private dispatchAudit(doc: StudioDocument, tabId?: string): AuditReport {
     const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
     const boxes = this.deps.scene.measureBoundingBoxes(doc);
     const spatial = computeSpatialDiagnostics(layers, boxes, doc.artboard);
     const report = runStockAudit(doc.svgString, doc.artboard, boxes, spatial);
-    this.deps.setAuditReport(report);
+    this.deps.setAuditReport(report, tabId);
     return report;
   }
 
@@ -651,7 +690,42 @@ export class StudioCommandBus {
   }
 
   private async dispatchValidated(cmd: StudioCommand): Promise<unknown> {
-    const doc = this.deps.getDocument();
+    // Tab management commands operate on the workspace tab list rather than a single document
+    if (cmd.type === 'create_document_tab') {
+      if (!this.deps.tabs) {
+        throw new Error('Document tabs are not enabled in this session');
+      }
+      const tab = this.deps.tabs.createTab({
+        name: cmd.name,
+        preset: cmd.preset,
+        width: cmd.width,
+        height: cmd.height,
+        backgroundColor: cmd.backgroundColor,
+      });
+      return { tab };
+    }
+    if (cmd.type === 'list_document_tabs') {
+      if (!this.deps.tabs) {
+        throw new Error('Document tabs are not enabled in this session');
+      }
+      const tabs = this.deps.tabs.listTabs();
+      return { count: tabs.length, tabs };
+    }
+    if (cmd.type === 'switch_document_tab') {
+      if (!this.deps.tabs) {
+        throw new Error('Document tabs are not enabled in this session');
+      }
+      const tab = this.deps.tabs.switchTab(cmd.tabId);
+      return { tab };
+    }
+
+    const targetTabId = 'tabId' in cmd ? cmd.tabId : undefined;
+    const doc = this.deps.getDocument(targetTabId);
+    const commitDoc = (next: StudioDocument, recordHistory: boolean) =>
+      this.deps.commitDocument(next, recordHistory, targetTabId);
+    const selectLayers = (layerIds: string[]) =>
+      this.deps.setSelectedLayerIds(layerIds, targetTabId);
+    const auditDoc = (target: StudioDocument) => this.dispatchAudit(target, targetTabId);
 
     switch (cmd.type) {
       case 'set_artboard': {
@@ -718,8 +792,8 @@ export class StudioCommandBus {
           svgString: nextSvg,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        auditDoc(nextDoc);
         return { artboard: nextDoc.artboard };
       }
 
@@ -735,8 +809,8 @@ export class StudioCommandBus {
           svgString: normalized,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        const audit = this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        const audit = auditDoc(nextDoc);
         const layers = extractLayers(nextDoc.svgString, nextDoc.motions, nextDoc.lockedLayers);
         return { layerCount: layers.length, layers: layers.map((l) => l.id), audit };
       }
@@ -765,9 +839,9 @@ export class StudioCommandBus {
           backdropGenerator: undefined,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.deps.setSelectedLayerIds([]);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        selectLayers([]);
+        auditDoc(nextDoc);
         return {
           cleared: true,
           artboard: nextDoc.artboard,
@@ -791,11 +865,11 @@ export class StudioCommandBus {
           svgString,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.deps.setSelectedLayerIds([layerId]);
+        commitDoc(nextDoc, true);
+        selectLayers([layerId]);
         const boxes = this.deps.scene.measureBoundingBoxes(nextDoc);
         const bbox = toCompactBBox(boxes.find((b) => b.layerId === layerId));
-        const audit = this.dispatchAudit(nextDoc);
+        const audit = auditDoc(nextDoc);
         const auditIssues = this.formatInlineAuditIssues(audit);
         return {
           layerId,
@@ -829,14 +903,14 @@ export class StudioCommandBus {
           svgString: workingSvg,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
+        commitDoc(nextDoc, true);
         const lastId = upserted[upserted.length - 1]?.layerId;
         if (lastId) {
-          this.deps.setSelectedLayerIds([lastId]);
+          selectLayers([lastId]);
         }
         const boxes = this.deps.scene.measureBoundingBoxes(nextDoc);
         const boxById = new Map(boxes.map((b) => [b.layerId, b]));
-        const audit = this.dispatchAudit(nextDoc);
+        const audit = auditDoc(nextDoc);
         const auditIssues = this.formatInlineAuditIssues(audit);
         return {
           results: upserted.map((entry) => ({
@@ -900,7 +974,7 @@ export class StudioCommandBus {
         if (!this.deps.undo) {
           throw new Error('Undo is not enabled in this session');
         }
-        return this.deps.undo();
+        return this.deps.undo(targetTabId);
       }
 
       case 'update_layer_transform': {
@@ -910,8 +984,8 @@ export class StudioCommandBus {
           svgString: nextSvg,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        auditDoc(nextDoc);
         return { layerId: cmd.layerId, transform: cmd.transform };
       }
 
@@ -922,8 +996,8 @@ export class StudioCommandBus {
           svgString: nextSvg,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        auditDoc(nextDoc);
         return { count: cmd.updates.length };
       }
 
@@ -1063,8 +1137,8 @@ export class StudioCommandBus {
             svgString: nextSvg,
             updatedAt: Date.now(),
           };
-          this.deps.commitDocument(nextDoc, true);
-          this.dispatchAudit(nextDoc);
+          commitDoc(nextDoc, true);
+          auditDoc(nextDoc);
         }
 
         return { alignment: cmd.alignment, updatedCount: updates.length, layerIds: uniqueIds };
@@ -1085,8 +1159,8 @@ export class StudioCommandBus {
           svgString: nextSvg,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        auditDoc(nextDoc);
         return { layerId: cmd.layerId, axis: cmd.axis };
       }
 
@@ -1097,7 +1171,7 @@ export class StudioCommandBus {
           svgString: nextSvg,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
+        commitDoc(nextDoc, true);
         return { layerId: cmd.layerId, action: cmd.action };
       }
 
@@ -1108,8 +1182,8 @@ export class StudioCommandBus {
           svgString: nextSvg,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        auditDoc(nextDoc);
         return { layerId: cmd.layerId, params: cmd.params };
       }
 
@@ -1125,8 +1199,8 @@ export class StudioCommandBus {
           svgString: nextSvg,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        auditDoc(nextDoc);
         return { layerId: cmd.layerId, fromColor: cmd.fromColor, toColor: cmd.toColor };
       }
 
@@ -1142,8 +1216,8 @@ export class StudioCommandBus {
           svgString: nextSvg,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        auditDoc(nextDoc);
         return { layerId: cmd.layerId, pathIndex: cmd.pathIndex ?? 0 };
       }
 
@@ -1157,8 +1231,8 @@ export class StudioCommandBus {
           svgString: nextSvg,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        auditDoc(nextDoc);
         return { layerId: cmd.layerId, fill: cmd.fill, stroke: cmd.stroke };
       }
 
@@ -1169,7 +1243,7 @@ export class StudioCommandBus {
           svgString: nextSvg,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
+        commitDoc(nextDoc, true);
         return { orderedLayerIds: cmd.orderedLayerIds };
       }
 
@@ -1185,7 +1259,7 @@ export class StudioCommandBus {
           svgString: nextSvg,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
+        commitDoc(nextDoc, true);
         return {
           sourceLayerId: cmd.sourceLayerId,
           targetLayerId: cmd.targetLayerId,
@@ -1206,8 +1280,8 @@ export class StudioCommandBus {
           svgString,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.deps.setSelectedLayerIds([groupId]);
+        commitDoc(nextDoc, true);
+        selectLayers([groupId]);
         return { groupId };
       }
 
@@ -1226,9 +1300,9 @@ export class StudioCommandBus {
           lockedLayers: nextLocked,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.deps.setSelectedLayerIds(childIds);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        selectLayers(childIds);
+        auditDoc(nextDoc);
         return { ungroupedId: cmd.groupId, childIds };
       }
 
@@ -1243,8 +1317,8 @@ export class StudioCommandBus {
           svgString: nextSvg,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        auditDoc(nextDoc);
         return { layerId: cmd.layerId, visible: nextVisible };
       }
 
@@ -1268,9 +1342,9 @@ export class StudioCommandBus {
           lockedLayers: nextLocked,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
+        commitDoc(nextDoc, true);
         if (cmd.visible !== undefined) {
-          this.dispatchAudit(nextDoc);
+          auditDoc(nextDoc);
         }
         return { layerId: cmd.layerId, visible: nextVisible, locked: nextLockedVal };
       }
@@ -1298,8 +1372,8 @@ export class StudioCommandBus {
           lockedLayers: nextLocked,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.deps.setSelectedLayerIds([newLayerId]);
+        commitDoc(nextDoc, true);
+        selectLayers([newLayerId]);
         return { oldLayerId: cmd.layerId, newLayerId };
       }
 
@@ -1326,9 +1400,9 @@ export class StudioCommandBus {
           motions: nextMotions,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.deps.setSelectedLayerIds([duplicatedLayerId]);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        selectLayers([duplicatedLayerId]);
+        auditDoc(nextDoc);
         return { duplicatedLayerId };
       }
 
@@ -1352,9 +1426,9 @@ export class StudioCommandBus {
           lockedLayers: nextLocked,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.deps.setSelectedLayerIds([]);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        selectLayers([]);
+        auditDoc(nextDoc);
         return {
           deletedLayerId: cmd.layerId,
           removedDescendantIds: removedIds.filter((id) => id !== cmd.layerId),
@@ -1379,9 +1453,9 @@ export class StudioCommandBus {
           svgString: inserted.svgString,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.deps.setSelectedLayerIds([inserted.layerId]);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        selectLayers([inserted.layerId]);
+        auditDoc(nextDoc);
         return { layerId: inserted.layerId, assetId: found.id };
       }
 
@@ -1409,7 +1483,7 @@ export class StudioCommandBus {
           },
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
+        commitDoc(nextDoc, true);
         return { layerId: cmd.layerId, motion: merged };
       }
 
@@ -1468,13 +1542,13 @@ export class StudioCommandBus {
           },
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        auditDoc(nextDoc);
         return { layerId, generatorId: cmd.generatorId };
       }
 
       case 'run_stock_audit': {
-        const report = this.dispatchAudit(doc);
+        const report = auditDoc(doc);
         return report;
       }
 
@@ -1489,8 +1563,8 @@ export class StudioCommandBus {
           svgString: result.svgString,
           updatedAt: Date.now(),
         };
-        this.deps.commitDocument(nextDoc, true);
-        const audit = this.dispatchAudit(nextDoc);
+        commitDoc(nextDoc, true);
+        const audit = auditDoc(nextDoc);
         return {
           flattenedCount: result.flattenedCount,
           removedFiltersCount: result.removedFiltersCount,
@@ -1513,36 +1587,6 @@ export class StudioCommandBus {
         };
       }
 
-      case 'create_document_tab': {
-        if (!this.deps.tabs) {
-          throw new Error('Document tabs are not enabled in this session');
-        }
-        const tab = this.deps.tabs.createTab({
-          name: cmd.name,
-          preset: cmd.preset,
-          width: cmd.width,
-          height: cmd.height,
-          backgroundColor: cmd.backgroundColor,
-        });
-        return { tab };
-      }
-
-      case 'list_document_tabs': {
-        if (!this.deps.tabs) {
-          throw new Error('Document tabs are not enabled in this session');
-        }
-        const tabs = this.deps.tabs.listTabs();
-        return { count: tabs.length, tabs };
-      }
-
-      case 'switch_document_tab': {
-        if (!this.deps.tabs) {
-          throw new Error('Document tabs are not enabled in this session');
-        }
-        const tab = this.deps.tabs.switchTab(cmd.tabId);
-        return { tab };
-      }
-
       case 'audit_seams': {
         const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
         const boundingBoxes = this.deps.scene.measureBoundingBoxes(doc);
@@ -1554,7 +1598,7 @@ export class StudioCommandBus {
         const boundingBoxes = this.deps.scene.measureBoundingBoxes(doc);
         const spatialDiagnostics = computeSpatialDiagnostics(layers, boundingBoxes, doc.artboard);
         const audit = runStockAudit(doc.svgString, doc.artboard, boundingBoxes, spatialDiagnostics);
-        this.deps.setAuditReport(audit);
+        this.deps.setAuditReport(audit, targetTabId);
 
         // Resolve optional zoomed-in region crop (exact world-space bbox including ancestor transforms)
         let crop: SnapshotCropRegion | undefined;

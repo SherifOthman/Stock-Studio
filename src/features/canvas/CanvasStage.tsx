@@ -77,6 +77,7 @@ export const CanvasStage: React.FC = () => {
   const showToast = useStudioStore((s) => s.showToast);
   const importSvgAsNewTab = useStudioStore((s) => s.importSvgAsNewTab);
   const hiddenRevealLayerIds = useStudioStore((s) => s.hiddenRevealLayerIds);
+  const liveRevealDelayMs = useStudioStore((s) => s.liveRevealDelayMs);
   const flushLiveReveal = useStudioStore((s) => s.flushLiveReveal);
 
   const stageRef = useRef<HTMLDivElement>(null);
@@ -441,23 +442,24 @@ export const CanvasStage: React.FC = () => {
     refreshLiveAudit,
   ]);
 
-  // Apply purely visual Isolation Mode dimming + 100ms Client-Side Staggered Live Reveal masking
+  // Apply purely visual Isolation Mode dimming + Smooth Progressive Live Draw fade-in masking
   useEffect(() => {
     const svgEl = svgHostRef.current?.querySelector('svg');
     if (!svgEl) return;
 
     const hiddenSet = new Set(hiddenRevealLayerIds);
+    const fadeMs = Math.min(260, Math.max(120, Math.round(liveRevealDelayMs * 1.4)));
     const allGroups = Array.from(svgEl.querySelectorAll<SVGGElement>('g[id]'));
 
     for (const g of allGroups) {
       const id = g.getAttribute('id') || '';
       if (hiddenSet.has(id)) {
-        g.style.transition = 'opacity 120ms ease-out';
+        g.style.transition = `opacity ${fadeMs}ms ease-out`;
         g.style.opacity = '0';
-        g.style.visibility = 'hidden';
+        g.style.pointerEvents = 'none';
       } else {
-        g.style.transition = 'opacity 120ms ease-out';
-        g.style.visibility = '';
+        g.style.transition = `opacity ${fadeMs}ms ease-out`;
+        g.style.pointerEvents = '';
         g.style.opacity = '';
       }
     }

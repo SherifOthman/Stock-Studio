@@ -709,15 +709,25 @@ test('LIVE WEBSOCKET BRIDGE: real TCP/WS handshake, FIFO serialization, MCP tool
 });
 
 // =========================================================================
-// 4. Meta-Audit: Enforce 50/50 Registered MCP Tool Test Coverage
+// 4. Meta-Audit: Enforce 54/54 Registered MCP Tool Test Coverage
 // =========================================================================
 
-test('META-AUDIT: 100% of all 50 registered MCP tools in tools.ts are actively tested across mcp-server/tests/', () => {
+test('META-AUDIT: 100% of all 54 registered MCP tools in tools.ts are actively tested across mcp-server/tests/', () => {
   const toolsSrc = fs.readFileSync(path.resolve(__dirname, '../src/tools.ts'), 'utf8');
   const registered = [...toolsSrc.matchAll(/studioServer\.tool\(\s*'([^']+)'/g)].map((m) => m[1]);
-  assert.equal(registered.length, 50, `Expected 50 registered tools in tools.ts, found ${registered.length}`);
+  assert.equal(registered.length, 54, `Expected 54 registered tools in tools.ts, found ${registered.length}`);
   assert.equal(registered.includes('blend_shapes'), false, 'blend_shapes must not be registered');
   assert.equal(registered.includes('request_visual_inspection'), true, 'request_visual_inspection must be registered');
+  assert.equal(registered.includes('insert_from_kit'), true, 'insert_from_kit tool name must be preserved');
+  assert.equal(registered.includes('insert_kit_item'), false, 'insert_from_kit must not be renamed to insert_kit_item');
+  for (const phase3Tool of [
+    'create_2pt_perspective_box',
+    'wrap_to_cylinder',
+    'blend_paths',
+    'generate_organic_asset',
+  ]) {
+    assert.equal(registered.includes(phase3Tool), true, `Phase 3 tool ${phase3Tool} must be registered`);
+  }
 
   const testFiles = fs
     .readdirSync(__dirname)

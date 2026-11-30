@@ -65,7 +65,11 @@ export const StudioHeader: React.FC = () => {
   const bridgeHealth = useStudioStore((s) => s.bridgeHealth);
   const toggleBridgeConnection = useStudioStore((s) => s.toggleBridgeConnection);
   const liveRevealEnabled = useStudioStore((s) => s.liveRevealEnabled);
+  const liveRevealDelayMs = useStudioStore((s) => s.liveRevealDelayMs);
+  const hiddenRevealCount = useStudioStore((s) => s.hiddenRevealLayerIds.length);
   const setLiveRevealEnabled = useStudioStore((s) => s.setLiveRevealEnabled);
+  const setLiveRevealDelayMs = useStudioStore((s) => s.setLiveRevealDelayMs);
+  const flushLiveReveal = useStudioStore((s) => s.flushLiveReveal);
   const setRawSvgOpen = useStudioStore((s) => s.setRawSvgOpen);
   const setExportOpen = useStudioStore((s) => s.setExportOpen);
   const galleryOpen = useStudioStore((s) => s.galleryOpen);
@@ -507,22 +511,53 @@ export const StudioHeader: React.FC = () => {
           </button>
         </StudioTooltip>
 
-        <StudioTooltip
-          content="Stagger newly arrived AI layers every 100ms (auto-flushes before Copy or Export)"
-          side="bottom"
-        >
-          <label className="hidden md:inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-[#1F2636] bg-[#0C1018] text-[11px] text-[#9BA6C0] cursor-pointer hover:border-[#2C374F] transition-colors">
-            <Sparkles
-              className={`w-3 h-3 ${liveRevealEnabled ? 'text-[#60A5FA]' : 'text-[#55607A]'}`}
-            />
-            <span className="whitespace-nowrap">Live Reveal</span>
-            <StudioSwitch
-              checked={liveRevealEnabled}
-              onCheckedChange={setLiveRevealEnabled}
-              aria-label="Toggle 100ms Live Reveal"
-            />
-          </label>
-        </StudioTooltip>
+        <div className="hidden md:inline-flex items-center h-7 rounded-md border border-[#1F2636] bg-[#0C1018] text-[11px] text-[#9BA6C0] hover:border-[#2C374F] transition-colors">
+          <StudioTooltip
+            content={`Progressive Live Draw playback (${liveRevealDelayMs}ms/layer, non-blocking — auto-flushes on Copy or Export)`}
+            side="bottom"
+          >
+            <label className="inline-flex items-center gap-1.5 h-full px-2 cursor-pointer">
+              <Sparkles
+                className={`w-3 h-3 ${liveRevealEnabled ? 'text-[#60A5FA]' : 'text-[#55607A]'}`}
+              />
+              <span className="whitespace-nowrap">Live Reveal</span>
+              <StudioSwitch
+                checked={liveRevealEnabled}
+                onCheckedChange={setLiveRevealEnabled}
+                aria-label="Toggle Live Draw Reveal"
+              />
+            </label>
+          </StudioTooltip>
+
+          {liveRevealEnabled && (
+            <>
+              <span className="h-3.5 w-px bg-[#1F2636]" />
+              <select
+                aria-label="Live Reveal Delay"
+                value={String(liveRevealDelayMs)}
+                onChange={(e) => setLiveRevealDelayMs(Number(e.target.value))}
+                className="h-full bg-transparent pl-1.5 pr-1 text-[10px] font-mono tabular-nums text-[#93C5FD] focus:outline-none cursor-pointer"
+              >
+                <option value="60" className="bg-[#0F131C] text-[#E6ECF8]">60ms</option>
+                <option value="120" className="bg-[#0F131C] text-[#E6ECF8]">120ms</option>
+                <option value="200" className="bg-[#0F131C] text-[#E6ECF8]">200ms</option>
+                <option value="350" className="bg-[#0F131C] text-[#E6ECF8]">350ms</option>
+              </select>
+            </>
+          )}
+
+          {hiddenRevealCount > 0 && (
+            <StudioTooltip content="Click to reveal all remaining layers immediately" side="bottom">
+              <button
+                type="button"
+                onClick={flushLiveReveal}
+                className="h-5 mr-1 px-1.5 rounded bg-[#1D4ED8]/30 border border-[#3B82F6]/40 text-[10px] font-mono tabular-nums text-[#93C5FD] hover:bg-[#1D4ED8]/50 cursor-pointer"
+              >
+                +{hiddenRevealCount}
+              </button>
+            </StudioTooltip>
+          )}
+        </div>
 
         <StudioDivider orientation="vertical" className="h-4" />
 

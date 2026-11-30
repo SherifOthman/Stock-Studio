@@ -17,6 +17,7 @@ import { DocumentTabState, useStudioStore } from '../../store/useStudioStore';
 export const DocumentTabsBar: React.FC = () => {
   const tabs = useStudioStore((s) => s.tabs);
   const activeTabId = useStudioStore((s) => s.activeTabId);
+  const backgroundActivityTabIds = useStudioStore((s) => s.backgroundActivityTabIds);
   const activeDocument = useStudioStore((s) => s.document);
   const createDocumentTab = useStudioStore((s) => s.createDocumentTab);
   const switchDocumentTab = useStudioStore((s) => s.switchDocumentTab);
@@ -59,6 +60,7 @@ export const DocumentTabsBar: React.FC = () => {
       >
         {tabs.map((tab) => {
           const isActive = tab.id === activeTabId;
+          const hasBgActivity = !isActive && Boolean(backgroundActivityTabIds[tab.id]);
           const isEditing = editingTabId === tab.id;
           const docName = isActive ? activeDocument.name : tab.document.name;
           const artboard = isActive ? activeDocument.artboard : tab.document.artboard;
@@ -81,9 +83,18 @@ export const DocumentTabsBar: React.FC = () => {
                   : 'bg-[#0F131C] border-transparent text-[#8B97B4] hover:text-[#DCE4F5] hover:bg-[#131824]'
               }`}
             >
-              <FileCode2
-                className={`w-3 h-3 shrink-0 ${isActive ? 'text-[#60A5FA]' : 'text-[#5F6C8A]'}`}
-              />
+              <span className="relative inline-flex shrink-0">
+                <FileCode2
+                  className={`w-3 h-3 shrink-0 ${isActive ? 'text-[#60A5FA]' : hasBgActivity ? 'text-[#34D399]' : 'text-[#5F6C8A]'}`}
+                />
+                {hasBgActivity && (
+                  <span
+                    title="Updated by AI in background"
+                    aria-label="Updated by AI in background"
+                    className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[#34D399] ring-1 ring-[#0F131C] animate-pulse"
+                  />
+                )}
+              </span>
 
               {isEditing ? (
                 <input

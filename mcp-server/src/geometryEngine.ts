@@ -449,24 +449,33 @@ export function runRoundAndOffset(params: {
   const join: OffsetJoinType = params.join ?? 'round';
   const miterLimit = params.miterLimit ?? 10;
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const hasCurvedSegments = (item: any): boolean => {
+    if (!item) return false;
+    if (item.className === 'CompoundPath') {
+      return (item.children ?? []).some((child: unknown) => hasCurvedSegments(child));
+    }
+    const segs = item.segments ?? [];
+    for (const seg of segs) {
+      if (seg.handleIn?.length > 0.05 || seg.handleOut?.length > 0.05) {
+        return true;
+      }
+    }
+    return false;
+  };
+
   return withPaperScope((scope) => {
     const items = importInputToPathItems(scope, params.input);
     const preserveOpen = items.length === 1 && Math.abs(offsetDistance) <= 1e-4;
     let current = unitePathItems(scope, items, !preserveOpen);
+    const originalSnapshot = offsetDistance < -1e-4 ? current.clone({ insert: false }) : null;
 
-    if (cornerRadius > 0) {
-      const rounded = roundPathItemCorners(scope, current, cornerRadius);
-      current.remove();
-      current = rounded;
-    }
-
-    if (Math.abs(offsetDistance) > 1e-4) {
-      const offsetResult = PaperOffset.offset(current, offsetDistance, {
-        join,
+    const applyOffset = (target: typeof current, effectiveJoin: OffsetJoinType) => {
+      const offsetResult = PaperOffset.offset(target, offsetDistance, {
+        join: effectiveJoin,
         limit: miterLimit,
         insert: false,
       });
-      current.remove();
       const offsetD = offsetResult ? (offsetResult.pathData || '').trim() : '';
       const hasArea =
         Boolean(offsetResult?.bounds) &&
@@ -477,7 +486,52 @@ export function runRoundAndOffset(params: {
           `Offset of ${offsetDistance}px collapsed the path completely (shape too narrow for negative inset).`
         );
       }
-      current = offsetResult;
+      return offsetResult;
+    };
+
+    if (cornerRadius > 0 && offsetDistance < -1e-4 && !hasCurvedSegments(current)) {
+      // Inset sharp polygonal geometry first with miter join, then apply exact analytical circular-arc fillets.
+      // This completely eliminates Tiller-Hanson control-handle crossover / outward corner bulges (0.00px overshoot).
+      const insetPath = applyOffset(current, 'miter');
+      current.remove();
+      const rounded = roundPathItemCorners(scope, insetPath, cornerRadius);
+      insetPath.remove();
+      current = rounded;
+    } else {
+      if (cornerRadius > 0) {
+        const rounded = roundPathItemCorners(scope, current, cornerRadius);
+        current.remove();
+        current = rounded;
+      }
+
+      if (Math.abs(offsetDistance) > 1e-4) {
+        const offsetResult = applyOffset(current, join);
+        current.remove();
+        current = offsetResult;
+      }
+    }
+
+    // Safeguard for negative insets on pre-curved paths: clip any rare Tiller-Hanson handle overshoot to original silhouette
+    if (originalSnapshot) {
+      const ob = originalSnapshot.bounds;
+      const cb = current.bounds;
+      const spilled =
+        cb &&
+        ob &&
+        (cb.left < ob.left - 0.05 ||
+          cb.right > ob.right + 0.05 ||
+          cb.top < ob.top - 0.05 ||
+          cb.bottom > ob.bottom + 0.05);
+      if (spilled) {
+        const clamped = current.intersect(originalSnapshot, { insert: false });
+        if (clamped && clamped.bounds && (clamped.bounds.width > 0.01 || clamped.bounds.height > 0.01)) {
+          current.remove();
+          current = clamped;
+        } else if (clamped && typeof clamped.remove === 'function') {
+          clamped.remove();
+        }
+      }
+      originalSnapshot.remove();
     }
 
     if (typeof current.reorient === 'function') {
@@ -510,6 +564,8 @@ export interface ProjectShadowResult {
   bbox: GeometryBBox;
   baselineY: number;
   mode: 'cast' | 'reflection';
+  clipped: boolean;
+  clippedOut?: boolean;
 }
 
 export function runProjectShadow(params: {
@@ -522,6 +578,8 @@ export function runProjectShadow(params: {
   direction?: 'down' | 'up';
   fill?: string;
   opacity?: number;
+  clipPolygon?: Array<{ x: number; y: number }>;
+  clipInput?: GeometryPathInput;
 }): ProjectShadowResult {
   const mode = params.mode ?? 'cast';
   const lightAngleDeg = Math.max(-80, Math.min(80, params.lightAngleDeg ?? 30));
@@ -532,8 +590,9 @@ export function runProjectShadow(params: {
 
   return withPaperScope((scope) => {
     const items = importInputToPathItems(scope, params.source);
-    const silhouette = unitePathItems(scope, items, true);
+    let silhouette = unitePathItems(scope, items, true);
     const srcBounds = silhouette.bounds;
+    let resolvedBaselineY: number;
 
     if (params.baseline) {
       // Normalize left-to-right so right-to-left endpoints never flip cast direction by 180deg
@@ -573,59 +632,88 @@ export function runProjectShadow(params: {
       );
       silhouette.transform(projMat);
       silhouette.rotate(angleDeg, pivot);
+      resolvedBaselineY = roundCoord((y1 + y2) / 2);
+    } else {
+      const baselineY = params.baselineY ?? roundCoord(srcBounds.bottom);
+      const shear = mode === 'cast' ? Math.tan((lightAngleDeg * Math.PI) / 180) * stretch : 0;
+      const sy = -stretch * dirSign;
 
-      if (typeof silhouette.reorient === 'function') silhouette.reorient();
-      const d = (silhouette.pathData || '').trim();
-      const isCompound =
-        silhouette.className === 'CompoundPath' && (silhouette.children?.length ?? 0) > 1;
-      const bbox = rectToBBox(silhouette.bounds);
-      const svg = d
-        ? buildPathElement(
-            d,
-            { fill, opacity, ...(isCompound ? { fillRule: 'evenodd' } : {}) },
-            { 'data-vm-role': 'shadow' }
-          )
-        : '';
-      return {
-        d,
-        svg,
-        bbox,
-        baselineY: roundCoord((y1 + y2) / 2),
-        mode,
-      };
+      // Maps y = baselineY -> y' = baselineY, x' = x (anchored flush with zero gap)
+      // Maps y < baselineY (above baseline) -> y' = baselineY + (baselineY - y) * stretch * dirSign
+      //                                      -> x' = x + (baselineY - y) * tan(lightAngle) * stretch
+      const mat = new scope.Matrix(
+        1,
+        0,
+        -shear,
+        sy,
+        shear * baselineY,
+        baselineY * (1 - sy)
+      );
+      silhouette.transform(mat);
+      resolvedBaselineY = roundCoord(baselineY);
     }
 
-    const baselineY = params.baselineY ?? roundCoord(srcBounds.bottom);
-    const shear = mode === 'cast' ? Math.tan((lightAngleDeg * Math.PI) / 180) * stretch : 0;
-    const sy = -stretch * dirSign;
+    let clipped = false;
+    if (params.clipPolygon && params.clipPolygon.length >= 3) {
+      const clipPath = new scope.Path({ closed: true, insert: false });
+      for (const pt of params.clipPolygon) {
+        if (Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+          clipPath.add(new scope.Point(pt.x, pt.y));
+        }
+      }
+      if (clipPath.segments.length >= 3) {
+        if (typeof clipPath.reorient === 'function') clipPath.reorient();
+        const intersected = silhouette.intersect(clipPath, { insert: false });
+        silhouette.remove();
+        silhouette = intersected;
+        clipped = true;
+      }
+      clipPath.remove();
+    } else if (params.clipInput) {
+      const clipItems = importInputToPathItems(scope, params.clipInput);
+      if (clipItems.length > 0) {
+        const clipUnion = unitePathItems(scope, clipItems, true);
+        const intersected = silhouette.intersect(clipUnion, { insert: false });
+        silhouette.remove();
+        clipUnion.remove();
+        silhouette = intersected;
+        clipped = true;
+      }
+    }
 
-    // Maps y = baselineY -> y' = baselineY, x' = x (anchored flush with zero gap)
-    // Maps y < baselineY (above baseline) -> y' = baselineY + (baselineY - y) * stretch * dirSign
-    //                                      -> x' = x + (baselineY - y) * tan(lightAngle) * stretch
-    const mat = new scope.Matrix(
-      1,
-      0,
-      -shear,
-      sy,
-      shear * baselineY,
-      baselineY * (1 - sy)
-    );
-    silhouette.transform(mat);
     if (typeof silhouette.reorient === 'function') silhouette.reorient();
 
     const d = (silhouette.pathData || '').trim();
     const isCompound =
       silhouette.className === 'CompoundPath' && (silhouette.children?.length ?? 0) > 1;
     const bbox = rectToBBox(silhouette.bounds);
-    const svg = d
-      ? buildPathElement(
-          d,
-          { fill, opacity, ...(isCompound ? { fillRule: 'evenodd' } : {}) },
-          { 'data-vm-role': 'shadow' }
-        )
-      : '';
+    const hasArea = Boolean(d) && (bbox.width > 0.01 || bbox.height > 0.01);
+    if (!hasArea) {
+      return {
+        d: '',
+        svg: '',
+        bbox: { x: 0, y: 0, width: 0, height: 0 },
+        baselineY: resolvedBaselineY,
+        mode,
+        clipped,
+        ...(clipped ? { clippedOut: true } : {}),
+      };
+    }
 
-    return { d, svg, bbox, baselineY: roundCoord(baselineY), mode };
+    const svg = buildPathElement(
+      d,
+      { fill, opacity, ...(isCompound ? { fillRule: 'evenodd' } : {}) },
+      { 'data-vm-role': 'shadow' }
+    );
+
+    return {
+      d,
+      svg,
+      bbox,
+      baselineY: resolvedBaselineY,
+      mode,
+      clipped,
+    };
   });
 }
 

@@ -1,4 +1,5 @@
 import {
+  AuditHazardCode,
   AuditIssue,
   AuditReport,
   CompositionHint,
@@ -618,6 +619,10 @@ export function runStockAudit(
   spatialDiagnostics?: SpatialDiagnostics
 ): AuditReport {
   const issues: AuditIssue[] = [];
+  const infoCounts: Partial<Record<AuditHazardCode, number>> = {};
+  const recordInfo = (code: AuditHazardCode) => {
+    infoCounts[code] = (infoCounts[code] ?? 0) + 1;
+  };
   const compositionHints: CompositionHint[] = [];
   const parser = new DOMParser();
   const doc = parser.parseFromString(svgString, 'image/svg+xml');
@@ -766,19 +771,10 @@ export function runStockAudit(
       (stopColor !== null && stopColor.a < 0.999);
 
     if (hasOpacityNote) {
-      issues.push({
-        id: nextId(),
-        code: 'SEMI_TRANSPARENT_OPACITY',
-        severity: 'INFO',
-        layerId,
-        elementTag: tag,
-        ...indexProp,
-        message: `Semi-transparent opacity on <${tag}>${layerId ? ` in ${layerId}` : ''}. Preserved natively for Adobe Illustrator EPS-10 transparency flattening.`,
-        autoFixable: false,
-      });
+      recordInfo('SEMI_TRANSPARENT_OPACITY');
     }
 
-    // 5. Mask / ClipPath (Non-Blocking Info Note)
+    // 5. Mask / ClipPath (Non-Blocking Info Note — aggregated in infoSummary)
     const clipPathVal = (styleMap.get('clip-path') ?? el.getAttribute('clip-path') ?? '').trim();
     const maskVal = (styleMap.get('mask') ?? el.getAttribute('mask') ?? '').trim();
     const isArtboardClip =
@@ -790,17 +786,7 @@ export function runStockAudit(
       (maskVal !== '' && maskVal.toLowerCase() !== 'none') ||
       (!isArtboardClip && (tag === 'clippath' || (clipPathVal !== '' && clipPathVal.toLowerCase() !== 'none')))
     ) {
-      const kindLabel = tag === 'clippath' || clipPathVal ? '<clipPath>' : '<mask>';
-      issues.push({
-        id: nextId(),
-        code: 'CLIP_OR_MASK_COMPLEXITY',
-        severity: 'INFO',
-        layerId,
-        elementTag: tag,
-        ...indexProp,
-        message: `SVG ${kindLabel} detected${layerId ? ` in ${layerId}` : ''}. Preserved natively for Adobe Illustrator export.`,
-        autoFixable: false,
-      });
+      recordInfo('CLIP_OR_MASK_COMPLEXITY');
     }
 
     // 6. Broken Empty & Open Filled Path Checks (Strict Blocking Errors)
@@ -981,7 +967,13 @@ export function runStockAudit(
 
   const failCount = issues.filter((i) => i.severity === 'FAIL').length;
   const warnCount = issues.filter((i) => i.severity === 'WARN').length;
-  const infoCount = issues.filter((i) => i.severity === 'INFO').length;
+  const inlineInfoCount = issues.filter((i) => i.severity === 'INFO').length;
+  const aggregatedInfoCount = Object.values(infoCounts).reduce<number>(
+    (acc, n) => acc + (n ?? 0),
+    0
+  );
+  const infoCount = inlineInfoCount + aggregatedInfoCount;
+  const hasInfoSummary = Object.keys(infoCounts).length > 0;
   const canAutoFlatten = issues.some((i) => i.severity !== 'INFO' && i.autoFixable);
 
   const status: AuditReport['status'] =
@@ -1001,6 +993,7 @@ export function runStockAudit(
   return {
     status,
     issues,
+    ...(hasInfoSummary ? { infoSummary: infoCounts } : {}),
     compositionHints,
     summary,
     checkedAt: Date.now(),

@@ -266,10 +266,30 @@ test('get_layer_anchors & mount_on_plane: zero-floating snap, skewY, unique clip
     aboveEye: true,
   });
 
-  // Zero floating: placed bottomCenter Y lies exactly on y = m*x + b
+  const mountBelowEye = computePlaneMount({
+    layerId: 'Mug_Table',
+    objectBBox: { x: 0, y: 0, width: 100, height: 160 },
+    plane,
+    anchorX: 1200,
+    applySkewY: true,
+    aboveEye: false,
+    contactShadow: { enabled: true },
+  });
+
+  // Above-eye mount applies default 4px tuck behind front lip and auto-suppresses contactShadow
   const expectedY1 = slopeM * 1200 + interceptB;
+  assert.equal(mount1.tuckPxApplied, 4);
   assert.ok(Math.abs(mount1.placedCoords.y - expectedY1) < 0.05);
-  assert.ok(Math.abs(mount1.mountedBBox.y + mount1.mountedBBox.height - expectedY1) < 0.05);
+  assert.ok(Math.abs(mount1.mountedBBox.y + mount1.mountedBBox.height - (expectedY1 + 4)) < 0.05);
+  assert.equal(mount1.contactShadowSuppressed, true);
+  assert.equal(mount1.contactShadowSvg, undefined);
+
+  // Below-eye mount snaps flush (no tuck) and emits rotated contactShadow matching surface slope
+  assert.equal(mountBelowEye.tuckPxApplied, undefined);
+  assert.ok(Math.abs(mountBelowEye.placedCoords.y - expectedY1) < 0.05);
+  assert.ok(Math.abs(mountBelowEye.mountedBBox.y + mountBelowEye.mountedBBox.height - expectedY1) < 0.05);
+  assert.equal(mountBelowEye.contactShadowSuppressed, undefined);
+  assert.ok(mountBelowEye.contactShadowSvg?.includes('transform="rotate('));
 
   // Unique deterministic clipPath IDs for multiple aboveEye mounts on the same shelf
   assert.equal(mount1.clipPathId, 'clip-mount-Vase_Left');
@@ -278,9 +298,8 @@ test('get_layer_anchors & mount_on_plane: zero-floating snap, skewY, unique clip
   assert.ok(mount1.clipPathDefsSvg?.includes('id="clip-mount-Vase_Left"'));
   assert.ok(mount2.clipPathDefsSvg?.includes('id="clip-mount-Book_Right"'));
 
-  // skewY and rotated shadow match surface slope
+  // skewY matches surface slope
   assert.ok(mount1.skewTransformAttr?.includes('skewY('));
-  assert.ok(mount1.contactShadowSvg?.includes('transform="rotate('));
 });
 
 // =========================================================================

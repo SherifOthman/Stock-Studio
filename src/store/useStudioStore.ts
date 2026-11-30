@@ -88,6 +88,8 @@ interface StudioStoreState {
   // Multi-document workspace tabs
   tabs: DocumentTabState[];
   activeTabId: string;
+  /** Non-active tabs that recently received AI/MCP writes (cleared when user clicks the tab) */
+  backgroundActivityTabIds: Record<string, number>;
 
   // Cross-tab layer clipboard
   clipboardLayers: ClipboardLayerItem[];
@@ -133,8 +135,9 @@ interface StudioStoreState {
   galleryOpen: boolean;
   contextMenu: { x: number; y: number; layerId: string } | null;
 
-  // Client-side 100ms staggered live reveal (zero MCP/network overhead)
+  // Client-side progressive Live Draw reveal (non-blocking, zero MCP overhead)
   liveRevealEnabled: boolean;
+  liveRevealDelayMs: number;
   hiddenRevealLayerIds: string[];
 
   // Live SVG bounding boxes (for tightly framed 28x28 layer thumbnails)
@@ -197,6 +200,7 @@ interface StudioStoreState {
   setShortcutsOpen: (open: boolean) => void;
   setGalleryOpen: (open: boolean) => void;
   setLiveRevealEnabled: (enabled: boolean) => void;
+  setLiveRevealDelayMs: (delayMs: number) => void;
   flushLiveReveal: () => void;
   clearCommandLog: () => void;
   openContextMenu: (x: number, y: number, layerId: string) => void;
@@ -678,26 +682,53 @@ const initialTab: DocumentTabState = {
 
 const MAX_HISTORY = 150;
 const COALESCE_WINDOW_MS = 750;
-const LIVE_REVEAL_INTERVAL_MS = 100;
+const DEFAULT_LIVE_REVEAL_DELAY_MS = 120;
 
 // History transaction & coalescing coordinator (pure module state — never leaks into React renders)
 let historyBatchDepth = 0;
 let activeCoalesceKey: string | undefined;
 let lastCoalescedHistory: { key: string; timestamp: number } | null = null;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
-let liveRevealTimer: ReturnType<typeof setInterval> | null = null;
+let liveRevealTimer: ReturnType<typeof setTimeout> | null = null;
 let inspectionListenerBound = false;
 
 function stopLiveRevealTimer(): void {
   if (liveRevealTimer !== null) {
-    clearInterval(liveRevealTimer);
+    clearTimeout(liveRevealTimer);
     liveRevealTimer = null;
   }
 }
 
+function scheduleNextLiveRevealTick(): void {
+  stopLiveRevealTimer();
+  const cur = useStudioStore.getState();
+  if (!cur.liveRevealEnabled || cur.hiddenRevealLayerIds.length === 0) {
+    if (cur.hiddenRevealLayerIds.length > 0) {
+      useStudioStore.setState({ hiddenRevealLayerIds: [] });
+    }
+    return;
+  }
+  const delayMs = Math.max(30, Math.min(1000, cur.liveRevealDelayMs || DEFAULT_LIVE_REVEAL_DELAY_MS));
+  liveRevealTimer = setTimeout(() => {
+    liveRevealTimer = null;
+    const latest = useStudioStore.getState();
+    if (!latest.liveRevealEnabled || latest.hiddenRevealLayerIds.length === 0) {
+      if (latest.hiddenRevealLayerIds.length > 0) {
+        useStudioStore.setState({ hiddenRevealLayerIds: [] });
+      }
+      return;
+    }
+    const nextHidden = latest.hiddenRevealLayerIds.slice(1);
+    useStudioStore.setState({ hiddenRevealLayerIds: nextHidden });
+    if (nextHidden.length > 0) {
+      scheduleNextLiveRevealTick();
+    }
+  }, delayMs);
+}
+
 function enqueueLiveRevealLayers(newLayerIds: string[]): void {
   if (newLayerIds.length < 2) return;
-  // Reveal the first newly added layer immediately; stagger the remaining every 100ms
+  // Reveal the first newly added layer immediately; smoothly stagger the remaining in Z-order
   const masked = newLayerIds.slice(1);
   useStudioStore.setState((state) => {
     const existing = new Set(state.hiddenRevealLayerIds);
@@ -712,21 +743,7 @@ function enqueueLiveRevealLayers(newLayerIds: string[]): void {
   });
 
   if (liveRevealTimer === null) {
-    liveRevealTimer = setInterval(() => {
-      const cur = useStudioStore.getState();
-      if (!cur.liveRevealEnabled || cur.hiddenRevealLayerIds.length === 0) {
-        stopLiveRevealTimer();
-        if (cur.hiddenRevealLayerIds.length > 0) {
-          useStudioStore.setState({ hiddenRevealLayerIds: [] });
-        }
-        return;
-      }
-      const nextHidden = cur.hiddenRevealLayerIds.slice(1);
-      useStudioStore.setState({ hiddenRevealLayerIds: nextHidden });
-      if (nextHidden.length === 0) {
-        stopLiveRevealTimer();
-      }
-    }, LIVE_REVEAL_INTERVAL_MS);
+    scheduleNextLiveRevealTick();
   }
 }
 
@@ -906,10 +923,81 @@ let commandBusSingleton: StudioCommandBus | null = null;
 function getCommandBus(): StudioCommandBus {
   if (commandBusSingleton) return commandBusSingleton;
   commandBusSingleton = new StudioCommandBus({
-    getDocument: () => useStudioStore.getState().document,
+    getDocument: (tabId) => {
+      const state = useStudioStore.getState();
+      if (!tabId || tabId === state.activeTabId) {
+        return state.document;
+      }
+      const targetTab = state.tabs.find((t) => t.id === tabId);
+      if (!targetTab) {
+        throw new Error(`Document tab "${tabId}" not found`);
+      }
+      return targetTab.document;
+    },
     getMode: () => useStudioStore.getState().mode,
-    commitDocument: (nextDoc, recordHistory) => {
+    commitDocument: (nextDoc, recordHistory, tabId) => {
       useStudioStore.setState((state) => {
+        const isBackgroundTab = Boolean(tabId && tabId !== state.activeTabId);
+
+        if (isBackgroundTab && tabId) {
+          const targetTab = state.tabs.find((t) => t.id === tabId);
+          if (!targetTab) return {};
+          const changed = isDocumentMeaningfullyChanged(targetTab.document, nextDoc);
+          const layers = extractLayers(nextDoc.svgString, nextDoc.motions, nextDoc.lockedLayers);
+          const validIds = targetTab.selectedLayerIds.filter((id) =>
+            layers.some((l) => l.id === id)
+          );
+          const isolatedStillValid =
+            targetTab.isolatedGroupId !== null &&
+            layers.some(
+              (l) => l.id === targetTab.isolatedGroupId && l.isGroup && l.childIds.length > 0
+            );
+
+          let historyPast = targetTab.historyPast;
+          let historyFuture = targetTab.historyFuture;
+          if (recordHistory && changed) {
+            historyPast = [
+              ...targetTab.historyPast.slice(-(MAX_HISTORY - 1)),
+              {
+                document: targetTab.document,
+                selectedLayerIds: [...targetTab.selectedLayerIds],
+                mode: targetTab.mode,
+              },
+            ];
+            historyFuture = [];
+          }
+
+          if (changed) {
+            schedulePersistDocument(nextDoc);
+          }
+
+          const nextTabs = state.tabs.map((t) =>
+            t.id === tabId
+              ? {
+                  ...t,
+                  document: nextDoc,
+                  selectedLayerIds: validIds,
+                  isolatedGroupId: isolatedStillValid ? targetTab.isolatedGroupId : null,
+                  historyPast,
+                  historyFuture,
+                }
+              : t
+          );
+
+          return {
+            tabs: nextTabs,
+            ...(changed
+              ? {
+                  galleryProjects: upsertGalleryList(state.galleryProjects, nextDoc),
+                  backgroundActivityTabIds: {
+                    ...state.backgroundActivityTabIds,
+                    [tabId]: Date.now(),
+                  },
+                }
+              : {}),
+          };
+        }
+
         const changed = isDocumentMeaningfullyChanged(state.document, nextDoc);
         const layers = extractLayers(nextDoc.svgString, nextDoc.motions, nextDoc.lockedLayers);
         const validIds = state.selectedLayerIds.filter((id) =>
@@ -982,15 +1070,85 @@ function getCommandBus(): StudioCommandBus {
         };
       });
     },
-    setSelectedLayerIds: (layerIds) => {
+    setSelectedLayerIds: (layerIds, tabId) => {
       const unique = Array.from(new Set(layerIds));
-      useStudioStore.setState({
-        selectedLayerIds: unique,
-        selectedLayerId: unique[unique.length - 1] ?? null,
+      useStudioStore.setState((state) => {
+        if (tabId && tabId !== state.activeTabId) {
+          return {
+            tabs: state.tabs.map((t) =>
+              t.id === tabId ? { ...t, selectedLayerIds: unique } : t
+            ),
+          };
+        }
+        return {
+          selectedLayerIds: unique,
+          selectedLayerId: unique[unique.length - 1] ?? null,
+        };
       });
     },
-    undo: () => {
+    undo: (tabId) => {
       const before = useStudioStore.getState();
+      if (tabId && tabId !== before.activeTabId) {
+        const targetTab = before.tabs.find((t) => t.id === tabId);
+        if (!targetTab) {
+          throw new Error(`Document tab "${tabId}" not found`);
+        }
+        if (targetTab.historyPast.length === 0) {
+          const curLayers = extractLayers(
+            targetTab.document.svgString,
+            targetTab.document.motions,
+            targetTab.document.lockedLayers
+          );
+          return {
+            undone: false,
+            historyRemaining: 0,
+            documentName: targetTab.document.name,
+            layerCount: curLayers.length,
+          };
+        }
+        const prevEntry = targetTab.historyPast[targetTab.historyPast.length - 1];
+        const nextPast = targetTab.historyPast.slice(0, -1);
+        const nextFuture = [
+          {
+            document: targetTab.document,
+            selectedLayerIds: [...targetTab.selectedLayerIds],
+            mode: targetTab.mode,
+          },
+          ...targetTab.historyFuture,
+        ].slice(0, MAX_HISTORY);
+        schedulePersistDocument(prevEntry.document);
+        useStudioStore.setState((state) => ({
+          tabs: state.tabs.map((t) =>
+            t.id === tabId
+              ? {
+                  ...t,
+                  document: prevEntry.document,
+                  selectedLayerIds: prevEntry.selectedLayerIds,
+                  mode: prevEntry.mode,
+                  historyPast: nextPast,
+                  historyFuture: nextFuture,
+                }
+              : t
+          ),
+          galleryProjects: upsertGalleryList(state.galleryProjects, prevEntry.document),
+          backgroundActivityTabIds: {
+            ...state.backgroundActivityTabIds,
+            [tabId]: Date.now(),
+          },
+        }));
+        const restoredLayers = extractLayers(
+          prevEntry.document.svgString,
+          prevEntry.document.motions,
+          prevEntry.document.lockedLayers
+        );
+        return {
+          undone: true,
+          historyRemaining: nextPast.length,
+          documentName: prevEntry.document.name,
+          layerCount: restoredLayers.length,
+        };
+      }
+
       if (before.historyPast.length === 0) {
         return {
           undone: false,
@@ -1011,8 +1169,11 @@ function getCommandBus(): StudioCommandBus {
     refreshLibrary: async () => {
       await useStudioStore.getState().refreshLibrary();
     },
-    setAuditReport: (report) => {
-      const doc = useStudioStore.getState().document;
+    setAuditReport: (report, tabId) => {
+      const state = useStudioStore.getState();
+      // Only update the visible Inspector Audit tab when the audit ran on the active UI tab
+      if (tabId && tabId !== state.activeTabId) return;
+      const doc = state.document;
       useStudioStore.setState({
         auditReport: report,
         seamAuditReport: runConsistentSeamAudit(doc),
@@ -1044,6 +1205,7 @@ function getCommandBus(): StudioCommandBus {
 export const useStudioStore = create<StudioStoreState>((set, get) => ({
   tabs: [initialTab],
   activeTabId: initialTab.id,
+  backgroundActivityTabIds: {},
   clipboardLayers: [],
   clipboardSourceTabId: null,
   toastNotice: null,
@@ -1079,6 +1241,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   galleryOpen: false,
   contextMenu: null,
   liveRevealEnabled: true,
+  liveRevealDelayMs: DEFAULT_LIVE_REVEAL_DELAY_MS,
   hiddenRevealLayerIds: [],
 
   layerBBoxes: {},
@@ -1240,8 +1403,18 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       }
     }
 
-    // 100ms client-side staggered Live Reveal for multi-layer batch arrivals (zero MCP overhead)
-    if (result.ok && get().liveRevealEnabled && result.commandType === 'batch_upsert_layers') {
+    // Client-side progressive Live Draw Reveal for multi-layer batch arrivals targeting the active UI tab
+    const cmdTabId =
+      command && typeof command === 'object' && 'tabId' in command && typeof (command as { tabId?: unknown }).tabId === 'string'
+        ? (command as { tabId: string }).tabId
+        : undefined;
+    const targetedActiveTab = !cmdTabId || cmdTabId === get().activeTabId;
+    if (
+      result.ok &&
+      targetedActiveTab &&
+      get().liveRevealEnabled &&
+      result.commandType === 'batch_upsert_layers'
+    ) {
       const newlyAddedIds = get()
         .layers.map((l) => l.id)
         .filter((id) => !prevLayerIds.has(id));
@@ -1692,6 +1865,14 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     }
   },
 
+  setLiveRevealDelayMs: (delayMs) => {
+    const clamped = Math.max(30, Math.min(1000, Math.round(delayMs)));
+    set({ liveRevealDelayMs: clamped });
+    if (get().liveRevealEnabled && get().hiddenRevealLayerIds.length > 0) {
+      scheduleNextLiveRevealTick();
+    }
+  },
+
   flushLiveReveal: () => {
     stopLiveRevealTimer();
     if (get().hiddenRevealLayerIds.length > 0) {
@@ -1903,9 +2084,13 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       target.id
     );
 
+    const nextBackgroundActivity = { ...state.backgroundActivityTabIds };
+    delete nextBackgroundActivity[target.id];
+
     set({
       tabs: syncedTabs,
       activeTabId: target.id,
+      backgroundActivityTabIds: nextBackgroundActivity,
       document: target.document,
       layers,
       auditReport,

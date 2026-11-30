@@ -686,11 +686,19 @@ export interface SplinePathResult {
   expanded: boolean;
   tapered: boolean;
   segmentCount: number;
+  anchorCount: number;
+}
+
+function countSvgPathAnchors(d: string): number {
+  const matches = d.match(/[MLHVCSQTAmlhvcsqta]/g);
+  return matches ? matches.length : 0;
 }
 
 /**
  * Builds a smooth closed variable-width (tapered) EPS-10 ribbon silhouette along a centerline path `d`.
  * Smoothly interpolates stroke thickness from `startWidth` at t=0 to `endWidth` at t=1.
+ * Simplifies left & right rails independently via Paper.js `simplify(simplifyTolerancePx)` before
+ * attaching start/end caps so anchor counts stay lean (~10–25 anchors) while caps stay crisp.
  */
 function buildTaperedSplineRibbon(params: {
   centerD: string;
@@ -699,9 +707,11 @@ function buildTaperedSplineRibbon(params: {
   cap: StrokeCapType;
   fill: string;
   opacity?: number;
-}): { d: string; svg: string; bbox: GeometryBBox } {
+  simplifyTolerancePx?: number;
+}): { d: string; svg: string; bbox: GeometryBBox; anchorCount: number } {
   const wStart = Math.max(0.2, Math.min(2000, params.startWidth));
   const wEnd = Math.max(0.2, Math.min(2000, params.endWidth));
+  const simplifyTolerance = Math.max(0, Math.min(20, params.simplifyTolerancePx ?? 0.75));
 
   return withPaperScope((scope) => {
     const center = new scope.Path(params.centerD);
@@ -749,8 +759,22 @@ function buildTaperedSplineRibbon(params: {
     const endTan = getUnitTangent(totalLen);
     center.remove();
 
-    const leftSpline = buildCentripetalCatmullRomD(leftPts, false, 0.5);
-    const rightSpline = buildCentripetalCatmullRomD([...rightPts].reverse(), false, 0.5);
+    const simplifyRail = (railPts: SplinePointInput[]): string => {
+      const rawSpline = buildCentripetalCatmullRomD(railPts, false, 0.5).d;
+      if (simplifyTolerance <= 0) return rawSpline;
+      try {
+        const railPath = new scope.Path(rawSpline);
+        railPath.simplify(simplifyTolerance);
+        const simplifiedD = (railPath.pathData || '').trim();
+        railPath.remove();
+        return simplifiedD || rawSpline;
+      } catch {
+        return rawSpline;
+      }
+    };
+
+    const leftRailD = simplifyRail(leftPts);
+    const rightRailD = simplifyRail([...rightPts].reverse());
 
     const buildEndCapCmds = (
       fromPt: Point2D,
@@ -788,7 +812,7 @@ function buildTaperedSplineRibbon(params: {
 
     const rawD = [
       `M ${roundCoord(leftPts[0].x)} ${roundCoord(leftPts[0].y)}`,
-      stripLeadingMoveCmd(leftSpline.d),
+      stripLeadingMoveCmd(leftRailD),
       ...buildEndCapCmds(
         leftPts[leftPts.length - 1],
         rightPts[rightPts.length - 1],
@@ -796,7 +820,7 @@ function buildTaperedSplineRibbon(params: {
         endTan,
         wEnd / 2
       ),
-      stripLeadingMoveCmd(rightSpline.d),
+      stripLeadingMoveCmd(rightRailD),
       ...buildEndCapCmds(
         rightPts[0],
         leftPts[0],
@@ -809,9 +833,10 @@ function buildTaperedSplineRibbon(params: {
       .filter(Boolean)
       .join(' ');
 
-    // Cleanly orient & compute accurate Paper.js bounds
+    // Cleanly orient & compute accurate Paper.js bounds + anchor count
     let finalD = rawD;
     let bbox = computePointsBBox([...leftPts, ...rightPts]);
+    let anchorCount = countSvgPathAnchors(rawD);
     try {
       const ribbonItem = new scope.Path(rawD);
       ribbonItem.closed = true;
@@ -821,6 +846,7 @@ function buildTaperedSplineRibbon(params: {
       if (cleaned && /[Zz]\s*$/.test(cleaned)) {
         finalD = cleaned;
       }
+      anchorCount = ribbonItem.segments?.length ?? countSvgPathAnchors(finalD);
       ribbonItem.remove();
     } catch {
       // Fallback safely to rawD
@@ -833,6 +859,7 @@ function buildTaperedSplineRibbon(params: {
         opacity: params.opacity,
       }),
       bbox,
+      anchorCount,
     };
   });
 }
@@ -845,6 +872,7 @@ export function runSplinePath(params: {
   startWidth?: number;
   endWidth?: number;
   expandToFilledShape?: boolean;
+  simplifyTolerancePx?: number;
   cap?: StrokeCapType;
   join?: OffsetJoinType;
   fill?: string;
@@ -875,6 +903,7 @@ export function runSplinePath(params: {
         cap: params.cap ?? 'round',
         fill: params.fill ?? params.stroke ?? '#F8FAFC',
         opacity: params.opacity,
+        simplifyTolerancePx: params.simplifyTolerancePx,
       });
       return {
         d: tapered.d,
@@ -884,6 +913,7 @@ export function runSplinePath(params: {
         expanded: true,
         tapered: true,
         segmentCount,
+        anchorCount: tapered.anchorCount,
       };
     }
 
@@ -903,6 +933,7 @@ export function runSplinePath(params: {
       expanded: true,
       tapered: false,
       segmentCount,
+      anchorCount: countSvgPathAnchors(expanded.d),
     };
   }
 
@@ -935,6 +966,7 @@ export function runSplinePath(params: {
     expanded: false,
     tapered: false,
     segmentCount,
+    anchorCount: countSvgPathAnchors(d),
   };
 }
 
