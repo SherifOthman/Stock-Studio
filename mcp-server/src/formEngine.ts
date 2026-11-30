@@ -418,8 +418,28 @@ function extractPaperItemStyle(item: any, fallbackStyle?: GeometryStyleOptions):
     if (out.stroke && out.strokeWidth === undefined && Number.isFinite(item.strokeWidth) && item.strokeWidth > 0) {
       out.strokeWidth = item.strokeWidth;
     }
-    if (out.opacity === undefined && Number.isFinite(item.opacity) && item.opacity < 0.999) {
-      out.opacity = item.opacity;
+    let effectiveOpacity = Number.isFinite(item.opacity) ? item.opacity : 1;
+    const hasFill = Boolean(out.fill && out.fill !== 'none');
+    const hasStroke = Boolean(out.stroke && out.stroke !== 'none');
+    if (
+      hasFill &&
+      !hasStroke &&
+      item.fillColor &&
+      Number.isFinite(item.fillColor.alpha) &&
+      item.fillColor.alpha < 0.999
+    ) {
+      effectiveOpacity *= item.fillColor.alpha;
+    } else if (
+      hasStroke &&
+      !hasFill &&
+      item.strokeColor &&
+      Number.isFinite(item.strokeColor.alpha) &&
+      item.strokeColor.alpha < 0.999
+    ) {
+      effectiveOpacity *= item.strokeColor.alpha;
+    }
+    if (out.opacity === undefined && effectiveOpacity < 0.999) {
+      out.opacity = Math.max(0, Math.min(1, effectiveOpacity));
     }
     if (item.className === 'CompoundPath' && (item.children?.length ?? 0) > 1) {
       out.fillRule = 'evenodd';

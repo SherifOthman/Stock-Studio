@@ -2160,7 +2160,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             sourceRect: args.sourceRect,
             targetQuad: args.targetQuad,
             subdivideTolerancePx: args.subdivideTolerancePx,
-            style: args.style ? { ...inferredStyle, ...args.style } : undefined,
+            style: args.style ?? (args.input.d ? inferredStyle : undefined),
           });
 
           const canvasSync = await optionalUpsertAndCleanup({
@@ -2512,7 +2512,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.6 wrap_to_cylinder (Phase 3)
   studioServer.tool(
     'wrap_to_cylinder',
-    'Cylindrical UV label and artwork wrapper. Maps flat 2D vector artwork inside `sourceRect` cleanly onto the front surface of a tilted cylinder (`cx`, `radius`, `topY`, `bottomY`, `pitchDeg`, `angleStartDeg`, `angleEndDeg`) with exact 2×2 Jacobian tangents and adaptive Bézier subdivision within `subdivideTolerancePx`. Emits 100% pure EPS-10 `<path>` markup preserving per-element fills/strokes. Optionally auto-upserts via `targetLayerId`. WHEN TO USE: wine/bottle labels, coffee cup sleeves, stripes/emblems wrapped around `revolve_profile` vessels or pillars. WHEN NOT TO USE: flat planar walls (use `project_to_quad`).',
+    'Cylindrical UV label and artwork wrapper. Maps flat 2D vector artwork inside `sourceRect` cleanly onto the front surface of a tilted cylinder (`cx`, `radius`, `topY`, `bottomY`, `pitchDeg`, `angleStartDeg` -90..90, `angleEndDeg` -90..90) with exact 2×2 Jacobian tangents and adaptive Bézier subdivision within `subdivideTolerancePx`. Also returns `silhouetteD` — the exact matching closed EPS-10 cylinder body outline (`±90°`) so wrapped floor lines meet the silhouette edges with zero gap and vertical mullions align flush with the top/bottom curves. Emits 100% pure EPS-10 `<path>` markup preserving per-element fills, strokes, and ancestor `<g opacity>`. Optionally auto-upserts via `targetLayerId`. WHEN TO USE: curved glass towers, wine/bottle labels, coffee cup sleeves, stripes/emblems wrapped around `revolve_profile` vessels or pillars. WHEN NOT TO USE: flat planar walls (use `project_to_quad`).',
     {
       ...OptionalTabIdField,
       input: PathInputSchema,
@@ -2528,8 +2528,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         topY: z.number(),
         bottomY: z.number(),
         pitchDeg: z.number().min(-75).max(75).optional().describe('Camera pitch in degrees matching revolve_profile (default 14).'),
-        angleStartDeg: z.number().min(-88).max(88).optional().describe('Left wrap angle in degrees (default -65).'),
-        angleEndDeg: z.number().min(-88).max(88).optional().describe('Right wrap angle in degrees (default 65).'),
+        angleStartDeg: z.number().min(-90).max(90).optional().describe('Left wrap angle in degrees, -90..90 (default -65).'),
+        angleEndDeg: z.number().min(-90).max(90).optional().describe('Right wrap angle in degrees, -90..90 (default 65).'),
       }),
       subdivideTolerancePx: z.number().min(0.25).max(50).optional(),
       style: StyleOptionsSchema,
@@ -2547,7 +2547,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             sourceRect: args.sourceRect,
             cylinder: args.cylinder,
             subdivideTolerancePx: args.subdivideTolerancePx,
-            style: args.style ? { ...inferredStyle, ...args.style } : undefined,
+            style: args.style ?? (args.input.d ? inferredStyle : undefined),
           });
 
           const canvasSync = await optionalUpsertAndCleanup({

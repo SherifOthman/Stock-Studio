@@ -357,11 +357,15 @@ export interface CylinderSpec {
   pitchDeg?: number;
   angleStartDeg?: number;
   angleEndDeg?: number;
+  /** Optional symmetric arc span in degrees (used when angleStartDeg and angleEndDeg are omitted) */
+  spanAngleDeg?: number;
 }
 
 export interface WrapToCylinderResult {
   svg: string;
   paths: string[];
+  /** Exact closed EPS-10 cylindrical body silhouette path matching cx, radius, topY, bottomY, and pitchDeg across ±90° */
+  silhouetteD: string;
   bbox: GeometryBBox;
   subdivisionCount: number;
   pathCount: number;
@@ -413,6 +417,48 @@ function isStraightPiece(piece: CubicPiece2D): boolean {
   );
 }
 
+/**
+ * Builds the exact closed cubic Bézier cylinder front-wall silhouette spanning θ ∈ [-90°, +90°]
+ * and v ∈ [0, 1] (`topY` to `bottomY`), matching `mapPoint(u, v)` at every boundary point.
+ */
+function buildCylinderSilhouetteD(
+  cx: number,
+  radius: number,
+  topY: number,
+  bottomY: number,
+  sinPitch: number
+): string {
+  const KAPPA = 0.5522847498307936;
+  const ry = radius * sinPitch;
+  const leftX = roundCoord(cx - radius);
+  const rightX = roundCoord(cx + radius);
+  const midX = roundCoord(cx);
+  const kR = radius * KAPPA;
+  const kRy = ry * KAPPA;
+
+  if (Math.abs(ry) < 0.01) {
+    return [
+      `M ${leftX} ${roundCoord(topY)}`,
+      `L ${rightX} ${roundCoord(topY)}`,
+      `L ${rightX} ${roundCoord(bottomY)}`,
+      `L ${leftX} ${roundCoord(bottomY)}`,
+      'Z',
+    ].join(' ');
+  }
+
+  // Top curve: (-90° -> 0° -> +90°): (cx - R, topY) -> (cx, topY + ry) -> (cx + R, topY)
+  // Bottom curve: (+90° -> 0° -> -90°): (cx + R, bottomY) -> (cx, bottomY + ry) -> (cx - R, bottomY)
+  return [
+    `M ${leftX} ${roundCoord(topY)}`,
+    `C ${leftX} ${roundCoord(topY + kRy)} ${roundCoord(cx - kR)} ${roundCoord(topY + ry)} ${midX} ${roundCoord(topY + ry)}`,
+    `C ${roundCoord(cx + kR)} ${roundCoord(topY + ry)} ${rightX} ${roundCoord(topY + kRy)} ${rightX} ${roundCoord(topY)}`,
+    `L ${rightX} ${roundCoord(bottomY)}`,
+    `C ${rightX} ${roundCoord(bottomY + kRy)} ${roundCoord(cx + kR)} ${roundCoord(bottomY + ry)} ${midX} ${roundCoord(bottomY + ry)}`,
+    `C ${roundCoord(cx - kR)} ${roundCoord(bottomY + ry)} ${leftX} ${roundCoord(bottomY + kRy)} ${leftX} ${roundCoord(bottomY)}`,
+    'Z',
+  ].join(' ');
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function extractPaperStyle(item: any, fallbackStyle?: GeometryStyleOptions): GeometryStyleOptions {
   const out: GeometryStyleOptions = { ...(fallbackStyle ?? {}) };
@@ -436,8 +482,28 @@ function extractPaperStyle(item: any, fallbackStyle?: GeometryStyleOptions): Geo
     ) {
       out.strokeWidth = item.strokeWidth;
     }
-    if (out.opacity === undefined && Number.isFinite(item.opacity) && item.opacity < 0.999) {
-      out.opacity = item.opacity;
+    let effectiveOpacity = Number.isFinite(item.opacity) ? item.opacity : 1;
+    const hasFill = Boolean(out.fill && out.fill !== 'none');
+    const hasStroke = Boolean(out.stroke && out.stroke !== 'none');
+    if (
+      hasFill &&
+      !hasStroke &&
+      item.fillColor &&
+      Number.isFinite(item.fillColor.alpha) &&
+      item.fillColor.alpha < 0.999
+    ) {
+      effectiveOpacity *= item.fillColor.alpha;
+    } else if (
+      hasStroke &&
+      !hasFill &&
+      item.strokeColor &&
+      Number.isFinite(item.strokeColor.alpha) &&
+      item.strokeColor.alpha < 0.999
+    ) {
+      effectiveOpacity *= item.strokeColor.alpha;
+    }
+    if (out.opacity === undefined && effectiveOpacity < 0.999) {
+      out.opacity = Math.max(0, Math.min(1, effectiveOpacity));
     }
     if (item.className === 'CompoundPath' && (item.children?.length ?? 0) > 1) {
       out.fillRule = 'evenodd';
@@ -467,8 +533,14 @@ export function runWrapToCylinder(params: {
   }
 
   const pitchDeg = Math.max(-75, Math.min(75, cylinder.pitchDeg ?? 14));
-  const angleStartDeg = Math.max(-88, Math.min(88, cylinder.angleStartDeg ?? -65));
-  const angleEndDeg = Math.max(-88, Math.min(88, cylinder.angleEndDeg ?? 65));
+  const halfSpanFromAlias =
+    cylinder.spanAngleDeg !== undefined && Number.isFinite(cylinder.spanAngleDeg)
+      ? Math.max(1, Math.min(180, Math.abs(cylinder.spanAngleDeg))) / 2
+      : 65;
+  const rawStartDeg = cylinder.angleStartDeg ?? -halfSpanFromAlias;
+  const rawEndDeg = cylinder.angleEndDeg ?? halfSpanFromAlias;
+  const angleStartDeg = Math.max(-90, Math.min(90, rawStartDeg));
+  const angleEndDeg = Math.max(-90, Math.min(90, rawEndDeg));
   if (Math.abs(angleEndDeg - angleStartDeg) < 0.5) {
     throw new Error('cylinder angleStartDeg and angleEndDeg must span a non-zero arc.');
   }
@@ -480,23 +552,33 @@ export function runWrapToCylinder(params: {
   const dThetaDsx = spanRad / sourceRect.width;
   const dy0Dsy = (cylinder.bottomY - cylinder.topY) / sourceRect.height;
   const R = cylinder.radius;
+  const HALF_PI = Math.PI / 2;
+
+  const clampTheta = (rawTheta: number): number =>
+    Math.max(-HALF_PI, Math.min(HALF_PI, rawTheta));
 
   const mapPoint = (p: Vec2): Vec2 => {
     const u = (p.x - sourceRect.x) / sourceRect.width;
     const v = (p.y - sourceRect.y) / sourceRect.height;
-    const theta = startRad + u * spanRad;
+    const theta = clampTheta(startRad + u * spanRad);
+    const cosT = Math.abs(Math.cos(theta)) < 1e-9 ? 0 : Math.cos(theta);
     const y0 = cylinder.topY + v * (cylinder.bottomY - cylinder.topY);
     return {
       x: cylinder.cx + R * Math.sin(theta),
-      y: y0 + R * sinPitch * Math.cos(theta),
+      y: y0 + R * sinPitch * cosT,
     };
   };
 
   const mapTangent = (p: Vec2, v: Vec2): Vec2 => {
     const u = (p.x - sourceRect.x) / sourceRect.width;
-    const theta = startRad + u * spanRad;
-    const dXdsx = R * Math.cos(theta) * dThetaDsx;
-    const dYdsx = -R * sinPitch * Math.sin(theta) * dThetaDsx;
+    const rawTheta = startRad + u * spanRad;
+    const theta = clampTheta(rawTheta);
+    // Clamp cos(theta) cleanly at ±90° so tangent handles remain exact & bounded without grazing overshoot
+    const rawCos = Math.cos(theta);
+    const cosT = Math.abs(rawCos) < 1e-9 ? 0 : rawCos;
+    const sinT = Math.sin(theta);
+    const dXdsx = R * cosT * dThetaDsx;
+    const dYdsx = -R * sinPitch * sinT * dThetaDsx;
     return {
       x: dXdsx * v.x,
       y: dYdsx * v.x + dy0Dsy * v.y,
@@ -532,14 +614,23 @@ export function runWrapToCylinder(params: {
     const jOut = mapTangent(src.p0, hOut);
     const jIn = mapTangent(src.p3, hIn);
 
+    // Clamp tangent handle X strictly inside [cx - R, cx + R] so curves near ±90° never overshoot the silhouette
+    const minCylX = cylinder.cx - R;
+    const maxCylX = cylinder.cx + R;
     const approx: CubicPiece2D = {
       p0: q0,
-      c1: { x: q0.x + jOut.x, y: q0.y + jOut.y },
-      c2: { x: q3.x + jIn.x, y: q3.y + jIn.y },
+      c1: {
+        x: Math.max(minCylX, Math.min(maxCylX, q0.x + jOut.x)),
+        y: q0.y + jOut.y,
+      },
+      c2: {
+        x: Math.max(minCylX, Math.min(maxCylX, q3.x + jIn.x)),
+        y: q3.y + jIn.y,
+      },
       p3: q3,
     };
 
-    if (depth < 6) {
+    if (depth < 7) {
       let maxErr = 0;
       for (const t of [0.25, 0.5, 0.75]) {
         const truePt = mapPoint(evalCubic2D(src, t));
@@ -547,7 +638,9 @@ export function runWrapToCylinder(params: {
         const err = Math.hypot(truePt.x - approxPt.x, truePt.y - approxPt.y);
         if (err > maxErr) maxErr = err;
       }
-      if (maxErr > tolerancePx) {
+      // Also force a split when a single piece spans > 95° of arc so ±90° quarter-ellipses remain exact
+      const spanPieceRad = Math.abs((src.p3.x - src.p0.x) * dThetaDsx);
+      if (maxErr > tolerancePx || spanPieceRad > Math.PI * 0.52) {
         stats.subdivisions++;
         const [left, right] = splitCubicMid2D(src);
         wrapCubicAdaptive(left, depth + 1, out, stats);
@@ -570,6 +663,14 @@ export function runWrapToCylinder(params: {
     if (closed) cmds.push('Z');
     return cmds.join(' ');
   };
+
+  const silhouetteD = buildCylinderSilhouetteD(
+    cylinder.cx,
+    R,
+    cylinder.topY,
+    cylinder.bottomY,
+    sinPitch
+  );
 
   return withPaperScope((scope) => {
     const items = importInputToPathItems(scope, params.input);
@@ -640,6 +741,7 @@ export function runWrapToCylinder(params: {
     return {
       svg: svgParts.join('\n'),
       paths,
+      silhouetteD,
       bbox: computePointsBBox(allPts),
       subdivisionCount: stats.subdivisions,
       pathCount: paths.length,
@@ -933,227 +1035,501 @@ export function runGenerateOrganicAsset(params: {
   const palette = params.palette ?? DEFAULT_ORGANIC_PALETTES[kind];
 
   return withPaperScope((scope) => {
-    const clipRect = new scope.Path.Rectangle(
-      new scope.Rectangle(bbox.x, bbox.y, bbox.width, bbox.height)
-    );
-    clipRect.remove();
+    interface StyledOrganicPath {
+      d: string;
+      opacity?: number;
+    }
 
-    const shadowPaths: string[] = [];
-    const midtonePaths: string[] = [];
-    const highlightPaths: string[] = [];
+    const shadowPaths: StyledOrganicPath[] = [];
+    const midtonePaths: StyledOrganicPath[] = [];
+    const highlightPaths: StyledOrganicPath[] = [];
+
+    const padX = bbox.width * 0.04;
+    const padY = bbox.height * 0.055;
+    const innerX = bbox.x + padX;
+    const innerY = bbox.y + padY;
+    const innerW = Math.max(2, bbox.width - padX * 2);
+    const innerH = Math.max(2, bbox.height - padY * 2);
+
+    // Smoothly scale/translate an item into the inset safe box if needed — NEVER hard-clip with a guillotine rectangle!
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const fitInsideBoxWithoutClip = (item: any, targetX: number, targetY: number, targetW: number, targetH: number): void => {
+      if (!item || !item.bounds || item.bounds.width <= 0.01 || item.bounds.height <= 0.01) return;
+      const b = item.bounds;
+      const sx = b.width > targetW ? targetW / b.width : 1;
+      const sy = b.height > targetH ? targetH / b.height : 1;
+      const s = Math.min(sx, sy);
+      if (s < 0.999) {
+        item.scale(s, b.center);
+      }
+      const nb = item.bounds;
+      let dx = 0;
+      let dy = 0;
+      if (nb.left < targetX) dx = targetX - nb.left;
+      else if (nb.right > targetX + targetW) dx = targetX + targetW - nb.right;
+      if (nb.top < targetY) dy = targetY - nb.top;
+      else if (nb.bottom > targetY + targetH) dy = targetY + targetH - nb.bottom;
+      if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) {
+        item.translate(new scope.Point(dx, dy));
+      }
+    };
+
+    // Keeps only the largest single connected outer component so organic canopies/clouds never emit detached islands
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const keepLargestConnectedComponent = (item: any): any => {
+      if (!item) return null;
+      if (item.className !== 'CompoundPath' || !item.children || item.children.length <= 1) {
+        return item;
+      }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let best: any = item.children[0];
+      let bestArea = Math.abs(best.area ?? 0);
+      for (let i = 1; i < item.children.length; i++) {
+        const ch = item.children[i];
+        const a = Math.abs(ch.area ?? 0);
+        if (a > bestArea) {
+          bestArea = a;
+          best = ch;
+        }
+      }
+      const single = best.clone({ insert: false });
+      item.remove();
+      return single;
+    };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const clampAndExtractD = (item: any): string => {
+    const extractOrganicD = (item: any, keepSingleComponent = false): string => {
       if (!item) return '';
-      const clipped = item.intersect(clipRect, { insert: false });
-      item.remove();
-      if (!clipped) return '';
-      if (typeof clipped.reorient === 'function') clipped.reorient();
-      const d = (clipped.pathData || '').trim();
+      let target = keepSingleComponent ? keepLargestConnectedComponent(item) : item;
+      if (!target) return '';
+      if (typeof target.reorient === 'function') target.reorient();
+      const d = (target.pathData || '').trim();
       const hasArea =
-        Boolean(clipped.bounds) &&
-        (clipped.bounds.width > 0.2 || clipped.bounds.height > 0.2);
-      clipped.remove();
+        Boolean(target.bounds) &&
+        (target.bounds.width > 0.2 || target.bounds.height > 0.2);
+      target.remove();
       return hasArea ? d : '';
     };
 
-    if (kind === 'cloud_bank') {
-      const puffCount = 4 + density;
-      const baseY = bbox.y + bbox.height * 0.92;
-      const maxR = Math.min(bbox.height * 0.52, bbox.width / (puffCount * 0.58));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const makeEllipse = (cx: number, cy: number, rx: number, ry: number): any => {
+      const e = new scope.Path.Ellipse(
+        new scope.Rectangle(cx - rx, cy - ry, rx * 2, ry * 2)
+      );
+      e.remove();
+      return e;
+    };
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const puffCircles: any[] = [];
-      for (let i = 0; i < puffCount; i++) {
-        const u = puffCount === 1 ? 0.5 : i / (puffCount - 1);
-        // Arch envelope taller near center, tapering smoothly toward left/right flanks
-        const arch = Math.sin(u * Math.PI);
-        const r = Math.max(
-          bbox.height * 0.14,
-          maxR * (0.42 + 0.58 * arch) * (0.86 + rand() * 0.28)
-        );
-        const cx = bbox.x + r * 0.85 + u * Math.max(2, bbox.width - r * 1.7);
-        const cy = baseY - r * (0.45 + 0.45 * arch) - rand() * bbox.height * 0.08;
-        const clampedCy = Math.max(bbox.y + r, Math.min(baseY - r * 0.2, cy));
-        const circle = new scope.Path.Circle(new scope.Point(cx, clampedCy), r);
-        circle.remove();
-        puffCircles.push(circle);
-      }
-
-      // Flat cloud belly connector
-      const bellyRect = new scope.Path.Rectangle(
-        new scope.Rectangle(
-          bbox.x + bbox.width * 0.08,
-          baseY - bbox.height * 0.24,
-          bbox.width * 0.84,
-          bbox.height * 0.24
+    const makeTaperedHorizontalWisp = (
+      cx: number,
+      cy: number,
+      halfW: number,
+      halfH: number
+    ) => {
+      const p = new scope.Path({ closed: true, insert: false });
+      const left = new scope.Point(cx - halfW, cy);
+      const top = new scope.Point(cx, cy - halfH);
+      const right = new scope.Point(cx + halfW, cy);
+      const bottom = new scope.Point(cx, cy + halfH);
+      const hw = halfW * 0.56;
+      const tipK = halfW * 0.22;
+      p.add(
+        new scope.Segment(
+          left,
+          new scope.Point(tipK, halfH * 0.14),
+          new scope.Point(tipK, -halfH * 0.14)
         )
       );
-      bellyRect.remove();
-      puffCircles.push(bellyRect);
-
-      const fullCloud = unitePathItems(scope, puffCircles, true);
-      for (const c of puffCircles) c.remove();
-
-      // Cut flat bottom horizon at baseY
-      const cutAbove = new scope.Path.Rectangle(
-        new scope.Rectangle(bbox.x, bbox.y, bbox.width, baseY - bbox.y)
+      p.add(new scope.Segment(top, new scope.Point(-hw, 0), new scope.Point(hw, 0)));
+      p.add(
+        new scope.Segment(
+          right,
+          new scope.Point(-tipK, -halfH * 0.14),
+          new scope.Point(-tipK, halfH * 0.14)
+        )
       );
-      cutAbove.remove();
-      const bodyShape = fullCloud.intersect(cutAbove, { insert: false });
-      fullCloud.remove();
-      cutAbove.remove();
+      p.add(new scope.Segment(bottom, new scope.Point(hw, 0), new scope.Point(-hw, 0)));
+      return p;
+    };
 
-      // Shadow mass: full cloud silhouette forms the shaded underside base
+    const allBoundsPts: Vec2[] = [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const recordItemBounds = (item: any) => {
+      if (!item || !item.bounds) return;
+      allBoundsPts.push(
+        { x: item.bounds.left, y: item.bounds.top },
+        { x: item.bounds.right, y: item.bounds.bottom }
+      );
+    };
+
+    if (kind === 'cloud_bank') {
+      // Painterly multi-scale billowing cumulus cloud strictly inside inset bbox (zero hard bbox clipping!)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const lobes: any[] = [];
+      const baseLineY = innerY + innerH * 0.78;
+
+      // 1. Smoothly tapered left & right horizontal tail wisps + softly undulating base lobes
+      const baseSpanWisp = makeTaperedHorizontalWisp(
+        innerX + innerW * 0.5,
+        baseLineY + innerH * 0.04,
+        innerW * 0.49,
+        innerH * 0.15
+      );
+      lobes.push(baseSpanWisp);
+
+      // Left & right tapering tail wisps with gentle vertical variation
+      const leftTailW = innerW * (0.17 + rand() * 0.05);
+      const leftTailH = innerH * (0.09 + rand() * 0.03);
+      lobes.push(
+        makeTaperedHorizontalWisp(
+          innerX + leftTailW * 0.96,
+          baseLineY + innerH * (0.05 + (rand() - 0.5) * 0.04),
+          leftTailW,
+          leftTailH
+        )
+      );
+      const rightTailW = innerW * (0.17 + rand() * 0.05);
+      const rightTailH = innerH * (0.09 + rand() * 0.03);
+      lobes.push(
+        makeTaperedHorizontalWisp(
+          innerX + innerW - rightTailW * 0.96,
+          baseLineY + innerH * (0.05 + (rand() - 0.5) * 0.04),
+          rightTailW,
+          rightTailH
+        )
+      );
+
+      // Gently undulating soft belly pillows (NO straight guillotine cut!)
+      const bellyCount = 4;
+      for (let i = 0; i < bellyCount; i++) {
+        const u = 0.2 + (i / (bellyCount - 1)) * 0.6;
+        const bx = innerX + innerW * u;
+        const rx = innerW * (0.13 + rand() * 0.05);
+        const ry = innerH * (0.14 + rand() * 0.04);
+        const by = baseLineY + innerH * (0.03 + (rand() - 0.5) * 0.05);
+        lobes.push(makeEllipse(bx, Math.min(innerY + innerH - ry, by), rx, ry));
+      }
+
+      // 2. Asymmetric multi-scale Hero Main Dome(s)
+      const heroU = 0.38 + rand() * 0.24; // off-center natural composition
+      const heroRx = Math.min(innerW * 0.24, innerH * (0.44 + rand() * 0.08));
+      const heroRy = Math.min(innerH * 0.42, heroRx * (0.86 + rand() * 0.14));
+      const heroCx = innerX + innerW * heroU;
+      const heroCy = Math.max(innerY + heroRy + 1, baseLineY - heroRy * 0.72);
+      lobes.push(makeEllipse(heroCx, heroCy, heroRx, heroRy));
+
+      // Companion secondary hero peak shifted asymmetrically from primary hero
+      const compSide = heroU > 0.5 ? -1 : 1;
+      const compRx = heroRx * (0.72 + rand() * 0.14);
+      const compRy = heroRy * (0.74 + rand() * 0.14);
+      const compCx = Math.max(
+        innerX + compRx + 2,
+        Math.min(innerX + innerW - compRx - 2, heroCx + compSide * heroRx * (0.95 + rand() * 0.35))
+      );
+      const compCy = Math.max(innerY + compRy + 2, baseLineY - compRy * 0.62);
+      lobes.push(makeEllipse(compCx, compCy, compRx, compRy));
+
+      // 3. Multi-scale shoulder billows & smaller organic valley puffs stepping down toward the wisps
+      const shoulderCount = 3 + Math.min(5, Math.ceil(density * 0.7));
+      for (let i = 0; i < shoulderCount; i++) {
+        const u = 0.14 + (i / Math.max(1, shoulderCount - 1)) * 0.72 + (rand() - 0.5) * 0.05;
+        const clampedU = Math.max(0.12, Math.min(0.88, u));
+        const arch = Math.sin(clampedU * Math.PI);
+        const scale = (0.34 + 0.48 * arch) * (0.72 + rand() * 0.46);
+        const rx = Math.max(innerW * 0.06, Math.min(innerW * 0.18, heroRx * scale * (1.05 + rand() * 0.25)));
+        const ry = Math.max(innerH * 0.09, Math.min(innerH * 0.34, rx * (0.72 + rand() * 0.26)));
+        const cx = Math.max(innerX + rx + 1, Math.min(innerX + innerW - rx - 1, innerX + innerW * clampedU));
+        const cy = Math.max(
+          innerY + ry + 1,
+          Math.min(baseLineY - ry * 0.15, baseLineY - ry * (0.45 + 0.4 * arch) + (rand() - 0.5) * innerH * 0.06)
+        );
+        lobes.push(makeEllipse(cx, cy, rx, ry));
+      }
+
+      const rawBody = unitePathItems(scope, lobes, true);
+      for (const l of lobes) l.remove();
+      const bodyShape = keepLargestConnectedComponent(rawBody);
+      fitInsideBoxWithoutClip(bodyShape, innerX, innerY, innerW, innerH);
+      recordItemBounds(bodyShape);
+
+      // 3-tone painterly shading strictly inside smooth bodyShape (zero sharp corner L-artifacts!)
       const shadowMass = bodyShape.clone({ insert: false });
 
-      // Midtone body: subtract the lower opposite-light shadow crescent so the shadow band stays visible underneath
-      const shadowShiftX = -lx * bbox.width * 0.04;
-      const shadowShiftY = Math.max(bbox.height * 0.12, -ly * bbox.height * 0.16);
-      const bodyCloneForMid = bodyShape.clone({ insert: false });
-      bodyCloneForMid.translate(new scope.Point(-shadowShiftX, -shadowShiftY));
-      const midtoneShape = bodyShape.intersect(bodyCloneForMid, { insert: false });
-      bodyCloneForMid.remove();
+      // Midtone body: gently shifted toward light/upward to reveal soft shaded underside cushion
+      const upLightY = Math.min(-0.4, ly);
+      const midShiftX = lx * innerW * 0.02;
+      const midShiftY = upLightY * innerH * 0.14;
+      const bodyForMid = bodyShape.clone({ insert: false });
+      bodyForMid.translate(new scope.Point(midShiftX, midShiftY));
+      const midtoneShape = bodyShape.intersect(bodyForMid, { insert: false });
+      bodyForMid.remove();
 
-      // Sunlit rim: light-side top crescent clipped strictly inside bodyShape
-      const rimShiftX = lx * bbox.width * 0.035;
-      const rimShiftY = Math.min(-bbox.height * 0.07, ly * bbox.height * 0.11);
-      const bodyCloneForRim = bodyShape.clone({ insert: false });
-      bodyCloneForRim.translate(new scope.Point(-rimShiftX, -rimShiftY));
-      const sunlitCrescent = bodyShape.subtract(bodyCloneForRim, { insert: false });
-      bodyCloneForRim.remove();
+      // Subtle inner-clipped sunlit rim highlight along upper dome crests ONLY (never thick harsh rim or bottom wrap!)
+      const rimShiftMag = Math.max(2, Math.min(innerH * 0.065, 14));
+      const rimShiftX = -lx * rimShiftMag * 0.7;
+      const rimShiftY = -upLightY * rimShiftMag;
+      const bodyForRim = bodyShape.clone({ insert: false });
+      bodyForRim.translate(new scope.Point(rimShiftX, rimShiftY));
+      const rawRim = bodyShape.subtract(bodyForRim, { insert: false });
+      bodyForRim.remove();
+
+      // Soft upper-crown elliptical mask prevents any rim sliver from wrapping down onto the cloud belly
+      const bb = bodyShape.bounds;
+      const upperCrownMask = makeEllipse(
+        bb.center.x + lx * bb.width * 0.06,
+        bb.top + bb.height * 0.22,
+        bb.width * 0.54,
+        bb.height * 0.52
+      );
+      const sunlitRim = rawRim.intersect(upperCrownMask, { insert: false });
+      rawRim.remove();
+      upperCrownMask.remove();
       bodyShape.remove();
 
-      const shadowD = clampAndExtractD(shadowMass);
-      const midD = clampAndExtractD(midtoneShape);
-      const rimD = clampAndExtractD(sunlitCrescent);
-      if (shadowD) shadowPaths.push(shadowD);
-      if (midD) midtonePaths.push(midD);
-      if (rimD) highlightPaths.push(rimD);
+      const shadowD = extractOrganicD(shadowMass, true);
+      const midD = extractOrganicD(midtoneShape, false);
+      const rimD = extractOrganicD(sunlitRim, false);
+      if (shadowD) shadowPaths.push({ d: shadowD });
+      if (midD) midtonePaths.push({ d: midD });
+      if (rimD) highlightPaths.push({ d: rimD, opacity: 0.78 });
     } else if (kind === 'foliage_cluster') {
-      const clusterCount = 6 + density * 2;
-      const centerX = bbox.x + bbox.width / 2;
-      const centerY = bbox.y + bbox.height / 2;
-      const rxBound = bbox.width * 0.42;
-      const ryBound = bbox.height * 0.42;
-      const goldenAngle = 2.399963229728653;
-
+      // Cohesive botanical canopy domes with grounded base, scalloped leaf-cluster silhouette & sunlit crown crescents
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const shadowBlobs: any[] = [];
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const midBlobs: any[] = [];
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const hiBlobs: any[] = [];
+      const crownParts: any[] = [];
+      const cxMid = innerX + innerW * 0.5;
+      const baseCenterY = innerY + innerH * 0.78;
+      const minDim = Math.min(innerW, innerH);
 
-      for (let i = 0; i < clusterCount; i++) {
-        const frac = Math.sqrt((i + 0.5) / clusterCount);
-        const ang = i * goldenAngle + rand() * 0.35;
-        const px = centerX + Math.cos(ang) * rxBound * frac * (0.85 + rand() * 0.25);
-        const py = centerY + Math.sin(ang) * ryBound * frac * (0.85 + rand() * 0.25);
-        const baseR = Math.min(bbox.width, bbox.height) * (0.14 + (1 - frac * 0.45) * 0.14) * (0.85 + rand() * 0.3);
+      // 1. Grounded softly-curved base core (anchors the canopy firmly and prevents any detached blobs)
+      const baseRx = innerW * 0.42;
+      const baseRy = innerH * 0.2;
+      crownParts.push(makeEllipse(cxMid, baseCenterY, baseRx, baseRy));
 
-        // Build organic scalloped leaf rosette (5-lobed closed cubic path)
-        const buildScallop = (cx: number, cy: number, r: number, phase: number) => {
-          const p = new scope.Path({ closed: true, insert: false });
-          const lobes = 10;
-          for (let k = 0; k < lobes; k++) {
-            const theta = phase + (k / lobes) * Math.PI * 2;
-            const lobeR = r * (k % 2 === 0 ? 1.0 : 0.78);
-            p.add(new scope.Point(cx + Math.cos(theta) * lobeR, cy + Math.sin(theta) * lobeR));
-          }
-          p.smooth({ type: 'catmull-rom', factor: 0.4 });
-          return p;
-        };
+      // 2. Cohesive overlapping primary rounded canopy domes (central peak + left & right shoulders)
+      const peakShift = (rand() - 0.5) * innerW * 0.14;
+      const mainDomeRx = Math.min(innerW * 0.28, innerH * 0.42);
+      const mainDomeRy = Math.min(innerH * 0.4, mainDomeRx * (0.9 + rand() * 0.12));
+      const mainDomeCx = cxMid + peakShift;
+      const mainDomeCy = Math.max(innerY + mainDomeRy + 2, innerY + innerH * 0.42);
+      const domes: Array<{ cx: number; cy: number; rx: number; ry: number }> = [
+        { cx: mainDomeCx, cy: mainDomeCy, rx: mainDomeRx, ry: mainDomeRy },
+      ];
 
-        const phase = rand() * Math.PI * 2;
-        const dotLight = (px - centerX) * lx + (py - centerY) * ly;
+      const sideSpecs = [
+        { dir: -1, dist: 0.72 + rand() * 0.16, scale: 0.74 + rand() * 0.14, yDrop: 0.14 + rand() * 0.08 },
+        { dir: 1, dist: 0.72 + rand() * 0.16, scale: 0.72 + rand() * 0.16, yDrop: 0.14 + rand() * 0.08 },
+        { dir: -1, dist: 1.18 + rand() * 0.16, scale: 0.52 + rand() * 0.12, yDrop: 0.28 + rand() * 0.06 },
+        { dir: 1, dist: 1.18 + rand() * 0.16, scale: 0.52 + rand() * 0.12, yDrop: 0.28 + rand() * 0.06 },
+      ];
 
-        shadowBlobs.push(buildScallop(px - lx * baseR * 0.22, py - ly * baseR * 0.22, baseR * 1.04, phase));
-        midBlobs.push(buildScallop(px, py, baseR * 0.92, phase + 0.2));
-        if (dotLight >= -Math.min(bbox.width, bbox.height) * 0.08) {
-          hiBlobs.push(buildScallop(px + lx * baseR * 0.18, py + ly * baseR * 0.18, baseR * 0.62, phase + 0.4));
-        }
+      for (const spec of sideSpecs) {
+        const rx = Math.max(minDim * 0.12, mainDomeRx * spec.scale);
+        const ry = Math.max(minDim * 0.12, mainDomeRy * spec.scale * (0.88 + rand() * 0.16));
+        const cx = Math.max(
+          innerX + rx + 2,
+          Math.min(innerX + innerW - rx - 2, mainDomeCx + spec.dir * mainDomeRx * spec.dist)
+        );
+        const cy = Math.max(
+          innerY + ry + 2,
+          Math.min(baseCenterY, mainDomeCy + innerH * spec.yDrop)
+        );
+        domes.push({ cx, cy, rx, ry });
       }
 
-      const shadowUnion = unitePathItems(scope, shadowBlobs, true);
-      for (const b of shadowBlobs) b.remove();
-      const midUnion = unitePathItems(scope, midBlobs, true);
-      for (const b of midBlobs) b.remove();
-
-      const shadowD = clampAndExtractD(shadowUnion);
-      if (shadowD) shadowPaths.push(shadowD);
-      const midD = clampAndExtractD(midUnion);
-      if (midD) midtonePaths.push(midD);
-
-      if (hiBlobs.length > 0) {
-        const hiUnion = unitePathItems(scope, hiBlobs, true);
-        for (const b of hiBlobs) b.remove();
-        const hiD = clampAndExtractD(hiUnion);
-        if (hiD) highlightPaths.push(hiD);
+      for (const d of domes) {
+        crownParts.push(makeEllipse(d.cx, d.cy, d.rx, d.ry));
       }
+
+      // 3. Smooth scalloped botanical leaf-cluster tufts hugging the outer dome arcs (>55% overlapped = zero detached blobs!)
+      const scallopCount = 8 + density * 2;
+      for (let i = 0; i < scallopCount; i++) {
+        const host = domes[i % domes.length];
+        // Upper 220° arc around each host dome so bottom stays softly grounded
+        const t = (i / scallopCount) * Math.PI * 1.15 - Math.PI * 1.075 + (rand() - 0.5) * 0.22;
+        const tuftR = Math.max(4, minDim * (0.065 + rand() * 0.048));
+        const tx = host.cx + Math.cos(t) * host.rx * 0.78;
+        const ty = host.cy + Math.sin(t) * host.ry * 0.78;
+        const clampedTx = Math.max(innerX + tuftR, Math.min(innerX + innerW - tuftR, tx));
+        const clampedTy = Math.max(innerY + tuftR, Math.min(innerY + innerH - tuftR, ty));
+        crownParts.push(makeEllipse(clampedTx, clampedTy, tuftR * (1.0 + rand() * 0.18), tuftR));
+      }
+
+      const rawMid = unitePathItems(scope, crownParts, true);
+      for (const p of crownParts) p.remove();
+      const midShape = keepLargestConnectedComponent(rawMid);
+      fitInsideBoxWithoutClip(midShape, innerX + innerW * 0.02, innerY, innerW * 0.96, innerH * 0.94);
+
+      // Rear / under-canopy shadow mass tucked cleanly beneath and opposite lightAngleDeg
+      const upLightY = Math.min(-0.35, ly);
+      const shadowMass = midShape.clone({ insert: false });
+      shadowMass.scale(1.03, 1.02, midShape.bounds.center);
+      shadowMass.translate(
+        new scope.Point(
+          -lx * innerW * 0.025,
+          Math.max(innerH * 0.045, -upLightY * innerH * 0.06)
+        )
+      );
+      fitInsideBoxWithoutClip(shadowMass, innerX, innerY, innerW, innerH);
+      recordItemBounds(shadowMass);
+      recordItemBounds(midShape);
+
+      // Sunlit top-edge crown crescents oriented strictly toward lightAngleDeg
+      const rimDepth = Math.max(3, Math.min(innerH * 0.11, 24));
+      const midShiftedAway = midShape.clone({ insert: false });
+      midShiftedAway.translate(new scope.Point(-lx * rimDepth * 0.85, -upLightY * rimDepth));
+      const rawSunCrescent = midShape.subtract(midShiftedAway, { insert: false });
+      midShiftedAway.remove();
+
+      // Restrict sunlit highlights to the upper light-facing crown hemisphere via smooth elliptical mask
+      const mb = midShape.bounds;
+      const lightHemisphere = makeEllipse(
+        mb.center.x + lx * mb.width * 0.18,
+        mb.top + mb.height * 0.24,
+        mb.width * 0.56,
+        mb.height * 0.5
+      );
+      const sunlitCrescent = rawSunCrescent.intersect(lightHemisphere, { insert: false });
+      rawSunCrescent.remove();
+      lightHemisphere.remove();
+
+      const shadowD = extractOrganicD(shadowMass, true);
+      const midD = extractOrganicD(midShape, true);
+      const hiD = extractOrganicD(sunlitCrescent, false);
+      if (shadowD) shadowPaths.push({ d: shadowD });
+      if (midD) midtonePaths.push({ d: midD });
+      if (hiD) highlightPaths.push({ d: hiD, opacity: 0.85 });
     } else {
-      // water_ripples — perspective-foreshortened closed horizontal wave capsules & specular bands
-      const bandCount = 4 + density * 2;
-      const buildTaperedWave = (cx: number, cy: number, halfW: number, halfH: number) => {
+      // water_ripples — thin, delicate perspective-foreshortened horizontal shimmer strokes
+      // Brightest & densest near the top/horizon (2–4px tall), fading softer & sparser toward foreground (6–12px max)
+      const totalRipples = 12 + density * 4;
+      const sunAxisX = innerX + innerW * (0.5 + lx * 0.18);
+
+      const buildShimmerStroke = (cx: number, cy: number, halfW: number, halfH: number) => {
         const p = new scope.Path({ closed: true, insert: false });
         const left = new scope.Point(cx - halfW, cy);
         const top = new scope.Point(cx, cy - halfH);
         const right = new scope.Point(cx + halfW, cy);
         const bottom = new scope.Point(cx, cy + halfH);
-        const hw = halfW * 0.55;
-        p.add(new scope.Segment(left, null, new scope.Point(hw * 0.35, -halfH * 0.95)));
+        const hw = halfW * 0.46;
+        const tipLead = halfW * 0.24;
+        p.add(
+          new scope.Segment(
+            left,
+            new scope.Point(tipLead, halfH * 0.08),
+            new scope.Point(tipLead, -halfH * 0.08)
+          )
+        );
         p.add(new scope.Segment(top, new scope.Point(-hw, 0), new scope.Point(hw, 0)));
-        p.add(new scope.Segment(right, new scope.Point(-hw * 0.35, -halfH * 0.95), new scope.Point(-hw * 0.35, halfH * 0.95)));
+        p.add(
+          new scope.Segment(
+            right,
+            new scope.Point(-tipLead, -halfH * 0.08),
+            new scope.Point(-tipLead, halfH * 0.08)
+          )
+        );
         p.add(new scope.Segment(bottom, new scope.Point(hw, 0), new scope.Point(-hw, 0)));
         return p;
       };
 
-      for (let i = 0; i < bandCount; i++) {
-        // Quadratic vertical spacing mimics water perspective foreshortening toward horizon
-        const u = (i + 0.5) / bandCount;
-        const vPersp = Math.pow(u, 1.35);
-        const cy = bbox.y + bbox.height * (0.08 + vPersp * 0.84);
-        const scale = 0.35 + vPersp * 0.65;
-        const halfW = Math.max(8, bbox.width * (0.14 + rand() * 0.22) * scale);
-        const halfH = Math.max(1.5, bbox.height * (0.015 + rand() * 0.018) * scale);
-        const margin = Math.min(bbox.width * 0.45, halfW);
-        const cx = bbox.x + margin + rand() * Math.max(1, bbox.width - margin * 2);
+      const emitRipple = (
+        vPersp: number,
+        forcedBand?: 'shadow' | 'midtone' | 'highlight'
+      ) => {
+        const v = Math.max(0, Math.min(1, vPersp));
+        // Perspective height: 1.8..3.8px near horizon (v=0) -> 6..11.2px max in foreground (v=1)
+        const maxAllowedH = Math.min(11.5, bbox.height * 0.06);
+        const minHorizonH = Math.min(2.2, maxAllowedH * 0.45);
+        const horizonCapH = Math.min(3.8, maxAllowedH * 0.65);
+        const rawH =
+          (minHorizonH + (horizonCapH - minHorizonH) * rand()) * (1 - v) +
+          (Math.min(6.2, maxAllowedH * 0.72) +
+            Math.max(0.5, maxAllowedH - Math.min(6.2, maxAllowedH * 0.72)) * rand()) *
+            v;
+        const strokeH = Math.max(1.4, Math.min(v < 0.25 ? 3.9 : 11.8, rawH));
+        const halfH = strokeH / 2;
 
-        const roleRoll = rand();
-        const wave = buildTaperedWave(cx, cy, halfW, halfH);
-        const d = clampAndExtractD(wave);
-        if (!d) continue;
+        const cy = Math.max(
+          innerY + halfH,
+          Math.min(innerY + innerH - halfH, innerY + v * innerH)
+        );
 
-        if (roleRoll < 0.32) {
-          shadowPaths.push(d);
-        } else if (roleRoll < 0.72) {
-          midtonePaths.push(d);
-        } else {
-          highlightPaths.push(d);
-        }
+        // Slender elongated horizontal shimmer width (foreshortened shorter near horizon, wider in foreground)
+        const halfW = Math.max(
+          halfH * 6,
+          Math.min(
+            innerW * 0.26,
+            innerW * (0.045 + 0.11 * v) * (0.7 + rand() * 0.7)
+          )
+        );
+        // Tighter horizontal clustering around sun reflection axis near horizon, broader across water in foreground
+        const spread = innerW * (0.28 + 0.22 * v);
+        const rawCx = sunAxisX + (rand() - 0.5) * 2 * spread;
+        const cx = Math.max(
+          innerX + halfW,
+          Math.min(innerX + innerW - halfW, rawCx)
+        );
+
+        // Opacity brightest near horizon (0.58..0.75) fading softer toward bottom foreground (0.18..0.36)
+        const opacity = roundCoord(
+          Math.max(
+            0.18,
+            Math.min(0.75, 0.72 - v * 0.46 + (rand() - 0.5) * 0.12)
+          )
+        );
+
+        const stroke = buildShimmerStroke(cx, cy, halfW, halfH);
+        recordItemBounds(stroke);
+        const d = extractOrganicD(stroke, false);
+        if (!d) return;
+
+        const band =
+          forcedBand ??
+          (v < 0.32
+            ? rand() < 0.72
+              ? 'highlight'
+              : 'midtone'
+            : v < 0.68
+              ? rand() < 0.55
+                ? 'midtone'
+                : rand() < 0.5
+                  ? 'highlight'
+                  : 'shadow'
+              : rand() < 0.62
+                ? 'shadow'
+                : 'midtone');
+
+        if (band === 'shadow') shadowPaths.push({ d, opacity });
+        else if (band === 'midtone') midtonePaths.push({ d, opacity });
+        else highlightPaths.push({ d, opacity });
+      };
+
+      for (let i = 0; i < totalRipples; i++) {
+        // Steep power curve concentrates shimmer density near the top/horizon (v ~ 0)
+        // and spreads ripples sparser toward the foreground (v ~ 1)
+        const u = (i + 0.25 + rand() * 0.5) / totalRipples;
+        const vPersp = Math.pow(Math.max(0, Math.min(1, u)), 1.85);
+        emitRipple(vPersp);
       }
 
-      // Guarantee each semantic band has at least 1 ripple element for balanced water depth
-      const ensureBand = (arr: string[], yFrac: number, wScale: number) => {
-        if (arr.length > 0) return;
-        const w = buildTaperedWave(
-          bbox.x + bbox.width * 0.5,
-          bbox.y + bbox.height * yFrac,
-          bbox.width * wScale,
-          Math.max(2, bbox.height * 0.025)
-        );
-        const d = clampAndExtractD(w);
-        if (d) arr.push(d);
-      };
-      ensureBand(shadowPaths, 0.78, 0.34);
-      ensureBand(midtonePaths, 0.52, 0.28);
-      ensureBand(highlightPaths, 0.28, 0.2);
+      // Guarantee each semantic group has at least 1 balanced ripple
+      if (highlightPaths.length === 0) emitRipple(0.08, 'highlight');
+      if (midtonePaths.length === 0) emitRipple(0.45, 'midtone');
+      if (shadowPaths.length === 0) emitRipple(0.84, 'shadow');
     }
 
-    clipRect.remove();
-
-    const buildGroup = (groupRole: string, ds: string[], fill: string): string => {
-      const inner = ds.map((d) => buildPathElement(d, { fill })).join('\n  ');
+    const buildGroup = (
+      groupRole: string,
+      items: StyledOrganicPath[],
+      fill: string
+    ): string => {
+      const inner = items
+        .map((item) =>
+          buildPathElement(item.d, {
+            fill,
+            ...(item.opacity !== undefined ? { opacity: item.opacity } : {}),
+          })
+        )
+        .join('\n  ');
       return `<g data-vm-organic-group="${escapeXmlAttr(groupRole)}">\n  ${inner}\n</g>`;
     };
 
@@ -1164,6 +1540,15 @@ export function runGenerateOrganicAsset(params: {
     ].join('\n');
 
     const totalPaths = shadowPaths.length + midtonePaths.length + highlightPaths.length;
+    const computedBBox =
+      allBoundsPts.length > 0
+        ? computePointsBBox(allBoundsPts)
+        : {
+            x: roundCoord(bbox.x),
+            y: roundCoord(bbox.y),
+            width: roundCoord(bbox.width),
+            height: roundCoord(bbox.height),
+          };
 
     return {
       svg: groupsSvg,
@@ -1171,12 +1556,7 @@ export function runGenerateOrganicAsset(params: {
       seed,
       pathCount: totalPaths,
       groups: ['shadow_mass', 'midtone_body', 'sunlit_rim'],
-      bbox: {
-        x: roundCoord(bbox.x),
-        y: roundCoord(bbox.y),
-        width: roundCoord(bbox.width),
-        height: roundCoord(bbox.height),
-      },
+      bbox: computedBBox,
     };
   });
 }

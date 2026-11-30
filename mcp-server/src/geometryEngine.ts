@@ -223,10 +223,20 @@ export function importInputToPathItems(scope: any, input: GeometryPathInput): an
           return false;
         },
       });
-      // Clone detached path items with baked world coordinates
+      // Clone detached path items with baked world coordinates & inherited ancestor <g opacity>
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       rawPaths = collected.map((p: any) => {
+        let effectiveOpacity = 1;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let curr: any = p;
+        while (curr && curr.className !== 'Layer') {
+          if (typeof curr.opacity === 'number' && Number.isFinite(curr.opacity)) {
+            effectiveOpacity *= curr.opacity;
+          }
+          curr = curr.parent;
+        }
         const clone = p.clone({ insert: false });
+        clone.opacity = Math.max(0, Math.min(1, effectiveOpacity));
         if (clone.bounds && (clone.bounds.width > 0 || clone.bounds.height > 0)) {
           return clone;
         }

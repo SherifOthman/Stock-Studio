@@ -955,14 +955,37 @@ test('PHASE 3 MCP INTEGRATION & 10-SHOT WORKFLOW CONTRACT: all 4 new tools + cli
     assert.equal(box2pt.ok, true, box2pt.error);
     assert.equal(box2pt.data?.upsertedLayerId, 'Corner_Building_2Pt');
 
-    const wrapRes = await callToolJson<{ upsertedLayerId?: string }>(client, 'wrap_to_cylinder', {
-      input: { svg: '<rect x="0" y="0" width="240" height="100" fill="#F59E0B" />' },
-      sourceRect: { x: 0, y: 0, width: 240, height: 100 },
-      cylinder: { cx: 1200, topY: 1500, bottomY: 1750, radius: 140, pitchDeg: 14, spanAngleDeg: 120 },
-      targetLayerId: 'Wrapped_Can_Label',
-    });
+    const wrapRes = await callToolJson<{ upsertedLayerId?: string; silhouetteD?: string; svg: string }>(
+      client,
+      'wrap_to_cylinder',
+      {
+        input: {
+          svg: '<g opacity="0.4"><rect x="0" y="0" width="240" height="100" fill="#F59E0B" /></g>',
+        },
+        sourceRect: { x: 0, y: 0, width: 240, height: 100 },
+        cylinder: { cx: 1200, topY: 1500, bottomY: 1750, radius: 140, pitchDeg: 14, angleStartDeg: -90, angleEndDeg: 90 },
+        targetLayerId: 'Wrapped_Can_Label',
+      }
+    );
     assert.equal(wrapRes.ok, true, wrapRes.error);
     assert.equal(wrapRes.data?.upsertedLayerId, 'Wrapped_Can_Label');
+    assert.ok(wrapRes.data?.silhouetteD && wrapRes.data.silhouetteD.includes('Z'), 'wrap_to_cylinder MCP result must return silhouetteD');
+    assert.match(wrapRes.data?.svg || '', /opacity="0\.4"/, 'wrap_to_cylinder MCP tool must preserve parent <g opacity>');
+
+    const quadOpacityRes = await callToolJson<{ svg: string }>(client, 'project_to_quad', {
+      input: {
+        svg: '<g opacity="0.5"><g opacity="0.8"><line x1="0" y1="50" x2="200" y2="50" stroke="#FFFFFF" stroke-width="3" /></g></g>',
+      },
+      sourceRect: { x: 0, y: 0, width: 200, height: 100 },
+      targetQuad: {
+        tl: { x: 100, y: 100 },
+        tr: { x: 420, y: 140 },
+        br: { x: 400, y: 360 },
+        bl: { x: 120, y: 320 },
+      },
+    });
+    assert.equal(quadOpacityRes.ok, true, quadOpacityRes.error);
+    assert.match(quadOpacityRes.data?.svg || '', /opacity="0\.4"/, 'project_to_quad MCP tool must preserve multiplied parent <g opacity>');
 
     const blendRes = await callToolJson<{ upsertedLayerId?: string; stepCount: number }>(
       client,
@@ -1027,3 +1050,311 @@ test('PHASE 3 MCP INTEGRATION & 10-SHOT WORKFLOW CONTRACT: all 4 new tools + cli
     await server.close();
   }
 });
+
+// =========================================================================
+// SUITE 4: Post-Inspection Visual Bug Fixes (Opacity, Cylinder ±90° & Organic Quality)
+// =========================================================================
+
+function extractPathAttrs(svg: string): Array<{
+  d: string;
+  opacity?: number;
+  fill?: string;
+  stroke?: string;
+}> {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${svg}</svg>`, 'image/svg+xml');
+  const paths = Array.from(doc.querySelectorAll('path'));
+  return paths.map((el) => ({
+    d: el.getAttribute('d') || '',
+    opacity: el.hasAttribute('opacity') ? Number(el.getAttribute('opacity')) : undefined,
+    fill: el.getAttribute('fill') || undefined,
+    stroke: el.getAttribute('stroke') || undefined,
+  }));
+}
+
+const paperMod = require('paper') as {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  PaperScope: new () => any;
+};
+
+function measurePathDCoords(d: string): {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  subpathCount: number;
+} {
+  const subpathCount = (d.match(/[Mm]/g) || []).length;
+  const scope = new paperMod.PaperScope();
+  scope.setup(new scope.Size(10000, 10000));
+  try {
+    const item = scope.CompoundPath ? new scope.CompoundPath(d) : new scope.Path(d);
+    const b = item.bounds;
+    const res = {
+      minX: b.x,
+      maxX: b.x + b.width,
+      minY: b.y,
+      maxY: b.y + b.height,
+      subpathCount,
+    };
+    item.remove();
+    return res;
+  } finally {
+    if (scope.project) scope.project.remove();
+  }
+}
+
+test('FIX 1: project_to_quad & wrap_to_cylinder inherit and multiply nested parent <g opacity>', () => {
+  const nestedSvg = `
+    <g opacity="0.5">
+      <g opacity="0.8">
+        <line x1="0" y1="40" x2="200" y2="40" stroke="#FFFFFF" stroke-width="3" />
+        <rect x="20" y="60" width="160" height="40" fill="#38BDF8" opacity="0.5" />
+      </g>
+    </g>
+  `;
+
+  const quad = runProjectToQuad({
+    input: { svg: nestedSvg },
+    sourceRect: { x: 0, y: 0, width: 200, height: 120 },
+    targetQuad: {
+      tl: { x: 100, y: 100 },
+      tr: { x: 420, y: 130 },
+      br: { x: 400, y: 360 },
+      bl: { x: 110, y: 320 },
+    },
+  });
+  const quadPaths = extractPathAttrs(quad.svg);
+  assert.equal(quadPaths.length, 2);
+  assert.ok(
+    Math.abs((quadPaths[0].opacity ?? 1) - 0.4) < 1e-3,
+    `project_to_quad line should inherit opacity=0.4 (0.5*0.8), got ${quadPaths[0].opacity}`
+  );
+  assert.ok(
+    Math.abs((quadPaths[1].opacity ?? 1) - 0.2) < 1e-3,
+    `project_to_quad rect should multiply opacity=0.2 (0.5*0.8*0.5), got ${quadPaths[1].opacity}`
+  );
+
+  const cyl = runWrapToCylinder({
+    input: { svg: nestedSvg },
+    sourceRect: { x: 0, y: 0, width: 200, height: 120 },
+    cylinder: { cx: 600, topY: 200, bottomY: 500, radius: 140, pitchDeg: 14, angleStartDeg: -80, angleEndDeg: 80 },
+  });
+  const cylPaths = extractPathAttrs(cyl.svg);
+  assert.equal(cylPaths.length, 2);
+  assert.ok(
+    Math.abs((cylPaths[0].opacity ?? 1) - 0.4) < 1e-3,
+    `wrap_to_cylinder line should inherit opacity=0.4 (0.5*0.8), got ${cylPaths[0].opacity}`
+  );
+  assert.ok(
+    Math.abs((cylPaths[1].opacity ?? 1) - 0.2) < 1e-3,
+    `wrap_to_cylinder rect should multiply opacity=0.2 (0.5*0.8*0.5), got ${cylPaths[1].opacity}`
+  );
+});
+
+test('FIX 2: wrap_to_cylinder emits exact matching silhouetteD & supports ±90° with zero edge gap or top overshoot', () => {
+  const cx = 800;
+  const radius = 180;
+  const topY = 300;
+  const bottomY = 720;
+
+  for (const pitchDeg of [18, -16]) {
+    const sinPitch = Math.sin((pitchDeg * Math.PI) / 180);
+    const facadeSvg = `
+      <g>
+        <line x1="0" y1="0" x2="300" y2="0" stroke="#E2E8F0" stroke-width="2" />
+        <line x1="0" y1="60" x2="300" y2="60" stroke="#E2E8F0" stroke-width="2" />
+        <line x1="0" y1="120" x2="300" y2="120" stroke="#E2E8F0" stroke-width="2" />
+        <line x1="75" y1="0" x2="75" y2="120" stroke="#94A3B8" stroke-width="2" />
+        <line x1="150" y1="0" x2="150" y2="120" stroke="#94A3B8" stroke-width="2" />
+        <line x1="225" y1="0" x2="225" y2="120" stroke="#94A3B8" stroke-width="2" />
+      </g>
+    `;
+    const wrapped = runWrapToCylinder({
+      input: { svg: facadeSvg },
+      sourceRect: { x: 0, y: 0, width: 300, height: 120 },
+      cylinder: {
+        cx,
+        topY,
+        bottomY,
+        radius,
+        pitchDeg,
+        angleStartDeg: -90,
+        angleEndDeg: 90,
+      },
+      subdivideTolerancePx: 0.75,
+    });
+
+    assert.ok(wrapped.silhouetteD && wrapped.silhouetteD.endsWith('Z'), `pitch=${pitchDeg}: silhouetteD must be a closed path`);
+    assert.equal(/\b(NaN|Infinity)\b/.test(wrapped.silhouetteD), false);
+    assert.equal(/\b(NaN|Infinity)\b/.test(wrapped.svg), false);
+
+    // Check silhouetteD spans exact [cx - R, cx + R] and exact top/bottom elliptical bow
+    const silBox = measurePathDCoords(wrapped.silhouetteD);
+    assert.ok(Math.abs(silBox.minX - (cx - radius)) < 0.5, `pitch=${pitchDeg}: silhouette minX=${silBox.minX}`);
+    assert.ok(Math.abs(silBox.maxX - (cx + radius)) < 0.5, `pitch=${pitchDeg}: silhouette maxX=${silBox.maxX}`);
+    const expectedMinY = Math.min(topY, topY + radius * sinPitch);
+    const expectedMaxY = Math.max(bottomY, bottomY + radius * sinPitch);
+    assert.ok(Math.abs(silBox.minY - expectedMinY) < 0.5, `pitch=${pitchDeg}: silhouette minY=${silBox.minY}, expected=${expectedMinY}`);
+    assert.ok(Math.abs(silBox.maxY - expectedMaxY) < 0.5, `pitch=${pitchDeg}: silhouette maxY=${silBox.maxY}, expected=${expectedMaxY}`);
+
+    const paths = extractPathAttrs(wrapped.svg);
+    assert.equal(paths.length, 6);
+
+    // Floor lines (indices 0, 1, 2) must reach exact cx - R and cx + R with zero 3px gap
+    for (let i = 0; i < 3; i++) {
+      const box = measurePathDCoords(paths[i].d);
+      assert.ok(
+        Math.abs(box.minX - (cx - radius)) < 0.5,
+        `pitch=${pitchDeg}: floor line ${i} left endpoint gap: minX=${box.minX}, expected=${cx - radius}`
+      );
+      assert.ok(
+        Math.abs(box.maxX - (cx + radius)) < 0.5,
+        `pitch=${pitchDeg}: floor line ${i} right endpoint gap: maxX=${box.maxX}, expected=${cx + radius}`
+      );
+    }
+
+    // Vertical mullions (indices 3, 4, 5) must stay strictly within exact top/bottom silhouette curves
+    const mullionUs = [0.25, 0.5, 0.75];
+    for (let i = 0; i < 3; i++) {
+      const theta = ((mullionUs[i] - 0.5) * Math.PI); // [-pi/2, +pi/2]
+      const expectedTopY = topY + radius * sinPitch * Math.cos(theta);
+      const expectedBottomY = bottomY + radius * sinPitch * Math.cos(theta);
+      const box = measurePathDCoords(paths[3 + i].d);
+      assert.ok(
+        box.minY >= expectedTopY - 0.5,
+        `pitch=${pitchDeg}: mullion ${i} poked above top curve: minY=${box.minY}, expectedTopY=${expectedTopY}`
+      );
+      assert.ok(
+        box.maxY <= expectedBottomY + 0.5,
+        `pitch=${pitchDeg}: mullion ${i} poked below bottom curve: maxY=${box.maxY}, expectedBottomY=${expectedBottomY}`
+      );
+    }
+
+    // Combined silhouette + wrapped lines must pass EPS-10 stock audit with 0 FAILs
+    const combined = `<path d="${wrapped.silhouetteD}" fill="#1E3A8A" />${wrapped.svg}`;
+    assert.equal(runStockAudit(wrapArtboard(combined), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+  }
+});
+
+test('FIX 3: generate_organic_asset produces inset soft clouds, cohesive foliage crowns & delicate semi-transparent water ripples', () => {
+  const parser = new DOMParser();
+
+  // 1. cloud_bank: strictly inset inside bbox (no flat guillotine edge clip), single connected silhouette, soft sunlit_rim opacity < 1
+  const cloudBbox = { x: 200, y: 120, width: 720, height: 260 };
+  const cloud = runGenerateOrganicAsset({ kind: 'cloud_bank', bbox: cloudBbox, seed: 101, density: 6 });
+  assert.ok(cloud.bbox.x >= cloudBbox.x + 8, `cloud_bank should be inset from left edge, got x=${cloud.bbox.x}`);
+  assert.ok(
+    cloud.bbox.x + cloud.bbox.width <= cloudBbox.x + cloudBbox.width - 8,
+    `cloud_bank should be inset from right edge`
+  );
+  assert.ok(cloud.bbox.y >= cloudBbox.y + 6, `cloud_bank should be inset from top edge, got y=${cloud.bbox.y}`);
+  assert.ok(
+    cloud.bbox.y + cloud.bbox.height <= cloudBbox.y + cloudBbox.height - 6,
+    `cloud_bank should be inset from bottom edge (no flat guillotine bottom cut)`
+  );
+  const cloudDoc = parser.parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${cloud.svg}</svg>`, 'image/svg+xml');
+  const cloudShadowPaths = Array.from(cloudDoc.querySelectorAll('[data-vm-organic-group="shadow_mass"] path'));
+  assert.equal(cloudShadowPaths.length, 1);
+  assert.equal(
+    measurePathDCoords(cloudShadowPaths[0].getAttribute('d') || '').subpathCount,
+    1,
+    'cloud_bank shadow_mass must be a single cohesive silhouette (no detached islands)'
+  );
+  const cloudRimPaths = Array.from(cloudDoc.querySelectorAll('[data-vm-organic-group="sunlit_rim"] path'));
+  assert.ok(cloudRimPaths.length >= 1);
+  for (const rim of cloudRimPaths) {
+    const op = Number(rim.getAttribute('opacity') ?? '1');
+    assert.ok(op > 0 && op < 1, `cloud_bank sunlit_rim should be softly semi-transparent, got opacity=${op}`);
+  }
+  assert.equal(runStockAudit(wrapArtboard(cloud.svg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+
+  // 2. foliage_cluster: single connected canopy (zero detached floating blobs), inset inside bbox, directional sunlit_rim
+  const foliageBbox = { x: 300, y: 200, width: 520, height: 340 };
+  const foliage = runGenerateOrganicAsset({
+    kind: 'foliage_cluster',
+    bbox: foliageBbox,
+    seed: 202,
+    density: 7,
+    lightAngleDeg: -50,
+  });
+  assert.ok(foliage.bbox.x >= foliageBbox.x + 6, 'foliage_cluster should be inset from left edge');
+  assert.ok(foliage.bbox.x + foliage.bbox.width <= foliageBbox.x + foliageBbox.width - 6, 'foliage_cluster should be inset from right edge');
+  assert.ok(foliage.bbox.y >= foliageBbox.y + 6, 'foliage_cluster should be inset from top edge');
+  assert.ok(foliage.bbox.y + foliage.bbox.height <= foliageBbox.y + foliageBbox.height - 6, 'foliage_cluster should be inset from bottom edge');
+
+  const foliageDoc = parser.parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${foliage.svg}</svg>`, 'image/svg+xml');
+  const foliageShadow = Array.from(foliageDoc.querySelectorAll('[data-vm-organic-group="shadow_mass"] path'));
+  const foliageMid = Array.from(foliageDoc.querySelectorAll('[data-vm-organic-group="midtone_body"] path'));
+  const foliageRim = Array.from(foliageDoc.querySelectorAll('[data-vm-organic-group="sunlit_rim"] path'));
+  assert.equal(foliageShadow.length, 1);
+  assert.equal(foliageMid.length, 1);
+  assert.equal(
+    measurePathDCoords(foliageShadow[0].getAttribute('d') || '').subpathCount,
+    1,
+    'foliage_cluster shadow_mass must be a single connected crown (zero floating blobs)'
+  );
+  assert.equal(
+    measurePathDCoords(foliageMid[0].getAttribute('d') || '').subpathCount,
+    1,
+    'foliage_cluster midtone_body must be a single connected crown (zero floating blobs)'
+  );
+  assert.ok(foliageRim.length >= 1);
+  for (const rim of foliageRim) {
+    const op = Number(rim.getAttribute('opacity') ?? '1');
+    assert.ok(op > 0 && op < 1, `foliage_cluster sunlit_rim should have soft opacity < 1, got ${op}`);
+  }
+  const midBox = measurePathDCoords(foliageMid[0].getAttribute('d') || '');
+  const rimBox = measurePathDCoords(foliageRim[0].getAttribute('d') || '');
+  const midCenterY = (midBox.minY + midBox.maxY) / 2;
+  const rimCenterY = (rimBox.minY + rimBox.maxY) / 2;
+  assert.ok(
+    rimCenterY < midCenterY,
+    `foliage_cluster sunlit_rim (centerY=${rimCenterY.toFixed(1)}) should sit higher on the sunlit upper crown than midtone_body (${midCenterY.toFixed(1)})`
+  );
+  assert.equal(runStockAudit(wrapArtboard(foliage.svg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+
+  // 3. water_ripples: thin needle-tapered semi-transparent shimmer strokes, denser/brighter near horizon, sparser/softer in foreground
+  const waterBbox = { x: 100, y: 600, width: 1200, height: 450 };
+  const water = runGenerateOrganicAsset({ kind: 'water_ripples', bbox: waterBbox, seed: 303, density: 6 });
+  const ripplePaths = extractPathAttrs(water.svg);
+  assert.ok(ripplePaths.length >= 24, `Expected abundant delicate shimmer strokes, got ${ripplePaths.length}`);
+
+  const midY = waterBbox.y + waterBbox.height * 0.5;
+  const horizonBandMaxY = waterBbox.y + waterBbox.height * 0.25;
+  const topHalfOpacities: number[] = [];
+  const bottomHalfOpacities: number[] = [];
+
+  for (const r of ripplePaths) {
+    assert.ok(
+      r.opacity !== undefined && r.opacity >= 0.179 && r.opacity <= 0.751,
+      `Every water ripple must have semi-transparent opacity in [0.18, 0.75], got ${r.opacity}`
+    );
+    const box = measurePathDCoords(r.d);
+    const w = box.maxX - box.minX;
+    const h = box.maxY - box.minY;
+    const cy = (box.minY + box.maxY) / 2;
+
+    assert.ok(h <= 12.2, `Water ripple too thick/canoe-like: height=${h.toFixed(2)}px (max 12px)`);
+    assert.ok(w / Math.max(0.5, h) >= 6, `Water ripple should be a sleek horizontal shimmer (aspect >= 6), got ${(w / h).toFixed(1)}`);
+    if (cy <= horizonBandMaxY) {
+      assert.ok(h <= 4.2, `Near-horizon water ripple too thick: height=${h.toFixed(2)}px (max 4px)`);
+    }
+
+    if (cy < midY) topHalfOpacities.push(r.opacity);
+    else bottomHalfOpacities.push(r.opacity);
+  }
+
+  assert.ok(
+    topHalfOpacities.length > bottomHalfOpacities.length,
+    `Water ripples should be denser near horizon (top=${topHalfOpacities.length}) than foreground (bottom=${bottomHalfOpacities.length})`
+  );
+  const avgTopOp = topHalfOpacities.reduce((a, b) => a + b, 0) / topHalfOpacities.length;
+  const avgBotOp = bottomHalfOpacities.reduce((a, b) => a + b, 0) / bottomHalfOpacities.length;
+  assert.ok(
+    avgTopOp > avgBotOp,
+    `Water ripples should be brighter near horizon (avgTop=${avgTopOp.toFixed(3)}) than foreground (avgBot=${avgBotOp.toFixed(3)})`
+  );
+  assert.equal(runStockAudit(wrapArtboard(water.svg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+});
+
