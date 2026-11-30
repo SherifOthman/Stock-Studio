@@ -368,6 +368,15 @@ export interface SnapshotRenderOptions {
   quality?: number;
   maxDim?: number;
   drawCoordinateRuler?: boolean;
+  /** Optional slim dark header bar drawn above the artwork (zero artwork overlap) */
+  headerBannerText?: string;
+}
+
+export interface InspectionBannerState {
+  count: number;
+  folderPath: string;
+  files: string[];
+  timestamp: number;
 }
 
 export interface SpatialLayerBox {

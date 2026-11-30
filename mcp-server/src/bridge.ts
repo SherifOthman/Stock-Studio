@@ -1,6 +1,7 @@
 import type http from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { BridgeHealthStatusPayload } from './healthMonitor.js';
+import { openInspectionFolderInOS } from './inspectionManager.js';
 
 export interface BridgeCommandResult<T = unknown> {
   ok: boolean;
@@ -146,6 +147,10 @@ export class StudioWebSocketBridge {
               clearTimeout(this.pongTimeoutTimer);
               this.pongTimeoutTimer = null;
             }
+            return;
+          }
+          if (msg.kind === 'open_inspection_folder') {
+            openInspectionFolderInOS();
             return;
           }
           if (msg.kind === 'command_result' && msg.requestId) {

@@ -22,12 +22,12 @@ import {
   createPerspectiveBox,
 } from './perspectiveMath.js';
 import {
-  runBlendShapes,
   runExtrudePath,
   runProjectToQuad,
   runRevolveProfile,
   runSplinePath,
 } from './formEngine.js';
+import { saveInspectionShotsToDisk } from './inspectionManager.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -62,10 +62,11 @@ Use these pure-math helpers whenever they save time or eliminate tricky SVG math
 - \`boolean_path\` (\`unite | subtract | intersect | exclude\`), \`round_and_offset\`, \`mirror_and_array\`, \`expand_stroke\`.
 - \`project_shadow\`: optional cast shadow or vertical reflection on a flat single-plane floor/wall (do not use for stepped/multi-level or curved surfaces where manual shadows work better).
 - \`create_perspective_box\`, \`get_layer_anchors\`, \`mount_on_plane\` (supports optional \`defsSvg\`, \`skewY\`, \`aboveEye\` clipping, and contact shadows).
-- \`project_to_quad\` (2/3-point perspective homography), \`spline_path\` (smooth centripetal Bézier curves), \`revolve_profile\` (3D cylindrical/domed vessels), \`extrude_path\` (2.5D rigid extrusion & bevel), \`blend_shapes\` (pure EPS-10 stepped shape/color blends).
+- \`project_to_quad\` (2/3-point perspective homography), \`spline_path\` (smooth centripetal Bézier curves with optional width taper), \`revolve_profile\` (3D cylindrical/domed vessels with Fresnel glass & opt-in creases), \`extrude_path\` (2.5D rigid extrusion & directional bevel).
 
 ## 5. Fast Deterministic Verification
 - Use \`inspect_scene()\` (full canvas or zoomed \`region\`) for fast deterministic inspection (snapshot, layer tree, bounding boxes, \`audit\`, \`seamAudit\`).
+- When your client cannot display MCP image blocks directly (e.g. Gemini Web), call \`request_visual_inspection(shots)\` (up to 10 auto-cropped labeled shots) to render high-res JPEGs into \`inspection-shots/\` and pause for the user to paste them into chat.
 - Before finishing, verify \`run_stock_audit()\` passes with 0 \`FAIL\` blockers (including zero broken \`url(#...)\` refs) and \`audit_seams()\` is clean.`;
 
 const NonZeroScaleSchema = z
@@ -1949,7 +1950,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.2 spline_path
   studioServer.tool(
     'spline_path',
-    'Pen-Tool smooth cubic Bézier curve builder using cusp-free, loop-free centripetal Catmull-Rom interpolation with clean tangency breaks at `corner: true` vertices. Optionally pipes through `expand_stroke` (`expandToFilledShape: true`) for closed EPS-10 ribbons/stems. Returns clean SVG/JSON by default and optionally auto-upserts via `targetLayerId`. WHEN TO USE: organic silhouettes, leaves, drapery folds, cables, rivers, arches, or smooth calligraphic strokes through control waypoints. WHEN NOT TO USE: rigid straight-edged architecture or exact circles/ellipses where raw `<rect>`/`<polygon>`/`<circle>` or `create_perspective_box` are simpler.',
+    'Pen-Tool smooth cubic Bézier curve builder using cusp-free, loop-free centripetal Catmull-Rom interpolation with clean tangency breaks at `corner: true` vertices. Optionally converts the curve into a closed filled EPS-10 ribbon (`expandToFilledShape: true`) with uniform `strokeWidth` or smooth variable-width taper (`startWidth` -> `endWidth`) for spouts, handles, and organic stems. Returns clean SVG/JSON by default and optionally auto-upserts via `targetLayerId`. WHEN TO USE: organic silhouettes, tapered spouts/handles, leaves, drapery folds, cables, rivers, arches, or smooth calligraphic strokes through control waypoints. WHEN NOT TO USE: rigid straight-edged architecture or exact circles/ellipses where raw `<rect>`/`<polygon>`/`<circle>` or `create_perspective_box` are simpler.',
     {
       points: z
         .array(
@@ -1971,10 +1972,22 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .optional()
         .describe('Curve smoothness factor in [0..1] (0 = straight segments, 0.5 = canonical centripetal Catmull-Rom).'),
       strokeWidth: z.number().positive().max(2000).optional(),
+      startWidth: z
+        .number()
+        .positive()
+        .max(2000)
+        .optional()
+        .describe('Optional ribbon width at the start of the spline when `expandToFilledShape: true` (enables smooth taper from `startWidth` to `endWidth`).'),
+      endWidth: z
+        .number()
+        .positive()
+        .max(2000)
+        .optional()
+        .describe('Optional ribbon width at the end of the spline when `expandToFilledShape: true` (defaults to `strokeWidth` if omitted).'),
       expandToFilledShape: z
         .boolean()
         .optional()
-        .describe('When true, converts the stroked spline into a closed filled EPS-10 `<path>` via `expand_stroke`.'),
+        .describe('When true, converts the stroked spline into a closed filled EPS-10 `<path>` (uniform via `expand_stroke`, or smoothly tapered when `startWidth`/`endWidth` differ).'),
       cap: z.enum(['butt', 'round', 'square']).optional(),
       join: z.enum(['round', 'miter', 'bevel']).optional(),
       fill: z.string().optional(),
@@ -1991,6 +2004,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           closed: args.closed,
           tension: args.tension,
           strokeWidth: args.strokeWidth,
+          startWidth: args.startWidth,
+          endWidth: args.endWidth,
           expandToFilledShape: args.expandToFilledShape,
           cap: args.cap,
           join: args.join,
@@ -2024,7 +2039,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.3 revolve_profile
   studioServer.tool(
     'revolve_profile',
-    '3D Revolve generator for cylindrical, lathe-turned, and domed objects. Given axis `cx`, `baseY`, camera `pitchDeg`, and radial `profile: [{ y, r }]` (`y` = height upward above `baseY`), emits pure closed EPS-10 `<path>` silhouettes with curved elliptical bases (`ry = r * sin(pitchDeg)`), transition rim rings, mathematically clamped internal specular highlights (guaranteed zero overhang), and self-contained `<defs>` cylindrical gradients. Auto-upserts with `<defs>` when `targetLayerId` is passed. WHEN TO USE: vases, bottles, mugs, lampshades, jars, chalices, pillars, domes, or any rotationally symmetric vessel. WHEN NOT TO USE: rectangular boxes/furniture (use `create_perspective_box` or `extrude_path`) or asymmetric organic props.',
+    '3D Revolve generator for cylindrical, lathe-turned, and domed objects. Given axis `cx`, `baseY`, camera `pitchDeg`, and radial `profile: [{ y, r, crease? }]` (`y` = height upward above `baseY`), emits pure closed EPS-10 `<path>` silhouettes with monotonic overshoot-free side profiles, curved elliptical bases (`ry = r * sin(pitchDeg)`), opt-in crease rim rings (only where `crease: true` or `emitRimRings: true`), mathematically clamped internal specular highlights, genuinely translucent Fresnel `glass` (`stop-opacity` 0.14 center to 0.64 edges), and self-contained `<defs>` cylindrical gradients derived cleanly from `baseColor`. Auto-upserts with `<defs>` when `targetLayerId` is passed. WHEN TO USE: vases, bottles, mugs, lampshades, jars, chalices, pillars, domes, or any rotationally symmetric vessel. WHEN NOT TO USE: rectangular boxes/furniture (use `create_perspective_box` or `extrude_path`) or asymmetric organic props.',
     {
       cx: z.number(),
       baseY: z.number(),
@@ -2039,9 +2054,17 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           z.object({
             y: z.number().describe('Vertical height above baseY (e.g., 0 at base up to total height at top).'),
             r: z.number().min(0).describe('Horizontal radius at this vertical station.'),
+            crease: z
+              .boolean()
+              .optional()
+              .describe('Optional: explicitly emit a subtle horizontal crease/rim ring at this profile station (defaults to false).'),
           })
         )
         .min(2),
+      emitRimRings: z
+        .boolean()
+        .optional()
+        .describe('Optional: when true, also emit rim rings at automatic radius inflections (defaults to false so smooth profiles stay stripe-free).'),
       material: z.enum(['glass', 'brass', 'wood', 'ceramic']).optional(),
       lightSide: z.enum(['left', 'right']).optional(),
       highlightInsetRatio: z
@@ -2053,7 +2076,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       baseColor: z
         .string()
         .optional()
-        .describe('Optional #RRGGBB tint color to generate a custom-colored cylindrical gradient.'),
+        .describe('Optional #RRGGBB tint color to derive body, rim, cavity, and crease colors mathematically.'),
       targetLayerId: z.string().min(1).max(80).optional(),
       targetName: z.string().min(1).max(80).optional(),
       parentId: z.string().min(1).max(80).optional(),
@@ -2065,6 +2088,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           baseY: args.baseY,
           pitchDeg: args.pitchDeg,
           profile: args.profile,
+          emitRimRings: args.emitRimRings,
           material: args.material,
           lightSide: args.lightSide,
           highlightInsetRatio: args.highlightInsetRatio,
@@ -2098,7 +2122,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.4 extrude_path
   studioServer.tool(
     'extrude_path',
-    '2.5D Illustrator Extrude & Bevel for rigid shapes, logos, badges, tiles, and slabs. Offsets a closed front path by `vector: { dx, dy }`, computes visible outward-facing side-wall quads shaded smoothly against `lightAngleDeg` between `sideDark` and `sideLit`, and optionally generates an inner chamfer/bevel highlight rim (`bevelPx`). Returns clean SVG/JSON by default and optionally auto-upserts via `targetLayerId` (always non-destructive). WHEN TO USE: isometric/oblique slabs, extruded signs, thick buttons, wooden blocks, plaques, or geometric icons. WHEN NOT TO USE: 1-point perspective architectural rooms converging to a vanishing point (use `create_perspective_box`) or round lathe vessels (use `revolve_profile`).',
+    '2.5D Illustrator Extrude & Bevel for rigid shapes, logos, badges, tiles, and slabs. Offsets a closed front path by `vector: { dx, dy }`, computes visible outward-facing side-wall quads shaded smoothly against `lightAngleDeg` between `sideDark` and `sideLit`, and optionally generates directionally lit inner chamfer/bevel facets (`bevelPx`) shaded against `lightAngleDeg` (lit edges toward the light, shadowed edges away from the light). Returns clean SVG/JSON by default and optionally auto-upserts via `targetLayerId` (always non-destructive). WHEN TO USE: isometric/oblique slabs, extruded signs, thick buttons, wooden blocks, plaques, or geometric icons. WHEN NOT TO USE: 1-point perspective architectural rooms converging to a vanishing point (use `create_perspective_box`) or round lathe vessels (use `revolve_profile`).',
     {
       input: PathInputSchema,
       vector: z.object({
@@ -2155,52 +2179,113 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
-  // 6.5 blend_shapes
+  // 7. Visual Inspection Shots to Disk (for clients without inline MCP image display, e.g. Gemini Web)
   studioServer.tool(
-    'blend_shapes',
-    'Illustrator Blend Tool for pure EPS-10 stepped shading and smooth shape/color morphing (zero `<filter>` blurs). Uniformly resamples and aligns `from` and `to` paths to prevent twisting, then linearly interpolates path coordinates, hex fill colors, and opacity across `steps` (`2..24`). Returns clean SVG/JSON by default and optionally auto-upserts via `targetLayerId`. WHEN TO USE: soft multi-stepped ambient shadows, glowing halos, curved highlight falloffs, ribbons, or gradient-mesh-style volumetric shading in pure EPS-10 paths. WHEN NOT TO USE: simple 2-stop linear/radial fills (use SVG `<linearGradient>`/`<radialGradient>`) or hard crisp cut shadows (use `project_shadow`).',
+    'request_visual_inspection',
+    'Capture up to 10 auto-cropped, clearly labeled high-res JPEG inspection shots (full canvas, specific layer close-ups, or exact coordinate rects) directly from the live Studio canvas and save them to `inspection-shots/` (`01_<label>.jpg` ... `10_<label>.jpg`), clearing previous shots first and notifying the Studio UI with an "Open Folder" banner. Does NOT modify the SVG document. After calling this tool, pause and wait for the user to paste the saved screenshots from `inspection-shots/` into chat.',
     {
-      from: z.object({
-        d: z.string().min(1),
-        fill: z.string().min(3),
-        opacity: z.number().min(0.01).max(1).optional(),
-      }),
-      to: z.object({
-        d: z.string().min(1),
-        fill: z.string().min(3),
-        opacity: z.number().min(0.01).max(1).optional(),
-      }),
-      steps: z
-        .number()
-        .int()
-        .min(2)
-        .max(24)
-        .describe('Total number of interpolated shape steps from `from` to `to` (clamped 2..24).'),
-      targetLayerId: z.string().min(1).max(80).optional(),
-      targetName: z.string().min(1).max(80).optional(),
-      parentId: z.string().min(1).max(80).optional(),
+      shots: z
+        .array(
+          z
+            .object({
+              label: z
+                .string()
+                .min(1)
+                .max(80)
+                .describe('Short descriptive shot label shown in the top label bar and filename (e.g. "full_scene", "vase_rim_detail").'),
+              mode: z
+                .enum(['full', 'layer', 'rect'])
+                .describe('"full" captures the entire artboard; "layer" zooms tightly around `layerId` + `paddingPx`; "rect" crops an exact artboard rectangle.'),
+              layerId: z
+                .string()
+                .min(1)
+                .max(80)
+                .optional()
+                .describe('Required when `mode === "layer"`. Existing Studio layer/group ID to frame.'),
+              paddingPx: z
+                .number()
+                .min(0)
+                .max(2000)
+                .optional()
+                .describe('Optional padding in artboard pixels around the layer bbox when `mode === "layer"` (default 80).'),
+              rect: z
+                .object({
+                  x: z.number(),
+                  y: z.number(),
+                  width: z.number().positive(),
+                  height: z.number().positive(),
+                })
+                .optional()
+                .describe('Required when `mode === "rect"`. Exact artboard crop region.'),
+            })
+            .refine(
+              (s) => (s.mode === 'layer' ? Boolean(s.layerId) : s.mode === 'rect' ? Boolean(s.rect) : true),
+              'mode "layer" requires `layerId`, and mode "rect" requires `rect`.'
+            )
+        )
+        .min(1)
+        .max(10),
     },
     async (args) => {
       try {
-        const result = runBlendShapes({
-          from: args.from,
-          to: args.to,
-          steps: args.steps,
-        });
+        const res = await bridge.executeCommand<{
+          count: number;
+          shots: Array<{
+            index: number;
+            label: string;
+            mode: 'full' | 'layer' | 'rect';
+            layerId?: string;
+            bannerText: string;
+            region: { x: number; y: number; width: number; height: number };
+            dataUrl: string;
+          }>;
+        }>(
+          {
+            type: 'capture_inspection_shots',
+            shots: args.shots,
+          },
+          45_000
+        );
 
-        const canvasSync = await optionalUpsertAndCleanup({
-          targetLayerId: args.targetLayerId,
-          targetName: args.targetName,
-          parentId: args.parentId,
-          innerSvg: result.svg,
-          replaceSource: false,
-        });
-
-        if (canvasSync.upsertError) {
-          return formatToolResult({ ok: false, error: canvasSync.upsertError });
+        if (!res.ok || !res.data || !Array.isArray(res.data.shots) || res.data.shots.length === 0) {
+          return formatToolResult({
+            ok: false,
+            error: res.error || 'Failed to render inspection shots in VectorMotion Studio.',
+          });
         }
 
-        return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
+        const saved = saveInspectionShotsToDisk(
+          res.data.shots.map((s) => ({
+            label: s.label,
+            dataUrl: s.dataUrl,
+          }))
+        );
+
+        bridge.broadcast({
+          kind: 'inspection_shots_ready',
+          count: saved.files.length,
+          folderPath: saved.folderPath,
+          files: saved.files,
+        });
+
+        return formatToolResult({
+          ok: true,
+          data: {
+            count: saved.files.length,
+            folder: 'inspection-shots/',
+            folderPath: saved.folderPath,
+            files: saved.files,
+            shots: res.data.shots.map((s, idx) => ({
+              file: saved.files[idx],
+              label: s.label,
+              mode: s.mode,
+              ...(s.layerId ? { layerId: s.layerId } : {}),
+              bannerText: s.bannerText,
+              region: s.region,
+            })),
+            note: `Saved ${saved.files.length} labeled inspection shot(s) to inspection-shots/. Pause now and wait for the user to open inspection-shots/ and paste the screenshots into chat before making further edits.`,
+          },
+        });
       } catch (err) {
         return formatToolResult({
           ok: false,

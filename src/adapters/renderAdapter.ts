@@ -364,11 +364,19 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
       return `<svg${cleaned} viewBox="${viewBoxStr}" width="${dims.width}" height="${dims.height}">`;
     });
 
+    const bannerText = options?.headerBannerText?.trim();
+    const bannerH = bannerText ? 34 : 0;
+
     const canvas = document.createElement('canvas');
     canvas.width = dims.width;
-    canvas.height = dims.height;
+    canvas.height = dims.height + bannerH;
     const ctx = canvas.getContext('2d');
     if (!ctx) return '';
+
+    ctx.save();
+    if (bannerH > 0) {
+      ctx.translate(0, bannerH);
+    }
 
     await drawSvgToCanvas(
       ctx,
@@ -389,6 +397,31 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
         srcWidth,
         srcHeight
       );
+    }
+    ctx.restore();
+
+    if (bannerH > 0 && bannerText) {
+      ctx.save();
+      ctx.fillStyle = '#0B0F19';
+      ctx.fillRect(0, 0, dims.width, bannerH);
+
+      // Subtle 1px bottom divider separating label bar from artwork
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(0, bannerH - 1, dims.width, 1);
+
+      // Small blue status dot
+      ctx.fillStyle = '#3B82F6';
+      ctx.beginPath();
+      ctx.arc(16, bannerH / 2, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Crisp high-contrast label text
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '600 13px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(bannerText, 28, bannerH / 2 + 0.5, Math.max(40, dims.width - 42));
+      ctx.restore();
     }
 
     if (format === 'png') {

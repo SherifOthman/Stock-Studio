@@ -8,6 +8,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { StudioWebSocketBridge } from './bridge.js';
 import { loadMcpServerEnv } from './envLoader.js';
 import { startNgrokTunnelMonitor } from './healthMonitor.js';
+import { openInspectionFolderInOS } from './inspectionManager.js';
 import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from './tools.js';
 
 loadMcpServerEnv();
@@ -260,6 +261,37 @@ export async function startHttpServer(): Promise<void> {
       if (req.method === 'GET' && pathname === '/health') {
         const health = bridge.getHealth();
         sendJson(res, 200, { ok: true, bridgeConnected: health.wsConnected, ...health });
+        return;
+      }
+
+      // Local-only endpoint to open `inspection-shots/` in OS file explorer (strictly blocked from remote tunnels/origins)
+      if (req.method === 'POST' && pathname === '/open-inspection-folder') {
+        const remote = req.socket.remoteAddress || '';
+        const isLoopback =
+          remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+        const hasForwardedFor = Boolean(req.headers['x-forwarded-for'] || req.headers['cf-connecting-ip']);
+        const originHeader = req.headers.origin;
+        let originAllowed = true;
+        if (originHeader) {
+          try {
+            const parsedOrigin = new URL(originHeader);
+            originAllowed =
+              parsedOrigin.hostname === 'localhost' ||
+              parsedOrigin.hostname === '127.0.0.1' ||
+              parsedOrigin.hostname === '[::1]';
+          } catch {
+            originAllowed = false;
+          }
+        }
+        if (!isLoopback || hasForwardedFor || !originAllowed) {
+          sendJson(res, 403, { error: 'Forbidden: inspection folder can only be opened from localhost.' });
+          return;
+        }
+        if (originHeader) {
+          res.setHeader('Access-Control-Allow-Origin', originHeader);
+        }
+        const opened = openInspectionFolderInOS();
+        sendJson(res, 200, { ok: opened.opened, ...opened });
         return;
       }
 

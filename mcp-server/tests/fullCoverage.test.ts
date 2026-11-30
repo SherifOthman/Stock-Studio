@@ -11,7 +11,6 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebSocket } from 'ws';
 import { StudioWebSocketBridge } from '../src/bridge.js';
 import {
-  runBlendShapes,
   runExtrudePath,
   runProjectToQuad,
   runRevolveProfile,
@@ -437,10 +436,10 @@ test('MCP Coverage (Remaining 13 Older Tools): canvas, batch read/transform, sha
 });
 
 // =========================================================================
-// 2. Deeper Adversarial & Boundary Edge Cases for the 5 New Form Tools
+// 2. Deeper Adversarial & Boundary Edge Cases for the 4 Pure-Math Form Tools
 // =========================================================================
 
-test('ADVERSARIAL EDGE CASES (5 New Form Tools): holes, open fills, concave extrusions, unsorted/flat revolves, open blends', () => {
+test('ADVERSARIAL EDGE CASES (4 Form Tools): holes, open fills, concave extrusions, unsorted/flat revolves, tapered splines', () => {
   // 1. project_to_quad: compound path with cutout hole + open path with style.fill forced to fill="none"
   const holeAndLineSvg = `
     <path d="M 0 0 L 200 0 L 200 200 L 0 200 Z M 60 60 L 60 140 L 140 140 L 140 60 Z" fill="#3B82F6" />
@@ -557,17 +556,21 @@ test('ADVERSARIAL EDGE CASES (5 New Form Tools): holes, open fills, concave extr
   });
   assert.equal(extHoriz.sideWallCount, 1, 'Pure horizontal extrusion of rect exposes exactly 1 vertical wall');
 
-  // 5. blend_shapes: OPEN stroke ribbon blend (must emit fill="none" + interpolated stroke for EPS-10 safety!)
-  const openBlend = runBlendShapes({
-    from: { d: 'M 100 200 C 200 100 300 100 400 200', fill: '#38BDF8', opacity: 0.25 },
-    to: { d: 'M 100 420 C 200 500 300 500 400 420', fill: '#A855F7', opacity: 0.95 },
-    steps: 6,
+  // Tapered spline with tiny endWidth (1px tip) stays finite and EPS-10 compliant
+  const needleSpline = runSplinePath({
+    points: [
+      { x: 100, y: 200 },
+      { x: 250, y: 120 },
+      { x: 400, y: 210 },
+    ],
+    expandToFilledShape: true,
+    startWidth: 28,
+    endWidth: 1,
+    fill: '#0EA5E9',
   });
-  assert.equal(openBlend.stepsCount, 6);
-  assert.ok(openBlend.svg.includes('fill="none"'), 'Open-path blend must emit fill="none" for EPS-10 compliance');
-  assert.ok(openBlend.svg.includes('stroke="#38BDF8"'));
-  assert.ok(openBlend.svg.includes('stroke="#A855F7"'));
-  assert.equal(runStockAudit(wrapSvg(openBlend.svg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
+  assert.equal(needleSpline.tapered, true);
+  assert.equal(/\b(NaN|Infinity)\b/.test(needleSpline.svg), false);
+  assert.equal(runStockAudit(wrapSvg(needleSpline.svg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
 });
 
 // =========================================================================
@@ -713,6 +716,8 @@ test('META-AUDIT: 100% of all 50 registered MCP tools in tools.ts are actively t
   const toolsSrc = fs.readFileSync(path.resolve(__dirname, '../src/tools.ts'), 'utf8');
   const registered = [...toolsSrc.matchAll(/studioServer\.tool\(\s*'([^']+)'/g)].map((m) => m[1]);
   assert.equal(registered.length, 50, `Expected 50 registered tools in tools.ts, found ${registered.length}`);
+  assert.equal(registered.includes('blend_shapes'), false, 'blend_shapes must not be registered');
+  assert.equal(registered.includes('request_visual_inspection'), true, 'request_visual_inspection must be registered');
 
   const testFiles = fs
     .readdirSync(__dirname)

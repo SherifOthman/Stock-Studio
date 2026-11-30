@@ -37,6 +37,7 @@ import {
   CommandExecutionResult,
   CommandLogEntry,
   DocumentTabSummary,
+  InspectionBannerState,
   LayerBoundingBox,
   LayerTransform,
   LibraryAsset,
@@ -92,8 +93,9 @@ interface StudioStoreState {
   clipboardLayers: ClipboardLayerItem[];
   clipboardSourceTabId: string | null;
 
-  // Non-intrusive studio toast notification
+  // Non-intrusive studio toast notification & AI visual inspection banner
   toastNotice: string | null;
+  inspectionBanner: InspectionBannerState | null;
 
   // Core active document & derived 1-to-1 live layers
   document: StudioDocument;
@@ -203,6 +205,8 @@ interface StudioStoreState {
   setLayerBBoxes: (boxes: Record<string, CachedLayerBox>) => void;
   refreshLiveAudit: () => void;
   showToast: (message: string) => void;
+  dismissInspectionBanner: () => void;
+  openInspectionFolder: () => Promise<void>;
   toggleBridgeConnection: () => void;
 
   // Multi-Document Tabs & Cross-Tab Clipboard
@@ -682,6 +686,7 @@ let activeCoalesceKey: string | undefined;
 let lastCoalescedHistory: { key: string; timestamp: number } | null = null;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let liveRevealTimer: ReturnType<typeof setInterval> | null = null;
+let inspectionListenerBound = false;
 
 function stopLiveRevealTimer(): void {
   if (liveRevealTimer !== null) {
@@ -781,6 +786,9 @@ function formatReadableCommandEntry(
     summary = `${cmd.visible ? 'Showed' : 'Hid'} ${affectedLayerId}`;
   } else if (type === 'inspect_scene') {
     summary = 'Inspected live scene';
+  } else if (type === 'capture_inspection_shots') {
+    const shotCount = Array.isArray(cmd.shots) ? cmd.shots.length : 0;
+    summary = `Captured ${shotCount} inspection shot${shotCount === 1 ? '' : 's'}`;
   } else if (type === 'run_stock_audit') {
     summary = 'Ran stock readiness audit';
   } else if (type === 'audit_seams') {
@@ -856,6 +864,7 @@ const READ_ONLY_MCP_COMMANDS = new Set([
   'list_layers',
   'get_layer_svg',
   'inspect_scene',
+  'capture_inspection_shots',
   'run_stock_audit',
   'audit_seams',
   'export_clean_svg',
@@ -1038,6 +1047,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   clipboardLayers: [],
   clipboardSourceTabId: null,
   toastNotice: null,
+  inspectionBanner: null,
 
   document: initialDocument,
   layers: initialLayers,
@@ -1112,6 +1122,25 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       set({ bridgeHealth: health });
     });
     defaultBridgeAdapter.startAutoConnect();
+
+    if (typeof window !== 'undefined' && !inspectionListenerBound) {
+      inspectionListenerBound = true;
+      window.addEventListener('vm:inspection-shots-ready', (ev: Event) => {
+        const custom = ev as CustomEvent<{ count?: number; folderPath?: string; files?: string[] }>;
+        const detail = custom.detail ?? {};
+        const count = typeof detail.count === 'number' ? detail.count : 0;
+        if (count > 0) {
+          set({
+            inspectionBanner: {
+              count,
+              folderPath: detail.folderPath || 'inspection-shots/',
+              files: Array.isArray(detail.files) ? detail.files : [],
+              timestamp: Date.now(),
+            },
+          });
+        }
+      });
+    }
 
     try {
       const [projects, assets] = await Promise.all([
@@ -1697,6 +1726,15 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       toastTimer = null;
       set({ toastNotice: null });
     }, 2600);
+  },
+
+  dismissInspectionBanner: () => set({ inspectionBanner: null }),
+
+  openInspectionFolder: async () => {
+    const res = await defaultBridgeAdapter.openInspectionFolder();
+    if (!res.ok) {
+      get().showToast(res.error || 'Could not open inspection-shots folder');
+    }
   },
 
   toggleBridgeConnection: () => {

@@ -6,12 +6,15 @@ import {
 
 export interface BridgeIncomingMessage {
   requestId?: string;
-  kind: 'execute_command' | 'ping' | 'kit_updated' | 'bridge_status';
+  kind: 'execute_command' | 'ping' | 'kit_updated' | 'bridge_status' | 'inspection_shots_ready';
   payload?: unknown;
   wsConnected?: boolean;
   tunnelActive?: boolean;
   tunnelUrl?: string | null;
   lastMcpRequestAt?: number | null;
+  count?: number;
+  folderPath?: string;
+  files?: string[];
 }
 
 type StatusListener = (status: BridgeConnectionStatus, detail?: string) => void;
@@ -189,6 +192,19 @@ export class StudioBridgeAdapter {
             return;
           }
 
+          if (msg.kind === 'inspection_shots_ready') {
+            window.dispatchEvent(
+              new CustomEvent('vm:inspection-shots-ready', {
+                detail: {
+                  count: typeof msg.count === 'number' ? msg.count : 0,
+                  folderPath: typeof msg.folderPath === 'string' ? msg.folderPath : 'inspection-shots/',
+                  files: Array.isArray(msg.files) ? msg.files.map(String) : [],
+                },
+              })
+            );
+            return;
+          }
+
           if (msg.kind === 'execute_command' && this.commandHandler) {
             const result = await this.commandHandler(msg.payload);
             socket.send(
@@ -256,6 +272,37 @@ export class StudioBridgeAdapter {
     }
     this.updateHealth({ ...DEFAULT_BRIDGE_HEALTH });
     this.updateStatus('disconnected');
+  }
+
+  async openInspectionFolder(): Promise<{ ok: boolean; error?: string }> {
+    // Primary path: call local HTTP endpoint on mcp-server when running on localhost
+    try {
+      const parsed = new URL(this.url);
+      const isLoopback =
+        parsed.hostname === 'localhost' ||
+        parsed.hostname === '127.0.0.1' ||
+        parsed.hostname === '[::1]';
+      if (isLoopback) {
+        const httpUrl = `http://${parsed.host}/open-inspection-folder`;
+        const res = await fetch(httpUrl, { method: 'POST' });
+        if (res.ok) {
+          return { ok: true };
+        }
+      }
+    } catch {
+      // Fall through to active WebSocket fallback (also handles stdio mode)
+    }
+
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      try {
+        this.ws.send(JSON.stringify({ kind: 'open_inspection_folder' }));
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+
+    return { ok: false, error: 'Local MCP Bridge is offline' };
   }
 }
 

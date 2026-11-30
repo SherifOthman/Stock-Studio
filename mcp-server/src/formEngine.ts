@@ -684,7 +684,157 @@ export interface SplinePathResult {
   bbox: GeometryBBox;
   closed: boolean;
   expanded: boolean;
+  tapered: boolean;
   segmentCount: number;
+}
+
+/**
+ * Builds a smooth closed variable-width (tapered) EPS-10 ribbon silhouette along a centerline path `d`.
+ * Smoothly interpolates stroke thickness from `startWidth` at t=0 to `endWidth` at t=1.
+ */
+function buildTaperedSplineRibbon(params: {
+  centerD: string;
+  startWidth: number;
+  endWidth: number;
+  cap: StrokeCapType;
+  fill: string;
+  opacity?: number;
+}): { d: string; svg: string; bbox: GeometryBBox } {
+  const wStart = Math.max(0.2, Math.min(2000, params.startWidth));
+  const wEnd = Math.max(0.2, Math.min(2000, params.endWidth));
+
+  return withPaperScope((scope) => {
+    const center = new scope.Path(params.centerD);
+    const totalLen = center.length;
+    if (!Number.isFinite(totalLen) || totalLen < 0.5) {
+      center.remove();
+      throw new Error('Cannot taper a spline with zero length.');
+    }
+
+    const sampleCount = Math.max(24, Math.min(160, Math.ceil(totalLen / 8)));
+    const leftPts: SplinePointInput[] = [];
+    const rightPts: SplinePointInput[] = [];
+
+    const getUnitTangent = (offset: number): Point2D => {
+      const t = center.getTangentAt(offset);
+      if (t && Number.isFinite(t.x) && Number.isFinite(t.y)) {
+        const len = Math.hypot(t.x, t.y);
+        if (len > 1e-6) return { x: t.x / len, y: t.y / len };
+      }
+      const dOff = Math.min(1, totalLen * 0.01);
+      const a = center.getPointAt(Math.max(0, offset - dOff));
+      const b = center.getPointAt(Math.min(totalLen, offset + dOff));
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.max(1e-6, Math.hypot(dx, dy));
+      return { x: dx / len, y: dy / len };
+    };
+
+    for (let i = 0; i <= sampleCount; i++) {
+      const u = i / sampleCount;
+      const offset = Math.min(totalLen, u * totalLen);
+      const pt = center.getPointAt(offset);
+      const tan = getUnitTangent(offset);
+      // Left normal in Y-down coordinates: (-tan.y, tan.x)
+      const nx = -tan.y;
+      const ny = tan.x;
+      const hw = (wStart + (wEnd - wStart) * u) / 2;
+      leftPts.push({ x: pt.x + nx * hw, y: pt.y + ny * hw });
+      rightPts.push({ x: pt.x - nx * hw, y: pt.y - ny * hw });
+    }
+
+    const startPt = center.getPointAt(0);
+    const endPt = center.getPointAt(totalLen);
+    const startTan = getUnitTangent(0);
+    const endTan = getUnitTangent(totalLen);
+    center.remove();
+
+    const leftSpline = buildCentripetalCatmullRomD(leftPts, false, 0.5);
+    const rightSpline = buildCentripetalCatmullRomD([...rightPts].reverse(), false, 0.5);
+
+    const buildEndCapCmds = (
+      fromPt: Point2D,
+      toPt: Point2D,
+      tipCenter: Point2D,
+      outwardDir: Point2D,
+      radius: number
+    ): string[] => {
+      if (radius < 0.6 || params.cap === 'butt') {
+        return [`L ${roundCoord(toPt.x)} ${roundCoord(toPt.y)}`];
+      }
+      if (params.cap === 'square') {
+        const extA = { x: fromPt.x + outwardDir.x * radius, y: fromPt.y + outwardDir.y * radius };
+        const extB = { x: toPt.x + outwardDir.x * radius, y: toPt.y + outwardDir.y * radius };
+        return [
+          `L ${roundCoord(extA.x)} ${roundCoord(extA.y)}`,
+          `L ${roundCoord(extB.x)} ${roundCoord(extB.y)}`,
+          `L ${roundCoord(toPt.x)} ${roundCoord(toPt.y)}`,
+        ];
+      }
+      // Smooth semicircular round cap via two cubic quarter-arcs
+      const apex = { x: tipCenter.x + outwardDir.x * radius, y: tipCenter.y + outwardDir.y * radius };
+      const k = ELLIPSE_KAPPA;
+      const vFrom = { x: fromPt.x - tipCenter.x, y: fromPt.y - tipCenter.y };
+      const vTo = { x: toPt.x - tipCenter.x, y: toPt.y - tipCenter.y };
+      const c1 = { x: fromPt.x + outwardDir.x * radius * k, y: fromPt.y + outwardDir.y * radius * k };
+      const c2 = { x: apex.x + vFrom.x * k, y: apex.y + vFrom.y * k };
+      const c3 = { x: apex.x + vTo.x * k, y: apex.y + vTo.y * k };
+      const c4 = { x: toPt.x + outwardDir.x * radius * k, y: toPt.y + outwardDir.y * radius * k };
+      return [
+        `C ${roundCoord(c1.x)} ${roundCoord(c1.y)} ${roundCoord(c2.x)} ${roundCoord(c2.y)} ${roundCoord(apex.x)} ${roundCoord(apex.y)}`,
+        `C ${roundCoord(c3.x)} ${roundCoord(c3.y)} ${roundCoord(c4.x)} ${roundCoord(c4.y)} ${roundCoord(toPt.x)} ${roundCoord(toPt.y)}`,
+      ];
+    };
+
+    const rawD = [
+      `M ${roundCoord(leftPts[0].x)} ${roundCoord(leftPts[0].y)}`,
+      stripLeadingMoveCmd(leftSpline.d),
+      ...buildEndCapCmds(
+        leftPts[leftPts.length - 1],
+        rightPts[rightPts.length - 1],
+        { x: endPt.x, y: endPt.y },
+        endTan,
+        wEnd / 2
+      ),
+      stripLeadingMoveCmd(rightSpline.d),
+      ...buildEndCapCmds(
+        rightPts[0],
+        leftPts[0],
+        { x: startPt.x, y: startPt.y },
+        { x: -startTan.x, y: -startTan.y },
+        wStart / 2
+      ),
+      'Z',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    // Cleanly orient & compute accurate Paper.js bounds
+    let finalD = rawD;
+    let bbox = computePointsBBox([...leftPts, ...rightPts]);
+    try {
+      const ribbonItem = new scope.Path(rawD);
+      ribbonItem.closed = true;
+      if (typeof ribbonItem.reorient === 'function') ribbonItem.reorient();
+      bbox = rectToBBox(ribbonItem.bounds);
+      const cleaned = (ribbonItem.pathData || '').trim();
+      if (cleaned && /[Zz]\s*$/.test(cleaned)) {
+        finalD = cleaned;
+      }
+      ribbonItem.remove();
+    } catch {
+      // Fallback safely to rawD
+    }
+
+    return {
+      d: finalD,
+      svg: buildPathElement(finalD, {
+        fill: params.fill,
+        opacity: params.opacity,
+      }),
+      bbox,
+    };
+  });
 }
 
 export function runSplinePath(params: {
@@ -692,6 +842,8 @@ export function runSplinePath(params: {
   closed?: boolean;
   tension?: number;
   strokeWidth?: number;
+  startWidth?: number;
+  endWidth?: number;
   expandToFilledShape?: boolean;
   cap?: StrokeCapType;
   join?: OffsetJoinType;
@@ -708,10 +860,36 @@ export function runSplinePath(params: {
   );
 
   if (params.expandToFilledShape) {
-    const strokeWidth = params.strokeWidth ?? 8;
+    const baseWidth = params.strokeWidth ?? 8;
+    const hasTaper =
+      (params.startWidth !== undefined || params.endWidth !== undefined) &&
+      Math.abs((params.startWidth ?? baseWidth) - (params.endWidth ?? baseWidth)) >= 0.1;
+
+    if (hasTaper) {
+      const wStart = params.startWidth ?? baseWidth;
+      const wEnd = params.endWidth ?? baseWidth;
+      const tapered = buildTaperedSplineRibbon({
+        centerD: d,
+        startWidth: wStart,
+        endWidth: wEnd,
+        cap: params.cap ?? 'round',
+        fill: params.fill ?? params.stroke ?? '#F8FAFC',
+        opacity: params.opacity,
+      });
+      return {
+        d: tapered.d,
+        svg: tapered.svg,
+        bbox: tapered.bbox,
+        closed: true,
+        expanded: true,
+        tapered: true,
+        segmentCount,
+      };
+    }
+
     const expanded = runExpandStroke({
       input: { d },
-      strokeWidth,
+      strokeWidth: params.startWidth ?? params.endWidth ?? baseWidth,
       cap: params.cap ?? 'round',
       join: params.join ?? 'round',
       fill: params.fill ?? params.stroke ?? '#F8FAFC',
@@ -723,6 +901,7 @@ export function runSplinePath(params: {
       bbox: expanded.bbox,
       closed: true,
       expanded: true,
+      tapered: false,
       segmentCount,
     };
   }
@@ -754,6 +933,7 @@ export function runSplinePath(params: {
     bbox: sampledBounds,
     closed,
     expanded: false,
+    tapered: false,
     segmentCount,
   };
 }
@@ -767,11 +947,20 @@ export type RevolveMaterial = 'glass' | 'brass' | 'wood' | 'ceramic';
 export interface RevolveProfileStation {
   y: number;
   r: number;
+  crease?: boolean;
+}
+
+interface MaterialGradientStop {
+  offset: number;
+  color: string;
+  opacity?: number;
 }
 
 interface MaterialGradientSpec {
-  bodyStops: Array<{ offset: number; color: string; opacity?: number }>;
-  rimStops: Array<{ offset: number; color: string }>;
+  bodyStops: MaterialGradientStop[];
+  rimStops: MaterialGradientStop[];
+  cavityColor: string;
+  cavityOpacity: number;
   specularColor: string;
   specularOpacity: number;
   secondarySpecularOpacity: number;
@@ -793,6 +982,8 @@ const MATERIAL_SPECS: Record<RevolveMaterial, MaterialGradientSpec> = {
       { offset: 60, color: '#94A3B8' },
       { offset: 100, color: '#CBD5E1' },
     ],
+    cavityColor: '#475569',
+    cavityOpacity: 0.52,
     specularColor: '#FFFFFF',
     specularOpacity: 0.42,
     secondarySpecularOpacity: 0,
@@ -800,23 +991,27 @@ const MATERIAL_SPECS: Record<RevolveMaterial, MaterialGradientSpec> = {
     rimRingOpacity: 0.28,
   },
   glass: {
+    // True Fresnel translucency: transparent center (0.14–0.20), denser refractive edges (0.58–0.64)
     bodyStops: [
-      { offset: 0, color: '#7DD3FC', opacity: 0.55 },
-      { offset: 18, color: '#E0F2FE', opacity: 0.38 },
-      { offset: 50, color: '#BAE6FD', opacity: 0.24 },
-      { offset: 82, color: '#38BDF8', opacity: 0.44 },
-      { offset: 100, color: '#0284C7', opacity: 0.62 },
+      { offset: 0, color: '#94A3B8', opacity: 0.6 },
+      { offset: 16, color: '#F8FAFC', opacity: 0.36 },
+      { offset: 46, color: '#F1F5F9', opacity: 0.14 },
+      { offset: 68, color: '#E2E8F0', opacity: 0.19 },
+      { offset: 86, color: '#CBD5E1', opacity: 0.46 },
+      { offset: 100, color: '#64748B', opacity: 0.64 },
     ],
     rimStops: [
-      { offset: 0, color: '#0369A1' },
-      { offset: 50, color: '#7DD3FC' },
-      { offset: 100, color: '#E0F2FE' },
+      { offset: 0, color: '#64748B', opacity: 0.54 },
+      { offset: 50, color: '#E2E8F0', opacity: 0.22 },
+      { offset: 100, color: '#F8FAFC', opacity: 0.6 },
     ],
+    cavityColor: '#475569',
+    cavityOpacity: 0.24,
     specularColor: '#FFFFFF',
-    specularOpacity: 0.65,
-    secondarySpecularOpacity: 0.45,
-    rimRingColor: '#E0F2FE',
-    rimRingOpacity: 0.48,
+    specularOpacity: 0.68,
+    secondarySpecularOpacity: 0.44,
+    rimRingColor: '#F8FAFC',
+    rimRingOpacity: 0.42,
   },
   brass: {
     bodyStops: [
@@ -832,6 +1027,8 @@ const MATERIAL_SPECS: Record<RevolveMaterial, MaterialGradientSpec> = {
       { offset: 55, color: '#92400E' },
       { offset: 100, color: '#FDE68A' },
     ],
+    cavityColor: '#3B1602',
+    cavityOpacity: 0.56,
     specularColor: '#FEF9C3',
     specularOpacity: 0.72,
     secondarySpecularOpacity: 0.42,
@@ -851,6 +1048,8 @@ const MATERIAL_SPECS: Record<RevolveMaterial, MaterialGradientSpec> = {
       { offset: 60, color: '#78350F' },
       { offset: 100, color: '#A16207' },
     ],
+    cavityColor: '#2E1404',
+    cavityOpacity: 0.56,
     specularColor: '#FDE68A',
     specularOpacity: 0.22,
     secondarySpecularOpacity: 0,
@@ -858,6 +1057,109 @@ const MATERIAL_SPECS: Record<RevolveMaterial, MaterialGradientSpec> = {
     rimRingOpacity: 0.3,
   },
 };
+
+function deriveMaterialSpecFromBaseColor(
+  material: RevolveMaterial,
+  baseColor: string
+): MaterialGradientSpec {
+  const baseSpec = MATERIAL_SPECS[material];
+  if (material === 'glass') {
+    return {
+      bodyStops: [
+        { offset: 0, color: tintHex(baseColor, -0.22), opacity: 0.6 },
+        { offset: 16, color: tintHex(baseColor, 0.58), opacity: 0.36 },
+        { offset: 46, color: tintHex(baseColor, 0.38), opacity: 0.14 },
+        { offset: 68, color: tintHex(baseColor, 0.18), opacity: 0.19 },
+        { offset: 86, color: tintHex(baseColor, -0.14), opacity: 0.46 },
+        { offset: 100, color: tintHex(baseColor, -0.38), opacity: 0.64 },
+      ],
+      rimStops: [
+        { offset: 0, color: tintHex(baseColor, -0.4), opacity: 0.54 },
+        { offset: 50, color: tintHex(baseColor, 0.2), opacity: 0.22 },
+        { offset: 100, color: tintHex(baseColor, 0.62), opacity: 0.6 },
+      ],
+      cavityColor: tintHex(baseColor, -0.52),
+      cavityOpacity: 0.24,
+      specularColor: tintHex(baseColor, 0.88),
+      specularOpacity: baseSpec.specularOpacity,
+      secondarySpecularOpacity: baseSpec.secondarySpecularOpacity,
+      rimRingColor: tintHex(baseColor, 0.65),
+      rimRingOpacity: baseSpec.rimRingOpacity,
+    };
+  }
+
+  if (material === 'brass') {
+    return {
+      bodyStops: [
+        { offset: 0, color: tintHex(baseColor, -0.28) },
+        { offset: 20, color: tintHex(baseColor, 0.62) },
+        { offset: 42, color: baseColor },
+        { offset: 74, color: tintHex(baseColor, -0.45) },
+        { offset: 92, color: tintHex(baseColor, 0.18) },
+        { offset: 100, color: tintHex(baseColor, -0.62) },
+      ],
+      rimStops: [
+        { offset: 0, color: tintHex(baseColor, -0.58) },
+        { offset: 55, color: tintHex(baseColor, -0.22) },
+        { offset: 100, color: tintHex(baseColor, 0.48) },
+      ],
+      cavityColor: tintHex(baseColor, -0.65),
+      cavityOpacity: baseSpec.cavityOpacity,
+      specularColor: tintHex(baseColor, 0.82),
+      specularOpacity: baseSpec.specularOpacity,
+      secondarySpecularOpacity: baseSpec.secondarySpecularOpacity,
+      rimRingColor: tintHex(baseColor, 0.52),
+      rimRingOpacity: baseSpec.rimRingOpacity,
+    };
+  }
+
+  if (material === 'wood') {
+    return {
+      bodyStops: [
+        { offset: 0, color: tintHex(baseColor, -0.18) },
+        { offset: 24, color: tintHex(baseColor, 0.24) },
+        { offset: 52, color: baseColor },
+        { offset: 80, color: tintHex(baseColor, -0.34) },
+        { offset: 100, color: tintHex(baseColor, -0.52) },
+      ],
+      rimStops: [
+        { offset: 0, color: tintHex(baseColor, -0.5) },
+        { offset: 60, color: tintHex(baseColor, -0.18) },
+        { offset: 100, color: tintHex(baseColor, 0.26) },
+      ],
+      cavityColor: tintHex(baseColor, -0.6),
+      cavityOpacity: baseSpec.cavityOpacity,
+      specularColor: tintHex(baseColor, 0.58),
+      specularOpacity: baseSpec.specularOpacity,
+      secondarySpecularOpacity: baseSpec.secondarySpecularOpacity,
+      rimRingColor: tintHex(baseColor, 0.3),
+      rimRingOpacity: baseSpec.rimRingOpacity,
+    };
+  }
+
+  // ceramic
+  return {
+    bodyStops: [
+      { offset: 0, color: tintHex(baseColor, -0.18) },
+      { offset: 22, color: tintHex(baseColor, 0.42) },
+      { offset: 48, color: baseColor },
+      { offset: 76, color: tintHex(baseColor, -0.35) },
+      { offset: 100, color: tintHex(baseColor, -0.52) },
+    ],
+    rimStops: [
+      { offset: 0, color: tintHex(baseColor, -0.48) },
+      { offset: 58, color: tintHex(baseColor, -0.16) },
+      { offset: 100, color: tintHex(baseColor, 0.36) },
+    ],
+    cavityColor: tintHex(baseColor, -0.58),
+    cavityOpacity: baseSpec.cavityOpacity,
+    specularColor: tintHex(baseColor, 0.85),
+    specularOpacity: baseSpec.specularOpacity,
+    secondarySpecularOpacity: baseSpec.secondarySpecularOpacity,
+    rimRingColor: tintHex(baseColor, 0.48),
+    rimRingOpacity: baseSpec.rimRingOpacity,
+  };
+}
 
 const ELLIPSE_KAPPA = 0.5522847498;
 
@@ -917,6 +1219,135 @@ function stripLeadingMoveCmd(d: string): string {
   return d.replace(/^M\s+[-+]?[\d.]+\s+[-+]?[\d.]+\s*/i, '').trim();
 }
 
+/**
+ * Monotonic Fritsch-Carlson cubic Hermite builder for revolved lathe side profiles `r(y)`.
+ * Eliminates vertical overshoot and sharp protruding corner "ears" when the top steps inward (`r_top < r_below`).
+ */
+function buildMonotonicRevolveSideCmds(
+  stations: Array<{ screenY: number; r: number; crease: boolean }>,
+  cx: number,
+  sideSign: 1 | -1,
+  reverseOrder: boolean
+): string[] {
+  const n = stations.length;
+  // Compute secant slopes s[i] = dr/dy between station i and i+1
+  const secants: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const dy = stations[i + 1].screenY - stations[i].screenY;
+    if (dy <= 1e-3) {
+      secants.push(0);
+    } else {
+      secants.push((stations[i + 1].r - stations[i].r) / dy);
+    }
+  }
+
+  // Compute Fritsch-Carlson monotonic radial slopes m[i] = dr/dy at each station
+  const slopes: number[] = new Array(n).fill(0);
+  for (let i = 1; i < n - 1; i++) {
+    if (stations[i].crease) {
+      slopes[i] = 0;
+      continue;
+    }
+    const sPrev = secants[i - 1];
+    const sNext = secants[i];
+    if (sPrev * sNext <= 0) {
+      // Local extremum (waist/belly/shoulder): strictly vertical tangent prevents lateral ear bulge
+      slopes[i] = 0;
+    } else {
+      // Weighted harmonic mean guarantees monotonicity without overshoot
+      const dyPrev = Math.max(1e-3, stations[i].screenY - stations[i - 1].screenY);
+      const dyNext = Math.max(1e-3, stations[i + 1].screenY - stations[i].screenY);
+      const w1 = 2 * dyNext + dyPrev;
+      const w2 = dyNext + 2 * dyPrev;
+      slopes[i] = (w1 + w2) / (w1 / sPrev + w2 / sNext);
+    }
+  }
+
+  // Endpoint slopes:
+  // When top steps inward (stations[0].r < stations[1].r), gently ease slope toward vertical
+  // so the silhouette meets the top elliptical rim smoothly without sharp protruding corner "ears".
+  if (n >= 2) {
+    const topStepsInward = stations[0].r < stations[1].r - 0.5;
+    if (stations[0].crease) {
+      slopes[0] = secants[0];
+    } else if (topStepsInward) {
+      slopes[0] = Math.min(secants[0] * 1.4, Math.max(0, secants[0] * 0.45));
+    } else {
+      slopes[0] = secants[0];
+    }
+
+    slopes[n - 1] = stations[n - 1].crease ? secants[n - 2] : secants[n - 2] * 0.85;
+  }
+
+  interface SideSeg {
+    p0: Point2D;
+    c1: Point2D;
+    c2: Point2D;
+    p3: Point2D;
+    straight: boolean;
+  }
+
+  const segs: SideSeg[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const a = stations[i];
+    const b = stations[i + 1];
+    const dy = b.screenY - a.screenY;
+    const p0: Point2D = { x: cx + sideSign * a.r, y: a.screenY };
+    const p3: Point2D = { x: cx + sideSign * b.r, y: b.screenY };
+
+    if (dy <= 0.25 || (a.crease && b.crease)) {
+      segs.push({ p0, c1: p0, c2: p3, p3, straight: true });
+      continue;
+    }
+
+    const minR = Math.min(a.r, b.r);
+    const maxR = Math.max(a.r, b.r);
+    const clampR = (val: number) => Math.max(minR, Math.min(maxR, val));
+
+    const mA = a.crease ? secants[i] : slopes[i];
+    const mB = b.crease ? secants[i] : slopes[i + 1];
+
+    const r1 = clampR(a.r + (mA * dy) / 3);
+    const r2 = clampR(b.r - (mB * dy) / 3);
+    const y1 = a.screenY + dy / 3;
+    const y2 = b.screenY - dy / 3;
+
+    segs.push({
+      p0,
+      c1: { x: cx + sideSign * r1, y: y1 },
+      c2: { x: cx + sideSign * r2, y: y2 },
+      p3,
+      straight: false,
+    });
+  }
+
+  const cmds: string[] = [];
+  if (!reverseOrder) {
+    for (const seg of segs) {
+      if (seg.straight) {
+        cmds.push(`L ${roundCoord(seg.p3.x)} ${roundCoord(seg.p3.y)}`);
+      } else {
+        cmds.push(
+          `C ${roundCoord(seg.c1.x)} ${roundCoord(seg.c1.y)} ${roundCoord(seg.c2.x)} ${roundCoord(seg.c2.y)} ${roundCoord(seg.p3.x)} ${roundCoord(seg.p3.y)}`
+        );
+      }
+    }
+  } else {
+    for (let i = segs.length - 1; i >= 0; i--) {
+      const seg = segs[i];
+      if (seg.straight) {
+        cmds.push(`L ${roundCoord(seg.p0.x)} ${roundCoord(seg.p0.y)}`);
+      } else {
+        cmds.push(
+          `C ${roundCoord(seg.c2.x)} ${roundCoord(seg.c2.y)} ${roundCoord(seg.c1.x)} ${roundCoord(seg.c1.y)} ${roundCoord(seg.p0.x)} ${roundCoord(seg.p0.y)}`
+        );
+      }
+    }
+  }
+
+  return cmds;
+}
+
 export interface RevolveProfileResult {
   svg: string;
   defsSvg: string;
@@ -940,6 +1371,7 @@ export function runRevolveProfile(params: {
   lightSide?: 'left' | 'right';
   highlightInsetRatio?: number;
   baseColor?: string;
+  emitRimRings?: boolean;
   gradientIdPrefix?: string;
 }): RevolveProfileResult {
   if (!Number.isFinite(params.cx) || !Number.isFinite(params.baseY)) {
@@ -970,16 +1402,19 @@ export function runRevolveProfile(params: {
     .map((p) => ({
       screenY: allNonPositive ? params.baseY + p.y : params.baseY - p.y,
       r: p.r,
+      crease: Boolean(p.crease),
     }))
     .sort((a, b) => a.screenY - b.screenY);
 
-  // Deduplicate stations with identical screenY & r
-  const stations: Array<{ screenY: number; r: number }> = [rawStations[0]];
+  // Deduplicate stations with identical screenY & r (preserving explicit crease flag)
+  const stations: Array<{ screenY: number; r: number; crease: boolean }> = [rawStations[0]];
   for (let i = 1; i < rawStations.length; i++) {
     const prev = stations[stations.length - 1];
     const curr = rawStations[i];
     if (Math.abs(curr.screenY - prev.screenY) > 0.05 || Math.abs(curr.r - prev.r) > 0.05) {
       stations.push(curr);
+    } else if (curr.crease) {
+      prev.crease = true;
     }
   }
 
@@ -991,49 +1426,21 @@ export function runRevolveProfile(params: {
     throw new Error('revolve_profile requires at least one station with positive radius r > 0.');
   }
 
-  // Detect sharp radius transitions so shoulder/neck joints remain crisp
-  const isCornerStation = (idx: number): boolean => {
-    if (idx === 0 || idx === stations.length - 1) return true;
-    const prev = stations[idx - 1];
-    const curr = stations[idx];
-    const next = stations[idx + 1];
-    const dy1 = Math.max(0.5, curr.screenY - prev.screenY);
-    const dy2 = Math.max(0.5, next.screenY - curr.screenY);
-    const s1 = (curr.r - prev.r) / dy1;
-    const s2 = (next.r - curr.r) / dy2;
-    return Math.abs(s2 - s1) > 1.25;
-  };
-
   const cx = params.cx;
   const topSt = stations[0];
   const botSt = stations[stations.length - 1];
   const topRy = topSt.r * sinPitch;
   const botRy = botSt.r * sinPitch;
 
-  // Build smooth right edge (top -> bottom) and left edge (bottom -> top)
-  const rightPts: SplinePointInput[] = stations.map((s, idx) => ({
-    x: cx + s.r,
-    y: s.screenY,
-    corner: isCornerStation(idx),
-  }));
-  const leftPts: SplinePointInput[] = [...stations]
-    .reverse()
-    .map((s, revIdx) => ({
-      x: cx - s.r,
-      y: s.screenY,
-      corner: isCornerStation(stations.length - 1 - revIdx),
-    }));
+  // Build monotonic, ear-free right edge (top -> bottom) and left edge (bottom -> top)
+  const rightSideCmds = buildMonotonicRevolveSideCmds(stations, cx, 1, false);
+  const leftSideCmds = buildMonotonicRevolveSideCmds(stations, cx, -1, true);
 
-  const rightSpline = buildCentripetalCatmullRomD(rightPts, false, 0.45);
-  const leftSpline = buildCentripetalCatmullRomD(leftPts, false, 0.45);
-
-  // Assemble 100% closed outer silhouette path:
-  // Start at top-right -> right silhouette -> curved bottom front-arc -> left silhouette -> curved top back-arc -> Z
   const bodyCmds: string[] = [
     `M ${roundCoord(cx + topSt.r)} ${roundCoord(topSt.screenY)}`,
-    stripLeadingMoveCmd(rightSpline.d),
+    ...rightSideCmds,
     ...buildFrontHalfEllipseArcCmds(cx, botSt.screenY, botSt.r, botRy, true),
-    stripLeadingMoveCmd(leftSpline.d),
+    ...leftSideCmds,
     ...buildBackHalfEllipseArcCmds(cx, topSt.screenY, topSt.r, topRy),
     'Z',
   ];
@@ -1048,22 +1455,16 @@ export function runRevolveProfile(params: {
   const rimGradId = `${basePrefix}_rim_grad`;
   const specGradId = `${basePrefix}_spec_grad`;
 
-  // Material stops (optionally tinted by baseColor) and oriented to lightSide
-  const spec = MATERIAL_SPECS[material];
-  const bodyStopsRaw = params.baseColor && parseHexColor(params.baseColor)
-    ? [
-        { offset: 0, color: tintHex(params.baseColor, -0.18) },
-        { offset: 22, color: tintHex(params.baseColor, 0.42) },
-        { offset: 48, color: params.baseColor },
-        { offset: 76, color: tintHex(params.baseColor, -0.35) },
-        { offset: 100, color: tintHex(params.baseColor, -0.52) },
-      ]
-    : spec.bodyStops;
+  // Derive ALL body, rim, cavity, and highlight stops mathematically from baseColor when provided
+  const spec: MaterialGradientSpec =
+    params.baseColor && parseHexColor(params.baseColor)
+      ? deriveMaterialSpecFromBaseColor(material, params.baseColor)
+      : MATERIAL_SPECS[material];
 
   const orientedBodyStops =
     lightSide === 'left'
-      ? bodyStopsRaw
-      : [...bodyStopsRaw]
+      ? spec.bodyStops
+      : [...spec.bodyStops]
           .map((s) => ({ ...s, offset: 100 - s.offset }))
           .sort((a, b) => a.offset - b.offset);
 
@@ -1074,7 +1475,7 @@ export function runRevolveProfile(params: {
           .map((s) => ({ ...s, offset: 100 - s.offset }))
           .sort((a, b) => a.offset - b.offset);
 
-  const serializeStops = (stops: Array<{ offset: number; color: string; opacity?: number }>) =>
+  const serializeStops = (stops: MaterialGradientStop[]) =>
     stops
       .map(
         (s) =>
@@ -1098,7 +1499,7 @@ export function runRevolveProfile(params: {
   const svgParts: string[] = [];
   svgParts.push(`<path d="${bodyD}" fill="url(#${bodyGradId})" data-vm-part="revolve-body" />`);
 
-  // Optional transition rim rings at middle stations where radius inflects noticeably
+  // Opt-in rim rings ONLY when a profile station explicitly marks `crease: true` OR caller passes `emitRimRings: true`
   let rimRingCount = 0;
   for (let i = 1; i < stations.length - 1; i++) {
     const prev = stations[i - 1];
@@ -1107,7 +1508,8 @@ export function runRevolveProfile(params: {
     const dr1 = curr.r - prev.r;
     const dr2 = next.r - curr.r;
     const isInflection = curr.r > 4 && (dr1 * dr2 <= 0 || Math.abs(dr2 - dr1) > maxR * 0.14);
-    if (!isInflection) continue;
+    const shouldEmitRing = curr.r > 4 && (curr.crease || (params.emitRimRings === true && isInflection));
+    if (!shouldEmitRing) continue;
 
     // Clamped strictly inside silhouette by 0.96 so ring never overhangs body edges
     const ringRx = curr.r * 0.96;
@@ -1217,13 +1619,13 @@ export function runRevolveProfile(params: {
     svgParts.push(
       `<path d="${outerRimD}" fill="url(#${rimGradId})" data-vm-part="revolve-top-cap" />`
     );
-    // Subtle bright inner rim lip inset cleanly inside top ellipse
+    // Subtle inner cavity rim derived cleanly from baseColor / material spec
     const innerLipRx = topSt.r * 0.88;
     const innerLipRy = topRy * 0.84;
     if (innerLipRx > 2 && innerLipRy > 1) {
       const innerRimD = buildClosedEllipseD(cx, topSt.screenY + topRy * 0.04, innerLipRx, innerLipRy);
       svgParts.push(
-        `<path d="${innerRimD}" fill="${escapeXmlAttr(spec.rimStops[0].color)}" opacity="0.55" data-vm-part="revolve-cavity" />`
+        `<path d="${innerRimD}" fill="${escapeXmlAttr(spec.cavityColor)}" opacity="${roundCoord(spec.cavityOpacity)}" data-vm-part="revolve-cavity" />`
       );
     }
   }
@@ -1267,6 +1669,7 @@ export interface ExtrudePathResult {
   backD: string;
   sideWallCount: number;
   hasBevel: boolean;
+  bevelFacetCount: number;
   bbox: GeometryBBox;
 }
 
@@ -1352,11 +1755,13 @@ export function runExtrudePath(params: {
       const maxArea = Math.max(...ringsWithArea.map((r) => r.absArea));
       for (const r of ringsWithArea) {
         if (r.absArea < maxArea * 0.999) {
-          // Check if first vertex lies inside the front shape's outer ring -> inner hole
           r.isHole = true;
         }
       }
     }
+
+    // Store oriented rings so both side walls AND directional bevel facets share exact outward normals
+    const orientedRings: Array<{ pts: Point2D[]; isHole: boolean }> = [];
 
     for (const ring of ringsWithArea) {
       // Normalize winding in Y-down SVG coordinates:
@@ -1367,6 +1772,7 @@ export function runExtrudePath(params: {
         (!ring.isHole && area < 0) || (ring.isHole && area > 0)
           ? [...ring.pts].reverse()
           : ring.pts;
+      orientedRings.push({ pts, isHole: ring.isHole });
 
       for (let i = 0; i < pts.length; i++) {
         const a = pts[i];
@@ -1381,7 +1787,6 @@ export function runExtrudePath(params: {
         const ny = -ex / len;
 
         // Side wall is visible when facing toward the extrusion vector V = (dx, dy)
-        // (For holes, inner cavity wall is visible when facing OPPOSITE to V, i.e., dot(N, V) > 0 because hole N points inward!)
         const visibility = nx * dx + ny * dy;
         if (visibility <= 1e-3) continue;
 
@@ -1437,8 +1842,9 @@ export function runExtrudePath(params: {
       )
     );
 
-    // 4. Optional inner chamfer/bevel highlight rim via PaperOffset inset + boolean subtract
+    // 4. Optional directionally shaded inner chamfer/bevel facets using `lightAngleDeg`
     let hasBevel = false;
+    let bevelFacetCount = 0;
     if (bevelPx > 0.25) {
       try {
         const inset = PaperOffset.offset(frontItem, -bevelPx, {
@@ -1452,23 +1858,112 @@ export function runExtrudePath(params: {
           inset.remove();
           if (bevelRing) {
             if (typeof bevelRing.reorient === 'function') bevelRing.reorient();
-            const bevelD = (bevelRing.pathData || '').trim();
-            if (bevelD) {
-              const bevelColor = params.palette.bevelHighlight ?? '#FFFFFF';
-              const bevelOpacity = params.palette.bevelHighlight ? 0.65 : 0.26;
-              svgParts.push(
-                buildPathElement(
-                  bevelD,
-                  {
-                    fill: bevelColor,
-                    opacity: bevelOpacity,
-                    fillRule: 'evenodd',
-                  },
-                  { 'data-vm-part': 'extrude-bevel' }
-                )
-              );
-              hasBevel = true;
+            const bevelLitColor =
+              params.palette.bevelHighlight ??
+              (parseHexColor(params.palette.sideLit)
+                ? tintHex(params.palette.sideLit, 0.38)
+                : '#FFFFFF');
+            const bevelDarkColor = parseHexColor(params.palette.sideDark)
+              ? tintHex(params.palette.sideDark, -0.1)
+              : params.palette.sideDark;
+
+            for (const ring of orientedRings) {
+              const pts = ring.pts;
+              const m = pts.length;
+              if (m < 3) continue;
+
+              // Precompute outward unit normals for every edge
+              const edgeNormals: Point2D[] = [];
+              for (let i = 0; i < m; i++) {
+                const a = pts[i];
+                const b = pts[(i + 1) % m];
+                const len = Math.max(1e-6, Math.hypot(b.x - a.x, b.y - a.y));
+                edgeNormals.push({ x: (b.y - a.y) / len, y: -(b.x - a.x) / len });
+              }
+
+              // Compute clean mitered inward bevel vertices for each ring vertex
+              const insetPts: Point2D[] = [];
+              for (let i = 0; i < m; i++) {
+                const nPrev = edgeNormals[(i - 1 + m) % m];
+                const nCurr = edgeNormals[i];
+                const inPrevX = -nPrev.x;
+                const inPrevY = -nPrev.y;
+                const inCurrX = -nCurr.x;
+                const inCurrY = -nCurr.y;
+                const bx = inPrevX + inCurrX;
+                const by = inPrevY + inCurrY;
+                const bLen = Math.hypot(bx, by);
+                if (bLen < 1e-4) {
+                  insetPts.push({
+                    x: pts[i].x + inCurrX * bevelPx,
+                    y: pts[i].y + inCurrY * bevelPx,
+                  });
+                } else {
+                  const ux = bx / bLen;
+                  const uy = by / bLen;
+                  const cosHalf = Math.max(0.4, ux * inCurrX + uy * inCurrY);
+                  const miterDist = Math.min(bevelPx * 2.4, bevelPx / cosHalf);
+                  insetPts.push({
+                    x: pts[i].x + ux * miterDist,
+                    y: pts[i].y + uy * miterDist,
+                  });
+                }
+              }
+
+              // Emit one directionally shaded bevel facet per edge, clipped cleanly to bevelRing
+              for (let i = 0; i < m; i++) {
+                const a = pts[i];
+                const b = pts[(i + 1) % m];
+                const aIn = insetPts[i];
+                const bIn = insetPts[(i + 1) % m];
+                if (Math.hypot(b.x - a.x, b.y - a.y) < 0.25) continue;
+
+                const norm = edgeNormals[i];
+                // Directionally shade each bevel slope against lightAngleDeg (matching side walls)
+                const litFactor = (norm.x * lx + norm.y * ly + 1) / 2;
+                const facetFill = lerpHexColor(bevelDarkColor, bevelLitColor, litFactor);
+
+                const rawQuad = new scope.Path({
+                  segments: [
+                    [a.x, a.y],
+                    [b.x, b.y],
+                    [bIn.x, bIn.y],
+                    [aIn.x, aIn.y],
+                  ],
+                  closed: true,
+                  insert: false,
+                });
+
+                let facetD = '';
+                try {
+                  const clipped = rawQuad.intersect(bevelRing, { insert: false });
+                  if (clipped) {
+                    if (typeof clipped.reorient === 'function') clipped.reorient();
+                    facetD = (clipped.pathData || '').trim();
+                    clipped.remove();
+                  }
+                } catch {
+                  facetD = (rawQuad.pathData || '').trim();
+                }
+                rawQuad.remove();
+
+                if (facetD) {
+                  svgParts.push(
+                    buildPathElement(
+                      facetD,
+                      {
+                        fill: facetFill,
+                        opacity: 0.78,
+                      },
+                      { 'data-vm-part': 'extrude-bevel' }
+                    )
+                  );
+                  bevelFacetCount++;
+                  hasBevel = true;
+                }
+              }
             }
+
             bevelRing.remove();
           }
         } else if (inset && typeof inset.remove === 'function') {
@@ -1489,176 +1984,8 @@ export function runExtrudePath(params: {
       backD,
       sideWallCount: sideWalls.length,
       hasBevel,
+      bevelFacetCount,
       bbox: totalBBox,
-    };
-  });
-}
-
-// =========================================================================
-// 5. blend_shapes — Pure EPS-10 Illustrator Blend Tool
-// =========================================================================
-
-export interface BlendEndpointInput {
-  d: string;
-  fill: string;
-  opacity?: number;
-}
-
-export interface BlendStepOutput {
-  step: number;
-  t: number;
-  d: string;
-  fill: string;
-  opacity: number;
-}
-
-export interface BlendShapesResult {
-  svg: string;
-  stepsCount: number;
-  steps: BlendStepOutput[];
-  bbox: GeometryBBox;
-}
-
-function resamplePaperPath(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  path: any,
-  sampleCount: number,
-  closed: boolean
-): Point2D[] {
-  const totalLen = path.length;
-  if (!Number.isFinite(totalLen) || totalLen <= 1e-4) {
-    throw new Error('blend_shapes path has zero length.');
-  }
-  const pts: Point2D[] = [];
-  const denom = closed ? sampleCount : sampleCount - 1;
-  for (let i = 0; i < sampleCount; i++) {
-    const offset = Math.min(totalLen, (i / denom) * totalLen);
-    const p = path.getPointAt(offset);
-    pts.push({ x: p.x, y: p.y });
-  }
-  return pts;
-}
-
-/**
- * Aligns two closed resampled rings (winding + optimal cyclic start shift)
- * so shape morphing never twists into a self-intersecting bowtie.
- */
-function alignClosedRings(fromPts: Point2D[], toPtsRaw: Point2D[]): Point2D[] {
-  const n = fromPts.length;
-  const areaFrom = signedAreaYDown(fromPts);
-  const areaTo = signedAreaYDown(toPtsRaw);
-  const toPts =
-    (areaFrom >= 0 && areaTo < 0) || (areaFrom < 0 && areaTo >= 0)
-      ? [...toPtsRaw].reverse()
-      : toPtsRaw;
-
-  let bestShift = 0;
-  let bestDistSq = Infinity;
-  for (let shift = 0; shift < n; shift++) {
-    let distSq = 0;
-    for (let i = 0; i < n; i++) {
-      const a = fromPts[i];
-      const b = toPts[(i + shift) % n];
-      const dx = a.x - b.x;
-      const dy = a.y - b.y;
-      distSq += dx * dx + dy * dy;
-    }
-    if (distSq < bestDistSq) {
-      bestDistSq = distSq;
-      bestShift = shift;
-    }
-  }
-
-  if (bestShift === 0) return toPts;
-  return toPts.map((_, i) => toPts[(i + bestShift) % n]);
-}
-
-export function runBlendShapes(params: {
-  from: BlendEndpointInput;
-  to: BlendEndpointInput;
-  steps: number;
-}): BlendShapesResult {
-  const stepsCount = Math.max(2, Math.min(24, Math.round(params.steps)));
-  const opFrom = Math.max(0.01, Math.min(1, params.from.opacity ?? 1));
-  const opTo = Math.max(0.01, Math.min(1, params.to.opacity ?? 1));
-
-  return withPaperScope((scope) => {
-    const fromItems = importInputToPathItems(scope, { d: params.from.d });
-    const toItems = importInputToPathItems(scope, { d: params.to.d });
-    if (fromItems.length === 0 || toItems.length === 0) {
-      throw new Error('blend_shapes requires valid non-empty vector geometry for both `from` and `to`.');
-    }
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const getPrimaryPath = (item: any) =>
-      item.className === 'CompoundPath' && item.children?.length ? item.children[0] : item;
-
-    const fromPath = getPrimaryPath(fromItems[0]);
-    const toPath = getPrimaryPath(toItems[0]);
-
-    const closed = Boolean(fromPath.closed || toPath.closed);
-    if (closed) {
-      fromPath.closed = true;
-      toPath.closed = true;
-    }
-
-    const sampleCount = Math.max(
-      36,
-      Math.min(72, Math.max(fromPath.segments?.length ?? 4, toPath.segments?.length ?? 4) * 6)
-    );
-
-    const fromRing = resamplePaperPath(fromPath, sampleCount, closed);
-    const toRingRaw = resamplePaperPath(toPath, sampleCount, closed);
-    const toRing = closed ? alignClosedRings(fromRing, toRingRaw) : toRingRaw;
-
-    const stepOutputs: BlendStepOutput[] = [];
-    const svgParts: string[] = [];
-    const allPts: Point2D[] = [];
-
-    for (let i = 0; i < stepsCount; i++) {
-      const t = i / (stepsCount - 1);
-      const interpPts: SplinePointInput[] = [];
-      for (let k = 0; k < sampleCount; k++) {
-        const pt = {
-          x: fromRing[k].x + (toRing[k].x - fromRing[k].x) * t,
-          y: fromRing[k].y + (toRing[k].y - fromRing[k].y) * t,
-        };
-        interpPts.push(pt);
-        allPts.push(pt);
-      }
-
-      // Fit smooth closed (or open) cubic Bézier path through interpolated samples
-      const { d } = buildCentripetalCatmullRomD(interpPts, closed, 0.5);
-      const fill = closed ? lerpHexColor(params.from.fill, params.to.fill, t) : 'none';
-      const stroke = closed ? undefined : lerpHexColor(params.from.fill, params.to.fill, t);
-      const opacity = roundCoord(opFrom + (opTo - opFrom) * t);
-
-      stepOutputs.push({
-        step: i,
-        t: Math.round(t * 10000) / 10000,
-        d,
-        fill: closed ? fill : stroke!,
-        opacity,
-      });
-
-      svgParts.push(
-        buildPathElement(
-          d,
-          {
-            fill,
-            ...(stroke ? { stroke, strokeWidth: 3 } : {}),
-            ...(opacity < 0.999 ? { opacity } : {}),
-          },
-          { 'data-vm-blend-step': String(i) }
-        )
-      );
-    }
-
-    return {
-      svg: svgParts.join('\n'),
-      stepsCount,
-      steps: stepOutputs,
-      bbox: computePointsBBox(allPts),
     };
   });
 }

@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { createRequire } from 'node:module';
 import test from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -8,13 +11,17 @@ import type { StudioWebSocketBridge } from '../src/bridge.js';
 import {
   applyHomographyPoint,
   buildCentripetalCatmullRomD,
-  runBlendShapes,
   runExtrudePath,
   runProjectToQuad,
   runRevolveProfile,
   runSplinePath,
   solveHomography,
 } from '../src/formEngine.js';
+import {
+  getInspectionShotsDir,
+  sanitizeShotSlug,
+  saveInspectionShotsToDisk,
+} from '../src/inspectionManager.js';
 import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from '../src/tools.js';
 import { runStockAudit } from '../../src/core/audit/stockAudit.js';
 import { StudioCommandBus } from '../../src/core/commands/commandBus.js';
@@ -281,6 +288,63 @@ test('spline_path: expandToFilledShape converts open spline into a closed filled
   assert.equal(audit.hazardCount.fail, 0);
 });
 
+test('spline_path: supports smooth variable-width taper (startWidth -> endWidth) for spouts, handles, and stems', () => {
+  const tapered = runSplinePath({
+    points: [
+      { x: 100, y: 400 },
+      { x: 260, y: 260 },
+      { x: 460, y: 240 },
+      { x: 640, y: 180 },
+    ],
+    closed: false,
+    expandToFilledShape: true,
+    startWidth: 44,
+    endWidth: 6,
+    cap: 'round',
+    fill: '#15803D',
+  });
+
+  assert.equal(tapered.expanded, true);
+  assert.equal(tapered.tapered, true);
+  assert.equal(tapered.closed, true);
+  assert.ok(/[Zz]\s*$/.test(tapered.d), 'Tapered ribbon must be closed with Z');
+  assert.ok(tapered.svg.includes('fill="#15803D"'));
+  assert.equal(tapered.svg.includes('stroke-width='), false, 'Tapered ribbon must be a pure filled shape');
+  assertAllCoordsFinite(tapered.svg, 'spline_path tapered');
+
+  // Verify silhouette is genuinely wider near start (x ~ 100) than near tip (x ~ 640)
+  // Sample points directly along the closed Paper.js ribbon (handles compact relative SVG pathData accurately)
+  const paper = require('paper') as {
+    PaperScope: new () => {
+      setup: (size: [number, number]) => void;
+      Path: new (d: string) => {
+        length: number;
+        getPointAt: (offset: number) => { x: number; y: number };
+      };
+    };
+  };
+  const scope = new paper.PaperScope();
+  scope.setup([2000, 1500]);
+  const ribbonPath = new scope.Path(tapered.d);
+  const sampledPts: Array<{ x: number; y: number }> = [];
+  for (let i = 0; i <= 200; i++) {
+    const pt = ribbonPath.getPointAt((ribbonPath.length * i) / 200);
+    sampledPts.push({ x: pt.x, y: pt.y });
+  }
+  const startBand = sampledPts.filter((p) => p.x >= 90 && p.x <= 160);
+  const tipBand = sampledPts.filter((p) => p.x >= 570 && p.x <= 645);
+  assert.ok(startBand.length >= 4 && tipBand.length >= 4);
+  const startSpread = Math.max(...startBand.map((p) => p.y)) - Math.min(...startBand.map((p) => p.y));
+  const tipSpread = Math.max(...tipBand.map((p) => p.y)) - Math.min(...tipBand.map((p) => p.y));
+  assert.ok(
+    startSpread > tipSpread * 2,
+    `Expected start spread (${startSpread.toFixed(1)}) to be much wider than tip spread (${tipSpread.toFixed(1)})`
+  );
+
+  const audit = runStockAudit(wrapInArtboardSvg(tapered.svg), { width: 2000, height: 1500 });
+  assert.equal(audit.hazardCount.fail, 0);
+});
+
 // =========================================================================
 // 3. revolve_profile Unit Tests
 // =========================================================================
@@ -317,7 +381,12 @@ test('revolve_profile: generates valid 3D cylindrical vessels across all 4 mater
     assertAllCoordsFinite(res.defsSvg, `revolve_profile (${material}) defs`);
     assert.equal(res.stationCount, 5);
     assert.ok(res.highlightCount >= 1, `${material}: expected at least 1 specular highlight`);
-    assert.ok(res.rimRingCount >= 1, `${material}: expected transition rim ring at waist/neck inflection`);
+    assert.equal(
+      res.rimRingCount,
+      0,
+      `${material}: smooth profiles must NOT emit automatic horizontal rim-ring stripes by default`
+    );
+    assert.equal(res.svg.includes('revolve-rim-ring'), false);
     assert.equal(res.gradientIds.body, `test_${material}_body_grad`);
 
     // Check elliptical bottom/top pitch math: height = 330 + (rTop + rBot) * sin(16 deg)
@@ -332,7 +401,7 @@ test('revolve_profile: generates valid 3D cylindrical vessels across all 4 mater
     const parser = new DOMParser();
     const doc = parser.parseFromString(wrapInArtboardSvg(res.svg, res.defsSvg), 'image/svg+xml');
     const paths = Array.from(doc.querySelectorAll('path'));
-    assert.ok(paths.length >= 4);
+    assert.ok(paths.length >= 3);
     for (const p of paths) {
       const d = (p.getAttribute('d') || '').trim();
       assert.ok(/[Zz]\s*$/.test(d), `${material}: every revolve path must be closed (got ${d.slice(-20)})`);
@@ -361,6 +430,106 @@ test('revolve_profile: generates valid 3D cylindrical vessels across all 4 mater
       `${material} stock audit failed: ${audit.issues.filter((i) => i.severity === 'FAIL').map((i) => i.message).join('; ')}`
     );
   }
+});
+
+test('revolve_profile: opt-in creases, Fresnel translucent glass, baseColor-derived rim/cavity, and ear-free inward top step', () => {
+  // 1. Opt-in crease:true emits rim ring ONLY where explicitly requested; emitRimRings:true also works
+  const withCrease = runRevolveProfile({
+    cx: 500,
+    baseY: 800,
+    pitchDeg: 14,
+    profile: [
+      { y: 0, r: 80 },
+      { y: 120, r: 115 },
+      { y: 200, r: 70, crease: true },
+      { y: 260, r: 76 },
+    ],
+    material: 'ceramic',
+    baseColor: '#10B981',
+  });
+  assert.equal(withCrease.rimRingCount, 1, 'Expected exactly 1 rim ring for single crease:true station');
+  assert.ok(withCrease.svg.includes('data-vm-part="revolve-rim-ring"'));
+
+  // 2. baseColor must derive ALL rim/cavity/crease colors (never leaking hardcoded #0369A1, #D97706, #64748B, #78350F)
+  for (const forbidden of ['#0369A1', '#D97706', '#64748B', '#78350F', '#0369a1', '#d97706', '#64748b']) {
+    assert.equal(
+      withCrease.defsSvg.includes(forbidden) || withCrease.svg.includes(forbidden),
+      false,
+      `Hardcoded legacy color ${forbidden} leaked when baseColor="#10B981" was specified`
+    );
+  }
+
+  // 3. Fresnel translucent glass: center stop-opacity in 0.12..0.22, edge stop-opacity >= 0.55
+  const glassRes = runRevolveProfile({
+    cx: 500,
+    baseY: 800,
+    pitchDeg: 15,
+    profile: [
+      { y: 0, r: 75 },
+      { y: 140, r: 105 },
+      { y: 240, r: 62 },
+    ],
+    material: 'glass',
+    baseColor: '#10B981',
+    emitRimRings: true,
+  });
+  assert.ok(glassRes.rimRingCount >= 1, 'emitRimRings: true should opt in to inflection rim rings');
+  const parser = new DOMParser();
+  const glassDoc = parser.parseFromString(wrapInArtboardSvg(glassRes.svg, glassRes.defsSvg), 'image/svg+xml');
+  const bodyGrad = glassDoc.getElementById(glassRes.gradientIds.body);
+  assert.ok(bodyGrad, 'glass body gradient must exist in <defs>');
+  const opacities = Array.from(bodyGrad.querySelectorAll('stop')).map((s) =>
+    parseFloat(s.getAttribute('stop-opacity') || '1')
+  );
+  assert.ok(opacities.length >= 5);
+  const centerMinOpacity = Math.min(...opacities.slice(1, -1));
+  const edgeMaxOpacity = Math.max(opacities[0], opacities[opacities.length - 1]);
+  assert.ok(
+    centerMinOpacity >= 0.12 && centerMinOpacity <= 0.22,
+    `Expected glass center stop-opacity in [0.12, 0.22], got ${centerMinOpacity}`
+  );
+  assert.ok(
+    edgeMaxOpacity > centerMinOpacity * 2.5,
+    `Expected Fresnel glass edge opacity (${edgeMaxOpacity}) to be much higher than center (${centerMinOpacity})`
+  );
+  for (const forbidden of ['#0369A1', '#0369a1', '#0C4A6E', '#0c4a6e']) {
+    assert.equal(glassRes.defsSvg.includes(forbidden), false, `Hardcoded blue ${forbidden} leaked into tinted glass`);
+  }
+
+  // 4. Inward top step (r_last < r_prev) must NOT produce protruding corner "ears" outside maxR or above topY
+  const inwardTopRes = runRevolveProfile({
+    cx: 600,
+    baseY: 900,
+    pitchDeg: 14,
+    profile: [
+      { y: 0, r: 85 },
+      { y: 90, r: 120 },
+      { y: 180, r: 120 },
+      { y: 240, r: 62 }, // sharp inward step at the top rim!
+    ],
+    material: 'ceramic',
+  });
+  const inwardDoc = parser.parseFromString(
+    wrapInArtboardSvg(inwardTopRes.svg, inwardTopRes.defsSvg),
+    'image/svg+xml'
+  );
+  const bodyPath = inwardDoc.querySelector('path[data-vm-part="revolve-body"]');
+  assert.ok(bodyPath);
+  const bodyPts = extractNumericCoordsFromD(bodyPath.getAttribute('d') || '');
+  const sinP = Math.sin((14 * Math.PI) / 180);
+  const topY = 900 - 240;
+  const ryTop = 62 * sinP;
+  for (const pt of bodyPts) {
+    assert.ok(
+      Math.abs(pt.x - 600) <= 120.5,
+      `Protruding lateral ear detected at x=${pt.x} (maxR=120 around cx=600)`
+    );
+    assert.ok(
+      pt.y >= topY - ryTop - 1.0,
+      `Protruding upward corner ear detected at y=${pt.y} (top rim minY=${(topY - ryTop).toFixed(1)})`
+    );
+  }
+  assert.equal(runStockAudit(wrapInArtboardSvg(inwardTopRes.svg, inwardTopRes.defsSvg), { width: 2000, height: 1500 }).hazardCount.fail, 0);
 });
 
 test('revolve_profile: supports negative SVG delta-Y profiles and closed dome apex (r=0) with baseColor tint', () => {
@@ -423,6 +592,16 @@ test('extrude_path: builds 2.5D rigid box with exact visible side walls, directi
   const fills = sides.map((el) => el.getAttribute('fill') || '');
   assert.notEqual(fills[0], fills[1], 'Right wall and bottom wall should have distinct directional shading');
 
+  // Verify inner bevel edges are shaded directionally (distinct lit vs dark bevel facets, NOT a single flat color!)
+  assert.ok(res.bevelFacetCount >= 4, `Expected >= 4 directional bevel facets for rect, got ${res.bevelFacetCount}`);
+  const bevelFacets = Array.from(doc.querySelectorAll('path[data-vm-part="extrude-bevel"]'));
+  assert.equal(bevelFacets.length, res.bevelFacetCount);
+  const uniqueBevelFills = new Set(bevelFacets.map((el) => el.getAttribute('fill') || ''));
+  assert.ok(
+    uniqueBevelFills.size >= 3,
+    `Expected directionally shaded bevel facets with distinct lit/dark fills, got only ${uniqueBevelFills.size} unique fill(s)`
+  );
+
   // Every path must be closed & pass stock audit
   for (const el of Array.from(doc.querySelectorAll('path'))) {
     assert.ok(/[Zz]\s*$/.test((el.getAttribute('d') || '').trim()));
@@ -477,50 +656,50 @@ test('extrude_path: handles curved circle, compound path with hole, oversized be
 });
 
 // =========================================================================
-// 5. blend_shapes Unit Tests
+// 5. inspectionManager Unit Tests (Sanitization, Cleanup & Path Confinement)
 // =========================================================================
 
-test('blend_shapes: resamples, aligns opposite-winding shapes without twisting, clamps steps [2..24], and emits pure EPS-10 <path>s', () => {
-  // Outer rectangle (CW) blended into a smaller offset rectangle (CCW reversed winding!)
-  const fromD = 'M 100 100 L 500 100 L 500 400 L 100 400 Z';
-  const toD = 'M 200 180 L 200 320 L 420 320 L 420 180 Z';
+test('inspectionManager: sanitizes labels, clears stale files, writes numbered JPEGs, and enforces 10-shot cap', () => {
+  assert.equal(sanitizeShotSlug('../../etc/passwd'), 'etc_passwd');
+  assert.equal(sanitizeShotSlug('Vase Rim Detail! (Top)'), 'vase_rim_detail_top');
+  assert.equal(sanitizeShotSlug('   '), 'shot');
 
-  const res = runBlendShapes({
-    from: { d: fromD, fill: '#000000', opacity: 0.1 },
-    to: { d: toD, fill: '#FFFFFF', opacity: 0.9 },
-    steps: 9,
-  });
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-inspection-test-'));
+  try {
+    // Seed a stale file to confirm cleanup before writing new shots
+    const staleFile = path.join(tmpDir, '99_stale_old.jpg');
+    fs.writeFileSync(staleFile, Buffer.from([1, 2, 3]));
+    assert.equal(fs.existsSync(staleFile), true);
 
-  assert.equal(res.stepsCount, 9);
-  assert.equal(res.steps.length, 9);
-  assertAllCoordsFinite(res.svg, 'blend_shapes');
-  assert.equal(res.svg.includes('<filter'), false, 'blend_shapes must NEVER emit <filter>');
+    const sampleJpegDataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA==';
+    const saved = saveInspectionShotsToDisk(
+      [
+        { label: 'Full Scene', dataUrl: sampleJpegDataUrl },
+        { label: '../Sneaky/Rim Zoom', dataUrl: sampleJpegDataUrl },
+      ],
+      tmpDir
+    );
 
-  // Verify exact endpoint + midpoint hex color and opacity interpolation
-  assert.equal(res.steps[0].fill, '#000000');
-  assert.equal(res.steps[4].fill, '#808080');
-  assert.equal(res.steps[8].fill, '#FFFFFF');
-  assert.equal(res.steps[0].opacity, 0.1);
-  assert.equal(res.steps[4].opacity, 0.5);
-  assert.equal(res.steps[8].opacity, 0.9);
+    assert.equal(fs.existsSync(staleFile), false, 'Old files inside inspection-shots/ must be cleared');
+    assert.deepEqual(saved.files, ['01_full_scene.jpg', '02_sneaky_rim_zoom.jpg']);
+    for (const f of saved.files) {
+      const fullPath = path.join(tmpDir, f);
+      assert.equal(fs.existsSync(fullPath), true);
+      assert.ok(fs.statSync(fullPath).size > 0);
+    }
 
-  // Verify anti-twist alignment: midpoint step (t=0.5) must have a wide positive bounding box
-  // (if opposite windings had twisted into a bowtie, its bounding box width/height would collapse near center)
-  const midPts = extractNumericCoordsFromD(res.steps[4].d);
-  const minX = Math.min(...midPts.map((p) => p.x));
-  const maxX = Math.max(...midPts.map((p) => p.x));
-  const minY = Math.min(...midPts.map((p) => p.y));
-  const maxY = Math.max(...midPts.map((p) => p.y));
-  assert.ok(maxX - minX > 280, `Expected non-twisted midpoint width > 280, got ${(maxX - minX).toFixed(1)}`);
-  assert.ok(maxY - minY > 190, `Expected non-twisted midpoint height > 190, got ${(maxY - minY).toFixed(1)}`);
-
-  // Clamping checks: steps=1 -> 2, steps=99 -> 24
-  assert.equal(runBlendShapes({ from: { d: fromD, fill: '#111111' }, to: { d: toD, fill: '#EEEEEE' }, steps: 1 }).stepsCount, 2);
-  assert.equal(runBlendShapes({ from: { d: fromD, fill: '#111111' }, to: { d: toD, fill: '#EEEEEE' }, steps: 99 }).stepsCount, 24);
-
-  // EPS-10 audit check
-  const audit = runStockAudit(wrapInArtboardSvg(res.svg), { width: 2000, height: 1500 });
-  assert.equal(audit.hazardCount.fail, 0);
+    // Enforce max 10 shots
+    assert.throws(
+      () =>
+        saveInspectionShotsToDisk(
+          Array.from({ length: 11 }, (_, idx) => ({ label: `shot_${idx}`, dataUrl: sampleJpegDataUrl })),
+          tmpDir
+        ),
+      /At most 10/
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
 
 // =========================================================================
@@ -573,13 +752,30 @@ function createInProcessSession() {
       importBackupJson: async () => ({ projectsImported: 0, assetsImported: 0 }),
     },
     scene: {
-      measureBoundingBoxes: () => [],
-      captureSnapshotBase64: async () => 'data:image/png;base64,iVBORw0KGgo=',
+      measureBoundingBoxes: (doc) => {
+        const target = doc ?? currentDoc;
+        const layers = extractLayers(target.svgString, target.motions, target.lockedLayers);
+        return layers.map((l) => ({
+          layerId: l.id,
+          name: l.name,
+          x: 1180,
+          y: 880,
+          width: 420,
+          height: 280,
+          outOfBounds: false,
+        }));
+      },
+      captureSnapshotBase64: async () =>
+        'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA==',
     },
   });
 
+  const broadcasts: Array<Record<string, unknown>> = [];
   const fakeBridge = {
     isConnected: () => true,
+    broadcast: (payload: Record<string, unknown>) => {
+      broadcasts.push(payload);
+    },
     executeCommand: async <T = unknown>(command: unknown): Promise<CommandExecutionResult<T>> => {
       return bus.execute(command) as Promise<CommandExecutionResult<T>>;
     },
@@ -591,7 +787,7 @@ function createInProcessSession() {
   );
   registerStudioTools(server, fakeBridge);
 
-  return { server, getDocument: () => currentDoc };
+  return { server, getDocument: () => currentDoc, broadcasts };
 }
 
 async function callToolJson<T = Record<string, unknown>>(
@@ -607,14 +803,23 @@ async function callToolJson<T = Record<string, unknown>>(
   return { ok: true, data: JSON.parse(textChunk.text!) as T };
 }
 
-test('MCP Integration: all 5 pure-math form tools execute non-destructively, merge <defs>, pass stock audit, and export cleanly', async () => {
-  const { server, getDocument } = createInProcessSession();
+test('MCP Integration: 4 pure-math form tools + request_visual_inspection execute cleanly, blend_shapes is removed, and SVG exports cleanly', async () => {
+  const { server, getDocument, broadcasts } = createInProcessSession();
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'form-tools-client', version: '1.0.0' });
 
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
 
+  const inspectionDir = getInspectionShotsDir();
+  let createdInspectionFiles: string[] = [];
+
   try {
+    // Confirm blend_shapes is completely removed and request_visual_inspection is registered
+    const listed = await client.listTools();
+    const toolNames = new Set(listed.tools.map((t) => t.name));
+    assert.equal(toolNames.has('blend_shapes'), false, 'blend_shapes must be completely removed');
+    assert.equal(toolNames.has('request_visual_inspection'), true, 'request_visual_inspection must be registered');
+
     // Seed a flat poster layer and a flat badge layer to read via layerId (verify non-destructive preservation!)
     const seedRes = await callToolJson(client, 'batch_upsert_layers', {
       layers: [
@@ -653,8 +858,8 @@ test('MCP Integration: all 5 pure-math form tools execute non-destructively, mer
     assert.equal(quadRes.data?.upsertedLayerId, 'Wall_Poster_Projected');
     assert.equal(quadRes.data?.pathCount, 2);
 
-    // 2. spline_path with expandToFilledShape: true
-    const splineRes = await callToolJson<{ upsertedLayerId?: string; expanded: boolean }>(
+    // 2. spline_path with smooth taper (startWidth -> endWidth)
+    const splineRes = await callToolJson<{ upsertedLayerId?: string; expanded: boolean; tapered: boolean }>(
       client,
       'spline_path',
       {
@@ -664,7 +869,8 @@ test('MCP Integration: all 5 pure-math form tools execute non-destructively, mer
           { x: 2500, y: 650, corner: true },
           { x: 2780, y: 480 },
         ],
-        strokeWidth: 26,
+        startWidth: 36,
+        endWidth: 6,
         expandToFilledShape: true,
         fill: '#22C55E',
         targetLayerId: 'Botanical_Stem',
@@ -674,10 +880,12 @@ test('MCP Integration: all 5 pure-math form tools execute non-destructively, mer
     assert.equal(splineRes.ok, true, `spline_path failed: ${splineRes.error}`);
     assert.equal(splineRes.data?.upsertedLayerId, 'Botanical_Stem');
     assert.equal(splineRes.data?.expanded, true);
+    assert.equal(splineRes.data?.tapered, true);
 
-    // 3. revolve_profile auto-upserting with self-contained <defs> cylindrical gradients
+    // 3. revolve_profile auto-upserting translucent glass vessel with opt-in crease + baseColor
     const revolveRes = await callToolJson<{
       upsertedLayerId?: string;
+      rimRingCount: number;
       gradientIds: { body: string; rim: string; specular: string };
     }>(client, 'revolve_profile', {
       cx: 3400,
@@ -686,19 +894,26 @@ test('MCP Integration: all 5 pure-math form tools execute non-destructively, mer
       profile: [
         { y: 0, r: 120 },
         { y: 180, r: 175 },
-        { y: 360, r: 90 },
-        { y: 460, r: 105 },
+        { y: 360, r: 90, crease: true },
+        { y: 460, r: 72 },
       ],
-      material: 'brass',
+      material: 'glass',
+      baseColor: '#10B981',
       lightSide: 'left',
-      targetLayerId: 'Brass_Carafe',
-      targetName: 'Brass Carafe',
+      targetLayerId: 'Emerald_Glass_Carafe',
+      targetName: 'Emerald Glass Carafe',
     });
     assert.equal(revolveRes.ok, true, `revolve_profile failed: ${revolveRes.error}`);
-    assert.equal(revolveRes.data?.upsertedLayerId, 'Brass_Carafe');
+    assert.equal(revolveRes.data?.upsertedLayerId, 'Emerald_Glass_Carafe');
+    assert.equal(revolveRes.data?.rimRingCount, 1);
 
-    // 4. extrude_path reading from Flat_Badge_Src non-destructively
-    const extrudeRes = await callToolJson<{ upsertedLayerId?: string; sideWallCount: number; hasBevel: boolean }>(
+    // 4. extrude_path reading from Flat_Badge_Src non-destructively with directional bevel facets
+    const extrudeRes = await callToolJson<{
+      upsertedLayerId?: string;
+      sideWallCount: number;
+      hasBevel: boolean;
+      bevelFacetCount: number;
+    }>(
       client,
       'extrude_path',
       {
@@ -720,30 +935,43 @@ test('MCP Integration: all 5 pure-math form tools execute non-destructively, mer
     assert.equal(extrudeRes.data?.upsertedLayerId, 'Extruded_Badge_3D');
     assert.equal(extrudeRes.data?.sideWallCount, 2);
     assert.equal(extrudeRes.data?.hasBevel, true);
+    assert.ok((extrudeRes.data?.bevelFacetCount ?? 0) >= 4);
 
-    // 5. blend_shapes creating a pure EPS-10 ambient floor shadow glow
-    const blendRes = await callToolJson<{ upsertedLayerId?: string; stepsCount: number }>(
-      client,
-      'blend_shapes',
-      {
-        from: {
-          d: 'M 3180 2120 L 3620 2120 L 3620 2200 L 3180 2200 Z',
-          fill: '#0F172A',
-          opacity: 0.08,
-        },
-        to: {
-          d: 'M 3280 2145 L 3520 2145 L 3520 2175 L 3280 2175 Z',
-          fill: '#020617',
-          opacity: 0.45,
-        },
-        steps: 8,
-        targetLayerId: 'Carafe_Soft_Shadow',
-        targetName: 'Carafe Soft Shadow',
-      }
+    // 5. request_visual_inspection capturing 3 auto-cropped labeled shots to disk without mutating SVG
+    const svgBeforeInspection = getDocument().svgString;
+    const inspectRes = await callToolJson<{
+      count: number;
+      folder: string;
+      files: string[];
+      shots: Array<{ file: string; bannerText: string; mode: string; layerId?: string }>;
+      note: string;
+    }>(client, 'request_visual_inspection', {
+      shots: [
+        { label: 'full_overview', mode: 'full' },
+        { label: 'badge_closeup', mode: 'layer', layerId: 'Extruded_Badge_3D', paddingPx: 60 },
+        { label: 'top_left_crop', mode: 'rect', rect: { x: 200, y: 200, width: 1000, height: 800 } },
+      ],
+    });
+    assert.equal(inspectRes.ok, true, `request_visual_inspection failed: ${inspectRes.error}`);
+    assert.equal(inspectRes.data?.count, 3);
+    assert.deepEqual(inspectRes.data?.files, [
+      '01_full_overview.jpg',
+      '02_badge_closeup.jpg',
+      '03_top_left_crop.jpg',
+    ]);
+    createdInspectionFiles = inspectRes.data?.files ?? [];
+    assert.equal(inspectRes.data?.shots[0].bannerText, '01 — full_overview (full)');
+    assert.equal(inspectRes.data?.shots[1].bannerText, '02 — badge_closeup (Extruded_Badge_3D)');
+    assert.match(inspectRes.data?.note || '', /pause/i);
+    assert.equal(getDocument().svgString, svgBeforeInspection, 'request_visual_inspection must NOT modify the SVG');
+
+    for (const file of createdInspectionFiles) {
+      assert.equal(fs.existsSync(path.join(inspectionDir, file)), true, `Expected ${file} on disk`);
+    }
+    assert.ok(
+      broadcasts.some((b) => b.kind === 'inspection_shots_ready' && b.count === 3),
+      'request_visual_inspection must broadcast inspection_shots_ready to Studio UI'
     );
-    assert.equal(blendRes.ok, true, `blend_shapes failed: ${blendRes.error}`);
-    assert.equal(blendRes.data?.upsertedLayerId, 'Carafe_Soft_Shadow');
-    assert.equal(blendRes.data?.stepsCount, 8);
 
     // Verify non-destructive behavior: source layers still exist intact!
     const doc = getDocument();
@@ -753,9 +981,8 @@ test('MCP Integration: all 5 pure-math form tools execute non-destructively, mer
     assert.ok(layerIds.has('Flat_Badge_Src'), 'extrude_path must be non-destructive by default');
     assert.ok(layerIds.has('Wall_Poster_Projected'));
     assert.ok(layerIds.has('Botanical_Stem'));
-    assert.ok(layerIds.has('Brass_Carafe'));
+    assert.ok(layerIds.has('Emerald_Glass_Carafe'));
     assert.ok(layerIds.has('Extruded_Badge_3D'));
-    assert.ok(layerIds.has('Carafe_Soft_Shadow'));
 
     // Verify revolve_profile <defs> were merged cleanly into document <defs>
     assert.ok(doc.svgString.includes(`id="${revolveRes.data!.gradientIds.body}"`));
@@ -783,6 +1010,15 @@ test('MCP Integration: all 5 pure-math form tools execute non-destructively, mer
     const exportAudit = runStockAudit(exported, doc.artboard);
     assert.equal(exportAudit.hazardCount.fail, 0, 'Exported SVG must pass stock audit with 0 FAILs');
   } finally {
+    // Clean up temporary inspection shots written during integration test
+    for (const file of createdInspectionFiles) {
+      const p = path.join(inspectionDir, file);
+      try {
+        if (fs.existsSync(p)) fs.unlinkSync(p);
+      } catch {
+        // ignore
+      }
+    }
     await client.close();
     await server.close();
   }

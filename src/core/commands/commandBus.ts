@@ -435,6 +435,28 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     type: z.literal('switch_document_tab'),
     tabId: z.string().min(1),
   }),
+  z.object({
+    type: z.literal('capture_inspection_shots'),
+    shots: z
+      .array(
+        z.object({
+          label: z.string().min(1).max(80),
+          mode: z.enum(['full', 'layer', 'rect']),
+          layerId: z.string().min(1).max(80).optional(),
+          paddingPx: z.number().min(0).max(2000).optional(),
+          rect: z
+            .object({
+              x: z.number(),
+              y: z.number(),
+              width: z.number().positive(),
+              height: z.number().positive(),
+            })
+            .optional(),
+        })
+      )
+      .min(1)
+      .max(10),
+  }),
 ]);
 
 export type StudioCommand = z.infer<typeof StudioCommandSchema>;
@@ -1673,6 +1695,114 @@ export class StudioCommandBus {
           timestamp: Date.now(),
         };
         return report;
+      }
+
+      case 'capture_inspection_shots': {
+        const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
+        const boundingBoxes = this.deps.scene.measureBoundingBoxes(doc);
+        const renderedShots: Array<{
+          index: number;
+          label: string;
+          mode: 'full' | 'layer' | 'rect';
+          layerId?: string;
+          bannerText: string;
+          region: SnapshotCropRegion;
+          dataUrl: string;
+        }> = [];
+
+        for (let i = 0; i < cmd.shots.length; i++) {
+          const spec = cmd.shots[i];
+          const numStr = String(i + 1).padStart(2, '0');
+          let crop: SnapshotCropRegion | undefined;
+
+          if (spec.mode === 'layer') {
+            if (!spec.layerId) {
+              throw new Error(`Shot #${i + 1} ("${spec.label}") with mode "layer" requires layerId`);
+            }
+            const targetLayer = layers.find((l) => l.id === spec.layerId);
+            if (!targetLayer) {
+              throw new Error(`Layer "${spec.layerId}" not found for inspection shot "${spec.label}"`);
+            }
+            const targetBox = boundingBoxes.find((b) => b.layerId === targetLayer.id);
+            if (!targetBox || (targetBox.width <= 0 && targetBox.height <= 0)) {
+              throw new Error(
+                `Layer "${spec.layerId}" is hidden or has no measurable geometry for shot "${spec.label}"`
+              );
+            }
+            const pad = spec.paddingPx ?? 80;
+            const rawW = Math.max(2, targetBox.width);
+            const rawH = Math.max(2, targetBox.height);
+            const x = Math.max(0, Math.floor(targetBox.x - pad));
+            const y = Math.max(0, Math.floor(targetBox.y - pad));
+            const right = Math.min(doc.artboard.width, Math.ceil(targetBox.x + rawW + pad));
+            const bottom = Math.min(doc.artboard.height, Math.ceil(targetBox.y + rawH + pad));
+            if (right <= x || bottom <= y) {
+              throw new Error(
+                `Layer "${spec.layerId}" lies outside artboard bounds (${doc.artboard.width}x${doc.artboard.height})`
+              );
+            }
+            crop = {
+              x,
+              y,
+              width: Math.max(2, right - x),
+              height: Math.max(2, bottom - y),
+            };
+          } else if (spec.mode === 'rect') {
+            if (!spec.rect) {
+              throw new Error(`Shot #${i + 1} ("${spec.label}") with mode "rect" requires rect`);
+            }
+            const x = Math.max(0, Math.min(doc.artboard.width - 2, Math.floor(spec.rect.x)));
+            const y = Math.max(0, Math.min(doc.artboard.height - 2, Math.floor(spec.rect.y)));
+            const right = Math.min(doc.artboard.width, Math.ceil(spec.rect.x + spec.rect.width));
+            const bottom = Math.min(doc.artboard.height, Math.ceil(spec.rect.y + spec.rect.height));
+            if (right <= x || bottom <= y) {
+              throw new Error(`Rect for inspection shot "${spec.label}" does not intersect the artboard`);
+            }
+            crop = {
+              x,
+              y,
+              width: Math.max(2, right - x),
+              height: Math.max(2, bottom - y),
+            };
+          }
+
+          const region: SnapshotCropRegion = crop ?? {
+            x: 0,
+            y: 0,
+            width: doc.artboard.width,
+            height: doc.artboard.height,
+          };
+
+          const suffix =
+            spec.mode === 'layer' && spec.layerId
+              ? ` (${spec.layerId})`
+              : spec.mode === 'rect'
+                ? ` (${region.x},${region.y} ${region.width}×${region.height})`
+                : ' (full)';
+          const bannerText = `${numStr} — ${spec.label}${suffix}`;
+
+          const dataUrl = await this.deps.scene.captureSnapshotBase64(doc, crop, {
+            format: 'jpeg',
+            quality: 0.92,
+            maxDim: spec.mode === 'full' ? 1600 : 1400,
+            headerBannerText: bannerText,
+          });
+
+          renderedShots.push({
+            index: i + 1,
+            label: spec.label,
+            mode: spec.mode,
+            ...(spec.layerId ? { layerId: spec.layerId } : {}),
+            bannerText,
+            region,
+            dataUrl,
+          });
+        }
+
+        return {
+          count: renderedShots.length,
+          shots: renderedShots,
+        };
       }
     }
   }

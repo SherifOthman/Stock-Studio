@@ -1,3 +1,4 @@
+import { FolderOpen, Images, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { StudioTooltipProvider } from './components/ui/Primitives';
 import { ENABLE_MOTION_STUDIO } from './core/config/features';
@@ -40,6 +41,9 @@ export default function App() {
   const initialize = useStudioStore((s) => s.initialize);
   const mode = useStudioStore((s) => s.mode);
   const toastNotice = useStudioStore((s) => s.toastNotice);
+  const inspectionBanner = useStudioStore((s) => s.inspectionBanner);
+  const openInspectionFolder = useStudioStore((s) => s.openInspectionFolder);
+  const dismissInspectionBanner = useStudioStore((s) => s.dismissInspectionBanner);
   const showRightDock = useStudioStore((s) => s.showRightDock);
   const undo = useStudioStore((s) => s.undo);
   const redo = useStudioStore((s) => s.redo);
@@ -184,6 +188,36 @@ export default function App() {
             <DocumentTabsBar />
             <CanvasStage />
             {ENABLE_MOTION_STUDIO && mode === 'motion' && <MotionTimeline />}
+
+            {inspectionBanner && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="fixed bottom-16 left-1/2 -translate-x-1/2 z-[125] flex items-center gap-3 px-3.5 py-2 rounded-lg bg-[#11151C]/96 border border-[#3B82F6]/60 shadow-[0_14px_40px_rgba(0,0,0,0.72)] text-xs text-[#F8FAFC]"
+              >
+                <Images className="w-4 h-4 text-[#60A5FA] shrink-0" />
+                <span className="font-medium whitespace-nowrap">
+                  AI prepared {inspectionBanner.count} inspection shot
+                  {inspectionBanner.count === 1 ? '' : 's'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void openInspectionFolder()}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#2563EB] hover:bg-[#3B82F6] text-white font-medium text-[11px] transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <FolderOpen className="w-3.5 h-3.5" />
+                  Open Folder
+                </button>
+                <button
+                  type="button"
+                  onClick={dismissInspectionBanner}
+                  aria-label="Dismiss inspection banner"
+                  className="p-0.5 rounded text-[#94A3B8] hover:text-white hover:bg-[#1E293B] transition-colors cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
 
             {toastNotice && (
               <div
