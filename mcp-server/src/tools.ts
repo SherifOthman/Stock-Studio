@@ -21,6 +21,13 @@ import {
   computePlaneMount,
   createPerspectiveBox,
 } from './perspectiveMath.js';
+import {
+  runBlendShapes,
+  runExtrudePath,
+  runProjectToQuad,
+  runRevolveProfile,
+  runSplinePath,
+} from './formEngine.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -55,6 +62,7 @@ Use these pure-math helpers whenever they save time or eliminate tricky SVG math
 - \`boolean_path\` (\`unite | subtract | intersect | exclude\`), \`round_and_offset\`, \`mirror_and_array\`, \`expand_stroke\`.
 - \`project_shadow\`: optional cast shadow or vertical reflection on a flat single-plane floor/wall (do not use for stepped/multi-level or curved surfaces where manual shadows work better).
 - \`create_perspective_box\`, \`get_layer_anchors\`, \`mount_on_plane\` (supports optional \`defsSvg\`, \`skewY\`, \`aboveEye\` clipping, and contact shadows).
+- \`project_to_quad\` (2/3-point perspective homography), \`spline_path\` (smooth centripetal Bézier curves), \`revolve_profile\` (3D cylindrical/domed vessels), \`extrude_path\` (2.5D rigid extrusion & bevel), \`blend_shapes\` (pure EPS-10 stepped shape/color blends).
 
 ## 5. Fast Deterministic Verification
 - Use \`inspect_scene()\` (full canvas or zoomed \`region\`) for fast deterministic inspection (snapshot, layer tree, bounding boxes, \`audit\`, \`seamAudit\`).
@@ -1858,6 +1866,341 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             ...(shouldApply ? {} : { innerSvg: wrappedInnerSvg }),
           },
         });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  // =========================================================================
+  // 6. Pure-Math Illustrator Form-Building Tools (100% EPS-10 <path> Output)
+  // =========================================================================
+
+  const Point2DSchema = z.object({
+    x: z.number(),
+    y: z.number(),
+  });
+
+  // 6.1 project_to_quad
+  studioServer.tool(
+    'project_to_quad',
+    '2-point / 3-point perspective homography mapper. Solves the exact 3×3 projective transform mapping `sourceRect` to `targetQuad` (`tl`, `tr`, `br`, `bl`), converts primitives to cubic Béziers, and adaptively subdivides foreshortened curves within `subdivideTolerancePx`. Returns clean SVG/JSON by default and optionally auto-upserts when `targetLayerId` is passed (always non-destructive). WHEN TO USE: projecting flat artwork, posters, tiled grids, screens, signs, or labels onto 2-point/3-point perspective walls, floors, or angled surfaces. WHEN NOT TO USE: flat front-facing artwork, simple 1-point horizontal/vertical boxes (use `create_perspective_box`), or curved cylindrical wrapping (use `revolve_profile`).',
+    {
+      input: PathInputSchema,
+      sourceRect: z.object({
+        x: z.number(),
+        y: z.number(),
+        width: z.number().positive(),
+        height: z.number().positive(),
+      }),
+      targetQuad: z.object({
+        tl: Point2DSchema,
+        tr: Point2DSchema,
+        br: Point2DSchema,
+        bl: Point2DSchema,
+      }),
+      subdivideTolerancePx: z
+        .number()
+        .min(0.25)
+        .max(50)
+        .optional()
+        .describe('Max curve foreshortening deviation in pixels before adaptive Bézier subdivision (default 1.5).'),
+      style: StyleOptionsSchema,
+      targetLayerId: z.string().min(1).max(80).optional(),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+    },
+    async (args) => {
+      try {
+        const { resolved, inferredStyle } = await resolvePathInput(args.input);
+        const result = runProjectToQuad({
+          input: resolved,
+          sourceRect: args.sourceRect,
+          targetQuad: args.targetQuad,
+          subdivideTolerancePx: args.subdivideTolerancePx,
+          style: args.style ? { ...inferredStyle, ...args.style } : undefined,
+        });
+
+        const canvasSync = await optionalUpsertAndCleanup({
+          targetLayerId: args.targetLayerId,
+          targetName: args.targetName,
+          parentId: args.parentId,
+          innerSvg: result.svg,
+          replaceSource: false,
+        });
+
+        if (canvasSync.upsertError) {
+          return formatToolResult({ ok: false, error: canvasSync.upsertError });
+        }
+
+        return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  // 6.2 spline_path
+  studioServer.tool(
+    'spline_path',
+    'Pen-Tool smooth cubic Bézier curve builder using cusp-free, loop-free centripetal Catmull-Rom interpolation with clean tangency breaks at `corner: true` vertices. Optionally pipes through `expand_stroke` (`expandToFilledShape: true`) for closed EPS-10 ribbons/stems. Returns clean SVG/JSON by default and optionally auto-upserts via `targetLayerId`. WHEN TO USE: organic silhouettes, leaves, drapery folds, cables, rivers, arches, or smooth calligraphic strokes through control waypoints. WHEN NOT TO USE: rigid straight-edged architecture or exact circles/ellipses where raw `<rect>`/`<polygon>`/`<circle>` or `create_perspective_box` are simpler.',
+    {
+      points: z
+        .array(
+          z.object({
+            x: z.number(),
+            y: z.number(),
+            corner: z
+              .boolean()
+              .optional()
+              .describe('When true, breaks smooth tangency at this anchor to create a crisp corner vertex.'),
+          })
+        )
+        .min(2),
+      closed: z.boolean().optional().describe('Close the spline smoothly with Z (default false).'),
+      tension: z
+        .number()
+        .min(0)
+        .max(1)
+        .optional()
+        .describe('Curve smoothness factor in [0..1] (0 = straight segments, 0.5 = canonical centripetal Catmull-Rom).'),
+      strokeWidth: z.number().positive().max(2000).optional(),
+      expandToFilledShape: z
+        .boolean()
+        .optional()
+        .describe('When true, converts the stroked spline into a closed filled EPS-10 `<path>` via `expand_stroke`.'),
+      cap: z.enum(['butt', 'round', 'square']).optional(),
+      join: z.enum(['round', 'miter', 'bevel']).optional(),
+      fill: z.string().optional(),
+      stroke: z.string().optional(),
+      opacity: z.number().min(0).max(1).optional(),
+      targetLayerId: z.string().min(1).max(80).optional(),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+    },
+    async (args) => {
+      try {
+        const result = runSplinePath({
+          points: args.points,
+          closed: args.closed,
+          tension: args.tension,
+          strokeWidth: args.strokeWidth,
+          expandToFilledShape: args.expandToFilledShape,
+          cap: args.cap,
+          join: args.join,
+          fill: args.fill,
+          stroke: args.stroke,
+          opacity: args.opacity,
+        });
+
+        const canvasSync = await optionalUpsertAndCleanup({
+          targetLayerId: args.targetLayerId,
+          targetName: args.targetName,
+          parentId: args.parentId,
+          innerSvg: result.svg,
+          replaceSource: false,
+        });
+
+        if (canvasSync.upsertError) {
+          return formatToolResult({ ok: false, error: canvasSync.upsertError });
+        }
+
+        return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  // 6.3 revolve_profile
+  studioServer.tool(
+    'revolve_profile',
+    '3D Revolve generator for cylindrical, lathe-turned, and domed objects. Given axis `cx`, `baseY`, camera `pitchDeg`, and radial `profile: [{ y, r }]` (`y` = height upward above `baseY`), emits pure closed EPS-10 `<path>` silhouettes with curved elliptical bases (`ry = r * sin(pitchDeg)`), transition rim rings, mathematically clamped internal specular highlights (guaranteed zero overhang), and self-contained `<defs>` cylindrical gradients. Auto-upserts with `<defs>` when `targetLayerId` is passed. WHEN TO USE: vases, bottles, mugs, lampshades, jars, chalices, pillars, domes, or any rotationally symmetric vessel. WHEN NOT TO USE: rectangular boxes/furniture (use `create_perspective_box` or `extrude_path`) or asymmetric organic props.',
+    {
+      cx: z.number(),
+      baseY: z.number(),
+      pitchDeg: z
+        .number()
+        .min(0)
+        .max(75)
+        .optional()
+        .describe('Camera elevation pitch in degrees controlling ellipse foreshortening ry = r * sin(pitchDeg) (default 14).'),
+      profile: z
+        .array(
+          z.object({
+            y: z.number().describe('Vertical height above baseY (e.g., 0 at base up to total height at top).'),
+            r: z.number().min(0).describe('Horizontal radius at this vertical station.'),
+          })
+        )
+        .min(2),
+      material: z.enum(['glass', 'brass', 'wood', 'ceramic']).optional(),
+      lightSide: z.enum(['left', 'right']).optional(),
+      highlightInsetRatio: z
+        .number()
+        .min(0.04)
+        .max(0.45)
+        .optional()
+        .describe('Inward radial margin ratio keeping specular strips strictly inside silhouette (default 0.14).'),
+      baseColor: z
+        .string()
+        .optional()
+        .describe('Optional #RRGGBB tint color to generate a custom-colored cylindrical gradient.'),
+      targetLayerId: z.string().min(1).max(80).optional(),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+    },
+    async (args) => {
+      try {
+        const result = runRevolveProfile({
+          cx: args.cx,
+          baseY: args.baseY,
+          pitchDeg: args.pitchDeg,
+          profile: args.profile,
+          material: args.material,
+          lightSide: args.lightSide,
+          highlightInsetRatio: args.highlightInsetRatio,
+          baseColor: args.baseColor,
+          gradientIdPrefix: args.targetLayerId ? `rev_${args.targetLayerId}` : undefined,
+        });
+
+        const canvasSync = await optionalUpsertAndCleanup({
+          targetLayerId: args.targetLayerId,
+          targetName: args.targetName,
+          parentId: args.parentId,
+          innerSvg: result.svg,
+          defsSvg: result.defsSvg,
+          replaceSource: false,
+        });
+
+        if (canvasSync.upsertError) {
+          return formatToolResult({ ok: false, error: canvasSync.upsertError });
+        }
+
+        return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  // 6.4 extrude_path
+  studioServer.tool(
+    'extrude_path',
+    '2.5D Illustrator Extrude & Bevel for rigid shapes, logos, badges, tiles, and slabs. Offsets a closed front path by `vector: { dx, dy }`, computes visible outward-facing side-wall quads shaded smoothly against `lightAngleDeg` between `sideDark` and `sideLit`, and optionally generates an inner chamfer/bevel highlight rim (`bevelPx`). Returns clean SVG/JSON by default and optionally auto-upserts via `targetLayerId` (always non-destructive). WHEN TO USE: isometric/oblique slabs, extruded signs, thick buttons, wooden blocks, plaques, or geometric icons. WHEN NOT TO USE: 1-point perspective architectural rooms converging to a vanishing point (use `create_perspective_box`) or round lathe vessels (use `revolve_profile`).',
+    {
+      input: PathInputSchema,
+      vector: z.object({
+        dx: z.number(),
+        dy: z.number(),
+      }),
+      bevelPx: z.number().min(0).max(200).optional().describe('Optional inner bevel/chamfer rim width in px (default 0).'),
+      lightAngleDeg: z
+        .number()
+        .min(-360)
+        .max(360)
+        .optional()
+        .describe('Directional light angle in degrees for side-wall shading (default -35, top-right light).'),
+      palette: z.object({
+        front: z.string(),
+        sideLit: z.string(),
+        sideDark: z.string(),
+        bevelHighlight: z.string().optional(),
+      }),
+      targetLayerId: z.string().min(1).max(80).optional(),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+    },
+    async (args) => {
+      try {
+        const { resolved } = await resolvePathInput(args.input);
+        const result = runExtrudePath({
+          input: resolved,
+          vector: args.vector,
+          bevelPx: args.bevelPx,
+          lightAngleDeg: args.lightAngleDeg,
+          palette: args.palette,
+        });
+
+        const canvasSync = await optionalUpsertAndCleanup({
+          targetLayerId: args.targetLayerId,
+          targetName: args.targetName,
+          parentId: args.parentId,
+          innerSvg: result.svg,
+          replaceSource: false,
+        });
+
+        if (canvasSync.upsertError) {
+          return formatToolResult({ ok: false, error: canvasSync.upsertError });
+        }
+
+        return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  // 6.5 blend_shapes
+  studioServer.tool(
+    'blend_shapes',
+    'Illustrator Blend Tool for pure EPS-10 stepped shading and smooth shape/color morphing (zero `<filter>` blurs). Uniformly resamples and aligns `from` and `to` paths to prevent twisting, then linearly interpolates path coordinates, hex fill colors, and opacity across `steps` (`2..24`). Returns clean SVG/JSON by default and optionally auto-upserts via `targetLayerId`. WHEN TO USE: soft multi-stepped ambient shadows, glowing halos, curved highlight falloffs, ribbons, or gradient-mesh-style volumetric shading in pure EPS-10 paths. WHEN NOT TO USE: simple 2-stop linear/radial fills (use SVG `<linearGradient>`/`<radialGradient>`) or hard crisp cut shadows (use `project_shadow`).',
+    {
+      from: z.object({
+        d: z.string().min(1),
+        fill: z.string().min(3),
+        opacity: z.number().min(0.01).max(1).optional(),
+      }),
+      to: z.object({
+        d: z.string().min(1),
+        fill: z.string().min(3),
+        opacity: z.number().min(0.01).max(1).optional(),
+      }),
+      steps: z
+        .number()
+        .int()
+        .min(2)
+        .max(24)
+        .describe('Total number of interpolated shape steps from `from` to `to` (clamped 2..24).'),
+      targetLayerId: z.string().min(1).max(80).optional(),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+    },
+    async (args) => {
+      try {
+        const result = runBlendShapes({
+          from: args.from,
+          to: args.to,
+          steps: args.steps,
+        });
+
+        const canvasSync = await optionalUpsertAndCleanup({
+          targetLayerId: args.targetLayerId,
+          targetName: args.targetName,
+          parentId: args.parentId,
+          innerSvg: result.svg,
+          replaceSource: false,
+        });
+
+        if (canvasSync.upsertError) {
+          return formatToolResult({ ok: false, error: canvasSync.upsertError });
+        }
+
+        return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
       } catch (err) {
         return formatToolResult({
           ok: false,

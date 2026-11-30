@@ -43,14 +43,14 @@ export type BooleanOperation = 'unite' | 'subtract' | 'intersect' | 'exclude';
 export type OffsetJoinType = 'round' | 'miter' | 'bevel';
 export type StrokeCapType = 'butt' | 'round' | 'square';
 
-function roundCoord(n: number): number {
+export function roundCoord(n: number): number {
   if (!Number.isFinite(n)) return 0;
   const r = Math.round(n * 100) / 100;
   return Object.is(r, -0) ? 0 : r;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function rectToBBox(bounds: any): GeometryBBox {
+export function rectToBBox(bounds: any): GeometryBBox {
   if (!bounds || !Number.isFinite(bounds.x)) {
     return { x: 0, y: 0, width: 0, height: 0 };
   }
@@ -67,7 +67,7 @@ function rectToBBox(bounds: any): GeometryBBox {
  * in a `finally` block so sequential/concurrent MCP calls never leak paths or memory.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function withPaperScope<T>(fn: (scope: any) => T): T {
+export function withPaperScope<T>(fn: (scope: any) => T): T {
   const scope = new paperModule.PaperScope();
   scope.setup(new scope.Size(5334, 3000));
   try {
@@ -84,7 +84,7 @@ function withPaperScope<T>(fn: (scope: any) => T): T {
   }
 }
 
-function escapeXmlAttr(value: string): string {
+export function escapeXmlAttr(value: string): string {
   return value
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
@@ -176,7 +176,7 @@ function applyTransformOffset(scope: any, item: any, offset?: GeometryTransformO
  * ignores `<defs>` / `<clipPath>` definition nodes, and avoids double-counting CompoundPath children.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function importInputToPathItems(scope: any, input: GeometryPathInput): any[] {
+export function importInputToPathItems(scope: any, input: GeometryPathInput): any[] {
   let rawPaths: unknown[] = [];
 
   if (input.d && input.d.trim()) {
@@ -243,7 +243,7 @@ function importInputToPathItems(scope: any, input: GeometryPathInput): any[] {
  * Unites an array of Paper.js PathItems into a single normalized closed PathItem for booleans/shadows.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function unitePathItems(scope: any, items: any[], closeOpenPaths = true): any {
+export function unitePathItems(scope: any, items: any[], closeOpenPaths = true): any {
   if (items.length === 0) {
     throw new Error('No vector path geometry found in input.');
   }
