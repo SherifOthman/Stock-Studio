@@ -3215,6 +3215,176 @@ test('PERMANENT HARDENING PASS: 1-Click Clean Export, 5 Illustrator Audit Guardr
   );
 });
 
+test('PRECISION UPGRADE: revolve_profile rimSandwich zero-offset geometry & MCP structural geometry guardrails', () => {
+  // 1. Open pitched ceramic crock emits exact zero-offset rimSandwich matching revolve-top-cap & revolve-cavity
+  const cx = 800;
+  const baseY = 1200;
+  const pitchDeg = 18;
+  const topH = 260;
+  const topR = 90;
+  const sinPitch = Math.sin((pitchDeg * Math.PI) / 180);
+  const topY = baseY - topH;
+  const topRy = topR * sinPitch;
+  const innerLipRx = topR * 0.88;
+  const innerLipRy = topRy * 0.84;
+  const innerLipCy = topY + topRy * 0.04;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+
+  const ceramic = runRevolveProfile({
+    cx,
+    baseY,
+    pitchDeg,
+    material: 'ceramic',
+    baseColor: '#C87D55',
+    gradientIdPrefix: 'crock_test',
+    profile: [
+      { y: 0, r: 78 },
+      { y: 120, r: 96 },
+      { y: topH, r: topR },
+    ],
+  });
+
+  assert.ok(ceramic.rimSandwich, 'Open pitched vessel (r > 0, pitchDeg > 0) must return rimSandwich');
+  const { openingClipPathD, frontRimLipD, frontRimLipSvg } = ceramic.rimSandwich!;
+
+  // Strictly closed paths ending in Z
+  assert.match(openingClipPathD.trim(), /^M\s+.*Z$/, 'openingClipPathD must be a valid closed path ending in Z');
+  assert.match(frontRimLipD.trim(), /^M\s+.*Z$/, 'frontRimLipD must be a valid closed path ending in Z');
+
+  // Extract revolve-top-cap and revolve-cavity path d strings from the generated SVG
+  const topCapMatch = ceramic.svg.match(/<path\s+d="([^"]+)"[^>]*data-vm-part="revolve-top-cap"/);
+  const cavityMatch = ceramic.svg.match(/<path\s+d="([^"]+)"[^>]*data-vm-part="revolve-cavity"/);
+  assert.ok(topCapMatch?.[1], 'revolve-top-cap path must exist unchanged');
+  assert.ok(cavityMatch?.[1], 'revolve-cavity path must exist unchanged');
+
+  // Exact zero-pixel-offset check against revolve-cavity front half-ellipse arc
+  // In buildClosedEllipseD(cx, innerLipCy, innerLipRx, innerLipRy), the first two C commands are the exact right->bottom->left front arc!
+  const cavityArcCmds = cavityMatch![1].match(/C\s+[^CZ]+/g);
+  assert.ok(cavityArcCmds && cavityArcCmds.length === 4, 'revolve-cavity must have 4 cubic ellipse arcs');
+  const exactInnerFrontArc = `${cavityArcCmds![0].trim()} ${cavityArcCmds![1].trim()}`;
+  assert.ok(
+    frontRimLipD.includes(exactInnerFrontArc),
+    'frontRimLipD must contain the exact inner-front cavity cubic Bézier arc with 0.00px offset'
+  );
+  assert.ok(
+    openingClipPathD.includes(exactInnerFrontArc),
+    'openingClipPathD must contain the exact inner-front cavity cubic Bézier arc with 0.00px offset'
+  );
+
+  // Exact zero-pixel-offset check against revolve-top-cap outer-front rim arc endpoints & bottom apex
+  assert.ok(
+    frontRimLipD.startsWith(`M ${r2(cx - topR)} ${r2(topY)} `),
+    'frontRimLipD must start at exact left outer rim edge (cx - topR, topY)'
+  );
+  assert.ok(
+    frontRimLipD.includes(`${r2(cx)} ${r2(topY + topRy)}`) &&
+      frontRimLipD.includes(`${r2(cx + topR)} ${r2(topY)} L ${r2(cx + innerLipRx)} ${r2(innerLipCy)}`),
+    'frontRimLipD must trace exact outer-front apex (cx, topY + topRy) to right rim edge and step cleanly to inner cavity edge'
+  );
+
+  // Ready-to-paste frontRimLipSvg matches rim gradient ID & part attribute
+  assert.equal(
+    frontRimLipSvg,
+    `<path d="${frontRimLipD}" fill="url(#${ceramic.gradientIds.rim})" data-vm-part="revolve-front-rim-lip" />`
+  );
+
+  // Complete 3-layer rim-sandwich SVG passes runStockAudit with 0 FAIL and 0 WARN
+  const sandwichSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1600" width="1600" height="1600">
+    <defs>
+      ${ceramic.defsSvg}
+      <clipPath id="crock_opening_clip">
+        <path d="${openingClipPathD}" />
+      </clipPath>
+    </defs>
+    <g id="BG_Backdrop">
+      <rect x="0" y="0" width="1600" height="1600" fill="#F8FAFC" />
+    </g>
+    <g id="Prop_Ceramic_Crock">
+      ${ceramic.svg}
+      <g id="Crock_Brushes" clip-path="url(#crock_opening_clip)">
+        <path d="M 790 650 L 806 650 L 802 980 L 794 980 Z" fill="#8B5A2B" />
+      </g>
+      ${frontRimLipSvg}
+    </g>
+  </svg>`;
+  const sandwichAudit = runStockAudit(sandwichSvg, { width: 1600, height: 1600 });
+  assert.equal(
+    sandwichAudit.status,
+    'PASS',
+    `Assembled rim-sandwich vessel must PASS stockAudit cleanly, got: ${JSON.stringify(sandwichAudit.issues)}`
+  );
+
+  // 2. Glass material frontRimLipSvg uses solid translucent fill (never broken url(#...))
+  const glass = runRevolveProfile({
+    cx: 500,
+    baseY: 900,
+    pitchDeg: 14,
+    material: 'glass',
+    baseColor: '#93C5FD',
+    profile: [
+      { y: 0, r: 50 },
+      { y: 180, r: 60 },
+    ],
+  });
+  assert.ok(glass.rimSandwich, 'Open pitched glass vessel must emit rimSandwich');
+  assert.equal(
+    glass.rimSandwich!.frontRimLipSvg.includes('url(#'),
+    false,
+    'Glass frontRimLipSvg must use solid fill + opacity (matching revolve-top-cap) rather than an undefined url(#...)'
+  );
+  assert.ok(glass.rimSandwich!.frontRimLipSvg.includes('data-vm-part="revolve-front-rim-lip"'));
+
+  // 3. Closed dome (top r = 0) or flat orthographic (pitchDeg = 0) omits rimSandwich cleanly
+  const dome = runRevolveProfile({
+    cx: 500,
+    baseY: 900,
+    pitchDeg: 14,
+    profile: [
+      { y: 0, r: 80 },
+      { y: 60, r: 65 },
+      { y: 110, r: 0 },
+    ],
+  });
+  assert.equal(dome.rimSandwich, undefined, 'Closed dome (top r = 0) must omit rimSandwich');
+
+  const flatPitch = runRevolveProfile({
+    cx: 500,
+    baseY: 900,
+    pitchDeg: 0,
+    profile: [
+      { y: 0, r: 60 },
+      { y: 140, r: 60 },
+    ],
+  });
+  assert.equal(flatPitch.rimSandwich, undefined, 'Flat orthographic vessel (pitchDeg = 0) must omit rimSandwich');
+
+  // 4. Permanent structural geometry guardrails present in all 4 MCP tool descriptions
+  const toolsTsPath = path.resolve(process.cwd(), 'src', 'tools.ts');
+  const toolsSource = fs.readFileSync(toolsTsPath, 'utf8');
+  for (const toolName of [
+    'create_document_tab',
+    'upsert_layer',
+    'batch_upsert_layers',
+    'revolve_profile',
+  ]) {
+    const idx = toolsSource.indexOf(`'${toolName}'`);
+    assert.ok(idx > -1, `Tool ${toolName} must exist in mcp-server/src/tools.ts`);
+    const snippet = toolsSource.slice(idx, idx + 2800);
+    assert.ok(
+      snippet.includes('rimSandwich.openingClipPathD') && snippet.includes('rimSandwich.frontRimLipSvg'),
+      `Tool ${toolName} must document Hollow Vessel Rim-Sandwich using rimSandwich helpers`
+    );
+    assert.ok(
+      snippet.includes('planar') && snippet.includes('cylindrical'),
+      `Tool ${toolName} must document planar face shading vs cylindrical gradient rule for furniture legs`
+    );
+    assert.ok(
+      snippet.includes('taper') && snippet.includes('ferrules'),
+      `Tool ${toolName} must document tapered organic botanicals & sculpted tools/ferrules`
+    );
+  }
+});
+
 
 
 

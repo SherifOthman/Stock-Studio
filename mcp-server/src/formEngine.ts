@@ -1393,6 +1393,12 @@ function buildMonotonicRevolveSideCmds(
   return cmds;
 }
 
+export interface RevolveRimSandwich {
+  openingClipPathD: string;
+  frontRimLipD: string;
+  frontRimLipSvg: string;
+}
+
 export interface RevolveProfileResult {
   svg: string;
   defsSvg: string;
@@ -1405,6 +1411,7 @@ export interface RevolveProfileResult {
   stationCount: number;
   highlightCount: number;
   rimRingCount: number;
+  rimSandwich?: RevolveRimSandwich;
 }
 
 export function runRevolveProfile(params: {
@@ -1750,6 +1757,62 @@ export function runRevolveProfile(params: {
     }
   }
 
+  // Optional read-only rim-sandwich metadata whenever top station is open (r > 0) and pitched (pitchDeg > 0).
+  // Uses the exact same ellipse coordinates as revolve-top-cap and revolve-cavity with zero pixel offset.
+  let rimSandwich: RevolveRimSandwich | undefined;
+  if (topSt.r > 0 && pitchDeg > 0) {
+    const outerRx = topSt.r;
+    const outerRy = topRy;
+    const innerLipRx = topSt.r * 0.88;
+    const innerLipRy = topRy * 0.84;
+    const innerLipCy = topSt.screenY + topRy * 0.04;
+
+    // 1. Front half-rim crescent: left outer edge -> outer-front arc -> right outer edge ->
+    //    right inner cavity edge -> inner-front cavity arc -> left inner cavity edge -> Z
+    const frontRimLipD = [
+      `M ${roundCoord(cx - outerRx)} ${roundCoord(topSt.screenY)}`,
+      ...buildFrontHalfEllipseArcCmds(cx, topSt.screenY, outerRx, outerRy, false),
+      `L ${roundCoord(cx + innerLipRx)} ${roundCoord(innerLipCy)}`,
+      ...buildFrontHalfEllipseArcCmds(cx, innerLipCy, innerLipRx, innerLipRy, true),
+      'Z',
+    ].join(' ');
+
+    const frontRimLipSvg = isGlass
+      ? `<path d="${frontRimLipD}" fill="${escapeXmlAttr(glassRimFillHex)}" opacity="0.44" data-vm-part="revolve-front-rim-lip" />`
+      : `<path d="${frontRimLipD}" fill="url(#${rimGradId})" data-vm-part="revolve-front-rim-lip" />`;
+
+    // 2. Opening clip path: covers vertical space above the rim down to and bounded by the inner-front cavity arc,
+    //    widening cleanly above the rim plane so splayed stems/foliage/brushes aren't chopped laterally
+    //    while interior portions below the rim plane never bleed past the front lip.
+    const verticalSpan = Math.max(totalHeight * 2.5, maxR * 4, 200);
+    const horizontalSpread = Math.max(outerRx * 3, maxR * 2.5, totalHeight * 1.2);
+    const clipTopY =
+      topSt.screenY > 1
+        ? Math.max(0, topSt.screenY - verticalSpan)
+        : topSt.screenY - verticalSpan;
+    const clipLeftX =
+      cx - innerLipRx > 1
+        ? Math.min(cx - innerLipRx, Math.max(0, cx - horizontalSpread))
+        : cx - horizontalSpread;
+    const clipRightX = Math.max(cx + innerLipRx, cx + horizontalSpread);
+
+    const openingClipPathD = [
+      `M ${roundCoord(clipLeftX)} ${roundCoord(clipTopY)}`,
+      `L ${roundCoord(clipRightX)} ${roundCoord(clipTopY)}`,
+      `L ${roundCoord(clipRightX)} ${roundCoord(innerLipCy)}`,
+      `L ${roundCoord(cx + innerLipRx)} ${roundCoord(innerLipCy)}`,
+      ...buildFrontHalfEllipseArcCmds(cx, innerLipCy, innerLipRx, innerLipRy, true),
+      `L ${roundCoord(clipLeftX)} ${roundCoord(innerLipCy)}`,
+      'Z',
+    ].join(' ');
+
+    rimSandwich = {
+      openingClipPathD,
+      frontRimLipD,
+      frontRimLipSvg,
+    };
+  }
+
   const bbox: GeometryBBox = {
     x: roundCoord(cx - maxR),
     y: roundCoord(topSt.screenY - topRy),
@@ -1769,6 +1832,7 @@ export function runRevolveProfile(params: {
     stationCount: stations.length,
     highlightCount,
     rimRingCount,
+    ...(rimSandwich ? { rimSandwich } : {}),
   };
 }
 
