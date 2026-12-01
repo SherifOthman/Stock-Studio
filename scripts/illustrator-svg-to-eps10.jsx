@@ -73,11 +73,10 @@
     opts.cmykPostScript = false; // CRITICAL: keeps RGB for microstock EPS-10
     opts.postScript = EPSPostScriptLevelEnum.LEVEL2;
     opts.flattenOutput = OutputFlattening.PRESERVEPATHS;
-    // Zero-bloat preview: EPSPreview.NONE (with safe fallback to EPSPreview.None) + no thumbnails
-    opts.preview =
-      typeof EPSPreview !== 'undefined' && typeof EPSPreview.NONE !== 'undefined'
-        ? EPSPreview.NONE
-        : EPSPreview.None;
+    // Zero-bloat preview: EPSPreview.None (PascalCase in Illustrator ExtendScript) + no thumbnails
+    if (typeof EPSPreview !== 'undefined' && typeof EPSPreview.None !== 'undefined') {
+      opts.preview = EPSPreview.None;
+    }
     opts.embedAllFonts = false;
     opts.embedLinkedFiles = false;
     opts.includeDocumentThumbnails = false;
@@ -597,6 +596,55 @@
     return null;
   }
 
+  function removeFolderRecursive(tmpFolder) {
+    if (!tmpFolder || !tmpFolder.exists) return;
+    try {
+      var entries = tmpFolder.getFiles();
+      for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i];
+        if (entry instanceof Folder) {
+          removeFolderRecursive(entry);
+        } else {
+          try {
+            entry.remove();
+          } catch (_fileRmErr) {}
+        }
+      }
+    } catch (_listErr) {}
+    try {
+      tmpFolder.remove();
+    } catch (_dirRmErr) {}
+  }
+
+  function removeEmptySubfoldersAndSelf(dir) {
+    if (!dir || !dir.exists) return;
+    try {
+      var entries = dir.getFiles();
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i] instanceof Folder) {
+          removeEmptySubfoldersAndSelf(entries[i]);
+        }
+      }
+      var remaining = dir.getFiles();
+      if (!remaining || remaining.length === 0) {
+        dir.remove();
+      }
+    } catch (_emptyRmErr) {}
+  }
+
+  function sweepLeftoverTempFolders(outFolder) {
+    if (!outFolder || !outFolder.exists) return;
+    try {
+      var entries = outFolder.getFiles();
+      for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i];
+        if (entry instanceof Folder && /^_vm_tmp_/i.test(entry.name)) {
+          removeEmptySubfoldersAndSelf(entry);
+        }
+      }
+    } catch (_sweepErr) {}
+  }
+
   function exportSharpJpgPreview(doc, outJpgFile) {
     if (!outJpgFile) return { exported: false, method: 'none', dims: null, sizeMb: 0 };
     var usedMethod = 'ExportOptionsJPEG (Q100)';
@@ -604,61 +652,49 @@
 
     try {
       if (typeof doc.exportForScreens === 'function' && typeof ExportForScreensOptionsJPEG !== 'undefined') {
-        var tempDir = new Folder(outJpgFile.parent.fsName + '/_vm_tmp_jpg_' + (new Date().getTime()));
-        if (!tempDir.exists) tempDir.create();
+        var tmpFolder = new Folder(outJpgFile.parent.fsName + '/_vm_tmp_jpg_' + (new Date().getTime()));
+        try {
+          if (!tmpFolder.exists) tmpFolder.create();
 
-        var itemToExport = new ExportForScreensItemToExport();
-        itemToExport.artboards = String(doc.artboards.getActiveArtboardIndex() + 1);
-        itemToExport.document = false;
+          var itemToExport = new ExportForScreensItemToExport();
+          itemToExport.artboards = String(doc.artboards.getActiveArtboardIndex() + 1);
+          itemToExport.document = false;
 
-        var screenOpts = new ExportForScreensOptionsJPEG();
-        screenOpts.compressionMethod = JPEGCompressionMethodType.BASELINESTANDARD;
-        screenOpts.antiAliasing = AntiAliasingMethod.ARTOPTIMIZED;
-        screenOpts.scaleType = ExportForScreensScaleType.SCALEBYFACTOR;
-        screenOpts.scaleTypeValue = 1;
-        screenOpts.embedICCProfile = true;
+          var screenOpts = new ExportForScreensOptionsJPEG();
+          screenOpts.compressionMethod = JPEGCompressionMethodType.BASELINESTANDARD;
+          screenOpts.antiAliasing = AntiAliasingMethod.ARTOPTIMIZED;
+          screenOpts.scaleType = ExportForScreensScaleType.SCALEBYFACTOR;
+          screenOpts.scaleTypeValue = 1;
+          screenOpts.embedICCProfile = true;
 
-        doc.exportForScreens(tempDir, ExportType.SE_JPEG100, screenOpts, itemToExport);
+          doc.exportForScreens(tmpFolder, ExportType.SE_JPEG100, screenOpts, itemToExport);
 
-        var produced = null;
-        var entries = tempDir.getFiles();
-        for (var i = 0; i < entries.length; i++) {
-          if (entries[i] instanceof File && /\.jpe?g$/i.test(entries[i].name)) {
-            produced = entries[i];
-            break;
-          }
-          if (entries[i] instanceof Folder) {
-            var subFiles = entries[i].getFiles('*.jpg');
-            if (subFiles && subFiles.length > 0 && subFiles[0] instanceof File) {
-              produced = subFiles[0];
+          var produced = null;
+          var entries = tmpFolder.getFiles();
+          for (var i = 0; i < entries.length; i++) {
+            if (entries[i] instanceof File && /\.jpe?g$/i.test(entries[i].name)) {
+              produced = entries[i];
               break;
             }
-          }
-        }
-
-        if (produced && produced.exists) {
-          if (outJpgFile.exists) outJpgFile.remove();
-          if (produced.copy(outJpgFile.fsName)) {
-            exported = true;
-            usedMethod = 'exportForScreens (ARTOPTIMIZED)';
-          }
-        }
-
-        try {
-          var cleanupEntries = tempDir.getFiles();
-          for (var c = 0; c < cleanupEntries.length; c++) {
-            if (cleanupEntries[c] instanceof Folder) {
-              var inner = cleanupEntries[c].getFiles();
-              for (var k = 0; k < inner.length; k++) {
-                try { inner[k].remove(); } catch (_r1) {}
+            if (entries[i] instanceof Folder) {
+              var subFiles = entries[i].getFiles('*.jpg');
+              if (subFiles && subFiles.length > 0 && subFiles[0] instanceof File) {
+                produced = subFiles[0];
+                break;
               }
-              try { cleanupEntries[c].remove(); } catch (_r2) {}
-            } else {
-              try { cleanupEntries[c].remove(); } catch (_r3) {}
             }
           }
-          tempDir.remove();
-        } catch (_cleanupErr) {}
+
+          if (produced && produced.exists) {
+            if (outJpgFile.exists) outJpgFile.remove();
+            if (produced.copy(outJpgFile.fsName)) {
+              exported = true;
+              usedMethod = 'exportForScreens (ARTOPTIMIZED)';
+            }
+          }
+        } finally {
+          removeFolderRecursive(tmpFolder);
+        }
       }
     } catch (_screenErr) {
       exported = false;
@@ -1396,6 +1432,7 @@
       );
     }
   } finally {
+    sweepLeftoverTempFolders(cfg.outFolder);
     progress.close();
     app.userInteractionLevel = prevInteractionLevel;
   }

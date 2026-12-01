@@ -3199,7 +3199,21 @@ test('PERMANENT HARDENING PASS: 1-Click Clean Export, 5 Illustrator Audit Guardr
   const compilableJs = jsxSource.replace(/^\s*#target\b.*$/gm, '');
   assert.doesNotThrow(() => new Function(compilableJs), 'Hardened illustrator-svg-to-eps10.jsx must compile cleanly');
   assert.ok(jsxSource.includes(".replace(/(?:-svg)+$/i, '')"), 'JSX must strip trailing -svg suffix from base filenames');
-  assert.ok(jsxSource.includes('EPSPreview.NONE'), 'JSX must set EPSPreview.NONE');
+  assert.ok(
+    jsxSource.includes("typeof EPSPreview !== 'undefined' && typeof EPSPreview.None !== 'undefined'") &&
+      jsxSource.includes('opts.preview = EPSPreview.None;'),
+    'JSX must guard and set PascalCase EPSPreview.None'
+  );
+  assert.equal(
+    jsxSource.includes('EPSPreview.NONE'),
+    false,
+    'JSX must NEVER reference invalid all-caps EPSPreview.NONE'
+  );
+  assert.ok(
+    jsxSource.includes('removeFolderRecursive(tmpFolder)') &&
+      jsxSource.includes('sweepLeftoverTempFolders(cfg.outFolder)'),
+    'JSX must always remove _vm_tmp_jpg_* in try/finally and sweep leftover empty _vm_tmp_* folders at batch end'
+  );
   assert.ok(jsxSource.includes('opts.includeDocumentThumbnails = false;'), 'JSX must disable EPS document thumbnails');
   assert.ok(
     jsxSource.includes('rasterBalance = 100') &&
