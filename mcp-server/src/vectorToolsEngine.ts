@@ -2279,6 +2279,14 @@ export function runCreateWaterReflection(params: {
         const svgRoot = parsedDoc?.documentElement;
         if (svgRoot) {
           let seq = 0;
+          let preSkippedScreenCount = 0;
+          const isScreenBlendEl = (node: Element): boolean => {
+            const blend = (getSvgAttrOrStyle(node, 'mix-blend-mode') ?? '').trim().toLowerCase();
+            if (blend === 'screen') return true;
+            const nodeId = node.getAttribute('id') ?? '';
+            return /_Screen($|_)/i.test(nodeId);
+          };
+
           const walkAndTag = (
             el: Element,
             inherited: {
@@ -2298,6 +2306,14 @@ export function runCreateWaterReflection(params: {
             const display = getSvgAttrOrStyle(el, 'display');
             const visibility = getSvgAttrOrStyle(el, 'visibility');
             if (display === 'none' || visibility === 'hidden') return;
+
+            // In opaqueBake mode, skip any Screen-blended glow element or *_Screen group
+            // so #000000 glow edges are never baked opaquely onto water as dark rings/triangles.
+            if (opaqueBake && isScreenBlendEl(el)) {
+              preSkippedScreenCount++;
+              el.remove();
+              return;
+            }
 
             const ownOpStr = getSvgAttrOrStyle(el, 'opacity');
             const ownOp = ownOpStr !== undefined ? parseFloat(ownOpStr) : 1;

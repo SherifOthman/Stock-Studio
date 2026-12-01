@@ -135,10 +135,35 @@ try {
   }
   $ChildProcs += $TunnelProc
 
+  # Hidden watchdog: guarantees all child servers (Vite, MCP, ngrok/cloudflared) and ports 3000/4110
+  # are killed immediately even if the user closes this console window with the X button.
+  $WatchdogScript = @"
+while (`$true) {
+  Start-Sleep -Milliseconds 500
+  if (-not (Get-Process -Id $PID -ErrorAction SilentlyContinue)) {
+    foreach (`$cid in @($($ViteProc.Id), $($McpProc.Id), $($TunnelProc.Id))) {
+      if (`$cid) { & taskkill /PID `$cid /T /F *> `$null }
+    }
+    Get-Process -Name ngrok, cloudflared -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    foreach (`$p in @(3000, 4110)) {
+      Get-NetTCPConnection -LocalPort `$p -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
+        if (`$_.OwningProcess -gt 0) { Stop-Process -Id `$_.OwningProcess -Force -ErrorAction SilentlyContinue }
+      }
+    }
+    break
+  }
+}
+"@
+  $WatchdogBytes = [System.Text.Encoding]::Unicode.GetBytes($WatchdogScript)
+  $WatchdogEncoded = [Convert]::ToBase64String($WatchdogBytes)
+  $WatchdogProc = Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $WatchdogEncoded -WindowStyle Hidden -PassThru
+  $ChildProcs += $WatchdogProc
+
   $viteOk = $false
   $mcpOk = $false
   $TunnelUrl = if ($UseNgrok) { "https://$NgrokDomain" } else { $null }
   $ngrokReady = $false
+  $ngrokRetried = $false
 
   for ($i = 0; $i -lt 80; $i++) {
     if ($McpProc.HasExited) {
@@ -156,10 +181,21 @@ try {
     }
 
     if ($UseNgrok -and $TunnelProc.HasExited) {
+      $errText = if (Test-Path $NgrokErr) { Get-Content $NgrokErr -Raw } else { '' }
+      if (-not $ngrokRetried -and $errText -match 'ERR_NGROK_334') {
+        $ngrokRetried = $true
+        Write-Host '[INFO] Waiting for ngrok cloud to release previous endpoint, retrying in 2.5s...' -ForegroundColor Yellow
+        Start-Sleep -Milliseconds 2500
+        if (Test-Path $NgrokErr) { Remove-Item $NgrokErr -Force -ErrorAction SilentlyContinue }
+        if (Test-Path $NgrokOut) { Remove-Item $NgrokOut -Force -ErrorAction SilentlyContinue }
+        $TunnelProc = Start-Process -FilePath $NgrokExe -ArgumentList 'http', "--url=$NgrokDomain", '4110' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $NgrokOut -RedirectStandardError $NgrokErr -PassThru
+        $ChildProcs += $TunnelProc
+        continue
+      }
       Write-Host '[ERROR] ngrok tunnel exited on startup!' -ForegroundColor Red
-      if (Test-Path $NgrokErr) {
+      if ($errText) {
         Write-Host '--- ngrok.err.log ---' -ForegroundColor Yellow
-        Get-Content $NgrokErr -Raw | Write-Host
+        Write-Host $errText
       }
       if (Test-Path $NgrokOut) {
         Write-Host '--- ngrok.out.log ---' -ForegroundColor Yellow

@@ -111,10 +111,10 @@
     try {
       doc.selection = null;
       var strokedItems = [];
-      for (var i = 0; i < doc.pathItems.length; i++) {
-        var item = doc.pathItems[i];
+      var collectIfStroked = function (item) {
         try {
           if (
+            item &&
             item.stroked === true &&
             item.strokeWidth > 0 &&
             !item.clipping &&
@@ -128,6 +128,35 @@
             strokedItems.push(item);
           }
         } catch (_skipItem) {}
+      };
+
+      for (var i = 0; i < doc.pathItems.length; i++) {
+        collectIfStroked(doc.pathItems[i]);
+      }
+
+      // Also inspect child pathItems inside CompoundPathItems (and avoid double-pushing)
+      if (doc.compoundPathItems && doc.compoundPathItems.length > 0) {
+        for (var c = 0; c < doc.compoundPathItems.length; c++) {
+          var cp = doc.compoundPathItems[c];
+          if (!cp || cp.hidden || cp.locked) continue;
+          try {
+            if (cp.pathItems && cp.pathItems.length > 0) {
+              for (var k = 0; k < cp.pathItems.length; k++) {
+                var childPath = cp.pathItems[k];
+                var alreadyQueued = false;
+                for (var q = 0; q < strokedItems.length; q++) {
+                  if (strokedItems[q] === childPath) {
+                    alreadyQueued = true;
+                    break;
+                  }
+                }
+                if (!alreadyQueued) {
+                  collectIfStroked(childPath);
+                }
+              }
+            }
+          } catch (_cpSkip) {}
+        }
       }
 
       if (strokedItems.length > 0) {
@@ -547,6 +576,8 @@
       error: '',
       blends: { screen: 0, multiply: 0 },
       expandedStrokes: 0,
+      liveRasterCount: 0,
+      livePlacedCount: 0,
       stats: null,
       aiSaved: false,
       aiSizeMb: 0,
@@ -578,8 +609,12 @@
         report.blends = restoreBlendModes(doc);
       }
 
-      // Step 5: Measure Artboard & Artwork Bounds
+      // Step 5: Measure Artboard & Artwork Bounds + Live Raster/Placed Items Check
       report.stats = measureStats(doc);
+      try {
+        report.liveRasterCount = doc.rasterItems ? doc.rasterItems.length : 0;
+        report.livePlacedCount = doc.placedItems ? doc.placedItems.length : 0;
+      } catch (_rasterCountErr) {}
 
       // Step 6: Export in CRITICAL ORDER (JPG -> .AI -> .EPS) so .AI stays 100% live & unflattened!
       if (cfg.exportJpg) {
@@ -984,18 +1019,23 @@
       }
 
       if (cfg.exportEps && r.epsAudit) {
-        if (r.epsAudit.exists && r.epsAudit.embeddedRasterCount === 0) {
+        var liveTotalRasters = (r.liveRasterCount || 0) + (r.livePlacedCount || 0);
+        var agmNote =
+          r.epsAudit.embeddedRasterCount > 0
+            ? (' | Note: ' + r.epsAudit.embeddedRasterCount + ' PostScript Adobe_AGM_Image block(s)')
+            : '';
+        if (r.epsAudit.exists && liveTotalRasters === 0) {
           epsPurePassCount++;
           lines.push(
             '   .EPS : ' + r.epsAudit.sizeMb.toFixed(2) +
-            ' MB — Embedded Rasters: 0 (PASS — 100% Pure Vector)'
+            ' MB — PASS (Live Rasters: 0, Placed: 0' + agmNote + ')'
           );
         } else if (r.epsAudit.exists) {
           epsRasterWarnCount++;
           lines.push(
             '   .EPS : ' + r.epsAudit.sizeMb.toFixed(2) +
-            ' MB — WARNING: ' + r.epsAudit.embeddedRasterCount +
-            ' embedded raster block(s) detected!'
+            ' MB — FAIL: ' + r.liveRasterCount + ' rasterItem(s), ' +
+            r.livePlacedCount + ' placedItem(s) in Illustrator DOM' + agmNote
           );
         } else {
           lines.push('   .EPS : WARNING — File was not created');

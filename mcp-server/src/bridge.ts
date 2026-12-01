@@ -109,6 +109,15 @@ export class StudioWebSocketBridge {
         this.clearHeartbeat();
         return;
       }
+      // Pause/defer heartbeat disconnects while any browser command is actively pending
+      // so heavy 4K renders never trip a false stale-socket disconnect.
+      if (this.pending.size > 0) {
+        if (this.pongTimeoutTimer) {
+          clearTimeout(this.pongTimeoutTimer);
+          this.pongTimeoutTimer = null;
+        }
+        return;
+      }
       const hbId = `hb_${Date.now().toString(36)}`;
       try {
         ws.send(JSON.stringify({ requestId: hbId, kind: 'ping' }));
@@ -118,6 +127,7 @@ export class StudioWebSocketBridge {
       }
       if (this.pongTimeoutTimer) clearTimeout(this.pongTimeoutTimer);
       this.pongTimeoutTimer = setTimeout(() => {
+        if (this.pending.size > 0) return;
         if (this.activeClient === ws) {
           console.error('[studio-bridge] Heartbeat pong timeout; terminating stale browser socket.');
           this.activeClient = null;
@@ -129,7 +139,7 @@ export class StudioWebSocketBridge {
             // no-op
           }
         }
-      }, 4_000);
+      }, 15_000);
     }, 10_000);
   }
 
@@ -252,16 +262,27 @@ export class StudioWebSocketBridge {
     return resultPromise;
   }
 
+  private static readonly HEAVY_COMMANDS = new Set([
+    'request_visual_inspection',
+    'inspect_scene',
+    'create_water_reflection',
+    'batch_upsert_layers',
+    'export_clean_svg',
+  ]);
+
   executeCommand<T = unknown>(
     command: Record<string, unknown>,
-    timeoutMs = 15_000
+    timeoutMs?: number
   ): Promise<BridgeCommandResult<T>> {
+    const cmdType = String(command.type ?? 'unknown');
+    const effectiveTimeoutMs =
+      timeoutMs ?? (StudioWebSocketBridge.HEAVY_COMMANDS.has(cmdType) ? 45_000 : 15_000);
     const explicitTabId =
       typeof command.tabId === 'string' && command.tabId.trim().length > 0
         ? command.tabId
         : undefined;
     return this.runSerializedForTab(explicitTabId, () =>
-      this.executeCommandDirect<T>(command, timeoutMs)
+      this.executeCommandDirect<T>(command, effectiveTimeoutMs)
     );
   }
 

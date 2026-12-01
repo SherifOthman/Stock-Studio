@@ -1439,11 +1439,18 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       get().liveRevealEnabled &&
       result.commandType === 'batch_upsert_layers'
     ) {
+      const currentLayerIds = new Set(get().layers.map((l) => l.id));
+      const batchInputIds = Array.isArray((command as { layers?: unknown }).layers)
+        ? (command as { layers: Array<{ id?: unknown }> }).layers
+            .map((item) => (typeof item?.id === 'string' ? item.id.trim() : ''))
+            .filter((id) => Boolean(id) && currentLayerIds.has(id))
+        : [];
       const newlyAddedIds = get()
         .layers.map((l) => l.id)
         .filter((id) => !prevLayerIds.has(id));
-      if (newlyAddedIds.length >= 2) {
-        enqueueLiveRevealLayers(newlyAddedIds);
+      const revealIds = batchInputIds.length >= 2 ? batchInputIds : newlyAddedIds;
+      if (revealIds.length >= 2) {
+        enqueueLiveRevealLayers(revealIds);
       }
     }
 

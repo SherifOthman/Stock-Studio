@@ -661,7 +661,16 @@ const McpActivityTab: React.FC = () => {
   const setRightDockTab = useStudioStore((s) => s.setRightDockTab);
 
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [, setTimeTick] = useState(0);
   const layerIdsSet = useMemo(() => new Set(layers.map((l) => l.id)), [layers]);
+
+  useEffect(() => {
+    if (commandLog.length === 0) return;
+    const timer = window.setInterval(() => {
+      setTimeTick((t) => (t + 1) % 1_000_000);
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [commandLog.length]);
 
   const handleInspectLayer = (layerId: string) => {
     if (!layerIdsSet.has(layerId)) return;

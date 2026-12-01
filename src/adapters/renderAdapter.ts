@@ -409,6 +409,15 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
       return `<svg${cleaned} viewBox="${viewBoxStr}" width="${dims.width}" height="${dims.height}">`;
     });
 
+    if (isIsolated && resolvedBackdropMode === 'solid') {
+      const backdropRect = `<rect width="100%" height="100%" fill="${resolvedSolidColor}" />`;
+      if (/<\/defs>/i.test(preparedSvg)) {
+        preparedSvg = preparedSvg.replace(/<\/defs>/i, (m) => `${m}${backdropRect}`);
+      } else {
+        preparedSvg = preparedSvg.replace(/<svg\b[^>]*>/i, (m) => `${m}${backdropRect}`);
+      }
+    }
+
     const bannerText = options?.headerBannerText?.trim();
     const bannerH = bannerText ? 34 : 0;
 
