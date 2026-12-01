@@ -9,7 +9,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebSocket } from 'ws';
 import { StudioWebSocketBridge } from '../src/bridge.js';
-import { runProjectToQuad, runSplinePath } from '../src/formEngine.js';
+import { runProjectToQuad, runRevolveProfile, runSplinePath } from '../src/formEngine.js';
 import {
   importInputToPathItems,
   runProjectShadow,
@@ -42,6 +42,7 @@ import {
   createBlankStudioSvg,
   extractLayers,
   filterSvgToIsolatedLayers,
+  prepareIsolatedSnapshotSvg,
 } from '../../src/core/document/svgEngine.js';
 import { exportCleanSvg } from '../../src/core/export/exportCleanSvg.js';
 import type {
@@ -2719,6 +2720,303 @@ test('PRO MICROSTOCK WORKFLOW: project_shadow multiply default, Screen/Multiply/
   const saveEpsIdx = jsxSource.indexOf('doc.saveAs(outEpsFile, getEps10Options())');
   assert.ok(saveAiIdx > 0 && saveEpsIdx > saveAiIdx, '.AI MUST be saved BEFORE .EPS so .AI stays 100% live and unflattened');
 });
+
+test('ROOT-CAUSE FIXES (ISSUES 1–4): Water Reflection Screen/Multiply attenuation, Cropped Isolated Backdrop, Zero-Opacity-Mask Revolve & Full E2E Export + Illustrator JSX Verification', () => {
+  // -------------------------------------------------------------------------
+  // ISSUE 1: create_water_reflection (opaqueBake: true) preserves & attenuates *_Screen and *_Multiply
+  // -------------------------------------------------------------------------
+  const villaWithGlowsSvg = `
+    <g id="Villa_Complex">
+      <rect x="1200" y="960" width="820" height="640" fill="#D6C7B2" />
+      <rect x="1320" y="1140" width="240" height="240" fill="#F59E0B" />
+      <rect x="1320" y="1140" width="240" height="240" fill="url(#glass_tint_blocker)" />
+      <rect x="1340" y="1160" width="90" height="200" fill="#FFFFFF" opacity="0.32" />
+      <circle id="Porch_Lamp_Screen" cx="1440" cy="1380" r="140" fill="url(#lamp_screen_grad)" style="mix-blend-mode: screen" />
+      <g id="Downlight_Group_Screen">
+        <polygon points="1680,1080 1820,1080 1870,1460 1630,1460" fill="url(#cone_screen_grad)" />
+      </g>
+      <rect id="Terrace_Shadow_Multiply" x="1240" y="1500" width="700" height="90" fill="url(#terrace_mul_grad)" style="mix-blend-mode: multiply" />
+    </g>
+  `;
+  const villaWithGlowsDefs = `
+    <linearGradient id="glass_tint_blocker" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#1E3A5F" stop-opacity="0.52" />
+    </linearGradient>
+    <radialGradient id="lamp_screen_grad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="100%" stop-color="#000000" />
+    </radialGradient>
+    <linearGradient id="cone_screen_grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FCD34D" />
+      <stop offset="100%" stop-color="#000000" />
+    </linearGradient>
+    <linearGradient id="terrace_mul_grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B" />
+      <stop offset="100%" stop-color="#FFFFFF" />
+    </linearGradient>
+  `;
+
+  const refl = runCreateWaterReflection({
+    sources: [
+      {
+        layerId: 'Villa_Complex',
+        outerSvg: villaWithGlowsSvg,
+        referencedDefsSvg: villaWithGlowsDefs,
+        bbox: { x: 1200, y: 960, width: 820, height: 640 },
+      },
+    ],
+    waterlineY: 1600,
+    verticalScale: 0.58,
+    opacity: 0.62,
+    rippleSlices: 12,
+    waveAmplitudePx: 9,
+    fadeColor: '#1D567A',
+    artboard: { width: 5334, height: 3000 },
+    idPrefix: 'lake_villa',
+  });
+
+  assert.equal(refl.opaqueBake, true);
+  assert.equal(refl.preservedScreenCount, 2, 'Both lamp glow and downlight cone *_Screen elements must be preserved');
+  assert.equal(refl.preservedMultiplyCount, 1, 'The *_Multiply shadow element must be preserved');
+  assert.ok(refl.skippedTranslucentOverlayCount >= 2, 'Non-blend translucent glass tint and glare must still be skipped');
+
+  const parser = new DOMParser();
+  const reflFullSvg = wrapArtboard(refl.svg, 5334, 3000, refl.defsSvg);
+  const reflDoc = parser.parseFromString(reflFullSvg, 'image/svg+xml');
+
+  // Verify zero duplicate IDs across entire reflection SVG
+  const allIds = Array.from(reflDoc.querySelectorAll('[id]')).map((el) => el.getAttribute('id')!);
+  assert.equal(new Set(allIds).size, allIds.length, 'Reflection must emit ZERO duplicate element IDs');
+
+  // Verify *_Screen paths keep mix-blend-mode: screen, unique _Screen ID, direct clip-path (NOT inside <g clip-path>),
+  // and their gradient outer stops remain pure #000000 (NEVER baked to #1D567A water color!)
+  const screenPaths = Array.from(reflDoc.querySelectorAll('path[id$="_Screen"]'));
+  assert.equal(screenPaths.length, 2, 'Expected 2 reflected *_Screen paths');
+  for (const sp of screenPaths) {
+    assert.match(sp.getAttribute('style') || '', /mix-blend-mode:\s*screen/i);
+    assert.ok(sp.getAttribute('clip-path')?.includes('lake_villa_waterline_clip'), 'Blended path must clip directly without an isolating ancestor <g clip-path>');
+    assert.equal(sp.parentElement?.getAttribute('clip-path'), null, 'Blended path parent must NOT have clip-path (prevents Blink stacking-context isolation)');
+    const fillMatch = (sp.getAttribute('fill') || '').match(/url\(#([^)]+)\)/);
+    assert.ok(fillMatch, 'Reflected *_Screen path must reference a baked gradient');
+    const grad = reflDoc.getElementById(fillMatch[1]);
+    assert.ok(grad, 'Baked Screen gradient must exist in defs');
+    const stops = Array.from(grad.querySelectorAll('stop'));
+    assert.ok(stops.some((s) => (s.getAttribute('stop-color') || '').toUpperCase() === '#000000'), 'Screen gradient outer stop must stay pure #000000 so edges are 100% invisible over walls & windows');
+    assert.ok(
+      stops.every((s) => (s.getAttribute('stop-color') || '').toUpperCase() !== '#1D567A'),
+      'Screen gradient must NOT bake outer edges to water fadeColor #1D567A'
+    );
+    assert.ok(stops.every((s) => !s.hasAttribute('stop-opacity')), 'Screen gradient stops must be 100% opaque (no stop-opacity)');
+    // Verify inner luminous stop is attenuated (< original #FDE68A / #FCD34D luminance) yet > #000000
+    const nonBlackStop = stops.find((s) => (s.getAttribute('stop-color') || '').toUpperCase() !== '#000000');
+    assert.ok(nonBlackStop, 'Screen gradient must retain an attenuated luminous core stop');
+    const coreHex = (nonBlackStop.getAttribute('stop-color') || '').toUpperCase();
+    const coreR = parseInt(coreHex.slice(1, 3), 16);
+    assert.ok(coreR > 25 && coreR < 220, `Expected vertically attenuated warm glow red channel in (25..220), got ${coreHex} (R=${coreR})`);
+  }
+
+  // Verify *_Multiply path keeps mix-blend-mode: multiply, unique _Multiply ID, and #FFFFFF outer stop
+  const mulPaths = Array.from(reflDoc.querySelectorAll('path[id$="_Multiply"]'));
+  assert.equal(mulPaths.length, 1, 'Expected 1 reflected *_Multiply path');
+  assert.match(mulPaths[0].getAttribute('style') || '', /mix-blend-mode:\s*multiply/i);
+  const mulFillMatch = (mulPaths[0].getAttribute('fill') || '').match(/url\(#([^)]+)\)/);
+  assert.ok(mulFillMatch);
+  const mulGrad = reflDoc.getElementById(mulFillMatch[1]);
+  assert.ok(mulGrad);
+  const mulStops = Array.from(mulGrad.querySelectorAll('stop'));
+  assert.ok(mulStops.some((s) => (s.getAttribute('stop-color') || '').toUpperCase() === '#FFFFFF'), 'Multiply gradient outer stop must stay pure #FFFFFF');
+  assert.ok(mulStops.every((s) => !s.hasAttribute('stop-opacity')), 'Multiply gradient stops must be 100% opaque');
+
+  // Stock audit on reflection must be 100% clean
+  const reflAudit = runStockAudit(reflFullSvg, { width: 5334, height: 3000 });
+  assert.equal(reflAudit.hazardCount.fail, 0);
+  assert.equal(reflAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length, 0);
+  assert.equal(reflAudit.issues.filter((i) => i.code === 'BLEND_MODE_EFFECT').length, 0);
+  assert.equal(reflAudit.issues.filter((i) => i.code === 'ARTBOARD_BLEED_CLIP_OR_RECT').length, 0);
+
+  // -------------------------------------------------------------------------
+  // ISSUE 2: Isolated inspection shot backdrop aligns strictly to cropped viewBox & strips stacking blockers
+  // -------------------------------------------------------------------------
+  const sceneWithIsolateBlockers = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5334 3000" width="5334" height="3000" style="isolation: isolate; transition: opacity 150ms ease">
+    <defs>
+      <radialGradient id="iso_lantern_grad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#FDE68A" />
+        <stop offset="100%" stop-color="#000000" />
+      </radialGradient>
+    </defs>
+    <g id="BG_NightSky"><rect x="0" y="0" width="5334" height="3000" fill="#0B1220" /></g>
+    <g id="Villa_Outer" style="isolation: isolate; transition: transform 200ms">
+      <g id="Lantern_Prop" style="transition: opacity 0.2s ease">
+        <rect x="2400" y="1420" width="80" height="140" fill="#334155" />
+        <circle id="Lantern_Glow_Screen" cx="2440" cy="1480" r="120" fill="url(#iso_lantern_grad)" style="mix-blend-mode: screen" />
+      </g>
+    </g>
+  </svg>`;
+
+  const isolatedRaw = filterSvgToIsolatedLayers(sceneWithIsolateBlockers, ['Lantern_Prop']);
+  const croppedSolidSvg = prepareIsolatedSnapshotSvg(isolatedRaw, {
+    viewBox: { x: 2240, y: 1280, width: 400, height: 400 },
+    outputWidth: 800,
+    outputHeight: 800,
+    backdropMode: 'solid',
+    backdropColor: '#0F172A',
+  });
+
+  const isoSolidDoc = parser.parseFromString(croppedSolidSvg, 'image/svg+xml');
+  const isoRoot = isoSolidDoc.documentElement;
+  assert.equal(isoRoot.getAttribute('viewBox'), '2240 1280 400 400');
+  assert.equal(isoRoot.getAttribute('width'), '800');
+  assert.equal(isoRoot.getAttribute('height'), '800');
+  assert.equal(/isolation|transition/i.test(isoRoot.getAttribute('style') || ''), false, 'Root <svg> must strip isolation & transition styles');
+  for (const g of Array.from(isoSolidDoc.querySelectorAll('g'))) {
+    assert.equal(/isolation|transition/i.test(g.getAttribute('style') || ''), false, `Ancestor <g id="${g.getAttribute('id')}"> must strip isolation & transition styles`);
+  }
+  const solidBackdrop = isoSolidDoc.querySelector('rect[data-vm-snapshot-backdrop="true"]');
+  assert.ok(solidBackdrop, 'Solid isolated snapshot must inject a viewBox-aligned backdrop <rect>');
+  assert.equal(solidBackdrop.getAttribute('x'), '2240', 'Backdrop rect x must match crop.x (NOT default 0!)');
+  assert.equal(solidBackdrop.getAttribute('y'), '1280', 'Backdrop rect y must match crop.y (NOT default 0!)');
+  assert.equal(solidBackdrop.getAttribute('width'), '400', 'Backdrop rect width must match crop.width');
+  assert.equal(solidBackdrop.getAttribute('height'), '400', 'Backdrop rect height must match crop.height');
+  assert.equal(solidBackdrop.getAttribute('fill'), '#0F172A');
+  // Backdrop rect must appear BEFORE the artwork <g> and AFTER <defs>
+  const rootChildren = Array.from(isoRoot.children).map((el) => el.tagName.toLowerCase());
+  assert.ok(rootChildren.indexOf('defs') < rootChildren.indexOf('rect') && rootChildren.indexOf('rect') < rootChildren.indexOf('g'));
+  // Child mix-blend-mode: screen must remain intact!
+  const isoGlow = isoSolidDoc.getElementById('Lantern_Glow_Screen');
+  assert.ok(isoGlow && /mix-blend-mode:\s*screen/i.test(isoGlow.getAttribute('style') || ''));
+
+  // Checkerboard mode + self-closing <defs/> edge case
+  const selfClosingDefsSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5334 3000"><defs/><g id="Shadow_Layer"><rect id="Planter_Shadow_Multiply" x="1500" y="1900" width="200" height="80" fill="#94A3B8" style="mix-blend-mode: multiply" /></g></svg>`;
+  const croppedCheckerSvg = prepareIsolatedSnapshotSvg(selfClosingDefsSvg, {
+    viewBox: { x: 1420, y: 1820, width: 360, height: 240 },
+    outputWidth: 720,
+    outputHeight: 480,
+    backdropMode: 'checkerboard',
+  });
+  const isoCheckerDoc = parser.parseFromString(croppedCheckerSvg, 'image/svg+xml');
+  const checkerPat = isoCheckerDoc.getElementById('__vm_iso_checker__');
+  assert.ok(checkerPat && checkerPat.tagName.toLowerCase() === 'pattern', 'Checkerboard isolated mode must inject inline SVG <pattern>');
+  const checkerRect = isoCheckerDoc.querySelector('rect[data-vm-snapshot-backdrop="true"]');
+  assert.ok(checkerRect);
+  assert.equal(checkerRect.getAttribute('x'), '1420');
+  assert.equal(checkerRect.getAttribute('y'), '1820');
+  assert.equal(checkerRect.getAttribute('width'), '360');
+  assert.equal(checkerRect.getAttribute('height'), '240');
+  assert.equal(checkerRect.getAttribute('fill'), 'url(#__vm_iso_checker__)');
+
+  // -------------------------------------------------------------------------
+  // ISSUE 3 + ISSUE 4 E2E: Full Multi-Layer Lakeside Scene -> Audit -> exportCleanSvg Hygiene
+  // -------------------------------------------------------------------------
+  const glassLantern = runRevolveProfile({
+    cx: 2440,
+    baseY: 1560,
+    pitchDeg: 14,
+    profile: [
+      { y: 0, r: 42 },
+      { y: 70, r: 52 },
+      { y: 150, r: 48 },
+      { y: 175, r: 36 },
+    ],
+    material: 'glass',
+    baseColor: '#BAE6FD',
+    gradientIdPrefix: 'e2e_lantern',
+  });
+  const ceramicPlanter = runRevolveProfile({
+    cx: 2100,
+    baseY: 1580,
+    pitchDeg: 14,
+    profile: [
+      { y: 0, r: 55 },
+      { y: 110, r: 72 },
+      { y: 140, r: 68 },
+    ],
+    material: 'ceramic',
+    baseColor: '#E2E8F0',
+    gradientIdPrefix: 'e2e_planter',
+  });
+  const planterShadow = runProjectShadow({
+    source: { svg: '<rect x="2045" y="1440" width="110" height="140" />' },
+    baselineY: 1580,
+    lightAngleDeg: 32,
+    stretch: 0.55,
+    fill: '#1E293B',
+    opacity: 0.34,
+    gradientIdPrefix: 'E2E_Planter_Shadow',
+  });
+
+  const fullE2eScene = `<!-- internal generator comment --><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5334 3000" width="5334" height="3000">
+    <title>Draft Scene Title</title>
+    <defs>
+      <linearGradient id="unused_orphan_alpha_grad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#FF0000" stop-opacity="0.4" />
+        <stop offset="100%" stop-color="#FF0000" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="hidden_layer_only_grad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.3" />
+        <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+      </linearGradient>
+      ${glassLantern.defsSvg}
+      ${ceramicPlanter.defsSvg}
+      ${planterShadow.defsSvg || ''}
+      ${refl.defsSvg}
+    </defs>
+    <g id="BG_Sky_Lake" data-vm-role="backdrop">
+      <rect x="0" y="0" width="5334" height="1600" fill="#0F172A" />
+      <rect x="0" y="1600" width="5334" height="1400" fill="#1D567A" />
+    </g>
+    <g id="Hidden_Draft_Layer" display="none">
+      <rect x="100" y="100" width="300" height="200" fill="url(#hidden_layer_only_grad)" />
+    </g>
+    <g id="Lake_Reflection" data-vm-role="backdrop">
+      ${refl.svg}
+    </g>
+    <g id="Terrace_Props" data-vm-x="0" data-vm-y="0">
+      ${planterShadow.svg}
+      ${ceramicPlanter.svg}
+      ${glassLantern.svg}
+    </g>
+  </svg>`;
+
+  const e2eAudit = runStockAudit(fullE2eScene, { width: 5334, height: 3000 });
+  assert.equal(e2eAudit.hazardCount.fail, 0, 'Full E2E scene must have 0 FAILs');
+  assert.equal(e2eAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length, 0, 'Full E2E scene must have 0 EPS10_RASTER_RISK warnings');
+  assert.equal(e2eAudit.issues.filter((i) => i.code === 'BLEND_MODE_EFFECT').length, 0, 'Full E2E scene must have 0 BLEND_MODE_EFFECT warnings');
+  assert.equal(e2eAudit.issues.filter((i) => i.code === 'ARTBOARD_BLEED_CLIP_OR_RECT').length, 0, 'Full E2E scene must have 0 ARTBOARD_BLEED_CLIP_OR_RECT warnings');
+
+  const exportedClean = exportCleanSvg(fullE2eScene, {
+    backgroundMode: 'solid',
+    backgroundColor: '#0F172A',
+    includeHiddenLayers: false,
+    clipToArtboard: false,
+  });
+  assert.equal(exportedClean.includes('unused_orphan_alpha_grad'), false, 'exportCleanSvg must prune orphaned <defs>');
+  assert.equal(exportedClean.includes('hidden_layer_only_grad'), false, 'exportCleanSvg must prune gradients referenced only by hidden layers');
+  assert.equal(exportedClean.includes('Hidden_Draft_Layer'), false, 'exportCleanSvg must strip hidden layers when includeHiddenLayers is false');
+  assert.equal(exportedClean.includes('data-vm-'), false, 'exportCleanSvg must strip all data-vm-* internal attributes');
+  assert.equal(exportedClean.includes('<!--'), false, 'exportCleanSvg must strip all XML comments');
+  assert.equal(exportedClean.includes('<title>'), false, 'exportCleanSvg must strip <title>/<desc>/<metadata>');
+  assert.ok(exportedClean.includes('_Highlight_Screen'), 'exportCleanSvg must preserve active *_Screen IDs for Illustrator JSX');
+  assert.ok(exportedClean.includes('_Multiply'), 'exportCleanSvg must preserve active *_Multiply IDs for Illustrator JSX');
+  assert.equal(/\bstop-opacity\s*=/i.test(exportedClean), false, 'Exported commercial SVG must contain ZERO stop-opacity attributes');
+
+  // -------------------------------------------------------------------------
+  // ISSUE 4: Illustrator JSX syntax compilation + hardened behavior contracts
+  // -------------------------------------------------------------------------
+  const jsxPath = path.resolve(process.cwd(), '..', 'scripts', 'illustrator-svg-to-eps10.jsx');
+  const jsxSource = fs.readFileSync(jsxPath, 'utf8');
+
+  // Strip ExtendScript `#target illustrator` directive and parse with JS Function compiler to guarantee 0 syntax errors
+  const compilableJs = jsxSource.replace(/^\s*#target\b.*$/gm, '');
+  assert.doesNotThrow(() => new Function(compilableJs), 'scripts/illustrator-svg-to-eps10.jsx must have 100% valid JS/ExtendScript syntax');
+
+  assert.ok(jsxSource.includes('isItemEditable'), 'JSX must guard stroke expansion with ancestor hidden/locked isItemEditable check');
+  assert.ok(jsxSource.includes("pItem.parent.typename === 'CompoundPathItem'"), 'JSX must expand CompoundPathItems as units without double-selecting child PathItems');
+  assert.ok(jsxSource.includes('applyBlendToLayerTree'), 'JSX must apply BlendModes to child pageItems of promoted top-level *_Screen/*_Multiply Layers');
+  assert.ok(jsxSource.includes('findClippingMaskItem') && jsxSource.includes('item.clipped === true'), 'JSX measureStats must use clipping mask bounds on clipped GroupItems to avoid false bleed warnings');
+  assert.ok(jsxSource.includes('PASS — 100% Pure Vector (Live Rasters: 0, Placed: 0'), 'JSX summary must report Pure Vector PASS with live raster & placed counts');
+});
+
 
 
 

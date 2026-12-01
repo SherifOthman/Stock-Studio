@@ -3,6 +3,7 @@ import {
   buildAnimatedSvgFrame,
   filterSvgToIsolatedLayers,
   prepareExportSvg,
+  prepareIsolatedSnapshotSvg,
 } from '../core/document/svgEngine';
 import { exportCleanSvg } from '../core/export/exportCleanSvg';
 import {
@@ -397,25 +398,26 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
       });
     }
 
-    const viewBoxStr = crop
-      ? `${crop.x} ${crop.y} ${srcWidth} ${srcHeight}`
-      : `0 0 ${doc.artboard.width} ${doc.artboard.height}`;
+    const viewX = crop ? crop.x : 0;
+    const viewY = crop ? crop.y : 0;
+    const viewBoxStr = `${viewX} ${viewY} ${srcWidth} ${srcHeight}`;
 
-    preparedSvg = preparedSvg.replace(/<svg\b([^>]*)>/i, (_full, attrs: string) => {
-      const cleaned = attrs
-        .replace(/\s+viewBox\s*=\s*"[^"]*"/gi, '')
-        .replace(/\s+width\s*=\s*"[^"]*"/gi, '')
-        .replace(/\s+height\s*=\s*"[^"]*"/gi, '');
-      return `<svg${cleaned} viewBox="${viewBoxStr}" width="${dims.width}" height="${dims.height}">`;
-    });
-
-    if (isIsolated && resolvedBackdropMode === 'solid') {
-      const backdropRect = `<rect width="100%" height="100%" fill="${resolvedSolidColor}" />`;
-      if (/<\/defs>/i.test(preparedSvg)) {
-        preparedSvg = preparedSvg.replace(/<\/defs>/i, (m) => `${m}${backdropRect}`);
-      } else {
-        preparedSvg = preparedSvg.replace(/<svg\b[^>]*>/i, (m) => `${m}${backdropRect}`);
-      }
+    if (isIsolated) {
+      preparedSvg = prepareIsolatedSnapshotSvg(preparedSvg, {
+        viewBox: { x: viewX, y: viewY, width: srcWidth, height: srcHeight },
+        outputWidth: dims.width,
+        outputHeight: dims.height,
+        backdropMode: resolvedBackdropMode,
+        backdropColor: resolvedSolidColor,
+      });
+    } else {
+      preparedSvg = preparedSvg.replace(/<svg\b([^>]*)>/i, (_full, attrs: string) => {
+        const cleaned = attrs
+          .replace(/\s+viewBox\s*=\s*"[^"]*"/gi, '')
+          .replace(/\s+width\s*=\s*"[^"]*"/gi, '')
+          .replace(/\s+height\s*=\s*"[^"]*"/gi, '');
+        return `<svg${cleaned} viewBox="${viewBoxStr}" width="${dims.width}" height="${dims.height}">`;
+      });
     }
 
     const bannerText = options?.headerBannerText?.trim();

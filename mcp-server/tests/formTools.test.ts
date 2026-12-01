@@ -391,6 +391,13 @@ test('revolve_profile: generates valid 3D cylindrical vessels across all 4 mater
     );
     assert.equal(res.svg.includes('revolve-rim-ring'), false);
     assert.equal(res.gradientIds.body, `test_${material}_body_grad`);
+    assert.equal(
+      /\bstop-opacity\s*=/i.test(res.defsSvg),
+      false,
+      `${material}: revolve_profile must emit ZERO stop-opacity attributes for EPS-10 safety`
+    );
+    assert.match(res.svg, /_Highlight_Screen"/);
+    assert.match(res.svg, /style="mix-blend-mode:\s*screen"/i);
 
     // Check elliptical bottom/top pitch math: height = 330 + (rTop + rBot) * sin(16 deg)
     const sinP = Math.sin((pitchDeg * Math.PI) / 180);
@@ -425,17 +432,22 @@ test('revolve_profile: generates valid 3D cylindrical vessels across all 4 mater
       }
     }
 
-    // Full EPS-10 & <defs> integrity check (0 BROKEN_URL_REF, 0 FAILs)
+    // Full EPS-10 & <defs> integrity check (0 BROKEN_URL_REF, 0 FAILs, 0 EPS10_RASTER_RISK)
     const audit = runStockAudit(wrapInArtboardSvg(res.svg, res.defsSvg), { width: 2000, height: 1500 });
     assert.equal(
       audit.hazardCount.fail,
       0,
       `${material} stock audit failed: ${audit.issues.filter((i) => i.severity === 'FAIL').map((i) => i.message).join('; ')}`
     );
+    assert.equal(
+      audit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length,
+      0,
+      `${material} must produce 0 EPS10_RASTER_RISK warnings`
+    );
   }
 });
 
-test('revolve_profile: opt-in creases, Fresnel translucent glass, baseColor-derived rim/cavity, and ear-free inward top step', () => {
+test('revolve_profile: opt-in creases, zero-opacity-mask glass with *_Screen Fresnel rims, baseColor-derived rim/cavity, and ear-free inward top step', () => {
   // 1. Opt-in crease:true emits rim ring ONLY where explicitly requested; emitRimRings:true also works
   const withCrease = runRevolveProfile({
     cx: 500,
@@ -462,7 +474,7 @@ test('revolve_profile: opt-in creases, Fresnel translucent glass, baseColor-deri
     );
   }
 
-  // 3. Fresnel translucent glass: center stop-opacity in 0.12..0.22, edge stop-opacity >= 0.55
+  // 3. Zero-opacity-mask glass: flat solid translucent body + rim + 100% opaque *_Screen Fresnel & specular gradients
   const glassRes = runRevolveProfile({
     cx: 500,
     baseY: 800,
@@ -477,26 +489,25 @@ test('revolve_profile: opt-in creases, Fresnel translucent glass, baseColor-deri
     emitRimRings: true,
   });
   assert.ok(glassRes.rimRingCount >= 1, 'emitRimRings: true should opt in to inflection rim rings');
+  assert.equal(/\bstop-opacity\s*=/i.test(glassRes.defsSvg), false, 'Glass defs must emit ZERO stop-opacity attributes');
   const parser = new DOMParser();
   const glassDoc = parser.parseFromString(wrapInArtboardSvg(glassRes.svg, glassRes.defsSvg), 'image/svg+xml');
-  const bodyGrad = glassDoc.getElementById(glassRes.gradientIds.body);
-  assert.ok(bodyGrad, 'glass body gradient must exist in <defs>');
-  const opacities = Array.from(bodyGrad.querySelectorAll('stop')).map((s) =>
-    parseFloat(s.getAttribute('stop-opacity') || '1')
-  );
-  assert.ok(opacities.length >= 5);
-  const centerMinOpacity = Math.min(...opacities.slice(1, -1));
-  const edgeMaxOpacity = Math.max(opacities[0], opacities[opacities.length - 1]);
-  assert.ok(
-    centerMinOpacity >= 0.12 && centerMinOpacity <= 0.22,
-    `Expected glass center stop-opacity in [0.12, 0.22], got ${centerMinOpacity}`
-  );
-  assert.ok(
-    edgeMaxOpacity > centerMinOpacity * 2.5,
-    `Expected Fresnel glass edge opacity (${edgeMaxOpacity}) to be much higher than center (${centerMinOpacity})`
-  );
+  const glassBody = glassDoc.querySelector('path[data-vm-part="revolve-body"]');
+  assert.ok(glassBody, 'glass body path must exist');
+  assert.match(glassBody.getAttribute('fill') || '', /^#[0-9A-Fa-f]{6}$/, 'glass body must use flat solid hex fill (no opacity-mask gradient)');
+  const glassBodyOp = parseFloat(glassBody.getAttribute('opacity') || '1');
+  assert.ok(glassBodyOp >= 0.15 && glassBodyOp <= 0.45, `Expected translucent solid glass opacity, got ${glassBodyOp}`);
+  const specGrad = glassDoc.getElementById(glassRes.gradientIds.specular);
+  assert.ok(specGrad, 'glass specular Screen gradient must exist in <defs>');
+  const specStops = Array.from(specGrad.querySelectorAll('stop'));
+  assert.equal(specStops[0]?.getAttribute('stop-color'), '#000000', 'Screen specular outer stop must fade to #000000');
+  assert.equal(specStops[specStops.length - 1]?.getAttribute('stop-color'), '#000000', 'Screen specular end stop must fade to #000000');
+  assert.ok(glassRes.svg.includes('_FresnelLit_Screen') && glassRes.svg.includes('_FresnelRim_Screen'), 'Glass must include *_Screen Fresnel rim sheen strips');
+  const glassAudit = runStockAudit(wrapInArtboardSvg(glassRes.svg, glassRes.defsSvg), { width: 2000, height: 1500 });
+  assert.equal(glassAudit.hazardCount.fail, 0);
+  assert.equal(glassAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length, 0);
   for (const forbidden of ['#0369A1', '#0369a1', '#0C4A6E', '#0c4a6e']) {
-    assert.equal(glassRes.defsSvg.includes(forbidden), false, `Hardcoded blue ${forbidden} leaked into tinted glass`);
+    assert.equal(glassRes.defsSvg.includes(forbidden) || glassRes.svg.includes(forbidden), false, `Hardcoded blue ${forbidden} leaked into tinted glass`);
   }
 
   // 4. Inward top step (r_last < r_prev) must NOT produce protruding corner "ears" outside maxR or above topY
@@ -1114,17 +1125,22 @@ test('MCP Integration: 4 pure-math form tools + request_visual_inspection execut
     assert.ok(layerIds.has('Emerald_Glass_Carafe'));
     assert.ok(layerIds.has('Extruded_Badge_3D'));
 
-    // Verify revolve_profile <defs> were merged cleanly into document <defs>
-    assert.ok(doc.svgString.includes(`id="${revolveRes.data!.gradientIds.body}"`));
-    assert.ok(doc.svgString.includes(`id="${revolveRes.data!.gradientIds.rim}"`));
+    // Verify revolve_profile <defs> were merged cleanly into document <defs> (zero-opacity-mask glass uses specular + fresnel Screen gradients)
     assert.ok(doc.svgString.includes(`id="${revolveRes.data!.gradientIds.specular}"`));
+    assert.ok(doc.svgString.includes('_fresnel_grad"'));
+    assert.equal(/\bstop-opacity\s*=/i.test(doc.svgString), false, 'Glass carafe must emit ZERO stop-opacity attributes');
 
-    // Verify zero FAILs in stock audit (0 BROKEN_URL_REF, 0 OPEN_FILLED_PATH, 0 SVG_FILTER_EFFECT)
+    // Verify zero FAILs and zero EPS10_RASTER_RISK warnings in stock audit
     const audit = runStockAudit(doc.svgString, doc.artboard);
     assert.equal(
       audit.hazardCount.fail,
       0,
       `Live document failed stock audit: ${audit.issues.filter((i) => i.severity === 'FAIL').map((i) => i.message).join('; ')}`
+    );
+    assert.equal(
+      audit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length,
+      0,
+      'Live document with glass carafe must produce 0 EPS10_RASTER_RISK warnings'
     );
 
     // Verify clean export has zero NaN/Infinity, preserves active revolve gradients, and passes stock audit
@@ -1136,9 +1152,11 @@ test('MCP Integration: 4 pure-math form tools + request_visual_inspection execut
       clipToArtboard: false,
     });
     assertAllCoordsFinite(exported, 'exported clean SVG');
-    assert.ok(exported.includes(`id="${revolveRes.data!.gradientIds.body}"`));
+    assert.ok(exported.includes(`id="${revolveRes.data!.gradientIds.specular}"`));
+    assert.ok(exported.includes('_fresnel_grad"'));
     const exportAudit = runStockAudit(exported, doc.artboard);
     assert.equal(exportAudit.hazardCount.fail, 0, 'Exported SVG must pass stock audit with 0 FAILs');
+    assert.equal(exportAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length, 0);
   } finally {
     // Clean up temporary inspection shots written during integration test
     for (const file of createdInspectionFiles) {

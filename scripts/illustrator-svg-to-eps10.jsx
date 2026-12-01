@@ -111,59 +111,75 @@
     try {
       doc.selection = null;
       var strokedItems = [];
-      var collectIfStroked = function (item) {
+      var isItemEditable = function (item) {
+        if (!item) return false;
         try {
-          if (
-            item &&
-            item.stroked === true &&
-            item.strokeWidth > 0 &&
-            !item.clipping &&
-            !item.guides &&
-            !item.hidden &&
-            !item.locked &&
-            item.layer &&
-            item.layer.visible &&
-            !item.layer.locked
-          ) {
-            strokedItems.push(item);
+          if (item.hidden || item.locked || item.guides || item.clipping) return false;
+          var cur = item.parent;
+          while (cur && cur.typename !== 'Document') {
+            if (cur.typename === 'Layer') {
+              if (!cur.visible || cur.locked) return false;
+            } else {
+              if (cur.hidden || cur.locked) return false;
+            }
+            cur = cur.parent;
           }
-        } catch (_skipItem) {}
+          if (item.layer && (!item.layer.visible || item.layer.locked)) return false;
+          return true;
+        } catch (_editErr) {
+          return false;
+        }
       };
 
-      for (var i = 0; i < doc.pathItems.length; i++) {
-        collectIfStroked(doc.pathItems[i]);
-      }
+      var hasVisibleStroke = function (pathEl) {
+        try {
+          if (!pathEl || pathEl.stroked !== true || !(pathEl.strokeWidth > 0)) return false;
+          if (pathEl.strokeColor && pathEl.strokeColor.typename === 'NoColor') return false;
+          return true;
+        } catch (_stErr) {
+          return false;
+        }
+      };
 
-      // Also inspect child pathItems inside CompoundPathItems (and avoid double-pushing)
+      // First collect stroked CompoundPathItems as whole units (never selecting their child paths individually)
       if (doc.compoundPathItems && doc.compoundPathItems.length > 0) {
         for (var c = 0; c < doc.compoundPathItems.length; c++) {
           var cp = doc.compoundPathItems[c];
-          if (!cp || cp.hidden || cp.locked) continue;
+          if (!isItemEditable(cp)) continue;
           try {
+            var cpHasStroke = false;
             if (cp.pathItems && cp.pathItems.length > 0) {
               for (var k = 0; k < cp.pathItems.length; k++) {
                 var childPath = cp.pathItems[k];
-                var alreadyQueued = false;
-                for (var q = 0; q < strokedItems.length; q++) {
-                  if (strokedItems[q] === childPath) {
-                    alreadyQueued = true;
-                    break;
-                  }
-                }
-                if (!alreadyQueued) {
-                  collectIfStroked(childPath);
+                if (!childPath.clipping && !childPath.guides && hasVisibleStroke(childPath)) {
+                  cpHasStroke = true;
+                  break;
                 }
               }
             }
+            if (cpHasStroke) {
+              strokedItems.push(cp);
+            }
           } catch (_cpSkip) {}
         }
+      }
+
+      // Collect standalone stroked PathItems (skipping paths inside CompoundPathItems)
+      for (var i = 0; i < doc.pathItems.length; i++) {
+        var pItem = doc.pathItems[i];
+        try {
+          if (pItem && pItem.parent && pItem.parent.typename === 'CompoundPathItem') continue;
+          if (isItemEditable(pItem) && hasVisibleStroke(pItem)) {
+            strokedItems.push(pItem);
+          }
+        } catch (_skipItem) {}
       }
 
       if (strokedItems.length > 0) {
         expandedCount = strokedItems.length;
         doc.selection = strokedItems;
         // CRITICAL ORDER: Run Live Outline Stroke FIRST, then expandStyle SECOND,
-        // on stroked PathItems ONLY so filled paths are untouched and zero Live Effects remain.
+        // on stroked items ONLY so pure filled paths are untouched and zero Live Effects remain.
         app.executeMenuCommand('Live Outline Stroke');
         app.executeMenuCommand('expandStyle');
       }
@@ -179,35 +195,68 @@
   /**
    * Restores Illustrator BlendModes.SCREEN and BlendModes.MULTIPLY recursively across all
    * layers, sublayers, groupItems, pathItems, and compoundPathItems based on deterministic ID suffixes.
+   * Illustrator Layer objects do not support writable `blendingMode` directly, so when a promoted
+   * top-level Layer or Sublayer matches `*_Screen` / `*_Multiply`, blending is applied cleanly to
+   * its direct child pageItems (and recursively to sublayers).
    * Must run AFTER layer promotion and stroke expansion so Illustrator never resets blend modes.
    */
   function restoreBlendModes(doc) {
     var counts = { screen: 0, multiply: 0 };
 
+    function detectBlendSpec(nameStr) {
+      if (!nameStr) return null;
+      if (SCREEN_NAME_RE.test(nameStr)) {
+        return { mode: BlendModes.SCREEN, key: 'screen' };
+      }
+      if (MULTIPLY_NAME_RE.test(nameStr)) {
+        return { mode: BlendModes.MULTIPLY, key: 'multiply' };
+      }
+      return null;
+    }
+
+    function applyBlendModeToPageItem(item, spec) {
+      if (!item || !spec) return false;
+      try {
+        item.blendingMode = spec.mode;
+        counts[spec.key]++;
+        return true;
+      } catch (_blendErr) {
+        return false;
+      }
+    }
+
     function applyBlendByName(item) {
-      if (!item) return;
+      if (!item) return false;
       var itemName = '';
       try {
         itemName = item.name ? String(item.name) : '';
       } catch (_nameErr) {
-        return;
+        return false;
       }
-      if (!itemName) return;
-
-      if (SCREEN_NAME_RE.test(itemName)) {
-        try {
-          item.blendingMode = BlendModes.SCREEN;
-          counts.screen++;
-        } catch (_scrErr) {}
-      } else if (MULTIPLY_NAME_RE.test(itemName)) {
-        try {
-          item.blendingMode = BlendModes.MULTIPLY;
-          counts.multiply++;
-        } catch (_mulErr) {}
-      }
+      var spec = detectBlendSpec(itemName);
+      if (!spec) return false;
+      return applyBlendModeToPageItem(item, spec);
     }
 
-    function walkContainer(container) {
+    function applyBlendToLayerTree(layer, spec) {
+      if (!layer || !spec) return;
+      try {
+        if (layer.pageItems && layer.pageItems.length > 0) {
+          for (var pi = 0; pi < layer.pageItems.length; pi++) {
+            applyBlendModeToPageItem(layer.pageItems[pi], spec);
+          }
+        }
+      } catch (_lpiErr) {}
+      try {
+        if (layer.layers && layer.layers.length > 0) {
+          for (var sl = 0; sl < layer.layers.length; sl++) {
+            applyBlendToLayerTree(layer.layers[sl], spec);
+          }
+        }
+      } catch (_lsubErr) {}
+    }
+
+    function walkContainer(container, inheritedFromLayer) {
       if (!container) return;
 
       // Sublayers (when container is a Layer)
@@ -215,8 +264,14 @@
         if (container.layers && container.layers.length > 0) {
           for (var l = 0; l < container.layers.length; l++) {
             var subLayer = container.layers[l];
-            applyBlendByName(subLayer);
-            walkContainer(subLayer);
+            var subName = subLayer.name ? String(subLayer.name) : '';
+            var subSpec = detectBlendSpec(subName);
+            if (subSpec) {
+              applyBlendToLayerTree(subLayer, subSpec);
+              walkContainer(subLayer, true);
+            } else {
+              walkContainer(subLayer, inheritedFromLayer);
+            }
           }
         }
       } catch (_subErr) {}
@@ -226,8 +281,10 @@
         if (container.groupItems && container.groupItems.length > 0) {
           for (var g = 0; g < container.groupItems.length; g++) {
             var grp = container.groupItems[g];
-            applyBlendByName(grp);
-            walkContainer(grp);
+            if (!inheritedFromLayer) {
+              applyBlendByName(grp);
+            }
+            walkContainer(grp, false);
           }
         }
       } catch (_grpErr) {}
@@ -237,7 +294,9 @@
         if (container.compoundPathItems && container.compoundPathItems.length > 0) {
           for (var c = 0; c < container.compoundPathItems.length; c++) {
             var cp = container.compoundPathItems[c];
-            applyBlendByName(cp);
+            if (!inheritedFromLayer) {
+              applyBlendByName(cp);
+            }
           }
         }
       } catch (_cpErr) {}
@@ -247,7 +306,9 @@
         if (container.pathItems && container.pathItems.length > 0) {
           for (var p = 0; p < container.pathItems.length; p++) {
             var pathEl = container.pathItems[p];
-            applyBlendByName(pathEl);
+            if (!inheritedFromLayer) {
+              applyBlendByName(pathEl);
+            }
           }
         }
       } catch (_pathErr) {}
@@ -255,8 +316,17 @@
 
     for (var i = 0; i < doc.layers.length; i++) {
       var topLayer = doc.layers[i];
-      applyBlendByName(topLayer);
-      walkContainer(topLayer);
+      var topName = '';
+      try {
+        topName = topLayer.name ? String(topLayer.name) : '';
+      } catch (_topNameErr) {}
+      var topSpec = detectBlendSpec(topName);
+      if (topSpec) {
+        applyBlendToLayerTree(topLayer, topSpec);
+        walkContainer(topLayer, true);
+      } else {
+        walkContainer(topLayer, false);
+      }
     }
 
     return counts;
@@ -278,17 +348,86 @@
 
     var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     var hasItems = false;
-    for (var i = 0; i < doc.pageItems.length; i++) {
-      var item = doc.pageItems[i];
-      if (item.hidden || item.guides) continue;
+
+    function addBounds(b) {
+      if (!b || b.length < 4) return;
+      if (b[0] < minX) minX = b[0];
+      if (b[1] > maxY) maxY = b[1];
+      if (b[2] > maxX) maxX = b[2];
+      if (b[3] < minY) minY = b[3];
+      hasItems = true;
+    }
+
+    function findClippingMaskItem(groupItem) {
       try {
-        var b = item.visibleBounds; // [left, top, right, bottom]
-        if (b[0] < minX) minX = b[0];
-        if (b[1] > maxY) maxY = b[1];
-        if (b[2] > maxX) maxX = b[2];
-        if (b[3] < minY) minY = b[3];
-        hasItems = true;
-      } catch (_bErr) {}
+        if (groupItem.pathItems && groupItem.pathItems.length > 0) {
+          for (var p = 0; p < groupItem.pathItems.length; p++) {
+            if (groupItem.pathItems[p].clipping === true) {
+              return groupItem.pathItems[p];
+            }
+          }
+        }
+      } catch (_cmPathErr) {}
+      try {
+        if (groupItem.compoundPathItems && groupItem.compoundPathItems.length > 0) {
+          for (var c = 0; c < groupItem.compoundPathItems.length; c++) {
+            var cp = groupItem.compoundPathItems[c];
+            if (cp.pathItems && cp.pathItems.length > 0 && cp.pathItems[0].clipping === true) {
+              return cp;
+            }
+          }
+        }
+      } catch (_cmCpErr) {}
+      return null;
+    }
+
+    // Clip-mask-aware hierarchical bounds walk: when a GroupItem is clipped (`grp.clipped === true`),
+    // measure ONLY its clipping mask bounds so properly clipped reflections or Artboard_Clip layers
+    // never report false artboard bleed from hidden unclipped descendant geometry.
+    function walkVisibleContainer(container) {
+      if (!container) return;
+
+      // Sublayers (when container is a Layer)
+      try {
+        if (container.layers && container.layers.length > 0) {
+          for (var l = 0; l < container.layers.length; l++) {
+            var sub = container.layers[l];
+            if (sub.visible) walkVisibleContainer(sub);
+          }
+        }
+      } catch (_wlErr) {}
+
+      // Direct pageItems (GroupItem, PathItem, CompoundPathItem, TextFrame, RasterItem, etc.)
+      try {
+        if (container.pageItems && container.pageItems.length > 0) {
+          for (var i = 0; i < container.pageItems.length; i++) {
+            var item = container.pageItems[i];
+            if (!item || item.hidden || item.guides) continue;
+            if (item.typename === 'GroupItem') {
+              if (item.clipped === true) {
+                var clipMask = findClippingMaskItem(item);
+                if (clipMask) {
+                  try {
+                    addBounds(clipMask.visibleBounds);
+                    continue;
+                  } catch (_cmBndErr) {}
+                }
+              }
+              walkVisibleContainer(item);
+            } else {
+              try {
+                addBounds(item.visibleBounds);
+              } catch (_bErr) {}
+            }
+          }
+        }
+      } catch (_wpiErr) {}
+    }
+
+    for (var li = 0; li < doc.layers.length; li++) {
+      var topLayer = doc.layers[li];
+      if (!topLayer.visible) continue;
+      walkVisibleContainer(topLayer);
     }
 
     var artW = hasItems ? Math.max(0, maxX - minX) : 0;
@@ -1028,7 +1167,7 @@
           epsPurePassCount++;
           lines.push(
             '   .EPS : ' + r.epsAudit.sizeMb.toFixed(2) +
-            ' MB — PASS (Live Rasters: 0, Placed: 0' + agmNote + ')'
+            ' MB — PASS — 100% Pure Vector (Live Rasters: 0, Placed: 0' + agmNote + ')'
           );
         } else if (r.epsAudit.exists) {
           epsRasterWarnCount++;

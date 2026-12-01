@@ -587,6 +587,143 @@ export function filterSvgToIsolatedLayers(
 }
 
 /**
+ * Prepares an offscreen isolated SVG snapshot for rasterization onto a 2D canvas:
+ * 1. Sets exact cropped `viewBox` + output `width`/`height`.
+ * 2. Strips CSS `isolation` / `transition` inline styles from the root `<svg>` and ancestor
+ *    `<g>` wrappers so `mix-blend-mode: screen` / `multiply` cannot be trapped inside an
+ *    isolated child stacking context.
+ * 3. Injects a `viewBox`-aligned backdrop `<rect x="viewX" y="viewY" width="viewW" height="viewH">`
+ *    directly inside the `<svg>` right after `<defs>` (solid hex OR inline SVG checkerboard
+ *    `<pattern>`) so `mix-blend-mode: screen` / `multiply` always composite against real
+ *    backdrop pixels rather than transparent alpha.
+ */
+export function prepareIsolatedSnapshotSvg(
+  svgString: string,
+  options: {
+    viewBox: { x: number; y: number; width: number; height: number };
+    outputWidth: number;
+    outputHeight: number;
+    backdropMode: 'document' | 'solid' | 'checkerboard';
+    backdropColor?: string;
+  }
+): string {
+  const { doc, svg } = parseSvgRoot(svgString);
+  const vx = Number.isFinite(options.viewBox.x) ? options.viewBox.x : 0;
+  const vy = Number.isFinite(options.viewBox.y) ? options.viewBox.y : 0;
+  const vw = Math.max(1, Number.isFinite(options.viewBox.width) ? options.viewBox.width : 1);
+  const vh = Math.max(1, Number.isFinite(options.viewBox.height) ? options.viewBox.height : 1);
+  const outW = Math.max(2, Math.round(options.outputWidth));
+  const outH = Math.max(2, Math.round(options.outputHeight));
+
+  svg.setAttribute('xmlns', SVG_NS);
+  svg.setAttribute('viewBox', `${vx} ${vy} ${vw} ${vh}`);
+  svg.setAttribute('width', String(outW));
+  svg.setAttribute('height', String(outH));
+
+  // Strip `isolation` / `transition` CSS declarations from root `<svg>` and `<g>` wrappers
+  // so blend modes (`mix-blend-mode: screen` / `multiply`) composite cleanly onto the backdrop.
+  const stripStackingBlockers = (el: Element) => {
+    const rawStyle = el.getAttribute('style');
+    if (rawStyle) {
+      const cleaned = rawStyle
+        .split(';')
+        .map((part) => part.trim())
+        .filter((part) => part && !/^(?:isolation|transition(?:-[a-z-]+)?)\s*:/i.test(part))
+        .join('; ');
+      if (cleaned) el.setAttribute('style', cleaned);
+      else el.removeAttribute('style');
+    }
+    if (el.hasAttribute('isolation')) {
+      el.removeAttribute('isolation');
+    }
+  };
+
+  stripStackingBlockers(svg);
+  for (const g of Array.from(svg.querySelectorAll('g'))) {
+    if (g.closest('defs')) continue;
+    stripStackingBlockers(g);
+  }
+
+  // Remove any previous synthetic snapshot backdrop nodes if re-invoked
+  for (const prev of Array.from(svg.querySelectorAll('[data-vm-snapshot-backdrop="true"]'))) {
+    prev.remove();
+  }
+
+  if (options.backdropMode === 'solid' || options.backdropMode === 'checkerboard') {
+    const backdropRect = doc.createElementNS(SVG_NS, 'rect');
+    backdropRect.setAttribute('data-vm-snapshot-backdrop', 'true');
+    backdropRect.setAttribute('x', String(vx));
+    backdropRect.setAttribute('y', String(vy));
+    backdropRect.setAttribute('width', String(vw));
+    backdropRect.setAttribute('height', String(vh));
+
+    if (options.backdropMode === 'solid') {
+      const solidHex =
+        options.backdropColor && /^#[0-9a-fA-F]{6}$/.test(options.backdropColor.trim())
+          ? options.backdropColor.trim().toUpperCase()
+          : '#F1F5F9';
+      backdropRect.setAttribute('fill', solidHex);
+    } else {
+      const defs = getOrCreateDefs(doc, svg);
+      const patternId = '__vm_iso_checker__';
+      const existingPat = defs.querySelector(`#${patternId}`);
+      if (existingPat) existingPat.remove();
+
+      const tileUnits = Math.max(1, Math.round(((16 * vw) / outW) * 100) / 100);
+      const pattern = doc.createElementNS(SVG_NS, 'pattern');
+      pattern.setAttribute('id', patternId);
+      pattern.setAttribute('data-vm-snapshot-backdrop', 'true');
+      pattern.setAttribute('patternUnits', 'userSpaceOnUse');
+      pattern.setAttribute('x', String(vx));
+      pattern.setAttribute('y', String(vy));
+      pattern.setAttribute('width', String(tileUnits * 2));
+      pattern.setAttribute('height', String(tileUnits * 2));
+
+      const baseTile = doc.createElementNS(SVG_NS, 'rect');
+      baseTile.setAttribute('x', '0');
+      baseTile.setAttribute('y', '0');
+      baseTile.setAttribute('width', String(tileUnits * 2));
+      baseTile.setAttribute('height', String(tileUnits * 2));
+      baseTile.setAttribute('fill', '#64748B');
+
+      const altTile1 = doc.createElementNS(SVG_NS, 'rect');
+      altTile1.setAttribute('x', '0');
+      altTile1.setAttribute('y', '0');
+      altTile1.setAttribute('width', String(tileUnits));
+      altTile1.setAttribute('height', String(tileUnits));
+      altTile1.setAttribute('fill', '#78869B');
+
+      const altTile2 = doc.createElementNS(SVG_NS, 'rect');
+      altTile2.setAttribute('x', String(tileUnits));
+      altTile2.setAttribute('y', String(tileUnits));
+      altTile2.setAttribute('width', String(tileUnits));
+      altTile2.setAttribute('height', String(tileUnits));
+      altTile2.setAttribute('fill', '#78869B');
+
+      pattern.appendChild(baseTile);
+      pattern.appendChild(altTile1);
+      pattern.appendChild(altTile2);
+      defs.appendChild(pattern);
+
+      backdropRect.setAttribute('fill', `url(#${patternId})`);
+    }
+
+    // Insert backdrop right after the last root <defs> (or as first child of <svg>)
+    const rootDefs = Array.from(svg.children).filter((c) => c.tagName.toLowerCase() === 'defs');
+    const lastDefs = rootDefs.length > 0 ? rootDefs[rootDefs.length - 1] : null;
+    if (lastDefs && lastDefs.nextSibling) {
+      svg.insertBefore(backdropRect, lastDefs.nextSibling);
+    } else if (lastDefs) {
+      svg.appendChild(backdropRect);
+    } else {
+      svg.insertBefore(backdropRect, svg.firstChild);
+    }
+  }
+
+  return serializeSvgRoot(svg);
+}
+
+/**
  * Transitively removes unreferenced `<defs>` definitions (gradients, clipPaths, masks,
  * patterns, filters, symbols, markers) that are not reachable from any non-`<defs>` element.
  */

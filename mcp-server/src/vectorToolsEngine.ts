@@ -1733,7 +1733,11 @@ export interface CreateWaterReflectionResult {
   opaqueBake: boolean;
   artboardClamped: boolean;
   skippedTranslucentOverlayCount: number;
+  preservedScreenCount: number;
+  preservedMultiplyCount: number;
 }
+
+type ReflectionBlendMode = 'normal' | 'screen' | 'multiply';
 
 interface ReflectionPaintAttrs {
   fill: string;
@@ -1745,6 +1749,9 @@ interface ReflectionPaintAttrs {
   opacity: number;
   fillOpacity?: string;
   strokeOpacity?: string;
+  blendMode?: ReflectionBlendMode;
+  emittedId?: string;
+  clipPathRef?: string;
 }
 
 const REFLECTION_PRIMITIVE_TAGS = new Set([
@@ -1818,6 +1825,29 @@ function blendCssColorOverHex(fgRaw: string, keepAlpha: number, bgHex: string): 
     fg.g * a + bg.g * (1 - a),
     fg.b * a + bg.b * (1 - a)
   );
+}
+
+/**
+ * Computes reflected 100% opaque RGB color for a source paint under a given blend mode:
+ * - `screen`: attenuates toward pure black `#000000` (`C_reflected = k * C_s`) so `#000000`
+ *   edges remain 100% invisible over reflected walls, windows, AND water under `mix-blend-mode: screen`.
+ * - `multiply`: attenuates toward pure white `#FFFFFF` (`C_reflected = 1 - k * (1 - C_s)`) so `#FFFFFF`
+ *   edges remain 100% invisible under `mix-blend-mode: multiply`.
+ * - `normal`: pre-blends opaquely toward water `fadeColor`.
+ */
+function blendCssColorForReflectionMode(
+  fgRaw: string,
+  keepAlpha: number,
+  blendMode: ReflectionBlendMode,
+  waterHex: string
+): string {
+  if (blendMode === 'screen') {
+    return blendCssColorOverHex(fgRaw, keepAlpha, '#000000');
+  }
+  if (blendMode === 'multiply') {
+    return blendCssColorOverHex(fgRaw, keepAlpha, '#FFFFFF');
+  }
+  return blendCssColorOverHex(fgRaw, keepAlpha, waterHex);
 }
 
 function parseOptionalOpacity(raw?: string): number {
@@ -1911,7 +1941,11 @@ function getSvgAttrOrStyle(el: Element, attr: string): string | undefined {
 }
 
 function buildWarpedPathElement(d: string, paint: ReflectionPaintAttrs, forceOpaque = false): string {
-  const attrs: string[] = [`d="${escapeXmlAttr(d)}"`];
+  const attrs: string[] = [];
+  if (paint.emittedId) {
+    attrs.push(`id="${escapeXmlAttr(paint.emittedId)}"`);
+  }
+  attrs.push(`d="${escapeXmlAttr(d)}"`);
   attrs.push(`fill="${escapeXmlAttr(paint.fill)}"`);
   if (paint.fillRule && paint.fillRule !== 'nonzero') {
     attrs.push(`fill-rule="${escapeXmlAttr(paint.fillRule)}"`);
@@ -1936,6 +1970,14 @@ function buildWarpedPathElement(d: string, paint: ReflectionPaintAttrs, forceOpa
   }
   if (!forceOpaque && Number.isFinite(paint.opacity) && paint.opacity < 0.999) {
     attrs.push(`opacity="${roundCoord(Math.max(0, Math.min(1, paint.opacity)))}"`);
+  }
+  if (paint.clipPathRef) {
+    attrs.push(`clip-path="url(#${escapeXmlAttr(paint.clipPathRef)})"`);
+  }
+  if (paint.blendMode === 'screen') {
+    attrs.push('style="mix-blend-mode: screen"');
+  } else if (paint.blendMode === 'multiply') {
+    attrs.push('style="mix-blend-mode: multiply"');
   }
   return `<path ${attrs.join(' ')} />`;
 }
@@ -2067,9 +2109,11 @@ export function runCreateWaterReflection(params: {
       srcMaxY = Math.max(srcMaxY, b.y + b.height);
     }
 
+    // Keep original `id` intact until `walkAndTag` inspects it for `*_Screen` / `*_Multiply` suffixes;
+    // `walkAndTag` strips all container IDs and replaces primitive IDs with transient `__vmw_*` tags so
+    // zero duplicate element IDs ever appear in the reflected output.
     const cleaned = rewriteDefRefs(src.outerSvg)
       .replace(/<defs\b[^>]*>[\s\S]*?<\/defs>/gi, '')
-      .replace(/\s+id\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
       .replace(/\s+data-vm-[a-z0-9-]+\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
       .replace(
         /\s+xmlns(?::svg)?\s*=\s*(?:"http:\/\/www\.w3\.org\/2000\/svg"|'http:\/\/www\.w3\.org\/2000\/svg')/gi,
@@ -2279,12 +2323,14 @@ export function runCreateWaterReflection(params: {
         const svgRoot = parsedDoc?.documentElement;
         if (svgRoot) {
           let seq = 0;
-          let preSkippedScreenCount = 0;
-          const isScreenBlendEl = (node: Element): boolean => {
+          const detectElementBlendMode = (node: Element): ReflectionBlendMode | undefined => {
             const blend = (getSvgAttrOrStyle(node, 'mix-blend-mode') ?? '').trim().toLowerCase();
-            if (blend === 'screen') return true;
+            if (blend === 'screen') return 'screen';
+            if (blend === 'multiply') return 'multiply';
             const nodeId = node.getAttribute('id') ?? '';
-            return /_Screen($|_)/i.test(nodeId);
+            if (/_Screen($|_| )/i.test(nodeId)) return 'screen';
+            if (/_Multiply($|_| )/i.test(nodeId)) return 'multiply';
+            return undefined;
           };
 
           const walkAndTag = (
@@ -2299,6 +2345,7 @@ export function runCreateWaterReflection(params: {
               fillOpacity?: string;
               strokeOpacity?: string;
               opacity: number;
+              blendMode: ReflectionBlendMode;
             }
           ): void => {
             const tag = el.tagName.toLowerCase();
@@ -2307,13 +2354,8 @@ export function runCreateWaterReflection(params: {
             const visibility = getSvgAttrOrStyle(el, 'visibility');
             if (display === 'none' || visibility === 'hidden') return;
 
-            // In opaqueBake mode, skip any Screen-blended glow element or *_Screen group
-            // so #000000 glow edges are never baked opaquely onto water as dark rings/triangles.
-            if (opaqueBake && isScreenBlendEl(el)) {
-              preSkippedScreenCount++;
-              el.remove();
-              return;
-            }
+            const curBlendMode: ReflectionBlendMode =
+              detectElementBlendMode(el) ?? inherited.blendMode;
 
             const ownOpStr = getSvgAttrOrStyle(el, 'opacity');
             const ownOp = ownOpStr !== undefined ? parseFloat(ownOpStr) : 1;
@@ -2330,6 +2372,7 @@ export function runCreateWaterReflection(params: {
               fillOpacity: getSvgAttrOrStyle(el, 'fill-opacity') ?? inherited.fillOpacity,
               strokeOpacity: getSvgAttrOrStyle(el, 'stroke-opacity') ?? inherited.strokeOpacity,
               opacity: curOpacity,
+              blendMode: curBlendMode,
             };
 
             if (REFLECTION_PRIMITIVE_TAGS.has(tag)) {
@@ -2346,8 +2389,14 @@ export function runCreateWaterReflection(params: {
                 opacity: curStyle.opacity,
                 fillOpacity: curStyle.fillOpacity,
                 strokeOpacity: curStyle.strokeOpacity,
+                blendMode: curStyle.blendMode,
               });
               return;
+            }
+
+            // Strip original container IDs so Paper.js never retains duplicate IDs
+            if (el.hasAttribute('id')) {
+              el.removeAttribute('id');
             }
 
             const children = Array.from(el.children);
@@ -2356,7 +2405,7 @@ export function runCreateWaterReflection(params: {
             }
           };
 
-          walkAndTag(svgRoot, { opacity: 1 });
+          walkAndTag(svgRoot, { opacity: 1, blendMode: 'normal' });
           const serializer = new XmlSerializerCtor();
           taggedSvgForPaper = serializer.serializeToString(svgRoot);
         }
@@ -2495,12 +2544,19 @@ export function runCreateWaterReflection(params: {
   const outputGroups: string[] = [];
   let emittedSliceCount = 1;
   let skippedTranslucentOverlayCount = 0;
+  let preservedScreenCount = 0;
+  let preservedMultiplyCount = 0;
 
   if (opaqueBake) {
     // EPS-10 Zero-Raster Opaque Bake Mode (DEFAULT):
-    // Mathematically pre-blends every solid fill, stroke, and gradient stop toward `bakeColor`
-    // using vertical distance below `waterlineY`, emitting 100% opaque pure vector paths with
-    // ZERO `<g opacity < 1>`, ZERO `stop-opacity < 1`, and ZERO fade-overlay clipPath.
+    // - Normal opaque paths: mathematically pre-blended toward `bakeColor` by vertical distance below `waterlineY`.
+    // - `*_Screen` glows: PRESERVED with `style="mix-blend-mode: screen"` + unique `*_Screen` ID + 100% opaque
+    //   stops attenuated toward `#000000` (`C_reflected = k * C_s`), so `#000000` edges remain 100% invisible
+    //   over reflected walls, windows, AND water while luminous centers glow naturally.
+    // - `*_Multiply` shadows: PRESERVED with `style="mix-blend-mode: multiply"` + unique `*_Multiply` ID + 100%
+    //   opaque stops attenuated toward `#FFFFFF` (`C_reflected = 1 - k * (1 - C_s)`).
+    // - Non-blend translucent overlays (glass tints/glare with opacity < 0.6 or gradient max stop-opacity < 0.7)
+    //   are skipped so warm lit interiors stay crisp.
     const parsedFade = params.fadeColor ? parseCssColorWithAlpha(params.fadeColor) : null;
     const bakeColor = parsedFade
       ? rgbToHex(parsedFade.r, parsedFade.g, parsedFade.b)
@@ -2554,7 +2610,8 @@ export function runCreateWaterReflection(params: {
       pathMinY: number,
       pathMaxY: number,
       pathMidY: number,
-      pathAlpha: number
+      pathAlpha: number,
+      blendMode: ReflectionBlendMode
     ): string | null => {
       const srcEl = rawGradientById.get(rawGradId);
       if (!srcEl) {
@@ -2565,7 +2622,7 @@ export function runCreateWaterReflection(params: {
       const qMin = Math.round(evalNormalizedT(pathMinY) * 40);
       const qMax = Math.round(evalNormalizedT(pathMaxY) * 40);
       const qAlpha = Math.round(Math.max(0, Math.min(1, pathAlpha)) * 50);
-      const cacheKey = `${rawGradId}|${qMin}|${qMax}|${qAlpha}`;
+      const cacheKey = `${rawGradId}|${blendMode}|${qMin}|${qMax}|${qAlpha}`;
       const cached = bakedGradCache.get(cacheKey);
       if (cached) return cached;
 
@@ -2611,7 +2668,7 @@ export function runCreateWaterReflection(params: {
         }
 
         const keep = evalKeepFactor(stopY) * pathAlpha * stopOpacity;
-        const bakedStopHex = blendCssColorOverHex(stopColor, keep, bakeColor);
+        const bakedStopHex = blendCssColorForReflectionMode(stopColor, keep, blendMode, bakeColor);
         stopMarkupParts.push(
           `<stop offset="${escapeXmlAttr(offsetAttr)}" stop-color="${bakedStopHex}" />`
         );
@@ -2630,7 +2687,8 @@ export function runCreateWaterReflection(params: {
       pathMinY: number,
       pathMaxY: number,
       pathMidY: number,
-      pathAlpha: number
+      pathAlpha: number,
+      blendMode: ReflectionBlendMode
     ): string => {
       const trimmed = rawPaint.trim();
       if (!trimmed || trimmed.toLowerCase() === 'none') return 'none';
@@ -2641,12 +2699,13 @@ export function runCreateWaterReflection(params: {
           pathMinY,
           pathMaxY,
           pathMidY,
-          pathAlpha
+          pathAlpha,
+          blendMode
         );
         return bakedGradId ? `url(#${bakedGradId})` : trimmed;
       }
       const keep = evalKeepFactor(pathMidY) * pathAlpha;
-      return blendCssColorOverHex(trimmed, keep, bakeColor);
+      return blendCssColorForReflectionMode(trimmed, keep, blendMode, bakeColor);
     };
 
     // Inspect gradient max stop-opacity so translucent glass tints, glares, light cones,
@@ -2694,12 +2753,29 @@ export function runCreateWaterReflection(params: {
       return colorAlpha * attrAlpha < 0.6;
     };
 
-    const opaquePathElements: string[] = [];
+    const waterlineClipId = `${prefix}_waterline_clip`;
+    let pendingNormalPaths: string[] = [];
+    const flushNormalChunk = () => {
+      if (pendingNormalPaths.length === 0) return;
+      outputGroups.push(
+        `<g clip-path="url(#${escapeXmlAttr(waterlineClipId)})">\n${pendingNormalPaths.join('\n')}\n</g>`
+      );
+      pendingNormalPaths = [];
+    };
+
     for (const rec of warpedRecords) {
+      const recBlendMode: ReflectionBlendMode = rec.paint.blendMode ?? 'normal';
+      const isBlendPreserved = recBlendMode === 'screen' || recBlendMode === 'multiply';
       const baseOp = Number.isFinite(rec.paint.opacity) ? rec.paint.opacity : 1;
-      // Skip low-opacity translucent overlays (glass glare, downlight cones, halos) so they
-      // never turn into solid water-colored slabs blocking opaque geometry beneath them.
-      if (baseOp < 0.6) {
+
+      if (baseOp <= 0.01) {
+        skippedTranslucentOverlayCount++;
+        continue;
+      }
+
+      // For normal (non-blend) layers, skip low-opacity translucent overlays (glass tints/glare)
+      // so they never turn into solid water-colored slabs blocking warm interiors underneath.
+      if (!isBlendPreserved && baseOp < 0.6) {
         skippedTranslucentOverlayCount++;
         continue;
       }
@@ -2710,8 +2786,10 @@ export function runCreateWaterReflection(params: {
       const hasFill = rec.paint.fill.trim().toLowerCase() !== 'none';
       const hasStroke = Boolean(rec.paint.stroke && rec.paint.stroke.trim().toLowerCase() !== 'none');
 
-      const skipFill = hasFill && isTranslucentOverlayPaint(rec.paint.fill, fillAlpha);
-      const skipStroke = hasStroke && isTranslucentOverlayPaint(rec.paint.stroke!, strokeAlpha);
+      const skipFill =
+        !isBlendPreserved && hasFill && isTranslucentOverlayPaint(rec.paint.fill, fillAlpha);
+      const skipStroke =
+        !isBlendPreserved && hasStroke && isTranslucentOverlayPaint(rec.paint.stroke!, strokeAlpha);
 
       const effectiveFill = skipFill ? 'none' : rec.paint.fill;
       const effectiveStroke = skipStroke ? undefined : rec.paint.stroke;
@@ -2727,22 +2805,66 @@ export function runCreateWaterReflection(params: {
         skippedTranslucentOverlayCount++;
       }
 
-      const bakedFill = bakePaintValue(effectiveFill, rec.minY, rec.maxY, rec.midY, fillAlpha);
+      const bakedFill = bakePaintValue(
+        effectiveFill,
+        rec.minY,
+        rec.maxY,
+        rec.midY,
+        fillAlpha,
+        recBlendMode
+      );
       const bakedStroke =
         effectiveStroke && effectiveStroke.toLowerCase() !== 'none'
-          ? bakePaintValue(effectiveStroke, rec.minY, rec.maxY, rec.midY, strokeAlpha)
+          ? bakePaintValue(
+              effectiveStroke,
+              rec.minY,
+              rec.maxY,
+              rec.midY,
+              strokeAlpha,
+              recBlendMode
+            )
           : undefined;
 
-      const opaquePaint: ReflectionPaintAttrs = {
-        fill: bakedFill,
-        stroke: bakedStroke,
-        strokeWidth: rec.paint.strokeWidth,
-        strokeLinecap: rec.paint.strokeLinecap,
-        strokeLinejoin: rec.paint.strokeLinejoin,
-        fillRule: rec.paint.fillRule,
-        opacity: 1,
-      };
-      opaquePathElements.push(buildWarpedPathElement(rec.d, opaquePaint, true));
+      if (isBlendPreserved) {
+        // Emit Screen / Multiply paths directly as clipped sibling paths (NOT inside a `<g clip-path>`
+        // container) so browser SVG compositors never isolate them from the lake water layer behind,
+        // while preserving exact Z-order relative to reflected architecture and strict artboard clipping.
+        flushNormalChunk();
+        const emittedId =
+          recBlendMode === 'screen'
+            ? `${prefix}_glow_${preservedScreenCount++}_Screen`
+            : `${prefix}_shadow_${preservedMultiplyCount++}_Multiply`;
+
+        const blendedPaint: ReflectionPaintAttrs = {
+          fill: bakedFill,
+          stroke: bakedStroke,
+          strokeWidth: rec.paint.strokeWidth,
+          strokeLinecap: rec.paint.strokeLinecap,
+          strokeLinejoin: rec.paint.strokeLinejoin,
+          fillRule: rec.paint.fillRule,
+          opacity: 1,
+          blendMode: recBlendMode,
+          emittedId,
+          clipPathRef: waterlineClipId,
+        };
+        outputGroups.push(buildWarpedPathElement(rec.d, blendedPaint, true));
+      } else {
+        const opaquePaint: ReflectionPaintAttrs = {
+          fill: bakedFill,
+          stroke: bakedStroke,
+          strokeWidth: rec.paint.strokeWidth,
+          strokeLinecap: rec.paint.strokeLinecap,
+          strokeLinejoin: rec.paint.strokeLinejoin,
+          fillRule: rec.paint.fillRule,
+          opacity: 1,
+        };
+        pendingNormalPaths.push(buildWarpedPathElement(rec.d, opaquePaint, true));
+      }
+    }
+
+    flushNormalChunk();
+    if (outputGroups.length === 0) {
+      outputGroups.push(`<g clip-path="url(#${escapeXmlAttr(waterlineClipId)})"></g>`);
     }
 
     for (const nonGradId of usedNonGradIds) {
@@ -2751,16 +2873,12 @@ export function runCreateWaterReflection(params: {
     }
     defsEntries.push(...bakedDefsList);
 
-    const waterlineClipId = `${prefix}_waterline_clip`;
     defsEntries.push(
       `<clipPath id="${escapeXmlAttr(waterlineClipId)}">` +
         `<rect x="${clipLeftX}" y="${clipTopY}" width="${clipWidth}" height="${clipHeight}" />` +
         `</clipPath>`
     );
 
-    outputGroups.push(
-      `<g clip-path="url(#${escapeXmlAttr(waterlineClipId)})">\n${opaquePathElements.join('\n')}\n</g>`
-    );
     emittedSliceCount = 1;
   } else {
     // Legacy opt-in translucent alpha mode (strictly clamped to artboard bounds)
@@ -2892,6 +3010,8 @@ export function runCreateWaterReflection(params: {
     opaqueBake,
     artboardClamped,
     skippedTranslucentOverlayCount,
+    preservedScreenCount,
+    preservedMultiplyCount,
   };
 }
 
