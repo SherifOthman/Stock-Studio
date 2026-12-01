@@ -48,9 +48,10 @@ export const ExportDialog: React.FC = () => {
   const allowVideo = ENABLE_MOTION_STUDIO && mode === 'motion';
   const [tab, setTab] = useState<ExportTab>('svg');
 
-  // SVG Options
+  // SVG Options (Microstock EPS-10 Safe defaults clipToArtboard=true for stock safety)
+  const [svgMicrostockSafe, setSvgMicrostockSafe] = useState(true);
   const [svgFlatten, setSvgFlatten] = useState(false);
-  const [svgClipToArtboard, setSvgClipToArtboard] = useState(false);
+  const [svgClipToArtboard, setSvgClipToArtboard] = useState(true);
   const [svgIncludeHidden, setSvgIncludeHidden] = useState(false);
   const [svgBgMode, setSvgBgMode] = useState<ArtboardBackgroundMode>('solid');
 
@@ -133,12 +134,14 @@ export const ExportDialog: React.FC = () => {
     setStatusText('Building clean SVG...');
     try {
       const adapter = getActiveRenderAdapter();
+      const effectiveFlatten = svgMicrostockSafe ? true : svgFlatten;
+      const effectiveClip = svgMicrostockSafe ? true : svgClipToArtboard;
       const blob = await adapter.exportSvg(doc, {
         filename: `${safeBaseName}.svg`,
         backgroundMode: svgBgMode,
-        flattenOpacity: svgFlatten,
+        flattenOpacity: effectiveFlatten,
         includeHiddenLayers: svgIncludeHidden,
-        clipToArtboard: svgClipToArtboard,
+        clipToArtboard: effectiveClip,
       });
       triggerBlobDownload(blob, `${safeBaseName}.svg`);
       setStatusText(`Saved ${safeBaseName}.svg`);
@@ -279,26 +282,71 @@ export const ExportDialog: React.FC = () => {
 
             {/* TAB 1: Clean SVG */}
             <TabsContent value="svg" className="mt-4 flex flex-col gap-3">
-              <div
-                className={`rounded-md border px-3 py-2 flex items-center gap-2 text-xs font-medium ${
-                  auditReport.status === 'PASS'
-                    ? 'bg-[#0F241D] border-[#1D5440] text-[#6EE7B7]'
-                    : auditReport.status === 'WARN'
-                      ? 'bg-[#251E11] border-[#59441C] text-[#FCD34D]'
-                      : 'bg-[#2A151B] border-[#5C2332] text-[#FCA5A5]'
-                }`}
-              >
-                {auditReport.status === 'PASS' ? (
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                ) : auditReport.status === 'WARN' ? (
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                ) : (
-                  <XCircle className="w-4 h-4 shrink-0" />
-                )}
-                <span>Stock Audit: {auditReport.status}</span>
-              </div>
+              {(() => {
+                const rasterRiskCount = auditReport.issues.filter(
+                  (i) => i.code === 'EPS10_RASTER_RISK'
+                ).length;
+                const bleedCount = auditReport.issues.filter(
+                  (i) => i.code === 'ARTBOARD_BLEED_CLIP_OR_RECT'
+                ).length;
+                return (
+                  <div
+                    className={`rounded-md border px-3 py-2 flex flex-col gap-1 text-xs font-medium ${
+                      auditReport.status === 'PASS'
+                        ? 'bg-[#0F241D] border-[#1D5440] text-[#6EE7B7]'
+                        : auditReport.status === 'WARN'
+                          ? 'bg-[#251E11] border-[#59441C] text-[#FCD34D]'
+                          : 'bg-[#2A151B] border-[#5C2332] text-[#FCA5A5]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      {auditReport.status === 'PASS' ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      ) : auditReport.status === 'WARN' ? (
+                        <AlertTriangle className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <XCircle className="w-4 h-4 shrink-0" />
+                      )}
+                      <span>Stock Audit: {auditReport.status}</span>
+                    </div>
+                    {(rasterRiskCount > 0 || bleedCount > 0) && (
+                      <div className="text-[11px] font-normal opacity-90 pl-6">
+                        {rasterRiskCount > 0
+                          ? `${rasterRiskCount} EPS-10 alpha-gradient raster trigger(s) detected — Microstock EPS-10 Safe will bake them opaque.`
+                          : null}
+                        {rasterRiskCount > 0 && bleedCount > 0 ? ' ' : null}
+                        {bleedCount > 0
+                          ? `${bleedCount} artboard bleed element(s) — Clip to Artboard will contain bounds.`
+                          : null}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div className="flex flex-col gap-3 bg-[#151A25] border border-[#222A3C] rounded-lg p-3.5">
+                <div className="flex items-center justify-between gap-4 pb-2.5 border-b border-[#222A3C]">
+                  <div className="flex flex-col">
+                    <span className="text-xs font-semibold text-[#E6ECF8]">
+                      Microstock EPS-10 Safe
+                    </span>
+                    <span className="text-[11px] text-[#7D89A6]">
+                      Clips to artboard &amp; bakes alpha gradients to 100% opaque vectors
+                    </span>
+                  </div>
+                  <StudioSwitch
+                    checked={svgMicrostockSafe}
+                    onCheckedChange={(checked) => {
+                      setSvgMicrostockSafe(checked);
+                      if (checked) {
+                        setSvgClipToArtboard(true);
+                        setSvgFlatten(true);
+                      }
+                    }}
+                    aria-label="Microstock EPS-10 Safe"
+                  />
+                </div>
+
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-xs text-[#E6ECF8]">Backdrop</span>
                   <Select
@@ -320,8 +368,11 @@ export const ExportDialog: React.FC = () => {
                     Flatten Opacity (EPS-10 Solid RGB)
                   </span>
                   <StudioSwitch
-                    checked={svgFlatten}
-                    onCheckedChange={setSvgFlatten}
+                    checked={svgMicrostockSafe || svgFlatten}
+                    onCheckedChange={(checked) => {
+                      setSvgFlatten(checked);
+                      if (!checked) setSvgMicrostockSafe(false);
+                    }}
                     aria-label="Flatten Opacity"
                   />
                 </div>
@@ -329,8 +380,11 @@ export const ExportDialog: React.FC = () => {
                 <div className="flex items-center justify-between pt-2.5 border-t border-[#222A3C]">
                   <span className="text-xs text-[#E6ECF8]">Clip to Artboard</span>
                   <StudioSwitch
-                    checked={svgClipToArtboard}
-                    onCheckedChange={setSvgClipToArtboard}
+                    checked={svgMicrostockSafe || svgClipToArtboard}
+                    onCheckedChange={(checked) => {
+                      setSvgClipToArtboard(checked);
+                      if (!checked) setSvgMicrostockSafe(false);
+                    }}
                     aria-label="Clip to Artboard"
                   />
                 </div>

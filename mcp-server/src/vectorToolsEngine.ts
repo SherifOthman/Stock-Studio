@@ -1730,6 +1730,8 @@ export interface CreateWaterReflectionResult {
   sliceCount: number;
   waveCycles: number;
   preservedDefCount: number;
+  opaqueBake: boolean;
+  artboardClamped: boolean;
 }
 
 interface ReflectionPaintAttrs {
@@ -1764,6 +1766,80 @@ const REFLECTION_SKIP_TAGS = new Set([
   'desc',
   'metadata',
 ]);
+
+const DEFAULT_REFLECTION_WATER_HEX = '#1E3A5F';
+
+function parseCssColorWithAlpha(raw?: string): { r: number; g: number; b: number; a: number } | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'none' || trimmed.toLowerCase() === 'transparent') {
+    return null;
+  }
+  const hex = parseHexColor(trimmed);
+  if (hex) return { ...hex, a: 1 };
+
+  const rgbaMatch = trimmed.match(
+    /^rgba?\(\s*([\d.]+%?)\s*[,\s]\s*([\d.]+%?)\s*[,\s]\s*([\d.]+%?)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i
+  );
+  if (rgbaMatch) {
+    const parseChannel = (token: string): number =>
+      token.endsWith('%') ? (parseFloat(token) / 100) * 255 : parseFloat(token);
+    const r = parseChannel(rgbaMatch[1]);
+    const g = parseChannel(rgbaMatch[2]);
+    const b = parseChannel(rgbaMatch[3]);
+    let a = 1;
+    if (rgbaMatch[4] !== undefined) {
+      a = rgbaMatch[4].endsWith('%') ? parseFloat(rgbaMatch[4]) / 100 : parseFloat(rgbaMatch[4]);
+    }
+    if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) {
+      return {
+        r: Math.max(0, Math.min(255, r)),
+        g: Math.max(0, Math.min(255, g)),
+        b: Math.max(0, Math.min(255, b)),
+        a: Number.isFinite(a) ? Math.max(0, Math.min(1, a)) : 1,
+      };
+    }
+  }
+
+  const lower = trimmed.toLowerCase();
+  if (lower === 'white') return { r: 255, g: 255, b: 255, a: 1 };
+  if (lower === 'black') return { r: 0, g: 0, b: 0, a: 1 };
+  return null;
+}
+
+function blendCssColorOverHex(fgRaw: string, keepAlpha: number, bgHex: string): string {
+  const bg = parseHexColor(bgHex) ?? { r: 30, g: 58, b: 95 };
+  const fg = parseCssColorWithAlpha(fgRaw);
+  if (!fg) return bgHex;
+  const a = Math.max(0, Math.min(1, keepAlpha * fg.a));
+  return rgbToHex(
+    fg.r * a + bg.r * (1 - a),
+    fg.g * a + bg.g * (1 - a),
+    fg.b * a + bg.b * (1 - a)
+  );
+}
+
+function parseOptionalOpacity(raw?: string): number {
+  if (raw === undefined || raw === '') return 1;
+  const n = parseFloat(raw);
+  return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1;
+}
+
+function parseGradientOffsetFrac(raw?: string | null): number {
+  if (!raw) return 0;
+  const trimmed = raw.trim();
+  const n = parseFloat(trimmed);
+  if (!Number.isFinite(n)) return 0;
+  return trimmed.endsWith('%') ? Math.max(0, Math.min(1, n / 100)) : Math.max(0, Math.min(1, n));
+}
+
+function parseUnitOrPercent(raw: string | null | undefined, fallback: number): number {
+  if (!raw) return fallback;
+  const trimmed = raw.trim();
+  const n = parseFloat(trimmed);
+  if (!Number.isFinite(n)) return fallback;
+  return trimmed.endsWith('%') ? n / 100 : n;
+}
 
 function flipGradientCoordValue(
   raw: string,
@@ -1833,13 +1909,13 @@ function getSvgAttrOrStyle(el: Element, attr: string): string | undefined {
   return val !== null && val !== '' ? val.trim() : undefined;
 }
 
-function buildWarpedPathElement(d: string, paint: ReflectionPaintAttrs): string {
+function buildWarpedPathElement(d: string, paint: ReflectionPaintAttrs, forceOpaque = false): string {
   const attrs: string[] = [`d="${escapeXmlAttr(d)}"`];
   attrs.push(`fill="${escapeXmlAttr(paint.fill)}"`);
   if (paint.fillRule && paint.fillRule !== 'nonzero') {
     attrs.push(`fill-rule="${escapeXmlAttr(paint.fillRule)}"`);
   }
-  if (paint.fillOpacity !== undefined && paint.fillOpacity !== '1') {
+  if (!forceOpaque && paint.fillOpacity !== undefined && paint.fillOpacity !== '1') {
     attrs.push(`fill-opacity="${escapeXmlAttr(paint.fillOpacity)}"`);
   }
   if (paint.stroke && paint.stroke.toLowerCase() !== 'none') {
@@ -1853,11 +1929,11 @@ function buildWarpedPathElement(d: string, paint: ReflectionPaintAttrs): string 
     if (paint.strokeLinejoin) {
       attrs.push(`stroke-linejoin="${escapeXmlAttr(paint.strokeLinejoin)}"`);
     }
-    if (paint.strokeOpacity !== undefined && paint.strokeOpacity !== '1') {
+    if (!forceOpaque && paint.strokeOpacity !== undefined && paint.strokeOpacity !== '1') {
       attrs.push(`stroke-opacity="${escapeXmlAttr(paint.strokeOpacity)}"`);
     }
   }
-  if (Number.isFinite(paint.opacity) && paint.opacity < 0.999) {
+  if (!forceOpaque && Number.isFinite(paint.opacity) && paint.opacity < 0.999) {
     attrs.push(`opacity="${roundCoord(Math.max(0, Math.min(1, paint.opacity)))}"`);
   }
   return `<path ${attrs.join(' ')} />`;
@@ -1872,11 +1948,13 @@ function buildWarpedPathElement(d: string, paint: ReflectionPaintAttrs): string 
  *   into cubic Béziers, flips vertically around `waterlineY` with `verticalScale`, adaptively
  *   subdivides vertical/sloped edges, and smoothly displaces all points & cubic control handles via:
  *     `dx(y) = waveAmplitudePx * t^0.85 * sin(2π * waveCycles * t^0.72)`
- * - Pure EPS-10 vertical downward fade (ZERO `<mask>`, ZERO `<filter>`):
- *   - When `fadeColor` is omitted: strictly flush zero-overlap `<clipPath>` bands (`y[i+1] === y[i] + h[i]`)
- *     stepping opacity smoothly downward with ZERO horizontal translate shift.
- *   - When `fadeColor` is provided: ONE single smoothly warped reflection group (no slice duplication!)
- *     with a vertical `<linearGradient>` wash of `fadeColor` clipped strictly to the warped reflection silhouette.
+ * - Clamps all generated clip/fade `<rect>` bounds strictly inside `[0, artboard.width] x [0, artboard.height]`
+ *   so wave padding never causes EPS-10 BoundingBox artboard bleed.
+ * - Default `opaqueBake: true` (EPS-10 Zero-Raster commercial mode): mathematically pre-blends every
+ *   reflected path's fills, strokes, and gradient stop colors toward `fadeColor` (or deep water default)
+ *   based on vertical distance below `waterlineY`, emitting 100% opaque pure vector paths with ZERO
+ *   `<g opacity < 1>`, ZERO `stop-opacity < 1`, and ZERO fade-overlay raster triggers.
+ * - Opt-in `opaqueBake: false`: legacy translucent `<g opacity>` + `fadeColor` wash or flush `<clipPath>` bands.
  */
 export function runCreateWaterReflection(params: {
   sources: WaterReflectionSource[];
@@ -1886,6 +1964,8 @@ export function runCreateWaterReflection(params: {
   rippleSlices?: number;
   waveAmplitudePx?: number;
   fadeColor?: string;
+  opaqueBake?: boolean;
+  artboard?: { width: number; height: number };
   idPrefix?: string;
 }): CreateWaterReflectionResult {
   if (!params.sources || params.sources.length === 0) {
@@ -1895,6 +1975,7 @@ export function runCreateWaterReflection(params: {
     throw new Error('waterlineY must be a finite number.');
   }
 
+  const opaqueBake = params.opaqueBake ?? true;
   const waterlineY = roundCoord(params.waterlineY);
   const verticalScale = Math.max(0.15, Math.min(1.0, params.verticalScale ?? 0.55));
   const peakOpacity = Math.max(0.05, Math.min(1.0, params.opacity ?? 0.52));
@@ -1963,7 +2044,9 @@ export function runCreateWaterReflection(params: {
     return flipReflectedGradientDefs(out, waterlineY, verticalScale);
   };
 
-  const defsEntries: string[] = rawDefsChunks.map((chunk) => rewriteDefsIdsAndRefs(chunk));
+  const flippedSourceDefsChunks: string[] = rawDefsChunks.map((chunk) =>
+    rewriteDefsIdsAndRefs(chunk)
+  );
 
   // 2. Prepare cloned source artwork markup & determine vertical reflection extent
   const cleanedSourceSnippets: string[] = [];
@@ -1987,7 +2070,10 @@ export function runCreateWaterReflection(params: {
       .replace(/<defs\b[^>]*>[\s\S]*?<\/defs>/gi, '')
       .replace(/\s+id\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
       .replace(/\s+data-vm-[a-z0-9-]+\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
-      .replace(/\s+xmlns(?::svg)?\s*=\s*(?:"http:\/\/www\.w3\.org\/2000\/svg"|'http:\/\/www\.w3\.org\/2000\/svg')/gi, '')
+      .replace(
+        /\s+xmlns(?::svg)?\s*=\s*(?:"http:\/\/www\.w3\.org\/2000\/svg"|'http:\/\/www\.w3\.org\/2000\/svg')/gi,
+        ''
+      )
       .trim();
 
     if (cleaned) {
@@ -2009,9 +2095,13 @@ export function runCreateWaterReflection(params: {
   // 3. Continuous sinusoidal cubic Bézier wave warping via Paper.js
   interface WarpedPathRecord {
     d: string;
+    paint: ReflectionPaintAttrs;
     elementSvg: string;
     isClosed: boolean;
     hasFill: boolean;
+    minY: number;
+    maxY: number;
+    midY: number;
   }
 
   const warpedRecords: WarpedPathRecord[] = [];
@@ -2020,12 +2110,16 @@ export function runCreateWaterReflection(params: {
   let warpedMinY = Infinity;
   let warpedMaxY = -Infinity;
 
-  const recordWarpedPoint = (p: Vec2): void => {
+  const recordWarpedPoint = (p: Vec2, localY?: { minY: number; maxY: number }): void => {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
     if (p.x < warpedMinX) warpedMinX = p.x;
     if (p.x > warpedMaxX) warpedMaxX = p.x;
     if (p.y < warpedMinY) warpedMinY = p.y;
     if (p.y > warpedMaxY) warpedMaxY = p.y;
+    if (localY) {
+      if (p.y < localY.minY) localY.minY = p.y;
+      if (p.y > localY.maxY) localY.maxY = p.y;
+    }
   };
 
   const evalNormalizedT = (yRefl: number): number =>
@@ -2123,7 +2217,7 @@ export function runCreateWaterReflection(params: {
   };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const warpSinglePaperPathToD = (pathItem: any): string => {
+  const warpSinglePaperPathToD = (pathItem: any, localY: { minY: number; maxY: number }): string => {
     const curves = pathItem.curves ?? [];
     if (curves.length === 0) return '';
     const closed = Boolean(pathItem.closed);
@@ -2141,8 +2235,8 @@ export function runCreateWaterReflection(params: {
       const warpedPieces = warpCubicAdaptive(srcPiece, 0);
       for (let j = 0; j < warpedPieces.length; j++) {
         const wp = warpedPieces[j];
-        recordWarpedPoint(wp.p0);
-        recordWarpedPoint(wp.p3);
+        recordWarpedPoint(wp.p0, localY);
+        recordWarpedPoint(wp.p3, localY);
         if (i === 0 && j === 0) {
           cmds.push(`M ${roundCoord(wp.p0.x)} ${roundCoord(wp.p0.y)}`);
         }
@@ -2293,24 +2387,27 @@ export function runCreateWaterReflection(params: {
               fill: fallback.fill ?? 'none',
               stroke: fallback.stroke,
               strokeWidth:
-                fallback.strokeWidth !== undefined ? String(roundCoord(fallback.strokeWidth)) : undefined,
+                fallback.strokeWidth !== undefined
+                  ? String(roundCoord(fallback.strokeWidth))
+                  : undefined,
               fillRule: fallback.fillRule,
               opacity: Math.max(0, Math.min(1, effectiveOpacity)),
             };
           }
 
+          const localY = { minY: Infinity, maxY: -Infinity };
           let warpedD = '';
           let isClosed = false;
           if (item.className === 'CompoundPath') {
             const parts: string[] = [];
             for (const child of item.children ?? []) {
-              const partD = warpSinglePaperPathToD(child);
+              const partD = warpSinglePaperPathToD(child, localY);
               if (partD) parts.push(partD);
               if (child.closed) isClosed = true;
             }
             warpedD = parts.join(' ');
           } else {
-            warpedD = warpSinglePaperPathToD(item);
+            warpedD = warpSinglePaperPathToD(item, localY);
             isClosed = Boolean(item.closed);
           }
 
@@ -2323,11 +2420,19 @@ export function runCreateWaterReflection(params: {
             continue;
           }
 
+          const minY = Number.isFinite(localY.minY) ? localY.minY : waterlineY;
+          const maxY = Number.isFinite(localY.maxY) ? localY.maxY : reflBottomY;
+          const midY = (minY + maxY) / 2;
+
           warpedRecords.push({
             d: warpedD,
+            paint,
             elementSvg: buildWarpedPathElement(warpedD, paint),
             isClosed,
             hasFill: paint.fill.toLowerCase() !== 'none',
+            minY,
+            maxY,
+            midY,
           });
         }
 
@@ -2336,125 +2441,353 @@ export function runCreateWaterReflection(params: {
     });
   }
 
-  const padX = Math.max(24, waveAmplitudePx + 16);
-  const clipLeftX = roundCoord(
-    Math.min(srcMinX, Number.isFinite(warpedMinX) ? warpedMinX : srcMinX) - padX
-  );
-  const clipRightX = roundCoord(
-    Math.max(srcMaxX, Number.isFinite(warpedMaxX) ? warpedMaxX : srcMaxX) + padX
-  );
-  const clipWidth = roundCoord(Math.max(16, clipRightX - clipLeftX));
+  // 4. Strictly clamp clip/fade bounds inside [0, artboard.width] x [0, artboard.height]
+  const hasArtboard =
+    Boolean(params.artboard) &&
+    Number.isFinite(params.artboard!.width) &&
+    Number.isFinite(params.artboard!.height) &&
+    params.artboard!.width > 0 &&
+    params.artboard!.height > 0;
+  const artW = hasArtboard ? params.artboard!.width : Infinity;
+  const artH = hasArtboard ? params.artboard!.height : Infinity;
 
-  const warpedMarkupBody = warpedRecords.map((r) => r.elementSvg).join('\n');
-  const hasFadeColor = Boolean(params.fadeColor && params.fadeColor.trim());
+  const padX = Math.max(24, waveAmplitudePx + 16);
+  const rawClipLeftX = Math.min(srcMinX, Number.isFinite(warpedMinX) ? warpedMinX : srcMinX) - padX;
+  const rawClipRightX = Math.max(srcMaxX, Number.isFinite(warpedMaxX) ? warpedMaxX : srcMaxX) + padX;
+  const rawClipTopY = waterlineY;
+  const rawClipBottomY = reflBottomY;
+
+  const clampedLeftX = Math.max(0, Math.min(artW, rawClipLeftX));
+  const clampedRightX = Math.max(clampedLeftX, Math.min(artW, rawClipRightX));
+  const clampedTopY = Math.max(0, Math.min(artH, rawClipTopY));
+  const clampedBottomY = Math.max(clampedTopY, Math.min(artH, rawClipBottomY));
+
+  const artboardClamped =
+    Math.abs(clampedLeftX - rawClipLeftX) > 0.01 ||
+    Math.abs(clampedRightX - rawClipRightX) > 0.01 ||
+    Math.abs(clampedTopY - rawClipTopY) > 0.01 ||
+    Math.abs(clampedBottomY - rawClipBottomY) > 0.01;
+
+  const clipLeftX = roundCoord(clampedLeftX);
+  const clipTopY = roundCoord(clampedTopY);
+  const clipBottomY = roundCoord(clampedBottomY);
+  const clipWidth = roundCoord(Math.max(1, clampedRightX - clampedLeftX));
+  const clipHeight = roundCoord(Math.max(1, clampedBottomY - clampedTopY));
+
+  const defsEntries: string[] = [];
   const outputGroups: string[] = [];
   let emittedSliceCount = 1;
 
-  if (hasFadeColor) {
-    // Single-pass smoothly warped reflection (ZERO slice duplication!) + vertical fadeColor wash
-    // clipped strictly to the united silhouette of the warped reflection.
-    const fadeColor = params.fadeColor!.trim();
-    const waterlineClipId = `${prefix}_waterline_clip`;
-    const fadeClipId = `${prefix}_fade_clip`;
-    const fadeGradId = `${prefix}_water_fade`;
+  if (opaqueBake) {
+    // EPS-10 Zero-Raster Opaque Bake Mode (DEFAULT):
+    // Mathematically pre-blends every solid fill, stroke, and gradient stop toward `bakeColor`
+    // using vertical distance below `waterlineY`, emitting 100% opaque pure vector paths with
+    // ZERO `<g opacity < 1>`, ZERO `stop-opacity < 1`, and ZERO fade-overlay clipPath.
+    const parsedFade = params.fadeColor ? parseCssColorWithAlpha(params.fadeColor) : null;
+    const bakeColor = parsedFade
+      ? rgbToHex(parsedFade.r, parsedFade.g, parsedFade.b)
+      : DEFAULT_REFLECTION_WATER_HEX;
 
-    defsEntries.push(
-      `<clipPath id="${escapeXmlAttr(waterlineClipId)}">` +
-        `<rect x="${clipLeftX}" y="${waterlineY}" width="${clipWidth}" height="${reflHeight}" />` +
-        `</clipPath>`
-    );
+    const evalKeepFactor = (yRefl: number): number => {
+      const t = evalNormalizedT(yRefl);
+      return Math.max(0.06, Math.min(1, peakOpacity * (1 - 0.84 * Math.pow(t, 0.92))));
+    };
 
-    const silhouetteClipPaths = warpedRecords
-      .filter((r) => r.isClosed && r.hasFill)
-      .map((r) => `<path d="${escapeXmlAttr(r.d)}" />`);
+    // Parse flipped source gradients so each referenced gradient can be baked into 100% opaque stops
+    const rawGradientById = new Map<string, Element>();
+    const nonGradientDefById = new Map<string, string>();
+    const { DOMParser: DomParserCtor, XMLSerializer: XmlSerializerCtor } =
+      getHeadlessDomConstructors();
 
-    const useSilhouetteClip = silhouetteClipPaths.length > 0;
-    if (useSilhouetteClip) {
-      defsEntries.push(
-        `<clipPath id="${escapeXmlAttr(fadeClipId)}">\n${silhouetteClipPaths.join('\n')}\n</clipPath>`
+    if (flippedSourceDefsChunks.length > 0 && DomParserCtor && XmlSerializerCtor) {
+      const parser = new DomParserCtor();
+      const serializer = new XmlSerializerCtor();
+      const defsDoc = parser.parseFromString(
+        `<svg xmlns="http://www.w3.org/2000/svg"><defs>${flippedSourceDefsChunks.join('\n')}</defs></svg>`,
+        'image/svg+xml'
       );
-    }
-
-    defsEntries.push(
-      `<linearGradient id="${escapeXmlAttr(fadeGradId)}" x1="0%" y1="0%" x2="0%" y2="100%">` +
-        `<stop offset="0%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.06" />` +
-        `<stop offset="55%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.48" />` +
-        `<stop offset="100%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.9" />` +
-        `</linearGradient>`
-    );
-
-    const fadeWashRect = useSilhouetteClip
-      ? `<rect x="${clipLeftX}" y="${waterlineY}" width="${clipWidth}" height="${reflHeight}" fill="url(#${escapeXmlAttr(fadeGradId)})" clip-path="url(#${escapeXmlAttr(fadeClipId)})" />`
-      : `<rect x="${clipLeftX}" y="${waterlineY}" width="${clipWidth}" height="${reflHeight}" fill="url(#${escapeXmlAttr(fadeGradId)})" />`;
-
-    outputGroups.push(
-      `<g clip-path="url(#${escapeXmlAttr(waterlineClipId)})">` +
-        `<g opacity="${roundCoord(peakOpacity)}">\n${warpedMarkupBody}\n</g>\n` +
-        `${fadeWashRect}` +
-        `</g>`
-    );
-    emittedSliceCount = 1;
-  } else if (rippleSlices === 0) {
-    const clipId = `${prefix}_clip_full`;
-    defsEntries.push(
-      `<clipPath id="${escapeXmlAttr(clipId)}">` +
-        `<rect x="${clipLeftX}" y="${waterlineY}" width="${clipWidth}" height="${reflHeight}" />` +
-        `</clipPath>`
-    );
-    outputGroups.push(
-      `<g clip-path="url(#${escapeXmlAttr(clipId)})" opacity="${roundCoord(peakOpacity)}">\n${warpedMarkupBody}\n</g>`
-    );
-    emittedSliceCount = 1;
-  } else {
-    // Pure EPS-10 downward opacity fade across strictly flush ZERO-OVERLAP <clipPath> bands
-    // (`slice[i+1].y === slice[i].y + slice[i].height`) with ZERO horizontal translate shift!
-    const bandYs: number[] = [];
-    for (let i = 0; i <= rippleSlices; i++) {
-      if (i === 0) {
-        bandYs.push(waterlineY);
-      } else if (i === rippleSlices) {
-        bandYs.push(reflBottomY);
-      } else {
-        const t = Math.pow(i / rippleSlices, 1.32);
-        bandYs.push(roundCoord(waterlineY + t * reflHeight));
+      const defsEl = defsDoc?.querySelector('defs');
+      if (defsEl) {
+        for (const child of Array.from(defsEl.children)) {
+          const id = child.getAttribute('id');
+          if (!id) continue;
+          const tag = child.tagName.toLowerCase();
+          if (tag === 'lineargradient' || tag === 'radialgradient') {
+            rawGradientById.set(id, child);
+          } else {
+            nonGradientDefById.set(
+              id,
+              serializer
+                .serializeToString(child)
+                .replace(/\s+xmlns(?::svg)?="http:\/\/www\.w3\.org\/2000\/svg"/gi, '')
+            );
+          }
+        }
       }
     }
 
-    let validBandCount = 0;
-    for (let i = 0; i < rippleSlices; i++) {
-      const y0 = bandYs[i];
-      const y1 = bandYs[i + 1];
-      const bandH = roundCoord(y1 - y0);
-      if (bandH <= 0) continue;
+    const bakedGradCache = new Map<string, string>();
+    const bakedDefsList: string[] = [];
+    const usedNonGradIds = new Set<string>();
+    let bakedGradSeq = 0;
 
-      const tMid = ((y0 + y1) / 2 - waterlineY) / Math.max(1, reflHeight);
-      const sliceOpacity = roundCoord(
-        Math.max(0.05, peakOpacity * (1 - 0.84 * Math.pow(Math.max(0, Math.min(1, tMid)), 0.92)))
+    const bakeGradientForRecord = (
+      rawGradId: string,
+      pathMinY: number,
+      pathMaxY: number,
+      pathMidY: number,
+      pathAlpha: number
+    ): string | null => {
+      const srcEl = rawGradientById.get(rawGradId);
+      if (!srcEl) {
+        if (nonGradientDefById.has(rawGradId)) usedNonGradIds.add(rawGradId);
+        return null;
+      }
+
+      const qMin = Math.round(evalNormalizedT(pathMinY) * 40);
+      const qMax = Math.round(evalNormalizedT(pathMaxY) * 40);
+      const qAlpha = Math.round(Math.max(0, Math.min(1, pathAlpha)) * 50);
+      const cacheKey = `${rawGradId}|${qMin}|${qMax}|${qAlpha}`;
+      const cached = bakedGradCache.get(cacheKey);
+      if (cached) return cached;
+
+      const bakedId = `${rawGradId}_bk${bakedGradSeq++}`;
+      const tag = srcEl.tagName.toLowerCase();
+      const isLinear = tag === 'lineargradient';
+      const isUserSpace =
+        (srcEl.getAttribute('gradientUnits') || '').toLowerCase() === 'userspaceonuse';
+
+      const attrParts: string[] = [`id="${escapeXmlAttr(bakedId)}"`];
+      for (const attr of Array.from(srcEl.attributes)) {
+        if (attr.name === 'id' || attr.name === 'xmlns') continue;
+        attrParts.push(`${attr.name}="${escapeXmlAttr(attr.value)}"`);
+      }
+
+      const rawY1 = srcEl.getAttribute('y1');
+      const rawY2 = srcEl.getAttribute('y2');
+      const stops = Array.from(srcEl.children).filter(
+        (c) => c.tagName.toLowerCase() === 'stop'
       );
 
-      const clipId = `${prefix}_slice_${validBandCount}`;
+      const stopMarkupParts: string[] = [];
+      for (const stop of stops) {
+        const offsetAttr = stop.getAttribute('offset') ?? '0%';
+        const offsetFrac = parseGradientOffsetFrac(offsetAttr);
+        const stopColor = getSvgAttrOrStyle(stop, 'stop-color') ?? '#000000';
+        const stopOpacity = parseOptionalOpacity(getSvgAttrOrStyle(stop, 'stop-opacity'));
+
+        let stopY = pathMidY;
+        if (isLinear) {
+          if (isUserSpace && rawY1 !== null && rawY2 !== null) {
+            const y1Num = parseFloat(rawY1);
+            const y2Num = parseFloat(rawY2);
+            if (Number.isFinite(y1Num) && Number.isFinite(y2Num)) {
+              stopY = y1Num + offsetFrac * (y2Num - y1Num);
+            }
+          } else {
+            const p1 = parseUnitOrPercent(rawY1, 0);
+            const p2 = parseUnitOrPercent(rawY2, 0);
+            const fracY = p1 + offsetFrac * (p2 - p1);
+            stopY = pathMinY + fracY * (pathMaxY - pathMinY);
+          }
+        }
+
+        const keep = evalKeepFactor(stopY) * pathAlpha * stopOpacity;
+        const bakedStopHex = blendCssColorOverHex(stopColor, keep, bakeColor);
+        stopMarkupParts.push(
+          `<stop offset="${escapeXmlAttr(offsetAttr)}" stop-color="${bakedStopHex}" />`
+        );
+      }
+
+      const tagOut = isLinear ? 'linearGradient' : 'radialGradient';
+      bakedDefsList.push(
+        `<${tagOut} ${attrParts.join(' ')}>${stopMarkupParts.join('')}</${tagOut}>`
+      );
+      bakedGradCache.set(cacheKey, bakedId);
+      return bakedId;
+    };
+
+    const bakePaintValue = (
+      rawPaint: string,
+      pathMinY: number,
+      pathMaxY: number,
+      pathMidY: number,
+      pathAlpha: number
+    ): string => {
+      const trimmed = rawPaint.trim();
+      if (!trimmed || trimmed.toLowerCase() === 'none') return 'none';
+      const urlMatch = trimmed.match(/^url\(\s*['"]?#([^)'"]+)['"]?\s*\)$/i);
+      if (urlMatch) {
+        const bakedGradId = bakeGradientForRecord(
+          urlMatch[1],
+          pathMinY,
+          pathMaxY,
+          pathMidY,
+          pathAlpha
+        );
+        return bakedGradId ? `url(#${bakedGradId})` : trimmed;
+      }
+      const keep = evalKeepFactor(pathMidY) * pathAlpha;
+      return blendCssColorOverHex(trimmed, keep, bakeColor);
+    };
+
+    const opaquePathElements: string[] = [];
+    for (const rec of warpedRecords) {
+      const baseOp = Number.isFinite(rec.paint.opacity) ? rec.paint.opacity : 1;
+      const fillAlpha = baseOp * parseOptionalOpacity(rec.paint.fillOpacity);
+      const strokeAlpha = baseOp * parseOptionalOpacity(rec.paint.strokeOpacity);
+
+      const bakedFill = bakePaintValue(rec.paint.fill, rec.minY, rec.maxY, rec.midY, fillAlpha);
+      const bakedStroke =
+        rec.paint.stroke && rec.paint.stroke.toLowerCase() !== 'none'
+          ? bakePaintValue(rec.paint.stroke, rec.minY, rec.maxY, rec.midY, strokeAlpha)
+          : undefined;
+
+      const opaquePaint: ReflectionPaintAttrs = {
+        fill: bakedFill,
+        stroke: bakedStroke,
+        strokeWidth: rec.paint.strokeWidth,
+        strokeLinecap: rec.paint.strokeLinecap,
+        strokeLinejoin: rec.paint.strokeLinejoin,
+        fillRule: rec.paint.fillRule,
+        opacity: 1,
+      };
+      opaquePathElements.push(buildWarpedPathElement(rec.d, opaquePaint, true));
+    }
+
+    for (const nonGradId of usedNonGradIds) {
+      const raw = nonGradientDefById.get(nonGradId);
+      if (raw) defsEntries.push(raw);
+    }
+    defsEntries.push(...bakedDefsList);
+
+    const waterlineClipId = `${prefix}_waterline_clip`;
+    defsEntries.push(
+      `<clipPath id="${escapeXmlAttr(waterlineClipId)}">` +
+        `<rect x="${clipLeftX}" y="${clipTopY}" width="${clipWidth}" height="${clipHeight}" />` +
+        `</clipPath>`
+    );
+
+    outputGroups.push(
+      `<g clip-path="url(#${escapeXmlAttr(waterlineClipId)})">\n${opaquePathElements.join('\n')}\n</g>`
+    );
+    emittedSliceCount = 1;
+  } else {
+    // Legacy opt-in translucent alpha mode (strictly clamped to artboard bounds)
+    defsEntries.push(...flippedSourceDefsChunks);
+    const warpedMarkupBody = warpedRecords.map((r) => r.elementSvg).join('\n');
+    const hasFadeColor = Boolean(params.fadeColor && params.fadeColor.trim());
+
+    if (hasFadeColor) {
+      const fadeColor = params.fadeColor!.trim();
+      const waterlineClipId = `${prefix}_waterline_clip`;
+      const fadeClipId = `${prefix}_fade_clip`;
+      const fadeGradId = `${prefix}_water_fade`;
+
       defsEntries.push(
-        `<clipPath id="${escapeXmlAttr(clipId)}">` +
-          `<rect x="${clipLeftX}" y="${y0}" width="${clipWidth}" height="${bandH}" />` +
+        `<clipPath id="${escapeXmlAttr(waterlineClipId)}">` +
+          `<rect x="${clipLeftX}" y="${clipTopY}" width="${clipWidth}" height="${clipHeight}" />` +
           `</clipPath>`
       );
 
-      outputGroups.push(
-        `<g clip-path="url(#${escapeXmlAttr(clipId)})" opacity="${sliceOpacity}">\n${warpedMarkupBody}\n</g>`
+      const silhouetteClipPaths = warpedRecords
+        .filter((r) => r.isClosed && r.hasFill)
+        .map((r) => `<path d="${escapeXmlAttr(r.d)}" />`);
+
+      const useSilhouetteClip = silhouetteClipPaths.length > 0;
+      if (useSilhouetteClip) {
+        defsEntries.push(
+          `<clipPath id="${escapeXmlAttr(fadeClipId)}">\n${silhouetteClipPaths.join('\n')}\n</clipPath>`
+        );
+      }
+
+      defsEntries.push(
+        `<linearGradient id="${escapeXmlAttr(fadeGradId)}" x1="0%" y1="0%" x2="0%" y2="100%">` +
+          `<stop offset="0%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.06" />` +
+          `<stop offset="55%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.48" />` +
+          `<stop offset="100%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.9" />` +
+          `</linearGradient>`
       );
-      validBandCount++;
+
+      const fadeWashRect = useSilhouetteClip
+        ? `<rect x="${clipLeftX}" y="${clipTopY}" width="${clipWidth}" height="${clipHeight}" fill="url(#${escapeXmlAttr(fadeGradId)})" clip-path="url(#${escapeXmlAttr(fadeClipId)})" />`
+        : `<rect x="${clipLeftX}" y="${clipTopY}" width="${clipWidth}" height="${clipHeight}" fill="url(#${escapeXmlAttr(fadeGradId)})" />`;
+
+      outputGroups.push(
+        `<g clip-path="url(#${escapeXmlAttr(waterlineClipId)})">` +
+          `<g opacity="${roundCoord(peakOpacity)}">\n${warpedMarkupBody}\n</g>\n` +
+          `${fadeWashRect}` +
+          `</g>`
+      );
+      emittedSliceCount = 1;
+    } else if (rippleSlices === 0) {
+      const clipId = `${prefix}_clip_full`;
+      defsEntries.push(
+        `<clipPath id="${escapeXmlAttr(clipId)}">` +
+          `<rect x="${clipLeftX}" y="${clipTopY}" width="${clipWidth}" height="${clipHeight}" />` +
+          `</clipPath>`
+      );
+      outputGroups.push(
+        `<g clip-path="url(#${escapeXmlAttr(clipId)})" opacity="${roundCoord(peakOpacity)}">\n${warpedMarkupBody}\n</g>`
+      );
+      emittedSliceCount = 1;
+    } else {
+      // Pure EPS-10 downward opacity fade across strictly flush ZERO-OVERLAP <clipPath> bands
+      // (`slice[i+1].y === slice[i].y + slice[i].height`) with ZERO horizontal translate shift!
+      const bandYs: number[] = [];
+      for (let i = 0; i <= rippleSlices; i++) {
+        if (i === 0) {
+          bandYs.push(clipTopY);
+        } else if (i === rippleSlices) {
+          bandYs.push(clipBottomY);
+        } else {
+          const t = Math.pow(i / rippleSlices, 1.32);
+          bandYs.push(roundCoord(clipTopY + t * clipHeight));
+        }
+      }
+
+      let validBandCount = 0;
+      for (let i = 0; i < rippleSlices; i++) {
+        const y0 = bandYs[i];
+        const y1 = bandYs[i + 1];
+        const bandH = roundCoord(y1 - y0);
+        if (bandH <= 0) continue;
+
+        const tMid = ((y0 + y1) / 2 - clipTopY) / Math.max(1, clipHeight);
+        const sliceOpacity = roundCoord(
+          Math.max(0.05, peakOpacity * (1 - 0.84 * Math.pow(Math.max(0, Math.min(1, tMid)), 0.92)))
+        );
+
+        const clipId = `${prefix}_slice_${validBandCount}`;
+        defsEntries.push(
+          `<clipPath id="${escapeXmlAttr(clipId)}">` +
+            `<rect x="${clipLeftX}" y="${y0}" width="${clipWidth}" height="${bandH}" />` +
+            `</clipPath>`
+        );
+
+        outputGroups.push(
+          `<g clip-path="url(#${escapeXmlAttr(clipId)})" opacity="${sliceOpacity}">\n${warpedMarkupBody}\n</g>`
+        );
+        validBandCount++;
+      }
+      emittedSliceCount = Math.max(1, validBandCount);
     }
-    emittedSliceCount = Math.max(1, validBandCount);
   }
 
   const svg = `<g data-vm-role="reflection">\n${outputGroups.join('\n')}\n</g>`;
-  const finalMinX = Number.isFinite(warpedMinX) ? Math.min(srcMinX - waveAmplitudePx, warpedMinX) : srcMinX - waveAmplitudePx;
-  const finalMaxX = Number.isFinite(warpedMaxX) ? Math.max(srcMaxX + waveAmplitudePx, warpedMaxX) : srcMaxX + waveAmplitudePx;
+  const rawFinalMinX = Number.isFinite(warpedMinX)
+    ? Math.min(srcMinX - waveAmplitudePx, warpedMinX)
+    : srcMinX - waveAmplitudePx;
+  const rawFinalMaxX = Number.isFinite(warpedMaxX)
+    ? Math.max(srcMaxX + waveAmplitudePx, warpedMaxX)
+    : srcMaxX + waveAmplitudePx;
+  const finalMinX = Math.max(0, Math.min(artW, rawFinalMinX));
+  const finalMaxX = Math.max(finalMinX, Math.min(artW, rawFinalMaxX));
   const bbox: GeometryBBox = {
     x: roundCoord(finalMinX),
-    y: waterlineY,
-    width: roundCoord(Math.max(16, finalMaxX - finalMinX)),
-    height: roundCoord(Math.max(1, reflBottomY - waterlineY)),
+    y: clipTopY,
+    width: roundCoord(Math.max(1, finalMaxX - finalMinX)),
+    height: roundCoord(Math.max(1, clipBottomY - clipTopY)),
   };
 
   return {
@@ -2466,6 +2799,8 @@ export function runCreateWaterReflection(params: {
     sliceCount: emittedSliceCount,
     waveCycles,
     preservedDefCount: defIdMap.size,
+    opaqueBake,
+    artboardClamped,
   };
 }
 

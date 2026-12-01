@@ -658,14 +658,62 @@ export function runStockAudit(
   let drawableElementCount = 0;
 
   // Collect all IDs defined inside <defs> so we can flag any broken url(#id) references
+  // and identify gradient definitions for EPS-10 alpha-gradient rasterization risk checks.
   const definedDefIds = new Set<string>();
+  const gradientDefMap = new Map<string, Element>();
   for (const defsEl of Array.from(svg.querySelectorAll('defs'))) {
     for (const defChild of Array.from(defsEl.querySelectorAll('[id]'))) {
       const defId = defChild.getAttribute('id')?.trim();
-      if (defId) definedDefIds.add(defId);
+      if (defId) {
+        definedDefIds.add(defId);
+        const defTag = defChild.tagName.toLowerCase();
+        if (defTag === 'lineargradient' || defTag === 'radialgradient') {
+          gradientDefMap.set(defId, defChild);
+        }
+      }
     }
   }
   const urlRefRegex = /url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/gi;
+
+  // Track gradient ID -> referencing layer IDs & element counts for EPS10_RASTER_RISK reporting
+  const gradUsageById = new Map<string, { layers: Set<string>; elementCount: number }>();
+  const translucentGradGroupStats = new Map<string, { layerId: string; elementCount: number; opacity: number }>();
+
+  const parseSimpleTranslateScale = (transformAttr: string | null): { tx: number; ty: number; sx: number; sy: number } => {
+    let tx = 0;
+    let ty = 0;
+    let sx = 1;
+    let sy = 1;
+    if (!transformAttr) return { tx, ty, sx, sy };
+    const tMatch = transformAttr.match(/translate\(\s*([-+]?[\d.]+)(?:[\s,]+([-+]?[\d.]+))?\s*\)/i);
+    if (tMatch) {
+      tx = parseFloat(tMatch[1]) || 0;
+      ty = tMatch[2] !== undefined ? parseFloat(tMatch[2]) || 0 : 0;
+    }
+    const sMatch = transformAttr.match(/scale\(\s*([-+]?[\d.]+)(?:[\s,]+([-+]?[\d.]+))?\s*\)/i);
+    if (sMatch) {
+      sx = parseFloat(sMatch[1]) || 1;
+      sy = sMatch[2] !== undefined ? parseFloat(sMatch[2]) || sx : sx;
+    }
+    return { tx, ty, sx, sy };
+  };
+
+  const getCumulativeOffset = (el: Element): { tx: number; ty: number; sx: number; sy: number } => {
+    let tx = 0;
+    let ty = 0;
+    let sx = 1;
+    let sy = 1;
+    let curr: Element | null = el;
+    while (curr && curr.tagName.toLowerCase() !== 'svg') {
+      const tr = parseSimpleTranslateScale(curr.getAttribute('transform'));
+      tx = tx * tr.sx + tr.tx;
+      ty = ty * tr.sy + tr.ty;
+      sx *= tr.sx;
+      sy *= tr.sy;
+      curr = curr.parentElement;
+    }
+    return { tx, ty, sx, sy };
+  };
 
   for (const el of allElements) {
     const tag = el.tagName.toLowerCase();
@@ -822,7 +870,7 @@ export function runStockAudit(
       }
     }
 
-    // 6b. Broken url(#id) References (Strict Blocking Error — missing <defs> target)
+    // 6b. Broken url(#id) References + Gradient Usage Tracking for EPS10_RASTER_RISK
     if (!el.closest('defs')) {
       const refAttrs: Array<{ name: 'fill' | 'stroke' | 'clip-path' | 'mask'; raw: string }> = [];
       for (const attrName of ['fill', 'stroke', 'clip-path', 'mask'] as const) {
@@ -831,6 +879,7 @@ export function runStockAudit(
           refAttrs.push({ name: attrName, raw: val });
         }
       }
+      let usesGradientPaint = false;
       for (const { name: attrName, raw } of refAttrs) {
         urlRefRegex.lastIndex = 0;
         let match: RegExpExecArray | null;
@@ -847,7 +896,90 @@ export function runStockAudit(
               message: `Broken ${attrName}="url(#${refId})" on <${tag}>${layerId ? ` in ${layerId}` : ''}: "#${refId}" is not defined inside <defs>.`,
               autoFixable: false,
             });
+          } else if (refId && (attrName === 'fill' || attrName === 'stroke') && gradientDefMap.has(refId)) {
+            usesGradientPaint = true;
+            let entry = gradUsageById.get(refId);
+            if (!entry) {
+              entry = { layers: new Set<string>(), elementCount: 0 };
+              gradUsageById.set(refId, entry);
+            }
+            if (layerId) entry.layers.add(layerId);
+            entry.elementCount++;
           }
+        }
+      }
+
+      // Check if this gradient-filled element has own opacity < 1 or sits inside a <g opacity < 1>
+      if (usesGradientPaint) {
+        let effectiveAlpha = 1;
+        let translucentAncestor: Element | null = null;
+        let curr: Element | null = el;
+        while (curr && curr.tagName.toLowerCase() !== 'svg') {
+          const cStyle = parseInlineStyle(curr.getAttribute('style'));
+          const cOp = getNumericAttr(curr, 'opacity', cStyle);
+          const cFillOp = getNumericAttr(curr, 'fill-opacity', cStyle);
+          const cStrokeOp = getNumericAttr(curr, 'stroke-opacity', cStyle);
+          const stepAlpha = Math.min(cOp ?? 1, cFillOp ?? 1, cStrokeOp ?? 1);
+          if (stepAlpha < 0.999) {
+            effectiveAlpha *= stepAlpha;
+            if (!translucentAncestor) translucentAncestor = curr;
+          }
+          curr = curr.parentElement;
+        }
+        if (effectiveAlpha < 0.999 && translucentAncestor) {
+          const ownerKey = layerId ?? translucentAncestor.getAttribute('id') ?? 'root';
+          const prev = translucentGradGroupStats.get(ownerKey);
+          if (prev) {
+            prev.elementCount++;
+            prev.opacity = Math.min(prev.opacity, effectiveAlpha);
+          } else {
+            translucentGradGroupStats.set(ownerKey, {
+              layerId: ownerKey,
+              elementCount: 1,
+              opacity: Math.round(effectiveAlpha * 100) / 100,
+            });
+          }
+        }
+      }
+    }
+
+    // 6b2. Artboard Bleed Check on <clipPath> rects and drawable <rect> elements
+    if (tag === 'rect') {
+      const rx = parseFloat(el.getAttribute('x') ?? '0');
+      const ry = parseFloat(el.getAttribute('y') ?? '0');
+      const rw = parseFloat(el.getAttribute('width') ?? '0');
+      const rh = parseFloat(el.getAttribute('height') ?? '0');
+      const inClipPath = el.closest('clipPath, clippath');
+      const inOtherDefs = el.closest('defs') && !inClipPath;
+      if (!inOtherDefs && Number.isFinite(rx) && Number.isFinite(ry) && Number.isFinite(rw) && Number.isFinite(rh) && rw > 0 && rh > 0) {
+        const offset = inClipPath ? { tx: 0, ty: 0, sx: 1, sy: 1 } : getCumulativeOffset(el);
+        const x1 = Math.min(rx * offset.sx + offset.tx, (rx + rw) * offset.sx + offset.tx);
+        const x2 = Math.max(rx * offset.sx + offset.tx, (rx + rw) * offset.sx + offset.tx);
+        const y1 = Math.min(ry * offset.sy + offset.ty, (ry + rh) * offset.sy + offset.ty);
+        const y2 = Math.max(ry * offset.sy + offset.ty, (ry + rh) * offset.sy + offset.ty);
+        const bleedTol = 0.5;
+        const leftBleed = x1 < -bleedTol ? Math.round(-x1 * 100) / 100 : 0;
+        const topBleed = y1 < -bleedTol ? Math.round(-y1 * 100) / 100 : 0;
+        const rightBleed = x2 > artboard.width + bleedTol ? Math.round((x2 - artboard.width) * 100) / 100 : 0;
+        const bottomBleed = y2 > artboard.height + bleedTol ? Math.round((y2 - artboard.height) * 100) / 100 : 0;
+        if (leftBleed > 0 || topBleed > 0 || rightBleed > 0 || bottomBleed > 0) {
+          const clipId = inClipPath?.getAttribute('id')?.trim();
+          const bleedParts = [
+            leftBleed > 0 ? `left ${leftBleed}px` : '',
+            rightBleed > 0 ? `right ${rightBleed}px` : '',
+            topBleed > 0 ? `top ${topBleed}px` : '',
+            bottomBleed > 0 ? `bottom ${bottomBleed}px` : '',
+          ].filter(Boolean);
+          issues.push({
+            id: nextId(),
+            code: 'ARTBOARD_BLEED_CLIP_OR_RECT',
+            severity: 'WARN',
+            layerId: clipId ?? layerId,
+            elementTag: inClipPath ? 'clipPath' : 'rect',
+            ...indexProp,
+            message: `${inClipPath ? `<clipPath id="${clipId || 'unnamed'}">` : `<rect>`}${layerId && !inClipPath ? ` in ${layerId}` : ''} exceeds the ${artboard.width}×${artboard.height} artboard bounds (${bleedParts.join(', ')}), which pushes the EPS-10 BoundingBox outside the artboard.`,
+            autoFixable: false,
+          });
         }
       }
     }
@@ -866,6 +998,49 @@ export function runStockAudit(
         autoFixable: false,
       });
     }
+  }
+
+  // 6d. EPS-10 Rasterization Risk Audit (`EPS10_RASTER_RISK`, severity: WARN)
+  // Adobe Illustrator's EPS-10 exporter ALWAYS rasterizes gradients with stop-opacity < 1
+  // and translucent <g opacity < 1> groups wrapping gradient fills into massive 300 DPI bitmaps.
+  for (const [gradId, gradEl] of gradientDefMap.entries()) {
+    const stops = Array.from(gradEl.querySelectorAll('stop'));
+    let alphaStopCount = 0;
+    for (const stop of stops) {
+      const stStyle = parseInlineStyle(stop.getAttribute('style'));
+      const stOp = getNumericAttr(stop, 'stop-opacity', stStyle);
+      const stColor = parseColorToRgba(stStyle.get('stop-color') ?? stop.getAttribute('stop-color'));
+      if ((stOp !== null && stOp < 0.999) || (stColor !== null && stColor.a < 0.999)) {
+        alphaStopCount++;
+      }
+    }
+    if (alphaStopCount > 0) {
+      const usage = gradUsageById.get(gradId);
+      const layerList = usage ? Array.from(usage.layers) : [];
+      const elCount = usage?.elementCount ?? 0;
+      const primaryLayerId = layerList[0];
+      issues.push({
+        id: nextId(),
+        code: 'EPS10_RASTER_RISK',
+        severity: 'WARN',
+        layerId: primaryLayerId,
+        elementTag: gradEl.tagName.toLowerCase(),
+        message: `EPS-10 rasterization risk: <${gradEl.tagName} id="${gradId}"> has ${alphaStopCount} semi-transparent stop(s) (stop-opacity < 1)${layerList.length > 0 ? ` used by ${elCount} element(s) in layer(s): ${layerList.join(', ')}` : ''}. Illustrator EPS-10 rasterizes alpha gradients into 300 DPI bitmaps; bake opaque solid stops instead.`,
+        autoFixable: true,
+      });
+    }
+  }
+
+  for (const [, stat] of translucentGradGroupStats.entries()) {
+    issues.push({
+      id: nextId(),
+      code: 'EPS10_RASTER_RISK',
+      severity: 'WARN',
+      layerId: stat.layerId,
+      elementTag: 'g',
+      message: `EPS-10 rasterization risk: layer "${stat.layerId}" applies opacity=${stat.opacity} over ${stat.elementCount} gradient-filled element(s). Illustrator EPS-10 rasterizes translucent gradient groups into 300 DPI bitmaps; bake colors into 100% opaque gradients instead.`,
+      autoFixable: true,
+    });
   }
 
   // 7. Out-of-Bounds Geometry Check (Technical EPS-10 artboard check)
@@ -942,12 +1117,65 @@ export function runStockAudit(
     }
   }
 
-  // Non-blocking Structural Composition Hints (used by AI critique, not EPS-10 warnings)
+  // Non-blocking Structural Composition Hints & Semantic Top-Level Grouping Audit
   const topLevelManagedGroups = Array.from(svg.children).filter((child) => {
     if (child.tagName.toLowerCase() !== 'g') return false;
     const id = child.getAttribute('id') || '';
     return Boolean(id && !id.startsWith('__VM_') && child.getAttribute('data-vm-internal') !== 'true');
   });
+
+  // 8. Loose Root-Level Shadow_* or Ungrouped Overlapping Prop Fragments (`LOOSE_ROOT_FRAGMENT`)
+  const topLevelLeafIds = new Set<string>();
+  const looseShadowRe = /^(?:Shadow|CastShadow|ContactShadow)(?:_|$)|(?:_Shadow|_CastShadow|_ContactShadow)$/i;
+  for (const grp of topLevelManagedGroups) {
+    const gid = grp.getAttribute('id')?.trim() || '';
+    const hasChildManagedGroup = Array.from(grp.children).some(
+      (c) => c.tagName.toLowerCase() === 'g' && Boolean(c.getAttribute('id')?.trim())
+    );
+    if (!hasChildManagedGroup && gid) {
+      topLevelLeafIds.add(gid);
+    }
+    if (gid && looseShadowRe.test(gid)) {
+      issues.push({
+        id: nextId(),
+        code: 'LOOSE_ROOT_FRAGMENT',
+        severity: 'WARN',
+        layerId: gid,
+        elementTag: 'g',
+        message: `Loose root-level shadow layer "${gid}". Nest prop shadows inside their parent semantic object <g> group (via parentId or group_layers).`,
+        autoFixable: false,
+      });
+    }
+  }
+
+  if (spatialDiagnostics) {
+    const flaggedOverlapPairs = new Set<string>();
+    const extractPropStem = (id: string): string => {
+      const cleaned = id.replace(/^(?:Prop|Obj|Item|FG|Hero)_/i, '');
+      const firstPart = cleaned.split('_')[0] || '';
+      return firstPart.length >= 3 ? firstPart.toLowerCase() : '';
+    };
+    for (const ov of spatialDiagnostics.overlaps) {
+      if (!topLevelLeafIds.has(ov.layerA) || !topLevelLeafIds.has(ov.layerB)) continue;
+      const stemA = extractPropStem(ov.layerA);
+      const stemB = extractPropStem(ov.layerB);
+      const sharesStem = Boolean(stemA && stemA === stemB);
+      if (ov.overlapPct >= 45 || (sharesStem && ov.overlapPct >= 10)) {
+        const pairKey = [ov.layerA, ov.layerB].sort().join('::');
+        if (flaggedOverlapPairs.has(pairKey)) continue;
+        flaggedOverlapPairs.add(pairKey);
+        issues.push({
+          id: nextId(),
+          code: 'LOOSE_ROOT_FRAGMENT',
+          severity: 'WARN',
+          layerId: ov.layerA,
+          elementTag: 'g',
+          message: `Ungrouped overlapping root-level prop fragments "${ov.layerA}" and "${ov.layerB}" (${ov.overlapPct}% overlap). Group related parts into one semantic top-level <g> via group_layers or parentId.`,
+          autoFixable: false,
+        });
+      }
+    }
+  }
 
   if (drawableElementCount < 25) {
     compositionHints.push({
@@ -1006,23 +1234,143 @@ export function runStockAudit(
   };
 }
 
+export interface RemainingEps10RasterTriggers {
+  transparentGradientStops: number;
+  translucentGradientGroups: number;
+  filters: number;
+  blendModes: number;
+  masks: number;
+  total: number;
+}
+
+/**
+ * Counts any remaining EPS-10 rasterization triggers in an SVG DOM element or SVG markup string.
+ */
+export function scanRemainingEps10RasterTriggers(
+  svgInput: Element | string
+): RemainingEps10RasterTriggers {
+  const empty: RemainingEps10RasterTriggers = {
+    transparentGradientStops: 0,
+    translucentGradientGroups: 0,
+    filters: 0,
+    blendModes: 0,
+    masks: 0,
+    total: 0,
+  };
+  let svg: Element | null = null;
+  if (typeof svgInput === 'string') {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(svgInput, 'image/svg+xml');
+    svg = doc.documentElement;
+    if (!svg || svg.tagName.toLowerCase() !== 'svg') return empty;
+  } else {
+    svg = svgInput;
+  }
+
+  let transparentGradientStops = 0;
+  let translucentGradientGroups = 0;
+  let filters = 0;
+  let blendModes = 0;
+  let masks = 0;
+
+  const gradIds = new Set<string>();
+  for (const grad of Array.from(svg.querySelectorAll('defs linearGradient, defs radialGradient'))) {
+    const gid = grad.getAttribute('id')?.trim();
+    if (gid) gradIds.add(gid);
+    for (const stop of Array.from(grad.querySelectorAll('stop'))) {
+      const sm = parseInlineStyle(stop.getAttribute('style'));
+      const stOp = getNumericAttr(stop, 'stop-opacity', sm);
+      const stCol = parseColorToRgba(sm.get('stop-color') ?? stop.getAttribute('stop-color'));
+      if ((stOp !== null && stOp < 0.999) || (stCol !== null && stCol.a < 0.999)) {
+        transparentGradientStops++;
+      }
+    }
+  }
+
+  const urlRx = /url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/i;
+  for (const el of Array.from(svg.querySelectorAll('*'))) {
+    const tag = el.tagName.toLowerCase();
+    const sm = parseInlineStyle(el.getAttribute('style'));
+    if (tag === 'filter' || tag.startsWith('fe') || el.hasAttribute('filter') || sm.has('filter')) {
+      filters++;
+    }
+    const bm = (sm.get('mix-blend-mode') ?? el.getAttribute('mix-blend-mode') ?? '').trim().toLowerCase();
+    if (bm && bm !== 'normal') {
+      blendModes++;
+    }
+    if (tag === 'mask' || (el.hasAttribute('mask') && el.getAttribute('mask') !== 'none')) {
+      masks++;
+    }
+    if (!el.closest('defs') && DRAWABLE_TAGS.has(tag)) {
+      const f = (sm.get('fill') ?? el.getAttribute('fill') ?? '').trim();
+      const s = (sm.get('stroke') ?? el.getAttribute('stroke') ?? '').trim();
+      const fMatch = f.match(urlRx);
+      const sMatch = s.match(urlRx);
+      const usesGrad =
+        (fMatch?.[1] ? gradIds.has(fMatch[1]) : false) ||
+        (sMatch?.[1] ? gradIds.has(sMatch[1]) : false);
+      if (usesGrad) {
+        let curr: Element | null = el;
+        while (curr && curr.tagName.toLowerCase() !== 'svg') {
+          const csm = parseInlineStyle(curr.getAttribute('style'));
+          const op = getNumericAttr(curr, 'opacity', csm) ?? 1;
+          const fop = getNumericAttr(curr, 'fill-opacity', csm) ?? 1;
+          const sop = getNumericAttr(curr, 'stroke-opacity', csm) ?? 1;
+          if (op < 0.999 || fop < 0.999 || sop < 0.999) {
+            translucentGradientGroups++;
+            break;
+          }
+          curr = curr.parentElement;
+        }
+      }
+    }
+  }
+
+  return {
+    transparentGradientStops,
+    translucentGradientGroups,
+    filters,
+    blendModes,
+    masks,
+    total: transparentGradientStops + translucentGradientGroups + filters + blendModes + masks,
+  };
+}
+
 /**
  * Mathematical Opacity Flattener & Illustrator EPS-10 Cleaner.
  * Recursively computes effective inherited opacity, mathematically blends every semi-transparent
- * fill, stroke, and gradient stop color against `canvasBgHex` into 100% solid `#RRGGBB`,
- * removes opacity attributes and raster filters, and preserves clean `<g id="...">` layer hierarchy.
+ * fill, stroke, gradient stop (including gradients inside translucent `<g opacity < 1>` groups)
+ * against `canvasBgHex` into 100% solid `#RRGGBB`, removes opacity attributes and raster filters,
+ * preserves clean `<g id="...">` layer hierarchy, and reports any remaining EPS-10 rasterization triggers.
  */
 export function flattenSvgForIllustrator(
   svgString: string,
   canvasBgHex = '#0B0D12',
   options?: { removeFilters?: boolean; stripInternalAttrs?: boolean }
-): { svgString: string; flattenedCount: number; removedFiltersCount: number } {
+): {
+  svgString: string;
+  flattenedCount: number;
+  removedFiltersCount: number;
+  remainingRasterTriggers: RemainingEps10RasterTriggers;
+} {
   const parser = new DOMParser();
   const doc = parser.parseFromString(svgString, 'image/svg+xml');
   const svg = doc.documentElement;
 
   if (!svg || svg.tagName.toLowerCase() !== 'svg') {
-    return { svgString, flattenedCount: 0, removedFiltersCount: 0 };
+    return {
+      svgString,
+      flattenedCount: 0,
+      removedFiltersCount: 0,
+      remainingRasterTriggers: {
+        transparentGradientStops: 0,
+        translucentGradientGroups: 0,
+        filters: 0,
+        blendModes: 0,
+        masks: 0,
+        total: 0,
+      },
+    };
   }
 
   let flattenedCount = 0;
@@ -1038,6 +1386,54 @@ export function flattenSvgForIllustrator(
       removedFiltersCount++;
     }
   }
+
+  // Index <defs> gradients so gradients used inside translucent <g opacity < 1> groups can be baked
+  // with their exact inherited opacity into 100% opaque gradient clones before stripping <g opacity>.
+  const gradientById = new Map<string, Element>();
+  for (const grad of Array.from(svg.querySelectorAll('defs linearGradient, defs radialGradient'))) {
+    const gid = grad.getAttribute('id')?.trim();
+    if (gid) gradientById.set(gid, grad);
+  }
+  const bakedGradientCache = new Map<string, string>();
+  const bakeGradientWithAlpha = (gradId: string, inheritedAlpha: number): string | null => {
+    const alphaBucket = Math.round(Math.max(0, Math.min(1, inheritedAlpha)) * 100);
+    const cacheKey = `${gradId}__op${alphaBucket}`;
+    const cached = bakedGradientCache.get(cacheKey);
+    if (cached) return cached;
+
+    const srcGrad = gradientById.get(gradId);
+    if (!srcGrad || !srcGrad.parentElement) return null;
+
+    const bakedId = `${gradId}_epsop${alphaBucket}`;
+    const clone = srcGrad.cloneNode(true) as Element;
+    clone.setAttribute('id', bakedId);
+    for (const stop of Array.from(clone.querySelectorAll('stop'))) {
+      const stStyle = parseInlineStyle(stop.getAttribute('style'));
+      const stOp = getNumericAttr(stop, 'stop-opacity', stStyle) ?? 1;
+      const stRaw = stStyle.get('stop-color') ?? stop.getAttribute('stop-color') ?? '#000000';
+      const parsed = parseColorToRgba(stRaw);
+      if (parsed) {
+        const blended = blendOverSolidHex(parsed, stOp * inheritedAlpha, canvasBgHex);
+        if (stStyle.has('stop-color')) {
+          stStyle.set('stop-color', blended);
+        } else {
+          stop.setAttribute('stop-color', blended);
+        }
+      }
+      stop.removeAttribute('stop-opacity');
+      stStyle.delete('stop-opacity');
+      if (stStyle.size > 0) {
+        stop.setAttribute('style', serializeInlineStyle(stStyle));
+      } else {
+        stop.removeAttribute('style');
+      }
+    }
+    srcGrad.parentElement.appendChild(clone);
+    gradientById.set(bakedId, clone);
+    bakedGradientCache.set(cacheKey, bakedId);
+    flattenedCount++;
+    return bakedId;
+  };
 
   // First flatten gradient <stop> opacity inside <defs>
   const stops = Array.from(svg.querySelectorAll('stop'));
@@ -1210,7 +1606,13 @@ export function flattenSvgForIllustrator(
     } else {
       // Drawable primitive (<path>, <rect>, <circle>, etc.)
       const totalFillAlpha = effectiveOpacity * effectiveFillOp;
-      if (fillRgba) {
+      const fillUrlMatch = fillRaw?.trim().match(/^url\(\s*['"]?#([^'")\s]+)['"]?\s*\)$/i);
+      if (fillUrlMatch?.[1] && totalFillAlpha < 0.999) {
+        const bakedId = bakeGradientWithAlpha(fillUrlMatch[1], totalFillAlpha);
+        if (bakedId) {
+          applyPaintAttr(el, styleMap, 'fill', `url(#${bakedId})`);
+        }
+      } else if (fillRgba) {
         const needsBlend = totalFillAlpha < 0.999 || fillRgba.a < 0.999;
         const solidHex = needsBlend
           ? blendOverSolidHex(fillRgba, totalFillAlpha, canvasBgHex)
@@ -1248,7 +1650,13 @@ export function flattenSvgForIllustrator(
       }
 
       const totalStrokeAlpha = effectiveOpacity * effectiveStrokeOp;
-      if (strokeRgba) {
+      const strokeUrlMatch = strokeRaw?.trim().match(/^url\(\s*['"]?#([^'")\s]+)['"]?\s*\)$/i);
+      if (strokeUrlMatch?.[1] && totalStrokeAlpha < 0.999) {
+        const bakedId = bakeGradientWithAlpha(strokeUrlMatch[1], totalStrokeAlpha);
+        if (bakedId) {
+          applyPaintAttr(el, styleMap, 'stroke', `url(#${bakedId})`);
+        }
+      } else if (strokeRgba) {
         const needsBlend = totalStrokeAlpha < 0.999 || strokeRgba.a < 0.999;
         const solidHex = needsBlend
           ? blendOverSolidHex(strokeRgba, totalStrokeAlpha, canvasBgHex)
@@ -1318,10 +1726,13 @@ export function flattenSvgForIllustrator(
   // Prune any unused gradients left in <defs>
   pruneOrphanedGradientsInSvg(svg);
 
+  const remainingRasterTriggers = scanRemainingEps10RasterTriggers(svg);
+
   const serializer = new XMLSerializer();
   return {
     svgString: serializer.serializeToString(svg),
     flattenedCount,
     removedFiltersCount,
+    remainingRasterTriggers,
   };
 }

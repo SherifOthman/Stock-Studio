@@ -31,7 +31,12 @@ import {
   runWrapToCylinder,
 } from '../src/vectorToolsEngine.js';
 import { runSeamAudit } from '../../src/core/audit/seamAudit.js';
-import { runStockAudit } from '../../src/core/audit/stockAudit.js';
+import {
+  computeSpatialDiagnostics,
+  flattenSvgForIllustrator,
+  runStockAudit,
+  scanRemainingEps10RasterTriggers,
+} from '../../src/core/audit/stockAudit.js';
 import { StudioCommandBus } from '../../src/core/commands/commandBus.js';
 import {
   createBlankStudioSvg,
@@ -1634,13 +1639,14 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
     });
     assert.equal(towerUpsert.ok, true, towerUpsert.error);
 
-    // 2. Call create_water_reflection via MCP (no fadeColor -> continuous cubic Bézier wave warp + strictly flush zero-overlap opacity bands)
+    // 2. Call create_water_reflection via MCP with opt-in legacy alpha mode (`opaqueBake: false`, no fadeColor -> continuous cubic Bézier wave warp + strictly flush zero-overlap opacity bands)
     const reflRes = await callToolJson<{
       svg: string;
       defsSvg: string;
       sliceCount: number;
       waveCycles: number;
       preservedDefCount: number;
+      opaqueBake: boolean;
       upsertedLayerId?: string;
     }>(client, 'create_water_reflection', {
       sourceLayerId: 'Waterfront_Tower',
@@ -1649,9 +1655,11 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
       opacity: 0.56,
       rippleSlices: 10,
       waveAmplitudePx: 9,
+      opaqueBake: false,
       targetLayerId: 'Tower_Water_Reflection',
     });
     assert.equal(reflRes.ok, true, reflRes.error);
+    assert.equal(reflRes.data?.opaqueBake, false);
     assert.equal(reflRes.data?.upsertedLayerId, 'Tower_Water_Reflection');
     assert.equal(reflRes.data?.sliceCount, 10);
     assert.ok((reflRes.data?.waveCycles ?? 0) >= 3, 'Continuous sinusoidal wave should emit >= 3 wave cycles');
@@ -1724,7 +1732,7 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
     );
     assert.equal(seamReport.defects.filter((d) => d.type === 'MITER_STEP_MISMATCH').length, 0);
 
-    // Verify fadeColor mode emits ONE single continuously warped reflection group (ZERO slice duplication!)
+    // Verify legacy opt-in fadeColor alpha mode (`opaqueBake: false`) emits ONE single continuously warped reflection group (ZERO slice duplication!)
     // plus a vertical fadeColor linearGradient wash clipped strictly to the warped reflection silhouette
     const tinted = runCreateWaterReflection({
       sources: [
@@ -1738,6 +1746,8 @@ test('WORKSTREAMS 3, 4 & 5: create_water_reflection (preserved defs, 0 dup IDs, 
       rippleSlices: 12,
       waveAmplitudePx: 10,
       fadeColor: '#0C4A6E',
+      opaqueBake: false,
+      artboard: { width: 2400, height: 1600 },
       idPrefix: 'tinted_refl',
     });
     assert.equal(tinted.sliceCount, 1, 'fadeColor mode must render ONE single warped reflection group with zero slice duplication');
@@ -2104,6 +2114,364 @@ test('v1.0 CLEANUP: audit_seams skips MITER_STEP_MISMATCH on natural/organic lay
     'Architectural Street_Wall join must still flag MITER_STEP_MISMATCH (must not falsely match "tree")'
   );
 });
+
+test('EPS-10 ZERO-RASTER COMMERCIAL MICROSTOCK FIX: opaqueBake reflections, artboard clamping, opaque project_shadow, upgraded stockAudit & flattener, microstockEps10Safe export, and Illustrator JSX contract', async () => {
+  // -------------------------------------------------------------------------
+  // 1. create_water_reflection default opaqueBake: true + strict 5334x3000 artboard clamping
+  // -------------------------------------------------------------------------
+  const edgeBuildingSvg = `
+    <g id="Edge_Tower">
+      <rect x="4980" y="1000" width="354" height="1000" fill="url(#edge_facade_grad)" />
+      <rect x="5020" y="1100" width="280" height="120" fill="#F59E0B" opacity="0.85" />
+    </g>
+  `;
+  const edgeDefs = `
+    <linearGradient id="edge_facade_grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#1E3A8A" stop-opacity="0.7" />
+    </linearGradient>
+  `;
+
+  const opaqueRefl = runCreateWaterReflection({
+    sources: [
+      {
+        layerId: 'Edge_Tower',
+        outerSvg: edgeBuildingSvg,
+        referencedDefsSvg: edgeDefs,
+        bbox: { x: 4980, y: 1000, width: 354, height: 1000 },
+      },
+    ],
+    waterlineY: 2000,
+    verticalScale: 0.6,
+    opacity: 0.56,
+    rippleSlices: 14,
+    waveAmplitudePx: 14,
+    fadeColor: '#0C2D48',
+    artboard: { width: 5334, height: 3000 },
+    idPrefix: 'edge_refl',
+  });
+
+  assert.equal(opaqueRefl.opaqueBake, true, 'create_water_reflection must default opaqueBake to true');
+  assert.equal(opaqueRefl.artboardClamped, true, 'Wave padding past x=5334 must be clamped to artboard');
+  assert.equal(opaqueRefl.sliceCount, 1);
+  // Zero <g opacity>, zero stop-opacity < 1, zero fade_clip overlay
+  assert.equal(/\bstop-opacity\s*=/i.test(opaqueRefl.defsSvg), false, 'opaqueBake reflection must emit ZERO stop-opacity attributes');
+  assert.equal(/\bopacity\s*=/i.test(opaqueRefl.svg), false, 'opaqueBake reflection must emit ZERO opacity attributes');
+  assert.equal(opaqueRefl.defsSvg.includes('_fade_clip'), false, 'opaqueBake reflection must NOT emit fade_clip wash overlay');
+  // Verify waterline_clip rect stays strictly inside [0, 5334] x [0, 3000] (fixes 5363.56px vs 5334px right bleed!)
+  const clipRectMatch = opaqueRefl.defsSvg.match(
+    /<clipPath id="edge_refl_waterline_clip"><rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.-]+)" height="([\d.-]+)"/
+  );
+  assert.ok(clipRectMatch, 'Expected clamped edge_refl_waterline_clip rect');
+  const clipX = parseFloat(clipRectMatch[1]);
+  const clipY = parseFloat(clipRectMatch[2]);
+  const clipW = parseFloat(clipRectMatch[3]);
+  const clipH = parseFloat(clipRectMatch[4]);
+  assert.ok(clipX >= 0 && clipX + clipW <= 5334.01, `clip rect X [${clipX}, ${clipX + clipW}] must stay inside [0, 5334]`);
+  assert.ok(clipY >= 0 && clipY + clipH <= 3000.01, `clip rect Y [${clipY}, ${clipY + clipH}] must stay inside [0, 3000]`);
+
+  const reflDocSvg = wrapArtboard(opaqueRefl.svg, 5334, 3000, opaqueRefl.defsSvg);
+  const reflAudit = runStockAudit(reflDocSvg, { width: 5334, height: 3000 });
+  assert.equal(reflAudit.hazardCount.fail, 0);
+  assert.equal(
+    reflAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length,
+    0,
+    'Default opaqueBake reflection must produce 0 EPS10_RASTER_RISK hazards'
+  );
+  assert.equal(
+    reflAudit.issues.filter((i) => i.code === 'ARTBOARD_BLEED_CLIP_OR_RECT').length,
+    0,
+    'Clamped reflection must produce 0 ARTBOARD_BLEED_CLIP_OR_RECT hazards'
+  );
+
+  // Even opt-in opaqueBake: false must still clamp clip & fade rects inside [0, 5334]
+  const legacyClamped = runCreateWaterReflection({
+    sources: [
+      {
+        layerId: 'Edge_Tower',
+        outerSvg: '<g id="Edge_Tower"><rect x="4980" y="1000" width="354" height="1000" fill="#38BDF8" /></g>',
+        bbox: { x: 4980, y: 1000, width: 354, height: 1000 },
+      },
+    ],
+    waterlineY: 2000,
+    waveAmplitudePx: 14,
+    fadeColor: '#0C2D48',
+    opaqueBake: false,
+    artboard: { width: 5334, height: 3000 },
+    idPrefix: 'legacy_edge',
+  });
+  assert.equal(legacyClamped.artboardClamped, true);
+  const legacyAudit = runStockAudit(
+    wrapArtboard(legacyClamped.svg, 5334, 3000, legacyClamped.defsSvg),
+    { width: 5334, height: 3000 }
+  );
+  assert.equal(
+    legacyAudit.issues.filter((i) => i.code === 'ARTBOARD_BLEED_CLIP_OR_RECT').length,
+    0,
+    'Even opaqueBake: false must clamp clip/fade rects strictly inside artboard'
+  );
+
+  // -------------------------------------------------------------------------
+  // 2. project_shadow opaque baking (explicit surfaceColor + MCP clipToLayerId auto-sample)
+  // -------------------------------------------------------------------------
+  const opaqueShadow = runProjectShadow({
+    source: { svg: '<rect x="500" y="400" width="120" height="260" />' },
+    baselineY: 660,
+    lightAngleDeg: 35,
+    stretch: 0.6,
+    fill: '#0B1220',
+    opacity: 0.35,
+    surfaceColor: '#D6C5B3',
+    gradientIdPrefix: 'shd_opaque_test',
+  });
+  assert.equal(opaqueShadow.opaqueBaked, true);
+  assert.equal(opaqueShadow.surfaceColor, '#D6C5B3');
+  assert.ok(opaqueShadow.defsSvg && opaqueShadow.defsSvg.includes('stop-color="#D6C5B3"'));
+  assert.equal(/\bstop-opacity\s*=/i.test(opaqueShadow.defsSvg || ''), false, 'Opaque shadow gradient must have ZERO stop-opacity attributes');
+  const shadowAudit = runStockAudit(
+    wrapArtboard(opaqueShadow.svg, 2000, 1500, opaqueShadow.defsSvg),
+    { width: 2000, height: 1500 }
+  );
+  assert.equal(shadowAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length, 0);
+
+  // Test MCP project_shadow auto-sampling surfaceColor from clipToLayerId
+  let mcpDoc: StudioDocument = {
+    id: 'eps10_mcp_doc',
+    name: 'EPS10 Test',
+    artboard: {
+      preset: '16:9-4k',
+      width: 5334,
+      height: 3000,
+      backgroundMode: 'solid',
+      backgroundColor: '#F8FAFC',
+    },
+    svgString: createBlankStudioSvg(5334, 3000, '#F8FAFC'),
+    motions: {},
+    lockedLayers: { BG_Backdrop: true },
+    updatedAt: Date.now(),
+  };
+  const mcpBus = new StudioCommandBus({
+    getDocument: () => mcpDoc,
+    getMode: () => 'vector',
+    commitDocument: (next) => {
+      mcpDoc = next;
+    },
+    setSelectedLayerIds: () => {},
+    undo: () => ({ undone: false, historyRemaining: 0, documentName: mcpDoc.name, layerCount: 1 }),
+    refreshLibrary: async () => {},
+    setAuditReport: () => {},
+    storage: {
+      listProjects: async () => [mcpDoc],
+      getProject: async () => mcpDoc,
+      saveProject: async () => {},
+      deleteProject: async () => {},
+      listAssets: async () => [],
+      saveAsset: async () => {},
+      deleteAsset: async () => {},
+      exportBackupJson: async () => '{}',
+      importBackupJson: async () => ({ projectsImported: 0, assetsImported: 0 }),
+    },
+    scene: {
+      measureBoundingBoxes: (targetDoc) => {
+        const d = targetDoc ?? mcpDoc;
+        return extractLayers(d.svgString, d.motions, d.lockedLayers).map((l) => ({
+          layerId: l.id,
+          name: l.name,
+          x: 400,
+          y: 400,
+          width: 400,
+          height: 300,
+          outOfBounds: false,
+        }));
+      },
+      captureSnapshotBase64: async () => 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA==',
+    },
+  });
+  const mcpBridge = {
+    isConnected: () => true,
+    broadcast: () => {},
+    getMcpActiveTabId: () => 'eps10_mcp_doc',
+    setMcpActiveTabId: () => {},
+    runSerializedForTab: <T>(_tabId: string | undefined, fn: () => Promise<T>) => fn(),
+    executeCommand: (cmd: unknown) => {
+      const c = cmd as { type?: string };
+      if (c.type === 'list_document_tabs') {
+        return Promise.resolve({
+          ok: true,
+          data: {
+            count: 1,
+            tabs: [{ id: 'eps10_mcp_doc', name: 'EPS10 Test', width: 5334, height: 3000, isActive: true }],
+          },
+        });
+      }
+      return mcpBus.execute(cmd);
+    },
+  } as unknown as StudioWebSocketBridge;
+
+  const mcpServer = new McpServer(
+    { name: 'eps10-test-server', version: '1.0.0' },
+    { instructions: STUDIO_MCP_INSTRUCTIONS }
+  );
+  registerStudioTools(mcpServer, mcpBridge);
+  const [cT, sT] = InMemoryTransport.createLinkedPair();
+  const mcpClient = new Client({ name: 'eps10-client', version: '1.0.0' });
+  await Promise.all([mcpServer.connect(sT), mcpClient.connect(cT)]);
+
+  try {
+    await callToolJson(mcpClient, 'upsert_layer', {
+      id: 'Terrace_Floor',
+      name: 'Terrace Floor',
+      innerSvg: '<rect x="300" y="650" width="900" height="400" fill="#E6D5C3" />',
+    });
+    await callToolJson(mcpClient, 'upsert_layer', {
+      id: 'Planter_Prop',
+      name: 'Planter Prop',
+      innerSvg: '<rect x="520" y="450" width="140" height="200" fill="#B45309" />',
+    });
+    const autoSampledShadow = await callToolJson<{
+      opaqueBaked: boolean;
+      surfaceColor?: string;
+      defsSvg?: string;
+    }>(mcpClient, 'project_shadow', {
+      source: { layerId: 'Planter_Prop' },
+      baselineY: 650,
+      lightAngleDeg: 32,
+      stretch: 0.55,
+      clipToLayerId: 'Terrace_Floor',
+      targetLayerId: 'Planter_Shadow',
+    });
+    assert.equal(autoSampledShadow.ok, true, autoSampledShadow.error);
+    assert.equal(autoSampledShadow.data?.opaqueBaked, true);
+    assert.equal(autoSampledShadow.data?.surfaceColor, '#E6D5C3', 'project_shadow must auto-sample surfaceColor from clipToLayerId');
+    assert.equal(/\bstop-opacity\s*=/i.test(autoSampledShadow.data?.defsSvg || ''), false);
+
+    // Check MCP instructions & tool descriptions enforce zero-raster EPS-10 & semantic grouping
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /stop-opacity < 1/);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /MANDATORY SEMANTIC TOP-LEVEL GROUPING/);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /EPS10_RASTER_RISK/);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /surfaceColor/);
+    assert.match(STUDIO_MCP_INSTRUCTIONS, /opaqueBake: true/);
+  } finally {
+    await mcpClient.close();
+    await mcpServer.close();
+  }
+
+  // -------------------------------------------------------------------------
+  // 3. runStockAudit flags EPS10_RASTER_RISK, LOOSE_ROOT_FRAGMENT & ARTBOARD_BLEED_CLIP_OR_RECT
+  // -------------------------------------------------------------------------
+  const riskySvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5334 3000" width="5334" height="3000">
+    <defs>
+      <linearGradient id="alpha_grad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#0B1220" stop-opacity="0.4" />
+        <stop offset="100%" stop-color="#0B1220" stop-opacity="0.02" />
+      </linearGradient>
+      <linearGradient id="opaque_grad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#38BDF8" />
+        <stop offset="100%" stop-color="#1E3A8A" />
+      </linearGradient>
+      <clipPath id="bleeding_clip">
+        <rect x="4800" y="2000" width="563.56" height="900" />
+      </clipPath>
+    </defs>
+    <g id="BG_Backdrop"><rect x="0" y="0" width="5334" height="3000" fill="#F8FAFC" /></g>
+    <g id="Shadow_Lantern"><rect x="400" y="800" width="220" height="80" fill="url(#alpha_grad)" /></g>
+    <g id="Translucent_Reflection" opacity="0.56" clip-path="url(#bleeding_clip)">
+      <path d="M 4900 2000 L 5355 2000 L 5355 2600 L 4900 2600 Z" fill="url(#opaque_grad)" />
+    </g>
+    <g id="Lantern_Body"><rect x="420" y="600" width="180" height="200" fill="#D97706" /></g>
+    <g id="Lantern_Cap"><rect x="425" y="610" width="170" height="180" fill="#92400E" /></g>
+  </svg>`;
+
+  const riskyLayers = extractLayers(riskySvg, {}, {});
+  const riskyBoxes: LayerBoundingBox[] = [
+    { layerId: 'BG_Backdrop', x: 0, y: 0, width: 5334, height: 3000 },
+    { layerId: 'Shadow_Lantern', x: 400, y: 800, width: 220, height: 80 },
+    { layerId: 'Translucent_Reflection', x: 4900, y: 2000, width: 400, height: 600 },
+    { layerId: 'Lantern_Body', x: 420, y: 600, width: 180, height: 200 },
+    { layerId: 'Lantern_Cap', x: 425, y: 610, width: 170, height: 180 },
+  ];
+  const riskySpatial = computeSpatialDiagnostics(riskyLayers, riskyBoxes, {
+    width: 5334,
+    height: 3000,
+  });
+
+  const riskyAudit = runStockAudit(riskySvg, { width: 5334, height: 3000 }, riskyBoxes, riskySpatial);
+  const rasterIssues = riskyAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK');
+  const bleedIssues = riskyAudit.issues.filter((i) => i.code === 'ARTBOARD_BLEED_CLIP_OR_RECT');
+  const looseIssues = riskyAudit.issues.filter((i) => i.code === 'LOOSE_ROOT_FRAGMENT');
+
+  assert.ok(rasterIssues.length >= 2, `Expected >= 2 EPS10_RASTER_RISK warnings (alpha_grad + Translucent_Reflection), got ${rasterIssues.length}`);
+  assert.ok(rasterIssues.some((i) => i.message.includes('alpha_grad') && i.message.includes('Shadow_Lantern')));
+  assert.ok(rasterIssues.some((i) => i.message.includes('Translucent_Reflection')));
+  assert.ok(bleedIssues.length >= 1, 'Expected ARTBOARD_BLEED_CLIP_OR_RECT warning for 5363.56px clipPath');
+  assert.ok(bleedIssues.some((i) => i.message.includes('bleeding_clip') && i.message.includes('29.56')));
+  assert.ok(looseIssues.length >= 2, `Expected >= 2 LOOSE_ROOT_FRAGMENT warnings (Shadow_Lantern + overlapping Lantern_*), got ${looseIssues.length}`);
+  assert.ok(looseIssues.some((i) => i.layerId === 'Shadow_Lantern'));
+  assert.ok(
+    looseIssues.some(
+      (i) => i.message.includes('Lantern_Body') && i.message.includes('Lantern_Cap')
+    ),
+    'Expected LOOSE_ROOT_FRAGMENT warning for overlapping Lantern_Body and Lantern_Cap'
+  );
+
+  // -------------------------------------------------------------------------
+  // 4. flattenSvgForIllustrator bakes stop-opacity < 1 AND <g opacity < 1> gradient groups
+  // -------------------------------------------------------------------------
+  const preTriggers = scanRemainingEps10RasterTriggers(riskySvg);
+  assert.ok(preTriggers.transparentGradientStops >= 2);
+  assert.ok(preTriggers.translucentGradientGroups >= 1);
+
+  const flattened = flattenSvgForIllustrator(riskySvg, '#F8FAFC', { removeFilters: true });
+  assert.equal(
+    flattened.remainingRasterTriggers.total,
+    0,
+    `flattenSvgForIllustrator must leave 0 remaining EPS-10 raster triggers, got ${JSON.stringify(flattened.remainingRasterTriggers)}`
+  );
+  const postFlatAudit = runStockAudit(flattened.svgString, { width: 5334, height: 3000 });
+  assert.equal(
+    postFlatAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length,
+    0,
+    'Flattened SVG must have 0 EPS10_RASTER_RISK warnings'
+  );
+
+  // -------------------------------------------------------------------------
+  // 5. exportCleanSvg({ microstockEps10Safe: true }) bakes opacity + clips to artboard
+  // -------------------------------------------------------------------------
+  const safeExported = exportCleanSvg(riskySvg, {
+    backgroundMode: 'solid',
+    backgroundColor: '#F8FAFC',
+    microstockEps10Safe: true,
+  });
+  assert.ok(safeExported.includes('id="Artboard_Clip"'), 'microstockEps10Safe export must add exact artboard clipPath');
+  assert.equal(
+    scanRemainingEps10RasterTriggers(safeExported).total,
+    0,
+    'microstockEps10Safe export must leave 0 EPS-10 raster triggers'
+  );
+  const postSafeExportAudit = runStockAudit(safeExported, { width: 5334, height: 3000 });
+  assert.equal(
+    postSafeExportAudit.issues.filter((i) => i.code === 'ARTBOARD_BLEED_CLIP_OR_RECT').length,
+    0,
+    'microstockEps10Safe export must clamp bleeding <clipPath> rects so 0 ARTBOARD_BLEED_CLIP_OR_RECT issues remain'
+  );
+
+  // -------------------------------------------------------------------------
+  // 6. Static contract check on scripts/illustrator-svg-to-eps10.jsx
+  // -------------------------------------------------------------------------
+  const jsxPath = path.resolve(process.cwd(), '..', 'scripts', 'illustrator-svg-to-eps10.jsx');
+  const jsxSource = fs.readFileSync(jsxPath, 'utf8');
+  const outlineIdx = jsxSource.indexOf("app.executeMenuCommand('Live Outline Stroke')");
+  const expandIdx = jsxSource.indexOf("app.executeMenuCommand('expandStyle')");
+  assert.ok(outlineIdx > 0 && expandIdx > outlineIdx, 'JSX must run Live Outline Stroke BEFORE expandStyle');
+  const jpgBeforeEpsIdx = jsxSource.indexOf('exportSharpJpgPreview(doc, outJpgFile)');
+  const saveAsEpsIdx = jsxSource.indexOf('doc.saveAs(outEpsFile, getEps10Options())');
+  assert.ok(jpgBeforeEpsIdx > 0 && saveAsEpsIdx > jpgBeforeEpsIdx, 'JSX must export high-res JPG BEFORE doc.saveAs EPS-10');
+  assert.ok(jsxSource.includes('OutputFlattening.PRESERVEPATHS'), 'JSX must enforce OutputFlattening.PRESERVEPATHS');
+  assert.ok(jsxSource.includes('AntiAliasingMethod.ARTOPTIMIZED'), 'JSX must use Art-Optimized anti-aliasing for sharp JPGs');
+  assert.ok(jsxSource.includes('%!PS-Adobe') && jsxSource.includes('Adobe_AGM_Image'), 'JSX must scan PostScript body after %!PS-Adobe for Adobe_AGM_Image / img rasters');
+  assert.ok(jsxSource.includes('PASS — 100% Pure Vector'), 'JSX summary must report 0-raster Pure Vector PASS');
+});
+
 
 
 

@@ -593,6 +593,59 @@ export interface ProjectShadowResult {
   softFalloff: boolean;
   clipped: boolean;
   clippedOut?: boolean;
+  opaqueBaked: boolean;
+  surfaceColor?: string;
+}
+
+function parseShadowHexRgb(hex?: string): { r: number; g: number; b: number } | null {
+  if (!hex) return null;
+  const trimmed = hex.trim();
+  if (!trimmed.startsWith('#')) return null;
+  const raw = trimmed.slice(1);
+  if (raw.length === 3 && /^[0-9a-fA-F]{3}$/.test(raw)) {
+    return {
+      r: parseInt(raw[0] + raw[0], 16),
+      g: parseInt(raw[1] + raw[1], 16),
+      b: parseInt(raw[2] + raw[2], 16),
+    };
+  }
+  if (raw.length === 6 && /^[0-9a-fA-F]{6}$/.test(raw)) {
+    return {
+      r: parseInt(raw.slice(0, 2), 16),
+      g: parseInt(raw.slice(2, 4), 16),
+      b: parseInt(raw.slice(4, 6), 16),
+    };
+  }
+  return null;
+}
+
+function normalizeShadowHex(hex?: string): string | null {
+  const rgb = parseShadowHexRgb(hex);
+  if (!rgb) return null;
+  return (
+    '#' +
+    [rgb.r, rgb.g, rgb.b]
+      .map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase()
+  );
+}
+
+function blendHexOverSurface(fgHex: string, alpha: number, surfaceHex: string): string {
+  const fg = parseShadowHexRgb(fgHex);
+  const bg = parseShadowHexRgb(surfaceHex);
+  if (!fg || !bg) return fgHex;
+  const a = Math.max(0, Math.min(1, alpha));
+  const r = Math.max(0, Math.min(255, Math.round(fg.r * a + bg.r * (1 - a))));
+  const g = Math.max(0, Math.min(255, Math.round(fg.g * a + bg.g * (1 - a))));
+  const b = Math.max(0, Math.min(255, Math.round(fg.b * a + bg.b * (1 - a))));
+  return (
+    '#' +
+    [r, g, b]
+      .map((n) => n.toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase()
+  );
 }
 
 export function runProjectShadow(params: {
@@ -605,6 +658,7 @@ export function runProjectShadow(params: {
   direction?: 'down' | 'up';
   fill?: string;
   opacity?: number;
+  surfaceColor?: string;
   softFalloff?: boolean;
   contactBoost?: boolean;
   gradientIdPrefix?: string;
@@ -619,6 +673,9 @@ export function runProjectShadow(params: {
   const opacity = Math.max(0.02, Math.min(1, params.opacity ?? 0.28));
   const softFalloff = params.softFalloff ?? mode === 'cast';
   const contactBoost = params.contactBoost ?? false;
+  const validSurfaceHex = normalizeShadowHex(params.surfaceColor);
+  const validFillHex = normalizeShadowHex(fill);
+  const canOpaqueBake = Boolean(validSurfaceHex && validFillHex);
 
   return withPaperScope((scope) => {
     const items = importInputToPathItems(scope, params.source);
@@ -770,16 +827,26 @@ export function runProjectShadow(params: {
         softFalloff,
         clipped,
         ...(clipped ? { clippedOut: true } : {}),
+        opaqueBaked: canOpaqueBake,
+        ...(validSurfaceHex ? { surfaceColor: validSurfaceHex } : {}),
       };
     }
 
     if (!softFalloff) {
       if (contactCore && typeof contactCore.remove === 'function') contactCore.remove();
-      const svg = buildPathElement(
-        d,
-        { fill, opacity, ...(isCompound ? { fillRule: 'evenodd' } : {}) },
-        { 'data-vm-role': mode === 'reflection' ? 'reflection' : 'shadow' }
-      );
+      const resolvedStyle: GeometryStyleOptions = canOpaqueBake
+        ? {
+            fill: blendHexOverSurface(validFillHex!, opacity, validSurfaceHex!),
+            ...(isCompound ? { fillRule: 'evenodd' } : {}),
+          }
+        : {
+            fill,
+            opacity,
+            ...(isCompound ? { fillRule: 'evenodd' } : {}),
+          };
+      const svg = buildPathElement(d, resolvedStyle, {
+        'data-vm-role': mode === 'reflection' ? 'reflection' : 'shadow',
+      });
       return {
         d,
         svg,
@@ -788,6 +855,8 @@ export function runProjectShadow(params: {
         mode,
         softFalloff: false,
         clipped,
+        opaqueBaked: canOpaqueBake,
+        ...(validSurfaceHex ? { surfaceColor: validSurfaceHex } : {}),
       };
     }
 
@@ -800,14 +869,30 @@ export function runProjectShadow(params: {
       .replace(/[^a-zA-Z0-9_-]+/g, '_')
       .replace(/^_+|_+$/g, '') || 'shd';
     const gradId = `${prefixBase}_falloff`;
-    const midOpacity = roundCoord(Math.max(0.02, opacity * 0.5));
-    const defsParts: string[] = [
-      `<linearGradient id="${escapeXmlAttr(gradId)}" gradientUnits="userSpaceOnUse" x1="${roundCoord(gradStart.x)}" y1="${roundCoord(gradStart.y)}" x2="${roundCoord(gradEnd.x)}" y2="${roundCoord(gradEnd.y)}">` +
-        `<stop offset="0%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="${roundCoord(opacity)}" />` +
-        `<stop offset="50%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="${midOpacity}" />` +
-        `<stop offset="100%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="0.02" />` +
-        `</linearGradient>`,
-    ];
+
+    const defsParts: string[] = [];
+    if (canOpaqueBake) {
+      // 100% opaque EPS-10 native gradient (ZERO stop-opacity < 1 -> zero Illustrator rasterization!)
+      const startHex = blendHexOverSurface(validFillHex!, opacity, validSurfaceHex!);
+      const midHex = blendHexOverSurface(validFillHex!, Math.max(0.02, opacity * 0.5), validSurfaceHex!);
+      const endHex = validSurfaceHex!;
+      defsParts.push(
+        `<linearGradient id="${escapeXmlAttr(gradId)}" gradientUnits="userSpaceOnUse" x1="${roundCoord(gradStart.x)}" y1="${roundCoord(gradStart.y)}" x2="${roundCoord(gradEnd.x)}" y2="${roundCoord(gradEnd.y)}">` +
+          `<stop offset="0%" stop-color="${startHex}" />` +
+          `<stop offset="50%" stop-color="${midHex}" />` +
+          `<stop offset="100%" stop-color="${endHex}" />` +
+          `</linearGradient>`
+      );
+    } else {
+      const midOpacity = roundCoord(Math.max(0.02, opacity * 0.5));
+      defsParts.push(
+        `<linearGradient id="${escapeXmlAttr(gradId)}" gradientUnits="userSpaceOnUse" x1="${roundCoord(gradStart.x)}" y1="${roundCoord(gradStart.y)}" x2="${roundCoord(gradEnd.x)}" y2="${roundCoord(gradEnd.y)}">` +
+          `<stop offset="0%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="${roundCoord(opacity)}" />` +
+          `<stop offset="50%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="${midOpacity}" />` +
+          `<stop offset="100%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="0.02" />` +
+          `</linearGradient>`
+      );
+    }
 
     const svgParts: string[] = [
       buildPathElement(
@@ -829,13 +914,28 @@ export function runProjectShadow(params: {
             ? contactGradEnd
             : { x: gradStart.x, y: gradStart.y + Math.max(3, contactBox.height) * dirSign };
         const contactGradId = `${prefixBase}_contact`;
-        const contactOp = roundCoord(Math.min(0.65, opacity * 0.72));
-        defsParts.push(
-          `<linearGradient id="${escapeXmlAttr(contactGradId)}" gradientUnits="userSpaceOnUse" x1="${roundCoord(gradStart.x)}" y1="${roundCoord(gradStart.y)}" x2="${roundCoord(cEnd.x)}" y2="${roundCoord(cEnd.y)}">` +
-            `<stop offset="0%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="${contactOp}" />` +
-            `<stop offset="100%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="0" />` +
-            `</linearGradient>`
-        );
+        if (canOpaqueBake) {
+          const contactStartHex = blendHexOverSurface(
+            validFillHex!,
+            Math.min(0.85, opacity * 1.35),
+            validSurfaceHex!
+          );
+          const contactEndHex = blendHexOverSurface(validFillHex!, opacity, validSurfaceHex!);
+          defsParts.push(
+            `<linearGradient id="${escapeXmlAttr(contactGradId)}" gradientUnits="userSpaceOnUse" x1="${roundCoord(gradStart.x)}" y1="${roundCoord(gradStart.y)}" x2="${roundCoord(cEnd.x)}" y2="${roundCoord(cEnd.y)}">` +
+              `<stop offset="0%" stop-color="${contactStartHex}" />` +
+              `<stop offset="100%" stop-color="${contactEndHex}" />` +
+              `</linearGradient>`
+          );
+        } else {
+          const contactOp = roundCoord(Math.min(0.65, opacity * 0.72));
+          defsParts.push(
+            `<linearGradient id="${escapeXmlAttr(contactGradId)}" gradientUnits="userSpaceOnUse" x1="${roundCoord(gradStart.x)}" y1="${roundCoord(gradStart.y)}" x2="${roundCoord(cEnd.x)}" y2="${roundCoord(cEnd.y)}">` +
+              `<stop offset="0%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="${contactOp}" />` +
+              `<stop offset="100%" stop-color="${escapeXmlAttr(fill)}" stop-opacity="0" />` +
+              `</linearGradient>`
+          );
+        }
         svgParts.push(
           buildPathElement(
             contactD,
@@ -856,6 +956,8 @@ export function runProjectShadow(params: {
       mode,
       softFalloff: true,
       clipped,
+      opaqueBaked: canOpaqueBake,
+      ...(validSurfaceHex ? { surfaceColor: validSurfaceHex } : {}),
     };
   });
 }

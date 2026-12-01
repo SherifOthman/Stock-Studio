@@ -136,8 +136,130 @@ function measureTopLevelOverflowingGroupIndices(
   const host = getSvgEngineMeasureHost();
   const topGroups = Array.from(svg.children).filter((c) => c.tagName.toLowerCase() === 'g');
   if (topGroups.length === 0) return overflowing;
-  if (!host) return overflowing;
+  const checkAnalyticalOverflow = (gEl: Element): boolean => {
+    const tolerance = 0.5;
+    const leaves = Array.from(
+      gEl.querySelectorAll('path,rect,circle,ellipse,polygon,polyline,line')
+    );
+    for (const leaf of leaves) {
+      if (leaf.closest('defs')) continue;
+      const tag = leaf.tagName.toLowerCase();
+      if (tag === 'rect') {
+        const x = Number.parseFloat(leaf.getAttribute('x') || '0');
+        const y = Number.parseFloat(leaf.getAttribute('y') || '0');
+        const w = Number.parseFloat(leaf.getAttribute('width') || '0');
+        const h = Number.parseFloat(leaf.getAttribute('height') || '0');
+        if (
+          Number.isFinite(x) &&
+          Number.isFinite(y) &&
+          Number.isFinite(w) &&
+          Number.isFinite(h) &&
+          w > 0 &&
+          h > 0 &&
+          (x < -tolerance || y < -tolerance || x + w > width + tolerance || y + h > height + tolerance)
+        ) {
+          return true;
+        }
+      } else if (tag === 'circle') {
+        const cx = Number.parseFloat(leaf.getAttribute('cx') || '0');
+        const cy = Number.parseFloat(leaf.getAttribute('cy') || '0');
+        const r = Number.parseFloat(leaf.getAttribute('r') || '0');
+        if (
+          Number.isFinite(cx) &&
+          Number.isFinite(cy) &&
+          Number.isFinite(r) &&
+          r > 0 &&
+          (cx - r < -tolerance || cy - r < -tolerance || cx + r > width + tolerance || cy + r > height + tolerance)
+        ) {
+          return true;
+        }
+      } else if (tag === 'ellipse') {
+        const cx = Number.parseFloat(leaf.getAttribute('cx') || '0');
+        const cy = Number.parseFloat(leaf.getAttribute('cy') || '0');
+        const rx = Number.parseFloat(leaf.getAttribute('rx') || '0');
+        const ry = Number.parseFloat(leaf.getAttribute('ry') || '0');
+        if (
+          Number.isFinite(cx) &&
+          Number.isFinite(cy) &&
+          Number.isFinite(rx) &&
+          Number.isFinite(ry) &&
+          (cx - rx < -tolerance || cy - ry < -tolerance || cx + rx > width + tolerance || cy + ry > height + tolerance)
+        ) {
+          return true;
+        }
+      } else if (tag === 'line') {
+        const x1 = Number.parseFloat(leaf.getAttribute('x1') || '0');
+        const y1 = Number.parseFloat(leaf.getAttribute('y1') || '0');
+        const x2 = Number.parseFloat(leaf.getAttribute('x2') || '0');
+        const y2 = Number.parseFloat(leaf.getAttribute('y2') || '0');
+        if (
+          Math.min(x1, x2) < -tolerance ||
+          Math.min(y1, y2) < -tolerance ||
+          Math.max(x1, x2) > width + tolerance ||
+          Math.max(y1, y2) > height + tolerance
+        ) {
+          return true;
+        }
+      } else if (tag === 'polygon' || tag === 'polyline') {
+        const nums = (leaf.getAttribute('points') || '').match(/-?\d*\.?\d+(?:e[+-]?\d+)?/gi);
+        if (nums) {
+          for (let i = 0; i + 1 < nums.length; i += 2) {
+            const px = Number.parseFloat(nums[i]);
+            const py = Number.parseFloat(nums[i + 1]);
+            if (px < -tolerance || py < -tolerance || px > width + tolerance || py > height + tolerance) {
+              return true;
+            }
+          }
+        }
+      } else if (tag === 'path') {
+        const d = leaf.getAttribute('d') || '';
+        const tokenRe = /([MLCQSTAZmlcqstaz])|(-?\d*\.?\d+(?:e[+-]?\d+)?)/g;
+        let cmd = '';
+        let pairIdx = 0;
+        let curX = 0;
+        let curY = 0;
+        let pendingX = 0;
+        let match: RegExpExecArray | null;
+        while ((match = tokenRe.exec(d)) !== null) {
+          if (match[1]) {
+            cmd = match[1];
+            pairIdx = 0;
+            continue;
+          }
+          const val = Number.parseFloat(match[2]);
+          if (!Number.isFinite(val)) continue;
+          if (cmd === 'M' || cmd === 'L' || cmd === 'T' || cmd === 'C' || cmd === 'S' || cmd === 'Q') {
+            if (pairIdx % 2 === 0) {
+              pendingX = val;
+            } else {
+              curX = pendingX;
+              curY = val;
+              if (curX < -tolerance || curY < -tolerance || curX > width + tolerance || curY > height + tolerance) {
+                return true;
+              }
+            }
+            pairIdx++;
+          } else if (cmd === 'H') {
+            curX = val;
+            if (curX < -tolerance || curX > width + tolerance) return true;
+          } else if (cmd === 'V') {
+            curY = val;
+            if (curY < -tolerance || curY > height + tolerance) return true;
+          }
+        }
+      }
+    }
+    return false;
+  };
 
+  if (!host) {
+    topGroups.forEach((gEl, idx) => {
+      if (checkAnalyticalOverflow(gEl)) overflowing.add(idx);
+    });
+    return overflowing;
+  }
+
+  let measuredAnyViaDom = false;
   try {
     const imported = document.importNode(svg, true) as unknown as SVGSVGElement;
     imported.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -149,7 +271,7 @@ function measureTopLevelOverflowingGroupIndices(
     host.textContent = '';
     host.appendChild(imported);
 
-    const rootCtm = imported.getCTM();
+    const rootCtm = typeof imported.getCTM === 'function' ? imported.getCTM() : null;
     let invRootCtm: DOMMatrix | null = null;
     if (rootCtm) {
       const det = rootCtm.a * rootCtm.d - rootCtm.b * rootCtm.c;
@@ -176,6 +298,7 @@ function measureTopLevelOverflowingGroupIndices(
         if (leaf.closest('defs')) continue;
         try {
           const gfx = leaf as SVGGraphicsElement;
+          if (typeof gfx.getBBox !== 'function') continue;
           const raw = gfx.getBBox();
           if (
             !Number.isFinite(raw.x) ||
@@ -186,7 +309,8 @@ function measureTopLevelOverflowingGroupIndices(
           ) {
             continue;
           }
-          const leafCtm = gfx.getCTM();
+          measuredAnyViaDom = true;
+          const leafCtm = typeof gfx.getCTM === 'function' ? gfx.getCTM() : null;
           const rel = invRootCtm && leafCtm ? invRootCtm.multiply(leafCtm) : new DOMMatrix();
           const pts = [
             new DOMPoint(raw.x, raw.y).matrixTransform(rel),
@@ -217,9 +341,15 @@ function measureTopLevelOverflowingGroupIndices(
       }
     });
   } catch {
-    // Fallback to no extra clip paths if DOM measurement is unavailable
+    // Fallback to analytical overflow detection below
   } finally {
     host.textContent = '';
+  }
+
+  if (!measuredAnyViaDom) {
+    topGroups.forEach((gEl, idx) => {
+      if (checkAnalyticalOverflow(gEl)) overflowing.add(idx);
+    });
   }
 
   return overflowing;
@@ -3171,8 +3301,37 @@ export function prepareExportSvg(
     g.setAttribute('id', finalId);
   }
 
-  // Selective Illustrator artboard clipping mask: ONLY clip top-level layers that actually overflow [0, width] x [0, height]
+  // Selective Illustrator artboard clipping mask + strict <clipPath> rect clamping to [0, width] x [0, height]
   if (options.clipToArtboard === true) {
+    // 1. Clamp every <clipPath> <rect> inside <defs> strictly inside [0, width] x [0, height]
+    // so padded clipPaths (e.g. wave reflections) never push Illustrator's EPS BoundingBox outside the artboard.
+    for (const clipRect of Array.from(svg.querySelectorAll('defs clipPath rect'))) {
+      const rx = Number.parseFloat(clipRect.getAttribute('x') || '0');
+      const ry = Number.parseFloat(clipRect.getAttribute('y') || '0');
+      const rw = Number.parseFloat(clipRect.getAttribute('width') || '0');
+      const rh = Number.parseFloat(clipRect.getAttribute('height') || '0');
+      if (Number.isFinite(rx) && Number.isFinite(ry) && Number.isFinite(rw) && Number.isFinite(rh)) {
+        const clampedX = Math.max(0, Math.min(width, rx));
+        const clampedY = Math.max(0, Math.min(height, ry));
+        const clampedRight = Math.max(clampedX, Math.min(width, rx + rw));
+        const clampedBottom = Math.max(clampedY, Math.min(height, ry + rh));
+        const clampedW = Math.round((clampedRight - clampedX) * 100) / 100;
+        const clampedH = Math.round((clampedBottom - clampedY) * 100) / 100;
+        if (
+          Math.abs(clampedX - rx) > 0.001 ||
+          Math.abs(clampedY - ry) > 0.001 ||
+          Math.abs(clampedW - rw) > 0.001 ||
+          Math.abs(clampedH - rh) > 0.001
+        ) {
+          clipRect.setAttribute('x', String(Math.round(clampedX * 100) / 100));
+          clipRect.setAttribute('y', String(Math.round(clampedY * 100) / 100));
+          clipRect.setAttribute('width', String(clampedW));
+          clipRect.setAttribute('height', String(clampedH));
+        }
+      }
+    }
+
+    // 2. Clip top-level groups that overflow [0, width] x [0, height]
     const topLevelGroups = Array.from(svg.children).filter(
       (child) => child.tagName.toLowerCase() === 'g'
     );
@@ -3193,7 +3352,14 @@ export function prepareExportSvg(
 
       topLevelGroups.forEach((child, idx) => {
         if (overflowingIndices.has(idx)) {
-          child.setAttribute('clip-path', 'url(#Artboard_Clip)');
+          if (child.hasAttribute('clip-path')) {
+            const wrapper = doc.createElementNS(SVG_NS, 'g');
+            wrapper.setAttribute('clip-path', 'url(#Artboard_Clip)');
+            child.parentNode?.insertBefore(wrapper, child);
+            wrapper.appendChild(child);
+          } else {
+            child.setAttribute('clip-path', 'url(#Artboard_Clip)');
+          }
         }
       });
     }

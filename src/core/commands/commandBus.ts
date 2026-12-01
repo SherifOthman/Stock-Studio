@@ -463,6 +463,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     flattenOpacity: z.boolean().optional(),
     includeHiddenLayers: z.boolean().optional(),
     clipToArtboard: z.boolean().optional(),
+    microstockEps10Safe: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('create_document_tab'),
@@ -1580,21 +1581,26 @@ export class StudioCommandBus {
         return {
           flattenedCount: result.flattenedCount,
           removedFiltersCount: result.removedFiltersCount,
+          bakedBackgroundHex: bgHex,
+          remainingRasterTriggers: result.remainingRasterTriggers,
           audit,
         };
       }
 
       case 'export_clean_svg': {
+        const safeMode = cmd.microstockEps10Safe === true;
         const svg = exportCleanSvg(doc.svgString, {
           backgroundMode: cmd.backgroundMode ?? doc.artboard.backgroundMode,
           backgroundColor: doc.artboard.backgroundColor,
-          flattenOpacity: cmd.flattenOpacity ?? false,
+          flattenOpacity: cmd.flattenOpacity ?? safeMode,
           includeHiddenLayers: cmd.includeHiddenLayers ?? false,
-          clipToArtboard: cmd.clipToArtboard ?? false,
+          clipToArtboard: cmd.clipToArtboard ?? safeMode,
+          microstockEps10Safe: safeMode,
         });
         return {
           name: doc.name,
           artboard: doc.artboard,
+          microstockEps10Safe: safeMode,
           svg,
         };
       }

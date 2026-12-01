@@ -4,10 +4,12 @@ import { ArtboardBackgroundMode } from '../types';
 export interface CleanSvgExportOptions {
   backgroundMode: ArtboardBackgroundMode;
   backgroundColor: string;
-  /** Defaults strictly to false so native SVG opacity and <clipPath> stay intact for Illustrator EPS-10 */
+  /** Defaults strictly to false so native SVG opacity and <clipPath> stay intact unless Microstock EPS-10 Safe mode is enabled */
   flattenOpacity?: boolean;
   includeHiddenLayers?: boolean;
   clipToArtboard?: boolean;
+  /** When true, enforces commercial Microstock EPS-10 safety (clips to artboard and bakes alpha opacity/stops to opaque RGB). */
+  microstockEps10Safe?: boolean;
 }
 
 /**
@@ -72,19 +74,20 @@ function scrubExportHygiene(svgString: string): string {
 
 /**
  * Single authoritative commercial SVG export pipeline for VectorMotion Studio.
- * Defaults `flattenOpacity` and `clipToArtboard` to `false`, strips all internal `data-vm-*`
- * attributes, and emits zero generator/AI metadata tags or comments.
+ * Defaults `flattenOpacity` and `clipToArtboard` to `false` unless `microstockEps10Safe` is enabled,
+ * strips all internal `data-vm-*` attributes, and emits zero generator/AI metadata tags or comments.
  */
 export function exportCleanSvg(
   svgString: string,
   options: CleanSvgExportOptions
 ): string {
+  const safeMode = options.microstockEps10Safe === true;
   const prepared = prepareExportSvg(svgString, {
     backgroundMode: options.backgroundMode,
     backgroundColor: options.backgroundColor,
-    flattenOpacity: options.flattenOpacity ?? false,
+    flattenOpacity: options.flattenOpacity ?? safeMode,
     includeHiddenLayers: options.includeHiddenLayers ?? false,
-    clipToArtboard: options.clipToArtboard ?? false,
+    clipToArtboard: options.clipToArtboard ?? safeMode,
   });
 
   return scrubExportHygiene(prepared);
