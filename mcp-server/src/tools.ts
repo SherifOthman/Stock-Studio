@@ -43,35 +43,40 @@ const KIT_DIR = path.join(REPO_ROOT, 'workspace', 'my-kit');
 /**
  * Official MCP Server Instructions — VectorMotion Studio v1.0 (Freedom-First + Strict EPS-10).
  */
-export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MCP Server v1.0 for commercial Adobe Illustrator SVG / EPS-10 production.
+export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MCP Server v1.0 for commercial Adobe Illustrator SVG / .AI / EPS-10 production (Pro Microstock Workflow — Screen / Multiply Blending + Solid-Color Opacity — ZERO Opacity Masks).
 
 ## 1. Full Creative Freedom & Mandatory Semantic Grouping
 - No forced flat-2D or template style. Draw freely with \`batch_upsert_layers\` / \`upsert_layer\` using smooth cubic/quadratic Bézier curves (\`C\`/\`Q\`), rich multi-stop gradients, organic forms, and fine detail appropriate to the user's request.
 - **MANDATORY SEMANTIC TOP-LEVEL GROUPING:** Every complete prop or architectural object (lantern, planter, chair, table, boat, tree, building) MUST live inside ONE semantic top-level \`<g id="...">\` group with its cast shadow and all sub-parts nested inside via \`parentId\` or \`group_layers\`. NEVER leave loose root-level \`Shadow_*\` layers or split prop fragments at root level.
 - Check open tabs (\`list_document_tabs\` / \`inspect_scene\`) before starting a new illustration; open a fresh tab with \`create_document_tab\` rather than overwriting existing artwork. MCP tracks \`mcpActiveTabId\` independently of human UI tab browsing (default artboard \`5334×3000\`, \`16:9-4k\`).
 
-## 2. Strict EPS-10 Zero-Raster Technical Constraints (Non-Negotiable)
+## 2. Pro Microstock Blending & Strict Zero-Opacity-Mask / Zero-Raster Rules (Non-Negotiable)
 - NEVER use \`<filter>\`, \`<feGaussianBlur>\`, \`<image>\`, \`<text>\`/\`<tspan>\`, or \`<mask>\`.
-- **CRITICAL ZERO-RASTER RULE (Avoid 25–40 MB 300 DPI \`Adobe_AGM_Image\` Bitmaps in Illustrator EPS-10):**
+- **CRITICAL ZERO-RASTER RULE (Avoid 25–40 MB 300 DPI \`Adobe_AGM_Image\` Bitmaps & Illustrator Opacity Masks):**
   - NEVER use \`<linearGradient>\` / \`<radialGradient>\` stops with \`stop-opacity < 1\`.
   - NEVER wrap gradient-filled shapes inside a translucent \`<g opacity="<1">\` or \`<path opacity="<1">\`.
-  - Adobe Illustrator EPS-10 ALWAYS rasterizes alpha gradients and translucent gradient groups into 300 DPI bitmaps!
-  - Instead: keep all gradient stops 100% opaque (\`stop-opacity="1"\` / omitted); embed sun halos & atmospheric sky glows directly into an opaque sky \`<radialGradient gradientUnits="userSpaceOnUse">\` / \`<linearGradient>\` inside the artboard; bake glass, mist, and water tints into 100% opaque gradients blended with the backdrop color; use \`create_water_reflection\` with default \`opaqueBake: true\` + \`fadeColor\`; and pass \`surfaceColor: "#RRGGBB"\` (or \`clipToLayerId\` for auto-sampling) to \`project_shadow\` so cast shadows bake into 100% opaque EPS-10 gradients.
+  - Adobe Illustrator EPS-10 ALWAYS converts alpha gradients (\`stop-opacity < 1\`) and translucent gradient groups into Opacity Masks / 300 DPI bitmaps!
+- **USE THIS DETERMINISTIC PRO MICROSTOCK BLENDING CONVENTION (Auto-Restored in Illustrator via ID):**
+  1. **Base Geometry / Sky / Mountains / Buildings / Wood / Foliage:** 100% opaque gradients (\`stop-opacity="1"\` / omitted; use \`gradientUnits="userSpaceOnUse"\` for directional sky/glow spans).
+  2. **Soft Light Glows / Lamp Halos / Sun Beams / Downlight Cones / Water Sparkles (\`*_Screen\`):** Use a 100% opaque gradient (\`stop-opacity="1"\`) fading from the glow color to pure black \`#000000\`, with \`style="mix-blend-mode: screen"\` AND an element/group ID ending in \`_Screen\` (or containing \`_Screen_\`, e.g. \`Lantern_Glow_Screen\`). Renders smoothly in Studio and the Illustrator script automatically restores \`BlendModes.SCREEN\` with ZERO Opacity Masks!
+  3. **Soft Cast Shadows & Translucent Shadows on Textured Wood/Stone/Water (\`*_Multiply\`):** Use a 100% opaque gradient (\`stop-opacity="1"\`) fading from the soft shadow tint (mixed over \`#FFFFFF\`) to pure white \`#FFFFFF\`, with \`style="mix-blend-mode: multiply"\` AND an element/group ID ending in \`_Multiply\` (or containing \`_Multiply_\`, e.g. \`Table_Shadow_Multiply\`), or call \`project_shadow\` in its default \`blendMode: "multiply"\` mode. Keeps wood grain and underlying textures 100% crisp and visible!
+  4. **Flat Glass Glare / Subtle Solid Tints:** Use a solid \`#RRGGBB\` fill with simple \`opacity\` (e.g. \`fill="#FFFFFF" opacity="0.22"\`, NO \`stop-opacity < 1\`). Illustrator imports solid-color \`opacity\` cleanly with ZERO Opacity Masks.
+  5. **NEVER paint opaque colored circles/patches over textured wood, water, or glass to fake glows or shadows** — use \`*_Screen\` (to \`#000000\`), \`*_Multiply\` (to \`#FFFFFF\`), or solid-color \`opacity\` instead!
 - NEVER let \`<clipPath>\`, \`<rect>\`, or glow shapes bleed outside \`[0, artboard.width] × [0, artboard.height]\`.
 - Close filled \`<path>\` geometry cleanly with \`Z\` (or set \`fill="none"\` for open strokes), and ensure every \`url(#id)\` reference exists in \`<defs>\`.
 
 ## 3. Accurate Tool Expectations (Use Math Tools Surgically)
-- \`revolve_profile\`: Use for 3D turned/cylindrical vessels (pots, vases, glasses, bottles, lanterns), nesting vessel + sub-parts inside ONE semantic top-level prop \`<g>\` via \`parentId\`. Any attached cap/base must match the vessel's elliptical \`pitchDeg\` curvature (never flat 2D rectangles), and any plant/stem inside a pot must sit ABOVE the pot layer originating from the inner dark cavity. Note: \`material: "glass"\` uses translucent Fresnel stops; for commercial zero-raster EPS-10, prefer baking opaque glass tints or running \`flatten_for_illustrator\` before export.
+- \`revolve_profile\`: Use for 3D turned/cylindrical vessels (pots, vases, glasses, bottles, lanterns), nesting vessel + sub-parts inside ONE semantic top-level prop \`<g>\` via \`parentId\`. Any attached cap/base must match the vessel's elliptical \`pitchDeg\` curvature (never flat 2D rectangles), and any plant/stem inside a pot must sit ABOVE the pot layer originating from the inner dark cavity. For glass glare/tints, prefer solid \`#RRGGBB\` fill + \`opacity\` or \`*_Screen\` specular highlights (to \`#000000\`) rather than \`stop-opacity < 1\` gradients.
 - \`wrap_to_cylinder\`: Use for wrapping facades, labels, or patterns onto curved cylinders/towers (use \`bottomPitchDeg: 0\` with negative top \`pitchDeg\` for tall towers on a flat ground line).
-- \`create_water_reflection\`: Always use for waterfront reflections instead of hand-drawing flat mirrored rectangles; defaults to \`opaqueBake: true\` (100% opaque EPS-10 zero-raster baked gradients/fills clamped strictly inside artboard bounds) — always pass \`fadeColor\` matching the deep water tone.
+- \`create_water_reflection\`: Always use for waterfront reflections instead of hand-drawing flat mirrored rectangles; defaults to \`opaqueBake: true\` (100% opaque EPS-10 zero-raster baked gradients/fills clamped strictly inside artboard bounds, skipping translucent glare/cone blockers so warm interiors remain crisp) — always pass \`fadeColor\` matching the deep water tone. Add water sparkles on top using \`*_Screen\` opaque gradients fading to \`#000000\`.
 - \`project_to_quad\`: Use to map detailed flat artwork/facades onto angled 2-point walls.
 - \`spline_path\`: Use for smooth tapered organic strokes (trunks, branches, cables, ribbons).
-- \`project_shadow\`: Solid flat-base objects only (\`softFalloff: true\` directional gradient by default, \`contactBoost: false\` default for a single clean shadow path). Always pass \`surfaceColor: "#RRGGBB"\` (or \`clipToLayerId\`) to emit a 100% opaque EPS-10 zero-raster gradient, and pass \`parentId\` to keep the shadow nested inside its parent prop group (never loose root \`Shadow_*\`). NEVER use on multi-legged furniture (chairs, tables, benches) — draw one unified opaque directional gradient shadow polygon manually anchored to the feet inside the furniture group instead.
+- \`project_shadow\`: Solid flat-base objects only (\`softFalloff: true\` directional gradient by default, \`contactBoost: false\` default for a single clean shadow path). Defaults to \`blendMode: "multiply"\` when \`surfaceColor\` is omitted — emitting a 100% opaque gradient fading to \`#FFFFFF\` with \`style="mix-blend-mode: multiply"\` and a \`*_Multiply\` ID so wood grain & stone textures stay visible and Illustrator restores \`BlendModes.MULTIPLY\` with ZERO Opacity Masks! Pass \`surfaceColor: "#RRGGBB"\` (or \`blendMode: "opaque"\` + \`clipToLayerId\`) when you want a surface-baked opaque shadow instead. Always pass \`parentId\` to keep the shadow nested inside its parent prop group (never loose root \`Shadow_*\`). NEVER use on multi-legged furniture (chairs, tables, benches) — draw one unified \`*_Multiply\` opaque gradient shadow polygon (fading to \`#FFFFFF\` with \`style="mix-blend-mode: multiply"\`) anchored to the feet inside the furniture group instead.
 - Keep roof soffits (\`bottom\` overhang faces) behind upper-floor walls so they never slice across upper windows.
 - Structural box/mount/extrude helpers (\`create_perspective_box\`, \`create_2pt_perspective_box\`, \`mount_on_plane\`, \`extrude_path\`, with optional \`autoGradient: true\`) are strictly OPTIONAL and never mandatory. When you choose to use perspective boxes on connected structures, keep a Unified Perspective System (never mix 1-point and 2-point boxes on the same connected building) and Ground Everything First with a continuous land/floor plane.
 
 ## 4. Mandatory Verification
-- After Pass 1, run \`run_stock_audit\` (must have \`0 FAIL\` AND resolve all \`EPS10_RASTER_RISK\`, \`ARTBOARD_BLEED_CLIP_OR_RECT\`, and \`LOOSE_ROOT_FRAGMENT\` warnings), \`audit_seams\`, and \`request_visual_inspection\` (use the 10-shot budget: \`1 full\` overview + tight close-ups + isolated solid-hex \`isolateBackground\` checks where helpful, e.g. \`"#0F172A"\` for bright/translucent layers or default \`"#F1F5F9"\`), then fix any visible defects and run a Pass 2 verification inspection before finalizing.`;
+- After Pass 1, run \`run_stock_audit\` (must have \`0 FAIL\` AND resolve all \`EPS10_RASTER_RISK\`, \`ARTBOARD_BLEED_CLIP_OR_RECT\`, and \`LOOSE_ROOT_FRAGMENT\` warnings — note that Pro Microstock \`*_Screen\`, \`*_Multiply\`, and solid-color \`opacity\` pass cleanly with 0 warnings!), \`audit_seams\`, and \`request_visual_inspection\` (use the 10-shot budget: \`1 full\` overview + tight close-ups + isolated solid-hex \`isolateBackground\` checks where helpful, e.g. \`"#0F172A"\` for bright/translucent layers or default \`"#F1F5F9"\`), then fix any visible defects and run a Pass 2 verification inspection before finalizing.`;
 
 const NonZeroScaleSchema = z
   .number()
@@ -416,7 +421,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 2. Illustrator Layer & Nested Hierarchy Authoring
   studioServer.tool(
     'upsert_layer',
-    'Create or update an Illustrator <g> layer or sub-layer with clean EPS-10 pure vector SVG geometry (NO <image>, NO <filter>, NO <text>, NO <mask>, NO Layer_/Asset_ prefixes). EPS-10 ZERO-RASTER RULE: avoid `stop-opacity < 1` gradients and avoid wrapping gradient fills inside `<g opacity < 1>` (Illustrator EPS-10 rasterizes them into 300 DPI bitmaps — bake opaque gradients instead). SEMANTIC GROUPING: keep every complete prop (with its shadow and sub-parts) nested inside ONE semantic top-level `<g>` via `parentId` (never leave loose root `Shadow_*` or split prop fragments at root).',
+    'Create or update an Illustrator <g> layer or sub-layer with clean EPS-10 pure vector SVG geometry (NO <image>, NO <filter>, NO <text>, NO <mask>, NO Layer_/Asset_ prefixes). PRO MICROSTOCK BLENDING (ZERO OPACITY MASKS): (1) Base geometry/sky/mountains/buildings: 100% opaque gradients (`stop-opacity="1"`). (2) Glowing lights / sun beams / downlight cones / water sparkles: 100% opaque gradient fading to `#000000` + `style="mix-blend-mode: screen"` + ID ending in `_Screen` (or containing `_Screen_`). (3) Soft fading shadows on textured wood/stone/water: 100% opaque gradient fading to `#FFFFFF` + `style="mix-blend-mode: multiply"` + ID ending in `_Multiply` (or containing `_Multiply_`). (4) Flat glass glare/tints: solid `#RRGGBB` fill + `opacity` (no `stop-opacity < 1`). NEVER use `stop-opacity < 1` gradients, NEVER wrap gradient fills in `<g opacity < 1>`, and NEVER paint opaque colored circles/patches over textured wood or glass to fake glows or shadows. SEMANTIC GROUPING: nest every complete prop (with its shadow and sub-parts) inside ONE semantic top-level `<g>` via `parentId`.',
     {
       ...OptionalTabIdField,
       ...UpsertLayerShape,
@@ -427,7 +432,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'batch_upsert_layers',
-    'Create or update multiple Illustrator <g> layers/sub-layers atomically in a single command (3x faster building; returns per-layer bboxes). EPS-10 ZERO-RASTER RULE: keep all `<linearGradient>`/`<radialGradient>` stops 100% opaque (no `stop-opacity < 1`, no `<g opacity < 1>` wrapping gradients) so Illustrator EPS-10 never emits 300 DPI bitmaps. SEMANTIC GROUPING: nest every prop\'s sub-parts and cast shadow inside ONE semantic top-level `<g>` via `parentId` rather than leaving loose root `Shadow_*` or split fragments.',
+    'Create or update multiple Illustrator <g> layers/sub-layers atomically in a single command (3x faster building; returns per-layer bboxes). PRO MICROSTOCK BLENDING (ZERO OPACITY MASKS): Base geometry uses 100% opaque gradients; glowing lights / sun beams / water glints use 100% opaque gradients fading to `#000000` + `style="mix-blend-mode: screen"` + `*_Screen` ID; soft shadows on textured surfaces use 100% opaque gradients fading to `#FFFFFF` + `style="mix-blend-mode: multiply"` + `*_Multiply` ID; flat glass glare/tints use solid `#RRGGBB` fill + simple `opacity` (NO `stop-opacity < 1`, NO `<g opacity < 1>` wrapping gradients, NEVER paint opaque colored circles/patches over textured wood or glass to fake glows/shadows). SEMANTIC GROUPING: nest every prop\'s sub-parts and cast shadow inside ONE semantic top-level `<g>` via `parentId`.',
     {
       ...OptionalTabIdField,
       layers: z.array(z.object(UpsertLayerShape)).min(1),
@@ -1501,10 +1506,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
-  // 5.3 project_shadow (Always Non-Destructive + Clipping + Opaque EPS-10 surfaceColor Baking + Semantic Grouping)
+  // 5.3 project_shadow (Always Non-Destructive + Pro Microstock Multiply Default + Clipping + Opaque Baking + Semantic Grouping)
   studioServer.tool(
     'project_shadow',
-    'Project a solid flat-base layer/path union silhouette into ONE clean directional cast shadow anchored flush to a flat or sloped baseline, with optional surface clipping via `clipToLayerId` or `clipPolygon` so shadows never spill off tabletops or ledges. EPS-10 ZERO-RASTER MODE: pass `surfaceColor: "#RRGGBB"` (or pass `clipToLayerId` to auto-sample the surface hex!) so `softFalloff: true` emits a 100% opaque `<linearGradient>` (`stop-opacity="1"` throughout, fading from blended shadow color to `surfaceColor`) instead of an alpha gradient that Illustrator EPS-10 would rasterize! Supports opt-in `contactBoost` (defaults to `false` for one clean shadow path without double-shadow artifacts) and auto-hoists `<defs>` on upsert. SEMANTIC GROUPING: pass `parentId` (or nest inside the parent prop `<g>`) so the shadow lives inside the prop group — NEVER leave loose root-level `Shadow_*` layers. ALWAYS non-destructive. WHEN TO USE: solid, flat-base grounded objects whose bottom rests on one plane (planters, bottles, pillars, boxes, solid lanterns). WHEN NOT TO USE: multi-legged 3D furniture (chairs, tables, benches) where feet touch the floor at different Y depths — draw one unified opaque directional gradient shadow polygon manually anchored to the feet inside the furniture group instead; also do not use for multi-colored water reflections (use `create_water_reflection`).',
+    'Project a solid flat-base layer/path union silhouette into ONE clean directional cast shadow anchored flush to a flat or sloped baseline, with optional surface clipping via `clipToLayerId` or `clipPolygon` so shadows never spill off tabletops or ledges. PRO MICROSTOCK BLENDING (ZERO OPACITY MASKS): defaults to `blendMode: "multiply"` whenever `softFalloff: true` and `surfaceColor` is not set — emitting a 100% opaque `<linearGradient>` (`stop-opacity="1"`) fading from soft tinted shadow to pure `#FFFFFF` with `style="mix-blend-mode: multiply"` and a `*_Multiply` ID so underlying wood grain / stone / water textures stay 100% visible and Illustrator restores `BlendModes.MULTIPLY` cleanly! Alternatively pass `surfaceColor: "#RRGGBB"` (or `blendMode: "opaque"` + `clipToLayerId`) for a surface-baked opaque gradient. Supports opt-in `contactBoost` (defaults to `false` for one clean shadow path without double-shadow artifacts) and auto-hoists `<defs>` on upsert. SEMANTIC GROUPING: pass `parentId` (or nest inside the parent prop `<g>`) so the shadow lives inside the prop group — NEVER leave loose root-level `Shadow_*` layers. ALWAYS non-destructive. WHEN TO USE: solid, flat-base grounded objects whose bottom rests on one plane (planters, bottles, pillars, boxes, solid lanterns). WHEN NOT TO USE: multi-legged 3D furniture (chairs, tables, benches) where feet touch the floor at different Y depths — draw one unified `*_Multiply` opaque gradient shadow polygon (fading to `#FFFFFF` with `style="mix-blend-mode: multiply"`) anchored to the feet inside the furniture group instead; also do not use for multi-colored water reflections (use `create_water_reflection`).',
     {
       ...OptionalTabIdField,
       source: PathInputSchema,
@@ -1536,16 +1541,20 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .describe('Vertical squash/stretch factor along the receiving plane (default 0.45).'),
       direction: z.enum(['down', 'up']).optional(),
       fill: z.string().optional().describe('Shadow fill color (default #0B1220).'),
-      opacity: z.number().min(0.02).max(1).optional().describe('Peak shadow opacity near the contact base (default 0.28).'),
+      opacity: z.number().min(0.02).max(1).optional().describe('Peak shadow strength near the contact base (default 0.28).'),
+      blendMode: z
+        .enum(['multiply', 'opaque', 'alpha'])
+        .optional()
+        .describe('Shadow rendering mode: "multiply" (DEFAULT when softFalloff=true and surfaceColor is omitted — emits 100% opaque gradient fading to #FFFFFF + style="mix-blend-mode: multiply" + *_Multiply ID, preserving wood/stone textures with ZERO Opacity Masks), "opaque" (bakes opaque gradient against surfaceColor), or "alpha" (legacy translucent stop-opacity).'),
       surfaceColor: z
         .string()
         .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/)
         .optional()
-        .describe('RECOMMENDED FOR EPS-10 ZERO-RASTER: #RRGGBB color of the receiving floor/table surface. When provided (or auto-sampled from `clipToLayerId`), emits a 100% opaque `<linearGradient>` with ZERO `stop-opacity < 1` so Illustrator EPS-10 never rasterizes the shadow.'),
+        .describe('Optional #RRGGBB color of a solid receiving surface for `blendMode: "opaque"`. Omit on textured wood/stone/water surfaces to use default Pro Microstock `blendMode: "multiply"` (fading to `#FFFFFF` with `*_Multiply` ID).'),
       softFalloff: z
         .boolean()
         .optional()
-        .describe('When true (default for mode="cast"), emits a directional userSpaceOnUse <linearGradient> along the cast vector (100% opaque when `surfaceColor` is provided or auto-sampled from `clipToLayerId`). Set false for crisp graphic solid shadow fills.'),
+        .describe('When true (default for mode="cast"), emits a directional userSpaceOnUse <linearGradient> along the cast vector (defaulting to 100% opaque Multiply fading to #FFFFFF, or opaque surfaceColor bake when surfaceColor is provided). Set false for crisp solid-color shadow fills.'),
       contactBoost: z
         .boolean()
         .optional()
@@ -1555,7 +1564,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .min(1)
         .max(80)
         .optional()
-        .describe('Optional existing Studio layer ID whose united silhouette clips the projected shadow so it stays strictly on that surface (also auto-samples `surfaceColor` when `surfaceColor` is omitted).'),
+        .describe('Optional existing Studio layer ID whose united silhouette clips the projected shadow so it stays strictly on that surface (also auto-samples `surfaceColor` unless `blendMode: "multiply"` is explicitly requested).'),
       clipPolygon: z
         .array(z.object({ x: z.number(), y: z.number() }))
         .min(3)
@@ -1590,12 +1599,13 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           if (!args.clipPolygon && args.clipToLayerId) {
             const clipRes = await resolvePathInput({ layerId: args.clipToLayerId }, targetTabId);
             clipInput = clipRes.resolved;
-            if (!args.surfaceColor) {
+            if (!args.surfaceColor && args.blendMode !== 'multiply') {
               sampledClipSurfaceHex = sampleHexColorFromLayer(clipRes.canvasLayer);
             }
           }
 
-          const resolvedSurfaceColor = args.surfaceColor ?? sampledClipSurfaceHex;
+          const resolvedSurfaceColor =
+            args.blendMode === 'multiply' ? undefined : args.surfaceColor ?? sampledClipSurfaceHex;
 
           const result = runProjectShadow({
             source: resolved,
@@ -1608,6 +1618,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             fill: args.fill ?? args.style?.fill,
             opacity: args.opacity ?? args.style?.opacity,
             surfaceColor: resolvedSurfaceColor,
+            blendMode: args.blendMode,
             softFalloff: args.softFalloff,
             contactBoost: args.contactBoost,
             gradientIdPrefix: args.targetLayerId ? `shd_${args.targetLayerId}` : undefined,
@@ -2410,7 +2421,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.3 revolve_profile
   studioServer.tool(
     'revolve_profile',
-    '3D Revolve generator for cylindrical, lathe-turned, and domed objects. Given axis `cx`, `baseY`, camera `pitchDeg`, and radial `profile: [{ y, r, crease? }]` (`y` = height upward above `baseY`), emits pure closed EPS-10 `<path>` silhouettes with monotonic overshoot-free side profiles, curved elliptical bases (`ry = r * sin(pitchDeg)`), opt-in crease rim rings (only where `crease: true` or `emitRimRings: true`), mathematically clamped internal specular highlights, and self-contained `<defs>` cylindrical gradients derived cleanly from `baseColor`. EPS-10 ZERO-RASTER WARNING: `material: "glass"` emits translucent Fresnel stops (`stop-opacity < 1`) which Illustrator EPS-10 rasterizes — for commercial zero-raster EPS-10 exports, prefer opaque materials (`ceramic`/`brass`/`wood`), bake opaque glass tints manually, or run `flatten_for_illustrator` before export. SEMANTIC GROUPING: pass `parentId` so the vessel, cap, plant, and cast shadow all live inside ONE semantic top-level prop `<g>`. Auto-upserts with `<defs>` when `targetLayerId` is passed. WHEN TO USE: vases, bottles, mugs, lampshades, jars, chalices, pillars, domes, or any rotationally symmetric vessel. WHEN NOT TO USE: rectangular boxes/furniture (use `create_perspective_box` or `extrude_path`) or asymmetric organic props.',
+    '3D Revolve generator for cylindrical, lathe-turned, and domed objects. Given axis `cx`, `baseY`, camera `pitchDeg`, and radial `profile: [{ y, r, crease? }]` (`y` = height upward above `baseY`), emits pure closed EPS-10 `<path>` silhouettes with monotonic overshoot-free side profiles, curved elliptical bases (`ry = r * sin(pitchDeg)`), opt-in crease rim rings (only where `crease: true` or `emitRimRings: true`), mathematically clamped internal specular highlights, and self-contained `<defs>` cylindrical gradients derived cleanly from `baseColor`. PRO MICROSTOCK BLENDING: `material: "glass"` emits translucent Fresnel stops (`stop-opacity < 1`) which Illustrator turns into Opacity Masks — for commercial zero-raster .AI/EPS-10 exports, prefer opaque materials (`ceramic`/`brass`/`wood`), or build glass glare with solid `#RRGGBB` fill + simple `opacity` and glowing highlights with `*_Screen` opaque gradients fading to `#000000` (NEVER paint opaque colored circles/patches over glass to fake glows). SEMANTIC GROUPING: pass `parentId` so the vessel, cap, plant, and cast shadow all live inside ONE semantic top-level prop `<g>`. Auto-upserts with `<defs>` when `targetLayerId` is passed. WHEN TO USE: vases, bottles, mugs, lampshades, jars, chalices, pillars, domes, or any rotationally symmetric vessel. WHEN NOT TO USE: rectangular boxes/furniture (use `create_perspective_box` or `extrude_path`) or asymmetric organic props.',
     {
       ...OptionalTabIdField,
       cx: z.number(),
@@ -2769,7 +2780,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.8 create_water_reflection (Pure EPS-10 Zero-Raster Continuous Wave-Warped Water Reflection)
   studioServer.tool(
     'create_water_reflection',
-    'Pure EPS-10 Zero-Raster true-color continuous wave-warped water reflection generator. Reflects one or more live Studio canvas layers (`sourceLayerId` or `sourceLayerIds`) vertically below `waterlineY`, preserving all original colors, strokes, nested group transforms, and optically flipped referenced `<defs>` gradients (namespaced cleanly with ZERO duplicate element IDs). Converts source primitives into cubic Béziers and applies adaptive continuous sinusoidal S-wave warping (ZERO blocky stair-stepping and ZERO horizontal overlap seam lines). Strictly clamps the `waterline_clip` `<rect>` inside `[0, artboard.width] × [0, artboard.height]` so wave padding NEVER causes EPS-10 artboard bleed. Defaults to `opaqueBake: true` (EPS-10 commercial safety): mathematically pre-blends every reflected path\'s solid fills, strokes, and gradient stops toward `fadeColor` (or deep water `#1E3A5F`) based on vertical distance below `waterlineY`, emitting 100% opaque pure vector paths with ZERO `<g opacity < 1>`, ZERO `stop-opacity < 1`, and ZERO fade-overlay rasterization triggers (pass `opaqueBake: false` only to opt into legacy translucent alpha mode). Wraps output in `<g data-vm-role="reflection">` and defaults `role` to `"backdrop"` on auto-upsert. WHEN TO USE: reflecting skylines, towers, trees, boats, sunsets, or waterfront architecture in lakes, rivers, puddles, or wet plazas. WHEN NOT TO USE: dark monochrome cast shadows on dry floors/tables (use `project_shadow`).',
+    'Pure EPS-10 Zero-Raster true-color continuous wave-warped water reflection generator. Reflects one or more live Studio canvas layers (`sourceLayerId` or `sourceLayerIds`) vertically below `waterlineY`, preserving all original colors, strokes, nested group transforms, and optically flipped referenced `<defs>` gradients (namespaced cleanly with ZERO duplicate element IDs). Converts source primitives into cubic Béziers and applies adaptive continuous sinusoidal S-wave warping (ZERO blocky stair-stepping and ZERO horizontal overlap seam lines). Strictly clamps the `waterline_clip` `<rect>` inside `[0, artboard.width] × [0, artboard.height]` so wave padding NEVER causes EPS-10 artboard bleed. Defaults to `opaqueBake: true` (EPS-10 commercial safety): mathematically pre-blends every reflected path\'s solid fills, strokes, and gradient stops toward `fadeColor` (or deep water `#1E3A5F`) based on vertical distance below `waterlineY`, automatically skipping translucent glare/tint/cone overlays (`opacity < 0.6` or gradient max `stop-opacity < 0.7`) so warm interiors remain crisp, and emitting 100% opaque pure vector paths with ZERO `<g opacity < 1>`, ZERO `stop-opacity < 1`, and ZERO Opacity Masks. For glowing water sparkles/glints on top, use 100% opaque gradients fading to `#000000` with `style="mix-blend-mode: screen"` and ID ending in `_Screen` (for dark ripples/shadows on water, use `*_Multiply` fading to `#FFFFFF`). Wraps output in `<g data-vm-role="reflection">` and defaults `role` to `"backdrop"` on auto-upsert. WHEN TO USE: reflecting skylines, towers, trees, boats, sunsets, or waterfront architecture in lakes, rivers, puddles, or wet plazas. WHEN NOT TO USE: dark monochrome cast shadows on dry floors/tables (use `project_shadow`).',
     {
       ...OptionalTabIdField,
       sourceLayerId: z

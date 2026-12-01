@@ -583,6 +583,8 @@ export function runRoundAndOffset(params: {
   });
 }
 
+export type ShadowBlendMode = 'multiply' | 'opaque' | 'alpha';
+
 export interface ProjectShadowResult {
   d: string;
   svg: string;
@@ -591,6 +593,7 @@ export interface ProjectShadowResult {
   baselineY: number;
   mode: 'cast' | 'reflection';
   softFalloff: boolean;
+  blendMode: ShadowBlendMode;
   clipped: boolean;
   clippedOut?: boolean;
   opaqueBaked: boolean;
@@ -659,6 +662,7 @@ export function runProjectShadow(params: {
   fill?: string;
   opacity?: number;
   surfaceColor?: string;
+  blendMode?: ShadowBlendMode;
   softFalloff?: boolean;
   contactBoost?: boolean;
   gradientIdPrefix?: string;
@@ -675,7 +679,16 @@ export function runProjectShadow(params: {
   const contactBoost = params.contactBoost ?? false;
   const validSurfaceHex = normalizeShadowHex(params.surfaceColor);
   const validFillHex = normalizeShadowHex(fill);
-  const canOpaqueBake = Boolean(validSurfaceHex && validFillHex);
+  // Pro Microstock default: when softFalloff is enabled and surfaceColor is NOT provided,
+  // default to `"multiply"` (100% opaque gradient fading to #FFFFFF + mix-blend-mode: multiply + _Multiply ID).
+  const resolvedBlendMode: ShadowBlendMode =
+    params.blendMode ??
+    (softFalloff ? (validSurfaceHex ? 'opaque' : 'multiply') : validSurfaceHex ? 'opaque' : 'alpha');
+  const isMultiplyMode = resolvedBlendMode === 'multiply';
+  const canOpaqueBake =
+    resolvedBlendMode === 'opaque'
+      ? Boolean(validSurfaceHex && validFillHex)
+      : isMultiplyMode;
 
   return withPaperScope((scope) => {
     const items = importInputToPathItems(scope, params.source);
@@ -825,6 +838,7 @@ export function runProjectShadow(params: {
         baselineY: resolvedBaselineY,
         mode,
         softFalloff,
+        blendMode: resolvedBlendMode,
         clipped,
         ...(clipped ? { clippedOut: true } : {}),
         opaqueBaked: canOpaqueBake,
@@ -832,21 +846,36 @@ export function runProjectShadow(params: {
       };
     }
 
+    const prefixBase = (params.gradientIdPrefix || `shd_${Math.round(bbox.x)}_${Math.round(bbox.y)}_${Math.round(lightAngleDeg)}`)
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'shd';
+    const multiplyBaseId = /_Multiply$/i.test(prefixBase) ? prefixBase : `${prefixBase}_Multiply`;
+
     if (!softFalloff) {
       if (contactCore && typeof contactCore.remove === 'function') contactCore.remove();
-      const resolvedStyle: GeometryStyleOptions = canOpaqueBake
+      const tintFillHex = validFillHex ?? '#0B1220';
+      const resolvedStyle: GeometryStyleOptions = isMultiplyMode
         ? {
-            fill: blendHexOverSurface(validFillHex!, opacity, validSurfaceHex!),
+            fill: blendHexOverSurface(tintFillHex, opacity, '#FFFFFF'),
             ...(isCompound ? { fillRule: 'evenodd' } : {}),
           }
-        : {
-            fill,
-            opacity,
-            ...(isCompound ? { fillRule: 'evenodd' } : {}),
-          };
-      const svg = buildPathElement(d, resolvedStyle, {
+        : canOpaqueBake
+          ? {
+              fill: blendHexOverSurface(validFillHex!, opacity, validSurfaceHex!),
+              ...(isCompound ? { fillRule: 'evenodd' } : {}),
+            }
+          : {
+              fill,
+              opacity,
+              ...(isCompound ? { fillRule: 'evenodd' } : {}),
+            };
+      const extraAttrs: Record<string, string> = {
         'data-vm-role': mode === 'reflection' ? 'reflection' : 'shadow',
-      });
+        ...(isMultiplyMode
+          ? { id: multiplyBaseId, style: 'mix-blend-mode: multiply' }
+          : {}),
+      };
+      const svg = buildPathElement(d, resolvedStyle, extraAttrs);
       return {
         d,
         svg,
@@ -854,6 +883,7 @@ export function runProjectShadow(params: {
         baselineY: resolvedBaselineY,
         mode,
         softFalloff: false,
+        blendMode: resolvedBlendMode,
         clipped,
         opaqueBaked: canOpaqueBake,
         ...(validSurfaceHex ? { surfaceColor: validSurfaceHex } : {}),
@@ -865,17 +895,28 @@ export function runProjectShadow(params: {
       gradEnd = { x: gradStart.x, y: gradStart.y + Math.max(4, bbox.height) * dirSign };
     }
 
-    const prefixBase = (params.gradientIdPrefix || `shd_${Math.round(bbox.x)}_${Math.round(bbox.y)}_${Math.round(lightAngleDeg)}`)
-      .replace(/[^a-zA-Z0-9_-]+/g, '_')
-      .replace(/^_+|_+$/g, '') || 'shd';
     const gradId = `${prefixBase}_falloff`;
+    const tintFillHex = validFillHex ?? '#0B1220';
 
     const defsParts: string[] = [];
-    if (canOpaqueBake) {
-      // 100% opaque EPS-10 native gradient (ZERO stop-opacity < 1 -> zero Illustrator rasterization!)
-      const startHex = blendHexOverSurface(validFillHex!, opacity, validSurfaceHex!);
-      const midHex = blendHexOverSurface(validFillHex!, Math.max(0.02, opacity * 0.5), validSurfaceHex!);
-      const endHex = validSurfaceHex!;
+    if (isMultiplyMode) {
+      // Pro Microstock Multiply Mode: 100% opaque gradient fading from soft shadow tint (mixed over #FFFFFF)
+      // to pure #FFFFFF, paired with style="mix-blend-mode: multiply" and a *_Multiply element ID
+      // so Illustrator restores BlendModes.MULTIPLY with ZERO Opacity Masks and ZERO bitmap rasterization.
+      const startHex = blendHexOverSurface(tintFillHex, opacity, '#FFFFFF');
+      const midHex = blendHexOverSurface(tintFillHex, Math.max(0.02, opacity * 0.45), '#FFFFFF');
+      defsParts.push(
+        `<linearGradient id="${escapeXmlAttr(gradId)}" gradientUnits="userSpaceOnUse" x1="${roundCoord(gradStart.x)}" y1="${roundCoord(gradStart.y)}" x2="${roundCoord(gradEnd.x)}" y2="${roundCoord(gradEnd.y)}">` +
+          `<stop offset="0%" stop-color="${startHex}" />` +
+          `<stop offset="50%" stop-color="${midHex}" />` +
+          `<stop offset="100%" stop-color="#FFFFFF" />` +
+          `</linearGradient>`
+      );
+    } else if (canOpaqueBake && validSurfaceHex) {
+      // 100% opaque EPS-10 native gradient baked against explicit surfaceColor
+      const startHex = blendHexOverSurface(tintFillHex, opacity, validSurfaceHex);
+      const midHex = blendHexOverSurface(tintFillHex, Math.max(0.02, opacity * 0.5), validSurfaceHex);
+      const endHex = validSurfaceHex;
       defsParts.push(
         `<linearGradient id="${escapeXmlAttr(gradId)}" gradientUnits="userSpaceOnUse" x1="${roundCoord(gradStart.x)}" y1="${roundCoord(gradStart.y)}" x2="${roundCoord(gradEnd.x)}" y2="${roundCoord(gradEnd.y)}">` +
           `<stop offset="0%" stop-color="${startHex}" />` +
@@ -894,11 +935,18 @@ export function runProjectShadow(params: {
       );
     }
 
+    const mainExtraAttrs: Record<string, string> = {
+      'data-vm-role': 'shadow',
+      ...(isMultiplyMode
+        ? { id: multiplyBaseId, style: 'mix-blend-mode: multiply' }
+        : {}),
+    };
+
     const svgParts: string[] = [
       buildPathElement(
         d,
         { fill: `url(#${gradId})`, ...(isCompound ? { fillRule: 'evenodd' } : {}) },
-        { 'data-vm-role': 'shadow' }
+        mainExtraAttrs
       ),
     ];
 
@@ -914,13 +962,25 @@ export function runProjectShadow(params: {
             ? contactGradEnd
             : { x: gradStart.x, y: gradStart.y + Math.max(3, contactBox.height) * dirSign };
         const contactGradId = `${prefixBase}_contact`;
-        if (canOpaqueBake) {
+        if (isMultiplyMode) {
           const contactStartHex = blendHexOverSurface(
-            validFillHex!,
-            Math.min(0.85, opacity * 1.35),
-            validSurfaceHex!
+            tintFillHex,
+            Math.min(0.75, opacity * 1.15),
+            '#FFFFFF'
           );
-          const contactEndHex = blendHexOverSurface(validFillHex!, opacity, validSurfaceHex!);
+          defsParts.push(
+            `<linearGradient id="${escapeXmlAttr(contactGradId)}" gradientUnits="userSpaceOnUse" x1="${roundCoord(gradStart.x)}" y1="${roundCoord(gradStart.y)}" x2="${roundCoord(cEnd.x)}" y2="${roundCoord(cEnd.y)}">` +
+              `<stop offset="0%" stop-color="${contactStartHex}" />` +
+              `<stop offset="100%" stop-color="#FFFFFF" />` +
+              `</linearGradient>`
+          );
+        } else if (canOpaqueBake && validSurfaceHex) {
+          const contactStartHex = blendHexOverSurface(
+            tintFillHex,
+            Math.min(0.85, opacity * 1.35),
+            validSurfaceHex
+          );
+          const contactEndHex = blendHexOverSurface(tintFillHex, opacity, validSurfaceHex);
           defsParts.push(
             `<linearGradient id="${escapeXmlAttr(contactGradId)}" gradientUnits="userSpaceOnUse" x1="${roundCoord(gradStart.x)}" y1="${roundCoord(gradStart.y)}" x2="${roundCoord(cEnd.x)}" y2="${roundCoord(cEnd.y)}">` +
               `<stop offset="0%" stop-color="${contactStartHex}" />` +
@@ -936,11 +996,17 @@ export function runProjectShadow(params: {
               `</linearGradient>`
           );
         }
+        const contactExtraAttrs: Record<string, string> = {
+          'data-vm-role': 'shadow',
+          ...(isMultiplyMode
+            ? { id: `${prefixBase}_Contact_Multiply`, style: 'mix-blend-mode: multiply' }
+            : {}),
+        };
         svgParts.push(
           buildPathElement(
             contactD,
             { fill: `url(#${contactGradId})`, ...(contactCompound ? { fillRule: 'evenodd' } : {}) },
-            { 'data-vm-role': 'shadow' }
+            contactExtraAttrs
           )
         );
       }
@@ -955,6 +1021,7 @@ export function runProjectShadow(params: {
       baselineY: resolvedBaselineY,
       mode,
       softFalloff: true,
+      blendMode: resolvedBlendMode,
       clipped,
       opaqueBaked: canOpaqueBake,
       ...(validSurfaceHex ? { surfaceColor: validSurfaceHex } : {}),

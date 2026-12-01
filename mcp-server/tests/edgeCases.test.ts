@@ -1002,17 +1002,30 @@ test('INTEGRATION MCP: empty boolean preserves sources, expand_stroke/project_sh
     assert.match(strokeWithStyle.data!.svg, /fill="#D97706"/);
     assert.match(strokeWithStyle.data!.svg, /opacity="0.85"/);
 
-    const shadowWithStyle = await callTool<{ svg: string; defsSvg?: string; orderedBelowSource?: boolean }>(client, 'project_shadow', {
+    const shadowWithStyle = await callTool<{ svg: string; defsSvg?: string; blendMode?: string; orderedBelowSource?: boolean }>(client, 'project_shadow', {
       source: { layerId: 'Box_Left' },
       baselineY: 220,
       style: { fill: '#1E1B4B', opacity: 0.35 },
       targetLayerId: 'Box_Left_Shadow',
     });
     assert.equal(shadowWithStyle.ok, true);
+    assert.equal(shadowWithStyle.data?.blendMode, 'multiply');
     assert.equal(shadowWithStyle.data?.orderedBelowSource, true);
     assert.match(shadowWithStyle.data!.svg, /fill="url\(#shd_Box_Left_Shadow_falloff\)"/);
-    assert.match(shadowWithStyle.data!.defsSvg || '', /stop-color="#1E1B4B"/);
-    assert.match(shadowWithStyle.data!.defsSvg || '', /stop-opacity="0\.35"/);
+    assert.match(shadowWithStyle.data!.svg, /style="mix-blend-mode:\s*multiply"/i);
+    assert.match(shadowWithStyle.data!.defsSvg || '', /stop-color="#B0AFC0"/i);
+    assert.match(shadowWithStyle.data!.defsSvg || '', /stop-color="#FFFFFF"/i);
+
+    const alphaShadowWithStyle = await callTool<{ svg: string; defsSvg?: string; blendMode?: string }>(client, 'project_shadow', {
+      source: { layerId: 'Box_Left' },
+      baselineY: 220,
+      blendMode: 'alpha',
+      style: { fill: '#1E1B4B', opacity: 0.35 },
+    });
+    assert.equal(alphaShadowWithStyle.ok, true);
+    assert.equal(alphaShadowWithStyle.data?.blendMode, 'alpha');
+    assert.match(alphaShadowWithStyle.data!.defsSvg || '', /stop-color="#1E1B4B"/);
+    assert.match(alphaShadowWithStyle.data!.defsSvg || '', /stop-opacity="0\.35"/);
     // Source layer must NEVER be deleted by project_shadow
     assert.equal((await callTool(client, 'get_layer_svg', { layerId: 'Box_Left' })).ok, true);
 

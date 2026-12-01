@@ -2610,6 +2610,117 @@ test('NORDIC VILLA POLISH: runStockAudit ignores unused/hidden <defs> & opaqueBa
   assert.equal(villaReflAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length, 0);
 });
 
+test('PRO MICROSTOCK WORKFLOW: project_shadow multiply default, Screen/Multiply/solid-opacity audit exemptions, MCP docs & Illustrator ScriptUI JSX contract', async () => {
+  // -------------------------------------------------------------------------
+  // 1. project_shadow defaults to blendMode: "multiply" when softFalloff: true and surfaceColor is omitted
+  // -------------------------------------------------------------------------
+  const multiplyShadow = runProjectShadow({
+    source: { svg: '<rect x="500" y="400" width="120" height="260" />' },
+    baselineY: 660,
+    lightAngleDeg: 35,
+    stretch: 0.6,
+    fill: '#1E293B',
+    opacity: 0.35,
+    gradientIdPrefix: 'Planter_Shadow',
+  });
+  assert.equal(multiplyShadow.blendMode, 'multiply');
+  assert.equal(multiplyShadow.softFalloff, true);
+  assert.equal(multiplyShadow.opaqueBaked, true);
+  assert.ok(multiplyShadow.defsSvg && multiplyShadow.defsSvg.includes('stop-color="#FFFFFF"'));
+  assert.equal(/\bstop-opacity\s*=/i.test(multiplyShadow.defsSvg || ''), false, 'Multiply shadow gradient must have ZERO stop-opacity attributes');
+  assert.match(multiplyShadow.svg, /style="mix-blend-mode:\s*multiply"/i);
+  assert.match(multiplyShadow.svg, /id="Planter_Shadow_Multiply"/);
+
+  // Audit on the multiply shadow must produce 0 FAIL, 0 EPS10_RASTER_RISK, 0 BLEND_MODE_EFFECT
+  const mulShadowDoc = wrapArtboard(multiplyShadow.svg, 2000, 1500, multiplyShadow.defsSvg);
+  const mulShadowAudit = runStockAudit(mulShadowDoc, { width: 2000, height: 1500 });
+  assert.equal(mulShadowAudit.hazardCount.fail, 0);
+  assert.equal(mulShadowAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length, 0);
+  assert.equal(mulShadowAudit.issues.filter((i) => i.code === 'BLEND_MODE_EFFECT').length, 0);
+  assert.equal(scanRemainingEps10RasterTriggers(mulShadowDoc).total, 0);
+
+  // Explicit blendMode: "alpha" still available if requested
+  const alphaShadow = runProjectShadow({
+    source: { svg: '<rect x="500" y="400" width="120" height="260" />' },
+    baselineY: 660,
+    blendMode: 'alpha',
+    gradientIdPrefix: 'Legacy_Shadow',
+  });
+  assert.equal(alphaShadow.blendMode, 'alpha');
+  assert.ok(alphaShadow.defsSvg && alphaShadow.defsSvg.includes('stop-opacity='));
+
+  // -------------------------------------------------------------------------
+  // 2. runStockAudit & scanRemainingEps10RasterTriggers allow Screen, Multiply, and solid-color opacity
+  // -------------------------------------------------------------------------
+  const proBlendSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5334 3000" width="5334" height="3000">
+    <defs>
+      <radialGradient id="lamp_glow_grad" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#FDE68A" />
+        <stop offset="100%" stop-color="#000000" />
+      </radialGradient>
+      <linearGradient id="table_shadow_grad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#94A3B8" />
+        <stop offset="100%" stop-color="#FFFFFF" />
+      </linearGradient>
+    </defs>
+    <g id="BG_WoodDeck"><rect x="0" y="0" width="5334" height="3000" fill="#8B5E3C" /></g>
+    <g id="Lantern_Group">
+      <rect id="Table_Shadow_Multiply" x="1200" y="1800" width="420" height="140" fill="url(#table_shadow_grad)" style="mix-blend-mode: multiply" />
+      <circle id="Lantern_Glow_Screen" cx="1400" cy="1600" r="240" fill="url(#lamp_glow_grad)" style="mix-blend-mode: screen" />
+      <rect id="Glass_Glare" x="1320" y="1520" width="60" height="160" fill="#FFFFFF" opacity="0.22" />
+    </g>
+  </svg>`;
+
+  const proAudit = runStockAudit(proBlendSvg, { width: 5334, height: 3000 });
+  assert.equal(proAudit.hazardCount.fail, 0);
+  assert.equal(proAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length, 0);
+  assert.equal(proAudit.issues.filter((i) => i.code === 'BLEND_MODE_EFFECT').length, 0);
+  assert.equal(scanRemainingEps10RasterTriggers(proBlendSvg).total, 0);
+
+  // Unsupported CSS blend mode (e.g. color-dodge) is STILL flagged
+  const unsupportedBlendSvg = proBlendSvg.replace(
+    '</svg>',
+    '<g id="Bad_Blend"><rect x="200" y="200" width="200" height="200" fill="#FF0000" style="mix-blend-mode: color-dodge" /></g></svg>'
+  );
+  const badBlendAudit = runStockAudit(unsupportedBlendSvg, { width: 5334, height: 3000 });
+  assert.equal(badBlendAudit.issues.filter((i) => i.code === 'BLEND_MODE_EFFECT').length, 1);
+
+  // -------------------------------------------------------------------------
+  // 3. MCP instructions & tool descriptions reflect Pro Microstock Screen/Multiply workflow
+  // -------------------------------------------------------------------------
+  assert.match(STUDIO_MCP_INSTRUCTIONS, /_Screen/);
+  assert.match(STUDIO_MCP_INSTRUCTIONS, /_Multiply/);
+  assert.match(STUDIO_MCP_INSTRUCTIONS, /#000000/);
+  assert.match(STUDIO_MCP_INSTRUCTIONS, /#FFFFFF/);
+  assert.match(STUDIO_MCP_INSTRUCTIONS, /ZERO Opacity Masks/i);
+
+  // -------------------------------------------------------------------------
+  // 4. Static contract check on upgraded ScriptUI scripts/illustrator-svg-to-eps10.jsx
+  // -------------------------------------------------------------------------
+  const jsxPath = path.resolve(process.cwd(), '..', 'scripts', 'illustrator-svg-to-eps10.jsx');
+  const jsxSource = fs.readFileSync(jsxPath, 'utf8');
+  assert.ok(jsxSource.includes("new Window('dialog', 'VectorMotion — Stock Export (.AI & EPS-10)')"));
+  assert.ok(jsxSource.includes('exportAiChk.value = true;'));
+  assert.ok(jsxSource.includes('exportEpsChk.value = true;'));
+  assert.ok(jsxSource.includes('exportJpgChk.value = false;'));
+  assert.ok(jsxSource.includes('includeSubfoldersChk.value = false;'));
+  assert.ok(jsxSource.includes('BlendModes.SCREEN') && jsxSource.includes('BlendModes.MULTIPLY'));
+  assert.ok(jsxSource.includes('/_Screen($|_| )/i') && jsxSource.includes('/_Multiply($|_| )/i'));
+  assert.ok(jsxSource.includes('Compatibility.ILLUSTRATOR17') && jsxSource.includes('opts.pdfCompatible = true'));
+  assert.ok(jsxSource.includes('opts.compressed = true'));
+  assert.ok(jsxSource.includes('EPSPreview.None') && jsxSource.includes('opts.cmykPostScript = false'));
+  assert.ok(jsxSource.includes('Open Output Folder') && jsxSource.includes('cfg.outFolder.execute()'));
+
+  // Verify exact pipeline & export order inside processSvgFile
+  const expandCallIdx = jsxSource.indexOf('expandAppearanceAndStrokes(doc)');
+  const restoreCallIdx = jsxSource.indexOf('restoreBlendModes(doc)');
+  assert.ok(expandCallIdx > 0 && restoreCallIdx > expandCallIdx, 'restoreBlendModes MUST run AFTER expandAppearanceAndStrokes');
+  const saveAiIdx = jsxSource.indexOf('doc.saveAs(outAiFile, getAiSaveOptions())');
+  const saveEpsIdx = jsxSource.indexOf('doc.saveAs(outEpsFile, getEps10Options())');
+  assert.ok(saveAiIdx > 0 && saveEpsIdx > saveAiIdx, '.AI MUST be saved BEFORE .EPS so .AI stays 100% live and unflattened');
+});
+
+
 
 
 

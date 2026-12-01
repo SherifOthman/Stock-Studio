@@ -845,11 +845,13 @@ export function runStockAudit(
       });
     }
 
-    // 3b. CSS mix-blend-mode (non-EPS-10 rasterized blend modes)
+    // 3b. CSS mix-blend-mode: Pro Microstock Workflow allows `screen` (opaque gradient to #000000, *_Screen)
+    // and `multiply` (opaque gradient to #FFFFFF, *_Multiply), which Illustrator restores cleanly with ZERO Opacity Masks.
+    // Only flag other unsupported CSS blend modes (overlay, color-dodge, difference, etc.).
     const blendMode = (styleMap.get('mix-blend-mode') ?? el.getAttribute('mix-blend-mode') ?? '')
       .trim()
       .toLowerCase();
-    if (blendMode && blendMode !== 'normal') {
+    if (blendMode && blendMode !== 'normal' && blendMode !== 'screen' && blendMode !== 'multiply') {
       issues.push({
         id: nextId(),
         code: 'BLEND_MODE_EFFECT',
@@ -857,7 +859,7 @@ export function runStockAudit(
         layerId,
         elementTag: tag,
         ...indexProp,
-        message: `Blend mode "${blendMode}" on <${tag}>${layerId ? ` in ${layerId}` : ''}. EPS-10 flattens blend modes unpredictably; use solid colors instead.`,
+        message: `Blend mode "${blendMode}" on <${tag}>${layerId ? ` in ${layerId}` : ''}. Use Pro Microstock "screen" (*_Screen to #000000), "multiply" (*_Multiply to #FFFFFF), or solid-color opacity instead.`,
         autoFixable: true,
       });
     }
@@ -1378,7 +1380,7 @@ export function scanRemainingEps10RasterTriggers(
       if (!inDefs) filters++;
     }
     const bm = (sm.get('mix-blend-mode') ?? el.getAttribute('mix-blend-mode') ?? '').trim().toLowerCase();
-    if (!inDefs && bm && bm !== 'normal') {
+    if (!inDefs && bm && bm !== 'normal' && bm !== 'screen' && bm !== 'multiply') {
       blendModes++;
     }
     if (!inDefs && el.hasAttribute('mask') && el.getAttribute('mask') !== 'none') {
@@ -1607,7 +1609,15 @@ export function flattenSvgForIllustrator(
       removedFiltersCount++;
     }
 
-    if (el.hasAttribute('mix-blend-mode') || styleMap.has('mix-blend-mode')) {
+    const existingBlend = (styleMap.get('mix-blend-mode') ?? el.getAttribute('mix-blend-mode') ?? '')
+      .trim()
+      .toLowerCase();
+    if (
+      existingBlend &&
+      existingBlend !== 'normal' &&
+      existingBlend !== 'screen' &&
+      existingBlend !== 'multiply'
+    ) {
       el.removeAttribute('mix-blend-mode');
       styleMap.delete('mix-blend-mode');
       flattenedCount++;
