@@ -290,7 +290,7 @@ export async function startHttpServer(): Promise<void> {
         if (originHeader) {
           res.setHeader('Access-Control-Allow-Origin', originHeader);
         }
-        const opened = openInspectionFolderInOS();
+        const opened = await openInspectionFolderInOS();
         sendJson(res, 200, { ok: opened.opened, ...opened });
         return;
       }

@@ -161,7 +161,7 @@ export class StudioWebSocketBridge {
             return;
           }
           if (msg.kind === 'open_inspection_folder') {
-            openInspectionFolderInOS();
+            void openInspectionFolderInOS().catch(() => {});
             return;
           }
           if (msg.kind === 'command_result' && msg.requestId) {

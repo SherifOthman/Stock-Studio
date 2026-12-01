@@ -105,40 +105,327 @@ export function saveInspectionShotsToDisk(
   };
 }
 
-/**
- * Opens `inspection-shots/` in the host OS file manager (`explorer.exe` on Windows, `open` on macOS, `xdg-open` on Linux)
- * using direct argv spawning (`shell: false`) so no shell interpolation can ever occur.
- */
-export function openInspectionFolderInOS(overrideDir?: string): {
+export interface OpenInspectionFolderResult {
   opened: boolean;
+  reusedExistingWindow?: boolean;
   folderPath: string;
   platform: NodeJS.Platform;
   error?: string;
-} {
-  const folderPath = getInspectionShotsDir(overrideDir);
-  fs.mkdirSync(folderPath, { recursive: true });
+}
 
-  const platform = process.platform;
-  const cmd = platform === 'win32' ? 'explorer.exe' : platform === 'darwin' ? 'open' : 'xdg-open';
+export interface OpenFolderRuntimeOverrides {
+  platform?: NodeJS.Platform;
+  focusWindowsExplorer?: (folderPath: string) => Promise<boolean>;
+  spawnDetached?: (cmd: string, args: string[]) => void;
+}
 
+/**
+ * Hidden Windows PowerShell script that checks whether File Explorer already has
+ * `$env:VM_TARGET_FOLDER` open (case-insensitive, ignoring trailing slashes).
+ * - Path is passed exclusively via environment variable (`VM_TARGET_FOLDER`) — zero string interpolation.
+ * - If found, restores minimized windows (`SW_RESTORE = 9`) or shows (`SW_SHOW = 5`) and brings the
+ *   window to the foreground reliably even under Windows focus-stealing prevention (`AllowSetForegroundWindow`
+ *   + `AttachThreadInput` fallback), then prints `FOUND`.
+ * - If not found, prints `NOT_FOUND` immediately without invoking `Add-Type`.
+ */
+export const WINDOWS_FOCUS_EXPLORER_PS_SCRIPT = `
+$ErrorActionPreference = 'Stop'
+$targetRaw = $env:VM_TARGET_FOLDER
+if ([string]::IsNullOrWhiteSpace($targetRaw)) {
+  Write-Output 'NOT_FOUND'
+  exit 0
+}
+$targetNormalized = [System.IO.Path]::GetFullPath($targetRaw).TrimEnd('\\', '/')
+
+$shell = New-Object -ComObject Shell.Application
+$matchedHwnd = [Int64]0
+
+foreach ($win in @($shell.Windows())) {
   try {
-    const child = spawn(cmd, [folderPath], {
-      detached: true,
-      stdio: 'ignore',
-      shell: false,
-      windowsHide: false,
-    });
-    child.on('error', () => {
-      // Ignore headless OS errors where no GUI file manager exists
-    });
-    child.unref();
-    return { opened: true, folderPath, platform };
-  } catch (err) {
-    return {
-      opened: false,
-      folderPath,
-      platform,
-      error: err instanceof Error ? err.message : String(err),
-    };
+    $url = $win.LocationURL
+    if ([string]::IsNullOrWhiteSpace($url)) { continue }
+    if ($url -notmatch '^file://') { continue }
+    $localPath = (New-Object System.Uri($url)).LocalPath
+    if ([string]::IsNullOrWhiteSpace($localPath)) { continue }
+    $winNormalized = [System.IO.Path]::GetFullPath($localPath).TrimEnd('\\', '/')
+    if ($winNormalized.Equals($targetNormalized, [System.StringComparison]::OrdinalIgnoreCase)) {
+      $hwndVal = [Int64]$win.HWND
+      if ($hwndVal -ne 0) {
+        $matchedHwnd = $hwndVal
+        break
+      }
+    }
+  } catch {
+    continue
   }
+}
+
+if ($matchedHwnd -eq 0) {
+  Write-Output 'NOT_FOUND'
+  exit 0
+}
+
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+
+public static class VmExplorerFocus {
+    private const int SW_SHOW = 5;
+    private const int SW_MINIMIZE = 6;
+    private const int SW_RESTORE = 9;
+    private const int ASFW_ANY = -1;
+
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool BringWindowToTop(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int dwProcessId);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    [DllImport("user32.dll")]
+    private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+
+    public static void FocusWindow(long hwndValue) {
+        IntPtr hwnd = new IntPtr(hwndValue);
+        if (hwnd == IntPtr.Zero) return;
+
+        if (IsIconic(hwnd)) {
+            ShowWindowAsync(hwnd, SW_RESTORE);
+        } else {
+            ShowWindowAsync(hwnd, SW_SHOW);
+        }
+
+        AllowSetForegroundWindow(ASFW_ANY);
+        BringWindowToTop(hwnd);
+        if (SetForegroundWindow(hwnd)) {
+            return;
+        }
+
+        IntPtr fgHwnd = GetForegroundWindow();
+        uint dummyPid;
+        uint fgThread = fgHwnd != IntPtr.Zero ? GetWindowThreadProcessId(fgHwnd, out dummyPid) : 0;
+        uint targetThread = GetWindowThreadProcessId(hwnd, out dummyPid);
+        uint curThread = GetCurrentThreadId();
+
+        bool attachedFg = false;
+        bool attachedTarget = false;
+        try {
+            if (fgThread != 0 && fgThread != curThread) {
+                attachedFg = AttachThreadInput(curThread, fgThread, true);
+            }
+            if (targetThread != 0 && targetThread != curThread && targetThread != fgThread) {
+                attachedTarget = AttachThreadInput(curThread, targetThread, true);
+            }
+
+            if (IsIconic(hwnd)) {
+                ShowWindowAsync(hwnd, SW_RESTORE);
+            } else {
+                ShowWindowAsync(hwnd, SW_SHOW);
+            }
+            BringWindowToTop(hwnd);
+            if (!SetForegroundWindow(hwnd)) {
+                ShowWindowAsync(hwnd, SW_MINIMIZE);
+                ShowWindowAsync(hwnd, SW_RESTORE);
+                BringWindowToTop(hwnd);
+                SetForegroundWindow(hwnd);
+            }
+        } finally {
+            if (attachedTarget) {
+                AttachThreadInput(curThread, targetThread, false);
+            }
+            if (attachedFg) {
+                AttachThreadInput(curThread, fgThread, false);
+            }
+        }
+    }
+}
+"@
+
+[VmExplorerFocus]::FocusWindow($matchedHwnd)
+Write-Output 'FOUND'
+`.trim();
+
+const WINDOWS_FOCUS_EXPLORER_PS_ENCODED = Buffer.from(
+  WINDOWS_FOCUS_EXPLORER_PS_SCRIPT,
+  'utf16le'
+).toString('base64');
+
+/**
+ * Builds the exact hidden PowerShell argv + env invocation for Windows Explorer deduplication.
+ * Uses `-EncodedCommand` (UTF-16LE Base64) so multi-line C# here-strings and quotes are never
+ * altered by Windows argv escaping, while passing the folder path strictly via `VM_TARGET_FOLDER`.
+ * Exposed for deterministic unit testing.
+ */
+export function buildWindowsExplorerFocusSpawnSpec(folderPath: string): {
+  command: string;
+  args: string[];
+  env: NodeJS.ProcessEnv;
+  options: {
+    shell: false;
+    windowsHide: true;
+    stdio: ['ignore', 'pipe', 'pipe'];
+  };
+} {
+  return {
+    command: 'powershell.exe',
+    args: [
+      '-NoProfile',
+      '-NonInteractive',
+      '-WindowStyle',
+      'Hidden',
+      '-EncodedCommand',
+      WINDOWS_FOCUS_EXPLORER_PS_ENCODED,
+    ],
+    env: {
+      ...process.env,
+      VM_TARGET_FOLDER: folderPath,
+    },
+    options: {
+      shell: false,
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  };
+}
+
+function tryFocusExistingWindowsExplorer(folderPath: string, timeoutMs = 5000): Promise<boolean> {
+  const spec = buildWindowsExplorerFocusSpawnSpec(folderPath);
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    let stdout = '';
+
+    const finish = (found: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(found);
+    };
+
+    let child;
+    try {
+      child = spawn(spec.command, spec.args, {
+        ...spec.options,
+        env: spec.env,
+      });
+    } catch {
+      resolve(false);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      try {
+        child.kill();
+      } catch {
+        // Ignore termination errors
+      }
+      finish(false);
+    }, timeoutMs);
+
+    child.stdout?.on('data', (chunk: Buffer | string) => {
+      stdout += chunk.toString();
+    });
+
+    child.on('error', () => {
+      finish(false);
+    });
+
+    child.on('close', (code) => {
+      const matched = code === 0 && stdout.trim().split(/\r?\n/).pop()?.trim() === 'FOUND';
+      finish(matched);
+    });
+  });
+}
+
+function spawnDetachedFileManager(cmd: string, args: string[]): void {
+  const child = spawn(cmd, args, {
+    detached: true,
+    stdio: 'ignore',
+    shell: false,
+    windowsHide: false,
+  });
+  child.on('error', () => {
+    // Ignore headless OS errors where no GUI file manager exists
+  });
+  child.unref();
+}
+
+const inFlightOpenByFolder = new Map<string, Promise<OpenInspectionFolderResult>>();
+
+/**
+ * Opens `inspection-shots/` in the host OS file manager.
+ * - On Windows (`win32`), first checks via hidden PowerShell + `Shell.Application` whether a File Explorer
+ *   window is already open at that exact folder path and focuses/restores it instead of spawning a duplicate.
+ *   Only falls back to `explorer.exe` when no matching window exists.
+ * - On macOS (`darwin`) and Linux, opens directly via `open` / `xdg-open` with `shell: false`.
+ */
+export function openInspectionFolderInOS(
+  overrideDir?: string,
+  runtimeOverrides?: OpenFolderRuntimeOverrides
+): Promise<OpenInspectionFolderResult> {
+  const folderPath = getInspectionShotsDir(overrideDir);
+  const platform = runtimeOverrides?.platform ?? process.platform;
+  const dedupeKey = `${platform}::${folderPath.toLowerCase()}`;
+
+  const existingInFlight = inFlightOpenByFolder.get(dedupeKey);
+  if (existingInFlight) {
+    return existingInFlight;
+  }
+
+  const run = (async (): Promise<OpenInspectionFolderResult> => {
+    try {
+      fs.mkdirSync(folderPath, { recursive: true });
+
+      const spawnFn = runtimeOverrides?.spawnDetached ?? spawnDetachedFileManager;
+
+      if (platform === 'win32') {
+        const focusFn = runtimeOverrides?.focusWindowsExplorer ?? tryFocusExistingWindowsExplorer;
+        let reusedExistingWindow = false;
+        try {
+          reusedExistingWindow = await focusFn(folderPath);
+        } catch {
+          reusedExistingWindow = false;
+        }
+
+        if (reusedExistingWindow) {
+          return { opened: true, reusedExistingWindow: true, folderPath, platform };
+        }
+
+        spawnFn('explorer.exe', [folderPath]);
+        return { opened: true, reusedExistingWindow: false, folderPath, platform };
+      }
+
+      const cmd = platform === 'darwin' ? 'open' : 'xdg-open';
+      spawnFn(cmd, [folderPath]);
+      return { opened: true, reusedExistingWindow: false, folderPath, platform };
+    } catch (err) {
+      return {
+        opened: false,
+        folderPath,
+        platform,
+        error: err instanceof Error ? err.message : String(err),
+      };
+    } finally {
+      inFlightOpenByFolder.delete(dedupeKey);
+    }
+  })();
+
+  inFlightOpenByFolder.set(dedupeKey, run);
+  return run;
 }

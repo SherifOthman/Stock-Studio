@@ -18,9 +18,12 @@ import {
   solveHomography,
 } from '../src/formEngine.js';
 import {
+  buildWindowsExplorerFocusSpawnSpec,
   getInspectionShotsDir,
+  openInspectionFolderInOS,
   sanitizeShotSlug,
   saveInspectionShotsToDisk,
+  WINDOWS_FOCUS_EXPLORER_PS_SCRIPT,
 } from '../src/inspectionManager.js';
 import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from '../src/tools.js';
 import { runStockAudit } from '../../src/core/audit/stockAudit.js';
@@ -697,6 +700,133 @@ test('inspectionManager: sanitizes labels, clears stale files, writes numbered J
         ),
       /At most 10/
     );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('inspectionManager: Windows Explorer reuses existing window via hidden PowerShell + env var and avoids duplicate explorer.exe windows', async () => {
+  const spacedPath = 'D:\\Projects\\Stock Stuido\\inspection-shots';
+  const spec = buildWindowsExplorerFocusSpawnSpec(spacedPath);
+
+  assert.equal(spec.command, 'powershell.exe');
+  assert.deepEqual(spec.args.slice(0, 5), [
+    '-NoProfile',
+    '-NonInteractive',
+    '-WindowStyle',
+    'Hidden',
+    '-EncodedCommand',
+  ]);
+  assert.equal(spec.options.shell, false);
+  assert.equal(spec.options.windowsHide, true);
+  assert.equal(spec.env.VM_TARGET_FOLDER, spacedPath);
+
+  // Decode Base64 UTF-16LE -EncodedCommand and verify zero path interpolation + Win32 focus safeguards
+  const decodedScript = Buffer.from(spec.args[5], 'base64').toString('utf16le');
+  assert.equal(decodedScript, WINDOWS_FOCUS_EXPLORER_PS_SCRIPT);
+  assert.equal(decodedScript.includes(spacedPath), false, 'Target path must never be interpolated into PowerShell script');
+  assert.match(decodedScript, /\$env:VM_TARGET_FOLDER/);
+  assert.match(decodedScript, /New-Object -ComObject Shell\.Application/);
+  assert.match(decodedScript, /\$shell\.Windows\(\)/);
+  assert.match(decodedScript, /LocationURL/);
+  assert.match(decodedScript, /OrdinalIgnoreCase/);
+  assert.match(decodedScript, /TrimEnd\('\\', '\/'\)/);
+  assert.match(decodedScript, /IsIconic/);
+  assert.match(decodedScript, /ShowWindowAsync\(hwnd,\s*SW_RESTORE\)/);
+  assert.match(decodedScript, /ShowWindowAsync\(hwnd,\s*SW_SHOW\)/);
+  assert.match(decodedScript, /AllowSetForegroundWindow/);
+  assert.match(decodedScript, /AttachThreadInput/);
+  assert.match(decodedScript, /SetForegroundWindow/);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-open-folder-'));
+  const spacedDir = path.join(tmpDir, 'Stock Stuido', 'inspection-shots');
+  try {
+    // 1. Windows: matching Explorer window exists -> focuses it and NEVER spawns explorer.exe
+    const spawnedWhenFound: Array<{ cmd: string; args: string[] }> = [];
+    const focusedPaths: string[] = [];
+    const resFound = await openInspectionFolderInOS(spacedDir, {
+      platform: 'win32',
+      focusWindowsExplorer: async (folderPath) => {
+        focusedPaths.push(folderPath);
+        return true;
+      },
+      spawnDetached: (cmd, args) => spawnedWhenFound.push({ cmd, args }),
+    });
+    assert.equal(resFound.opened, true);
+    assert.equal(resFound.reusedExistingWindow, true);
+    assert.deepEqual(focusedPaths, [path.resolve(spacedDir)]);
+    assert.equal(spawnedWhenFound.length, 0, 'Must NOT spawn explorer.exe when matching Explorer window already exists');
+
+    // 2. Windows: no matching Explorer window -> spawns explorer.exe once
+    const spawnedWhenMissing: Array<{ cmd: string; args: string[] }> = [];
+    const resMissing = await openInspectionFolderInOS(spacedDir, {
+      platform: 'win32',
+      focusWindowsExplorer: async () => false,
+      spawnDetached: (cmd, args) => spawnedWhenMissing.push({ cmd, args }),
+    });
+    assert.equal(resMissing.opened, true);
+    assert.equal(resMissing.reusedExistingWindow, false);
+    assert.deepEqual(spawnedWhenMissing, [{ cmd: 'explorer.exe', args: [path.resolve(spacedDir)] }]);
+
+    // 3. Windows: PowerShell error falls back gracefully to explorer.exe
+    const spawnedOnError: Array<{ cmd: string; args: string[] }> = [];
+    const resFallback = await openInspectionFolderInOS(spacedDir, {
+      platform: 'win32',
+      focusWindowsExplorer: async () => {
+        throw new Error('PowerShell unavailable');
+      },
+      spawnDetached: (cmd, args) => spawnedOnError.push({ cmd, args }),
+    });
+    assert.equal(resFallback.opened, true);
+    assert.equal(resFallback.reusedExistingWindow, false);
+    assert.deepEqual(spawnedOnError, [{ cmd: 'explorer.exe', args: [path.resolve(spacedDir)] }]);
+
+    // 4. Rapid double-click coalesces concurrent requests into a single check/spawn
+    let focusCalls = 0;
+    const spawnedConcurrent: Array<{ cmd: string; args: string[] }> = [];
+    const [c1, c2] = await Promise.all([
+      openInspectionFolderInOS(spacedDir, {
+        platform: 'win32',
+        focusWindowsExplorer: async () => {
+          focusCalls++;
+          await new Promise((r) => setTimeout(r, 30));
+          return false;
+        },
+        spawnDetached: (cmd, args) => spawnedConcurrent.push({ cmd, args }),
+      }),
+      openInspectionFolderInOS(spacedDir, {
+        platform: 'win32',
+        focusWindowsExplorer: async () => {
+          focusCalls++;
+          return false;
+        },
+        spawnDetached: (cmd, args) => spawnedConcurrent.push({ cmd, args }),
+      }),
+    ]);
+    assert.equal(c1.opened, true);
+    assert.equal(c2.opened, true);
+    assert.equal(focusCalls, 1, 'Concurrent clicks on same folder must coalesce');
+    assert.equal(spawnedConcurrent.length, 1, 'Concurrent clicks must not open duplicate Explorer windows');
+
+    // 5. Non-Windows platforms remain unchanged (macOS -> open, Linux -> xdg-open) without invoking PowerShell
+    for (const [plat, expectedCmd] of [
+      ['darwin', 'open'],
+      ['linux', 'xdg-open'],
+    ] as const) {
+      let psCalled = false;
+      const spawned: Array<{ cmd: string; args: string[] }> = [];
+      const res = await openInspectionFolderInOS(spacedDir, {
+        platform: plat,
+        focusWindowsExplorer: async () => {
+          psCalled = true;
+          return true;
+        },
+        spawnDetached: (cmd, args) => spawned.push({ cmd, args }),
+      });
+      assert.equal(res.opened, true);
+      assert.equal(psCalled, false, `PowerShell focus check must not run on ${plat}`);
+      assert.deepEqual(spawned, [{ cmd: expectedCmd, args: [path.resolve(spacedDir)] }]);
+    }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
