@@ -2472,6 +2472,145 @@ test('EPS-10 ZERO-RASTER COMMERCIAL MICROSTOCK FIX: opaqueBake reflections, artb
   assert.ok(jsxSource.includes('PASS — 100% Pure Vector'), 'JSX summary must report 0-raster Pure Vector PASS');
 });
 
+test('NORDIC VILLA POLISH: runStockAudit ignores unused/hidden <defs> & opaqueBake reflection skips translucent glass/cone/glare overlays', () => {
+  // -------------------------------------------------------------------------
+  // 1. runStockAudit & scanRemainingEps10RasterTriggers ignore orphan & hidden-only <defs>
+  // -------------------------------------------------------------------------
+  const svgWithOrphanDefs = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5334 3000" width="5334" height="3000">
+    <defs>
+      <linearGradient id="hc_refl_pine_grad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#1E3A5F" stop-opacity="0.45" />
+        <stop offset="100%" stop-color="#0B192C" stop-opacity="0.05" />
+      </linearGradient>
+      <linearGradient id="shd_Shadow_Old" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#000000" stop-opacity="0.35" />
+        <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="Lake_VillaReflection_water_fade" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#0C2D48" stop-opacity="0.06" />
+        <stop offset="100%" stop-color="#0C2D48" stop-opacity="0.9" />
+      </linearGradient>
+      <linearGradient id="hidden_only_alpha_grad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.3" />
+        <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+      </linearGradient>
+      <clipPath id="orphan_bleed_clip">
+        <rect x="-120" y="0" width="5600" height="3100" />
+      </clipPath>
+      <linearGradient id="active_opaque_sky" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#0F172A" />
+        <stop offset="100%" stop-color="#1E3A5F" />
+      </linearGradient>
+    </defs>
+    <g id="BG_Sky"><rect x="0" y="0" width="5334" height="3000" fill="url(#active_opaque_sky)" /></g>
+    <g id="Hidden_Draft_Glow" display="none">
+      <rect x="400" y="400" width="300" height="200" fill="url(#hidden_only_alpha_grad)" />
+    </g>
+    <g id="Villa_Main"><rect x="1200" y="900" width="900" height="600" fill="#D97706" /></g>
+  </svg>`;
+
+  const cleanOrphanAudit = runStockAudit(svgWithOrphanDefs, { width: 5334, height: 3000 });
+  assert.equal(
+    cleanOrphanAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length,
+    0,
+    'Unreferenced orphan gradients and hidden-only gradients must NOT emit EPS10_RASTER_RISK warnings'
+  );
+  assert.equal(
+    cleanOrphanAudit.issues.filter((i) => i.code === 'ARTBOARD_BLEED_CLIP_OR_RECT').length,
+    0,
+    'Unreferenced orphan <clipPath> must NOT emit ARTBOARD_BLEED_CLIP_OR_RECT warnings'
+  );
+  assert.equal(
+    scanRemainingEps10RasterTriggers(svgWithOrphanDefs).total,
+    0,
+    'scanRemainingEps10RasterTriggers must ignore orphan and hidden-only gradients'
+  );
+
+  // Confirm that a VISIBLE element referencing an alpha gradient STILL triggers EPS10_RASTER_RISK
+  const withActiveAlpha = svgWithOrphanDefs.replace(
+    '</svg>',
+    '<g id="Visible_Alpha_Layer"><rect x="100" y="100" width="200" height="100" fill="url(#hc_refl_pine_grad)" /></g></svg>'
+  );
+  const activeAlphaAudit = runStockAudit(withActiveAlpha, { width: 5334, height: 3000 });
+  const activeRasterIssues = activeAlphaAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK');
+  assert.equal(activeRasterIssues.length, 1, 'Exactly the 1 visible referenced alpha gradient must be flagged');
+  assert.ok(activeRasterIssues[0].message.includes('hc_refl_pine_grad'));
+
+  // -------------------------------------------------------------------------
+  // 2. create_water_reflection (opaqueBake: true) skips translucent glass/cone/glare overlays
+  // -------------------------------------------------------------------------
+  const villaWindowSvg = `
+    <g id="Villa_Facade">
+      <rect x="1200" y="1000" width="800" height="600" fill="#2B3648" />
+      <rect x="1320" y="1120" width="320" height="260" fill="#F59E0B" />
+      <rect x="1320" y="1120" width="320" height="260" fill="url(#villa_glass_tint)" />
+      <polygon points="1400,1040 1560,1040 1620,1380 1340,1380" fill="url(#villa_downlight_cone)" />
+      <rect x="1340" y="1140" width="120" height="220" fill="#FFFFFF" opacity="0.35" />
+      <rect x="1700" y="1120" width="180" height="260" fill="url(#villa_glass_tint)" stroke="#1E293B" stroke-width="6" />
+    </g>
+  `;
+  const villaWindowDefs = `
+    <linearGradient id="villa_glass_tint" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#1E3A5F" stop-opacity="0.56" />
+    </linearGradient>
+    <linearGradient id="villa_downlight_cone" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#FDE68A" stop-opacity="0.02" />
+    </linearGradient>
+  `;
+
+  const villaRefl = runCreateWaterReflection({
+    sources: [
+      {
+        layerId: 'Villa_Facade',
+        outerSvg: villaWindowSvg,
+        referencedDefsSvg: villaWindowDefs,
+        bbox: { x: 1200, y: 1000, width: 800, height: 600 },
+      },
+    ],
+    waterlineY: 1600,
+    verticalScale: 0.6,
+    opacity: 0.65,
+    rippleSlices: 12,
+    waveAmplitudePx: 10,
+    fadeColor: '#0C2D48',
+    artboard: { width: 5334, height: 3000 },
+    idPrefix: 'villa_refl',
+  });
+
+  assert.equal(villaRefl.opaqueBake, true);
+  assert.ok(
+    villaRefl.skippedTranslucentOverlayCount >= 4,
+    `Expected >= 4 translucent overlays skipped (glass tint, downlight cone, glare rect, framed glass fill), got ${villaRefl.skippedTranslucentOverlayCount}`
+  );
+  // Warm interior room + dark facade wall + framed window mullion stroke must remain (3 paths total, NOT 6 with blockers)
+  const emittedPathCount = (villaRefl.svg.match(/<path\b/g) || []).length;
+  assert.equal(
+    emittedPathCount,
+    3,
+    `Expected exactly 3 crisp paths (facade wall + warm lit interior + framed window stroke), got ${emittedPathCount}`
+  );
+  assert.equal(
+    villaRefl.defsSvg.includes('villa_glass_tint'),
+    false,
+    'Skipped translucent glass tint gradient must NOT be baked into defsSvg'
+  );
+  assert.equal(
+    villaRefl.defsSvg.includes('villa_downlight_cone'),
+    false,
+    'Skipped translucent downlight cone gradient must NOT be baked into defsSvg'
+  );
+  // Framed pane retains its crisp opaque mullion stroke with fill="none"
+  assert.match(villaRefl.svg, /fill="none"[^>]*stroke="#[0-9A-Fa-f]{6}"/);
+  // Resulting reflection is 100% EPS-10 pure vector
+  const villaReflDoc = wrapArtboard(villaRefl.svg, 5334, 3000, villaRefl.defsSvg);
+  const villaReflAudit = runStockAudit(villaReflDoc, { width: 5334, height: 3000 });
+  assert.equal(villaReflAudit.hazardCount.fail, 0);
+  assert.equal(villaReflAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length, 0);
+});
+
+
 
 
 

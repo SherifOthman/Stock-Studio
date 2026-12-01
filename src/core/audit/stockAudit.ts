@@ -660,12 +660,14 @@ export function runStockAudit(
   // Collect all IDs defined inside <defs> so we can flag any broken url(#id) references
   // and identify gradient definitions for EPS-10 alpha-gradient rasterization risk checks.
   const definedDefIds = new Set<string>();
+  const defById = new Map<string, Element>();
   const gradientDefMap = new Map<string, Element>();
   for (const defsEl of Array.from(svg.querySelectorAll('defs'))) {
     for (const defChild of Array.from(defsEl.querySelectorAll('[id]'))) {
       const defId = defChild.getAttribute('id')?.trim();
       if (defId) {
         definedDefIds.add(defId);
+        defById.set(defId, defChild);
         const defTag = defChild.tagName.toLowerCase();
         if (defTag === 'lineargradient' || defTag === 'radialgradient') {
           gradientDefMap.set(defId, defChild);
@@ -675,7 +677,68 @@ export function runStockAudit(
   }
   const urlRefRegex = /url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/gi;
 
-  // Track gradient ID -> referencing layer IDs & element counts for EPS10_RASTER_RISK reporting
+  const isElementVisible = (node: Element): boolean => {
+    let curr: Element | null = node;
+    while (curr && curr.tagName.toLowerCase() !== 'svg') {
+      const cStyle = parseInlineStyle(curr.getAttribute('style'));
+      const disp = (cStyle.get('display') ?? curr.getAttribute('display') ?? '').trim().toLowerCase();
+      if (disp === 'none') return false;
+      const vis = (cStyle.get('visibility') ?? curr.getAttribute('visibility') ?? '').trim().toLowerCase();
+      if (vis === 'hidden' || vis === 'collapse') return false;
+      const op = getNumericAttr(curr, 'opacity', cStyle);
+      if (op !== null && op <= 0.0001) return false;
+      curr = curr.parentElement;
+    }
+    return true;
+  };
+
+  // Pre-collect <defs> IDs referenced by at least one VISIBLE non-<defs> element (including transitive href links).
+  const referencedDefIds = new Set<string>();
+  const collectRefIdsFromElement = (node: Element) => {
+    const sm = parseInlineStyle(node.getAttribute('style'));
+    for (const attrName of ['fill', 'stroke', 'clip-path', 'mask', 'filter'] as const) {
+      const raw = (sm.get(attrName) ?? node.getAttribute(attrName) ?? '').trim();
+      if (!raw || !raw.includes('url(')) continue;
+      urlRefRegex.lastIndex = 0;
+      let m: RegExpExecArray | null;
+      while ((m = urlRefRegex.exec(raw)) !== null) {
+        if (m[1]?.trim()) referencedDefIds.add(m[1].trim());
+      }
+    }
+    const hrefRaw = (node.getAttribute('href') ?? node.getAttribute('xlink:href') ?? '').trim();
+    if (hrefRaw.startsWith('#') && hrefRaw.length > 1) {
+      referencedDefIds.add(hrefRaw.slice(1));
+    }
+  };
+  for (const el of allElements) {
+    if (el.closest('defs')) continue;
+    if (!isElementVisible(el)) continue;
+    collectRefIdsFromElement(el);
+  }
+  // Propagate references transitively inside <defs> (e.g. gradient href="#base_grad")
+  const visitedDefs = new Set<string>();
+  const defQueue = Array.from(referencedDefIds);
+  while (defQueue.length > 0) {
+    const id = defQueue.pop()!;
+    if (visitedDefs.has(id)) continue;
+    visitedDefs.add(id);
+    const defNode = defById.get(id);
+    if (!defNode) continue;
+    const prevCount = referencedDefIds.size;
+    collectRefIdsFromElement(defNode);
+    for (const child of Array.from(defNode.querySelectorAll('*'))) {
+      collectRefIdsFromElement(child);
+    }
+    if (referencedDefIds.size > prevCount) {
+      for (const discoveredId of referencedDefIds) {
+        if (!visitedDefs.has(discoveredId) && defById.has(discoveredId)) {
+          defQueue.push(discoveredId);
+        }
+      }
+    }
+  }
+
+  // Track gradient ID -> referencing VISIBLE layer IDs & element counts for EPS10_RASTER_RISK reporting
   const gradUsageById = new Map<string, { layers: Set<string>; elementCount: number }>();
   const translucentGradGroupStats = new Map<string, { layerId: string; elementCount: number; opacity: number }>();
 
@@ -870,8 +933,9 @@ export function runStockAudit(
       }
     }
 
-    // 6b. Broken url(#id) References + Gradient Usage Tracking for EPS10_RASTER_RISK
+    // 6b. Broken url(#id) References + Visible Gradient Usage Tracking for EPS10_RASTER_RISK
     if (!el.closest('defs')) {
+      const visible = isElementVisible(el);
       const refAttrs: Array<{ name: 'fill' | 'stroke' | 'clip-path' | 'mask'; raw: string }> = [];
       for (const attrName of ['fill', 'stroke', 'clip-path', 'mask'] as const) {
         const val = (styleMap.get(attrName) ?? el.getAttribute(attrName) ?? '').trim();
@@ -896,7 +960,7 @@ export function runStockAudit(
               message: `Broken ${attrName}="url(#${refId})" on <${tag}>${layerId ? ` in ${layerId}` : ''}: "#${refId}" is not defined inside <defs>.`,
               autoFixable: false,
             });
-          } else if (refId && (attrName === 'fill' || attrName === 'stroke') && gradientDefMap.has(refId)) {
+          } else if (visible && refId && (attrName === 'fill' || attrName === 'stroke') && gradientDefMap.has(refId)) {
             usesGradientPaint = true;
             let entry = gradUsageById.get(refId);
             if (!entry) {
@@ -909,8 +973,8 @@ export function runStockAudit(
         }
       }
 
-      // Check if this gradient-filled element has own opacity < 1 or sits inside a <g opacity < 1>
-      if (usesGradientPaint) {
+      // Check if this visible gradient-filled element has own opacity < 1 or sits inside a <g opacity < 1>
+      if (visible && usesGradientPaint) {
         let effectiveAlpha = 1;
         let translucentAncestor: Element | null = null;
         let curr: Element | null = el;
@@ -943,7 +1007,7 @@ export function runStockAudit(
       }
     }
 
-    // 6b2. Artboard Bleed Check on <clipPath> rects and drawable <rect> elements
+    // 6b2. Artboard Bleed Check on REFERENCED <clipPath> rects and VISIBLE drawable <rect> elements
     if (tag === 'rect') {
       const rx = parseFloat(el.getAttribute('x') ?? '0');
       const ry = parseFloat(el.getAttribute('y') ?? '0');
@@ -951,7 +1015,9 @@ export function runStockAudit(
       const rh = parseFloat(el.getAttribute('height') ?? '0');
       const inClipPath = el.closest('clipPath, clippath');
       const inOtherDefs = el.closest('defs') && !inClipPath;
-      if (!inOtherDefs && Number.isFinite(rx) && Number.isFinite(ry) && Number.isFinite(rw) && Number.isFinite(rh) && rw > 0 && rh > 0) {
+      const clipId = inClipPath?.getAttribute('id')?.trim();
+      const isRelevantClip = inClipPath ? Boolean(clipId && referencedDefIds.has(clipId)) : isElementVisible(el);
+      if (!inOtherDefs && isRelevantClip && Number.isFinite(rx) && Number.isFinite(ry) && Number.isFinite(rw) && Number.isFinite(rh) && rw > 0 && rh > 0) {
         const offset = inClipPath ? { tx: 0, ty: 0, sx: 1, sy: 1 } : getCumulativeOffset(el);
         const x1 = Math.min(rx * offset.sx + offset.tx, (rx + rw) * offset.sx + offset.tx);
         const x2 = Math.max(rx * offset.sx + offset.tx, (rx + rw) * offset.sx + offset.tx);
@@ -963,7 +1029,6 @@ export function runStockAudit(
         const rightBleed = x2 > artboard.width + bleedTol ? Math.round((x2 - artboard.width) * 100) / 100 : 0;
         const bottomBleed = y2 > artboard.height + bleedTol ? Math.round((y2 - artboard.height) * 100) / 100 : 0;
         if (leftBleed > 0 || topBleed > 0 || rightBleed > 0 || bottomBleed > 0) {
-          const clipId = inClipPath?.getAttribute('id')?.trim();
           const bleedParts = [
             leftBleed > 0 ? `left ${leftBleed}px` : '',
             rightBleed > 0 ? `right ${rightBleed}px` : '',
@@ -1003,7 +1068,15 @@ export function runStockAudit(
   // 6d. EPS-10 Rasterization Risk Audit (`EPS10_RASTER_RISK`, severity: WARN)
   // Adobe Illustrator's EPS-10 exporter ALWAYS rasterizes gradients with stop-opacity < 1
   // and translucent <g opacity < 1> groups wrapping gradient fills into massive 300 DPI bitmaps.
+  // Only flag gradients actually referenced by at least one visible element (ignore orphan <defs>
+  // since export_clean_svg prunes unused definitions automatically).
   for (const [gradId, gradEl] of gradientDefMap.entries()) {
+    const usage = gradUsageById.get(gradId);
+    const isReferencedByVisible = Boolean(
+      (usage && usage.elementCount > 0) || referencedDefIds.has(gradId)
+    );
+    if (!isReferencedByVisible) continue;
+
     const stops = Array.from(gradEl.querySelectorAll('stop'));
     let alphaStopCount = 0;
     for (const stop of stops) {
@@ -1015,7 +1088,6 @@ export function runStockAudit(
       }
     }
     if (alphaStopCount > 0) {
-      const usage = gradUsageById.get(gradId);
       const layerList = usage ? Array.from(usage.layers) : [];
       const elCount = usage?.elementCount ?? 0;
       const primaryLayerId = layerList[0];
@@ -1273,42 +1345,58 @@ export function scanRemainingEps10RasterTriggers(
   let blendModes = 0;
   let masks = 0;
 
-  const gradIds = new Set<string>();
+  const isVisibleNode = (node: Element): boolean => {
+    let curr: Element | null = node;
+    while (curr && curr.tagName.toLowerCase() !== 'svg') {
+      const csm = parseInlineStyle(curr.getAttribute('style'));
+      const disp = (csm.get('display') ?? curr.getAttribute('display') ?? '').trim().toLowerCase();
+      if (disp === 'none') return false;
+      const vis = (csm.get('visibility') ?? curr.getAttribute('visibility') ?? '').trim().toLowerCase();
+      if (vis === 'hidden' || vis === 'collapse') return false;
+      const op = getNumericAttr(curr, 'opacity', csm);
+      if (op !== null && op <= 0.0001) return false;
+      curr = curr.parentElement;
+    }
+    return true;
+  };
+
+  const gradById = new Map<string, Element>();
   for (const grad of Array.from(svg.querySelectorAll('defs linearGradient, defs radialGradient'))) {
     const gid = grad.getAttribute('id')?.trim();
-    if (gid) gradIds.add(gid);
-    for (const stop of Array.from(grad.querySelectorAll('stop'))) {
-      const sm = parseInlineStyle(stop.getAttribute('style'));
-      const stOp = getNumericAttr(stop, 'stop-opacity', sm);
-      const stCol = parseColorToRgba(sm.get('stop-color') ?? stop.getAttribute('stop-color'));
-      if ((stOp !== null && stOp < 0.999) || (stCol !== null && stCol.a < 0.999)) {
-        transparentGradientStops++;
-      }
-    }
+    if (gid) gradById.set(gid, grad);
   }
 
+  const referencedGradIds = new Set<string>();
   const urlRx = /url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/i;
   for (const el of Array.from(svg.querySelectorAll('*'))) {
     const tag = el.tagName.toLowerCase();
     const sm = parseInlineStyle(el.getAttribute('style'));
+    const inDefs = Boolean(el.closest('defs'));
+    if (!inDefs && !isVisibleNode(el)) continue;
+
     if (tag === 'filter' || tag.startsWith('fe') || el.hasAttribute('filter') || sm.has('filter')) {
-      filters++;
+      if (!inDefs) filters++;
     }
     const bm = (sm.get('mix-blend-mode') ?? el.getAttribute('mix-blend-mode') ?? '').trim().toLowerCase();
-    if (bm && bm !== 'normal') {
+    if (!inDefs && bm && bm !== 'normal') {
       blendModes++;
     }
-    if (tag === 'mask' || (el.hasAttribute('mask') && el.getAttribute('mask') !== 'none')) {
+    if (!inDefs && el.hasAttribute('mask') && el.getAttribute('mask') !== 'none') {
       masks++;
     }
-    if (!el.closest('defs') && DRAWABLE_TAGS.has(tag)) {
+    if (!inDefs && DRAWABLE_TAGS.has(tag)) {
       const f = (sm.get('fill') ?? el.getAttribute('fill') ?? '').trim();
       const s = (sm.get('stroke') ?? el.getAttribute('stroke') ?? '').trim();
       const fMatch = f.match(urlRx);
       const sMatch = s.match(urlRx);
+      const fId = fMatch?.[1]?.trim();
+      const sId = sMatch?.[1]?.trim();
+      if (fId && gradById.has(fId)) referencedGradIds.add(fId);
+      if (sId && gradById.has(sId)) referencedGradIds.add(sId);
+
       const usesGrad =
-        (fMatch?.[1] ? gradIds.has(fMatch[1]) : false) ||
-        (sMatch?.[1] ? gradIds.has(sMatch[1]) : false);
+        (fId ? gradById.has(fId) : false) ||
+        (sId ? gradById.has(sId) : false);
       if (usesGrad) {
         let curr: Element | null = el;
         while (curr && curr.tagName.toLowerCase() !== 'svg') {
@@ -1322,6 +1410,35 @@ export function scanRemainingEps10RasterTriggers(
           }
           curr = curr.parentElement;
         }
+      }
+    }
+  }
+
+  // Follow gradient href/xlink:href chains so inherited stops are counted too
+  const gradQueue = Array.from(referencedGradIds);
+  while (gradQueue.length > 0) {
+    const gid = gradQueue.pop()!;
+    const grad = gradById.get(gid);
+    if (!grad) continue;
+    const hrefRaw = (grad.getAttribute('href') ?? grad.getAttribute('xlink:href') ?? '').trim();
+    if (hrefRaw.startsWith('#') && hrefRaw.length > 1) {
+      const targetId = hrefRaw.slice(1);
+      if (gradById.has(targetId) && !referencedGradIds.has(targetId)) {
+        referencedGradIds.add(targetId);
+        gradQueue.push(targetId);
+      }
+    }
+  }
+
+  for (const gid of referencedGradIds) {
+    const grad = gradById.get(gid);
+    if (!grad) continue;
+    for (const stop of Array.from(grad.querySelectorAll('stop'))) {
+      const sm = parseInlineStyle(stop.getAttribute('style'));
+      const stOp = getNumericAttr(stop, 'stop-opacity', sm);
+      const stCol = parseColorToRgba(sm.get('stop-color') ?? stop.getAttribute('stop-color'));
+      if ((stOp !== null && stOp < 0.999) || (stCol !== null && stCol.a < 0.999)) {
+        transparentGradientStops++;
       }
     }
   }

@@ -1732,6 +1732,7 @@ export interface CreateWaterReflectionResult {
   preservedDefCount: number;
   opaqueBake: boolean;
   artboardClamped: boolean;
+  skippedTranslucentOverlayCount: number;
 }
 
 interface ReflectionPaintAttrs {
@@ -2477,6 +2478,7 @@ export function runCreateWaterReflection(params: {
   const defsEntries: string[] = [];
   const outputGroups: string[] = [];
   let emittedSliceCount = 1;
+  let skippedTranslucentOverlayCount = 0;
 
   if (opaqueBake) {
     // EPS-10 Zero-Raster Opaque Bake Mode (DEFAULT):
@@ -2631,16 +2633,88 @@ export function runCreateWaterReflection(params: {
       return blendCssColorOverHex(trimmed, keep, bakeColor);
     };
 
+    // Inspect gradient max stop-opacity so translucent glass tints, glares, light cones,
+    // and halo overlays (max stop-opacity < 0.7) are NOT baked into opaque water-colored slabs
+    // that block warm interiors or architectural details underneath.
+    const gradientMaxStopAlphaCache = new Map<string, number>();
+    const getGradientMaxStopAlpha = (rawGradId: string): number => {
+      const cached = gradientMaxStopAlphaCache.get(rawGradId);
+      if (cached !== undefined) return cached;
+      const srcEl = rawGradientById.get(rawGradId);
+      if (!srcEl) {
+        gradientMaxStopAlphaCache.set(rawGradId, 1);
+        return 1;
+      }
+      const stops = Array.from(srcEl.children).filter(
+        (c) => c.tagName.toLowerCase() === 'stop'
+      );
+      if (stops.length === 0) {
+        gradientMaxStopAlphaCache.set(rawGradId, 1);
+        return 1;
+      }
+      let maxAlpha = 0;
+      for (const stop of stops) {
+        const stopOpacity = parseOptionalOpacity(getSvgAttrOrStyle(stop, 'stop-opacity'));
+        const parsedColor = parseCssColorWithAlpha(
+          getSvgAttrOrStyle(stop, 'stop-color') ?? '#000000'
+        );
+        const eff = stopOpacity * (parsedColor ? parsedColor.a : 1);
+        if (eff > maxAlpha) maxAlpha = eff;
+      }
+      gradientMaxStopAlphaCache.set(rawGradId, maxAlpha);
+      return maxAlpha;
+    };
+
+    const isTranslucentOverlayPaint = (rawPaint: string, attrAlpha: number): boolean => {
+      const trimmed = rawPaint.trim();
+      if (!trimmed || trimmed.toLowerCase() === 'none') return false;
+      const urlMatch = trimmed.match(/^url\(\s*['"]?#([^)'"]+)['"]?\s*\)$/i);
+      if (urlMatch) {
+        const maxStopAlpha = getGradientMaxStopAlpha(urlMatch[1]);
+        return maxStopAlpha < 0.7 || maxStopAlpha * attrAlpha < 0.6;
+      }
+      const parsed = parseCssColorWithAlpha(trimmed);
+      const colorAlpha = parsed ? parsed.a : 1;
+      return colorAlpha * attrAlpha < 0.6;
+    };
+
     const opaquePathElements: string[] = [];
     for (const rec of warpedRecords) {
       const baseOp = Number.isFinite(rec.paint.opacity) ? rec.paint.opacity : 1;
+      // Skip low-opacity translucent overlays (glass glare, downlight cones, halos) so they
+      // never turn into solid water-colored slabs blocking opaque geometry beneath them.
+      if (baseOp < 0.6) {
+        skippedTranslucentOverlayCount++;
+        continue;
+      }
+
       const fillAlpha = baseOp * parseOptionalOpacity(rec.paint.fillOpacity);
       const strokeAlpha = baseOp * parseOptionalOpacity(rec.paint.strokeOpacity);
 
-      const bakedFill = bakePaintValue(rec.paint.fill, rec.minY, rec.maxY, rec.midY, fillAlpha);
+      const hasFill = rec.paint.fill.trim().toLowerCase() !== 'none';
+      const hasStroke = Boolean(rec.paint.stroke && rec.paint.stroke.trim().toLowerCase() !== 'none');
+
+      const skipFill = hasFill && isTranslucentOverlayPaint(rec.paint.fill, fillAlpha);
+      const skipStroke = hasStroke && isTranslucentOverlayPaint(rec.paint.stroke!, strokeAlpha);
+
+      const effectiveFill = skipFill ? 'none' : rec.paint.fill;
+      const effectiveStroke = skipStroke ? undefined : rec.paint.stroke;
+
+      if (
+        effectiveFill.trim().toLowerCase() === 'none' &&
+        (!effectiveStroke || effectiveStroke.trim().toLowerCase() === 'none')
+      ) {
+        skippedTranslucentOverlayCount++;
+        continue;
+      }
+      if (skipFill || skipStroke) {
+        skippedTranslucentOverlayCount++;
+      }
+
+      const bakedFill = bakePaintValue(effectiveFill, rec.minY, rec.maxY, rec.midY, fillAlpha);
       const bakedStroke =
-        rec.paint.stroke && rec.paint.stroke.toLowerCase() !== 'none'
-          ? bakePaintValue(rec.paint.stroke, rec.minY, rec.maxY, rec.midY, strokeAlpha)
+        effectiveStroke && effectiveStroke.toLowerCase() !== 'none'
+          ? bakePaintValue(effectiveStroke, rec.minY, rec.maxY, rec.midY, strokeAlpha)
           : undefined;
 
       const opaquePaint: ReflectionPaintAttrs = {
@@ -2801,6 +2875,7 @@ export function runCreateWaterReflection(params: {
     preservedDefCount: defIdMap.size,
     opaqueBake,
     artboardClamped,
+    skippedTranslucentOverlayCount,
   };
 }
 
