@@ -1590,11 +1590,11 @@ export class StudioCommandBus {
       case 'export_clean_svg': {
         const safeMode = cmd.microstockEps10Safe === true;
         const svg = exportCleanSvg(doc.svgString, {
-          backgroundMode: cmd.backgroundMode ?? doc.artboard.backgroundMode,
+          backgroundMode: cmd.backgroundMode ?? 'solid',
           backgroundColor: doc.artboard.backgroundColor,
           flattenOpacity: cmd.flattenOpacity ?? safeMode,
           includeHiddenLayers: cmd.includeHiddenLayers ?? false,
-          clipToArtboard: cmd.clipToArtboard ?? safeMode,
+          clipToArtboard: cmd.clipToArtboard ?? true,
           microstockEps10Safe: safeMode,
         });
         return {

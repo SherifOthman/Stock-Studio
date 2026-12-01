@@ -29,6 +29,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/shadcn/tabs';
 import { StudioInput, StudioSwitch } from '../../components/ui/StudioControls';
 import { ENABLE_MOTION_STUDIO } from '../../core/config/features';
+import { sanitizeExportBaseName } from '../../core/export/exportCleanSvg';
 import { ArtboardBackgroundMode } from '../../core/types';
 import { useStudioStore } from '../../store/useStudioStore';
 
@@ -48,12 +49,8 @@ export const ExportDialog: React.FC = () => {
   const allowVideo = ENABLE_MOTION_STUDIO && mode === 'motion';
   const [tab, setTab] = useState<ExportTab>('svg');
 
-  // SVG Options (Microstock EPS-10 Safe defaults clipToArtboard=true for stock safety)
-  const [svgMicrostockSafe, setSvgMicrostockSafe] = useState(true);
-  const [svgFlatten, setSvgFlatten] = useState(false);
-  const [svgClipToArtboard, setSvgClipToArtboard] = useState(true);
+  // SVG Options: 1-click clean export (artwork background intact, clipped to artboard, opacity preserved)
   const [svgIncludeHidden, setSvgIncludeHidden] = useState(false);
-  const [svgBgMode, setSvgBgMode] = useState<ArtboardBackgroundMode>('solid');
 
   // Image Options (1080p, 4K, 16 MP, Native, Custom W×H)
   const [imgFormat, setImgFormat] = useState<'png' | 'jpg'>('png');
@@ -121,11 +118,7 @@ export const ExportDialog: React.FC = () => {
     return { w: Math.max(64, Math.round(maxEdge * aspect)), h: maxEdge };
   }, [imgRes, customWidth, customHeight, doc.artboard.width, doc.artboard.height, artboardRatio]);
 
-  const safeBaseName =
-    doc.name
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'vectormotion-asset';
+  const safeBaseName = sanitizeExportBaseName(doc.name, 'vectormotion-asset');
 
   const handleExportSvg = async () => {
     flushLiveReveal();
@@ -134,14 +127,12 @@ export const ExportDialog: React.FC = () => {
     setStatusText('Building clean SVG...');
     try {
       const adapter = getActiveRenderAdapter();
-      const effectiveFlatten = svgMicrostockSafe ? true : svgFlatten;
-      const effectiveClip = svgMicrostockSafe ? true : svgClipToArtboard;
       const blob = await adapter.exportSvg(doc, {
         filename: `${safeBaseName}.svg`,
-        backgroundMode: svgBgMode,
-        flattenOpacity: effectiveFlatten,
+        backgroundMode: 'solid',
+        flattenOpacity: false,
         includeHiddenLayers: svgIncludeHidden,
-        clipToArtboard: effectiveClip,
+        clipToArtboard: true,
       });
       triggerBlobDownload(blob, `${safeBaseName}.svg`);
       setStatusText(`Saved ${safeBaseName}.svg`);
@@ -312,11 +303,11 @@ export const ExportDialog: React.FC = () => {
                     {(rasterRiskCount > 0 || bleedCount > 0) && (
                       <div className="text-[11px] font-normal opacity-90 pl-6">
                         {rasterRiskCount > 0
-                          ? `${rasterRiskCount} EPS-10 alpha-gradient raster trigger(s) detected — Microstock EPS-10 Safe will bake them opaque.`
+                          ? `${rasterRiskCount} EPS-10 alpha-gradient warning(s) detected — review in Stock Audit before export.`
                           : null}
                         {rasterRiskCount > 0 && bleedCount > 0 ? ' ' : null}
                         {bleedCount > 0
-                          ? `${bleedCount} artboard bleed element(s) — Clip to Artboard will contain bounds.`
+                          ? `${bleedCount} artboard bleed element(s) — export clips strictly to artboard bounds.`
                           : null}
                       </div>
                     )}
@@ -325,71 +316,16 @@ export const ExportDialog: React.FC = () => {
               })()}
 
               <div className="flex flex-col gap-3 bg-[#151A25] border border-[#222A3C] rounded-lg p-3.5">
-                <div className="flex items-center justify-between gap-4 pb-2.5 border-b border-[#222A3C]">
-                  <div className="flex flex-col">
-                    <span className="text-xs font-semibold text-[#E6ECF8]">
-                      Microstock EPS-10 Safe
-                    </span>
-                    <span className="text-[11px] text-[#7D89A6]">
-                      Clips to artboard &amp; bakes alpha gradients to 100% opaque vectors
-                    </span>
-                  </div>
-                  <StudioSwitch
-                    checked={svgMicrostockSafe}
-                    onCheckedChange={(checked) => {
-                      setSvgMicrostockSafe(checked);
-                      if (checked) {
-                        setSvgClipToArtboard(true);
-                        setSvgFlatten(true);
-                      }
-                    }}
-                    aria-label="Microstock EPS-10 Safe"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between gap-4">
-                  <span className="text-xs text-[#E6ECF8]">Backdrop</span>
-                  <Select
-                    value={svgBgMode}
-                    onValueChange={(v) => setSvgBgMode(v as ArtboardBackgroundMode)}
-                  >
-                    <SelectTrigger aria-label="SVG Backdrop" className="w-44 h-7 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="solid">Solid Artboard</SelectItem>
-                      <SelectItem value="transparent">Transparent (No BG)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex items-center justify-between pt-2.5 border-t border-[#222A3C]">
-                  <span className="text-xs text-[#E6ECF8]">
-                    Flatten Opacity (EPS-10 Solid RGB)
+                <div className="flex flex-col gap-1 pb-2.5 border-b border-[#222A3C]">
+                  <span className="text-xs font-semibold text-[#E6ECF8]">
+                    Commercial Illustrator SVG ({safeBaseName}.svg)
                   </span>
-                  <StudioSwitch
-                    checked={svgMicrostockSafe || svgFlatten}
-                    onCheckedChange={(checked) => {
-                      setSvgFlatten(checked);
-                      if (!checked) setSvgMicrostockSafe(false);
-                    }}
-                    aria-label="Flatten Opacity"
-                  />
+                  <span className="text-[11px] text-[#7D89A6]">
+                    Preserves canvas background, native blend modes &amp; solid opacity; auto-clips strictly to {doc.artboard.width}×{doc.artboard.height} artboard bounds.
+                  </span>
                 </div>
 
-                <div className="flex items-center justify-between pt-2.5 border-t border-[#222A3C]">
-                  <span className="text-xs text-[#E6ECF8]">Clip to Artboard</span>
-                  <StudioSwitch
-                    checked={svgMicrostockSafe || svgClipToArtboard}
-                    onCheckedChange={(checked) => {
-                      setSvgClipToArtboard(checked);
-                      if (!checked) setSvgMicrostockSafe(false);
-                    }}
-                    aria-label="Clip to Artboard"
-                  />
-                </div>
-
-                <div className="flex items-center justify-between pt-2.5 border-t border-[#222A3C]">
+                <div className="flex items-center justify-between">
                   <span className="text-xs text-[#E6ECF8]">Include Hidden Layers</span>
                   <StudioSwitch
                     checked={svgIncludeHidden}

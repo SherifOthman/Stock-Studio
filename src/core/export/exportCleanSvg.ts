@@ -2,14 +2,33 @@ import { parseSvgRoot, prepareExportSvg, serializeSvgRoot } from '../document/sv
 import { ArtboardBackgroundMode } from '../types';
 
 export interface CleanSvgExportOptions {
-  backgroundMode: ArtboardBackgroundMode;
+  backgroundMode?: ArtboardBackgroundMode;
   backgroundColor: string;
-  /** Defaults strictly to false so native SVG opacity and <clipPath> stay intact unless Microstock EPS-10 Safe mode is enabled */
+  /** Defaults strictly to false so solid-color opacity (e.g. glass glare/tints) and native blend modes stay intact */
   flattenOpacity?: boolean;
   includeHiddenLayers?: boolean;
+  /** Defaults strictly to true so exported artwork is clipped to [0, 0, width, height] with zero bleed */
   clipToArtboard?: boolean;
-  /** When true, enforces commercial Microstock EPS-10 safety (clips to artboard and bakes alpha opacity/stops to opaque RGB). */
+  /** Legacy switch: when true, bakes alpha opacity/stops to opaque RGB and clips to artboard. */
   microstockEps10Safe?: boolean;
+}
+
+/**
+ * Produces a clean lowercase slug filename without redundant `.svg` or `-svg` suffixes
+ * (e.g. `"Nordic Lakeside Villa SVG"` or `"nordic-lakeside-villa.svg"` -> `"nordic-lakeside-villa"`).
+ */
+export function sanitizeExportBaseName(
+  rawName: string,
+  fallback = 'vectormotion-asset'
+): string {
+  const withoutExt = rawName.trim().replace(/\.svg$/i, '');
+  const slug = withoutExt
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .replace(/(?:-svg)+$/i, '')
+    .replace(/^-+|-+$/g, '');
+  return slug || fallback;
 }
 
 /**
@@ -74,7 +93,9 @@ function scrubExportHygiene(svgString: string): string {
 
 /**
  * Single authoritative commercial SVG export pipeline for VectorMotion Studio.
- * Defaults `flattenOpacity` and `clipToArtboard` to `false` unless `microstockEps10Safe` is enabled,
+ * Preserves the canvas background (`backgroundMode: 'solid'`), clips strictly to artboard
+ * (`clipToArtboard: true`), keeps solid-color opacity intact (`flattenOpacity: false`),
+ * strips duplicate nested blend modes & redundant single-child `<g>` wrappers, prunes orphan `<defs>`,
  * strips all internal `data-vm-*` attributes, and emits zero generator/AI metadata tags or comments.
  */
 export function exportCleanSvg(
@@ -83,11 +104,11 @@ export function exportCleanSvg(
 ): string {
   const safeMode = options.microstockEps10Safe === true;
   const prepared = prepareExportSvg(svgString, {
-    backgroundMode: options.backgroundMode,
+    backgroundMode: options.backgroundMode ?? 'solid',
     backgroundColor: options.backgroundColor,
     flattenOpacity: options.flattenOpacity ?? safeMode,
     includeHiddenLayers: options.includeHiddenLayers ?? false,
-    clipToArtboard: options.clipToArtboard ?? safeMode,
+    clipToArtboard: options.clipToArtboard ?? true,
   });
 
   return scrubExportHygiene(prepared);

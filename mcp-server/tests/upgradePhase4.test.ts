@@ -44,7 +44,7 @@ import {
   filterSvgToIsolatedLayers,
   prepareIsolatedSnapshotSvg,
 } from '../../src/core/document/svgEngine.js';
-import { exportCleanSvg } from '../../src/core/export/exportCleanSvg.js';
+import { exportCleanSvg, sanitizeExportBaseName } from '../../src/core/export/exportCleanSvg.js';
 import type {
   ArtboardPresetId,
   DocumentTabSummary,
@@ -2400,14 +2400,16 @@ test('EPS-10 ZERO-RASTER COMMERCIAL MICROSTOCK FIX: opaqueBake reflections, artb
   const rasterIssues = riskyAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK');
   const bleedIssues = riskyAudit.issues.filter((i) => i.code === 'ARTBOARD_BLEED_CLIP_OR_RECT');
   const looseIssues = riskyAudit.issues.filter((i) => i.code === 'LOOSE_ROOT_FRAGMENT');
+  const shadowWrapperIssues = riskyAudit.issues.filter(
+    (i) => i.code === 'REDUNDANT_WRAPPER_OR_LOOSE_SHADOW'
+  );
 
   assert.ok(rasterIssues.length >= 2, `Expected >= 2 EPS10_RASTER_RISK warnings (alpha_grad + Translucent_Reflection), got ${rasterIssues.length}`);
   assert.ok(rasterIssues.some((i) => i.message.includes('alpha_grad') && i.message.includes('Shadow_Lantern')));
   assert.ok(rasterIssues.some((i) => i.message.includes('Translucent_Reflection')));
   assert.ok(bleedIssues.length >= 1, 'Expected ARTBOARD_BLEED_CLIP_OR_RECT warning for 5363.56px clipPath');
   assert.ok(bleedIssues.some((i) => i.message.includes('bleeding_clip') && i.message.includes('29.56')));
-  assert.ok(looseIssues.length >= 2, `Expected >= 2 LOOSE_ROOT_FRAGMENT warnings (Shadow_Lantern + overlapping Lantern_*), got ${looseIssues.length}`);
-  assert.ok(looseIssues.some((i) => i.layerId === 'Shadow_Lantern'));
+  assert.ok(shadowWrapperIssues.some((i) => i.layerId === 'Shadow_Lantern'), 'Expected REDUNDANT_WRAPPER_OR_LOOSE_SHADOW for loose root Shadow_Lantern');
   assert.ok(
     looseIssues.some(
       (i) => i.message.includes('Lantern_Body') && i.message.includes('Lantern_Cap')
@@ -3015,6 +3017,202 @@ test('ROOT-CAUSE FIXES (ISSUES 1–4): Water Reflection Screen/Multiply attenuat
   assert.ok(jsxSource.includes('applyBlendToLayerTree'), 'JSX must apply BlendModes to child pageItems of promoted top-level *_Screen/*_Multiply Layers');
   assert.ok(jsxSource.includes('findClippingMaskItem') && jsxSource.includes('item.clipped === true'), 'JSX measureStats must use clipping mask bounds on clipped GroupItems to avoid false bleed warnings');
   assert.ok(jsxSource.includes('PASS — 100% Pure Vector (Live Rasters: 0, Placed: 0'), 'JSX summary must report Pure Vector PASS with live raster & placed counts');
+});
+
+test('PERMANENT HARDENING PASS: 1-Click Clean Export, 5 Illustrator Audit Guardrails, MCP Rules & High-Res Illustrator JSX', () => {
+  // -------------------------------------------------------------------------
+  // 1. Clean Filenames & 1-Click Clean SVG Exporter Auto-Sanitization
+  // -------------------------------------------------------------------------
+  assert.equal(sanitizeExportBaseName('Nordic Lakeside Villa SVG'), 'nordic-lakeside-villa');
+  assert.equal(sanitizeExportBaseName('nordic-lakeside-villa-svg.svg'), 'nordic-lakeside-villa');
+  assert.equal(sanitizeExportBaseName('nordic-lakeside-villa-svg-svg'), 'nordic-lakeside-villa');
+  assert.equal(sanitizeExportBaseName('Alpine Cabin.svg'), 'alpine-cabin');
+  assert.equal(sanitizeExportBaseName('   '), 'vectormotion-asset');
+
+  const dirtyExportSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600">
+    <defs>
+      <linearGradient id="sky_grad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#0F172A" />
+        <stop offset="100%" stop-color="#1E3A5F" />
+      </linearGradient>
+      <radialGradient id="lamp_glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#FFE08A" />
+        <stop offset="100%" stop-color="#000000" />
+      </radialGradient>
+    </defs>
+    <g id="BG_Sky">
+      <rect x="-20" y="0" width="1040" height="600" fill="url(#sky_grad)" />
+    </g>
+    <g id="Hero_Cabin">
+      <g id="Redundant_Wrapper">
+        <rect x="200" y="200" width="200" height="180" fill="#8B5A2B" />
+      </g>
+      <g id="Empty_Wrapper"></g>
+      <rect id="Glass_Glare" x="230" y="230" width="60" height="80" fill="#FFFFFF" opacity="0.22" />
+      <g id="Lamp_Glow_Screen" style="mix-blend-mode: screen">
+        <circle cx="300" cy="260" r="55" fill="url(#lamp_glow)" style="mix-blend-mode: screen" />
+      </g>
+    </g>
+  </svg>`;
+
+  const cleaned = exportCleanSvg(dirtyExportSvg, {
+    backgroundColor: '#0F172A',
+  });
+  assert.ok(cleaned.includes('id="Artboard_Clip"'), 'exportCleanSvg must default clipToArtboard to true');
+  assert.ok(cleaned.includes('opacity="0.22"'), 'exportCleanSvg must NOT flatten solid-color glass opacity by default');
+  assert.equal(cleaned.includes('Empty_Wrapper'), false, 'exportCleanSvg must prune empty <g> groups');
+  assert.equal(
+    cleaned.includes('<g id="Redundant_Wrapper">'),
+    false,
+    'exportCleanSvg must unwrap redundant single-child inner wrapper <g> nodes'
+  );
+  assert.ok(cleaned.includes('id="Hero_Cabin"'), 'exportCleanSvg must preserve top-level semantic layers');
+  assert.ok(cleaned.includes('id="Lamp_Glow_Screen"'), 'exportCleanSvg must preserve *_Screen IDs');
+  const screenBlendCount = (cleaned.match(/mix-blend-mode\s*:\s*screen/gi) ?? []).length;
+  assert.equal(
+    screenBlendCount,
+    1,
+    `exportCleanSvg must strip duplicate nested mix-blend-mode on child (expected 1, found ${screenBlendCount})`
+  );
+
+  // Verify ExportDialog.tsx removed destructive/clutter SVG controls
+  const exportDialogPath = path.resolve(process.cwd(), '..', 'src', 'features', 'export', 'ExportDialog.tsx');
+  const exportDialogSource = fs.readFileSync(exportDialogPath, 'utf8');
+  assert.equal(exportDialogSource.includes('Flatten Opacity'), false, 'ExportDialog must not expose destructive Flatten Opacity toggle');
+  assert.equal(exportDialogSource.includes('Microstock EPS-10 Safe'), false, 'ExportDialog must not expose flattening Microstock EPS-10 Safe toggle');
+  assert.equal(exportDialogSource.includes('aria-label="SVG Backdrop"'), false, 'ExportDialog must not expose Solid/Transparent SVG backdrop selector');
+  assert.equal(exportDialogSource.includes('aria-label="Clip to Artboard"'), false, 'ExportDialog must not expose Clip to Artboard toggle (always ON)');
+  assert.ok(exportDialogSource.includes('sanitizeExportBaseName'), 'ExportDialog must sanitize filenames with sanitizeExportBaseName');
+
+  // -------------------------------------------------------------------------
+  // 2. All 5 Automatic Guardrails in runStockAudit (Triggers + Clean Pass)
+  // -------------------------------------------------------------------------
+  const trappedSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600">
+    <defs>
+      <radialGradient id="bad_focal_glow" cx="50%" cy="50%" fx="35%" fy="20%" r="50%">
+        <stop offset="0%" stop-color="#FFF2B2" />
+        <stop offset="100%" stop-color="#000000" />
+      </radialGradient>
+      <radialGradient id="unused_orphan_focal" cx="50%" cy="50%" fx="10%" fy="10%" r="50%">
+        <stop offset="0%" stop-color="#FFFFFF" />
+        <stop offset="100%" stop-color="#000000" />
+      </radialGradient>
+      <linearGradient id="stroke_grad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#FFD166" />
+        <stop offset="100%" stop-color="#EF476F" />
+      </linearGradient>
+      <radialGradient id="giant_sky_glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#FFCA7A" />
+        <stop offset="100%" stop-color="#000000" />
+      </radialGradient>
+    </defs>
+    <g id="BG_Sky">
+      <rect x="0" y="0" width="1000" height="600" fill="#0F172A" />
+    </g>
+    <g id="Sky_Giant_Haze_Screen" style="mix-blend-mode: screen">
+      <rect x="0" y="0" width="900" height="400" fill="url(#giant_sky_glow)" style="mix-blend-mode: screen" />
+    </g>
+    <g id="Prop_Lamp">
+      <g id="Single_Child_Wrapper">
+        <circle cx="200" cy="200" r="40" fill="url(#bad_focal_glow)" />
+      </g>
+      <path d="M 180 240 Q 200 300 220 360" fill="none" stroke="url(#stroke_grad)" stroke-width="6" />
+    </g>
+    <g id="Shadow_Lamp">
+      <ellipse cx="200" cy="400" rx="50" ry="12" fill="#1E293B" />
+    </g>
+  </svg>`;
+
+  const trappedAudit = runStockAudit(trappedSvg, { width: 1000, height: 600 });
+  const focalIssues = trappedAudit.issues.filter((i) => i.code === 'RADIAL_GRADIENT_FOCAL_OFFSET');
+  const gradStrokeIssues = trappedAudit.issues.filter((i) => i.code === 'GRADIENT_STROKE_ON_PATH');
+  const giantBlendIssues = trappedAudit.issues.filter((i) => i.code === 'GIANT_BLEND_OVERLAY');
+  const dupBlendIssues = trappedAudit.issues.filter((i) => i.code === 'DUPLICATE_NESTED_BLEND_MODE');
+  const wrapperShadowIssues = trappedAudit.issues.filter((i) => i.code === 'REDUNDANT_WRAPPER_OR_LOOSE_SHADOW');
+
+  assert.equal(focalIssues.length, 1, 'RADIAL_GRADIENT_FOCAL_OFFSET must flag only visible-referenced bad_focal_glow (ignoring unused orphan)');
+  assert.ok(focalIssues[0].message.includes('bad_focal_glow'));
+  assert.equal(gradStrokeIssues.length, 1, 'GRADIENT_STROKE_ON_PATH must flag stroke="url(#stroke_grad)"');
+  assert.equal(giantBlendIssues.length, 1, 'GIANT_BLEND_OVERLAY must flag 900x400 (60% > 25%) Screen overlay');
+  assert.equal(dupBlendIssues.length, 1, 'DUPLICATE_NESTED_BLEND_MODE must flag duplicate mix-blend-mode on child rect');
+  assert.ok(
+    wrapperShadowIssues.some((i) => i.layerId === 'Shadow_Lamp') &&
+      wrapperShadowIssues.some((i) => i.message.includes('Single_Child_Wrapper')),
+    'REDUNDANT_WRAPPER_OR_LOOSE_SHADOW must flag both loose root Shadow_Lamp and redundant Single_Child_Wrapper'
+  );
+
+  // Clean artwork using localized Screen/Multiply + centered radialGradient + solid stroke + clean flat hierarchy -> 0 warnings!
+  const cleanMicrostockSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" width="1000" height="600">
+    <defs>
+      <radialGradient id="centered_lamp_glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#FFE08A" />
+        <stop offset="100%" stop-color="#000000" />
+      </radialGradient>
+      <linearGradient id="soft_shadow_grad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#334155" />
+        <stop offset="100%" stop-color="#FFFFFF" />
+      </linearGradient>
+    </defs>
+    <g id="BG_Sky">
+      <rect x="0" y="0" width="1000" height="600" fill="#0F172A" />
+    </g>
+    <g id="Prop_Lamp">
+      <circle cx="200" cy="200" r="45" fill="#FDE68A" />
+      <circle id="Lamp_Halo_Screen" cx="200" cy="200" r="90" fill="url(#centered_lamp_glow)" style="mix-blend-mode: screen" />
+      <path d="M 180 245 Q 200 300 220 355" fill="none" stroke="#94A3B8" stroke-width="5" />
+      <ellipse id="Lamp_Shadow_Multiply" cx="200" cy="365" rx="60" ry="14" fill="url(#soft_shadow_grad)" style="mix-blend-mode: multiply" />
+    </g>
+  </svg>`;
+  const cleanAudit = runStockAudit(cleanMicrostockSvg, { width: 1000, height: 600 });
+  assert.equal(cleanAudit.status, 'PASS', `Clean microstock scene must PASS with 0 warnings, got: ${JSON.stringify(cleanAudit.issues)}`);
+
+  // -------------------------------------------------------------------------
+  // 3. Permanent AI-Model-Agnostic Rules in MCP Server Instructions & Tools
+  // -------------------------------------------------------------------------
+  const toolsTsPath = path.resolve(process.cwd(), 'src', 'tools.ts');
+  const toolsSource = fs.readFileSync(toolsTsPath, 'utf8');
+  assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('RADIAL GRADIENTS'), 'STUDIO_MCP_INSTRUCTIONS must state radial gradient fx/fy rule');
+  assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('GRADIENT STROKES'), 'STUDIO_MCP_INSTRUCTIONS must forbid stroke="url(#...)"');
+  assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('NO GIANT BLEND OVERLAYS'), 'STUDIO_MCP_INSTRUCTIONS must forbid giant >25% blend overlays');
+  assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('HiResBoundingBox'), 'STUDIO_MCP_INSTRUCTIONS must warn against ending strokes on artboard edges');
+  for (const toolName of [
+    'create_document_tab',
+    'upsert_layer',
+    'batch_upsert_layers',
+    'run_stock_audit',
+    'export_clean_svg',
+  ]) {
+    const idx = toolsSource.indexOf(`'${toolName}'`);
+    assert.ok(idx > -1, `Tool ${toolName} must exist in mcp-server/src/tools.ts`);
+    const snippet = toolsSource.slice(idx, idx + 1500);
+    assert.ok(
+      snippet.includes('fx') && snippet.includes('stroke="url(#...)"'),
+      `Tool ${toolName} description must embed mandatory fx/fy & gradient-stroke rules`
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // 4. Adobe Illustrator JSX Zero-Quality-Compromise Hardening Contracts
+  // -------------------------------------------------------------------------
+  const jsxPath = path.resolve(process.cwd(), '..', 'scripts', 'illustrator-svg-to-eps10.jsx');
+  const jsxSource = fs.readFileSync(jsxPath, 'utf8');
+  const compilableJs = jsxSource.replace(/^\s*#target\b.*$/gm, '');
+  assert.doesNotThrow(() => new Function(compilableJs), 'Hardened illustrator-svg-to-eps10.jsx must compile cleanly');
+  assert.ok(jsxSource.includes(".replace(/(?:-svg)+$/i, '')"), 'JSX must strip trailing -svg suffix from base filenames');
+  assert.ok(jsxSource.includes('EPSPreview.NONE'), 'JSX must set EPSPreview.NONE');
+  assert.ok(jsxSource.includes('opts.includeDocumentThumbnails = false;'), 'JSX must disable EPS document thumbnails');
+  assert.ok(
+    jsxSource.includes('rasterBalance = 100') &&
+      jsxSource.includes('lineArtAndTextResolution = 300') &&
+      jsxSource.includes('gradientAndMeshResolution = 150'),
+    'JSX must enforce High-Res Flattener: Vector/Raster Balance = 100, RasterRes = 300, GradRes = 150'
+  );
+  assert.ok(
+    jsxSource.includes('nativeScreen') &&
+      jsxSource.includes('restoredScreen') &&
+      jsxSource.includes('recordNativeBlendIfPresent'),
+    'JSX restoreBlendModes must count both natively imported AND newly restored Screen/Multiply blend modes'
+  );
 });
 
 

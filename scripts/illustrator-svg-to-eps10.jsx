@@ -44,16 +44,53 @@
     return opts;
   }
 
+  /**
+   * Configures High-Resolution Transparency Flattener settings for commercial EPS-10 output:
+   * - Raster/Line Art Resolution: 300 ppi (RasterRes = 300)
+   * - Gradient & Mesh Resolution: 150 ppi (GradRes = 150 — never downgraded to 72)
+   * - Vector/Raster Balance: 100 (maximum pure vector path preservation)
+   */
+  function configureHighResFlattener(doc) {
+    try {
+      if (doc && doc.rasterEffectSettings) {
+        doc.rasterEffectSettings.resolution = 300;
+      }
+    } catch (_resErr) {}
+
+    try {
+      if (typeof app !== 'undefined' && app.preferences) {
+        // High-Resolution EPS-10 Transparency Flattener defaults (Vector/Raster Balance = 100, RasterRes = 300, GradRes = 150)
+        app.preferences.setIntegerPreference('Flattener/RasterBalance', 100);
+        app.preferences.setRealPreference('Flattener/LineArtTextResolution', 300);
+        app.preferences.setRealPreference('Flattener/GradientMeshResolution', 150);
+      }
+    } catch (_prefErr) {}
+  }
+
   function getEps10Options() {
     var opts = new EPSSaveOptions();
     opts.compatibility = Compatibility.ILLUSTRATOR10;
     opts.cmykPostScript = false; // CRITICAL: keeps RGB for microstock EPS-10
     opts.postScript = EPSPostScriptLevelEnum.LEVEL2;
     opts.flattenOutput = OutputFlattening.PRESERVEPATHS;
-    opts.preview = EPSPreview.None; // Cleanest & smallest stock EPS without legacy TIFF preview bloat
+    // Zero-bloat preview: EPSPreview.NONE (with safe fallback to EPSPreview.None) + no thumbnails
+    opts.preview =
+      typeof EPSPreview !== 'undefined' && typeof EPSPreview.NONE !== 'undefined'
+        ? EPSPreview.NONE
+        : EPSPreview.None;
     opts.embedAllFonts = false;
     opts.embedLinkedFiles = false;
     opts.includeDocumentThumbnails = false;
+    // Configure High-Resolution Transparency Flattener options if exposed on EPSSaveOptions
+    try {
+      if (typeof PrintFlattenerOptions !== 'undefined') {
+        var flat = new PrintFlattenerOptions();
+        flat.rasterBalance = 100; // Vector/Raster Balance = 100
+        flat.lineArtAndTextResolution = 300; // RasterRes = 300
+        flat.gradientAndMeshResolution = 150; // GradRes = 150
+        opts.flattenerOptions = flat;
+      }
+    } catch (_flatErr) {}
     try {
       opts.overprint = PDFOverprint.DISCARDPDFOVERPRINT;
     } catch (_ignoreOverprint) {}
@@ -201,41 +238,99 @@
    * Must run AFTER layer promotion and stroke expansion so Illustrator never resets blend modes.
    */
   function restoreBlendModes(doc) {
-    var counts = { screen: 0, multiply: 0 };
+    var counts = {
+      screen: 0,
+      multiply: 0,
+      nativeScreen: 0,
+      nativeMultiply: 0,
+      restoredScreen: 0,
+      restoredMultiply: 0
+    };
+    var seenItems = [];
+
+    function hasSeenItem(item) {
+      for (var s = 0; s < seenItems.length; s++) {
+        if (seenItems[s] === item) return true;
+      }
+      return false;
+    }
+
+    function markSeenItem(item) {
+      if (!item || hasSeenItem(item)) return false;
+      seenItems.push(item);
+      return true;
+    }
 
     function detectBlendSpec(nameStr) {
       if (!nameStr) return null;
       if (SCREEN_NAME_RE.test(nameStr)) {
-        return { mode: BlendModes.SCREEN, key: 'screen' };
+        return { mode: BlendModes.SCREEN, key: 'screen', nativeKey: 'nativeScreen', restoredKey: 'restoredScreen' };
       }
       if (MULTIPLY_NAME_RE.test(nameStr)) {
-        return { mode: BlendModes.MULTIPLY, key: 'multiply' };
+        return { mode: BlendModes.MULTIPLY, key: 'multiply', nativeKey: 'nativeMultiply', restoredKey: 'restoredMultiply' };
       }
       return null;
     }
 
+    function readBlendingModeSafe(item) {
+      if (!item) return null;
+      try {
+        return item.blendingMode;
+      } catch (_readErr) {
+        return null;
+      }
+    }
+
+    function recordNativeBlendIfPresent(item) {
+      if (!item || hasSeenItem(item)) return false;
+      var cur = readBlendingModeSafe(item);
+      if (cur === BlendModes.SCREEN) {
+        markSeenItem(item);
+        counts.screen++;
+        counts.nativeScreen++;
+        return true;
+      }
+      if (cur === BlendModes.MULTIPLY) {
+        markSeenItem(item);
+        counts.multiply++;
+        counts.nativeMultiply++;
+        return true;
+      }
+      return false;
+    }
+
     function applyBlendModeToPageItem(item, spec) {
       if (!item || !spec) return false;
+      if (!markSeenItem(item)) return false;
+      var cur = readBlendingModeSafe(item);
+      if (cur === spec.mode) {
+        counts[spec.key]++;
+        counts[spec.nativeKey]++;
+        return true;
+      }
       try {
         item.blendingMode = spec.mode;
         counts[spec.key]++;
+        counts[spec.restoredKey]++;
         return true;
       } catch (_blendErr) {
         return false;
       }
     }
 
-    function applyBlendByName(item) {
+    function applyBlendByNameOrNative(item) {
       if (!item) return false;
       var itemName = '';
       try {
         itemName = item.name ? String(item.name) : '';
       } catch (_nameErr) {
-        return false;
+        itemName = '';
       }
       var spec = detectBlendSpec(itemName);
-      if (!spec) return false;
-      return applyBlendModeToPageItem(item, spec);
+      if (spec) {
+        return applyBlendModeToPageItem(item, spec);
+      }
+      return recordNativeBlendIfPresent(item);
     }
 
     function applyBlendToLayerTree(layer, spec) {
@@ -282,7 +377,7 @@
           for (var g = 0; g < container.groupItems.length; g++) {
             var grp = container.groupItems[g];
             if (!inheritedFromLayer) {
-              applyBlendByName(grp);
+              applyBlendByNameOrNative(grp);
             }
             walkContainer(grp, false);
           }
@@ -295,7 +390,7 @@
           for (var c = 0; c < container.compoundPathItems.length; c++) {
             var cp = container.compoundPathItems[c];
             if (!inheritedFromLayer) {
-              applyBlendByName(cp);
+              applyBlendByNameOrNative(cp);
             }
           }
         }
@@ -307,7 +402,7 @@
           for (var p = 0; p < container.pathItems.length; p++) {
             var pathEl = container.pathItems[p];
             if (!inheritedFromLayer) {
-              applyBlendByName(pathEl);
+              applyBlendByNameOrNative(pathEl);
             }
           }
         }
@@ -703,7 +798,7 @@
   }
 
   function processSvgFile(svgFile, outFolder, cfg) {
-    var baseName = svgFile.name.replace(/\.svg$/i, '');
+    var baseName = svgFile.name.replace(/\.svg$/i, '').replace(/(?:-svg)+$/i, '') || 'vectormotion-export';
     var outAiFile = new File(outFolder.fsName + '/' + baseName + '.ai');
     var outEpsFile = new File(outFolder.fsName + '/' + baseName + '.eps');
     var outJpgFile = new File(outFolder.fsName + '/' + baseName + '.jpg');
@@ -713,7 +808,14 @@
       baseName: baseName,
       ok: false,
       error: '',
-      blends: { screen: 0, multiply: 0 },
+      blends: {
+        screen: 0,
+        multiply: 0,
+        nativeScreen: 0,
+        nativeMultiply: 0,
+        restoredScreen: 0,
+        restoredMultiply: 0
+      },
       expandedStrokes: 0,
       liveRasterCount: 0,
       livePlacedCount: 0,
@@ -743,7 +845,7 @@
         report.expandedStrokes = expandAppearanceAndStrokes(doc);
       }
 
-      // Step 4: Restore Screen & Multiply Blend Modes (MUST run AFTER promotion & expansion!)
+      // Step 4: Restore & Count Screen & Multiply Blend Modes (MUST run AFTER promotion & expansion!)
       if (cfg.restoreBlends) {
         report.blends = restoreBlendModes(doc);
       }
@@ -767,6 +869,7 @@
       }
 
       if (cfg.exportEps) {
+        configureHighResFlattener(doc);
         doc.saveAs(outEpsFile, getEps10Options());
         report.epsAudit = verifyExportedEps(outEpsFile);
       }
@@ -1144,7 +1247,10 @@
       }
 
       lines.push(
-        '   Restored Blend Modes: Screen: ' + r.blends.screen + ', Multiply: ' + r.blends.multiply +
+        '   Restored Blend Modes: Screen: ' + r.blends.screen +
+        ' (' + (r.blends.nativeScreen || 0) + ' native, ' + (r.blends.restoredScreen || 0) + ' restored)' +
+        ', Multiply: ' + r.blends.multiply +
+        ' (' + (r.blends.nativeMultiply || 0) + ' native, ' + (r.blends.restoredMultiply || 0) + ' restored)' +
         (cfg.expandStrokes ? (' | Expanded Stroked Paths: ' + r.expandedStrokes) : '')
       );
 

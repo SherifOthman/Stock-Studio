@@ -277,11 +277,11 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
 
   async exportSvg(doc: StudioDocument, options: SvgExportOptions): Promise<Blob> {
     const prepared = exportCleanSvg(doc.svgString, {
-      backgroundMode: options.backgroundMode,
+      backgroundMode: options.backgroundMode ?? 'solid',
       backgroundColor: doc.artboard.backgroundColor,
       flattenOpacity: options.flattenOpacity ?? false,
       includeHiddenLayers: options.includeHiddenLayers,
-      clipToArtboard: options.clipToArtboard ?? false,
+      clipToArtboard: options.clipToArtboard ?? true,
     });
     return new Blob([prepared], { type: 'image/svg+xml;charset=utf-8' });
   }

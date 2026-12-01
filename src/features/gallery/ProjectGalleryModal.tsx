@@ -32,7 +32,7 @@ import {
 } from '../../components/ui/shadcn/dialog';
 import { StudioInput } from '../../components/ui/StudioControls';
 import { extractLayers } from '../../core/document/svgEngine';
-import { exportCleanSvg } from '../../core/export/exportCleanSvg';
+import { exportCleanSvg, sanitizeExportBaseName } from '../../core/export/exportCleanSvg';
 import { StudioDocument } from '../../core/types';
 import { isDocumentEmpty } from '../../lib/utils';
 import { useStudioStore } from '../../store/useStudioStore';
@@ -155,17 +155,13 @@ export const ProjectGalleryModal: React.FC = () => {
   const handleExportProjectSvg = (doc: StudioDocument) => {
     try {
       const cleanSvg = exportCleanSvg(doc.svgString, {
-        backgroundMode: doc.artboard.backgroundMode,
+        backgroundMode: 'solid',
         backgroundColor: doc.artboard.backgroundColor,
         flattenOpacity: false,
         includeHiddenLayers: false,
-        clipToArtboard: false,
+        clipToArtboard: true,
       });
-      const safeName =
-        doc.name
-          .trim()
-          .replace(/[^a-zA-Z0-9_-]+/g, '-')
-          .replace(/^-+|-+$/g, '') || 'vectormotion-artwork';
+      const safeName = sanitizeExportBaseName(doc.name, 'vectormotion-artwork');
       const blob = new Blob([cleanSvg], { type: 'image/svg+xml;charset=utf-8' });
       triggerBlobDownload(blob, `${safeName}.svg`);
       showToast(`Exported "${safeName}.svg"`);

@@ -45,38 +45,44 @@ const KIT_DIR = path.join(REPO_ROOT, 'workspace', 'my-kit');
  */
 export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MCP Server v1.0 for commercial Adobe Illustrator SVG / .AI / EPS-10 production (Pro Microstock Workflow — Screen / Multiply Blending + Solid-Color Opacity — ZERO Opacity Masks).
 
-## 1. Full Creative Freedom & Mandatory Semantic Grouping
+## 1. Full Creative Freedom & Clean Semantic Layer Hierarchy
 - No forced flat-2D or template style. Draw freely with \`batch_upsert_layers\` / \`upsert_layer\` using smooth cubic/quadratic Bézier curves (\`C\`/\`Q\`), rich multi-stop gradients, organic forms, and fine detail appropriate to the user's request.
-- **MANDATORY SEMANTIC TOP-LEVEL GROUPING:** Every complete prop or architectural object (lantern, planter, chair, table, boat, tree, building) MUST live inside ONE semantic top-level \`<g id="...">\` group with its cast shadow and all sub-parts nested inside via \`parentId\` or \`group_layers\`. NEVER leave loose root-level \`Shadow_*\` layers or split prop fragments at root level.
+- **CLEAN SEMANTIC LAYER HIERARCHY & MANDATORY SEMANTIC TOP-LEVEL GROUPING:**
+  - Group every multi-part prop or architectural object together with its cast shadow inside ONE semantic top-level \`<g id="...">\` (\`Prop_*\`, \`Hero_*\`, \`FG_*\`, \`Midground_*\`, \`BG_*\`) via \`parentId\` or \`group_layers\`. NEVER leave loose root-level \`Shadow_*\` layers or split prop fragments at root level.
+  - Keep flat single-shape layers flat (NO redundant single-child wrapper \`<g>\` without transform/clip/blend).
+  - Name every layer strictly matching its actual visual contents.
+  - NEVER end stroked paths directly on artboard boundary edges — keep strokes at least 1px inside \`[1, width-1] × [1, height-1]\` or closed-clipped so Illustrator's EPS \`HiResBoundingBox\` never exceeds artboard width/height by sub-pixel stroke caps.
 - Check open tabs (\`list_document_tabs\` / \`inspect_scene\`) before starting a new illustration; open a fresh tab with \`create_document_tab\` rather than overwriting existing artwork. MCP tracks \`mcpActiveTabId\` independently of human UI tab browsing (default artboard \`5334×3000\`, \`16:9-4k\`).
 
-## 2. Pro Microstock Blending & Strict Zero-Opacity-Mask / Zero-Raster Rules (Non-Negotiable)
+## 2. Mandatory Microstock & Adobe Illustrator SVG-to-EPS-10 Engineering Rules (Non-Negotiable)
 - NEVER use \`<filter>\`, \`<feGaussianBlur>\`, \`<image>\`, \`<text>\`/\`<tspan>\`, or \`<mask>\`.
-- **CRITICAL ZERO-RASTER RULE (Avoid 25–40 MB 300 DPI \`Adobe_AGM_Image\` Bitmaps & Illustrator Opacity Masks):**
-  - NEVER use \`<linearGradient>\` / \`<radialGradient>\` stops with \`stop-opacity < 1\`.
+- **RADIAL GRADIENTS — ZERO FOCAL OFFSET:** NEVER set \`fx\` different from \`cx\` or \`fy\` different from \`cy\` on any \`<radialGradient>\` (Illustrator inverts \`fy - cy\` on SVG import and displaces glows off-canvas). Always omit \`fx\`/\`fy\` (or keep \`fx===cx\`, \`fy===cy\`) and center \`cx\`/\`cy\`/\`r\` directly on the light source.
+- **GRADIENT STROKES — FORBIDDEN:** NEVER apply \`stroke="url(#...)"\` to open or stroked paths (Illustrator's Expand Stroke breaks gradient matrices on stroked paths). Use closed tapered filled \`<path>\` shapes (via \`spline_path(..., expandToFilledShape: true)\`) or solid \`#RRGGBB\` strokes instead.
+- **LARGE GLOWS / ATMOSPHERIC HAZE — NO GIANT BLEND OVERLAYS:** NEVER place large full-sky or full-canvas \`mix-blend-mode: screen\` or \`multiply\` overlays (> 25% of artboard area — causes massive EPS 10 transparency flattener tiling & file bloat). Bake large sun/sky atmospheric glows directly into opaque sky \`<radialGradient>\` / \`<linearGradient>\` fills.
+- **PRO MICROSTOCK BLENDING & OPACITY (ZERO OPACITY MASKS / ZERO 300 DPI BITMAPS):**
+  - NEVER use \`stop-opacity < 1\` on any gradient stop.
   - NEVER wrap gradient-filled shapes inside a translucent \`<g opacity="<1">\` or \`<path opacity="<1">\`.
-  - Adobe Illustrator EPS-10 ALWAYS converts alpha gradients (\`stop-opacity < 1\`) and translucent gradient groups into Opacity Masks / 300 DPI bitmaps!
-- **USE THIS DETERMINISTIC PRO MICROSTOCK BLENDING CONVENTION (Auto-Restored in Illustrator via ID):**
+  - NEVER duplicate \`mix-blend-mode\` on both a parent \`<g>\` and its child element.
   1. **Base Geometry / Sky / Mountains / Buildings / Wood / Foliage:** 100% opaque gradients (\`stop-opacity="1"\` / omitted; use \`gradientUnits="userSpaceOnUse"\` for directional sky/glow spans).
-  2. **Soft Light Glows / Lamp Halos / Sun Beams / Downlight Cones / Water Sparkles (\`*_Screen\`):** Use a 100% opaque gradient (\`stop-opacity="1"\`) fading from the glow color to pure black \`#000000\`, with \`style="mix-blend-mode: screen"\` AND an element/group ID ending in \`_Screen\` (or containing \`_Screen_\`, e.g. \`Lantern_Glow_Screen\`). Renders smoothly in Studio and the Illustrator script automatically restores \`BlendModes.SCREEN\` with ZERO Opacity Masks!
-  3. **Soft Cast Shadows & Translucent Shadows on Textured Wood/Stone/Water (\`*_Multiply\`):** Use a 100% opaque gradient (\`stop-opacity="1"\`) fading from the soft shadow tint (mixed over \`#FFFFFF\`) to pure white \`#FFFFFF\`, with \`style="mix-blend-mode: multiply"\` AND an element/group ID ending in \`_Multiply\` (or containing \`_Multiply_\`, e.g. \`Table_Shadow_Multiply\`), or call \`project_shadow\` in its default \`blendMode: "multiply"\` mode. Keeps wood grain and underlying textures 100% crisp and visible!
-  4. **Flat Glass Glare / Subtle Solid Tints:** Use a solid \`#RRGGBB\` fill with simple \`opacity\` (e.g. \`fill="#FFFFFF" opacity="0.22"\`, NO \`stop-opacity < 1\`). Illustrator imports solid-color \`opacity\` cleanly with ZERO Opacity Masks.
-  5. **NEVER paint opaque colored circles/patches over textured wood, water, or glass to fake glows or shadows** — use \`*_Screen\` (to \`#000000\`), \`*_Multiply\` (to \`#FFFFFF\`), or solid-color \`opacity\` instead!
+  2. **Localized Light Glows / Lamp Halos / Downlight Cones / Water Sparkles (\`*_Screen\`):** 100% opaque gradient fading from glow color to pure black \`#000000\`, with \`style="mix-blend-mode: screen"\` AND ID ending in \`_Screen\` (or containing \`_Screen_\`, e.g. \`Lantern_Glow_Screen\`). Keep strictly localized (≤ 25% artboard area).
+  3. **Localized Cast Shadows on Textured Wood/Stone/Water (\`*_Multiply\`):** 100% opaque gradient fading from shadow tint to pure white \`#FFFFFF\`, with \`style="mix-blend-mode: multiply"\` AND ID ending in \`_Multiply\` (or containing \`_Multiply_\`, e.g. \`Table_Shadow_Multiply\`), or call \`project_shadow\` in default \`blendMode: "multiply"\`.
+  4. **Flat Glass Glare / Subtle Solid Tints:** Solid \`#RRGGBB\` fill with simple \`opacity\` (e.g. \`fill="#FFFFFF" opacity="0.22"\`, NO \`stop-opacity < 1\`).
+  5. **NEVER paint opaque colored circles/patches over textured wood, water, or glass to fake glows or shadows.**
 - NEVER let \`<clipPath>\`, \`<rect>\`, or glow shapes bleed outside \`[0, artboard.width] × [0, artboard.height]\`.
 - Close filled \`<path>\` geometry cleanly with \`Z\` (or set \`fill="none"\` for open strokes), and ensure every \`url(#id)\` reference exists in \`<defs>\`.
 
 ## 3. Accurate Tool Expectations (Use Math Tools Surgically)
 - \`revolve_profile\`: Use for 3D turned/cylindrical vessels (pots, vases, glasses, bottles, lanterns), nesting vessel + sub-parts inside ONE semantic top-level prop \`<g>\` via \`parentId\`. Any attached cap/base must match the vessel's elliptical \`pitchDeg\` curvature (never flat 2D rectangles), and any plant/stem inside a pot must sit ABOVE the pot layer originating from the inner dark cavity. For glass glare/tints, prefer solid \`#RRGGBB\` fill + \`opacity\` or \`*_Screen\` specular highlights (to \`#000000\`) rather than \`stop-opacity < 1\` gradients.
 - \`wrap_to_cylinder\`: Use for wrapping facades, labels, or patterns onto curved cylinders/towers (use \`bottomPitchDeg: 0\` with negative top \`pitchDeg\` for tall towers on a flat ground line).
-- \`create_water_reflection\`: Always use for waterfront reflections instead of hand-drawing flat mirrored rectangles; defaults to \`opaqueBake: true\` (100% opaque EPS-10 zero-raster baked gradients/fills clamped strictly inside artboard bounds, skipping translucent glare/cone blockers so warm interiors remain crisp) — always pass \`fadeColor\` matching the deep water tone. Add water sparkles on top using \`*_Screen\` opaque gradients fading to \`#000000\`.
+- \`create_water_reflection\`: Always use for waterfront reflections instead of hand-drawing flat mirrored rectangles; defaults to \`opaqueBake: true\` (100% opaque EPS-10 zero-raster baked gradients/fills clamped strictly inside artboard bounds, preserving \`*_Screen\`/\`*_Multiply\` accents cleanly) — always pass \`fadeColor\` matching the deep water tone. Add water sparkles on top using localized \`*_Screen\` opaque gradients fading to \`#000000\`.
 - \`project_to_quad\`: Use to map detailed flat artwork/facades onto angled 2-point walls.
-- \`spline_path\`: Use for smooth tapered organic strokes (trunks, branches, cables, ribbons).
-- \`project_shadow\`: Solid flat-base objects only (\`softFalloff: true\` directional gradient by default, \`contactBoost: false\` default for a single clean shadow path). Defaults to \`blendMode: "multiply"\` when \`surfaceColor\` is omitted — emitting a 100% opaque gradient fading to \`#FFFFFF\` with \`style="mix-blend-mode: multiply"\` and a \`*_Multiply\` ID so wood grain & stone textures stay visible and Illustrator restores \`BlendModes.MULTIPLY\` with ZERO Opacity Masks! Pass \`surfaceColor: "#RRGGBB"\` (or \`blendMode: "opaque"\` + \`clipToLayerId\`) when you want a surface-baked opaque shadow instead. Always pass \`parentId\` to keep the shadow nested inside its parent prop group (never loose root \`Shadow_*\`). NEVER use on multi-legged furniture (chairs, tables, benches) — draw one unified \`*_Multiply\` opaque gradient shadow polygon (fading to \`#FFFFFF\` with \`style="mix-blend-mode: multiply"\`) anchored to the feet inside the furniture group instead.
+- \`spline_path\`: Use for smooth tapered organic strokes (trunks, branches, cables, ribbons) — pass \`expandToFilledShape: true\` whenever applying a gradient fill (never use \`stroke="url(#...)"\`).
+- \`project_shadow\`: Solid flat-base objects only (\`softFalloff: true\` directional gradient by default, \`contactBoost: false\` default for a single clean shadow path). Defaults to \`blendMode: "multiply"\` when \`surfaceColor\` is omitted — emitting a 100% opaque gradient fading to \`#FFFFFF\` with \`style="mix-blend-mode: multiply"\` and a \`*_Multiply\` ID so wood grain & stone textures stay visible and Illustrator restores \`BlendModes.MULTIPLY\` with ZERO Opacity Masks! Always pass \`parentId\` to keep the shadow nested inside its parent prop group (never loose root \`Shadow_*\`). NEVER use on multi-legged furniture (chairs, tables, benches) — draw one unified \`*_Multiply\` opaque gradient shadow polygon (fading to \`#FFFFFF\`) anchored to the feet inside the furniture group instead.
 - Keep roof soffits (\`bottom\` overhang faces) behind upper-floor walls so they never slice across upper windows.
 - Structural box/mount/extrude helpers (\`create_perspective_box\`, \`create_2pt_perspective_box\`, \`mount_on_plane\`, \`extrude_path\`, with optional \`autoGradient: true\`) are strictly OPTIONAL and never mandatory. When you choose to use perspective boxes on connected structures, keep a Unified Perspective System (never mix 1-point and 2-point boxes on the same connected building) and Ground Everything First with a continuous land/floor plane.
 
 ## 4. Mandatory Verification
-- After Pass 1, run \`run_stock_audit\` (must have \`0 FAIL\` AND resolve all \`EPS10_RASTER_RISK\`, \`ARTBOARD_BLEED_CLIP_OR_RECT\`, and \`LOOSE_ROOT_FRAGMENT\` warnings — note that Pro Microstock \`*_Screen\`, \`*_Multiply\`, and solid-color \`opacity\` pass cleanly with 0 warnings!), \`audit_seams\`, and \`request_visual_inspection\` (use the 10-shot budget: \`1 full\` overview + tight close-ups + isolated solid-hex \`isolateBackground\` checks where helpful, e.g. \`"#0F172A"\` for bright/translucent layers or default \`"#F1F5F9"\`), then fix any visible defects and run a Pass 2 verification inspection before finalizing.`;
+- After Pass 1, run \`run_stock_audit\` (must have \`0 FAIL\` AND resolve all \`EPS10_RASTER_RISK\`, \`RADIAL_GRADIENT_FOCAL_OFFSET\`, \`GRADIENT_STROKE_ON_PATH\`, \`GIANT_BLEND_OVERLAY\`, \`DUPLICATE_NESTED_BLEND_MODE\`, \`REDUNDANT_WRAPPER_OR_LOOSE_SHADOW\`, \`ARTBOARD_BLEED_CLIP_OR_RECT\`, and \`LOOSE_ROOT_FRAGMENT\` warnings — Pro Microstock localized \`*_Screen\`, \`*_Multiply\`, and solid-color \`opacity\` pass cleanly with 0 warnings!), \`audit_seams\`, and \`request_visual_inspection\` (use the 10-shot budget: \`1 full\` overview + tight close-ups + isolated solid-hex \`isolateBackground\` checks where helpful, e.g. \`"#0F172A"\` for bright/translucent layers or default \`"#F1F5F9"\`), then fix any visible defects and run a Pass 2 verification inspection before finalizing.`;
 
 const NonZeroScaleSchema = z
   .number()
@@ -323,7 +329,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'create_document_tab',
-    'Create and target a brand-new blank document tab (recommended before starting a new illustration when the active tab already has artwork). Updates the MCP server tracked `mcpActiveTabId`. Defaults strictly to 16:9-4k (5334×3000, 16 MP universal stock-safe artboard) when preset, width, and height are omitted.',
+    'Create and target a brand-new blank document tab (recommended before starting a new illustration when the active tab already has artwork). Updates `mcpActiveTabId`. Defaults strictly to 16:9-4k (5334×3000, 16 MP universal stock-safe artboard). MICROSTOCK ENGINEERING RULES FOR ALL SUBSEQUENT LAYERS: (1) Clean semantic hierarchy: group each multi-part prop + its cast shadow in ONE top-level `<g>` (`Prop_*`, `Hero_*`, `FG_*`, `Midground_*`, `BG_*`), keep single-shape layers flat (no redundant wrapper `<g>`), name every layer accurately, and keep stroked path endpoints ≥1px inside artboard edges (no stroke cap bleed). (2) 100% opaque gradients (`stop-opacity="1"`) for base geometry; localized `*_Screen` (to `#000000`, ≤25% artboard area) for glows/sparks; localized `*_Multiply` (to `#FFFFFF`, ≤25% artboard area) for cast shadows; solid `#RRGGBB` + `opacity` for glass tints; bake large sky/sun glows directly into opaque sky gradients. (3) NEVER set radialGradient `fx`/`fy` offset from `cx`/`cy`, NEVER use `stroke="url(#...)"`, NEVER use `stop-opacity < 1` or `<g opacity < 1>` over gradients, and NEVER duplicate `mix-blend-mode` on parent + child.',
     {
       name: z.string().min(1).max(120).optional(),
       preset: ArtboardPresetSchema.optional().describe('Defaults to "16:9-4k" (5334×3000, 16 MP) when preset, width, and height are omitted.'),
@@ -421,7 +427,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 2. Illustrator Layer & Nested Hierarchy Authoring
   studioServer.tool(
     'upsert_layer',
-    'Create or update an Illustrator <g> layer or sub-layer with clean EPS-10 pure vector SVG geometry (NO <image>, NO <filter>, NO <text>, NO <mask>, NO Layer_/Asset_ prefixes). PRO MICROSTOCK BLENDING (ZERO OPACITY MASKS): (1) Base geometry/sky/mountains/buildings: 100% opaque gradients (`stop-opacity="1"`). (2) Glowing lights / sun beams / downlight cones / water sparkles: 100% opaque gradient fading to `#000000` + `style="mix-blend-mode: screen"` + ID ending in `_Screen` (or containing `_Screen_`). (3) Soft fading shadows on textured wood/stone/water: 100% opaque gradient fading to `#FFFFFF` + `style="mix-blend-mode: multiply"` + ID ending in `_Multiply` (or containing `_Multiply_`). (4) Flat glass glare/tints: solid `#RRGGBB` fill + `opacity` (no `stop-opacity < 1`). NEVER use `stop-opacity < 1` gradients, NEVER wrap gradient fills in `<g opacity < 1>`, and NEVER paint opaque colored circles/patches over textured wood or glass to fake glows or shadows. SEMANTIC GROUPING: nest every complete prop (with its shadow and sub-parts) inside ONE semantic top-level `<g>` via `parentId`.',
+    'Create or update an Illustrator `<g>` layer or sub-layer with clean EPS-10 pure vector SVG geometry (NO `<image>`, `<filter>`, `<text>`, `<mask>`, or `Layer_`/`Asset_` prefixes). MANDATORY MICROSTOCK RULES: (1) Radial gradients: NEVER set `fx`/`fy` different from `cx`/`cy` (Illustrator inverts `fy - cy` and displaces glows off-canvas; center `cx`/`cy`/`r` directly on light source). (2) Gradient strokes: NEVER apply `stroke="url(#...)"` on stroked paths (use closed tapered filled `<path>` via `spline_path(..., expandToFilledShape: true)` or solid strokes). (3) Large glows/haze: NEVER place full-sky/canvas `screen`/`multiply` overlays (>25% artboard area) — bake sun/sky glow into opaque sky gradients. (4) Blending & opacity: 100% opaque gradients (`stop-opacity="1"`) for base geometry; localized `*_Screen` (fading to `#000000`, `style="mix-blend-mode: screen"`) for light glows/sparks; localized `*_Multiply` (fading to `#FFFFFF`, `style="mix-blend-mode: multiply"`) for cast shadows; solid `#RRGGBB` + `opacity` for glass glare/tints. NEVER use `stop-opacity < 1`, `<g opacity < 1>` over gradients, or duplicate `mix-blend-mode` on parent `<g>` + child. (5) Semantic hierarchy & bounds: nest each prop + cast shadow in ONE top-level `<g>` (`Prop_*`, `Hero_*`, `FG_*`, `Midground_*`, `BG_*`) via `parentId`, keep single-shape layers flat (no redundant wrapper `<g>`), name layers accurately, and keep stroked path endpoints ≥1px inside artboard edges (no stroke cap bleed).',
     {
       ...OptionalTabIdField,
       ...UpsertLayerShape,
@@ -432,7 +438,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'batch_upsert_layers',
-    'Create or update multiple Illustrator <g> layers/sub-layers atomically in a single command (3x faster building; returns per-layer bboxes). PRO MICROSTOCK BLENDING (ZERO OPACITY MASKS): Base geometry uses 100% opaque gradients; glowing lights / sun beams / water glints use 100% opaque gradients fading to `#000000` + `style="mix-blend-mode: screen"` + `*_Screen` ID; soft shadows on textured surfaces use 100% opaque gradients fading to `#FFFFFF` + `style="mix-blend-mode: multiply"` + `*_Multiply` ID; flat glass glare/tints use solid `#RRGGBB` fill + simple `opacity` (NO `stop-opacity < 1`, NO `<g opacity < 1>` wrapping gradients, NEVER paint opaque colored circles/patches over textured wood or glass to fake glows/shadows). SEMANTIC GROUPING: nest every prop\'s sub-parts and cast shadow inside ONE semantic top-level `<g>` via `parentId`.',
+    'Create or update multiple Illustrator `<g>` layers/sub-layers atomically in a single command (3x faster building; returns per-layer bboxes). MANDATORY MICROSTOCK RULES: (1) NEVER set `<radialGradient>` `fx`/`fy` different from `cx`/`cy` (center `cx`/`cy`/`r` directly on light source). (2) NEVER use `stroke="url(#...)"` on stroked paths (use closed tapered filled `<path>` or solid strokes). (3) NEVER create large (>25% artboard area) `screen`/`multiply` sky/haze overlays — bake atmospheric sky/sun glow into opaque sky gradients. (4) Base geometry uses 100% opaque gradients (`stop-opacity="1"`); localized light glows/sparks use `*_Screen` (opaque gradient to `#000000` + `mix-blend-mode: screen`); localized cast shadows use `*_Multiply` (opaque gradient to `#FFFFFF` + `mix-blend-mode: multiply`); flat glass glare/tints use solid `#RRGGBB` + `opacity`. NEVER use `stop-opacity < 1`, `<g opacity < 1>` over gradients, or duplicate `mix-blend-mode` on parent + child. (5) Group each prop + cast shadow in ONE top-level `<g>` (`Prop_*`, `Hero_*`, `FG_*`, `Midground_*`, `BG_*`) via `parentId`, keep single-shape layers flat (no redundant wrapper `<g>`), name every layer accurately, and avoid ending stroked paths on artboard boundary edges.',
     {
       ...OptionalTabIdField,
       layers: z.array(z.object(UpsertLayerShape)).min(1),
@@ -914,7 +920,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'run_stock_audit',
-    'Run the commercial stock, EPS-10 zero-raster compliance, artboard bleed, semantic grouping, and spatial overlap/occlusion audit on the target Vector document. Explicitly flags `EPS10_RASTER_RISK` (gradients with `stop-opacity < 1` or translucent `<g opacity < 1>` wrapping gradient fills/strokes with exact layer IDs & counts), `ARTBOARD_BLEED_CLIP_OR_RECT` (`<clipPath>` or `<rect>` exceeding `[0, artboard.width] x [0, artboard.height]`), and `LOOSE_ROOT_FRAGMENT` (loose root-level `Shadow_*` layers or ungrouped overlapping prop fragments).',
+    'Run the commercial stock, EPS-10 zero-raster compliance, Illustrator SVG-to-EPS trap guardrails, artboard bleed, semantic grouping, and spatial overlap/occlusion audit. Deterministically flags: `EPS10_RASTER_RISK` (`stop-opacity < 1` gradients or translucent `<g opacity < 1>` over gradients), `RADIAL_GRADIENT_FOCAL_OFFSET` (`<radialGradient>` where `fx !== cx` or `fy !== cy` — Illustrator inverts `fy - cy` on import), `GRADIENT_STROKE_ON_PATH` (`stroke="url(#...)"` — Illustrator Expand Stroke breaks gradient matrices; use closed tapered filled paths instead), `GIANT_BLEND_OVERLAY` (`screen`/`multiply` overlay covering >25% of artboard — bake large sky/sun glows into opaque sky gradients), `DUPLICATE_NESTED_BLEND_MODE` (parent `<g>` + child sharing identical `mix-blend-mode`), `REDUNDANT_WRAPPER_OR_LOOSE_SHADOW` (redundant single-child `<g>` wrappers or loose root-level `Shadow_*` layers), `ARTBOARD_BLEED_CLIP_OR_RECT`, and `LOOSE_ROOT_FRAGMENT`. Resolve all FAILs and warnings before exporting.',
     {
       ...OptionalTabIdField,
     },
@@ -936,23 +942,23 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'export_clean_svg',
-    'Export the target Vector document as a clean, Adobe Illustrator-compatible SVG string preserving exact nested group IDs, pure transforms, and `<clipPath>`, while automatically pruning unused `<defs>` and stripping redundant nested `xmlns` attributes. Pass `microstockEps10Safe: true` to automatically bake alpha/translucent gradients opaque AND clip all artwork strictly to artboard bounds for commercial zero-raster EPS-10 export (`flattenOpacity`, `clipToArtboard`, and `microstockEps10Safe` default to false when omitted).',
+    'Export the target Vector document as a 1-click commercial Adobe Illustrator SVG preserving its canvas background (`backgroundMode: "solid"` default), exact nested semantic group IDs, pure transforms, native `*_Screen`/`*_Multiply` blend modes, and solid-color opacity (`flattenOpacity: false` default so glass glare/tints are never destroyed). Automatically clips strictly to `[0, 0, width, height]` (`clipToArtboard: true` default for zero bleed), strips duplicate nested `mix-blend-mode`, prunes empty/redundant single-child wrapper `<g>` groups and unused `<defs>`, and removes redundant nested `xmlns` / internal `data-vm-*` metadata. Ensure `run_stock_audit` passes with 0 blockers/warnings first (no offset `fx`/`fy` radial gradients, no `stroke="url(#...)"`, no >25% blend overlays, no loose root `Shadow_*`, no stroke endpoints on artboard edges).',
     {
       ...OptionalTabIdField,
       backgroundMode: z.enum(['solid', 'transparent']).optional(),
       microstockEps10Safe: z
         .boolean()
         .optional()
-        .describe('When true, enables both opaque EPS-10 flattening (zero alpha-gradient rasterization) and strict artboard clipping (zero artboard bleed) in one commercial microstock switch.'),
+        .describe('Legacy optional switch: when true, bakes all opacity/alpha stops opaque in addition to artboard clipping (leave false/omitted to preserve solid-color glass tints and native blend modes).'),
       flattenOpacity: z
         .boolean()
         .optional()
-        .describe('Optional: bake semi-transparent fills, stop-opacity < 1 stops, and translucent gradient groups opaque against the artboard background (defaults to false unless `microstockEps10Safe: true`).'),
+        .describe('Optional: bake semi-transparent fills/stops opaque against the artboard background (defaults strictly to false so glass glare/tints stay intact).'),
       includeHiddenLayers: z.boolean().optional(),
       clipToArtboard: z
         .boolean()
         .optional()
-        .describe('Optional: wrap exported artwork in an exact `[0, width] x [0, height]` artboard clipPath to guarantee zero bleed (defaults to false unless `microstockEps10Safe: true`).'),
+        .describe('Optional: wrap overflowing artwork in an exact `[0, width] x [0, height]` artboard clipPath to guarantee zero bleed (defaults strictly to true).'),
     },
     async ({ tabId, ...args }) =>
       formatToolResult(
@@ -960,9 +966,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           {
             type: 'export_clean_svg',
             ...args,
+            backgroundMode: args.backgroundMode ?? 'solid',
             microstockEps10Safe: args.microstockEps10Safe ?? false,
             flattenOpacity: args.flattenOpacity ?? Boolean(args.microstockEps10Safe),
-            clipToArtboard: args.clipToArtboard ?? Boolean(args.microstockEps10Safe),
+            clipToArtboard: args.clipToArtboard ?? true,
           },
           tabId
         )

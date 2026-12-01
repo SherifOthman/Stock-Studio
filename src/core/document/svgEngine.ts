@@ -3327,6 +3327,180 @@ function pruneEmptyGroups(svg: Element): number {
   return removed;
 }
 
+function extractOwnBlendMode(el: Element): string {
+  const styleAttr = el.getAttribute('style') || '';
+  if (styleAttr) {
+    for (const part of styleAttr.split(';')) {
+      const idx = part.indexOf(':');
+      if (idx === -1) continue;
+      const key = part.slice(0, idx).trim().toLowerCase();
+      if (key === 'mix-blend-mode') {
+        const val = part.slice(idx + 1).trim().toLowerCase();
+        if (val) return val;
+      }
+    }
+  }
+  return (el.getAttribute('mix-blend-mode') || '').trim().toLowerCase();
+}
+
+function removeOwnBlendMode(el: Element): void {
+  el.removeAttribute('mix-blend-mode');
+  const styleAttr = el.getAttribute('style') || '';
+  if (!styleAttr) return;
+  const remaining = styleAttr
+    .split(';')
+    .map((s) => s.trim())
+    .filter((s) => s && !/^mix-blend-mode\s*:/i.test(s))
+    .join('; ');
+  if (remaining) el.setAttribute('style', remaining);
+  else el.removeAttribute('style');
+}
+
+/**
+ * Strips redundant duplicate `mix-blend-mode` declarations on descendants when an ancestor `<g>`
+ * already applies the exact same blend mode (prevents double-blending & EPS flattener bloat).
+ */
+function stripDuplicateNestedBlendModes(svg: Element): number {
+  let stripped = 0;
+  const walk = (el: Element, inheritedBlend: string | null) => {
+    const tag = el.tagName.toLowerCase();
+    if (tag === 'defs') return;
+
+    const ownBlend = extractOwnBlendMode(el);
+    let nextInherited = inheritedBlend;
+
+    if (ownBlend && ownBlend !== 'normal') {
+      if (inheritedBlend && ownBlend === inheritedBlend) {
+        removeOwnBlendMode(el);
+        stripped++;
+      } else {
+        nextInherited = ownBlend;
+      }
+    }
+
+    for (const child of Array.from(el.children)) {
+      walk(child, nextInherited);
+    }
+  };
+
+  for (const child of Array.from(svg.children)) {
+    walk(child, null);
+  }
+  return stripped;
+}
+
+const WRAPPER_EFFECT_ATTRS = new Set([
+  'transform',
+  'clip-path',
+  'mask',
+  'filter',
+  'mix-blend-mode',
+  'fill',
+  'stroke',
+  'stroke-width',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'stroke-miterlimit',
+  'fill-rule',
+  'color',
+  'display',
+  'visibility',
+  'class',
+]);
+
+const BLEND_SUFFIX_ID_RE = /(?:_Screen|_Multiply)(?:$|_)/i;
+
+function isRedundantWrapperGroup(g: Element): boolean {
+  if (g.tagName.toLowerCase() !== 'g') return false;
+  if (g.closest('defs')) return false;
+  if (g.children.length !== 1) return false;
+
+  for (const attr of Array.from(g.attributes)) {
+    const lower = attr.name.toLowerCase();
+    const val = attr.value.trim();
+    if (
+      lower === 'id' ||
+      lower === 'data-name' ||
+      lower.startsWith('data-vm-') ||
+      lower.startsWith('data-layer-') ||
+      lower === 'data-locked' ||
+      lower === 'data-selected'
+    ) {
+      continue;
+    }
+    if (lower === 'opacity' || lower === 'fill-opacity' || lower === 'stroke-opacity') {
+      const n = Number.parseFloat(val);
+      if (Number.isFinite(n) && n < 0.999) return false;
+      continue;
+    }
+    if (lower === 'style') {
+      if (val.length > 0) return false;
+      continue;
+    }
+    if (WRAPPER_EFFECT_ATTRS.has(lower) && val.length > 0) {
+      return false;
+    }
+    // Preserve any unknown functional attribute
+    if (val.length > 0) return false;
+  }
+
+  return true;
+}
+
+/**
+ * Unwraps redundant single-child `<g>` wrappers that carry no transform, clip-path, mask, filter,
+ * opacity, blend mode, or paint attributes. Strictly preserves semantic top-level layers under `<svg>`
+ * (unless an unnamed root `<g>` wraps a single child `<g>`) and preserves `*_Screen` / `*_Multiply` IDs.
+ */
+function pruneRedundantSingleChildGroups(svg: Element): number {
+  let unwrapped = 0;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    const groups = Array.from(svg.querySelectorAll('g')).reverse();
+    for (const g of groups) {
+      const parent = g.parentElement;
+      if (!parent || !isRedundantWrapperGroup(g)) continue;
+
+      const onlyChild = g.children[0];
+      if (!onlyChild) continue;
+      const isTopLevel = parent === svg;
+      const gId = (g.getAttribute('id') || '').trim();
+      const childId = (onlyChild.getAttribute('id') || '').trim();
+
+      // Always keep named top-level semantic layers directly under <svg>
+      if (isTopLevel) {
+        const isUnnamedWrappingGroup =
+          !gId && onlyChild.tagName.toLowerCase() === 'g';
+        if (!isUnnamedWrappingGroup) continue;
+      }
+
+      // Preserve Illustrator blend-mode ID conventions (*_Screen / *_Multiply)
+      if (BLEND_SUFFIX_ID_RE.test(gId)) {
+        if (!childId) {
+          onlyChild.setAttribute('id', gId);
+        } else if (!BLEND_SUFFIX_ID_RE.test(childId)) {
+          continue;
+        }
+      } else if (gId && !childId) {
+        onlyChild.setAttribute('id', gId);
+        const gDataName = g.getAttribute('data-name');
+        if (gDataName && !onlyChild.getAttribute('data-name')) {
+          onlyChild.setAttribute('data-name', gDataName);
+        }
+      }
+
+      parent.insertBefore(onlyChild, g);
+      g.remove();
+      unwrapped++;
+      changed = true;
+    }
+  }
+  return unwrapped;
+}
+
 export function prepareExportSvg(
   svgString: string,
   options: {
@@ -3389,7 +3563,12 @@ export function prepareExportSvg(
     }
   }
 
-  // Prune any empty <g> groups bottom-up before assigning clean Illustrator IDs
+  // Auto-sanitize duplicate nested mix-blend-mode declarations (parent <g> + child sharing same blend mode)
+  stripDuplicateNestedBlendModes(svg);
+
+  // Prune empty <g> groups and redundant single-child wrapper <g> nodes bottom-up
+  pruneEmptyGroups(svg);
+  pruneRedundantSingleChildGroups(svg);
   pruneEmptyGroups(svg);
 
   // Normalize exported <g> IDs into 100% clean, XML-valid human Illustrator names

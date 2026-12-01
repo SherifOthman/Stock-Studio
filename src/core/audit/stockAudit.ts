@@ -778,6 +778,218 @@ export function runStockAudit(
     return { tx, ty, sx, sy };
   };
 
+  const parseGradientCoordVal = (
+    raw: string | null,
+    fallbackPct = 50
+  ): { value: number; isPercent: boolean } => {
+    const trimmed = (raw ?? '').trim();
+    if (!trimmed) return { value: fallbackPct, isPercent: true };
+    if (trimmed.endsWith('%')) {
+      const n = Number.parseFloat(trimmed.slice(0, -1));
+      return { value: Number.isFinite(n) ? n : fallbackPct, isPercent: true };
+    }
+    const n = Number.parseFloat(trimmed);
+    return { value: Number.isFinite(n) ? n : fallbackPct, isPercent: false };
+  };
+
+  const bboxByLayerId = new Map<string, LayerBoundingBox>();
+  if (boundingBoxes) {
+    for (const b of boundingBoxes) {
+      bboxByLayerId.set(b.layerId, b);
+    }
+  }
+
+  const estimatePathLocalBounds = (
+    d: string
+  ): { minX: number; minY: number; maxX: number; maxY: number } | null => {
+    const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g);
+    if (!tokens || tokens.length === 0) return null;
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    const addPt = (x: number, y: number) => {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    };
+
+    let idx = 0;
+    let cmd = '';
+    let cx = 0;
+    let cy = 0;
+    let startX = 0;
+    let startY = 0;
+
+    const readNum = (): number | null => {
+      if (idx >= tokens.length) return null;
+      const n = Number.parseFloat(tokens[idx]);
+      if (!Number.isFinite(n)) return null;
+      idx++;
+      return n;
+    };
+
+    while (idx < tokens.length) {
+      if (/^[a-zA-Z]$/.test(tokens[idx])) {
+        cmd = tokens[idx++];
+      }
+      if (!cmd) break;
+      const upper = cmd.toUpperCase();
+      const rel = cmd !== upper;
+
+      if (upper === 'Z') {
+        cx = startX;
+        cy = startY;
+        cmd = '';
+        continue;
+      }
+      if (upper === 'M' || upper === 'L' || upper === 'T') {
+        const x = readNum();
+        const y = readNum();
+        if (x === null || y === null) break;
+        cx = rel ? cx + x : x;
+        cy = rel ? cy + y : y;
+        if (upper === 'M') {
+          startX = cx;
+          startY = cy;
+          cmd = rel ? 'l' : 'L';
+        }
+        addPt(cx, cy);
+      } else if (upper === 'H') {
+        const x = readNum();
+        if (x === null) break;
+        cx = rel ? cx + x : x;
+        addPt(cx, cy);
+      } else if (upper === 'V') {
+        const y = readNum();
+        if (y === null) break;
+        cy = rel ? cy + y : y;
+        addPt(cx, cy);
+      } else if (upper === 'C') {
+        const x1 = readNum(), y1 = readNum(), x2 = readNum(), y2 = readNum(), x = readNum(), y = readNum();
+        if (x1 === null || y1 === null || x2 === null || y2 === null || x === null || y === null) break;
+        addPt(rel ? cx + x1 : x1, rel ? cy + y1 : y1);
+        addPt(rel ? cx + x2 : x2, rel ? cy + y2 : y2);
+        cx = rel ? cx + x : x;
+        cy = rel ? cy + y : y;
+        addPt(cx, cy);
+      } else if (upper === 'S' || upper === 'Q') {
+        const x1 = readNum(), y1 = readNum(), x = readNum(), y = readNum();
+        if (x1 === null || y1 === null || x === null || y === null) break;
+        addPt(rel ? cx + x1 : x1, rel ? cy + y1 : y1);
+        cx = rel ? cx + x : x;
+        cy = rel ? cy + y : y;
+        addPt(cx, cy);
+      } else if (upper === 'A') {
+        const rx = readNum(), ry = readNum(), rot = readNum(), laf = readNum(), sf = readNum(), x = readNum(), y = readNum();
+        if (rx === null || ry === null || rot === null || laf === null || sf === null || x === null || y === null) break;
+        const nx = rel ? cx + x : x;
+        const ny = rel ? cy + y : y;
+        addPt(cx, cy);
+        addPt(nx, ny);
+        addPt((cx + nx) / 2 - Math.abs(rx), (cy + ny) / 2 - Math.abs(ry));
+        addPt((cx + nx) / 2 + Math.abs(rx), (cy + ny) / 2 + Math.abs(ry));
+        cx = nx;
+        cy = ny;
+      } else {
+        idx++;
+      }
+    }
+
+    if (!Number.isFinite(minX) || !Number.isFinite(minY)) return null;
+    return { minX, minY, maxX, maxY };
+  };
+
+  const estimateElementWorldBBox = (
+    node: Element
+  ): { x: number; y: number; width: number; height: number } | null => {
+    const t = node.tagName.toLowerCase();
+    if (t === 'g') {
+      const nid = node.getAttribute('id')?.trim();
+      if (nid && bboxByLayerId.has(nid)) {
+        const b = bboxByLayerId.get(nid)!;
+        return { x: b.x, y: b.y, width: b.width, height: b.height };
+      }
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+      for (const child of Array.from(node.children)) {
+        if (!isElementVisible(child)) continue;
+        const cb = estimateElementWorldBBox(child);
+        if (!cb || cb.width <= 0 || cb.height <= 0) continue;
+        if (cb.x < minX) minX = cb.x;
+        if (cb.y < minY) minY = cb.y;
+        if (cb.x + cb.width > maxX) maxX = cb.x + cb.width;
+        if (cb.y + cb.height > maxY) maxY = cb.y + cb.height;
+      }
+      if (!Number.isFinite(minX)) return null;
+      return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+    }
+
+    let local: { minX: number; minY: number; maxX: number; maxY: number } | null = null;
+    if (t === 'rect') {
+      const x = Number.parseFloat(node.getAttribute('x') ?? '0') || 0;
+      const y = Number.parseFloat(node.getAttribute('y') ?? '0') || 0;
+      const w = Number.parseFloat(node.getAttribute('width') ?? '0') || 0;
+      const h = Number.parseFloat(node.getAttribute('height') ?? '0') || 0;
+      if (w > 0 && h > 0) local = { minX: x, minY: y, maxX: x + w, maxY: y + h };
+    } else if (t === 'circle') {
+      const cx = Number.parseFloat(node.getAttribute('cx') ?? '0') || 0;
+      const cy = Number.parseFloat(node.getAttribute('cy') ?? '0') || 0;
+      const r = Number.parseFloat(node.getAttribute('r') ?? '0') || 0;
+      if (r > 0) local = { minX: cx - r, minY: cy - r, maxX: cx + r, maxY: cy + r };
+    } else if (t === 'ellipse') {
+      const cx = Number.parseFloat(node.getAttribute('cx') ?? '0') || 0;
+      const cy = Number.parseFloat(node.getAttribute('cy') ?? '0') || 0;
+      const rx = Number.parseFloat(node.getAttribute('rx') ?? '0') || 0;
+      const ry = Number.parseFloat(node.getAttribute('ry') ?? '0') || 0;
+      if (rx > 0 && ry > 0) local = { minX: cx - rx, minY: cy - ry, maxX: cx + rx, maxY: cy + ry };
+    } else if (t === 'polygon' || t === 'polyline') {
+      const pts = (node.getAttribute('points') || '').match(/[-+]?(?:\d+\.?\d*|\.\d+)/g);
+      if (pts && pts.length >= 4) {
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        for (let i = 0; i + 1 < pts.length; i += 2) {
+          const px = Number.parseFloat(pts[i]);
+          const py = Number.parseFloat(pts[i + 1]);
+          if (px < minX) minX = px;
+          if (py < minY) minY = py;
+          if (px > maxX) maxX = px;
+          if (py > maxY) maxY = py;
+        }
+        if (Number.isFinite(minX)) local = { minX, minY, maxX, maxY };
+      }
+    } else if (t === 'line') {
+      const x1 = Number.parseFloat(node.getAttribute('x1') ?? '0') || 0;
+      const y1 = Number.parseFloat(node.getAttribute('y1') ?? '0') || 0;
+      const x2 = Number.parseFloat(node.getAttribute('x2') ?? '0') || 0;
+      const y2 = Number.parseFloat(node.getAttribute('y2') ?? '0') || 0;
+      local = { minX: Math.min(x1, x2), minY: Math.min(y1, y2), maxX: Math.max(x1, x2), maxY: Math.max(y1, y2) };
+    } else if (t === 'path') {
+      const d = node.getAttribute('d') || '';
+      local = estimatePathLocalBounds(d);
+    }
+
+    if (!local) return null;
+    const off = getCumulativeOffset(node);
+    const x1 = local.minX * off.sx + off.tx;
+    const x2 = local.maxX * off.sx + off.tx;
+    const y1 = local.minY * off.sy + off.ty;
+    const y2 = local.maxY * off.sy + off.ty;
+    return {
+      x: Math.min(x1, x2),
+      y: Math.min(y1, y2),
+      width: Math.abs(x2 - x1),
+      height: Math.abs(y2 - y1),
+    };
+  };
+
+  const artboardArea = Math.max(1, artboard.width * artboard.height);
+  const flaggedGiantBlendElements = new Set<Element>();
+
   for (const el of allElements) {
     const tag = el.tagName.toLowerCase();
     const layerId = getOwningLayerId(el);
@@ -862,6 +1074,65 @@ export function runStockAudit(
         message: `Blend mode "${blendMode}" on <${tag}>${layerId ? ` in ${layerId}` : ''}. Use Pro Microstock "screen" (*_Screen to #000000), "multiply" (*_Multiply to #FFFFFF), or solid-color opacity instead.`,
         autoFixable: true,
       });
+    }
+
+    // 3c. Duplicate Nested Blend Mode (`DUPLICATE_NESTED_BLEND_MODE`) & Giant Blend Overlay (`GIANT_BLEND_OVERLAY`)
+    if (!el.closest('defs') && blendMode && blendMode !== 'normal' && isElementVisible(el)) {
+      let duplicateParentId: string | null = null;
+      let ancestorHasScreenOrMultiply = false;
+      let anc: Element | null = el.parentElement;
+      while (anc && anc.tagName.toLowerCase() !== 'svg') {
+        const aStyle = parseInlineStyle(anc.getAttribute('style'));
+        const aBlend = (aStyle.get('mix-blend-mode') ?? anc.getAttribute('mix-blend-mode') ?? '')
+          .trim()
+          .toLowerCase();
+        if (aBlend === blendMode && !duplicateParentId) {
+          duplicateParentId = anc.getAttribute('id')?.trim() || anc.tagName.toLowerCase();
+        }
+        if (aBlend === 'screen' || aBlend === 'multiply') {
+          ancestorHasScreenOrMultiply = true;
+        }
+        anc = anc.parentElement;
+      }
+
+      if (duplicateParentId) {
+        issues.push({
+          id: nextId(),
+          code: 'DUPLICATE_NESTED_BLEND_MODE',
+          severity: 'WARN',
+          layerId,
+          elementTag: tag,
+          ...indexProp,
+          message: `Duplicate nested mix-blend-mode="${blendMode}" on <${tag}>${layerId ? ` in ${layerId}` : ''} inside ancestor "${duplicateParentId}" which already applies "${blendMode}". Remove the duplicate child blend mode.`,
+          autoFixable: true,
+        });
+      }
+
+      if (
+        (blendMode === 'screen' || blendMode === 'multiply') &&
+        !ancestorHasScreenOrMultiply &&
+        !flaggedGiantBlendElements.has(el)
+      ) {
+        const bbox = estimateElementWorldBBox(el);
+        if (bbox && bbox.width > 0 && bbox.height > 0) {
+          const coverageRatio = (bbox.width * bbox.height) / artboardArea;
+          if (coverageRatio > 0.25) {
+            flaggedGiantBlendElements.add(el);
+            const coveragePct = Math.round(coverageRatio * 100);
+            const elLabel = el.getAttribute('id')?.trim() || layerId || tag;
+            issues.push({
+              id: nextId(),
+              code: 'GIANT_BLEND_OVERLAY',
+              severity: 'WARN',
+              layerId: layerId ?? el.getAttribute('id')?.trim(),
+              elementTag: tag,
+              ...indexProp,
+              message: `Giant mix-blend-mode="${blendMode}" overlay on <${tag}> "${elLabel}" covers ${coveragePct}% of the artboard (> 25% limit). Large blend overlays cause massive EPS 10 transparency flattener tiling & file bloat — bake large sky/sun glows into opaque sky gradients instead.`,
+              autoFixable: false,
+            });
+          }
+        }
+      }
     }
 
     // 4. Semi-Transparent Opacity (Non-Blocking Info Note — preserved for Illustrator native EPS-10 flattener)
@@ -971,6 +1242,25 @@ export function runStockAudit(
             }
             if (layerId) entry.layers.add(layerId);
             entry.elementCount++;
+
+            // 6b1. Gradient Stroke on Open/Stroked Path (`GRADIENT_STROKE_ON_PATH`)
+            // Illustrator's Expand Stroke breaks gradient matrices on stroked paths.
+            if (attrName === 'stroke' && DRAWABLE_TAGS.has(tag)) {
+              const swRaw = (styleMap.get('stroke-width') ?? el.getAttribute('stroke-width') ?? '').trim();
+              const swNum = swRaw ? Number.parseFloat(swRaw) : 1;
+              if (!Number.isFinite(swNum) || swNum > 0) {
+                issues.push({
+                  id: nextId(),
+                  code: 'GRADIENT_STROKE_ON_PATH',
+                  severity: 'WARN',
+                  layerId,
+                  elementTag: tag,
+                  ...indexProp,
+                  message: `Gradient stroke stroke="url(#${refId})" on <${tag}>${layerId ? ` in ${layerId}` : ''}. Adobe Illustrator's Expand Stroke breaks gradient matrices on stroked paths — convert to a closed tapered filled <path> (e.g. spline_path with expandToFilledShape: true) or use a solid stroke color.`,
+                  autoFixable: false,
+                });
+              }
+            }
           }
         }
       }
@@ -1103,6 +1393,38 @@ export function runStockAudit(
         autoFixable: true,
       });
     }
+
+    // 6e. Radial Gradient Focal Offset Guardrail (`RADIAL_GRADIENT_FOCAL_OFFSET`)
+    // Illustrator inverts (fy - cy) on SVG import and displaces off-center radial glows off-canvas.
+    if (gradEl.tagName.toLowerCase() === 'radialgradient') {
+      const fxAttr = gradEl.getAttribute('fx');
+      const fyAttr = gradEl.getAttribute('fy');
+      if (fxAttr !== null || fyAttr !== null) {
+        const cxVal = parseGradientCoordVal(gradEl.getAttribute('cx'), 50);
+        const cyVal = parseGradientCoordVal(gradEl.getAttribute('cy'), 50);
+        const fxVal = fxAttr !== null ? parseGradientCoordVal(fxAttr, cxVal.value) : cxVal;
+        const fyVal = fyAttr !== null ? parseGradientCoordVal(fyAttr, cyVal.value) : cyVal;
+        const fxDiffers =
+          fxAttr !== null &&
+          (fxVal.isPercent !== cxVal.isPercent || Math.abs(fxVal.value - cxVal.value) > 0.01);
+        const fyDiffers =
+          fyAttr !== null &&
+          (fyVal.isPercent !== cyVal.isPercent || Math.abs(fyVal.value - cyVal.value) > 0.01);
+        if (fxDiffers || fyDiffers) {
+          const layerList = usage ? Array.from(usage.layers) : [];
+          const primaryLayerId = layerList[0];
+          issues.push({
+            id: nextId(),
+            code: 'RADIAL_GRADIENT_FOCAL_OFFSET',
+            severity: 'WARN',
+            layerId: primaryLayerId,
+            elementTag: 'radialGradient',
+            message: `<radialGradient id="${gradId}"> sets focal offset (fx=${fxAttr ?? 'cx'}, fy=${fyAttr ?? 'cy'} vs cx=${gradEl.getAttribute('cx') ?? '50%'}, cy=${gradEl.getAttribute('cy') ?? '50%'})${layerList.length > 0 ? ` used by ${layerList.join(', ')}` : ''}. Adobe Illustrator inverts (fy - cy) on SVG import and displaces glows off-canvas — remove fx/fy and center cx/cy/r directly on the light source.`,
+            autoFixable: false,
+          });
+        }
+      }
+    }
   }
 
   for (const [, stat] of translucentGradGroupStats.entries()) {
@@ -1198,7 +1520,7 @@ export function runStockAudit(
     return Boolean(id && !id.startsWith('__VM_') && child.getAttribute('data-vm-internal') !== 'true');
   });
 
-  // 8. Loose Root-Level Shadow_* or Ungrouped Overlapping Prop Fragments (`LOOSE_ROOT_FRAGMENT`)
+  // 8. Loose Root-Level Shadow_* (`REDUNDANT_WRAPPER_OR_LOOSE_SHADOW`) & Redundant Single-Child <g> Wrappers
   const topLevelLeafIds = new Set<string>();
   const looseShadowRe = /^(?:Shadow|CastShadow|ContactShadow)(?:_|$)|(?:_Shadow|_CastShadow|_ContactShadow)$/i;
   for (const grp of topLevelManagedGroups) {
@@ -1212,14 +1534,64 @@ export function runStockAudit(
     if (gid && looseShadowRe.test(gid)) {
       issues.push({
         id: nextId(),
-        code: 'LOOSE_ROOT_FRAGMENT',
+        code: 'REDUNDANT_WRAPPER_OR_LOOSE_SHADOW',
         severity: 'WARN',
         layerId: gid,
         elementTag: 'g',
-        message: `Loose root-level shadow layer "${gid}". Nest prop shadows inside their parent semantic object <g> group (via parentId or group_layers).`,
+        message: `Loose root-level shadow layer "${gid}". Nest every prop shadow inside its parent semantic object <g> group (via parentId or group_layers).`,
         autoFixable: false,
       });
     }
+  }
+
+  // Flag redundant single-child nested <g> wrappers carrying no transform/clip/mask/filter/opacity/blend/paint attrs
+  const isRedundantSingleChildWrapper = (g: Element): boolean => {
+    if (g.closest('defs') || !isElementVisible(g)) return false;
+    const gid = (g.getAttribute('id') || '').trim();
+    if (gid.startsWith('__VM_') || g.getAttribute('data-vm-internal') === 'true') return false;
+    if (g.children.length !== 1) return false;
+    const parent = g.parentElement;
+    if (!parent) return false;
+    if (parent === svg) {
+      // Top-level named semantic groups are valid Illustrator layers; only flag unnamed root <g> wrapping a single <g>
+      if (gid || g.children[0].tagName.toLowerCase() !== 'g') return false;
+    }
+    for (const attr of Array.from(g.attributes)) {
+      const lower = attr.name.toLowerCase();
+      const val = attr.value.trim();
+      if (
+        lower === 'id' ||
+        lower === 'data-name' ||
+        lower.startsWith('data-vm-') ||
+        lower.startsWith('data-layer-') ||
+        lower === 'data-locked' ||
+        lower === 'data-selected'
+      ) {
+        continue;
+      }
+      if (lower === 'opacity' || lower === 'fill-opacity' || lower === 'stroke-opacity') {
+        const n = Number.parseFloat(val);
+        if (Number.isFinite(n) && n < 0.999) return false;
+        continue;
+      }
+      if (val.length > 0) return false;
+    }
+    return true;
+  };
+
+  for (const g of Array.from(svg.querySelectorAll('g'))) {
+    if (!isRedundantSingleChildWrapper(g)) continue;
+    const gid = (g.getAttribute('id') || '').trim();
+    const ownerLayer = getOwningLayerId(g) ?? (gid || undefined);
+    issues.push({
+      id: nextId(),
+      code: 'REDUNDANT_WRAPPER_OR_LOOSE_SHADOW',
+      severity: 'WARN',
+      layerId: ownerLayer,
+      elementTag: 'g',
+      message: `Redundant single-child wrapper <g${gid ? ` id="${gid}"` : ''}>${ownerLayer && ownerLayer !== gid ? ` inside "${ownerLayer}"` : ''} carries no transform, clip-path, opacity, or blend mode. Keep flat single-shape layers flat (auto-pruned on export).`,
+      autoFixable: true,
+    });
   }
 
   if (spatialDiagnostics) {
