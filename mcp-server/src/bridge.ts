@@ -18,10 +18,13 @@ interface PendingRequest {
   timer: ReturnType<typeof setTimeout>;
 }
 
+export const MAX_WS_PAYLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
+
 /**
  * Lightweight WebSocket bridge matching src/adapters/bridgeAdapter.ts.
  * Forwards StudioCommandBus commands through a strict FIFO serial queue
- * with a hard 15s timeout, 10s ping/pong heartbeat, and live bridge_status broadcasts.
+ * with 50MB payload limit, heavy command timeouts, 10s ping/pong heartbeat,
+ * live bridge_status heartbeats, and real-time ai:tab_activity broadcasts.
  */
 export class StudioWebSocketBridge {
   private wss: WebSocketServer | null = null;
@@ -31,6 +34,7 @@ export class StudioWebSocketBridge {
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private pongTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
   private mcpActiveTabId: string | null = null;
+  private tabNameCache = new Map<string, string>();
   private docQueues = new Map<string, Promise<void>>();
   private heldTabLocks = new AsyncLocalStorage<Set<string>>();
   private healthState: BridgeHealthStatusPayload = {
@@ -50,6 +54,39 @@ export class StudioWebSocketBridge {
 
   setMcpActiveTabId(tabId: string | null): void {
     this.mcpActiveTabId = tabId && tabId.trim().length > 0 ? tabId.trim() : null;
+  }
+
+  cacheTabName(tabId: string, tabName: string): void {
+    const cleanId = tabId.trim();
+    const cleanName = tabName.trim();
+    if (cleanId && cleanName) {
+      this.tabNameCache.set(cleanId, cleanName);
+    }
+  }
+
+  getCachedTabName(tabId: string | null | undefined): string | undefined {
+    if (!tabId) return undefined;
+    return this.tabNameCache.get(tabId.trim());
+  }
+
+  deleteCachedTabName(tabId: string): void {
+    this.tabNameCache.delete(tabId.trim());
+  }
+
+  emitAiTabActivity(payload: { tabId: string; tabName?: string; action: string }): void {
+    const cleanId = payload.tabId.trim();
+    if (!cleanId) return;
+    const resolvedName = payload.tabName?.trim() || this.tabNameCache.get(cleanId);
+    if (resolvedName) {
+      this.tabNameCache.set(cleanId, resolvedName);
+    }
+    this.broadcast({
+      kind: 'ai:tab_activity',
+      tabId: cleanId,
+      ...(resolvedName ? { tabName: resolvedName } : {}),
+      action: payload.action,
+      timestamp: Date.now(),
+    });
   }
 
   private clearHeartbeat(): void {
@@ -146,8 +183,8 @@ export class StudioWebSocketBridge {
   start(httpServer?: http.Server): void {
     if (this.wss) return;
     this.wss = httpServer
-      ? new WebSocketServer({ server: httpServer })
-      : new WebSocketServer({ port: this.port });
+      ? new WebSocketServer({ server: httpServer, maxPayload: MAX_WS_PAYLOAD_BYTES })
+      : new WebSocketServer({ port: this.port, maxPayload: MAX_WS_PAYLOAD_BYTES });
 
     this.wss.on('connection', (ws) => {
       this.activeClient = ws;
@@ -264,6 +301,8 @@ export class StudioWebSocketBridge {
 
   private static readonly HEAVY_COMMANDS = new Set([
     'request_visual_inspection',
+    'capture_inspection_shots',
+    'capture_tabs_overview',
     'inspect_scene',
     'create_water_reflection',
     'batch_upsert_layers',
@@ -276,7 +315,7 @@ export class StudioWebSocketBridge {
   ): Promise<BridgeCommandResult<T>> {
     const cmdType = String(command.type ?? 'unknown');
     const effectiveTimeoutMs =
-      timeoutMs ?? (StudioWebSocketBridge.HEAVY_COMMANDS.has(cmdType) ? 45_000 : 15_000);
+      timeoutMs ?? (StudioWebSocketBridge.HEAVY_COMMANDS.has(cmdType) ? 90_000 : 20_000);
     const explicitTabId =
       typeof command.tabId === 'string' && command.tabId.trim().length > 0
         ? command.tabId

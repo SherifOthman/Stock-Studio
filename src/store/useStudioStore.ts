@@ -6,7 +6,11 @@ import {
 } from '../adapters/renderAdapter';
 import { defaultStorageAdapter } from '../adapters/storageAdapter';
 import { runSeamAudit } from '../core/audit/seamAudit';
-import { computeSpatialDiagnostics, runStockAudit } from '../core/audit/stockAudit';
+import {
+  computeSpatialDiagnostics,
+  isPatternSvgDocument,
+  runStockAudit,
+} from '../core/audit/stockAudit';
 import { ENABLE_MOTION_STUDIO } from '../core/config/features';
 import { StudioCommand, StudioCommandBus } from '../core/commands/commandBus';
 import {
@@ -28,6 +32,7 @@ import { parseSvgTransformAttrToMatrix } from '../core/document/transformMatrix'
 import { GeneratorId, PROCEDURAL_GENERATORS } from '../core/generators/proceduralRegistry';
 import { projectGallery } from '../core/storage/projectGallery';
 import {
+  AiTabActivityEvent,
   ARTBOARD_PRESETS,
   ArtboardPresetId,
   AuditReport,
@@ -48,6 +53,7 @@ import {
   StudioTool,
   VectorLayerMeta,
 } from '../core/types';
+import { isDocumentEmpty } from '../lib/utils';
 
 export type LeftPanelTab = 'layers' | 'kit' | 'backdrops';
 export type RightDockTab = 'layers' | 'properties' | 'activity' | 'audit';
@@ -86,9 +92,15 @@ export interface DispatchOptions {
 }
 
 interface StudioStoreState {
-  // Multi-document workspace tabs
+  // Multi-document workspace tabs (uiSelectedTabId === activeTabId, strictly decoupled from aiActiveTabId)
   tabs: DocumentTabState[];
   activeTabId: string;
+  /** Live viewport sync toggle: when true, UI switches to aiActiveTabId on AI tab activity */
+  followAiLive: boolean;
+  /** Tab currently being modified by the MCP server (decoupled from activeTabId) */
+  aiActiveTabId: string | null;
+  /** Latest real-time tab activity event received from MCP server */
+  aiLastActivity: AiTabActivityEvent | null;
   /** Non-active tabs that recently received AI/MCP writes (cleared when user clicks the tab) */
   backgroundActivityTabIds: Record<string, number>;
 
@@ -224,16 +236,27 @@ interface StudioStoreState {
   toggleBridgeConnection: () => void;
 
   // Multi-Document Tabs & Cross-Tab Clipboard
+  setFollowAiLive: (enabled: boolean) => void;
+  recordAiTabActivity: (event: AiTabActivityEvent) => void;
+  jumpToAiActiveTab: () => void;
   createDocumentTab: (options?: {
     name?: string;
     preset?: ArtboardPresetId;
     width?: number;
     height?: number;
     backgroundColor?: string;
+    isPattern?: boolean;
+    activateInUi?: boolean;
   }) => DocumentTabSummary;
-  switchDocumentTab: (tabId: string) => DocumentTabSummary;
+  switchDocumentTab: (tabId: string, options?: { activateInUi?: boolean }) => DocumentTabSummary;
   renameDocumentTab: (tabId: string, newName: string) => void;
   closeDocumentTab: (tabId: string) => void;
+  deleteDocumentTab: (tabId: string) => {
+    deletedTabId: string;
+    activeTabId: string;
+    remainingCount: number;
+    tabs: DocumentTabSummary[];
+  };
   listDocumentTabs: () => DocumentTabSummary[];
   importSvgAsNewTab: (filename: string, rawSvg: string) => void;
   copySelectedLayers: () => number;
@@ -679,13 +702,17 @@ function runConsistentAudit(doc: StudioDocument): AuditReport {
   const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
   const boxes = measureLiveLayerBoundingBoxes(doc);
   const spatial = computeSpatialDiagnostics(layers, boxes, doc.artboard);
-  return runStockAudit(doc.svgString, doc.artboard, boxes, spatial);
+  return runStockAudit(doc.svgString, doc.artboard, boxes, spatial, {
+    documentName: doc.name,
+  });
 }
 
 function runConsistentSeamAudit(doc: StudioDocument): SeamAuditReport {
   const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
   const boxes = measureLiveLayerBoundingBoxes(doc);
-  return runSeamAudit(doc.svgString, doc.artboard, layers, boxes);
+  return runSeamAudit(doc.svgString, doc.artboard, layers, boxes, undefined, {
+    documentName: doc.name,
+  });
 }
 
 function makeTabFromDocument(doc: StudioDocument): DocumentTabState {
@@ -712,12 +739,23 @@ function makeTabFromDocument(doc: StudioDocument): DocumentTabState {
   };
 }
 
+function detectDocumentPatternFlag(doc: StudioDocument): boolean {
+  try {
+    const { svg } = parseSvgRoot(doc.svgString);
+    return isPatternSvgDocument(svg, doc.name);
+  } catch {
+    return false;
+  }
+}
+
 function summarizeTab(tab: DocumentTabState, activeTabId: string): DocumentTabSummary {
   const layers = extractLayers(
     tab.document.svgString,
     tab.document.motions,
     tab.document.lockedLayers
   );
+  const isEmpty = isDocumentEmpty(tab.document);
+  const isPattern = detectDocumentPatternFlag(tab.document);
   return {
     id: tab.id,
     name: tab.document.name,
@@ -725,6 +763,8 @@ function summarizeTab(tab: DocumentTabState, activeTabId: string): DocumentTabSu
     height: tab.document.artboard.height,
     preset: tab.document.artboard.preset,
     layerCount: layers.length,
+    isEmpty,
+    ...(isPattern ? { isPattern: true } : {}),
     isActive: tab.id === activeTabId,
   };
 }
@@ -988,11 +1028,32 @@ function upsertGalleryList(list: StudioDocument[], doc: StudioDocument): StudioD
   return next.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 }
 
+const FOLLOW_AI_STORAGE_KEY = 'vm_follow_ai_live';
+
+function loadInitialFollowAiLive(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    const raw = window.localStorage.getItem(FOLLOW_AI_STORAGE_KEY);
+    if (raw === 'false' || raw === '0') return false;
+    if (raw === 'true' || raw === '1') return true;
+  } catch {
+    // Ignore storage read errors
+  }
+  return true;
+}
+
 const saveTimersByDocId = new Map<string, ReturnType<typeof setTimeout>>();
 
+function cancelScheduledPersistDocument(docId: string): void {
+  const existing = saveTimersByDocId.get(docId);
+  if (existing) {
+    clearTimeout(existing);
+    saveTimersByDocId.delete(docId);
+  }
+}
+
 function schedulePersistDocument(doc: StudioDocument): void {
-  const existing = saveTimersByDocId.get(doc.id);
-  if (existing) clearTimeout(existing);
+  cancelScheduledPersistDocument(doc.id);
   const timer = setTimeout(() => {
     saveTimersByDocId.delete(doc.id);
     void projectGallery.saveProject(doc);
@@ -1001,11 +1062,7 @@ function schedulePersistDocument(doc: StudioDocument): void {
 }
 
 function persistDocumentImmediately(doc: StudioDocument): Promise<void> {
-  const existing = saveTimersByDocId.get(doc.id);
-  if (existing) {
-    clearTimeout(existing);
-    saveTimersByDocId.delete(doc.id);
-  }
+  cancelScheduledPersistDocument(doc.id);
   return projectGallery.saveProject(doc);
 }
 
@@ -1026,6 +1083,7 @@ function getCommandBus(): StudioCommandBus {
       return targetTab.document;
     },
     getMode: () => useStudioStore.getState().mode,
+    shouldFollowAi: () => useStudioStore.getState().followAiLive,
     commitDocument: (nextDoc, recordHistory, tabId) => {
       useStudioStore.setState((state) => {
         const isBackgroundTab = Boolean(tabId && tabId !== state.activeTabId);
@@ -1061,7 +1119,8 @@ function getCommandBus(): StudioCommandBus {
             historyFuture = [];
           }
 
-          if (changed) {
+          const shouldPersist = changed && !isDocumentEmpty(nextDoc);
+          if (shouldPersist) {
             schedulePersistDocument(nextDoc);
           }
 
@@ -1081,9 +1140,11 @@ function getCommandBus(): StudioCommandBus {
 
           return {
             tabs: nextTabs,
+            ...(shouldPersist
+              ? { galleryProjects: upsertGalleryList(state.galleryProjects, nextDoc) }
+              : {}),
             ...(changed
               ? {
-                  galleryProjects: upsertGalleryList(state.galleryProjects, nextDoc),
                   backgroundActivityTabIds: {
                     ...state.backgroundActivityTabIds,
                     [tabId]: Date.now(),
@@ -1135,7 +1196,8 @@ function getCommandBus(): StudioCommandBus {
           }
         }
 
-        if (changed) {
+        const shouldPersist = changed && !isDocumentEmpty(nextDoc);
+        if (shouldPersist) {
           schedulePersistDocument(nextDoc);
         }
 
@@ -1164,7 +1226,7 @@ function getCommandBus(): StudioCommandBus {
           selectedLayerId: validIds[validIds.length - 1] ?? null,
           isolatedGroupId: nextIsolated,
           isolatedLayerIds: validSoloIds,
-          ...(changed
+          ...(shouldPersist
             ? { galleryProjects: upsertGalleryList(state.galleryProjects, nextDoc) }
             : {}),
         };
@@ -1296,7 +1358,21 @@ function getCommandBus(): StudioCommandBus {
     tabs: {
       createTab: (input) => useStudioStore.getState().createDocumentTab(input),
       listTabs: () => useStudioStore.getState().listDocumentTabs(),
-      switchTab: (tabId) => useStudioStore.getState().switchDocumentTab(tabId),
+      switchTab: (tabId, options) => useStudioStore.getState().switchDocumentTab(tabId, options),
+      renameTab: (tabId, newName) => {
+        const before = useStudioStore.getState();
+        if (!before.tabs.some((t) => t.id === tabId)) {
+          throw new Error(`Document tab "${tabId}" not found`);
+        }
+        before.renameDocumentTab(tabId, newName);
+        const after = useStudioStore.getState();
+        const updated = after.tabs.find((t) => t.id === tabId);
+        if (!updated) {
+          throw new Error(`Document tab "${tabId}" not found`);
+        }
+        return summarizeTab(updated, after.activeTabId);
+      },
+      deleteTab: (tabId) => useStudioStore.getState().deleteDocumentTab(tabId),
     },
   });
   return commandBusSingleton;
@@ -1305,6 +1381,9 @@ function getCommandBus(): StudioCommandBus {
 export const useStudioStore = create<StudioStoreState>((set, get) => ({
   tabs: [initialTab],
   activeTabId: initialTab.id,
+  followAiLive: loadInitialFollowAiLive(),
+  aiActiveTabId: null,
+  aiLastActivity: null,
   backgroundActivityTabIds: {},
   clipboardLayers: [],
   clipboardSourceTabId: null,
@@ -1385,6 +1464,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     });
     defaultBridgeAdapter.subscribeHealth((health) => {
       set({ bridgeHealth: health });
+    });
+    defaultBridgeAdapter.subscribeAiTabActivity((event) => {
+      get().recordAiTabActivity(event);
     });
     defaultBridgeAdapter.startAutoConnect();
 
@@ -1496,7 +1578,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     }
     let result: CommandExecutionResult;
     try {
-      result = await bus.execute(command);
+      result = await bus.execute(command, { source });
     } finally {
       activeCoalesceKey = prevKey;
       if (source === 'bridge') {
@@ -1554,6 +1636,28 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       commandLog: [entry, ...state.commandLog].slice(0, 80),
       ...(isMcpWrite ? { lastMcpEditAt: Date.now() } : {}),
     }));
+
+    if (isMcpWrite) {
+      const resolvedTabId =
+        cmdTabId ??
+        (result.commandType === 'create_document_tab' ||
+        result.commandType === 'switch_document_tab' ||
+        result.commandType === 'rename_tab'
+          ? (result.data as { tab?: { id?: string } } | undefined)?.tab?.id
+          : undefined) ??
+        get().activeTabId;
+      if (resolvedTabId) {
+        const matchedTab = get().tabs.find((t) => t.id === resolvedTabId);
+        if (matchedTab) {
+          get().recordAiTabActivity({
+            tabId: resolvedTabId,
+            tabName: matchedTab.document.name,
+            action: result.commandType,
+            timestamp: Date.now(),
+          });
+        }
+      }
+    }
 
     return result;
   },
@@ -2176,9 +2280,74 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     }
   },
 
+  setFollowAiLive: (enabled) => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(FOLLOW_AI_STORAGE_KEY, enabled ? 'true' : 'false');
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+    set({ followAiLive: enabled });
+    if (enabled) {
+      const state = get();
+      if (
+        state.aiActiveTabId &&
+        state.aiActiveTabId !== state.activeTabId &&
+        state.tabs.some((t) => t.id === state.aiActiveTabId)
+      ) {
+        state.switchDocumentTab(state.aiActiveTabId, { activateInUi: true });
+      }
+    }
+  },
+
+  recordAiTabActivity: (event) => {
+    const state = get();
+    const matchedTab = state.tabs.find((t) => t.id === event.tabId);
+    const resolvedName = event.tabName?.trim() || matchedTab?.document.name || event.tabId;
+    const normalized: AiTabActivityEvent = {
+      tabId: event.tabId,
+      tabName: resolvedName,
+      action: event.action,
+      timestamp: event.timestamp || Date.now(),
+    };
+
+    if (matchedTab && state.followAiLive && event.tabId !== state.activeTabId) {
+      set({
+        aiActiveTabId: event.tabId,
+        aiLastActivity: normalized,
+      });
+      get().switchDocumentTab(event.tabId, { activateInUi: true });
+      return;
+    }
+
+    set((prev) => ({
+      aiActiveTabId: matchedTab ? event.tabId : prev.aiActiveTabId,
+      aiLastActivity: normalized,
+      ...(matchedTab && event.tabId !== prev.activeTabId
+        ? {
+            backgroundActivityTabIds: {
+              ...prev.backgroundActivityTabIds,
+              [event.tabId]: normalized.timestamp,
+            },
+          }
+        : {}),
+    }));
+  },
+
+  jumpToAiActiveTab: () => {
+    const state = get();
+    const targetId = state.aiLastActivity?.tabId ?? state.aiActiveTabId;
+    if (!targetId) return;
+    if (state.tabs.some((t) => t.id === targetId)) {
+      state.switchDocumentTab(targetId, { activateInUi: true });
+    }
+  },
+
   createDocumentTab: (options) => {
     lastCoalescedHistory = null;
     const state = get();
+    const activateInUi = options?.activateInUi !== false;
     const syncedTabs = syncActiveTabInList(state.tabs, state.activeTabId, {
       document: state.document,
       selectedLayerIds: state.selectedLayerIds,
@@ -2227,7 +2396,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     const docId = `doc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
     const nextIndex = syncedTabs.length + 1;
     const name = options?.name?.trim() || `Untitled ${nextIndex}`;
-    const svgString = createBlankStudioSvg(width, height, backgroundColor);
+    const svgString = createBlankStudioSvg(width, height, backgroundColor, {
+      isPattern: options?.isPattern,
+    });
 
     const newDoc: StudioDocument = {
       id: docId,
@@ -2261,12 +2432,35 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       panY: 0,
     };
 
+    // NOTE: Brand-new blank tabs are intentionally NOT persisted to Gallery until artwork is drawn.
+    const nextTabs = [...syncedTabs, newTab];
+
+    if (!activateInUi) {
+      projectGallery.saveOpenTabSession(
+        nextTabs.map((t) => t.id),
+        state.activeTabId
+      );
+      set({
+        tabs: nextTabs,
+        aiActiveTabId: newTab.id,
+        aiLastActivity: {
+          tabId: newTab.id,
+          tabName: newDoc.name,
+          action: 'create_document_tab',
+          timestamp: Date.now(),
+        },
+        backgroundActivityTabIds: {
+          ...state.backgroundActivityTabIds,
+          [newTab.id]: Date.now(),
+        },
+      });
+      return summarizeTab(newTab, state.activeTabId);
+    }
+
     const layers = extractLayers(newDoc.svgString, newDoc.motions, newDoc.lockedLayers);
     const auditReport = runConsistentAudit(newDoc);
     const seamAuditReport = runConsistentSeamAudit(newDoc);
     stopLiveRevealTimer();
-    void persistDocumentImmediately(newDoc);
-    const nextTabs = [...syncedTabs, newTab];
     projectGallery.saveOpenTabSession(
       nextTabs.map((t) => t.id),
       newTab.id
@@ -2292,16 +2486,16 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       panX: 0,
       panY: 0,
       contextMenu: null,
-      galleryProjects: upsertGalleryList(state.galleryProjects, newDoc),
       playback: { ...state.playback, isPlaying: false, currentTime: 0 },
     });
 
     return summarizeTab(newTab, newTab.id);
   },
 
-  switchDocumentTab: (tabId) => {
+  switchDocumentTab: (tabId, options) => {
     lastCoalescedHistory = null;
     const state = get();
+    const activateInUi = options?.activateInUi !== false;
     const syncedTabs = syncActiveTabInList(state.tabs, state.activeTabId, {
       document: state.document,
       selectedLayerIds: state.selectedLayerIds,
@@ -2319,6 +2513,28 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     const target = syncedTabs.find((t) => t.id === tabId);
     if (!target) {
       throw new Error(`Document tab "${tabId}" not found`);
+    }
+
+    if (!activateInUi) {
+      set({
+        tabs: syncedTabs,
+        aiActiveTabId: target.id,
+        aiLastActivity: {
+          tabId: target.id,
+          tabName: target.document.name,
+          action: 'switch_document_tab',
+          timestamp: Date.now(),
+        },
+        ...(target.id !== state.activeTabId
+          ? {
+              backgroundActivityTabIds: {
+                ...state.backgroundActivityTabIds,
+                [target.id]: Date.now(),
+              },
+            }
+          : {}),
+      });
+      return summarizeTab(target, state.activeTabId);
     }
 
     const layers = extractLayers(
@@ -2374,16 +2590,23 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       let updatedDoc: StudioDocument | null = null;
       const nextTabs = state.tabs.map((t) => {
         if (t.id !== tabId) return t;
-        updatedDoc = { ...t.document, name: trimmed, updatedAt: Date.now() };
+        const baseDoc = t.id === state.activeTabId ? state.document : t.document;
+        updatedDoc = { ...baseDoc, name: trimmed, updatedAt: Date.now() };
         return { ...t, document: updatedDoc };
       });
-      if (updatedDoc) {
+      const shouldPersist = Boolean(updatedDoc && !isDocumentEmpty(updatedDoc));
+      if (updatedDoc && shouldPersist) {
         void persistDocumentImmediately(updatedDoc);
       }
+      const nextAiLastActivity =
+        state.aiLastActivity && state.aiLastActivity.tabId === tabId
+          ? { ...state.aiLastActivity, tabName: trimmed }
+          : state.aiLastActivity;
       return {
         tabs: nextTabs,
+        aiLastActivity: nextAiLastActivity,
         ...(state.activeTabId === tabId && updatedDoc ? { document: updatedDoc } : {}),
-        ...(updatedDoc
+        ...(updatedDoc && shouldPersist
           ? { galleryProjects: upsertGalleryList(state.galleryProjects, updatedDoc) }
           : {}),
       };
@@ -2396,16 +2619,32 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     const idx = state.tabs.findIndex((t) => t.id === tabId);
     if (idx === -1) return;
 
-    // Closing a tab NEVER deletes the project from the IndexedDB Gallery.
-    // Flush the closing tab's latest state so it remains safely archived in the Gallery.
     const closingDoc = tabId === state.activeTabId ? state.document : state.tabs[idx].document;
-    void persistDocumentImmediately(closingDoc);
-    let nextGallery = upsertGalleryList(state.galleryProjects, closingDoc);
+    const closingIsEmpty = isDocumentEmpty(closingDoc);
+    let nextGallery: StudioDocument[];
+
+    if (closingIsEmpty) {
+      // Never save an untouched empty tab to the Gallery when closing it.
+      cancelScheduledPersistDocument(closingDoc.id);
+      void projectGallery.deleteProject(closingDoc.id);
+      nextGallery = state.galleryProjects.filter((p) => p.id !== closingDoc.id);
+    } else {
+      // Closing a non-empty tab NEVER deletes the project from the IndexedDB Gallery.
+      // Flush the closing tab's latest state so it remains safely archived in the Gallery.
+      void persistDocumentImmediately(closingDoc);
+      nextGallery = upsertGalleryList(state.galleryProjects, closingDoc);
+    }
+
+    const nextBackgroundActivity = { ...state.backgroundActivityTabIds };
+    delete nextBackgroundActivity[tabId];
+    const nextAiActiveTabId = state.aiActiveTabId === tabId ? null : state.aiActiveTabId;
+    const nextAiLastActivity =
+      state.aiLastActivity?.tabId === tabId ? null : state.aiLastActivity;
 
     const remaining = state.tabs.filter((t) => t.id !== tabId);
 
     if (remaining.length === 0) {
-      // Always keep at least one blank tab open
+      // Always keep at least one blank tab open (do NOT insert blank tab into Gallery until drawn on)
       const width = ARTBOARD_PRESETS['16:9-4k'].width;
       const height = ARTBOARD_PRESETS['16:9-4k'].height;
       const docId = `doc_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -2426,13 +2665,14 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       };
       const blankTab = makeTabFromDocument(blankDoc);
       const layers = extractLayers(blankDoc.svgString, blankDoc.motions, blankDoc.lockedLayers);
-      void persistDocumentImmediately(blankDoc);
-      nextGallery = upsertGalleryList(nextGallery, blankDoc);
       projectGallery.saveOpenTabSession([blankTab.id], blankTab.id);
       stopLiveRevealTimer();
       set({
         tabs: [blankTab],
         activeTabId: blankTab.id,
+        aiActiveTabId: nextAiActiveTabId,
+        aiLastActivity: nextAiLastActivity,
+        backgroundActivityTabIds: {},
         document: blankDoc,
         layers,
         auditReport: runConsistentAudit(blankDoc),
@@ -2460,7 +2700,13 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         remaining.map((t) => t.id),
         state.activeTabId
       );
-      set({ tabs: remaining, galleryProjects: nextGallery });
+      set({
+        tabs: remaining,
+        galleryProjects: nextGallery,
+        backgroundActivityTabIds: nextBackgroundActivity,
+        aiActiveTabId: nextAiActiveTabId,
+        aiLastActivity: nextAiLastActivity,
+      });
       return;
     }
 
@@ -2481,6 +2727,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     set({
       tabs: remaining,
       activeTabId: nextActive.id,
+      aiActiveTabId: nextAiActiveTabId,
+      aiLastActivity: nextAiLastActivity,
+      backgroundActivityTabIds: nextBackgroundActivity,
       document: nextActive.document,
       layers,
       auditReport: runConsistentAudit(nextActive.document),
@@ -2500,6 +2749,22 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       contextMenu: null,
       galleryProjects: nextGallery,
     });
+  },
+
+  deleteDocumentTab: (tabId) => {
+    const before = get();
+    if (!before.tabs.some((t) => t.id === tabId)) {
+      throw new Error(`Document tab "${tabId}" not found`);
+    }
+    before.closeDocumentTab(tabId);
+    const after = get();
+    const tabs = after.listDocumentTabs();
+    return {
+      deletedTabId: tabId,
+      activeTabId: after.activeTabId,
+      remainingCount: tabs.length,
+      tabs,
+    };
   },
 
   listDocumentTabs: () => {
@@ -2857,8 +3122,6 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       };
       const blankTab = makeTabFromDocument(blankDoc);
       const layers = extractLayers(blankDoc.svgString, blankDoc.motions, blankDoc.lockedLayers);
-      await persistDocumentImmediately(blankDoc);
-      const withBlankGallery = upsertGalleryList(nextGallery, blankDoc);
       projectGallery.saveOpenTabSession([blankTab.id], blankTab.id);
       stopLiveRevealTimer();
       set({
@@ -2881,7 +3144,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         panX: 0,
         panY: 0,
         contextMenu: null,
-        galleryProjects: withBlankGallery,
+        galleryProjects: nextGallery,
       });
       get().showToast('Project deleted from Gallery');
       return;

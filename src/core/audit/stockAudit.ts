@@ -1067,11 +1067,86 @@ export function resolveClipAwareLayerBox(
  * - SEMI_TRANSPARENT_OPACITY (native SVG opacity preserved for Adobe Illustrator EPS-10 flattener)
  * - CLIP_OR_MASK_COMPLEXITY (native SVG <clipPath> / <mask> preserved for Illustrator export)
  */
+const PATTERN_TOKEN_RE = /\b(?:seamless|pattern|tileable|repeat[\s_-]?tile)\b/i;
+
+function matchesPatternName(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  const normalized = raw
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/[^a-zA-Z0-9]+/g, ' ')
+    .trim();
+  return normalized.length > 0 && PATTERN_TOKEN_RE.test(normalized);
+}
+
+/**
+ * Deterministic detector for seamless/edge-bleeding pattern documents.
+ * Returns true when `<svg>` or a root `<g>` is explicitly tagged with `data-vm-pattern="true"` /
+ * `data-pattern="true"` / `data-vm-role="pattern"`, OR when the document/tab name or a top-level
+ * `<g>` id/name identifies the artwork as a seamless/tileable pattern.
+ */
+export function isPatternSvgDocument(svgOrMarkup: Element | string, documentName?: string): boolean {
+  let svg: Element | null = null;
+  if (typeof svgOrMarkup === 'string') {
+    if (matchesPatternName(documentName)) {
+      return true;
+    }
+    try {
+      const parsed = new DOMParser().parseFromString(svgOrMarkup, 'image/svg+xml');
+      svg = parsed.querySelector('svg');
+    } catch {
+      return false;
+    }
+  } else {
+    svg = svgOrMarkup;
+  }
+  if (!svg) {
+    return matchesPatternName(documentName);
+  }
+  const rootFlag = (
+    svg.getAttribute('data-vm-pattern') ??
+    svg.getAttribute('data-pattern') ??
+    ''
+  )
+    .trim()
+    .toLowerCase();
+  if (rootFlag === 'true' || rootFlag === '1' || rootFlag === 'yes') {
+    return true;
+  }
+  if (matchesPatternName(documentName)) {
+    return true;
+  }
+  for (const child of Array.from(svg.children)) {
+    if (child.tagName.toLowerCase() !== 'g') continue;
+    const gFlag = (
+      child.getAttribute('data-vm-pattern') ??
+      child.getAttribute('data-pattern') ??
+      ''
+    )
+      .trim()
+      .toLowerCase();
+    const gRole = (child.getAttribute('data-vm-role') ?? '').trim().toLowerCase();
+    if (gFlag === 'true' || gFlag === '1' || gFlag === 'yes' || gRole === 'pattern') {
+      return true;
+    }
+    if (matchesPatternName(child.getAttribute('id')) || matchesPatternName(child.getAttribute('data-name'))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export interface StockAuditOptions {
+  documentName?: string;
+  isPattern?: boolean;
+}
+
 export function runStockAudit(
   svgString: string,
   artboard: { width: number; height: number },
   boundingBoxes?: LayerBoundingBox[],
-  spatialDiagnostics?: SpatialDiagnostics
+  spatialDiagnostics?: SpatialDiagnostics,
+  options?: StockAuditOptions
 ): AuditReport {
   const issues: AuditIssue[] = [];
   const infoCounts: Partial<Record<AuditHazardCode, number>> = {};
@@ -1108,6 +1183,8 @@ export function runStockAudit(
   let hintSeq = 0;
   const nextId = () => `audit_${++issueSeq}`;
   const nextHintId = () => `hint_${++hintSeq}`;
+
+  const isPatternDoc = options?.isPattern === true || isPatternSvgDocument(svg, options?.documentName);
 
   const allElements = Array.from(svg.querySelectorAll('*'));
   let drawableElementCount = 0;
@@ -1642,7 +1719,7 @@ export function runStockAudit(
         const topBleed = y1 < -bleedTol ? Math.round(-y1 * 100) / 100 : 0;
         const rightBleed = x2 > artboard.width + bleedTol ? Math.round((x2 - artboard.width) * 100) / 100 : 0;
         const bottomBleed = y2 > artboard.height + bleedTol ? Math.round((y2 - artboard.height) * 100) / 100 : 0;
-        if (leftBleed > 0 || topBleed > 0 || rightBleed > 0 || bottomBleed > 0) {
+        if ((leftBleed > 0 || topBleed > 0 || rightBleed > 0 || bottomBleed > 0) && (!isPatternDoc || Boolean(inClipPath))) {
           const bleedParts = [
             leftBleed > 0 ? `left ${leftBleed}px` : '',
             rightBleed > 0 ? `right ${rightBleed}px` : '',
@@ -1776,7 +1853,7 @@ export function runStockAudit(
       b.x + b.width > artboard.width + oobMargin ||
       b.y + b.height > artboard.height + oobMargin);
 
-  if (boundingBoxes && boundingBoxes.length > 0) {
+  if (!isPatternDoc && boundingBoxes && boundingBoxes.length > 0) {
     for (const rawBox of boundingBoxes) {
       if (rawBox.width === 0 && rawBox.height === 0) continue;
       if (
@@ -1802,23 +1879,25 @@ export function runStockAudit(
   }
 
   if (spatialDiagnostics) {
-    for (const id of spatialDiagnostics.outOfBounds) {
-      if (reportedOob.has(id)) continue;
-      const rawBBox = bboxByLayerId.get(id);
-      if (rawBBox) {
-        const clippedBox = resolveClipAwareLayerBox(svg, id, rawBBox, clipPathBoundsLookup);
-        if (!isBoxExceedingArtboard(clippedBox)) continue;
+    if (!isPatternDoc) {
+      for (const id of spatialDiagnostics.outOfBounds) {
+        if (reportedOob.has(id)) continue;
+        const rawBBox = bboxByLayerId.get(id);
+        if (rawBBox) {
+          const clippedBox = resolveClipAwareLayerBox(svg, id, rawBBox, clipPathBoundsLookup);
+          if (!isBoxExceedingArtboard(clippedBox)) continue;
+        }
+        reportedOob.add(id);
+        issues.push({
+          id: nextId(),
+          code: 'OUT_OF_BOUNDS_GEOMETRY',
+          severity: 'WARN',
+          layerId: id,
+          elementTag: 'g',
+          message: `Layer "${id}" clips outside the ${artboard.width}×${artboard.height} artboard bounds.`,
+          autoFixable: false,
+        });
       }
-      reportedOob.add(id);
-      issues.push({
-        id: nextId(),
-        code: 'OUT_OF_BOUNDS_GEOMETRY',
-        severity: 'WARN',
-        layerId: id,
-        elementTag: 'g',
-        message: `Layer "${id}" clips outside the ${artboard.width}×${artboard.height} artboard bounds.`,
-        autoFixable: false,
-      });
     }
 
     // Non-blocking Composition Hints (NOT EPS-10 warnings)

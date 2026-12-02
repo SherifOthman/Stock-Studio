@@ -105,6 +105,84 @@ export function saveInspectionShotsToDisk(
   };
 }
 
+export interface TabOverviewShotInput {
+  tabName: string;
+  dataUrl: string;
+}
+
+/**
+ * Produces a clean, readable filename stem for tab overview JPEGs (e.g.
+ * `"Ramadan Lanterns Seamless Pattern"` -> `"Ramadan_Lanterns_Seamless_Pattern"`),
+ * strictly rejecting path separators, dots, and illegal OS filename characters.
+ */
+export function sanitizeTabOverviewFilename(tabName: string): string {
+  const cleaned = tabName
+    .trim()
+    .replace(/\.[^.]+$/i, '')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 80);
+  return cleaned || 'Untitled_Tab';
+}
+
+/**
+ * Saves 1 full-artboard preview JPEG per tab named cleanly after each tab into `inspection-shots/`
+ * WITHOUT deleting unrelated existing files unless `options.clearFolder === true`.
+ */
+export function saveTabOverviewShotsToDisk(
+  shots: TabOverviewShotInput[],
+  options?: { clearFolder?: boolean; overrideDir?: string }
+): SaveInspectionShotsResult {
+  if (!shots || shots.length === 0) {
+    throw new Error('No tab overview shots were rendered to save.');
+  }
+
+  const baseDir = getInspectionShotsDir(options?.overrideDir);
+  fs.mkdirSync(baseDir, { recursive: true });
+
+  if (options?.clearFolder === true) {
+    for (const entry of fs.readdirSync(baseDir)) {
+      const entryPath = path.resolve(baseDir, entry);
+      assertPathConfined(baseDir, entryPath);
+      try {
+        const stat = fs.lstatSync(entryPath);
+        if (stat.isFile() || stat.isSymbolicLink()) {
+          fs.unlinkSync(entryPath);
+        }
+      } catch {
+        // Ignore transient unlink errors
+      }
+    }
+  }
+
+  const usedStems = new Set<string>();
+  const files: string[] = [];
+
+  for (const shot of shots) {
+    const baseStem = sanitizeTabOverviewFilename(shot.tabName);
+    let stem = baseStem;
+    let suffix = 2;
+    while (usedStems.has(stem.toLowerCase())) {
+      stem = `${baseStem}_${suffix++}`;
+    }
+    usedStems.add(stem.toLowerCase());
+
+    const filename = `${stem}.jpg`;
+    const fullPath = path.resolve(baseDir, filename);
+    assertPathConfined(baseDir, fullPath);
+
+    const bytes = decodeBase64Image(shot.dataUrl);
+    fs.writeFileSync(fullPath, bytes);
+    files.push(filename);
+  }
+
+  return {
+    folderPath: baseDir,
+    files,
+  };
+}
+
 export interface OpenInspectionFolderResult {
   opened: boolean;
   reusedExistingWindow?: boolean;

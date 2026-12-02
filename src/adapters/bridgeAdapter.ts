@@ -1,4 +1,5 @@
 import {
+  AiTabActivityEvent,
   BridgeConnectionStatus,
   BridgeHealthStatus,
   CommandExecutionResult,
@@ -6,7 +7,13 @@ import {
 
 export interface BridgeIncomingMessage {
   requestId?: string;
-  kind: 'execute_command' | 'ping' | 'kit_updated' | 'bridge_status' | 'inspection_shots_ready';
+  kind:
+    | 'execute_command'
+    | 'ping'
+    | 'kit_updated'
+    | 'bridge_status'
+    | 'inspection_shots_ready'
+    | 'ai:tab_activity';
   payload?: unknown;
   wsConnected?: boolean;
   tunnelActive?: boolean;
@@ -15,10 +22,15 @@ export interface BridgeIncomingMessage {
   count?: number;
   folderPath?: string;
   files?: string[];
+  tabId?: string;
+  tabName?: string;
+  action?: string;
+  timestamp?: number;
 }
 
 type StatusListener = (status: BridgeConnectionStatus, detail?: string) => void;
 type HealthListener = (health: BridgeHealthStatus) => void;
+type AiTabActivityListener = (event: AiTabActivityEvent) => void;
 type CommandHandler = (rawCommand: unknown) => Promise<CommandExecutionResult>;
 
 const DEFAULT_BRIDGE_HEALTH: BridgeHealthStatus = {
@@ -41,6 +53,7 @@ export class StudioBridgeAdapter {
   private health: BridgeHealthStatus = { ...DEFAULT_BRIDGE_HEALTH };
   private listeners = new Set<StatusListener>();
   private healthListeners = new Set<HealthListener>();
+  private aiTabActivityListeners = new Set<AiTabActivityListener>();
   private commandHandler: CommandHandler | null = null;
   private autoRetryEnabled = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -89,6 +102,19 @@ export class StudioBridgeAdapter {
     return () => {
       this.healthListeners.delete(listener);
     };
+  }
+
+  subscribeAiTabActivity(listener: AiTabActivityListener): () => void {
+    this.aiTabActivityListeners.add(listener);
+    return () => {
+      this.aiTabActivityListeners.delete(listener);
+    };
+  }
+
+  private emitAiTabActivity(event: AiTabActivityEvent): void {
+    for (const listener of this.aiTabActivityListeners) {
+      listener(event);
+    }
   }
 
   private updateHealth(next: BridgeHealthStatus): void {
@@ -202,6 +228,16 @@ export class StudioBridgeAdapter {
                 },
               })
             );
+            return;
+          }
+
+          if (msg.kind === 'ai:tab_activity' && typeof msg.tabId === 'string' && msg.tabId.trim()) {
+            this.emitAiTabActivity({
+              tabId: msg.tabId.trim(),
+              tabName: typeof msg.tabName === 'string' ? msg.tabName : undefined,
+              action: typeof msg.action === 'string' ? msg.action : 'update',
+              timestamp: typeof msg.timestamp === 'number' ? msg.timestamp : Date.now(),
+            });
             return;
           }
 

@@ -138,12 +138,65 @@ function measureTopLevelOverflowingGroupIndices(
   if (topGroups.length === 0) return overflowing;
   const checkAnalyticalOverflow = (gEl: Element): boolean => {
     const tolerance = 0.5;
+    const isPointOutside = (px: number, py: number): boolean =>
+      px < -tolerance || py < -tolerance || px > width + tolerance || py > height + tolerance;
+
+    const getCumulativeMatrix = (leaf: Element): { a: number; b: number; c: number; d: number; e: number; f: number } => {
+      const chain: Element[] = [];
+      let curr: Element | null = leaf;
+      while (curr && curr.tagName.toLowerCase() !== 'svg') {
+        chain.push(curr);
+        if (curr === gEl) break;
+        curr = curr.parentElement;
+      }
+      chain.reverse();
+      let a = 1;
+      let b = 0;
+      let c = 0;
+      let d = 1;
+      let e = 0;
+      let f = 0;
+      for (const node of chain) {
+        const tf = node.getAttribute('transform');
+        if (!tf || !tf.trim()) continue;
+        try {
+          const m = parseSvgTransformAttrToMatrix(tf);
+          const na = a * m.a + c * m.b;
+          const nb = b * m.a + d * m.b;
+          const nc = a * m.c + c * m.d;
+          const nd = b * m.c + d * m.d;
+          const ne = a * m.e + c * m.f + e;
+          const nf = b * m.e + d * m.f + f;
+          a = na;
+          b = nb;
+          c = nc;
+          d = nd;
+          e = ne;
+          f = nf;
+        } catch {
+          // Ignore malformed transform
+        }
+      }
+      return { a, b, c, d, e, f };
+    };
+
+    const checkPt = (
+      m: { a: number; b: number; c: number; d: number; e: number; f: number },
+      x: number,
+      y: number
+    ): boolean => {
+      const wx = m.a * x + m.c * y + m.e;
+      const wy = m.b * x + m.d * y + m.f;
+      return isPointOutside(wx, wy);
+    };
+
     const leaves = Array.from(
       gEl.querySelectorAll('path,rect,circle,ellipse,polygon,polyline,line')
     );
     for (const leaf of leaves) {
       if (leaf.closest('defs')) continue;
       const tag = leaf.tagName.toLowerCase();
+      const m = getCumulativeMatrix(leaf);
       if (tag === 'rect') {
         const x = Number.parseFloat(leaf.getAttribute('x') || '0');
         const y = Number.parseFloat(leaf.getAttribute('y') || '0');
@@ -156,7 +209,10 @@ function measureTopLevelOverflowingGroupIndices(
           Number.isFinite(h) &&
           w > 0 &&
           h > 0 &&
-          (x < -tolerance || y < -tolerance || x + w > width + tolerance || y + h > height + tolerance)
+          (checkPt(m, x, y) ||
+            checkPt(m, x + w, y) ||
+            checkPt(m, x, y + h) ||
+            checkPt(m, x + w, y + h))
         ) {
           return true;
         }
@@ -169,7 +225,10 @@ function measureTopLevelOverflowingGroupIndices(
           Number.isFinite(cy) &&
           Number.isFinite(r) &&
           r > 0 &&
-          (cx - r < -tolerance || cy - r < -tolerance || cx + r > width + tolerance || cy + r > height + tolerance)
+          (checkPt(m, cx - r, cy) ||
+            checkPt(m, cx + r, cy) ||
+            checkPt(m, cx, cy - r) ||
+            checkPt(m, cx, cy + r))
         ) {
           return true;
         }
@@ -183,7 +242,10 @@ function measureTopLevelOverflowingGroupIndices(
           Number.isFinite(cy) &&
           Number.isFinite(rx) &&
           Number.isFinite(ry) &&
-          (cx - rx < -tolerance || cy - ry < -tolerance || cx + rx > width + tolerance || cy + ry > height + tolerance)
+          (checkPt(m, cx - rx, cy) ||
+            checkPt(m, cx + rx, cy) ||
+            checkPt(m, cx, cy - ry) ||
+            checkPt(m, cx, cy + ry))
         ) {
           return true;
         }
@@ -192,12 +254,7 @@ function measureTopLevelOverflowingGroupIndices(
         const y1 = Number.parseFloat(leaf.getAttribute('y1') || '0');
         const x2 = Number.parseFloat(leaf.getAttribute('x2') || '0');
         const y2 = Number.parseFloat(leaf.getAttribute('y2') || '0');
-        if (
-          Math.min(x1, x2) < -tolerance ||
-          Math.min(y1, y2) < -tolerance ||
-          Math.max(x1, x2) > width + tolerance ||
-          Math.max(y1, y2) > height + tolerance
-        ) {
+        if (checkPt(m, x1, y1) || checkPt(m, x2, y2)) {
           return true;
         }
       } else if (tag === 'polygon' || tag === 'polyline') {
@@ -206,45 +263,103 @@ function measureTopLevelOverflowingGroupIndices(
           for (let i = 0; i + 1 < nums.length; i += 2) {
             const px = Number.parseFloat(nums[i]);
             const py = Number.parseFloat(nums[i + 1]);
-            if (px < -tolerance || py < -tolerance || px > width + tolerance || py > height + tolerance) {
+            if (checkPt(m, px, py)) {
               return true;
             }
           }
         }
       } else if (tag === 'path') {
         const d = leaf.getAttribute('d') || '';
-        const tokenRe = /([MLCQSTAZmlcqstaz])|(-?\d*\.?\d+(?:e[+-]?\d+)?)/g;
-        let cmd = '';
-        let pairIdx = 0;
-        let curX = 0;
-        let curY = 0;
-        let pendingX = 0;
+        const tokenRe = /([MLCQSTAHVZmlcqstahvz])|(-?\d*\.?\d+(?:e[+-]?\d+)?)/g;
+        const tokens: string[] = [];
         let match: RegExpExecArray | null;
         while ((match = tokenRe.exec(d)) !== null) {
-          if (match[1]) {
-            cmd = match[1];
-            pairIdx = 0;
+          tokens.push(match[0]);
+        }
+        let ti = 0;
+        let cmd = '';
+        let curX = 0;
+        let curY = 0;
+        let startX = 0;
+        let startY = 0;
+        const nextNum = (): number | null => {
+          if (ti >= tokens.length || /^[a-zA-Z]$/.test(tokens[ti])) return null;
+          const v = Number.parseFloat(tokens[ti++]);
+          return Number.isFinite(v) ? v : null;
+        };
+        while (ti < tokens.length) {
+          if (/^[a-zA-Z]$/.test(tokens[ti])) {
+            cmd = tokens[ti++];
+          } else if (!cmd) {
+            ti++;
             continue;
           }
-          const val = Number.parseFloat(match[2]);
-          if (!Number.isFinite(val)) continue;
-          if (cmd === 'M' || cmd === 'L' || cmd === 'T' || cmd === 'C' || cmd === 'S' || cmd === 'Q') {
-            if (pairIdx % 2 === 0) {
-              pendingX = val;
-            } else {
-              curX = pendingX;
-              curY = val;
-              if (curX < -tolerance || curY < -tolerance || curX > width + tolerance || curY > height + tolerance) {
-                return true;
-              }
+          const upper = cmd.toUpperCase();
+          const rel = cmd !== upper;
+          if (upper === 'Z') {
+            curX = startX;
+            curY = startY;
+            cmd = '';
+          } else if (upper === 'M' || upper === 'L' || upper === 'T') {
+            const x = nextNum();
+            const y = nextNum();
+            if (x === null || y === null) break;
+            curX = rel ? curX + x : x;
+            curY = rel ? curY + y : y;
+            if (upper === 'M') {
+              startX = curX;
+              startY = curY;
+              cmd = rel ? 'l' : 'L';
             }
-            pairIdx++;
-          } else if (cmd === 'H') {
-            curX = val;
-            if (curX < -tolerance || curX > width + tolerance) return true;
-          } else if (cmd === 'V') {
-            curY = val;
-            if (curY < -tolerance || curY > height + tolerance) return true;
+            if (checkPt(m, curX, curY)) return true;
+          } else if (upper === 'H') {
+            const x = nextNum();
+            if (x === null) break;
+            curX = rel ? curX + x : x;
+            if (checkPt(m, curX, curY)) return true;
+          } else if (upper === 'V') {
+            const y = nextNum();
+            if (y === null) break;
+            curY = rel ? curY + y : y;
+            if (checkPt(m, curX, curY)) return true;
+          } else if (upper === 'C') {
+            const x1 = nextNum();
+            const y1 = nextNum();
+            const x2 = nextNum();
+            const y2 = nextNum();
+            const x = nextNum();
+            const y = nextNum();
+            if (x1 === null || y1 === null || x2 === null || y2 === null || x === null || y === null) break;
+            const wx1 = rel ? curX + x1 : x1;
+            const wy1 = rel ? curY + y1 : y1;
+            const wx2 = rel ? curX + x2 : x2;
+            const wy2 = rel ? curY + y2 : y2;
+            curX = rel ? curX + x : x;
+            curY = rel ? curY + y : y;
+            if (checkPt(m, wx1, wy1) || checkPt(m, wx2, wy2) || checkPt(m, curX, curY)) return true;
+          } else if (upper === 'S' || upper === 'Q') {
+            const x1 = nextNum();
+            const y1 = nextNum();
+            const x = nextNum();
+            const y = nextNum();
+            if (x1 === null || y1 === null || x === null || y === null) break;
+            const wx1 = rel ? curX + x1 : x1;
+            const wy1 = rel ? curY + y1 : y1;
+            curX = rel ? curX + x : x;
+            curY = rel ? curY + y : y;
+            if (checkPt(m, wx1, wy1) || checkPt(m, curX, curY)) return true;
+          } else if (upper === 'A') {
+            const rx = nextNum();
+            const ry = nextNum();
+            const rot = nextNum();
+            const large = nextNum();
+            const sweep = nextNum();
+            const x = nextNum();
+            const y = nextNum();
+            if (rx === null || ry === null || rot === null || large === null || sweep === null || x === null || y === null) break;
+            curX = rel ? curX + x : x;
+            curY = rel ? curY + y : y;
+            if (checkPt(m, curX, curY)) return true;
           }
         }
       }
@@ -1615,11 +1730,13 @@ export function getLayerSvgDetails(
 export function createBlankStudioSvg(
   width: number,
   height: number,
-  backgroundColor = '#0D1220'
+  backgroundColor = '#0D1220',
+  options?: { isPattern?: boolean }
 ): string {
   const ox = Math.round(width / 2);
   const oy = Math.round(height / 2);
-  return `<svg xmlns="${SVG_NS}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
+  const patternAttr = options?.isPattern ? ' data-vm-pattern="true"' : '';
+  return `<svg xmlns="${SVG_NS}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}"${patternAttr}>
   <defs></defs>
   <g id="BG_Backdrop" data-name="Background" data-vm-x="0" data-vm-y="0" data-vm-sx="1" data-vm-sy="1" data-vm-rot="0" data-vm-ox="${ox}" data-vm-oy="${oy}">
     <rect x="0" y="0" width="${width}" height="${height}" fill="${backgroundColor}" />

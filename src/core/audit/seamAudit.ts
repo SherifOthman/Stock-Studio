@@ -1,5 +1,5 @@
 import { LayerBoundingBox, SeamAuditReport, SeamDefect, VectorLayerMeta } from '../types';
-import { resolveClipAwareLayerBox } from './stockAudit';
+import { isPatternSvgDocument, resolveClipAwareLayerBox } from './stockAudit';
 
 function isBackdropLayer(meta: VectorLayerMeta, area: number, artboardArea: number): boolean {
   if (meta.role === 'backdrop') return true;
@@ -760,12 +760,15 @@ export function runSeamAudit(
   artboard: { width: number; height: number },
   layers: VectorLayerMeta[],
   boundingBoxes: LayerBoundingBox[],
-  targetLayerId?: string
+  targetLayerId?: string,
+  options?: { documentName?: string; isPattern?: boolean }
 ): SeamAuditReport {
   const parser = new DOMParser();
   const doc = parser.parseFromString(svgString, 'image/svg+xml');
   const svg = doc.documentElement;
   const artboardArea = Math.max(1, artboard.width * artboard.height);
+  const isPatternDoc =
+    options?.isPattern === true || (Boolean(svg) && isPatternSvgDocument(svg, options?.documentName));
 
   const boxById = new Map<string, LayerBoundingBox>();
   for (const b of boundingBoxes) {
@@ -813,49 +816,52 @@ export function runSeamAudit(
   };
 
   // 1. Objective Out-of-Bounds Geometry Check ([0, width] x [0, height], clipPath-aware)
+  // Seamless/bleed pattern documents intentionally extend motifs across artboard edges and are clipped cleanly at export.
   const OOB_TOLERANCE_PX = 1;
-  for (const meta of scopedLayers) {
-    const rawBox = boxById.get(meta.id);
-    if (!rawBox || (rawBox.width <= 0 && rawBox.height <= 0)) continue;
-    const box = svg ? resolveClipAwareLayerBox(svg, meta.id, rawBox) : rawBox;
-    if (box.width <= 0 && box.height <= 0) continue;
-    const area = box.width * box.height;
-    if (isBackdropLayer(meta, area, artboardArea)) continue;
+  if (!isPatternDoc) {
+    for (const meta of scopedLayers) {
+      const rawBox = boxById.get(meta.id);
+      if (!rawBox || (rawBox.width <= 0 && rawBox.height <= 0)) continue;
+      const box = svg ? resolveClipAwareLayerBox(svg, meta.id, rawBox) : rawBox;
+      if (box.width <= 0 && box.height <= 0) continue;
+      const area = box.width * box.height;
+      if (isBackdropLayer(meta, area, artboardArea)) continue;
 
-    const right = box.x + box.width;
-    const bottom = box.y + box.height;
-    const cx = box.x + box.width / 2;
-    const cy = box.y + box.height / 2;
+      const right = box.x + box.width;
+      const bottom = box.y + box.height;
+      const cx = box.x + box.width / 2;
+      const cy = box.y + box.height / 2;
 
-    const overLeft = box.x < -OOB_TOLERANCE_PX ? Math.round(-box.x) : 0;
-    const overTop = box.y < -OOB_TOLERANCE_PX ? Math.round(-box.y) : 0;
-    const overRight =
-      right > artboard.width + OOB_TOLERANCE_PX ? Math.round(right - artboard.width) : 0;
-    const overBottom =
-      bottom > artboard.height + OOB_TOLERANCE_PX ? Math.round(bottom - artboard.height) : 0;
+      const overLeft = box.x < -OOB_TOLERANCE_PX ? Math.round(-box.x) : 0;
+      const overTop = box.y < -OOB_TOLERANCE_PX ? Math.round(-box.y) : 0;
+      const overRight =
+        right > artboard.width + OOB_TOLERANCE_PX ? Math.round(right - artboard.width) : 0;
+      const overBottom =
+        bottom > artboard.height + OOB_TOLERANCE_PX ? Math.round(bottom - artboard.height) : 0;
 
-    if (overLeft || overTop || overRight || overBottom) {
-      const edges: string[] = [];
-      if (overLeft) edges.push(`left by ${overLeft}px`);
-      if (overTop) edges.push(`top by ${overTop}px`);
-      if (overRight) edges.push(`right by ${overRight}px`);
-      if (overBottom) edges.push(`bottom by ${overBottom}px`);
-      const maxOver = Math.max(overLeft, overTop, overRight, overBottom);
+      if (overLeft || overTop || overRight || overBottom) {
+        const edges: string[] = [];
+        if (overLeft) edges.push(`left by ${overLeft}px`);
+        if (overTop) edges.push(`top by ${overTop}px`);
+        if (overRight) edges.push(`right by ${overRight}px`);
+        if (overBottom) edges.push(`bottom by ${overBottom}px`);
+        const maxOver = Math.max(overLeft, overTop, overRight, overBottom);
 
-      pushDefect(`oob:${meta.id}`, {
-        type: 'OUT_OF_BOUNDS',
-        severity: maxOver >= 20 ? 'high' : 'medium',
-        groupId: meta.parentId ?? undefined,
-        layerId: meta.id,
-        approxCoords: fmtCoords(
-          Math.max(0, Math.min(artboard.width, cx)),
-          Math.max(0, Math.min(artboard.height, cy))
-        ),
-        bbox: roundBox(box),
-        detail: `"${meta.id}" extends outside the ${artboard.width}×${artboard.height} artboard (${edges.join(', ')}).`,
-        suggestedFix: `Move or trim "${meta.id}" back inside [0..${artboard.width}, 0..${artboard.height}] so clean EPS-10 export requires no artboard clipPath.`,
-        metrics: { overLeft, overTop, overRight, overBottom },
-      });
+        pushDefect(`oob:${meta.id}`, {
+          type: 'OUT_OF_BOUNDS',
+          severity: maxOver >= 20 ? 'high' : 'medium',
+          groupId: meta.parentId ?? undefined,
+          layerId: meta.id,
+          approxCoords: fmtCoords(
+            Math.max(0, Math.min(artboard.width, cx)),
+            Math.max(0, Math.min(artboard.height, cy))
+          ),
+          bbox: roundBox(box),
+          detail: `"${meta.id}" extends outside the ${artboard.width}×${artboard.height} artboard (${edges.join(', ')}).`,
+          suggestedFix: `Move or trim "${meta.id}" back inside [0..${artboard.width}, 0..${artboard.height}] so clean EPS-10 export requires no artboard clipPath.`,
+          metrics: { overLeft, overTop, overRight, overBottom },
+        });
+      }
     }
   }
 

@@ -19,10 +19,12 @@ import {
   groupLayersSvg,
   insertAssetAsLayer,
   moveLayerInTreeSvg,
+  parseSvgRoot,
   recolorLayerSvg,
   renameLayerSvg,
   reorderLayersSvg,
   resizeArtboardSvg,
+  serializeSvgRoot,
   setLayerVisibilitySvg,
   ungroupLayerSvg,
   updateLayerPaintSvg,
@@ -161,6 +163,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     backgroundMode: BackgroundModeSchema.optional(),
     backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     recenterLayers: z.boolean().optional(),
+    isPattern: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('set_document_svg'),
@@ -472,12 +475,22 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     width: z.number().int().min(100).max(10000).optional(),
     height: z.number().int().min(100).max(10000).optional(),
     backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    isPattern: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('list_document_tabs'),
   }),
   z.object({
     type: z.literal('switch_document_tab'),
+    tabId: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal('rename_tab'),
+    tabId: z.string().min(1),
+    newName: z.string().min(1).max(120),
+  }),
+  z.object({
+    type: z.literal('delete_tab'),
     tabId: z.string().min(1),
   }),
   z.object({
@@ -539,14 +552,24 @@ export interface CommandBusTabsPort {
     width?: number;
     height?: number;
     backgroundColor?: string;
+    isPattern?: boolean;
+    activateInUi?: boolean;
   }) => DocumentTabSummary;
   listTabs: () => DocumentTabSummary[];
-  switchTab: (tabId: string) => DocumentTabSummary;
+  switchTab: (tabId: string, options?: { activateInUi?: boolean }) => DocumentTabSummary;
+  renameTab?: (tabId: string, newName: string) => DocumentTabSummary;
+  deleteTab?: (tabId: string) => {
+    deletedTabId: string;
+    activeTabId: string;
+    remainingCount: number;
+    tabs: DocumentTabSummary[];
+  };
 }
 
 export interface StudioCommandBusDeps {
   getDocument: (tabId?: string) => StudioDocument;
   getMode?: () => StudioMode;
+  shouldFollowAi?: () => boolean;
   commitDocument: (next: StudioDocument, recordHistory: boolean, tabId?: string) => void;
   undo?: (tabId?: string) => {
     undone: boolean;
@@ -562,6 +585,10 @@ export interface StudioCommandBusDeps {
   tabs?: CommandBusTabsPort;
 }
 
+export interface CommandExecuteContext {
+  source?: 'ui' | 'playground' | 'bridge';
+}
+
 export class StudioCommandBus {
   private deps: StudioCommandBusDeps;
 
@@ -569,7 +596,10 @@ export class StudioCommandBus {
     this.deps = deps;
   }
 
-  async execute(rawCommand: unknown): Promise<CommandExecutionResult> {
+  async execute(
+    rawCommand: unknown,
+    context?: CommandExecuteContext
+  ): Promise<CommandExecutionResult> {
     const start = performance.now();
     const parsed = StudioCommandSchema.safeParse(rawCommand);
 
@@ -590,7 +620,7 @@ export class StudioCommandBus {
 
     const cmd = parsed.data;
     try {
-      const data = await this.dispatchValidated(cmd);
+      const data = await this.dispatchValidated(cmd, context);
       return {
         ok: true,
         commandType: cmd.type,
@@ -619,7 +649,9 @@ export class StudioCommandBus {
     const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
     const boxes = this.deps.scene.measureBoundingBoxes(doc);
     const spatial = computeSpatialDiagnostics(layers, boxes, doc.artboard);
-    const report = runStockAudit(doc.svgString, doc.artboard, boxes, spatial);
+    const report = runStockAudit(doc.svgString, doc.artboard, boxes, spatial, {
+      documentName: doc.name,
+    });
     this.deps.setAuditReport(report, tabId);
     return report;
   }
@@ -702,7 +734,13 @@ export class StudioCommandBus {
     };
   }
 
-  private async dispatchValidated(cmd: StudioCommand): Promise<unknown> {
+  private async dispatchValidated(
+    cmd: StudioCommand,
+    context?: CommandExecuteContext
+  ): Promise<unknown> {
+    const activateInUi =
+      context?.source === 'bridge' ? (this.deps.shouldFollowAi?.() ?? true) : true;
+
     // Tab management commands operate on the workspace tab list rather than a single document
     if (cmd.type === 'create_document_tab') {
       if (!this.deps.tabs) {
@@ -714,6 +752,8 @@ export class StudioCommandBus {
         width: cmd.width,
         height: cmd.height,
         backgroundColor: cmd.backgroundColor,
+        isPattern: cmd.isPattern,
+        activateInUi,
       });
       return { tab };
     }
@@ -728,8 +768,21 @@ export class StudioCommandBus {
       if (!this.deps.tabs) {
         throw new Error('Document tabs are not enabled in this session');
       }
-      const tab = this.deps.tabs.switchTab(cmd.tabId);
+      const tab = this.deps.tabs.switchTab(cmd.tabId, { activateInUi });
       return { tab };
+    }
+    if (cmd.type === 'rename_tab') {
+      if (!this.deps.tabs?.renameTab) {
+        throw new Error('Renaming document tabs is not enabled in this session');
+      }
+      const tab = this.deps.tabs.renameTab(cmd.tabId, cmd.newName);
+      return { tab };
+    }
+    if (cmd.type === 'delete_tab') {
+      if (!this.deps.tabs?.deleteTab) {
+        throw new Error('Deleting document tabs is not enabled in this session');
+      }
+      return this.deps.tabs.deleteTab(cmd.tabId);
     }
 
     const targetTabId = 'tabId' in cmd ? cmd.tabId : undefined;
@@ -793,6 +846,16 @@ export class StudioCommandBus {
           }
         }
 
+        if (cmd.isPattern !== undefined) {
+          const { svg: parsedSvg } = parseSvgRoot(nextSvg);
+          if (cmd.isPattern) {
+            parsedSvg.setAttribute('data-vm-pattern', 'true');
+          } else {
+            parsedSvg.removeAttribute('data-vm-pattern');
+          }
+          nextSvg = serializeSvgRoot(parsedSvg);
+        }
+
         const nextDoc: StudioDocument = {
           ...doc,
           artboard: {
@@ -807,7 +870,7 @@ export class StudioCommandBus {
         };
         commitDoc(nextDoc, true);
         auditDoc(nextDoc);
-        return { artboard: nextDoc.artboard };
+        return { artboard: nextDoc.artboard, ...(cmd.isPattern !== undefined ? { isPattern: cmd.isPattern } : {}) };
       }
 
       case 'set_document_svg': {
@@ -1608,14 +1671,18 @@ export class StudioCommandBus {
       case 'audit_seams': {
         const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
         const boundingBoxes = this.deps.scene.measureBoundingBoxes(doc);
-        return runSeamAudit(doc.svgString, doc.artboard, layers, boundingBoxes, cmd.layerId);
+        return runSeamAudit(doc.svgString, doc.artboard, layers, boundingBoxes, cmd.layerId, {
+          documentName: doc.name,
+        });
       }
 
       case 'inspect_scene': {
         const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
         const boundingBoxes = this.deps.scene.measureBoundingBoxes(doc);
         const spatialDiagnostics = computeSpatialDiagnostics(layers, boundingBoxes, doc.artboard);
-        const audit = runStockAudit(doc.svgString, doc.artboard, boundingBoxes, spatialDiagnostics);
+        const audit = runStockAudit(doc.svgString, doc.artboard, boundingBoxes, spatialDiagnostics, {
+          documentName: doc.name,
+        });
         this.deps.setAuditReport(audit, targetTabId);
 
         // Resolve optional zoomed-in region crop (exact world-space bbox including ancestor transforms)
@@ -1745,7 +1812,8 @@ export class StudioCommandBus {
           doc.artboard,
           layers,
           boundingBoxes,
-          cmd.region?.layerId
+          cmd.region?.layerId,
+          { documentName: doc.name }
         );
         const isVectorMode = (this.deps.getMode?.() ?? 'vector') === 'vector';
 

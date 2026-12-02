@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http, { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { StudioWebSocketBridge } from './bridge.js';
@@ -156,12 +156,53 @@ function sendHtml(res: ServerResponse, status: number, html: string): void {
   res.end(html);
 }
 
-async function readRawBody(req: IncomingMessage): Promise<string> {
+export const MAX_HTTP_BODY_BYTES = 50 * 1024 * 1024; // 50 MB
+export const HTTP_KEEP_ALIVE_TIMEOUT_MS = 120_000;
+export const HTTP_HEADERS_TIMEOUT_MS = 125_000;
+export const HTTP_REQUEST_TIMEOUT_MS = 300_000;
+
+export class PayloadTooLargeError extends Error {
+  readonly statusCode = 413;
+  constructor(maxBytes: number) {
+    super(`Request payload exceeds maximum allowed size (${Math.round(maxBytes / (1024 * 1024))}MB).`);
+    this.name = 'PayloadTooLargeError';
+  }
+}
+
+export function configureHttpServerTimeouts(server: http.Server): void {
+  server.keepAliveTimeout = HTTP_KEEP_ALIVE_TIMEOUT_MS;
+  server.headersTimeout = HTTP_HEADERS_TIMEOUT_MS;
+  server.requestTimeout = HTTP_REQUEST_TIMEOUT_MS;
+  server.timeout = 0;
+}
+
+export async function readRawBody(
+  req: IncomingMessage,
+  maxBytes = MAX_HTTP_BODY_BYTES
+): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
-    req.on('data', (chunk: Buffer) => chunks.push(chunk));
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-    req.on('error', reject);
+    let totalBytes = 0;
+    let aborted = false;
+    req.on('data', (chunk: Buffer) => {
+      if (aborted) return;
+      totalBytes += chunk.length;
+      if (totalBytes > maxBytes) {
+        aborted = true;
+        reject(new PayloadTooLargeError(maxBytes));
+        req.resume();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (!aborted) {
+        resolve(Buffer.concat(chunks).toString('utf8'));
+      }
+    });
+    req.on('error', (err) => {
+      if (!aborted) reject(err);
+    });
   });
 }
 
@@ -513,8 +554,23 @@ export async function startHttpServer(): Promise<void> {
 
         if (req.method === 'POST') {
           bridge.updateHealth({ lastMcpRequestAt: Date.now() });
-          const raw = await readRawBody(req);
-          const parsedBody = raw ? JSON.parse(raw) : undefined;
+          const raw = await readRawBody(req, MAX_HTTP_BODY_BYTES);
+          let parsedBody: unknown = undefined;
+          if (raw) {
+            try {
+              parsedBody = JSON.parse(raw);
+            } catch (parseErr) {
+              sendJson(res, 400, {
+                jsonrpc: '2.0',
+                error: {
+                  code: -32700,
+                  message: `Invalid JSON body: ${parseErr instanceof Error ? parseErr.message : String(parseErr)}`,
+                },
+                id: null,
+              });
+              return;
+            }
+          }
 
           const mcpServer = new McpServer(
             {
@@ -527,7 +583,7 @@ export async function startHttpServer(): Promise<void> {
           );
           registerStudioTools(mcpServer, bridge);
 
-          // Stateless mode prevents stale-session deadlocks on parallel tool calls or Cloudflare Tunnel hiccups
+          // Stateless mode prevents stale-session deadlocks on parallel tool calls or tunnel hiccups
           const transport = new StreamableHTTPServerTransport({
             sessionIdGenerator: undefined,
           });
@@ -555,6 +611,12 @@ export async function startHttpServer(): Promise<void> {
 
       sendJson(res, 404, { error: 'Not Found' });
     } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        if (!res.headersSent) {
+          sendJson(res, 413, { error: err.message });
+        }
+        return;
+      }
       const message = err instanceof Error ? err.message : String(err);
       if (!res.headersSent) {
         sendJson(res, 500, { error: message });
@@ -562,6 +624,7 @@ export async function startHttpServer(): Promise<void> {
     }
   });
 
+  configureHttpServerTimeouts(httpServer);
   bridge.start(httpServer);
   const stopTunnelMonitor = startNgrokTunnelMonitor({
     port: cfg.MCP_HTTP_PORT,
@@ -588,7 +651,13 @@ export async function startHttpServer(): Promise<void> {
   process.on('SIGTERM', () => void shutdown());
 }
 
-startHttpServer().catch((err) => {
-  console.error('[vectormotion-mcp] Fatal HTTP startup error:', err);
-  process.exit(1);
-});
+const isDirectExecution =
+  typeof process.argv[1] === 'string' &&
+  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
+
+if (isDirectExecution) {
+  startHttpServer().catch((err) => {
+    console.error('[vectormotion-mcp] Fatal HTTP startup error:', err);
+    process.exit(1);
+  });
+}

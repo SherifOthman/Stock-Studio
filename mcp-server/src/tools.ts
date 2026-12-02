@@ -33,7 +33,10 @@ import {
   runCreateWaterReflection,
   runWrapToCylinder,
 } from './vectorToolsEngine.js';
-import { saveInspectionShotsToDisk } from './inspectionManager.js';
+import {
+  saveInspectionShotsToDisk,
+  saveTabOverviewShotsToDisk,
+} from './inspectionManager.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -277,6 +280,43 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   };
 
+  const cacheBridgeTabName = (tabId: string | undefined, tabName: string | undefined): void => {
+    if (tabId && tabName && typeof bridge.cacheTabName === 'function') {
+      bridge.cacheTabName(tabId, tabName);
+    }
+  };
+
+  const getCachedBridgeTabName = (tabId: string | undefined): string | undefined =>
+    tabId && typeof bridge.getCachedTabName === 'function'
+      ? bridge.getCachedTabName(tabId)
+      : undefined;
+
+  const emitBridgeTabActivity = (
+    tabId: string | undefined,
+    action: string,
+    tabName?: string
+  ): void => {
+    if (!tabId) return;
+    if (typeof bridge.emitAiTabActivity === 'function') {
+      bridge.emitAiTabActivity({
+        tabId,
+        tabName: tabName ?? getCachedBridgeTabName(tabId),
+        action,
+      });
+    }
+  };
+
+  const READ_ONLY_TAB_COMMANDS = new Set([
+    'get_layer_svg',
+    'batch_get_layers',
+    'inspect_scene',
+    'run_stock_audit',
+    'audit_seams',
+    'export_clean_svg',
+    'capture_inspection_shots',
+    'list_document_tabs',
+  ]);
+
   const runSerialized = <T>(tabId: string | undefined, fn: () => Promise<T>): Promise<T> =>
     typeof bridge.runSerializedForTab === 'function'
       ? bridge.runSerializedForTab(tabId, fn)
@@ -287,27 +327,48 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       ? explicitTabId.trim()
       : getBridgeMcpTabId() ?? undefined;
 
-  const executeForTab = <T = unknown>(
+  const executeForTab = async <T = unknown>(
     command: Record<string, unknown>,
     explicitTabId?: string,
-    timeoutMs = 15_000
+    timeoutMs?: number,
+    options?: { suppressActivityEvent?: boolean }
   ) => {
     const targetTabId = resolveTargetTabId(explicitTabId);
-    return bridge.executeCommand<T>(
+    const res = await bridge.executeCommand<T>(
       targetTabId ? { ...command, tabId: targetTabId } : command,
       timeoutMs
     );
+    const cmdType = String(command.type ?? 'unknown');
+    if (
+      res.ok &&
+      !options?.suppressActivityEvent &&
+      !READ_ONLY_TAB_COMMANDS.has(cmdType) &&
+      targetTabId
+    ) {
+      emitBridgeTabActivity(targetTabId, cmdType);
+    }
+    return res;
   };
 
   // 0. Document Tabs (Safe Multi-Document Workflow)
   studioServer.tool(
     'list_document_tabs',
-    'List all open Studio document tabs with their IDs, names, artboard dimensions, UI active state, and `isMcpTarget` indicator.',
+    'List all open Studio document tabs with their IDs, names, artboard dimensions, `layerCount`, `isEmpty` flag, UI active state, and `isMcpTarget` indicator.',
     {},
     async () => {
       const res = await bridge.executeCommand<{
         count: number;
-        tabs: Array<Record<string, unknown> & { id?: string; tabId?: string; isActive?: boolean; active?: boolean }>;
+        tabs: Array<
+          Record<string, unknown> & {
+            id?: string;
+            tabId?: string;
+            name?: string;
+            layerCount?: number;
+            isEmpty?: boolean;
+            isActive?: boolean;
+            active?: boolean;
+          }
+        >;
       }>({ type: 'list_document_tabs' });
       if (!res.ok || !res.data) return formatToolResult(res);
       const mcpTarget = getBridgeMcpTabId();
@@ -318,9 +379,17 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           mcpActiveTabId: mcpTarget,
           tabs: res.data.tabs.map((t) => {
             const resolvedId = t.id ?? t.tabId;
+            if (resolvedId && typeof t.name === 'string') {
+              cacheBridgeTabName(resolvedId, t.name);
+            }
             const uiActive = Boolean(t.isActive ?? t.active);
+            const layerCount = typeof t.layerCount === 'number' ? t.layerCount : 0;
+            const isEmpty =
+              typeof t.isEmpty === 'boolean' ? t.isEmpty : layerCount === 0;
             return {
               ...t,
+              layerCount,
+              isEmpty,
               isMcpTarget: mcpTarget !== null ? resolvedId === mcpTarget : uiActive,
             };
           }),
@@ -331,25 +400,29 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'create_document_tab',
-    'Create and target a brand-new blank document tab (recommended before starting a new illustration when the active tab already has artwork). Updates `mcpActiveTabId`. Defaults strictly to 16:9-4k (5334×3000, 16 MP universal stock-safe artboard). MICROSTOCK ENGINEERING RULES FOR ALL SUBSEQUENT LAYERS: (1) Buyer-ready semantic hierarchy: organize top-level groups (`BG_Sky`, `BG_Environment`, `Hero_*`, `Prop_*`, `Midground_*`, `FG_*`), keeping each standalone asset + its cast shadow and sub-parts in ONE parent `<g>` (never randomly merge unrelated objects, create bloated/chaotic nesting, or leave loose root shadows/fragments), keep single-shape layers flat, name layers accurately, and keep stroked path endpoints ≥1px inside artboard edges. (2) 100% opaque gradients (`stop-opacity="1"`) for base geometry; proportional shading restraint (apply gradients, localized `*_Screen` to `#000000`, localized `*_Multiply` to `#FFFFFF`, and 3D helpers strictly in proportion to scene lighting/scale — never over-render or cram effects where clean minimal shading reads better); solid `#RRGGBB` + `opacity` for glass tints; bake large sky/sun glows directly into opaque sky gradients. (3) NEVER set radialGradient `fx`/`fy` offset from `cx`/`cy`, NEVER use `stroke="url(#...)"`, NEVER use `stop-opacity < 1` or `<g opacity < 1>` over gradients, NEVER duplicate `mix-blend-mode` on parent + child, and NEVER manually rewrite heavy Bézier markup generated by `create_water_reflection` (re-invoke it if adjustments are needed). (4) Structural geometry: HOLLOW VESSEL RIM-SANDWICH — clip emerging stems/brushes/utensils with `rimSandwich.openingClipPathD` and place `rimSandwich.frontRimLipSvg` ON TOP (never behind a 360° rim or overlapping the front lip); 3D FURNITURE LEGS & SHADOWS — planar front/side face shading on square legs (never cylindrical gradients), symmetric inner receding faces + mortised stretchers in 1-point perspective, foot-matched contact shadows strictly UNDER legs (no ellipses over square feet), and ONE unified directional `*_Multiply` cast shadow polygon; BOTANICALS & TOOLS — smoothly tapered pointed branches/stems with physically connected leaf/fruit bases (zero floating foliage), and sculpted tapered tool/paintbrush handles, ferrules, and tips. (5) Mandatory post-edit verification: after finishing any pass or visual fix, ALWAYS run `run_stock_audit` + `audit_seams` AND `request_visual_inspection` (up to 10 shots: 1 full view + tight close-ups of every edited area, joint, shadow, and detail) and pause for the user to paste screenshots before declaring the artwork finished.',
+    'Create and target a brand-new blank document tab (recommended before starting a new illustration when the active tab already has artwork). Updates `mcpActiveTabId` and emits `ai:tab_activity` (follows live only when Follow AI is ON; works silently in background when OFF). Defaults strictly to 16:9-4k (5334×3000, 16 MP universal stock-safe artboard). Set `isPattern: true` for seamless edge-bleeding pattern tiles so motifs may cross artboard edges without false out-of-bounds audit warnings and clip cleanly to `[0, 0, width, height]` on export. MICROSTOCK ENGINEERING RULES FOR ALL SUBSEQUENT LAYERS: (1) Buyer-ready semantic hierarchy: organize top-level groups (`BG_Sky`, `BG_Environment`, `Hero_*`, `Prop_*`, `Midground_*`, `FG_*`), keeping each standalone asset + its cast shadow and sub-parts in ONE parent `<g>` (never randomly merge unrelated objects, create bloated/chaotic nesting, or leave loose root shadows/fragments), keep single-shape layers flat, name layers accurately, and keep stroked path endpoints ≥1px inside artboard edges. (2) 100% opaque gradients (`stop-opacity="1"`) for base geometry; proportional shading restraint (apply gradients, localized `*_Screen` to `#000000`, localized `*_Multiply` to `#FFFFFF`, and 3D helpers strictly in proportion to scene lighting/scale — never over-render or cram effects where clean minimal shading reads better); solid `#RRGGBB` + `opacity` for glass tints; bake large sky/sun glows directly into opaque sky gradients. (3) NEVER set radialGradient `fx`/`fy` offset from `cx`/`cy`, NEVER use `stroke="url(#...)"`, NEVER use `stop-opacity < 1` or `<g opacity < 1>` over gradients, NEVER duplicate `mix-blend-mode` on parent + child, and NEVER manually rewrite heavy Bézier markup generated by `create_water_reflection` (re-invoke it if adjustments are needed). (4) Structural geometry: HOLLOW VESSEL RIM-SANDWICH — clip emerging stems/brushes/utensils with `rimSandwich.openingClipPathD` and place `rimSandwich.frontRimLipSvg` ON TOP (never behind a 360° rim or overlapping the front lip); 3D FURNITURE LEGS & SHADOWS — planar front/side face shading on square legs (never cylindrical gradients), symmetric inner receding faces + mortised stretchers in 1-point perspective, foot-matched contact shadows strictly UNDER legs (no ellipses over square feet), and ONE unified directional `*_Multiply` cast shadow polygon; BOTANICALS & TOOLS — smoothly tapered pointed branches/stems with physically connected leaf/fruit bases (zero floating foliage), and sculpted tapered tool/paintbrush handles, ferrules, and tips. (5) Mandatory post-edit verification: after finishing any pass or visual fix, ALWAYS run `run_stock_audit` + `audit_seams` AND `request_visual_inspection` (up to 10 shots: 1 full view + tight close-ups of every edited area, joint, shadow, and detail) and pause for the user to paste screenshots before declaring the artwork finished.',
     {
       name: z.string().min(1).max(120).optional(),
       preset: ArtboardPresetSchema.optional().describe('Defaults to "16:9-4k" (5334×3000, 16 MP) when preset, width, and height are omitted.'),
       width: z.number().int().min(100).max(10000).optional(),
       height: z.number().int().min(100).max(10000).optional(),
       backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+      isPattern: z.boolean().optional().describe('When true, marks the document as a seamless/bleed pattern (`data-vm-pattern="true"`) so edge-crossing motifs pass audits cleanly and clip to the artboard on export.'),
     },
     async (args) => {
       const needsDefaultPreset =
         args.preset === undefined && args.width === undefined && args.height === undefined;
-      const res = await bridge.executeCommand<{ tab?: { id?: string; tabId?: string } }>({
+      const res = await bridge.executeCommand<{ tab?: { id?: string; tabId?: string; name?: string } }>({
         type: 'create_document_tab',
         ...args,
         ...(needsDefaultPreset ? { preset: '16:9-4k' as const } : {}),
       });
       const createdId = res.data?.tab?.id ?? res.data?.tab?.tabId;
+      const createdName = res.data?.tab?.name ?? args.name;
       if (res.ok && createdId) {
         setBridgeMcpTabId(createdId);
+        cacheBridgeTabName(createdId, createdName);
+        emitBridgeTabActivity(createdId, 'create_document_tab', createdName);
       }
       return formatToolResult(res);
     }
@@ -357,17 +430,78 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'switch_document_tab',
-    'Switch the active Studio canvas and the MCP server tracked `mcpActiveTabId` to another open document tab by tabId.',
+    'Switch the MCP server tracked `mcpActiveTabId` to another open document tab by tabId (also switches the user UI viewport ONLY when "Follow AI" is ON; when OFF, targets the tab silently in the background without hijacking the user viewport).',
     {
       tabId: z.string().min(1),
     },
     async (args) => {
-      const res = await bridge.executeCommand<{ tab?: { id?: string; tabId?: string } }>({
+      const res = await bridge.executeCommand<{ tab?: { id?: string; tabId?: string; name?: string } }>({
         type: 'switch_document_tab',
         ...args,
       });
       if (res.ok) {
-        setBridgeMcpTabId(res.data?.tab?.id ?? res.data?.tab?.tabId ?? args.tabId);
+        const resolvedId = res.data?.tab?.id ?? res.data?.tab?.tabId ?? args.tabId;
+        const resolvedName = res.data?.tab?.name;
+        setBridgeMcpTabId(resolvedId);
+        cacheBridgeTabName(resolvedId, resolvedName);
+        emitBridgeTabActivity(resolvedId, 'switch_document_tab', resolvedName);
+      }
+      return formatToolResult(res);
+    }
+  );
+
+  studioServer.tool(
+    'rename_tab',
+    'Rename an open Studio document tab cleanly by `tabId` (e.g., removing numbering prefixes/suffixes or setting a buyer-ready title). Emits `ai:tab_activity`.',
+    {
+      tabId: z.string().min(1),
+      newName: z.string().min(1).max(120),
+    },
+    async (args) => {
+      const res = await bridge.executeCommand<{ tab?: { id?: string; name?: string } }>({
+        type: 'rename_tab',
+        tabId: args.tabId,
+        newName: args.newName,
+      });
+      if (res.ok) {
+        const resolvedId = res.data?.tab?.id ?? args.tabId;
+        const resolvedName = res.data?.tab?.name ?? args.newName;
+        cacheBridgeTabName(resolvedId, resolvedName);
+        emitBridgeTabActivity(resolvedId, 'rename_tab', resolvedName);
+      }
+      return formatToolResult(res);
+    }
+  );
+
+  studioServer.tool(
+    'delete_tab',
+    'Close and remove an open Studio document tab by `tabId` (ideal for cleaning up orphaned or accidental empty tabs). Empty tabs are never saved to the Gallery. Updates `mcpActiveTabId` if the deleted tab was currently targeted.',
+    {
+      tabId: z.string().min(1),
+    },
+    async (args) => {
+      const res = await bridge.executeCommand<{
+        deletedTabId?: string;
+        activeTabId?: string;
+        remainingCount?: number;
+        tabs?: Array<{ id?: string; name?: string }>;
+      }>({
+        type: 'delete_tab',
+        tabId: args.tabId,
+      });
+      if (res.ok) {
+        if (typeof bridge.deleteCachedTabName === 'function') {
+          bridge.deleteCachedTabName(args.tabId);
+        }
+        if (getBridgeMcpTabId() === args.tabId) {
+          const fallbackTab = res.data?.tabs?.[0];
+          const nextId = fallbackTab?.id ?? res.data?.activeTabId ?? null;
+          setBridgeMcpTabId(nextId);
+          if (nextId) {
+            cacheBridgeTabName(nextId, fallbackTab?.name);
+            emitBridgeTabActivity(nextId, 'delete_tab', fallbackTab?.name);
+          }
+        }
       }
       return formatToolResult(res);
     }
@@ -391,7 +525,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'set_artboard',
-    'Resize or configure the vector artboard preset, dimensions, solid/transparent background settings, and optional recenterLayers (defaults to false).',
+    'Resize or configure the vector artboard preset, dimensions, solid/transparent background settings, optional `isPattern` seamless edge-bleed flag, and optional recenterLayers (defaults to false).',
     {
       ...OptionalTabIdField,
       preset: ArtboardPresetSchema.optional(),
@@ -400,6 +534,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       backgroundMode: z.enum(['solid', 'transparent']).optional(),
       backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
       recenterLayers: z.boolean().optional(),
+      isPattern: z.boolean().optional(),
     },
     async ({ tabId, ...args }) =>
       formatToolResult(
@@ -440,13 +575,100 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'batch_upsert_layers',
-    'Create or update multiple Illustrator `<g>` layers/sub-layers atomically in a single command (3x faster building; returns per-layer bboxes). MANDATORY MICROSTOCK RULES: (1) NEVER set `<radialGradient>` `fx`/`fy` different from `cx`/`cy` (center `cx`/`cy`/`r` directly on light source). (2) NEVER use `stroke="url(#...)"` on stroked paths (use closed tapered filled `<path>` or solid strokes). (3) NEVER create large (>25% artboard area) `screen`/`multiply` sky/haze overlays — bake atmospheric sky/sun glow into opaque sky gradients. (4) Blending, opacity & proportional shading restraint: 100% opaque gradients (`stop-opacity="1"`) for base geometry; localized `*_Screen` (opaque gradient to `#000000` + `mix-blend-mode: screen`) for glows/sparks; localized `*_Multiply` (opaque gradient to `#FFFFFF` + `mix-blend-mode: multiply`) for cast shadows; solid `#RRGGBB` + `opacity` for glass tints. Apply gradients, shadows, glows, and 3D helpers strictly in proportion to scene lighting/scale — NEVER over-render where clean minimal shading reads better. NEVER use `stop-opacity < 1`, `<g opacity < 1>` over gradients, or duplicate `mix-blend-mode` on parent + child. (5) Buyer-ready hierarchy & reflection guard: organize intuitive top-level semantic groups (`BG_Sky`, `BG_Environment`, `Hero_*`, `Prop_*`), keep each standalone asset + cast shadow + sub-parts inside ONE parent `<g>` via `parentId` (NEVER randomly merge unrelated objects, create bloated/chaotic nesting, or leave loose root shadows/fragments), keep single-shape layers flat, avoid ending stroked paths on artboard edges, and NEVER manually rewrite/re-upsert heavy Bézier markup from `create_water_reflection` (re-invoke it if needed). (6) STRUCTURAL GEOMETRY: HOLLOW VESSEL RIM-SANDWICH — clip emerging stems/brushes/utensils with `rimSandwich.openingClipPathD` and place `rimSandwich.frontRimLipSvg` ON TOP (never behind a 360° rim or overlapping the front lip); 3D FURNITURE LEGS & SHADOWS — planar face shading on square legs (NEVER cylindrical gradients), symmetric inner receding faces + mortised stretchers in 1-point perspective, foot-matched contact shadows strictly UNDER legs, and ONE unified directional `*_Multiply` cast shadow polygon; ORGANIC BOTANICALS & FINE TOOLS — smoothly tapered pointed branches/stems with physically connected leaf/fruit bases (zero floating foliage), and sculpted tapered handles, ferrules, and tips. (7) Post-edit verification: after any pass or visual fix, ALWAYS run `run_stock_audit` + `audit_seams` + `request_visual_inspection` (up to 10 shots: 1 full + tight close-ups) and pause for user screenshots before finishing.',
+    'Create or update multiple Illustrator `<g>` layers/sub-layers in a single tool call (automatically chunked safely for heavy multi-layer payloads to prevent timeouts/502s; returns per-layer bboxes). MANDATORY MICROSTOCK RULES: (1) NEVER set `<radialGradient>` `fx`/`fy` different from `cx`/`cy` (center `cx`/`cy`/`r` directly on light source). (2) NEVER use `stroke="url(#...)"` on stroked paths (use closed tapered filled `<path>` or solid strokes). (3) NEVER create large (>25% artboard area) `screen`/`multiply` sky/haze overlays — bake atmospheric sky/sun glow into opaque sky gradients. (4) Blending, opacity & proportional shading restraint: 100% opaque gradients (`stop-opacity="1"`) for base geometry; localized `*_Screen` (opaque gradient to `#000000` + `mix-blend-mode: screen`) for glows/sparks; localized `*_Multiply` (opaque gradient to `#FFFFFF` + `mix-blend-mode: multiply`) for cast shadows; solid `#RRGGBB` + `opacity` for glass tints. Apply gradients, shadows, glows, and 3D helpers strictly in proportion to scene lighting/scale — NEVER over-render where clean minimal shading reads better. NEVER use `stop-opacity < 1`, `<g opacity < 1>` over gradients, or duplicate `mix-blend-mode` on parent + child. (5) Buyer-ready hierarchy & reflection guard: organize intuitive top-level semantic groups (`BG_Sky`, `BG_Environment`, `Hero_*`, `Prop_*`), keep each standalone asset + cast shadow + sub-parts inside ONE parent `<g>` via `parentId` (NEVER randomly merge unrelated objects, create bloated/chaotic nesting, or leave loose root shadows/fragments), keep single-shape layers flat, avoid ending stroked paths on artboard edges, and NEVER manually rewrite/re-upsert heavy Bézier markup from `create_water_reflection` (re-invoke it if needed). (6) STRUCTURAL GEOMETRY: HOLLOW VESSEL RIM-SANDWICH — clip emerging stems/brushes/utensils with `rimSandwich.openingClipPathD` and place `rimSandwich.frontRimLipSvg` ON TOP (never behind a 360° rim or overlapping the front lip); 3D FURNITURE LEGS & SHADOWS — planar face shading on square legs (NEVER cylindrical gradients), symmetric inner receding faces + mortised stretchers in 1-point perspective, foot-matched contact shadows strictly UNDER legs, and ONE unified directional `*_Multiply` cast shadow polygon; ORGANIC BOTANICALS & FINE TOOLS — smoothly tapered pointed branches/stems with physically connected leaf/fruit bases (zero floating foliage), and sculpted tapered handles, ferrules, and tips. (7) Post-edit verification: after any pass or visual fix, ALWAYS run `run_stock_audit` + `audit_seams` + `request_visual_inspection` (up to 10 shots: 1 full + tight close-ups) and pause for user screenshots before finishing.',
     {
       ...OptionalTabIdField,
       layers: z.array(z.object(UpsertLayerShape)).min(1),
     },
-    async ({ tabId, ...args }) =>
-      formatToolResult(await executeForTab({ type: 'batch_upsert_layers', ...args }, tabId))
+    async ({ tabId, layers }) => {
+      const targetTabId = resolveTargetTabId(tabId);
+      const MAX_LAYERS_PER_CHUNK = 3;
+      const MAX_CHUNK_BYTES = 180 * 1024;
+
+      // Partition heavy multi-layer batches into safe sequential chunks so large SVG payloads
+      // never stall the browser main thread, WebSocket frame, or reverse-proxy tunnel.
+      type LayerItem = (typeof layers)[number];
+      const chunks: LayerItem[][] = [];
+      let currentChunk: LayerItem[] = [];
+      let currentBytes = 0;
+
+      for (const layer of layers) {
+        const approxBytes = Buffer.byteLength(JSON.stringify(layer), 'utf8');
+        if (
+          currentChunk.length > 0 &&
+          (currentChunk.length >= MAX_LAYERS_PER_CHUNK || currentBytes + approxBytes > MAX_CHUNK_BYTES)
+        ) {
+          chunks.push(currentChunk);
+          currentChunk = [];
+          currentBytes = 0;
+        }
+        currentChunk.push(layer);
+        currentBytes += approxBytes;
+      }
+      if (currentChunk.length > 0) {
+        chunks.push(currentChunk);
+      }
+
+      if (chunks.length <= 1) {
+        return formatToolResult(
+          await executeForTab({ type: 'batch_upsert_layers', layers }, targetTabId, 90_000)
+        );
+      }
+
+      return runSerialized(targetTabId, async () => {
+        const aggregatedResults: Array<Record<string, unknown>> = [];
+        let finalAuditStatus: unknown = undefined;
+        let finalAuditIssues: unknown = undefined;
+
+        for (let i = 0; i < chunks.length; i++) {
+          const chunk = chunks[i];
+          try {
+            const res = await executeForTab<{
+              results?: Array<Record<string, unknown>>;
+              auditStatus?: unknown;
+              auditIssues?: unknown;
+            }>(
+              { type: 'batch_upsert_layers', layers: chunk },
+              targetTabId,
+              90_000,
+              { suppressActivityEvent: true }
+            );
+            if (!res.ok) {
+              const failedIds = chunk.map((l) => l.id).join(', ');
+              return formatToolResult({
+                ok: false,
+                error: `batch_upsert_layers failed on chunk ${i + 1}/${chunks.length} (layers: ${failedIds}) after ${aggregatedResults.length} layer(s) succeeded: ${res.error || 'Unknown error'}`,
+              });
+            }
+            if (Array.isArray(res.data?.results)) {
+              aggregatedResults.push(...res.data.results);
+            }
+            finalAuditStatus = res.data?.auditStatus;
+            finalAuditIssues = res.data?.auditIssues;
+          } catch (err) {
+            const failedIds = chunk.map((l) => l.id).join(', ');
+            return formatToolResult({
+              ok: false,
+              error: `batch_upsert_layers exception on chunk ${i + 1}/${chunks.length} (layers: ${failedIds}): ${err instanceof Error ? err.message : String(err)}`,
+            });
+          }
+        }
+
+        if (targetTabId) {
+          emitBridgeTabActivity(targetTabId, 'batch_upsert_layers');
+        }
+
+        return formatToolResult({
+          ok: true,
+          data: {
+            results: aggregatedResults,
+            chunksExecuted: chunks.length,
+            ...(finalAuditStatus !== undefined ? { auditStatus: finalAuditStatus } : {}),
+            ...(finalAuditIssues !== undefined ? { auditIssues: finalAuditIssues } : {}),
+          },
+        });
+      });
+    }
   );
 
   studioServer.tool(
@@ -3071,6 +3293,173 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
               region: s.region,
             })),
             note: `Saved ${saved.files.length} labeled inspection shot(s) to inspection-shots/. Pause now and wait for the user to open inspection-shots/ and paste the screenshots into chat before making further edits.`,
+          },
+        });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  studioServer.tool(
+    'capture_tabs_overview',
+    'Render 1 full-artboard preview JPEG per specified tab (or all non-empty open tabs when `tabIds` is omitted) in a single tool call, saving cleanly named files into `inspection-shots/` (e.g., `Ramadan_Lanterns_Seamless_Pattern.jpg`) WITHOUT wiping unrelated existing shots unless `clearFolder: true`. Renders strictly offscreen per tab without hijacking the user UI viewport.',
+    {
+      tabIds: z
+        .array(z.string().min(1).max(80))
+        .min(1)
+        .optional()
+        .describe('Optional list of open tab IDs to capture. Omit to capture all non-empty open tabs.'),
+      clearFolder: z
+        .boolean()
+        .optional()
+        .describe('When true, deletes existing files in `inspection-shots/` before saving. Defaults to false.'),
+    },
+    async (args) => {
+      try {
+        const listRes = await bridge.executeCommand<{
+          tabs?: Array<{
+            id?: string;
+            tabId?: string;
+            name?: string;
+            width?: number;
+            height?: number;
+            layerCount?: number;
+            isEmpty?: boolean;
+          }>;
+        }>({ type: 'list_document_tabs' });
+
+        if (!listRes.ok || !Array.isArray(listRes.data?.tabs)) {
+          return formatToolResult({
+            ok: false,
+            error: listRes.error || 'Failed to list open tabs for overview capture.',
+          });
+        }
+
+        const allTabs = listRes.data.tabs
+          .map((t) => {
+            const id = (t.id ?? t.tabId ?? '').trim();
+            const name = (t.name ?? id ?? 'Untitled_Tab').trim() || 'Untitled_Tab';
+            const layerCount = typeof t.layerCount === 'number' ? t.layerCount : 0;
+            const isEmpty = typeof t.isEmpty === 'boolean' ? t.isEmpty : layerCount === 0;
+            return {
+              id,
+              name,
+              width: typeof t.width === 'number' ? t.width : 0,
+              height: typeof t.height === 'number' ? t.height : 0,
+              layerCount,
+              isEmpty,
+            };
+          })
+          .filter((t) => t.id.length > 0);
+
+        const missingTabIds: string[] = [];
+        const skippedEmptyTabs: Array<{ tabId: string; tabName: string }> = [];
+        let targetTabs: typeof allTabs;
+
+        if (args.tabIds && args.tabIds.length > 0) {
+          const byId = new Map(allTabs.map((t) => [t.id, t]));
+          targetTabs = [];
+          for (const requestedId of args.tabIds) {
+            const found = byId.get(requestedId.trim());
+            if (found) targetTabs.push(found);
+            else missingTabIds.push(requestedId);
+          }
+        } else {
+          targetTabs = [];
+          for (const t of allTabs) {
+            if (t.isEmpty) {
+              skippedEmptyTabs.push({ tabId: t.id, tabName: t.name });
+            } else {
+              targetTabs.push(t);
+            }
+          }
+        }
+
+        if (targetTabs.length === 0) {
+          return formatToolResult({
+            ok: false,
+            error:
+              missingTabIds.length > 0
+                ? `None of the requested tabIds were found: ${missingTabIds.join(', ')}`
+                : 'No non-empty open tabs found to capture.',
+          });
+        }
+
+        const renderedInputs: Array<{ tabId: string; tabName: string; width: number; height: number; dataUrl: string }> = [];
+        const failedTabs: Array<{ tabId: string; tabName: string; error: string }> = [];
+
+        for (const tab of targetTabs) {
+          const shotRes = await bridge.executeCommand<{
+            shots?: Array<{ dataUrl?: string }>;
+          }>(
+            {
+              type: 'capture_inspection_shots',
+              tabId: tab.id,
+              shots: [{ label: tab.name, mode: 'full' }],
+            },
+            45_000
+          );
+          const dataUrl = shotRes.data?.shots?.[0]?.dataUrl;
+          if (!shotRes.ok || !dataUrl) {
+            failedTabs.push({
+              tabId: tab.id,
+              tabName: tab.name,
+              error: shotRes.error || 'Empty overview image returned',
+            });
+            continue;
+          }
+          renderedInputs.push({
+            tabId: tab.id,
+            tabName: tab.name,
+            width: tab.width,
+            height: tab.height,
+            dataUrl,
+          });
+        }
+
+        if (renderedInputs.length === 0) {
+          return formatToolResult({
+            ok: false,
+            error: `Failed to render any tab overview shots: ${failedTabs.map((f) => `${f.tabName}: ${f.error}`).join('; ')}`,
+          });
+        }
+
+        const saved = saveTabOverviewShotsToDisk(
+          renderedInputs.map((r) => ({ tabName: r.tabName, dataUrl: r.dataUrl })),
+          { clearFolder: args.clearFolder === true }
+        );
+
+        if (typeof bridge.broadcast === 'function') {
+          bridge.broadcast({
+            kind: 'inspection_shots_ready',
+            count: saved.files.length,
+            folderPath: saved.folderPath,
+            files: saved.files,
+          });
+        }
+
+        return formatToolResult({
+          ok: true,
+          data: {
+            count: saved.files.length,
+            folder: 'inspection-shots/',
+            folderPath: saved.folderPath,
+            clearFolder: args.clearFolder === true,
+            files: saved.files,
+            capturedTabs: renderedInputs.map((r, idx) => ({
+              tabId: r.tabId,
+              tabName: r.tabName,
+              file: saved.files[idx],
+              width: r.width,
+              height: r.height,
+            })),
+            ...(skippedEmptyTabs.length > 0 ? { skippedEmptyTabs } : {}),
+            ...(missingTabIds.length > 0 ? { missingTabIds } : {}),
+            ...(failedTabs.length > 0 ? { failedTabs } : {}),
           },
         });
       } catch (err) {

@@ -247,8 +247,17 @@ export interface DocumentTabSummary {
   height: number;
   preset: ArtboardPresetId;
   layerCount: number;
+  isEmpty: boolean;
+  isPattern?: boolean;
   isActive: boolean;
   isMcpTarget?: boolean;
+}
+
+export interface AiTabActivityEvent {
+  tabId: string;
+  tabName?: string;
+  action: string;
+  timestamp: number;
 }
 
 export interface ClipboardLayerItem {

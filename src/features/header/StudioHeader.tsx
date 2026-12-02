@@ -77,6 +77,12 @@ export const StudioHeader: React.FC = () => {
   const galleryProjectCount = useStudioStore((s) => s.galleryProjects.length);
   const shortcutsOpen = useStudioStore((s) => s.shortcutsOpen);
   const setShortcutsOpen = useStudioStore((s) => s.setShortcutsOpen);
+  const tabs = useStudioStore((s) => s.tabs);
+  const activeTabId = useStudioStore((s) => s.activeTabId);
+  const followAiLive = useStudioStore((s) => s.followAiLive);
+  const aiLastActivity = useStudioStore((s) => s.aiLastActivity);
+  const setFollowAiLive = useStudioStore((s) => s.setFollowAiLive);
+  const jumpToAiActiveTab = useStudioStore((s) => s.jumpToAiActiveTab);
   const showRightDock = useStudioStore((s) => s.showRightDock);
   const toggleRightDock = useStudioStore((s) => s.toggleRightDock);
 
@@ -510,6 +516,76 @@ export const StudioHeader: React.FC = () => {
             <span>{bridgeLabel}</span>
           </button>
         </StudioTooltip>
+
+        {/* Follow AI Live Viewport Toggle + Background Tab Activity Badge */}
+        {(() => {
+          const aiActivityTab = aiLastActivity
+            ? tabs.find((t) => t.id === aiLastActivity.tabId)
+            : undefined;
+          const aiActivityTabName =
+            aiActivityTab?.document.name ?? aiLastActivity?.tabName ?? null;
+          const showBackgroundBadge =
+            !followAiLive &&
+            Boolean(aiActivityTab) &&
+            Boolean(aiActivityTabName) &&
+            aiLastActivity?.tabId !== activeTabId;
+
+          return (
+            <div className="inline-flex items-center gap-1 shrink-0">
+              <StudioTooltip
+                content={
+                  followAiLive
+                    ? 'Follow AI is ON — viewport switches automatically when AI creates or updates tabs (click to pause)'
+                    : 'Follow AI is OFF — browse or edit any tab freely while AI works silently in the background (click to follow live)'
+                }
+                side="bottom"
+              >
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={followAiLive}
+                  aria-label="Follow AI"
+                  onClick={() => setFollowAiLive(!followAiLive)}
+                  className={`h-7 px-2.5 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    followAiLive
+                      ? 'bg-[#2563EB] border-[#3B82F6] text-white hover:bg-[#1D4ED8] shadow-xs'
+                      : 'bg-[#1E2534] border-[#334155] text-[#CBD5E1] hover:bg-[#273145] hover:text-white'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      followAiLive
+                        ? 'bg-[#93C5FD] ring-2 ring-[#93C5FD]/40 animate-pulse'
+                        : 'bg-[#64748B]'
+                    }`}
+                  />
+                  <span>Follow AI</span>
+                </button>
+              </StudioTooltip>
+
+              {showBackgroundBadge && aiActivityTabName && (
+                <StudioTooltip
+                  content={`AI is editing "${aiActivityTabName}" in the background — click to jump once without enabling Follow AI`}
+                  side="bottom"
+                >
+                  <button
+                    type="button"
+                    onClick={jumpToAiActiveTab}
+                    aria-label={`Jump to AI active tab ${aiActivityTabName}`}
+                    className="h-7 max-w-[156px] px-2 rounded-md border border-[#3B82F6]/45 bg-[#13203A] hover:bg-[#1A2D52] text-[#BFDBFE] hover:text-white text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="w-1.5 h-1.5 rounded-full bg-[#60A5FA] animate-pulse shrink-0"
+                    />
+                    <span className="truncate">{aiActivityTabName}</span>
+                  </button>
+                </StudioTooltip>
+              )}
+            </div>
+          );
+        })()}
 
         <div className="hidden md:inline-flex items-center h-7 rounded-md border border-[#1F2636] bg-[#0C1018] text-[11px] text-[#9BA6C0] hover:border-[#2C374F] transition-colors">
           <StudioTooltip
