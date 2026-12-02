@@ -248,7 +248,10 @@ interface StudioStoreState {
     isPattern?: boolean;
     activateInUi?: boolean;
   }) => DocumentTabSummary;
-  switchDocumentTab: (tabId: string, options?: { activateInUi?: boolean }) => DocumentTabSummary;
+  switchDocumentTab: (
+    tabId: string,
+    options?: { activateInUi?: boolean; userInitiated?: boolean }
+  ) => DocumentTabSummary;
   renameDocumentTab: (tabId: string, newName: string) => void;
   closeDocumentTab: (tabId: string) => void;
   deleteDocumentTab: (tabId: string) => {
@@ -2556,9 +2559,20 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     const nextBackgroundActivity = { ...state.backgroundActivityTabIds };
     delete nextBackgroundActivity[target.id];
 
+    const shouldPauseFollowAi =
+      options?.userInitiated === true && state.followAiLive && target.id !== state.activeTabId;
+    if (shouldPauseFollowAi && typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(FOLLOW_AI_STORAGE_KEY, 'false');
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+
     set({
       tabs: syncedTabs,
       activeTabId: target.id,
+      ...(shouldPauseFollowAi ? { followAiLive: false } : {}),
       backgroundActivityTabIds: nextBackgroundActivity,
       document: target.document,
       layers,

@@ -675,13 +675,38 @@ test('(d) capture_tabs_overview saves cleanly named JPEGs and preserves unrelate
       innerSvg: '<rect x="300" y="300" width="200" height="220" fill="#0EA5E9"/>',
     });
 
-    const overviewRes = await callToolJson<{
+    fs.mkdirSync(inspectionDir, { recursive: true });
+    const sentinelFile = path.join(inspectionDir, '_phase4_stale_sentinel.jpg');
+    fs.writeFileSync(sentinelFile, 'stale');
+    createdOverviewFiles.push(sentinelFile);
+
+    // Explicit clearFolder: false preserves existing files
+    const overviewKeepRes = await callToolJson<{
       files: string[];
       capturedTabs: Array<{ tabId: string; tabName: string; file: string }>;
       skippedEmptyTabs: Array<{ tabId: string; tabName: string }>;
     }>(rig.mcpClient, 'capture_tabs_overview', { clearFolder: false });
 
+    assert.equal(overviewKeepRes.ok, true, `capture_tabs_overview failed: ${overviewKeepRes.error}`);
+    assert.equal(
+      fs.existsSync(sentinelFile),
+      true,
+      'clearFolder: false must preserve pre-existing files in inspection-shots/'
+    );
+
+    // Omitting clearFolder defaults to true and wipes old files before saving
+    const overviewRes = await callToolJson<{
+      files: string[];
+      capturedTabs: Array<{ tabId: string; tabName: string; file: string }>;
+      skippedEmptyTabs: Array<{ tabId: string; tabName: string }>;
+    }>(rig.mcpClient, 'capture_tabs_overview', {});
+
     assert.equal(overviewRes.ok, true, `capture_tabs_overview failed: ${overviewRes.error}`);
+    assert.equal(
+      fs.existsSync(sentinelFile),
+      false,
+      'Default clearFolder: true must clear old files in inspection-shots/ before saving'
+    );
     assert.equal(
       overviewRes.data?.skippedEmptyTabs.length,
       1,
@@ -900,4 +925,32 @@ test('(f) Closing an untouched empty tab never saves it to Gallery; drawn tabs a
     timestamp: Date.now(),
   });
   assert.equal(useStudioStore.getState().activeTabId, tabA.id);
+  assert.equal(useStudioStore.getState().followAiLive, true);
+
+  // Manually clicking another tab while Follow AI is ON auto-pauses Follow AI without snapping back
+  useStudioStore.getState().switchDocumentTab(tabB.id, { userInitiated: true });
+  assert.equal(useStudioStore.getState().activeTabId, tabB.id);
+  assert.equal(
+    useStudioStore.getState().followAiLive,
+    false,
+    'Manual tab click must auto-pause followAiLive'
+  );
+  assert.equal(
+    useStudioStore.getState().aiActiveTabId,
+    tabA.id,
+    'Manual tab click must leave aiActiveTabId untouched'
+  );
+
+  // Subsequent AI edits on tabA must NOT snap the user back from tabB
+  useStudioStore.getState().recordAiTabActivity({
+    tabId: tabA.id,
+    tabName: 'User View Tab',
+    action: 'upsert_layer',
+    timestamp: Date.now(),
+  });
+  assert.equal(
+    useStudioStore.getState().activeTabId,
+    tabB.id,
+    'User must remain on manually clicked tabB after Follow AI auto-paused'
+  );
 });

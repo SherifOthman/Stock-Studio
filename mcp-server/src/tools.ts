@@ -3306,7 +3306,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'capture_tabs_overview',
-    'Render 1 full-artboard preview JPEG per specified tab (or all non-empty open tabs when `tabIds` is omitted) in a single tool call, saving cleanly named files into `inspection-shots/` (e.g., `Ramadan_Lanterns_Seamless_Pattern.jpg`) WITHOUT wiping unrelated existing shots unless `clearFolder: true`. Renders strictly offscreen per tab without hijacking the user UI viewport.',
+    'Render 1 full-artboard preview JPEG per specified tab (or all non-empty open tabs when `tabIds` is omitted) in a single tool call, saving cleanly named files into `inspection-shots/` (e.g., `Ramadan_Lanterns_Seamless_Pattern.jpg`). Clears previous files in `inspection-shots/` by default (`clearFolder: true`); pass `clearFolder: false` to keep existing files. Renders strictly offscreen per tab without hijacking the user UI viewport.',
     {
       tabIds: z
         .array(z.string().min(1).max(80))
@@ -3316,7 +3316,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       clearFolder: z
         .boolean()
         .optional()
-        .describe('When true, deletes existing files in `inspection-shots/` before saving. Defaults to false.'),
+        .describe('When true, deletes existing files in `inspection-shots/` before saving. Defaults to true.'),
     },
     async (args) => {
       try {
@@ -3430,7 +3430,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
         const saved = saveTabOverviewShotsToDisk(
           renderedInputs.map((r) => ({ tabName: r.tabName, dataUrl: r.dataUrl })),
-          { clearFolder: args.clearFolder === true }
+          { clearFolder: args.clearFolder !== false }
         );
 
         if (typeof bridge.broadcast === 'function') {

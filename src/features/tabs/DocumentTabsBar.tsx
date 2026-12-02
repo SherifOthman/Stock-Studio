@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FileCode2, Plus, X } from 'lucide-react';
 import { StudioTooltip } from '../../components/ui/Primitives';
 import {
@@ -27,6 +27,23 @@ export const DocumentTabsBar: React.FC = () => {
   const [editingTabId, setEditingTabId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState('');
   const [pendingCloseTab, setPendingCloseTab] = useState<{ id: string; name: string } | null>(null);
+  const tabListRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = tabListRef.current;
+    if (!el) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth) return;
+      if (Math.abs(e.deltaY) > 0 && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) {
+        e.preventDefault();
+        el.scrollLeft += e.deltaY;
+      }
+    };
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', handleWheel);
+    };
+  }, []);
 
   const beginRename = (tabId: string, currentName: string) => {
     setEditingTabId(tabId);
@@ -54,6 +71,7 @@ export const DocumentTabsBar: React.FC = () => {
   return (
     <>
       <div
+        ref={tabListRef}
         role="tablist"
         aria-label="Open Documents"
         className="h-8 shrink-0 bg-[#0C0F16] border-b border-[#1F2636] px-1.5 flex items-center justify-start gap-1 overflow-x-auto studio-scroll select-none"
@@ -71,7 +89,7 @@ export const DocumentTabsBar: React.FC = () => {
               role="tab"
               aria-selected={isActive}
               onClick={() => {
-                if (!isActive) switchDocumentTab(tab.id);
+                if (!isActive) switchDocumentTab(tab.id, { userInitiated: true });
               }}
               onDoubleClick={(e) => {
                 e.stopPropagation();
