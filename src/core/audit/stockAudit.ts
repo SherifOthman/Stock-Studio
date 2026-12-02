@@ -1549,7 +1549,15 @@ export function runStockAudit(
     if (g.closest('defs') || !isElementVisible(g)) return false;
     const gid = (g.getAttribute('id') || '').trim();
     if (gid.startsWith('__VM_') || g.getAttribute('data-vm-internal') === 'true') return false;
+    if (g.getAttribute('data-vm-role') === 'reflection') return false;
     if (g.children.length !== 1) return false;
+    if (
+      gid &&
+      g.children[0].tagName.toLowerCase() === 'g' &&
+      g.children[0].getAttribute('data-vm-role') === 'reflection'
+    ) {
+      return false;
+    }
     const parent = g.parentElement;
     if (!parent) return false;
     if (parent === svg) {

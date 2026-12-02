@@ -3548,6 +3548,124 @@ ${bandedRes.svg}
   );
 });
 
+test('MICROSTOCK WORKFLOW GUARDRAILS & REFLECTION SINGLE-GROUP CLIP: MCP instructions/tools embed layering, restraint, reflection-rewrite, and inspection rules; create_water_reflection emits zero redundant wrapper warnings', () => {
+  // 1. STUDIO_MCP_INSTRUCTIONS enforces all 4 rules
+  assert.match(STUDIO_MCP_INSTRUCTIONS, /LOGICAL BUYER-READY LAYER HIERARCHY/i);
+  assert.match(STUDIO_MCP_INSTRUCTIONS, /BG_Sky.*BG_Environment.*Hero_\*.*Prop_\*/);
+  assert.match(STUDIO_MCP_INSTRUCTIONS, /NEVER randomly merge unrelated objects/i);
+  assert.match(STUDIO_MCP_INSTRUCTIONS, /PROPORTIONAL SHADING & EFFECT RESTRAINT/i);
+  assert.match(STUDIO_MCP_INSTRUCTIONS, /NO MANUAL REWRITES OF GENERATED REFLECTIONS/i);
+  assert.match(STUDIO_MCP_INSTRUCTIONS, /Mandatory Post-Edit Visual Verification/i);
+  assert.match(STUDIO_MCP_INSTRUCTIONS, /pause for the user to paste the screenshots/i);
+
+  // 2. Descriptions of create_document_tab, upsert_layer, batch_upsert_layers, and group_layers enforce all 4 rules
+  const toolsTsPath = path.resolve(process.cwd(), 'src', 'tools.ts');
+  const toolsSource = fs.readFileSync(toolsTsPath, 'utf8');
+  for (const toolName of [
+    'create_document_tab',
+    'upsert_layer',
+    'batch_upsert_layers',
+    'group_layers',
+  ]) {
+    const idx = toolsSource.indexOf(`'${toolName}'`);
+    assert.ok(idx > -1, `Tool ${toolName} must exist in mcp-server/src/tools.ts`);
+    const snippet = toolsSource.slice(idx, idx + 3200);
+    assert.ok(
+      snippet.includes('BG_Sky') && snippet.includes('BG_Environment') && snippet.includes('unrelated objects'),
+      `Tool ${toolName} must embed buyer-ready layer hierarchy rule`
+    );
+    assert.ok(
+      /proportional/i.test(snippet),
+      `Tool ${toolName} must embed proportional shading & effect restraint rule`
+    );
+    assert.ok(
+      snippet.includes('create_water_reflection') && /rewrite/i.test(snippet),
+      `Tool ${toolName} must forbid manual rewrites of create_water_reflection markup`
+    );
+    assert.ok(
+      snippet.includes('run_stock_audit') &&
+        snippet.includes('audit_seams') &&
+        snippet.includes('request_visual_inspection') &&
+        /pause/i.test(snippet),
+      `Tool ${toolName} must embed mandatory post-edit visual verification + user pause rule`
+    );
+  }
+
+  // 3. create_water_reflection merges data-vm-role="reflection" directly onto the single clipped <g> (zero nested wrapper)
+  const refl = runCreateWaterReflection({
+    sources: [
+      {
+        layerId: 'Hero_Cabin',
+        outerSvg: `<g id="Hero_Cabin">
+          <path d="M 400 320 L 640 320 L 640 500 L 400 500 Z" fill="#8C5A3C" />
+          <path d="M 380 320 L 520 220 L 660 320 Z" fill="#3B4252" />
+        </g>`,
+        bbox: { x: 380, y: 220, width: 280, height: 280 },
+      },
+    ],
+    waterlineY: 500,
+    verticalScale: 0.6,
+    opacity: 0.55,
+    rippleSlices: 10,
+    waveAmplitudePx: 6,
+    fadeColor: '#1E4668',
+    artboard: { width: 1200, height: 900 },
+    idPrefix: 'Lake_CabinReflection',
+  });
+
+  assert.match(
+    refl.svg,
+    /^<g data-vm-role="reflection" clip-path="url\(#Lake_CabinReflection_waterline_clip\)">/,
+    'create_water_reflection must merge data-vm-role="reflection" onto the single clipped <g>'
+  );
+  assert.ok(
+    !refl.svg.includes('<g data-vm-role="reflection">\n<g clip-path='),
+    'create_water_reflection must NOT emit nested <g data-vm-role="reflection"><g clip-path="..."> double wrappers'
+  );
+
+  // 4. Both top-level AND nested-under-parentId reflection layers produce 0 REDUNDANT_WRAPPER_OR_LOOSE_SHADOW warnings
+  const fullSceneSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<defs>
+${refl.defsSvg}
+</defs>
+<g id="BG_Sky"><path d="M 0 0 L 1200 0 L 1200 500 L 0 500 Z" fill="#D8E6F2" /></g>
+<g id="BG_Lake">
+  <path d="M 0 500 L 1200 500 L 1200 900 L 0 900 Z" fill="#1E4668" />
+  <g id="Lake_CabinReflection" data-layer-role="backdrop">
+${refl.svg}
+  </g>
+</g>
+<g id="Hero_Cabin">
+  <path d="M 400 320 L 640 320 L 640 500 L 400 500 Z" fill="#8C5A3C" />
+  <path d="M 380 320 L 520 220 L 660 320 Z" fill="#3B4252" />
+</g>
+</svg>`;
+
+  const audit = runStockAudit(fullSceneSvg, { width: 1200, height: 900 });
+  const wrapperWarnings = audit.issues.filter((i) => i.code === 'REDUNDANT_WRAPPER_OR_LOOSE_SHADOW');
+  assert.equal(
+    wrapperWarnings.length,
+    0,
+    `Expected 0 REDUNDANT_WRAPPER_OR_LOOSE_SHADOW warnings on reflection layer, got: ${JSON.stringify(wrapperWarnings)}`
+  );
+  assert.equal(audit.status, 'PASS', `Expected PASS on clean scene with water reflection, got: ${JSON.stringify(audit.issues)}`);
+
+  // 5. Generic non-reflection redundant single-child wrapper <g> STILL gets flagged
+  const badWrapperSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<g id="BG_Sky"><path d="M 0 0 L 1200 0 L 1200 900 L 0 900 Z" fill="#D8E6F2" /></g>
+<g id="Prop_Box">
+  <g id="Useless_Wrapper">
+    <path d="M 400 320 L 640 320 L 640 500 L 400 500 Z" fill="#8C5A3C" />
+  </g>
+</g>
+</svg>`;
+  const badAudit = runStockAudit(badWrapperSvg, { width: 1200, height: 900 });
+  assert.ok(
+    badAudit.issues.some((i) => i.code === 'REDUNDANT_WRAPPER_OR_LOOSE_SHADOW'),
+    'Generic non-reflection single-child wrapper <g> must still trigger REDUNDANT_WRAPPER_OR_LOOSE_SHADOW'
+  );
+});
+
 
 
 
