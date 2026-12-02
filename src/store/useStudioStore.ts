@@ -441,12 +441,91 @@ function computeGroupWorldBBox(
         new DOMPoint(raw.x + raw.width, raw.y + raw.height).matrixTransform(rel),
       ];
 
+      let lMinX = Infinity;
+      let lMinY = Infinity;
+      let lMaxX = -Infinity;
+      let lMaxY = -Infinity;
       for (const pt of corners) {
-        if (pt.x < minX) minX = pt.x;
-        if (pt.x > maxX) maxX = pt.x;
-        if (pt.y < minY) minY = pt.y;
-        if (pt.y > maxY) maxY = pt.y;
+        if (pt.x < lMinX) lMinX = pt.x;
+        if (pt.x > lMaxX) lMaxX = pt.x;
+        if (pt.y < lMinY) lMinY = pt.y;
+        if (pt.y > lMaxY) lMaxY = pt.y;
       }
+
+      // Intersect leaf bounds with every active userSpaceOnUse <clipPath> on leaf or ancestors
+      let curClipNode: Element | null = leaf;
+      let clippedOut = false;
+      while (curClipNode && curClipNode !== rootSvg) {
+        const styleAttr = curClipNode.getAttribute('style') || '';
+        const styleClipMatch = styleAttr.match(/(?:^|;)\s*clip-path\s*:\s*([^;]+)/i);
+        const rawClipAttr = (styleClipMatch ? styleClipMatch[1] : curClipNode.getAttribute('clip-path') || '').trim();
+        const urlMatch = rawClipAttr.match(/url\(\s*['"]?#([^)'"]+)['"]?\s*\)/i);
+        if (urlMatch) {
+          const clipId = urlMatch[1].trim();
+          let clipEl: Element | null = null;
+          for (const cp of Array.from(rootSvg.querySelectorAll('clipPath'))) {
+            if ((cp.getAttribute('id') || '').trim() === clipId) {
+              clipEl = cp;
+              break;
+            }
+          }
+          if (clipEl && (clipEl.getAttribute('clipPathUnits') || '').trim() !== 'objectBoundingBox') {
+            const clipGfxLeaves = Array.from(clipEl.querySelectorAll(DRAWABLE_LEAF_SELECTOR));
+            let cMinX = Infinity;
+            let cMinY = Infinity;
+            let cMaxX = -Infinity;
+            let cMaxY = -Infinity;
+            const nodeCtm =
+              typeof (curClipNode as SVGGraphicsElement).getCTM === 'function'
+                ? (curClipNode as SVGGraphicsElement).getCTM()
+                : null;
+            const nodeRel =
+              invRootCtm && nodeCtm
+                ? invRootCtm.multiply(nodeCtm)
+                : computeAccumulatedAttrMatrix(curClipNode, rootSvg);
+            for (const cLeaf of clipGfxLeaves) {
+              try {
+                const cRaw = (cLeaf as SVGGraphicsElement).getBBox();
+                if (!Number.isFinite(cRaw.x) || !Number.isFinite(cRaw.y) || (cRaw.width === 0 && cRaw.height === 0)) {
+                  continue;
+                }
+                const cPts = [
+                  new DOMPoint(cRaw.x, cRaw.y).matrixTransform(nodeRel),
+                  new DOMPoint(cRaw.x + cRaw.width, cRaw.y).matrixTransform(nodeRel),
+                  new DOMPoint(cRaw.x, cRaw.y + cRaw.height).matrixTransform(nodeRel),
+                  new DOMPoint(cRaw.x + cRaw.width, cRaw.y + cRaw.height).matrixTransform(nodeRel),
+                ];
+                for (const cpPt of cPts) {
+                  if (cpPt.x < cMinX) cMinX = cpPt.x;
+                  if (cpPt.x > cMaxX) cMaxX = cpPt.x;
+                  if (cpPt.y < cMinY) cMinY = cpPt.y;
+                  if (cpPt.y > cMaxY) cMaxY = cpPt.y;
+                }
+              } catch {
+                // Skip non-measurable clipPath child
+              }
+            }
+            if (Number.isFinite(cMinX) && Number.isFinite(cMinY)) {
+              lMinX = Math.max(lMinX, cMinX);
+              lMinY = Math.max(lMinY, cMinY);
+              lMaxX = Math.min(lMaxX, cMaxX);
+              lMaxY = Math.min(lMaxY, cMaxY);
+              if (lMaxX <= lMinX || lMaxY <= lMinY) {
+                clippedOut = true;
+                break;
+              }
+            }
+          }
+        }
+        curClipNode = curClipNode.parentElement;
+      }
+
+      if (clippedOut) continue;
+
+      if (lMinX < minX) minX = lMinX;
+      if (lMaxX > maxX) maxX = lMaxX;
+      if (lMinY < minY) minY = lMinY;
+      if (lMaxY > maxY) maxY = lMaxY;
     } catch {
       // Skip non-measurable leaf
     }

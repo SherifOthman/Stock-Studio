@@ -1,4 +1,5 @@
 import { LayerBoundingBox, SeamAuditReport, SeamDefect, VectorLayerMeta } from '../types';
+import { resolveClipAwareLayerBox } from './stockAudit';
 
 function isBackdropLayer(meta: VectorLayerMeta, area: number, artboardArea: number): boolean {
   if (meta.role === 'backdrop') return true;
@@ -811,11 +812,13 @@ export function runSeamAudit(
     defects.push(defect);
   };
 
-  // 1. Objective Out-of-Bounds Geometry Check ([0, width] x [0, height])
+  // 1. Objective Out-of-Bounds Geometry Check ([0, width] x [0, height], clipPath-aware)
   const OOB_TOLERANCE_PX = 1;
   for (const meta of scopedLayers) {
-    const box = boxById.get(meta.id);
-    if (!box || (box.width <= 0 && box.height <= 0)) continue;
+    const rawBox = boxById.get(meta.id);
+    if (!rawBox || (rawBox.width <= 0 && rawBox.height <= 0)) continue;
+    const box = svg ? resolveClipAwareLayerBox(svg, meta.id, rawBox) : rawBox;
+    if (box.width <= 0 && box.height <= 0) continue;
     const area = box.width * box.height;
     if (isBackdropLayer(meta, area, artboardArea)) continue;
 

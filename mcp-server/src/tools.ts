@@ -84,7 +84,7 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MC
 - Structural box/mount/extrude helpers (\`create_perspective_box\`, \`create_2pt_perspective_box\`, \`mount_on_plane\`, \`extrude_path\`, with optional \`autoGradient: true\`) are strictly OPTIONAL and never mandatory. When you choose to use perspective boxes on connected structures, keep a Unified Perspective System (never mix 1-point and 2-point boxes on the same connected building) and Ground Everything First with a continuous land/floor plane.
 
 ## 4. Mandatory Post-Edit Visual Verification
-- After finishing Pass 1 OR applying visual fixes to any scene (new or existing), ALWAYS run \`run_stock_audit\` (must have \`0 FAIL\` AND resolve all \`EPS10_RASTER_RISK\`, \`RADIAL_GRADIENT_FOCAL_OFFSET\`, \`GRADIENT_STROKE_ON_PATH\`, \`GIANT_BLEND_OVERLAY\`, \`DUPLICATE_NESTED_BLEND_MODE\`, \`REDUNDANT_WRAPPER_OR_LOOSE_SHADOW\`, \`ARTBOARD_BLEED_CLIP_OR_RECT\`, and \`LOOSE_ROOT_FRAGMENT\` warnings — Pro Microstock localized \`*_Screen\`, \`*_Multiply\`, and solid-color \`opacity\` pass cleanly with 0 warnings!) + \`audit_seams\` AND call \`request_visual_inspection\` (use up to the 10-shot budget: \`1 full\` overview + tight close-ups of every edited area, joint, shadow, and detail + isolated solid-hex \`isolateBackground\` checks where helpful, e.g. \`"#0F172A"\` for bright/translucent layers or default \`"#F1F5F9"\`). ALWAYS pause for the user to paste the screenshots and run Pass 2 verification after fixes before declaring the artwork finished.`;
+- After finishing Pass 1 OR applying visual fixes to any scene (new or existing), ALWAYS run \`run_stock_audit\` (must have \`0 FAIL\` AND resolve all \`EPS10_RASTER_RISK\`, \`RADIAL_GRADIENT_FOCAL_OFFSET\`, \`GRADIENT_STROKE_ON_PATH\`, \`GIANT_BLEND_OVERLAY\`, \`DUPLICATE_NESTED_BLEND_MODE\`, \`BLEND_MODE_ISOLATED_CONTEXT\`, \`REDUNDANT_WRAPPER_OR_LOOSE_SHADOW\`, \`ARTBOARD_BLEED_CLIP_OR_RECT\`, and \`LOOSE_ROOT_FRAGMENT\` warnings — Pro Microstock localized \`*_Screen\`, \`*_Multiply\`, and solid-color \`opacity\` pass cleanly with 0 warnings!) + \`audit_seams\` AND call \`request_visual_inspection\` (use up to the 10-shot budget: \`1 full\` overview + tight close-ups of every edited area, joint, shadow, and detail + isolated solid-hex \`isolateBackground\` checks where helpful, e.g. \`"#0F172A"\` for bright/translucent layers or default \`"#F1F5F9"\`). ALWAYS pause for the user to paste the screenshots and run Pass 2 verification after fixes before declaring the artwork finished.`;
 
 const NonZeroScaleSchema = z
   .number()
@@ -922,7 +922,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'run_stock_audit',
-    'Run the commercial stock, EPS-10 zero-raster compliance, Illustrator SVG-to-EPS trap guardrails, artboard bleed, semantic grouping, and spatial overlap/occlusion audit. Deterministically flags: `EPS10_RASTER_RISK` (`stop-opacity < 1` gradients or translucent `<g opacity < 1>` over gradients), `RADIAL_GRADIENT_FOCAL_OFFSET` (`<radialGradient>` where `fx !== cx` or `fy !== cy` — Illustrator inverts `fy - cy` on import), `GRADIENT_STROKE_ON_PATH` (`stroke="url(#...)"` — Illustrator Expand Stroke breaks gradient matrices; use closed tapered filled paths instead), `GIANT_BLEND_OVERLAY` (`screen`/`multiply` overlay covering >25% of artboard — bake large sky/sun glows into opaque sky gradients), `DUPLICATE_NESTED_BLEND_MODE` (parent `<g>` + child sharing identical `mix-blend-mode`), `REDUNDANT_WRAPPER_OR_LOOSE_SHADOW` (redundant single-child `<g>` wrappers or loose root-level `Shadow_*` layers), `ARTBOARD_BLEED_CLIP_OR_RECT`, and `LOOSE_ROOT_FRAGMENT`. Resolve all FAILs and warnings before exporting.',
+    'Run the commercial stock, EPS-10 zero-raster compliance, Illustrator SVG-to-EPS trap guardrails, artboard bleed, semantic grouping, and spatial overlap/occlusion audit. Deterministically flags: `EPS10_RASTER_RISK` (`stop-opacity < 1` gradients or translucent `<g opacity < 1>` over gradients), `RADIAL_GRADIENT_FOCAL_OFFSET` (`<radialGradient>` where `fx !== cx` or `fy !== cy` — Illustrator inverts `fy - cy` on import), `GRADIENT_STROKE_ON_PATH` (`stroke="url(#...)"` — Illustrator Expand Stroke breaks gradient matrices; use closed tapered filled paths instead), `GIANT_BLEND_OVERLAY` (`screen`/`multiply` overlay covering >25% of artboard — bake large sky/sun glows into opaque sky gradients), `DUPLICATE_NESTED_BLEND_MODE` (parent `<g>` + child sharing identical `mix-blend-mode`), `BLEND_MODE_ISOLATED_CONTEXT` (`mix-blend-mode: screen`/`multiply` trapped inside an ancestor `<g>` with `clip-path`, `mask`, `filter`, `opacity < 1`, or `isolation: isolate`, turning outer `#000000`/`#FFFFFF` stops into opaque shapes), `REDUNDANT_WRAPPER_OR_LOOSE_SHADOW` (redundant single-child `<g>` wrappers or loose root-level `Shadow_*` layers), `ARTBOARD_BLEED_CLIP_OR_RECT`, and `LOOSE_ROOT_FRAGMENT`. Resolve all FAILs and warnings before exporting.',
     {
       ...OptionalTabIdField,
     },
@@ -2836,7 +2836,13 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .min(0.05)
         .max(1)
         .optional()
-        .describe('Peak reflection strength near waterlineY before fading smoothly downward toward `fadeColor` (default 0.52).'),
+        .describe('Peak reflection strength near waterlineY before fading smoothly downward toward `fadeColor` (default 0.38).'),
+      fadeExponent: z
+        .number()
+        .min(0.8)
+        .max(3)
+        .optional()
+        .describe('Ease-out vertical distance falloff exponent in `opaqueBake: true` mode: `effectiveOpacity = opacity * (1 - t)^fadeExponent` (default 1.65; higher = faster dissolve into deep water).'),
       rippleSlices: z
         .number()
         .int()
@@ -2907,6 +2913,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             waterlineY: args.waterlineY,
             verticalScale: args.verticalScale,
             opacity: args.opacity,
+            fadeExponent: args.fadeExponent,
             rippleSlices: args.rippleSlices,
             waveAmplitudePx: args.waveAmplitudePx,
             fadeColor: args.fadeColor,

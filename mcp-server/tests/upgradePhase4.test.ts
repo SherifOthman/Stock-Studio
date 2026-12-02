@@ -2815,7 +2815,7 @@ test('ROOT-CAUSE FIXES (ISSUES 1–4): Water Reflection Screen/Multiply attenuat
     assert.ok(nonBlackStop, 'Screen gradient must retain an attenuated luminous core stop');
     const coreHex = (nonBlackStop.getAttribute('stop-color') || '').toUpperCase();
     const coreR = parseInt(coreHex.slice(1, 3), 16);
-    assert.ok(coreR > 25 && coreR < 220, `Expected vertically attenuated warm glow red channel in (25..220), got ${coreHex} (R=${coreR})`);
+    assert.ok(coreR >= 8 && coreR < 220, `Expected vertically attenuated warm glow red channel in [8..220), got ${coreHex} (R=${coreR})`);
   }
 
   // Verify *_Multiply path keeps mix-blend-mode: multiply, unique _Multiply ID, and #FFFFFF outer stop
@@ -3663,6 +3663,201 @@ ${refl.svg}
   assert.ok(
     badAudit.issues.some((i) => i.code === 'REDUNDANT_WRAPPER_OR_LOOSE_SHADOW'),
     'Generic non-reflection single-child wrapper <g> must still trigger REDUNDANT_WRAPPER_OR_LOOSE_SHADOW'
+  );
+});
+
+test('LIVE BUGFIXES: BLEND_MODE_ISOLATED_CONTEXT guardrail, clipPath-aware OUT_OF_BOUNDS in runStockAudit & runSeamAudit, and steeper quadratic water reflection fade curve (default opacity 0.38)', () => {
+  // 1. BLEND_MODE_ISOLATED_CONTEXT: detects screen/multiply trapped inside ancestor <g> with clip-path, opacity < 1, mask, or isolation: isolate
+  const isolatedSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<defs>
+  <clipPath id="wall_clip"><rect x="100" y="100" width="400" height="400" /></clipPath>
+  <radialGradient id="lamp_glow_grad" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFE08A" />
+    <stop offset="100%" stop-color="#000000" />
+  </radialGradient>
+  <linearGradient id="shadow_mul_grad" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#223344" />
+    <stop offset="100%" stop-color="#FFFFFF" />
+  </linearGradient>
+</defs>
+<g id="BG_Backdrop"><path d="M 0 0 L 1200 0 L 1200 900 L 0 900 Z" fill="#1E293B" /></g>
+<g id="Hero_Lamp">
+  <g id="Clipped_Wrapper" clip-path="url(#wall_clip)">
+    <path id="Lamp_Glow_Screen" d="M 200 200 L 360 200 L 360 360 L 200 360 Z" fill="url(#lamp_glow_grad)" style="mix-blend-mode: screen" />
+  </g>
+</g>
+<g id="Prop_Chair" style="isolation: isolate">
+  <path id="Chair_Shadow_Multiply" d="M 600 500 L 760 500 L 760 600 L 600 600 Z" fill="url(#shadow_mul_grad)" style="mix-blend-mode: multiply" />
+</g>
+<g id="Prop_Table" opacity="0.85">
+  <path id="Table_Glow_Screen" d="M 800 200 L 920 200 L 920 320 L 800 320 Z" fill="url(#lamp_glow_grad)" style="mix-blend-mode: screen" />
+</g>
+</svg>`;
+  const isoAudit = runStockAudit(isolatedSvg, { width: 1200, height: 900 });
+  const isoIssues = isoAudit.issues.filter((i) => i.code === 'BLEND_MODE_ISOLATED_CONTEXT');
+  assert.equal(isoIssues.length, 3, `Expected 3 BLEND_MODE_ISOLATED_CONTEXT warnings (clip-path, isolation:isolate, opacity<1), got: ${JSON.stringify(isoIssues)}`);
+  assert.ok(
+    isoIssues[0].message.includes('clip-path') && /directly onto the blended element/i.test(isoIssues[0].message),
+    'BLEND_MODE_ISOLATED_CONTEXT message must clearly explain the trap and remediation'
+  );
+
+  // Moving clip-path directly onto the blended element (NO ancestor isolation) passes cleanly with 0 BLEND_MODE_ISOLATED_CONTEXT warnings
+  const safeDirectClipSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<defs>
+  <clipPath id="wall_clip"><rect x="100" y="100" width="400" height="400" /></clipPath>
+  <radialGradient id="lamp_glow_grad" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#FFE08A" />
+    <stop offset="100%" stop-color="#000000" />
+  </radialGradient>
+</defs>
+<g id="BG_Backdrop"><path d="M 0 0 L 1200 0 L 1200 900 L 0 900 Z" fill="#1E293B" /></g>
+<g id="Hero_Lamp">
+  <path id="Lamp_Glow_Screen" d="M 200 200 L 360 200 L 360 360 L 200 360 Z" fill="url(#lamp_glow_grad)" clip-path="url(#wall_clip)" style="mix-blend-mode: screen" />
+</g>
+</svg>`;
+  const safeIsoAudit = runStockAudit(safeDirectClipSvg, { width: 1200, height: 900 });
+  assert.equal(
+    safeIsoAudit.issues.filter((i) => i.code === 'BLEND_MODE_ISOLATED_CONTEXT').length,
+    0,
+    'Blended element with clip-path directly on itself (no isolating ancestor <g>) must not trigger BLEND_MODE_ISOLATED_CONTEXT'
+  );
+
+  // 2. ClipPath-aware OUT_OF_BOUNDS in BOTH runStockAudit and runSeamAudit + exclusion of completely off-artboard reflected paths
+  // Tall skyscraper reaching y=100..650 reflected below waterlineY=650 with verticalScale=0.8 on 1200x900 artboard -> raw reflection extends to y=1090 (> 900!),
+  // while waterline_clip rect is clamped strictly to [0..1200, 650..900]. Also includes an upper spire sub-path whose reflected coords are completely > 900.
+  const tallRefl = runCreateWaterReflection({
+    sources: [
+      {
+        layerId: 'Hero_Tower',
+        outerSvg: `<g id="Hero_Tower">
+          <path d="M 480 400 L 620 400 L 620 650 L 480 650 Z" fill="#E8DCC8" />
+          <path d="M 520 50 L 580 50 L 580 200 L 520 200 Z" fill="#D4C2A8" />
+        </g>`,
+        bbox: { x: 480, y: 50, width: 140, height: 600 },
+      },
+    ],
+    waterlineY: 650,
+    verticalScale: 0.8,
+    rippleSlices: 10,
+    waveAmplitudePx: 6,
+    fadeColor: '#1B3E5E',
+    artboard: { width: 1200, height: 900 },
+    idPrefix: 'Water_TowerReflection',
+  });
+
+  assert.equal(tallRefl.artboardClamped, true, 'Tall tower reflection exceeding artboard.height must clamp clipPath and set artboardClamped=true');
+  // The upper spire (src y=50..200 -> refl y=1010..1130) lies 100% below artH=900 and must be excluded cleanly
+  const emittedReflPaths = tallRefl.svg.match(/<path\b/g) ?? [];
+  assert.equal(emittedReflPaths.length, 1, 'Reflected path lying 100% below artboard bottom (y > 900) must be excluded');
+
+  // Even when a non-backdrop clipped layer's raw unclipped bbox extends past artboard height (e.g. y=650..1090),
+  // both runStockAudit AND runSeamAudit must intersect with the valid artboard-clamped <clipPath> and report ZERO OUT_OF_BOUNDS!
+  const tallSceneSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<defs>
+${tallRefl.defsSvg}
+</defs>
+<g id="BG_Sky"><path d="M 0 0 L 1200 0 L 1200 650 L 0 650 Z" fill="#DCE8F2" /></g>
+<g id="BG_Water"><path d="M 0 650 L 1200 650 L 1200 900 L 0 900 Z" fill="#1B3E5E" /></g>
+<g id="Water_TowerReflection">
+${tallRefl.svg}
+</g>
+<g id="Hero_Tower">
+  <path d="M 480 50 L 620 50 L 620 650 L 480 650 Z" fill="#E8DCC8" />
+</g>
+</svg>`;
+
+  // Pass intentionally unclipped raw bbox (y=650, height=440 -> bottom=1090 > 900) simulating SVGElement.getBBox()!
+  const rawBoxes: LayerBoundingBox[] = [
+    { layerId: 'BG_Sky', name: 'BG_Sky', x: 0, y: 0, width: 1200, height: 650, outOfBounds: false },
+    { layerId: 'BG_Water', name: 'BG_Water', x: 0, y: 650, width: 1200, height: 250, outOfBounds: false },
+    { layerId: 'Water_TowerReflection', name: 'Water_TowerReflection', x: 474, y: 650, width: 152, height: 440, outOfBounds: true },
+    { layerId: 'Hero_Tower', name: 'Hero_Tower', x: 480, y: 50, width: 140, height: 600, outOfBounds: false },
+  ];
+  const sceneLayers: VectorLayerMeta[] = [
+    { id: 'BG_Sky', name: 'BG_Sky', parentId: null, isGroup: false, childIds: [], visible: true, locked: false, role: 'backdrop', elementCount: 1, colors: ['#DCE8F2'], transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, originX: 600, originY: 325 }, motion: { preset: 'none', enabled: false, intensity: 1, speed: 1, phaseOffset: 0, easing: 'sine' } },
+    { id: 'BG_Water', name: 'BG_Water', parentId: null, isGroup: false, childIds: [], visible: true, locked: false, role: 'backdrop', elementCount: 1, colors: ['#1B3E5E'], transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, originX: 600, originY: 775 }, motion: { preset: 'none', enabled: false, intensity: 1, speed: 1, phaseOffset: 0, easing: 'sine' } },
+    { id: 'Water_TowerReflection', name: 'Water_TowerReflection', parentId: null, isGroup: false, childIds: [], visible: true, locked: false, role: 'foreground', elementCount: 1, colors: ['#1B3E5E'], transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, originX: 550, originY: 775 }, motion: { preset: 'none', enabled: false, intensity: 1, speed: 1, phaseOffset: 0, easing: 'sine' } },
+    { id: 'Hero_Tower', name: 'Hero_Tower', parentId: null, isGroup: false, childIds: [], visible: true, locked: false, role: 'foreground', elementCount: 1, colors: ['#E8DCC8'], transform: { x: 0, y: 0, scaleX: 1, scaleY: 1, rotation: 0, originX: 550, originY: 350 }, motion: { preset: 'none', enabled: false, intensity: 1, speed: 1, phaseOffset: 0, easing: 'sine' } },
+  ];
+
+  const spatial = computeSpatialDiagnostics(sceneLayers, rawBoxes, { width: 1200, height: 900 });
+  const stockAuditClipped = runStockAudit(tallSceneSvg, { width: 1200, height: 900 }, rawBoxes, spatial);
+  assert.equal(
+    stockAuditClipped.issues.filter((i) => i.code === 'OUT_OF_BOUNDS_GEOMETRY').length,
+    0,
+    `runStockAudit must intersect clipped reflection layer with waterline_clip and emit 0 OUT_OF_BOUNDS_GEOMETRY, got: ${JSON.stringify(stockAuditClipped.issues)}`
+  );
+
+  const seamAuditClipped = runSeamAudit(tallSceneSvg, { width: 1200, height: 900 }, sceneLayers, rawBoxes);
+  assert.equal(
+    seamAuditClipped.defects.filter((d) => d.type === 'OUT_OF_BOUNDS').length,
+    0,
+    `runSeamAudit must intersect clipped reflection layer with waterline_clip and emit 0 OUT_OF_BOUNDS, got: ${JSON.stringify(seamAuditClipped.defects)}`
+  );
+
+  // 3. Natural steeper quadratic vertical fade curve in opaqueBake: true mode (default opacity 0.38, fadeExponent 1.65)
+  // Reflect pure white (#FFFFFF) bars near top (t ≈ 0.05) and lower-half (t ≈ 0.75) over pure black fadeColor (#000000)
+  // so baked red channel / 255 equals exact effectiveOpacity!
+  const fadeSrc = [
+    {
+      layerId: 'Hero_Bars',
+      outerSvg: `<g id="Hero_Bars">
+        <path d="M 100 470 L 200 470 L 200 490 L 100 490 Z" fill="#FFFFFF" />
+        <path d="M 100 190 L 200 190 L 200 210 L 100 210 Z" fill="#FFFFFF" />
+        <path d="M 100 100 L 200 100 L 200 110 L 100 110 Z" fill="#FFFFFF" />
+      </g>`,
+      bbox: { x: 100, y: 100, width: 100, height: 400 },
+    },
+  ];
+  const defaultFadeRefl = runCreateWaterReflection({
+    sources: fadeSrc,
+    waterlineY: 500,
+    verticalScale: 1.0,
+    rippleSlices: 0,
+    waveAmplitudePx: 0,
+    fadeColor: '#000000',
+    artboard: { width: 1200, height: 1000 },
+    idPrefix: 'fade_default',
+  });
+  const fillsDefault = [...defaultFadeRefl.svg.matchAll(/fill="(#[0-9A-Fa-f]{6})"/g)].map((m) =>
+    parseInt(m[1].slice(1, 3), 16) / 255
+  );
+  assert.equal(fillsDefault.length, 3, 'Expected 3 reflected bar fills');
+  // Bar 0 midY = 500 + (500 - 480) = 520 -> t = 20/400 = 0.05 -> 0.38 * (0.95)^1.65 ≈ 0.349
+  // Bar 1 midY = 500 + (500 - 200) = 800 -> t = 300/400 = 0.75 -> 0.38 * (0.25)^1.65 ≈ 0.0386
+  // Bar 2 midY = 500 + (500 - 105) = 895 -> t = 395/400 = 0.9875 -> 0.38 * (0.0125)^1.65 ≈ 0.0003
+  assert.ok(
+    Math.abs(fillsDefault[0] - 0.38 * Math.pow(0.95, 1.65)) < 0.02,
+    `Top bar effective opacity should match default 0.38 * (1 - 0.05)^1.65 (~0.35), got ${fillsDefault[0]}`
+  );
+  assert.ok(
+    Math.abs(fillsDefault[1] - 0.38 * Math.pow(0.25, 1.65)) < 0.02,
+    `Lower-half bar effective opacity should dissolve steeply to ~0.04, got ${fillsDefault[1]}`
+  );
+  assert.ok(
+    fillsDefault[2] < 0.015,
+    `Bottom bar near t=1 must dissolve almost completely into fadeColor, got ${fillsDefault[2]}`
+  );
+
+  // Verify explicit opacity & fadeExponent overrides are honored
+  const customFadeRefl = runCreateWaterReflection({
+    sources: fadeSrc,
+    waterlineY: 500,
+    verticalScale: 1.0,
+    opacity: 0.7,
+    fadeExponent: 2.5,
+    rippleSlices: 0,
+    waveAmplitudePx: 0,
+    fadeColor: '#000000',
+    artboard: { width: 1200, height: 1000 },
+    idPrefix: 'fade_custom',
+  });
+  const fillsCustom = [...customFadeRefl.svg.matchAll(/fill="(#[0-9A-Fa-f]{6})"/g)].map((m) =>
+    parseInt(m[1].slice(1, 3), 16) / 255
+  );
+  assert.ok(
+    Math.abs(fillsCustom[0] - 0.7 * Math.pow(0.95, 2.5)) < 0.02,
+    `Explicit opacity=0.7 & fadeExponent=2.5 must be honored, got ${fillsCustom[0]}`
   );
 });
 

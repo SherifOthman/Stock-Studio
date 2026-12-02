@@ -2004,6 +2004,7 @@ export function runCreateWaterReflection(params: {
   waterlineY: number;
   verticalScale?: number;
   opacity?: number;
+  fadeExponent?: number;
   rippleSlices?: number;
   waveAmplitudePx?: number;
   fadeColor?: string;
@@ -2021,7 +2022,8 @@ export function runCreateWaterReflection(params: {
   const opaqueBake = params.opaqueBake ?? true;
   const waterlineY = roundCoord(params.waterlineY);
   const verticalScale = Math.max(0.15, Math.min(1.0, params.verticalScale ?? 0.55));
-  const peakOpacity = Math.max(0.05, Math.min(1.0, params.opacity ?? 0.52));
+  const peakOpacity = Math.max(0.05, Math.min(1.0, params.opacity ?? 0.38));
+  const fadeExponent = Math.max(0.8, Math.min(3.0, params.fadeExponent ?? 1.65));
   const rippleSlices = Math.max(0, Math.min(32, Math.round(params.rippleSlices ?? 14)));
   const waveAmplitudePx = Math.max(0, Math.min(60, params.waveAmplitudePx ?? 8));
   const waveCycles =
@@ -2144,6 +2146,8 @@ export function runCreateWaterReflection(params: {
     elementSvg: string;
     isClosed: boolean;
     hasFill: boolean;
+    minX: number;
+    maxX: number;
     minY: number;
     maxY: number;
     midY: number;
@@ -2155,15 +2159,20 @@ export function runCreateWaterReflection(params: {
   let warpedMinY = Infinity;
   let warpedMaxY = -Infinity;
 
-  const recordWarpedPoint = (p: Vec2, localY?: { minY: number; maxY: number }): void => {
+  const recordWarpedPoint = (
+    p: Vec2,
+    localBounds?: { minX: number; maxX: number; minY: number; maxY: number }
+  ): void => {
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return;
     if (p.x < warpedMinX) warpedMinX = p.x;
     if (p.x > warpedMaxX) warpedMaxX = p.x;
     if (p.y < warpedMinY) warpedMinY = p.y;
     if (p.y > warpedMaxY) warpedMaxY = p.y;
-    if (localY) {
-      if (p.y < localY.minY) localY.minY = p.y;
-      if (p.y > localY.maxY) localY.maxY = p.y;
+    if (localBounds) {
+      if (p.x < localBounds.minX) localBounds.minX = p.x;
+      if (p.x > localBounds.maxX) localBounds.maxX = p.x;
+      if (p.y < localBounds.minY) localBounds.minY = p.y;
+      if (p.y > localBounds.maxY) localBounds.maxY = p.y;
     }
   };
 
@@ -2262,7 +2271,10 @@ export function runCreateWaterReflection(params: {
   };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const warpSinglePaperPathToD = (pathItem: any, localY: { minY: number; maxY: number }): string => {
+  const warpSinglePaperPathToD = (
+    pathItem: any,
+    localBounds: { minX: number; maxX: number; minY: number; maxY: number }
+  ): string => {
     const curves = pathItem.curves ?? [];
     if (curves.length === 0) return '';
     const closed = Boolean(pathItem.closed);
@@ -2280,8 +2292,8 @@ export function runCreateWaterReflection(params: {
       const warpedPieces = warpCubicAdaptive(srcPiece, 0);
       for (let j = 0; j < warpedPieces.length; j++) {
         const wp = warpedPieces[j];
-        recordWarpedPoint(wp.p0, localY);
-        recordWarpedPoint(wp.p3, localY);
+        recordWarpedPoint(wp.p0, localBounds);
+        recordWarpedPoint(wp.p3, localBounds);
         if (i === 0 && j === 0) {
           cmds.push(`M ${roundCoord(wp.p0.x)} ${roundCoord(wp.p0.y)}`);
         }
@@ -2461,19 +2473,19 @@ export function runCreateWaterReflection(params: {
             };
           }
 
-          const localY = { minY: Infinity, maxY: -Infinity };
+          const localBounds = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
           let warpedD = '';
           let isClosed = false;
           if (item.className === 'CompoundPath') {
             const parts: string[] = [];
             for (const child of item.children ?? []) {
-              const partD = warpSinglePaperPathToD(child, localY);
+              const partD = warpSinglePaperPathToD(child, localBounds);
               if (partD) parts.push(partD);
               if (child.closed) isClosed = true;
             }
             warpedD = parts.join(' ');
           } else {
-            warpedD = warpSinglePaperPathToD(item, localY);
+            warpedD = warpSinglePaperPathToD(item, localBounds);
             isClosed = Boolean(item.closed);
           }
 
@@ -2486,8 +2498,10 @@ export function runCreateWaterReflection(params: {
             continue;
           }
 
-          const minY = Number.isFinite(localY.minY) ? localY.minY : waterlineY;
-          const maxY = Number.isFinite(localY.maxY) ? localY.maxY : reflBottomY;
+          const minX = Number.isFinite(localBounds.minX) ? localBounds.minX : srcMinX;
+          const maxX = Number.isFinite(localBounds.maxX) ? localBounds.maxX : srcMaxX;
+          const minY = Number.isFinite(localBounds.minY) ? localBounds.minY : waterlineY;
+          const maxY = Number.isFinite(localBounds.maxY) ? localBounds.maxY : reflBottomY;
           const midY = (minY + maxY) / 2;
 
           warpedRecords.push({
@@ -2496,6 +2510,8 @@ export function runCreateWaterReflection(params: {
             elementSvg: buildWarpedPathElement(warpedD, paint),
             isClosed,
             hasFill: paint.fill.toLowerCase() !== 'none',
+            minX,
+            maxX,
             minY,
             maxY,
             midY,
@@ -2516,6 +2532,13 @@ export function runCreateWaterReflection(params: {
     params.artboard!.height > 0;
   const artW = hasArtboard ? params.artboard!.width : Infinity;
   const artH = hasArtboard ? params.artboard!.height : Infinity;
+
+  // Exclude reflected paths that lie completely beyond the visible clipped water region [0, artW] x [waterlineY, artH]
+  const visibleWarpedRecords = hasArtboard
+    ? warpedRecords.filter(
+        (rec) => rec.minY < artH && rec.maxY > waterlineY && rec.maxX > 0 && rec.minX < artW
+      )
+    : warpedRecords;
 
   const padX = Math.max(24, waveAmplitudePx + 16);
   const rawClipLeftX = Math.min(srcMinX, Number.isFinite(warpedMinX) ? warpedMinX : srcMinX) - padX;
@@ -2564,7 +2587,7 @@ export function runCreateWaterReflection(params: {
 
     const evalKeepFactor = (yRefl: number): number => {
       const t = evalNormalizedT(yRefl);
-      return Math.max(0.06, Math.min(1, peakOpacity * (1 - 0.84 * Math.pow(t, 0.92))));
+      return Math.max(0, Math.min(1, peakOpacity * Math.pow(1 - t, fadeExponent)));
     };
 
     // Parse flipped source gradients so each referenced gradient can be baked into 100% opaque stops
@@ -2763,7 +2786,7 @@ export function runCreateWaterReflection(params: {
       pendingNormalPaths = [];
     };
 
-    for (const rec of warpedRecords) {
+    for (const rec of visibleWarpedRecords) {
       const recBlendMode: ReflectionBlendMode = rec.paint.blendMode ?? 'normal';
       const isBlendPreserved = recBlendMode === 'screen' || recBlendMode === 'multiply';
       const baseOp = Number.isFinite(rec.paint.opacity) ? rec.paint.opacity : 1;
@@ -2883,7 +2906,7 @@ export function runCreateWaterReflection(params: {
   } else {
     // Legacy opt-in translucent alpha mode (strictly clamped to artboard bounds)
     defsEntries.push(...flippedSourceDefsChunks);
-    const warpedMarkupBody = warpedRecords.map((r) => r.elementSvg).join('\n');
+    const warpedMarkupBody = visibleWarpedRecords.map((r) => r.elementSvg).join('\n');
     const hasFadeColor = Boolean(params.fadeColor && params.fadeColor.trim());
 
     if (hasFadeColor) {
@@ -2898,7 +2921,7 @@ export function runCreateWaterReflection(params: {
           `</clipPath>`
       );
 
-      const silhouetteClipPaths = warpedRecords
+      const silhouetteClipPaths = visibleWarpedRecords
         .filter((r) => r.isClosed && r.hasFill)
         .map((r) => `<path d="${escapeXmlAttr(r.d)}" />`);
 

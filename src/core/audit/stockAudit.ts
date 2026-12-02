@@ -597,6 +597,461 @@ export function computeSpatialDiagnostics(
   };
 }
 
+interface SimpleRectBounds {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+const CLIP_DRAWABLE_TAGS = new Set([
+  'path',
+  'rect',
+  'circle',
+  'ellipse',
+  'polygon',
+  'polyline',
+  'line',
+]);
+
+function parseInlineStyleMapSimple(styleAttr: string | null): Map<string, string> {
+  const map = new Map<string, string>();
+  if (!styleAttr) return map;
+  for (const part of styleAttr.split(';')) {
+    const idx = part.indexOf(':');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim().toLowerCase();
+    const val = part.slice(idx + 1).trim();
+    if (key && val) map.set(key, val);
+  }
+  return map;
+}
+
+function isNodeVisibleSimple(el: Element): boolean {
+  let curr: Element | null = el;
+  while (curr) {
+    if (curr.tagName.toLowerCase() === 'svg') break;
+    const style = parseInlineStyleMapSimple(curr.getAttribute('style'));
+    const display = (style.get('display') ?? curr.getAttribute('display') ?? '').trim().toLowerCase();
+    const visibility = (style.get('visibility') ?? curr.getAttribute('visibility') ?? '').trim().toLowerCase();
+    if (display === 'none' || visibility === 'hidden' || visibility === 'collapse') {
+      return false;
+    }
+    curr = curr.parentElement;
+  }
+  return true;
+}
+
+function extractClipPathIdFromElement(el: Element): string | null {
+  const styleMap = parseInlineStyleMapSimple(el.getAttribute('style'));
+  const raw = (styleMap.get('clip-path') ?? el.getAttribute('clip-path') ?? '').trim();
+  if (!raw || raw.toLowerCase() === 'none') return null;
+  const match = raw.match(/url\(\s*['"]?#([^)'"]+)['"]?\s*\)/i);
+  return match ? match[1].trim() : null;
+}
+
+function parseSimpleTranslateScaleAttr(transformAttr: string | null): {
+  tx: number;
+  ty: number;
+  sx: number;
+  sy: number;
+} {
+  let tx = 0;
+  let ty = 0;
+  let sx = 1;
+  let sy = 1;
+  if (!transformAttr) return { tx, ty, sx, sy };
+  const tMatch = transformAttr.match(/translate\(\s*([-+]?[\d.]+)(?:[\s,]+([-+]?[\d.]+))?\s*\)/i);
+  if (tMatch) {
+    tx = parseFloat(tMatch[1]) || 0;
+    ty = tMatch[2] !== undefined ? parseFloat(tMatch[2]) || 0 : 0;
+  }
+  const sMatch = transformAttr.match(/scale\(\s*([-+]?[\d.]+)(?:[\s,]+([-+]?[\d.]+))?\s*\)/i);
+  if (sMatch) {
+    sx = parseFloat(sMatch[1]) || 1;
+    sy = sMatch[2] !== undefined ? parseFloat(sMatch[2]) || sx : sx;
+  }
+  return { tx, ty, sx, sy };
+}
+
+function getCumulativeTranslateScale(el: Element): { tx: number; ty: number; sx: number; sy: number } {
+  let tx = 0;
+  let ty = 0;
+  let sx = 1;
+  let sy = 1;
+  let curr: Element | null = el;
+  while (curr && curr.tagName.toLowerCase() !== 'svg') {
+    const tr = parseSimpleTranslateScaleAttr(curr.getAttribute('transform'));
+    tx = tx * tr.sx + tr.tx;
+    ty = ty * tr.sy + tr.ty;
+    sx *= tr.sx;
+    sy *= tr.sy;
+    curr = curr.parentElement;
+  }
+  return { tx, ty, sx, sy };
+}
+
+function estimateSvgPathLocalBounds(
+  d: string
+): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g);
+  if (!tokens || tokens.length === 0) return null;
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const addPt = (x: number, y: number) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+  };
+
+  let idx = 0;
+  let cmd = '';
+  let cx = 0;
+  let cy = 0;
+  let startX = 0;
+  let startY = 0;
+
+  const readNum = (): number | null => {
+    if (idx >= tokens.length) return null;
+    const n = Number.parseFloat(tokens[idx]);
+    if (!Number.isFinite(n)) return null;
+    idx++;
+    return n;
+  };
+
+  while (idx < tokens.length) {
+    if (/^[a-zA-Z]$/.test(tokens[idx])) {
+      cmd = tokens[idx++];
+    }
+    if (!cmd) break;
+    const upper = cmd.toUpperCase();
+    const rel = cmd !== upper;
+
+    if (upper === 'Z') {
+      cx = startX;
+      cy = startY;
+      cmd = '';
+      continue;
+    }
+    if (upper === 'M' || upper === 'L' || upper === 'T') {
+      const x = readNum();
+      const y = readNum();
+      if (x === null || y === null) break;
+      cx = rel ? cx + x : x;
+      cy = rel ? cy + y : y;
+      if (upper === 'M') {
+        startX = cx;
+        startY = cy;
+        cmd = rel ? 'l' : 'L';
+      }
+      addPt(cx, cy);
+    } else if (upper === 'H') {
+      const x = readNum();
+      if (x === null) break;
+      cx = rel ? cx + x : x;
+      addPt(cx, cy);
+    } else if (upper === 'V') {
+      const y = readNum();
+      if (y === null) break;
+      cy = rel ? cy + y : y;
+      addPt(cx, cy);
+    } else if (upper === 'C') {
+      const x1 = readNum(), y1 = readNum(), x2 = readNum(), y2 = readNum(), x = readNum(), y = readNum();
+      if (x1 === null || y1 === null || x2 === null || y2 === null || x === null || y === null) break;
+      addPt(rel ? cx + x1 : x1, rel ? cy + y1 : y1);
+      addPt(rel ? cx + x2 : x2, rel ? cy + y2 : y2);
+      cx = rel ? cx + x : x;
+      cy = rel ? cy + y : y;
+      addPt(cx, cy);
+    } else if (upper === 'S' || upper === 'Q') {
+      const x1 = readNum(), y1 = readNum(), x = readNum(), y = readNum();
+      if (x1 === null || y1 === null || x === null || y === null) break;
+      addPt(rel ? cx + x1 : x1, rel ? cy + y1 : y1);
+      cx = rel ? cx + x : x;
+      cy = rel ? cy + y : y;
+      addPt(cx, cy);
+    } else if (upper === 'A') {
+      const rx = readNum(), ry = readNum(), rot = readNum(), laf = readNum(), sf = readNum(), x = readNum(), y = readNum();
+      if (rx === null || ry === null || rot === null || laf === null || sf === null || x === null || y === null) break;
+      const nx = rel ? cx + x : x;
+      const ny = rel ? cy + y : y;
+      addPt(cx, cy);
+      addPt(nx, ny);
+      addPt((cx + nx) / 2 - Math.abs(rx), (cy + ny) / 2 - Math.abs(ry));
+      addPt((cx + nx) / 2 + Math.abs(rx), (cy + ny) / 2 + Math.abs(ry));
+      cx = nx;
+      cy = ny;
+    } else {
+      idx++;
+    }
+  }
+
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) return null;
+  return { minX, minY, maxX, maxY };
+}
+
+function estimatePrimitiveLocalBounds(
+  node: Element
+): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  const t = node.tagName.toLowerCase();
+  if (t === 'rect') {
+    const x = Number.parseFloat(node.getAttribute('x') ?? '0') || 0;
+    const y = Number.parseFloat(node.getAttribute('y') ?? '0') || 0;
+    const w = Number.parseFloat(node.getAttribute('width') ?? '0') || 0;
+    const h = Number.parseFloat(node.getAttribute('height') ?? '0') || 0;
+    if (w > 0 && h > 0) return { minX: x, minY: y, maxX: x + w, maxY: y + h };
+  } else if (t === 'circle') {
+    const cx = Number.parseFloat(node.getAttribute('cx') ?? '0') || 0;
+    const cy = Number.parseFloat(node.getAttribute('cy') ?? '0') || 0;
+    const r = Number.parseFloat(node.getAttribute('r') ?? '0') || 0;
+    if (r > 0) return { minX: cx - r, minY: cy - r, maxX: cx + r, maxY: cy + r };
+  } else if (t === 'ellipse') {
+    const cx = Number.parseFloat(node.getAttribute('cx') ?? '0') || 0;
+    const cy = Number.parseFloat(node.getAttribute('cy') ?? '0') || 0;
+    const rx = Number.parseFloat(node.getAttribute('rx') ?? '0') || 0;
+    const ry = Number.parseFloat(node.getAttribute('ry') ?? '0') || 0;
+    if (rx > 0 && ry > 0) return { minX: cx - rx, minY: cy - ry, maxX: cx + rx, maxY: cy + ry };
+  } else if (t === 'polygon' || t === 'polyline') {
+    const pts = (node.getAttribute('points') || '').match(/[-+]?(?:\d+\.?\d*|\.\d+)/g);
+    if (pts && pts.length >= 4) {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (let i = 0; i + 1 < pts.length; i += 2) {
+        const px = Number.parseFloat(pts[i]);
+        const py = Number.parseFloat(pts[i + 1]);
+        if (px < minX) minX = px;
+        if (py < minY) minY = py;
+        if (px > maxX) maxX = px;
+        if (py > maxY) maxY = py;
+      }
+      if (Number.isFinite(minX)) return { minX, minY, maxX, maxY };
+    }
+  } else if (t === 'line') {
+    const x1 = Number.parseFloat(node.getAttribute('x1') ?? '0') || 0;
+    const y1 = Number.parseFloat(node.getAttribute('y1') ?? '0') || 0;
+    const x2 = Number.parseFloat(node.getAttribute('x2') ?? '0') || 0;
+    const y2 = Number.parseFloat(node.getAttribute('y2') ?? '0') || 0;
+    return { minX: Math.min(x1, x2), minY: Math.min(y1, y2), maxX: Math.max(x1, x2), maxY: Math.max(y1, y2) };
+  } else if (t === 'path') {
+    const d = node.getAttribute('d') || '';
+    return estimateSvgPathLocalBounds(d);
+  }
+  return null;
+}
+
+function intersectRectBounds(a: SimpleRectBounds, b: SimpleRectBounds): SimpleRectBounds | null {
+  const x1 = Math.max(a.x, b.x);
+  const y1 = Math.max(a.y, b.y);
+  const x2 = Math.min(a.x + a.width, b.x + b.width);
+  const y2 = Math.min(a.y + a.height, b.y + b.height);
+  if (x2 <= x1 || y2 <= y1) return null;
+  return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
+}
+
+function computeClipPathLocalRect(
+  clipPathEl: Element
+): { minX: number; minY: number; maxX: number; maxY: number } | null {
+  const units = (clipPathEl.getAttribute('clipPathUnits') || '').trim();
+  if (units === 'objectBoundingBox') return null;
+
+  const clipTr = parseSimpleTranslateScaleAttr(clipPathEl.getAttribute('transform'));
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  for (const child of Array.from(clipPathEl.querySelectorAll('*'))) {
+    if (!CLIP_DRAWABLE_TAGS.has(child.tagName.toLowerCase())) continue;
+    const lb = estimatePrimitiveLocalBounds(child);
+    if (!lb) continue;
+    const childTr = parseSimpleTranslateScaleAttr(child.getAttribute('transform'));
+    const x1 = (lb.minX * childTr.sx + childTr.tx) * clipTr.sx + clipTr.tx;
+    const x2 = (lb.maxX * childTr.sx + childTr.tx) * clipTr.sx + clipTr.tx;
+    const y1 = (lb.minY * childTr.sy + childTr.ty) * clipTr.sy + clipTr.ty;
+    const y2 = (lb.maxY * childTr.sy + childTr.ty) * clipTr.sy + clipTr.ty;
+    minX = Math.min(minX, x1, x2);
+    maxX = Math.max(maxX, x1, x2);
+    minY = Math.min(minY, y1, y2);
+    maxY = Math.max(maxY, y1, y2);
+  }
+
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) return null;
+  return { minX, minY, maxX, maxY };
+}
+
+function buildClipPathBoundsLookup(
+  svg: Element
+): Map<string, { minX: number; minY: number; maxX: number; maxY: number }> {
+  const map = new Map<string, { minX: number; minY: number; maxX: number; maxY: number }>();
+  for (const cp of Array.from(svg.querySelectorAll('clipPath'))) {
+    const id = (cp.getAttribute('id') || '').trim();
+    if (!id) continue;
+    const b = computeClipPathLocalRect(cp);
+    if (b) map.set(id, b);
+  }
+  return map;
+}
+
+function applyActiveClipPathsToLeafBox(
+  leaf: Element,
+  leafBox: SimpleRectBounds,
+  clipLookup: Map<string, { minX: number; minY: number; maxX: number; maxY: number }>
+): SimpleRectBounds | null {
+  let clipped: SimpleRectBounds | null = leafBox;
+  let curr: Element | null = leaf;
+  while (curr && curr.tagName.toLowerCase() !== 'svg' && clipped) {
+    const cid = extractClipPathIdFromElement(curr);
+    if (cid) {
+      const cpLocal = clipLookup.get(cid);
+      if (cpLocal) {
+        const off = getCumulativeTranslateScale(curr);
+        const cx1 = cpLocal.minX * off.sx + off.tx;
+        const cx2 = cpLocal.maxX * off.sx + off.tx;
+        const cy1 = cpLocal.minY * off.sy + off.ty;
+        const cy2 = cpLocal.maxY * off.sy + off.ty;
+        const cpWorld: SimpleRectBounds = {
+          x: Math.min(cx1, cx2),
+          y: Math.min(cy1, cy2),
+          width: Math.abs(cx2 - cx1),
+          height: Math.abs(cy2 - cy1),
+        };
+        clipped = intersectRectBounds(clipped, cpWorld);
+      }
+    }
+    curr = curr.parentElement;
+  }
+  return clipped;
+}
+
+/**
+ * Computes the world-space bounding box of an SVG element or `<g>` layer while intersecting
+ * every visible drawable leaf with all active `<clipPath>` regions on that leaf and its ancestors.
+ */
+export function computeClipAwareElementWorldBBox(
+  svg: Element,
+  targetEl: Element,
+  precomputedClipLookup?: Map<string, { minX: number; minY: number; maxX: number; maxY: number }>
+): SimpleRectBounds | null {
+  if (!isNodeVisibleSimple(targetEl)) return null;
+  const clipLookup = precomputedClipLookup ?? buildClipPathBoundsLookup(svg);
+
+  const leaves: Element[] = [];
+  if (CLIP_DRAWABLE_TAGS.has(targetEl.tagName.toLowerCase())) {
+    leaves.push(targetEl);
+  } else {
+    for (const desc of Array.from(targetEl.querySelectorAll('*'))) {
+      if (desc.closest('defs')) continue;
+      if (!CLIP_DRAWABLE_TAGS.has(desc.tagName.toLowerCase())) continue;
+      if (!isNodeVisibleSimple(desc)) continue;
+      leaves.push(desc);
+    }
+  }
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  for (const leaf of leaves) {
+    const local = estimatePrimitiveLocalBounds(leaf);
+    if (!local) continue;
+    const off = getCumulativeTranslateScale(leaf);
+    const x1 = local.minX * off.sx + off.tx;
+    const x2 = local.maxX * off.sx + off.tx;
+    const y1 = local.minY * off.sy + off.ty;
+    const y2 = local.maxY * off.sy + off.ty;
+    const rawLeafBox: SimpleRectBounds = {
+      x: Math.min(x1, x2),
+      y: Math.min(y1, y2),
+      width: Math.abs(x2 - x1),
+      height: Math.abs(y2 - y1),
+    };
+    const clipped = applyActiveClipPathsToLeafBox(leaf, rawLeafBox, clipLookup);
+    if (!clipped) continue;
+    if (clipped.x < minX) minX = clipped.x;
+    if (clipped.y < minY) minY = clipped.y;
+    if (clipped.x + clipped.width > maxX) maxX = clipped.x + clipped.width;
+    if (clipped.y + clipped.height > maxY) maxY = clipped.y + clipped.height;
+  }
+
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) return null;
+  return {
+    x: minX,
+    y: minY,
+    width: Math.max(0, maxX - minX),
+    height: Math.max(0, maxY - minY),
+  };
+}
+
+/**
+ * Reconciles a measured LayerBoundingBox against any active `<clipPath>` on the target layer,
+ * its ancestors, or its descendants. Returns `fallbackBox` unchanged if no clip-path applies.
+ */
+export function resolveClipAwareLayerBox(
+  svg: Element,
+  layerId: string,
+  fallbackBox: LayerBoundingBox,
+  precomputedClipLookup?: Map<string, { minX: number; minY: number; maxX: number; maxY: number }>
+): LayerBoundingBox {
+  let targetEl: Element | null = null;
+  for (const g of Array.from(svg.querySelectorAll('g[id]'))) {
+    if (g.closest('defs')) continue;
+    if ((g.getAttribute('id') || '').trim() === layerId) {
+      targetEl = g;
+      break;
+    }
+  }
+  if (!targetEl) return fallbackBox;
+
+  const clipLookup = precomputedClipLookup ?? buildClipPathBoundsLookup(svg);
+  if (clipLookup.size === 0) return fallbackBox;
+
+  // Quick check: does targetEl, any ancestor, or any descendant carry a clip-path?
+  let hasAnyClip = false;
+  let anc: Element | null = targetEl;
+  while (anc && anc.tagName.toLowerCase() !== 'svg') {
+    if (extractClipPathIdFromElement(anc)) {
+      hasAnyClip = true;
+      break;
+    }
+    anc = anc.parentElement;
+  }
+  if (!hasAnyClip) {
+    for (const desc of Array.from(targetEl.querySelectorAll('*'))) {
+      if (desc.closest('defs')) continue;
+      if (extractClipPathIdFromElement(desc)) {
+        hasAnyClip = true;
+        break;
+      }
+    }
+  }
+  if (!hasAnyClip) return fallbackBox;
+
+  const clipped = computeClipAwareElementWorldBBox(svg, targetEl, clipLookup);
+  if (!clipped) {
+    return {
+      ...fallbackBox,
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      outOfBounds: false,
+    };
+  }
+
+  return {
+    ...fallbackBox,
+    x: Math.round(clipped.x),
+    y: Math.round(clipped.y),
+    width: Math.round(clipped.width),
+    height: Math.round(clipped.height),
+  };
+}
+
 /**
  * Commercial Stock Readiness & EPS-10 Validator.
  * Strictly separates hard Illustrator / EPS-10 blocking errors (`FAIL`) from non-blocking
@@ -799,192 +1254,22 @@ export function runStockAudit(
     }
   }
 
-  const estimatePathLocalBounds = (
-    d: string
-  ): { minX: number; minY: number; maxX: number; maxY: number } | null => {
-    const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g);
-    if (!tokens || tokens.length === 0) return null;
-
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-    const addPt = (x: number, y: number) => {
-      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
-      if (x < minX) minX = x;
-      if (y < minY) minY = y;
-      if (x > maxX) maxX = x;
-      if (y > maxY) maxY = y;
-    };
-
-    let idx = 0;
-    let cmd = '';
-    let cx = 0;
-    let cy = 0;
-    let startX = 0;
-    let startY = 0;
-
-    const readNum = (): number | null => {
-      if (idx >= tokens.length) return null;
-      const n = Number.parseFloat(tokens[idx]);
-      if (!Number.isFinite(n)) return null;
-      idx++;
-      return n;
-    };
-
-    while (idx < tokens.length) {
-      if (/^[a-zA-Z]$/.test(tokens[idx])) {
-        cmd = tokens[idx++];
-      }
-      if (!cmd) break;
-      const upper = cmd.toUpperCase();
-      const rel = cmd !== upper;
-
-      if (upper === 'Z') {
-        cx = startX;
-        cy = startY;
-        cmd = '';
-        continue;
-      }
-      if (upper === 'M' || upper === 'L' || upper === 'T') {
-        const x = readNum();
-        const y = readNum();
-        if (x === null || y === null) break;
-        cx = rel ? cx + x : x;
-        cy = rel ? cy + y : y;
-        if (upper === 'M') {
-          startX = cx;
-          startY = cy;
-          cmd = rel ? 'l' : 'L';
-        }
-        addPt(cx, cy);
-      } else if (upper === 'H') {
-        const x = readNum();
-        if (x === null) break;
-        cx = rel ? cx + x : x;
-        addPt(cx, cy);
-      } else if (upper === 'V') {
-        const y = readNum();
-        if (y === null) break;
-        cy = rel ? cy + y : y;
-        addPt(cx, cy);
-      } else if (upper === 'C') {
-        const x1 = readNum(), y1 = readNum(), x2 = readNum(), y2 = readNum(), x = readNum(), y = readNum();
-        if (x1 === null || y1 === null || x2 === null || y2 === null || x === null || y === null) break;
-        addPt(rel ? cx + x1 : x1, rel ? cy + y1 : y1);
-        addPt(rel ? cx + x2 : x2, rel ? cy + y2 : y2);
-        cx = rel ? cx + x : x;
-        cy = rel ? cy + y : y;
-        addPt(cx, cy);
-      } else if (upper === 'S' || upper === 'Q') {
-        const x1 = readNum(), y1 = readNum(), x = readNum(), y = readNum();
-        if (x1 === null || y1 === null || x === null || y === null) break;
-        addPt(rel ? cx + x1 : x1, rel ? cy + y1 : y1);
-        cx = rel ? cx + x : x;
-        cy = rel ? cy + y : y;
-        addPt(cx, cy);
-      } else if (upper === 'A') {
-        const rx = readNum(), ry = readNum(), rot = readNum(), laf = readNum(), sf = readNum(), x = readNum(), y = readNum();
-        if (rx === null || ry === null || rot === null || laf === null || sf === null || x === null || y === null) break;
-        const nx = rel ? cx + x : x;
-        const ny = rel ? cy + y : y;
-        addPt(cx, cy);
-        addPt(nx, ny);
-        addPt((cx + nx) / 2 - Math.abs(rx), (cy + ny) / 2 - Math.abs(ry));
-        addPt((cx + nx) / 2 + Math.abs(rx), (cy + ny) / 2 + Math.abs(ry));
-        cx = nx;
-        cy = ny;
-      } else {
-        idx++;
-      }
-    }
-
-    if (!Number.isFinite(minX) || !Number.isFinite(minY)) return null;
-    return { minX, minY, maxX, maxY };
-  };
+  const clipPathBoundsLookup = buildClipPathBoundsLookup(svg);
 
   const estimateElementWorldBBox = (
     node: Element
   ): { x: number; y: number; width: number; height: number } | null => {
+    const clipped = computeClipAwareElementWorldBBox(svg, node, clipPathBoundsLookup);
+    if (clipped) return clipped;
     const t = node.tagName.toLowerCase();
     if (t === 'g') {
       const nid = node.getAttribute('id')?.trim();
       if (nid && bboxByLayerId.has(nid)) {
-        const b = bboxByLayerId.get(nid)!;
+        const b = resolveClipAwareLayerBox(svg, nid, bboxByLayerId.get(nid)!, clipPathBoundsLookup);
         return { x: b.x, y: b.y, width: b.width, height: b.height };
       }
-      let minX = Infinity;
-      let minY = Infinity;
-      let maxX = -Infinity;
-      let maxY = -Infinity;
-      for (const child of Array.from(node.children)) {
-        if (!isElementVisible(child)) continue;
-        const cb = estimateElementWorldBBox(child);
-        if (!cb || cb.width <= 0 || cb.height <= 0) continue;
-        if (cb.x < minX) minX = cb.x;
-        if (cb.y < minY) minY = cb.y;
-        if (cb.x + cb.width > maxX) maxX = cb.x + cb.width;
-        if (cb.y + cb.height > maxY) maxY = cb.y + cb.height;
-      }
-      if (!Number.isFinite(minX)) return null;
-      return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
     }
-
-    let local: { minX: number; minY: number; maxX: number; maxY: number } | null = null;
-    if (t === 'rect') {
-      const x = Number.parseFloat(node.getAttribute('x') ?? '0') || 0;
-      const y = Number.parseFloat(node.getAttribute('y') ?? '0') || 0;
-      const w = Number.parseFloat(node.getAttribute('width') ?? '0') || 0;
-      const h = Number.parseFloat(node.getAttribute('height') ?? '0') || 0;
-      if (w > 0 && h > 0) local = { minX: x, minY: y, maxX: x + w, maxY: y + h };
-    } else if (t === 'circle') {
-      const cx = Number.parseFloat(node.getAttribute('cx') ?? '0') || 0;
-      const cy = Number.parseFloat(node.getAttribute('cy') ?? '0') || 0;
-      const r = Number.parseFloat(node.getAttribute('r') ?? '0') || 0;
-      if (r > 0) local = { minX: cx - r, minY: cy - r, maxX: cx + r, maxY: cy + r };
-    } else if (t === 'ellipse') {
-      const cx = Number.parseFloat(node.getAttribute('cx') ?? '0') || 0;
-      const cy = Number.parseFloat(node.getAttribute('cy') ?? '0') || 0;
-      const rx = Number.parseFloat(node.getAttribute('rx') ?? '0') || 0;
-      const ry = Number.parseFloat(node.getAttribute('ry') ?? '0') || 0;
-      if (rx > 0 && ry > 0) local = { minX: cx - rx, minY: cy - ry, maxX: cx + rx, maxY: cy + ry };
-    } else if (t === 'polygon' || t === 'polyline') {
-      const pts = (node.getAttribute('points') || '').match(/[-+]?(?:\d+\.?\d*|\.\d+)/g);
-      if (pts && pts.length >= 4) {
-        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-        for (let i = 0; i + 1 < pts.length; i += 2) {
-          const px = Number.parseFloat(pts[i]);
-          const py = Number.parseFloat(pts[i + 1]);
-          if (px < minX) minX = px;
-          if (py < minY) minY = py;
-          if (px > maxX) maxX = px;
-          if (py > maxY) maxY = py;
-        }
-        if (Number.isFinite(minX)) local = { minX, minY, maxX, maxY };
-      }
-    } else if (t === 'line') {
-      const x1 = Number.parseFloat(node.getAttribute('x1') ?? '0') || 0;
-      const y1 = Number.parseFloat(node.getAttribute('y1') ?? '0') || 0;
-      const x2 = Number.parseFloat(node.getAttribute('x2') ?? '0') || 0;
-      const y2 = Number.parseFloat(node.getAttribute('y2') ?? '0') || 0;
-      local = { minX: Math.min(x1, x2), minY: Math.min(y1, y2), maxX: Math.max(x1, x2), maxY: Math.max(y1, y2) };
-    } else if (t === 'path') {
-      const d = node.getAttribute('d') || '';
-      local = estimatePathLocalBounds(d);
-    }
-
-    if (!local) return null;
-    const off = getCumulativeOffset(node);
-    const x1 = local.minX * off.sx + off.tx;
-    const x2 = local.maxX * off.sx + off.tx;
-    const y1 = local.minY * off.sy + off.ty;
-    const y2 = local.maxY * off.sy + off.ty;
-    return {
-      x: Math.min(x1, x2),
-      y: Math.min(y1, y2),
-      width: Math.abs(x2 - x1),
-      height: Math.abs(y2 - y1),
-    };
+    return null;
   };
 
   const artboardArea = Math.max(1, artboard.width * artboard.height);
@@ -1076,10 +1361,11 @@ export function runStockAudit(
       });
     }
 
-    // 3c. Duplicate Nested Blend Mode (`DUPLICATE_NESTED_BLEND_MODE`) & Giant Blend Overlay (`GIANT_BLEND_OVERLAY`)
+    // 3c. Duplicate Nested Blend Mode (`DUPLICATE_NESTED_BLEND_MODE`), Isolated Stacking Context (`BLEND_MODE_ISOLATED_CONTEXT`) & Giant Blend Overlay (`GIANT_BLEND_OVERLAY`)
     if (!el.closest('defs') && blendMode && blendMode !== 'normal' && isElementVisible(el)) {
       let duplicateParentId: string | null = null;
       let ancestorHasScreenOrMultiply = false;
+      let isolatingAncestor: { tag: string; id: string; reasons: string[] } | null = null;
       let anc: Element | null = el.parentElement;
       while (anc && anc.tagName.toLowerCase() !== 'svg') {
         const aStyle = parseInlineStyle(anc.getAttribute('style'));
@@ -1091,6 +1377,27 @@ export function runStockAudit(
         }
         if (aBlend === 'screen' || aBlend === 'multiply') {
           ancestorHasScreenOrMultiply = true;
+        }
+
+        if ((blendMode === 'screen' || blendMode === 'multiply') && !isolatingAncestor) {
+          const reasons: string[] = [];
+          const aClip = (aStyle.get('clip-path') ?? anc.getAttribute('clip-path') ?? '').trim();
+          if (aClip && aClip.toLowerCase() !== 'none') reasons.push(`clip-path="${aClip}"`);
+          const aMask = (aStyle.get('mask') ?? anc.getAttribute('mask') ?? '').trim();
+          if (aMask && aMask.toLowerCase() !== 'none') reasons.push(`mask="${aMask}"`);
+          const aFilter = (aStyle.get('filter') ?? anc.getAttribute('filter') ?? '').trim();
+          if (aFilter && aFilter.toLowerCase() !== 'none') reasons.push(`filter="${aFilter}"`);
+          const aOp = getNumericAttr(anc, 'opacity', aStyle);
+          if (aOp !== null && aOp < 0.999) reasons.push(`opacity="${aOp}"`);
+          const aIso = (aStyle.get('isolation') ?? anc.getAttribute('isolation') ?? '').trim().toLowerCase();
+          if (aIso === 'isolate') reasons.push('isolation: isolate');
+          if (reasons.length > 0) {
+            isolatingAncestor = {
+              tag: anc.tagName.toLowerCase(),
+              id: anc.getAttribute('id')?.trim() || '',
+              reasons,
+            };
+          }
         }
         anc = anc.parentElement;
       }
@@ -1105,6 +1412,21 @@ export function runStockAudit(
           ...indexProp,
           message: `Duplicate nested mix-blend-mode="${blendMode}" on <${tag}>${layerId ? ` in ${layerId}` : ''} inside ancestor "${duplicateParentId}" which already applies "${blendMode}". Remove the duplicate child blend mode.`,
           autoFixable: true,
+        });
+      }
+
+      if (isolatingAncestor) {
+        const elId = el.getAttribute('id')?.trim() || '';
+        const outerStopLabel = blendMode === 'screen' ? '#000000 black' : '#FFFFFF white';
+        issues.push({
+          id: nextId(),
+          code: 'BLEND_MODE_ISOLATED_CONTEXT',
+          severity: 'WARN',
+          layerId: layerId ?? (elId || undefined),
+          elementTag: tag,
+          ...indexProp,
+          message: `Isolated stacking context blocks mix-blend-mode="${blendMode}" on <${tag}>${elId ? ` "${elId}"` : ''}${layerId && layerId !== elId ? ` in "${layerId}"` : ''}: ancestor <${isolatingAncestor.tag}>${isolatingAncestor.id ? ` "${isolatingAncestor.id}"` : ''} has ${isolatingAncestor.reasons.join(', ')}, trapping ${outerStopLabel} outer gradient stops as opaque shapes. Remove the wrapper <g clip-path>/isolating attribute or size the glow inside bounds, or move clip-path directly onto the blended element itself if safe.`,
+          autoFixable: false,
         });
       }
 
@@ -1439,29 +1761,32 @@ export function runStockAudit(
     });
   }
 
-  // 7. Out-of-Bounds Geometry Check (Technical EPS-10 artboard check)
+  // 7. Out-of-Bounds Geometry Check (Technical EPS-10 artboard check — clipPath-aware)
   const reportedOob = new Set<string>();
   const backdropIds = new Set<string>();
   for (const g of Array.from(svg.querySelectorAll('g[data-vm-role="backdrop"]'))) {
     const gid = g.getAttribute('id');
     if (gid) backdropIds.add(gid);
   }
+  const oobMargin = Math.max(artboard.width, artboard.height) * 0.02;
+  const isBoxExceedingArtboard = (b: { x: number; y: number; width: number; height: number }): boolean =>
+    (b.width > 0 || b.height > 0) &&
+    (b.x < -oobMargin ||
+      b.y < -oobMargin ||
+      b.x + b.width > artboard.width + oobMargin ||
+      b.y + b.height > artboard.height + oobMargin);
+
   if (boundingBoxes && boundingBoxes.length > 0) {
-    const margin = Math.max(artboard.width, artboard.height) * 0.02;
-    for (const box of boundingBoxes) {
-      if (box.width === 0 && box.height === 0) continue;
+    for (const rawBox of boundingBoxes) {
+      if (rawBox.width === 0 && rawBox.height === 0) continue;
       if (
-        backdropIds.has(box.layerId) ||
-        /^(?:(?:Layer|Asset)(?:_\d+)?_+)?(?:\d+_)?(?:BG|Background)(?:_|\s|$)/i.test(box.layerId)
+        backdropIds.has(rawBox.layerId) ||
+        /^(?:(?:Layer|Asset)(?:_\d+)?_+)?(?:\d+_)?(?:BG|Background)(?:_|\s|$)/i.test(rawBox.layerId)
       ) {
         continue;
       }
-      const exceeds =
-        box.x < -margin ||
-        box.y < -margin ||
-        box.x + box.width > artboard.width + margin ||
-        box.y + box.height > artboard.height + margin;
-      if (exceeds) {
+      const box = resolveClipAwareLayerBox(svg, rawBox.layerId, rawBox, clipPathBoundsLookup);
+      if (isBoxExceedingArtboard(box)) {
         reportedOob.add(box.layerId);
         issues.push({
           id: nextId(),
@@ -1479,6 +1804,11 @@ export function runStockAudit(
   if (spatialDiagnostics) {
     for (const id of spatialDiagnostics.outOfBounds) {
       if (reportedOob.has(id)) continue;
+      const rawBBox = bboxByLayerId.get(id);
+      if (rawBBox) {
+        const clippedBox = resolveClipAwareLayerBox(svg, id, rawBBox, clipPathBoundsLookup);
+        if (!isBoxExceedingArtboard(clippedBox)) continue;
+      }
       reportedOob.add(id);
       issues.push({
         id: nextId(),
