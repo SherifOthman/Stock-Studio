@@ -4,14 +4,20 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $RepoRoot
 
-# Optional: Read NGROK_DOMAIN from mcp-server/.env for permanent HTTPS tunnel support
+# Optional: Read TAILSCALE_DOMAIN or NGROK_DOMAIN from mcp-server/.env for permanent HTTPS tunnel support
 $McpServerEnvPath = Join-Path $RepoRoot 'mcp-server\.env'
+$TailscaleDomain = ''
 $NgrokDomain = ''
 if (Test-Path $McpServerEnvPath) {
   foreach ($line in Get-Content $McpServerEnvPath) {
     $trimmed = $line.Trim()
     if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
-    if ($trimmed -match '^NGROK_DOMAIN\s*=\s*(.+)$') {
+    if ($trimmed -match '^TAILSCALE_DOMAIN\s*=\s*(.+)$') {
+      $val = $Matches[1].Trim().Trim('"').Trim("'")
+      $val = $val -replace '^https?://', ''
+      $val = $val.TrimEnd('/')
+      if ($val) { $TailscaleDomain = $val }
+    } elseif ($trimmed -match '^NGROK_DOMAIN\s*=\s*(.+)$') {
       $val = $Matches[1].Trim().Trim('"').Trim("'")
       $val = $val -replace '^https?://', ''
       $val = $val.TrimEnd('/')
@@ -20,11 +26,25 @@ if (Test-Path $McpServerEnvPath) {
   }
 }
 
+$UseTailscale = $false
+$TailscaleExe = $null
 $UseNgrok = $false
 $NgrokExe = $null
 $CloudflaredExe = $null
 
-if ($NgrokDomain) {
+if ($TailscaleDomain) {
+  $TailscaleExe = (Get-Command tailscale -ErrorAction SilentlyContinue).Source
+  if (-not $TailscaleExe -and (Test-Path 'C:\Program Files\Tailscale\tailscale.exe')) {
+    $TailscaleExe = 'C:\Program Files\Tailscale\tailscale.exe'
+  }
+  if ($TailscaleExe) {
+    $UseTailscale = $true
+  } else {
+    Write-Host "[WARN] TAILSCALE_DOMAIN ($TailscaleDomain) is configured in mcp-server\.env, but 'tailscale' is not installed." -ForegroundColor Yellow
+  }
+}
+
+if (-not $UseTailscale -and $NgrokDomain) {
   $NgrokExe = (Get-Command ngrok -ErrorAction SilentlyContinue).Source
   if (-not $NgrokExe) {
     foreach ($candidate in @(
@@ -43,7 +63,7 @@ if ($NgrokDomain) {
   }
 }
 
-if (-not $UseNgrok) {
+if (-not $UseTailscale -and -not $UseNgrok) {
   $CloudflaredExe = (Get-Command cloudflared -ErrorAction SilentlyContinue).Source
   if (-not $CloudflaredExe) {
     $FallbackCf = 'C:\Program Files (x86)\cloudflared\cloudflared.exe'
@@ -118,7 +138,7 @@ function Stop-AllChildren {
 }
 
 try {
-  $TunnelLabel = if ($UseNgrok) { "Permanent ngrok ($NgrokDomain)" } else { 'Cloudflare Quick Tunnel' }
+  $TunnelLabel = if ($UseTailscale) { "Permanent Tailscale Funnel ($TailscaleDomain)" } elseif ($UseNgrok) { "Permanent ngrok ($NgrokDomain)" } else { 'Cloudflare Quick Tunnel' }
   Write-Host "Starting Vite, MCP HTTP Bridge, and $TunnelLabel in parallel..." -ForegroundColor Cyan
 
   $ViteProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm run dev' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $ViteOut -RedirectStandardError $ViteErr -PassThru
@@ -128,12 +148,15 @@ try {
   $ChildProcs += $McpProc
 
   $TunnelProc = $null
-  if ($UseNgrok) {
+  if ($UseTailscale) {
+    & $TailscaleExe funnel --bg 4110 *> $null
+  } elseif ($UseNgrok) {
     $TunnelProc = Start-Process -FilePath $NgrokExe -ArgumentList 'http', "--url=$NgrokDomain", '4110' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $NgrokOut -RedirectStandardError $NgrokErr -PassThru
+    $ChildProcs += $TunnelProc
   } else {
     $TunnelProc = Start-Process -FilePath $CloudflaredExe -ArgumentList 'tunnel', '--url', 'http://127.0.0.1:4110' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $CfOut -RedirectStandardError $CfErr -PassThru
+    $ChildProcs += $TunnelProc
   }
-  $ChildProcs += $TunnelProc
 
   # Hidden watchdog: guarantees all child servers (Vite, MCP, ngrok/cloudflared) and ports 3000/4110
   # are killed immediately even if the user closes this console window with the X button.
@@ -161,7 +184,7 @@ while (`$true) {
 
   $viteOk = $false
   $mcpOk = $false
-  $TunnelUrl = if ($UseNgrok) { "https://$NgrokDomain" } else { $null }
+  $TunnelUrl = if ($UseTailscale) { "https://$TailscaleDomain" } elseif ($UseNgrok) { "https://$NgrokDomain" } else { $null }
   $ngrokReady = $false
   $ngrokRetried = $false
 
@@ -226,7 +249,7 @@ while (`$true) {
       } catch {}
     }
 
-    if (-not $UseNgrok -and -not $TunnelUrl) {
+    if (-not $UseTailscale -and -not $UseNgrok -and -not $TunnelUrl) {
       foreach ($logFile in @($CfErr, $CfOut)) {
         if (Test-Path $logFile) {
           $text = Get-Content $logFile -Raw -ErrorAction SilentlyContinue

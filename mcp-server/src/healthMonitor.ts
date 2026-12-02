@@ -87,10 +87,32 @@ export async function checkNgrokTunnelOnce(
       return { tunnelActive: false, tunnelUrl: null };
     }
     const json: unknown = await res.json();
-    return parseNgrokTunnelsResponse(json, targetPort);
+    const ngrokResult = parseNgrokTunnelsResponse(json, targetPort);
+    if (ngrokResult.tunnelActive) return ngrokResult;
   } catch {
-    return { tunnelActive: false, tunnelUrl: null };
+    // ngrok not running; fall through to Tailscale Funnel check if configured
   }
+
+  const tsDomain = (process.env.TAILSCALE_DOMAIN || '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '');
+  if (tsDomain) {
+    try {
+      const tsUrl = `https://${tsDomain}`;
+      const res = await fetch(`${tsUrl}/health`, {
+        method: 'GET',
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (res.ok) {
+        return { tunnelActive: true, tunnelUrl: tsUrl };
+      }
+    } catch {
+      // Tailscale Funnel unreachable
+    }
+  }
+
+  return { tunnelActive: false, tunnelUrl: null };
 }
 
 /**
