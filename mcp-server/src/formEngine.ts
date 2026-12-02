@@ -1399,6 +1399,14 @@ export interface RevolveRimSandwich {
   frontRimLipSvg: string;
 }
 
+export interface RevolveMaterialBand {
+  yStart: number;
+  yEnd: number;
+  material?: RevolveMaterial;
+  baseColor: string;
+  seamShadow?: boolean;
+}
+
 export interface RevolveProfileResult {
   svg: string;
   defsSvg: string;
@@ -1425,6 +1433,7 @@ export function runRevolveProfile(params: {
   baseColor?: string;
   emitRimRings?: boolean;
   gradientIdPrefix?: string;
+  materialBands?: RevolveMaterialBand[];
 }): RevolveProfileResult {
   if (!Number.isFinite(params.cx) || !Number.isFinite(params.baseY)) {
     throw new Error('revolve_profile requires finite cx and baseY coordinates.');
@@ -1584,8 +1593,6 @@ export function runRevolveProfile(params: {
         `</linearGradient>`
     );
   }
-  const defsSvg = defsParts.join('\n');
-
   const svgParts: string[] = [];
   if (isGlass) {
     // Pure EPS-10 translucent glass body: flat solid color + simple element opacity (ZERO opacity masks)
@@ -1595,6 +1602,158 @@ export function runRevolveProfile(params: {
   } else {
     svgParts.push(`<path d="${bodyD}" fill="url(#${bodyGradId})" data-vm-part="revolve-body" />`);
   }
+
+  const totalHeight = Math.max(1, botSt.screenY - topSt.screenY);
+
+  // Sample interpolated profile radius at any world screenY
+  const sampleRadiusAtY = (targetY: number): number => {
+    for (let i = 0; i < stations.length - 1; i++) {
+      const a = stations[i];
+      const b = stations[i + 1];
+      if (targetY >= a.screenY && targetY <= b.screenY) {
+        const span = Math.max(1e-4, b.screenY - a.screenY);
+        const t = (targetY - a.screenY) / span;
+        return a.r + (b.r - a.r) * t;
+      }
+    }
+    return targetY <= topSt.screenY ? topSt.r : botSt.r;
+  };
+
+  // Optional multi-material cylindrical bands clipped strictly inside the continuous revolve-body silhouette.
+  // Rendered right above revolve-body and strictly UNDER the unified *_Highlight_Screen specular strip.
+  if (params.materialBands && params.materialBands.length > 0) {
+    const bandElements: string[] = [];
+    const bodyClipId = `${basePrefix}_body_clip`;
+    const bandHalfW = Math.max(maxR * 1.18, maxR + 10);
+    const creaseH = Math.max(1.5, Math.min(4.5, totalHeight * 0.01));
+
+    const buildBandSeamCreaseD = (y: number, rx: number, ry: number): string => {
+      const topY = y - creaseH * 0.35;
+      const botY = y + creaseH * 0.65;
+      const seamRx = Math.max(1, rx);
+      return [
+        `M ${roundCoord(cx - bandHalfW)} ${roundCoord(topY)}`,
+        `L ${roundCoord(cx - seamRx)} ${roundCoord(topY)}`,
+        ...buildFrontHalfEllipseArcCmds(cx, topY, seamRx, ry, false),
+        `L ${roundCoord(cx + bandHalfW)} ${roundCoord(topY)}`,
+        `L ${roundCoord(cx + bandHalfW)} ${roundCoord(botY)}`,
+        `L ${roundCoord(cx + seamRx)} ${roundCoord(botY)}`,
+        ...buildFrontHalfEllipseArcCmds(cx, botY, seamRx, ry, true),
+        `L ${roundCoord(cx - bandHalfW)} ${roundCoord(botY)}`,
+        'Z',
+      ].join(' ');
+    };
+
+    for (let bIdx = 0; bIdx < params.materialBands.length; bIdx++) {
+      const band = params.materialBands[bIdx];
+      if (!Number.isFinite(band.yStart) || !Number.isFinite(band.yEnd)) continue;
+
+      const rawScreenA = allNonPositive ? params.baseY + band.yStart : params.baseY - band.yStart;
+      const rawScreenB = allNonPositive ? params.baseY + band.yEnd : params.baseY - band.yEnd;
+      const topBandY = Math.min(rawScreenA, rawScreenB);
+      const botBandY = Math.max(rawScreenA, rawScreenB);
+      if (botBandY - topBandY <= 0.1) continue;
+
+      const rTop = Math.max(1, sampleRadiusAtY(topBandY));
+      const rBot = Math.max(1, sampleRadiusAtY(botBandY));
+      const ryTop = rTop * sinPitch;
+      const ryBot = rBot * sinPitch;
+
+      let bandLocalMaxR = Math.max(rTop, rBot, 1);
+      for (const st of stations) {
+        if (st.screenY >= topBandY && st.screenY <= botBandY && st.r > bandLocalMaxR) {
+          bandLocalMaxR = st.r;
+        }
+      }
+
+      const bandMat: RevolveMaterial = band.material ?? material;
+      const bandSpec: MaterialGradientSpec =
+        band.baseColor && parseHexColor(band.baseColor)
+          ? deriveMaterialSpecFromBaseColor(bandMat, band.baseColor)
+          : MATERIAL_SPECS[bandMat];
+
+      const orientedBandStops =
+        lightSide === 'left'
+          ? bandSpec.bodyStops
+          : [...bandSpec.bodyStops]
+              .map((s) => ({ ...s, offset: 100 - s.offset }))
+              .sort((a, b) => a.offset - b.offset);
+
+      const bandGradId = `${basePrefix}_band_${bIdx}_grad`;
+      defsParts.push(
+        `<linearGradient id="${bandGradId}" gradientUnits="userSpaceOnUse" x1="${roundCoord(cx - bandLocalMaxR)}" y1="${roundCoord(topBandY)}" x2="${roundCoord(cx + bandLocalMaxR)}" y2="${roundCoord(topBandY)}">${serializeStops(orientedBandStops)}</linearGradient>`
+      );
+
+      const reachesTop = topBandY <= topSt.screenY + 0.5;
+      const reachesBottom = botBandY >= botSt.screenY - 0.5;
+      const topCapEdgeY = topSt.screenY - topRy - 2;
+      const botCapEdgeY = botSt.screenY + botRy + 2;
+
+      const bandCmds: string[] = [];
+      if (reachesTop) {
+        bandCmds.push(
+          `M ${roundCoord(cx - bandHalfW)} ${roundCoord(topCapEdgeY)}`,
+          `L ${roundCoord(cx + bandHalfW)} ${roundCoord(topCapEdgeY)}`
+        );
+      } else {
+        bandCmds.push(
+          `M ${roundCoord(cx - bandHalfW)} ${roundCoord(topBandY)}`,
+          `L ${roundCoord(cx - rTop)} ${roundCoord(topBandY)}`,
+          ...buildFrontHalfEllipseArcCmds(cx, topBandY, rTop, ryTop, false),
+          `L ${roundCoord(cx + bandHalfW)} ${roundCoord(topBandY)}`
+        );
+      }
+
+      if (reachesBottom) {
+        bandCmds.push(
+          `L ${roundCoord(cx + bandHalfW)} ${roundCoord(botCapEdgeY)}`,
+          `L ${roundCoord(cx - bandHalfW)} ${roundCoord(botCapEdgeY)}`,
+          'Z'
+        );
+      } else {
+        bandCmds.push(
+          `L ${roundCoord(cx + bandHalfW)} ${roundCoord(botBandY)}`,
+          `L ${roundCoord(cx + rBot)} ${roundCoord(botBandY)}`,
+          ...buildFrontHalfEllipseArcCmds(cx, botBandY, rBot, ryBot, true),
+          `L ${roundCoord(cx - bandHalfW)} ${roundCoord(botBandY)}`,
+          'Z'
+        );
+      }
+
+      const bandD = bandCmds.filter(Boolean).join(' ');
+      bandElements.push(
+        `<path d="${bandD}" fill="url(#${bandGradId})" data-vm-part="revolve-material-band" />`
+      );
+
+      if (band.seamShadow !== false) {
+        const seamDarkHex =
+          band.baseColor && parseHexColor(band.baseColor)
+            ? tintHex(band.baseColor, -0.72)
+            : '#181412';
+        if (!reachesTop && topBandY > topSt.screenY + 0.5 && topBandY < botSt.screenY - 0.5) {
+          const topSeamD = buildBandSeamCreaseD(topBandY, rTop, ryTop);
+          bandElements.push(
+            `<path d="${topSeamD}" fill="${escapeXmlAttr(seamDarkHex)}" fill-opacity="0.35" data-vm-part="revolve-band-seam" />`
+          );
+        }
+        if (!reachesBottom && botBandY > topSt.screenY + 0.5 && botBandY < botSt.screenY - 0.5) {
+          const botSeamD = buildBandSeamCreaseD(botBandY, rBot, ryBot);
+          bandElements.push(
+            `<path d="${botSeamD}" fill="${escapeXmlAttr(seamDarkHex)}" fill-opacity="0.35" data-vm-part="revolve-band-seam" />`
+          );
+        }
+      }
+    }
+
+    if (bandElements.length > 0) {
+      defsParts.push(`<clipPath id="${bodyClipId}"><path d="${bodyD}" /></clipPath>`);
+      svgParts.push(
+        `<g clip-path="url(#${bodyClipId})" data-vm-part="revolve-material-bands">\n${bandElements.join('\n')}\n</g>`
+      );
+    }
+  }
+
+  const defsSvg = defsParts.join('\n');
 
   // Opt-in rim rings ONLY when a profile station explicitly marks `crease: true` OR caller passes `emitRimRings: true`
   let rimRingCount = 0;
@@ -1628,22 +1787,7 @@ export function runRevolveProfile(params: {
   // Mathematically clamped internal specular highlight strips
   // Radial factor `insetScale = 1 - highlightInsetRatio` strictly guarantees |x - cx| < r(y) at every station!
   const insetScale = 1 - highlightInsetRatio;
-  const totalHeight = Math.max(1, botSt.screenY - topSt.screenY);
   const yPad = Math.max(2, totalHeight * 0.06);
-
-  // Sample interpolated stations strictly inside [top + yPad .. bottom - yPad]
-  const sampleRadiusAtY = (targetY: number): number => {
-    for (let i = 0; i < stations.length - 1; i++) {
-      const a = stations[i];
-      const b = stations[i + 1];
-      if (targetY >= a.screenY && targetY <= b.screenY) {
-        const span = Math.max(1e-4, b.screenY - a.screenY);
-        const t = (targetY - a.screenY) / span;
-        return a.r + (b.r - a.r) * t;
-      }
-    }
-    return targetY <= topSt.screenY ? topSt.r : botSt.r;
-  };
 
   const buildClampedHighlightStrip = (
     innerFrac: number,

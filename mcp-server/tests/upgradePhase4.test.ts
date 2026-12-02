@@ -3399,6 +3399,155 @@ test('PRECISION UPGRADE: revolve_profile rimSandwich zero-offset geometry & MCP 
   }
 });
 
+test('MATERIAL BANDS: revolve_profile supports multi-material clipped bands with curved 3D perspective seams, unified specular highlight on top, and 100% EPS-10 purity', () => {
+  const espressoProfile = [
+    { y: 0, r: 58 },
+    { y: 40, r: 64 },
+    { y: 90, r: 52 },
+    { y: 145, r: 60 },
+    { y: 190, r: 46 },
+  ];
+
+  // 1. Strict backward compatibility: omitting materialBands emits zero _body_clip or band elements
+  const plainRes = runRevolveProfile({
+    cx: 600,
+    baseY: 720,
+    pitchDeg: 16,
+    material: 'ceramic',
+    baseColor: '#D8CFC4',
+    gradientIdPrefix: 'plain_vessel',
+    profile: espressoProfile,
+  });
+  assert.ok(!plainRes.defsSvg.includes('_body_clip'), 'Omitting materialBands must not emit _body_clip');
+  assert.ok(!plainRes.svg.includes('revolve-material-bands'), 'Omitting materialBands must not emit band group');
+
+  // 2. Multi-material lathe object (ceramic base + brass collar + walnut neck)
+  const bandedRes = runRevolveProfile({
+    cx: 600,
+    baseY: 720,
+    pitchDeg: 16,
+    material: 'ceramic',
+    baseColor: '#D8CFC4',
+    lightSide: 'left',
+    gradientIdPrefix: 'espresso_group',
+    profile: espressoProfile,
+    materialBands: [
+      { yStart: 0, yEnd: 55, material: 'ceramic', baseColor: '#C8B9A6' },
+      { yStart: 55, yEnd: 115, material: 'brass', baseColor: '#C99A49' },
+      { yStart: 115, yEnd: 165, material: 'wood', baseColor: '#7A4D30', seamShadow: false },
+    ],
+  });
+
+  // Body silhouette path must remain identical to plain revolve-body and be reused verbatim in _body_clip
+  const plainBodyMatch = plainRes.svg.match(
+    new RegExp(`<path d="([^"]+)" fill="url\\(#${plainRes.gradientIds.body}\\)" data-vm-part="revolve-body"`)
+  );
+  const bandedBodyMatch = bandedRes.svg.match(
+    new RegExp(`<path d="([^"]+)" fill="url\\(#${bandedRes.gradientIds.body}\\)" data-vm-part="revolve-body"`)
+  );
+  assert.ok(plainBodyMatch && bandedBodyMatch, 'Both plain and banded revolve_profile must emit revolve-body');
+  assert.equal(bandedBodyMatch[1], plainBodyMatch[1], 'materialBands must keep continuous outer revolve-body silhouette identical');
+
+  const expectedClipPath = `<clipPath id="espresso_group_body_clip"><path d="${bandedBodyMatch[1]}" /></clipPath>`;
+  assert.ok(
+    bandedRes.defsSvg.includes(expectedClipPath),
+    'defsSvg must emit <clipPath id="${prefix}_body_clip"> containing the exact revolve-body silhouette path'
+  );
+
+  // Per-band opaque cylindrical gradients (no stop-opacity < 1)
+  for (let i = 0; i < 3; i++) {
+    const gradRegex = new RegExp(`<linearGradient id="espresso_group_band_${i}_grad"[^>]*>([\\s\\S]*?)<\\/linearGradient>`);
+    const gradMatch = bandedRes.defsSvg.match(gradRegex);
+    assert.ok(gradMatch, `defsSvg must emit linearGradient espresso_group_band_${i}_grad`);
+    assert.ok(!gradMatch[1].includes('stop-opacity'), `Band gradient ${i} must be 100% opaque (no stop-opacity < 1)`);
+  }
+
+  // Strict Z-order: revolve-body < clip-path band group < *_Highlight_Screen < revolve-top-cap
+  const idxBody = bandedRes.svg.indexOf('data-vm-part="revolve-body"');
+  const idxBandGroup = bandedRes.svg.indexOf('<g clip-path="url(#espresso_group_body_clip)" data-vm-part="revolve-material-bands">');
+  const idxHighlight = bandedRes.svg.indexOf('id="espresso_group_Highlight_Screen"');
+  const idxTopCap = bandedRes.svg.indexOf('data-vm-part="revolve-top-cap"');
+  assert.ok(idxBody > -1 && idxBandGroup > idxBody, 'Band clip group must be placed directly above revolve-body');
+  assert.ok(idxHighlight > idxBandGroup, 'Continuous *_Highlight_Screen must remain ON TOP of all materialBands');
+  assert.ok(idxTopCap > idxHighlight, 'revolve-top-cap must remain on top of highlight');
+
+  // Verify 3 curved closed band paths and exact seam counts:
+  // Band 0 [0..55] touches bottom -> 1 interior seam (at y=55)
+  // Band 1 [55..115] interior -> 2 interior seams (at y=55 and y=115)
+  // Band 2 [115..165] has seamShadow: false -> 0 seams
+  const bandPaths = [...bandedRes.svg.matchAll(/<path d="([^"]+)" fill="url\(#espresso_group_band_\d+_grad\)" data-vm-part="revolve-material-band" \/>/g)];
+  assert.equal(bandPaths.length, 3, 'Must emit exactly 3 clipped material band paths');
+  for (const [, d] of bandPaths) {
+    assert.ok(d.trim().endsWith('Z'), 'Every material band path must be strictly closed');
+    assert.ok(d.includes('C '), 'Material band edges must curve elliptically with cubic Bezier arcs');
+  }
+
+  // Verify band 1 top/bottom edges curve downward by exact ry = r(y) * sin(pitchDeg)
+  const sinPitch = Math.sin((16 * Math.PI) / 180);
+  // At yStart=55 (between y=40 r=64 and y=90 r=52): r(55) = 64 + (52 - 64) * (15/50) = 60.4
+  // At yEnd=115 (between y=90 r=52 and y=145 r=60): r(115) = 52 + (60 - 52) * (25/55) = 55.636...
+  const expectedTopY1 = 720 - 115; // 605
+  const expectedBotY1 = 720 - 55; // 665
+  const expectedRyTop1 = (52 + (8 * 25) / 55) * sinPitch;
+  const expectedRyBot1 = 60.4 * sinPitch;
+  const band1D = bandPaths[1][1];
+  const expectedTopArcBottomY = Math.round((expectedTopY1 + expectedRyTop1) * 100) / 100;
+  const expectedBotArcBottomY = Math.round((expectedBotY1 + expectedRyBot1) * 100) / 100;
+  assert.ok(
+    band1D.includes(`600 ${expectedTopArcBottomY}`),
+    `Band 1 top edge must curve downward to y=${expectedTopArcBottomY} (ry = r(yEnd)*sin(pitch))`
+  );
+  assert.ok(
+    band1D.includes(`600 ${expectedBotArcBottomY}`),
+    `Band 1 bottom edge must curve downward to y=${expectedBotArcBottomY} (ry = r(yStart)*sin(pitch))`
+  );
+
+  // Seam shadow verification
+  const seamPaths = [...bandedRes.svg.matchAll(/<path d="([^"]+)" fill="(#[0-9A-Fa-f]{6})" fill-opacity="0\.35" data-vm-part="revolve-band-seam" \/>/g)];
+  assert.equal(seamPaths.length, 3, 'Expected 3 curved interior seam creases (1 from band 0, 2 from band 1, 0 from seamShadow:false band 2)');
+
+  // 3. lightSide: 'right' reverses band gradient stops cleanly
+  const rightLitRes = runRevolveProfile({
+    cx: 600,
+    baseY: 720,
+    pitchDeg: 16,
+    material: 'ceramic',
+    baseColor: '#D8CFC4',
+    lightSide: 'right',
+    gradientIdPrefix: 'right_lit',
+    profile: espressoProfile,
+    materialBands: [{ yStart: 55, yEnd: 115, material: 'brass', baseColor: '#C99A49' }],
+  });
+  const leftBand0 = bandedRes.defsSvg.match(/<linearGradient id="espresso_group_band_1_grad"[^>]*>([\s\S]*?)<\/linearGradient>/)![1];
+  const rightBand0 = rightLitRes.defsSvg.match(/<linearGradient id="right_lit_band_0_grad"[^>]*>([\s\S]*?)<\/linearGradient>/)![1];
+  assert.notEqual(rightBand0, leftBand0, 'lightSide: right must reverse band gradient stop offsets');
+
+  // 4. Full assembled SVG passes runStockAudit with 0 FAIL / 0 WARN and 0 EPS-10 raster triggers
+  const fullSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+<defs>
+${bandedRes.defsSvg}
+</defs>
+<g id="Layer_Background"><path d="M 0 0 L 1200 0 L 1200 900 L 0 900 Z" fill="#F4EFE6" /></g>
+<g id="Layer_EspressoGroup">
+${bandedRes.svg}
+</g>
+</svg>`;
+  const audit = runStockAudit(fullSvg, { width: 1200, height: 900 });
+  assert.equal(audit.status, 'PASS', `Banded revolve_profile SVG must pass runStockAudit cleanly, got: ${JSON.stringify(audit.issues)}`);
+  assert.equal(scanRemainingEps10RasterTriggers(fullSvg).total, 0, 'Banded revolve_profile SVG must have zero EPS-10 raster triggers');
+
+  // 5. MCP tool schema exposes optional materialBands
+  const toolsTsPath = path.resolve(process.cwd(), 'src', 'tools.ts');
+  const toolsSource = fs.readFileSync(toolsTsPath, 'utf8');
+  const revolveIdx = toolsSource.indexOf("'revolve_profile'");
+  assert.ok(revolveIdx > -1, 'revolve_profile must exist in mcp-server/src/tools.ts');
+  const revolveSnippet = toolsSource.slice(revolveIdx, revolveIdx + 4200);
+  assert.ok(
+    revolveSnippet.includes('materialBands:') && revolveSnippet.includes('seamShadow'),
+    'revolve_profile MCP tool schema must expose optional materialBands with yStart, yEnd, material, baseColor, seamShadow'
+  );
+});
+
 
 
 

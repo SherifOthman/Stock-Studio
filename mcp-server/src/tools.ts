@@ -2428,7 +2428,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.3 revolve_profile
   studioServer.tool(
     'revolve_profile',
-    '3D Revolve generator for cylindrical, lathe-turned, and domed objects. Given axis `cx`, `baseY`, camera `pitchDeg`, and radial `profile: [{ y, r, crease? }]` (`y` = height upward above `baseY`), emits pure closed EPS-10 `<path>` silhouettes with monotonic overshoot-free side profiles, curved elliptical bases (`ry = r * sin(pitchDeg)`), opt-in crease rim rings (only where `crease: true` or `emitRimRings: true`), mathematically clamped internal specular highlights, and self-contained `<defs>` cylindrical gradients derived cleanly from `baseColor`. HOLLOW VESSEL RIM-SANDWICH (ZERO OVERLAP ARTIFACTS): whenever the top station is open (`r > 0` and `pitchDeg > 0`), returns read-only `rimSandwich: { openingClipPathD, frontRimLipD, frontRimLipSvg }` matched to exact `revolve-top-cap` & `revolve-cavity` coordinates. Whenever contents (stems, plants, brushes, utensils, straws) emerge from an open vessel, NEVER draw them behind a full 360° rim ellipse or let blunt stem ends overlap the front rim lip — ALWAYS sandwich in strict Z-order: (1) vessel body + full rim + dark cavity -> (2) interior contents extending into the cavity, clipped with `<clipPath>` using `rimSandwich.openingClipPathD` -> (3) `rimSandwich.frontRimLipSvg` drawn ON TOP. ZERO-OPACITY-MASK PRO MICROSTOCK OUTPUT: ALL 4 materials (`ceramic`, `brass`, `wood`, AND `glass`) emit ZERO `stop-opacity < 1` gradients (`*_Highlight_Screen` opaque `#RRGGBB -> #000000` gradients; `glass` uses solid translucent fills + opaque `*_Screen` Fresnel rim sheen). SEMANTIC GROUPING: pass `parentId` so vessel, clipped contents, front rim lip, and cast shadow all live inside ONE semantic top-level prop `<g>`. Auto-upserts with `<defs>` when `targetLayerId` is passed. WHEN TO USE: vases, bottles, mugs, crocks, pitchers, planters, lampshades, jars, chalices, pillars, domes. WHEN NOT TO USE: rectangular boxes/furniture legs (use planar front/side face shading, NEVER horizontal cylindrical gradients) or asymmetric organic props (taper botanical stems smoothly to pointed tips with connected leaves; give brushes/tools tapered handles, ferrules, and sculpted tips).',
+    '3D Revolve generator for cylindrical, lathe-turned, and domed objects. Given axis `cx`, `baseY`, camera `pitchDeg`, and radial `profile: [{ y, r, crease? }]` (`y` = height upward above `baseY`), emits pure closed EPS-10 `<path>` silhouettes with monotonic overshoot-free side profiles, curved elliptical bases (`ry = r * sin(pitchDeg)`), opt-in crease rim rings (only where `crease: true` or `emitRimRings: true`), mathematically clamped internal specular highlights, and self-contained `<defs>` cylindrical gradients derived cleanly from `baseColor`. MULTI-MATERIAL BANDS: pass optional `materialBands: [{ yStart, yEnd, material?, baseColor, seamShadow? }]` (same upward height coordinate system above `baseY`) for banded ceramic vases, espresso group heads, metal-ferrule tools, or copper-trim kettles — clips curved perspective-accurate bands (`ry = r(y) * sin(pitchDeg)`) inside the single continuous `revolve-body` `<clipPath>` with subtle dark 3D seam creases (`seamShadow` default true) strictly UNDER the unified `*_Highlight_Screen` specular strip (ZERO floating ellipses, 100% EPS-10 pure vector). HOLLOW VESSEL RIM-SANDWICH (ZERO OVERLAP ARTIFACTS): whenever the top station is open (`r > 0` and `pitchDeg > 0`), returns read-only `rimSandwich: { openingClipPathD, frontRimLipD, frontRimLipSvg }` matched to exact `revolve-top-cap` & `revolve-cavity` coordinates. Whenever contents (stems, plants, brushes, utensils, straws) emerge from an open vessel, NEVER draw them behind a full 360° rim ellipse or let blunt stem ends overlap the front rim lip — ALWAYS sandwich in strict Z-order: (1) vessel body + full rim + dark cavity -> (2) interior contents extending into the cavity, clipped with `<clipPath>` using `rimSandwich.openingClipPathD` -> (3) `rimSandwich.frontRimLipSvg` drawn ON TOP. ZERO-OPACITY-MASK PRO MICROSTOCK OUTPUT: ALL 4 materials (`ceramic`, `brass`, `wood`, AND `glass`) emit ZERO `stop-opacity < 1` gradients (`*_Highlight_Screen` opaque `#RRGGBB -> #000000` gradients; `glass` uses solid translucent fills + opaque `*_Screen` Fresnel rim sheen). SEMANTIC GROUPING: pass `parentId` so vessel, clipped contents, front rim lip, and cast shadow all live inside ONE semantic top-level prop `<g>`. Auto-upserts with `<defs>` when `targetLayerId` is passed. WHEN TO USE: vases, bottles, mugs, crocks, pitchers, planters, espresso group heads, kettles, lampshades, jars, chalices, pillars, domes. WHEN NOT TO USE: rectangular boxes/furniture legs (use planar front/side face shading, NEVER horizontal cylindrical gradients) or asymmetric organic props (taper botanical stems smoothly to pointed tips with connected leaves; give brushes/tools tapered handles, ferrules, and sculpted tips).',
     {
       ...OptionalTabIdField,
       cx: z.number(),
@@ -2467,6 +2467,24 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .string()
         .optional()
         .describe('Optional #RRGGBB tint color to derive body, rim, cavity, and crease colors mathematically.'),
+      materialBands: z
+        .array(
+          z.object({
+            yStart: z.number().describe('Lower band height above baseY (same upward coordinate system as profile stations).'),
+            yEnd: z.number().describe('Upper band height above baseY (same upward coordinate system as profile stations).'),
+            material: z
+              .enum(['glass', 'brass', 'wood', 'ceramic'])
+              .optional()
+              .describe('Optional material preset for this band (defaults to parent vessel material).'),
+            baseColor: z.string().describe('#RRGGBB base color to derive the band cylindrical gradient.'),
+            seamShadow: z
+              .boolean()
+              .optional()
+              .describe('Emit subtle dark curved 3D seam creases along interior top/bottom boundaries (defaults to true).'),
+          })
+        )
+        .optional()
+        .describe('Optional multi-material horizontal bands clipped strictly to revolve-body with exact curved elliptical seams under the continuous specular highlight.'),
       targetLayerId: z.string().min(1).max(80).optional(),
       targetName: z.string().min(1).max(80).optional(),
       parentId: z.string().min(1).max(80).optional(),
@@ -2484,6 +2502,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           lightSide: args.lightSide,
           highlightInsetRatio: args.highlightInsetRatio,
           baseColor: args.baseColor,
+          materialBands: args.materialBands,
           gradientIdPrefix: args.targetLayerId ? `rev_${args.targetLayerId}` : undefined,
         });
 
