@@ -260,7 +260,120 @@ function drawCoordinateRulerOverlay(
   ctx.restore();
 }
 
-export function triggerBlobDownload(blob: Blob, filename: string): void {
+interface FilePickerAcceptType {
+  description?: string;
+  accept: Record<string, string[]>;
+}
+
+interface SaveFilePickerOptions {
+  id?: string;
+  suggestedName?: string;
+  startIn?: unknown;
+  types?: FilePickerAcceptType[];
+}
+
+interface WritableFileHandleLike {
+  name?: string;
+  createWritable: () => Promise<{
+    write: (data: Blob) => Promise<void>;
+    close: () => Promise<void>;
+  }>;
+}
+
+type ShowSaveFilePickerFn = (options?: SaveFilePickerOptions) => Promise<WritableFileHandleLike>;
+
+const SAVE_HANDLE_DB = 'VectorMotionSaveLocationDB';
+const SAVE_HANDLE_STORE = 'handles';
+const SAVE_HANDLE_KEY = 'last-export-handle';
+const SAVE_PICKER_ID = 'vectormotion-export';
+
+let cachedLastSaveHandle: WritableFileHandleLike | null = null;
+
+function openSaveHandleDb(): Promise<IDBDatabase | null> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(SAVE_HANDLE_DB, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(SAVE_HANDLE_STORE)) {
+          db.createObjectStore(SAVE_HANDLE_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function loadLastSaveHandle(): Promise<WritableFileHandleLike | null> {
+  if (cachedLastSaveHandle) return cachedLastSaveHandle;
+  const db = await openSaveHandleDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(SAVE_HANDLE_STORE, 'readonly');
+      const req = tx.objectStore(SAVE_HANDLE_STORE).get(SAVE_HANDLE_KEY);
+      req.onsuccess = () => {
+        const val = (req.result as WritableFileHandleLike | undefined) ?? null;
+        if (val) cachedLastSaveHandle = val;
+        resolve(val);
+      };
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function persistLastSaveHandle(handle: WritableFileHandleLike): Promise<void> {
+  cachedLastSaveHandle = handle;
+  const db = await openSaveHandleDb();
+  if (!db) return;
+  await new Promise<void>((resolve) => {
+    try {
+      const tx = db.transaction(SAVE_HANDLE_STORE, 'readwrite');
+      tx.objectStore(SAVE_HANDLE_STORE).put(handle, SAVE_HANDLE_KEY);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
+function buildPickerTypes(filename: string, mimeType: string): FilePickerAcceptType[] | undefined {
+  const lower = filename.toLowerCase();
+  if (lower.endsWith('.svg')) {
+    return [{ description: 'Scalable Vector Graphics (.svg)', accept: { 'image/svg+xml': ['.svg'] } }];
+  }
+  if (lower.endsWith('.png')) {
+    return [{ description: 'PNG Image (.png)', accept: { 'image/png': ['.png'] } }];
+  }
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) {
+    return [{ description: 'JPEG Image (.jpg)', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } }];
+  }
+  if (lower.endsWith('.mp4')) {
+    return [{ description: 'MP4 Video (.mp4)', accept: { 'video/mp4': ['.mp4'] } }];
+  }
+  if (lower.endsWith('.webm')) {
+    return [{ description: 'WebM Video (.webm)', accept: { 'video/webm': ['.webm'] } }];
+  }
+  if (lower.endsWith('.json')) {
+    return [{ description: 'JSON Backup (.json)', accept: { 'application/json': ['.json'] } }];
+  }
+  if (mimeType) {
+    const extMatch = lower.match(/(\.[a-z0-9]+)$/);
+    if (extMatch) {
+      return [{ description: extMatch[1].toUpperCase(), accept: { [mimeType.split(';')[0]]: [extMatch[1]] } }];
+    }
+  }
+  return undefined;
+}
+
+function fallbackAnchorDownload(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -269,6 +382,71 @@ export function triggerBlobDownload(blob: Blob, filename: string): void {
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+export interface BlobDownloadResult {
+  saved: boolean;
+  cancelled?: boolean;
+  filename: string;
+}
+
+export async function triggerBlobDownload(
+  blob: Blob,
+  filename: string
+): Promise<BlobDownloadResult> {
+  const picker =
+    typeof window !== 'undefined'
+      ? (window as unknown as { showSaveFilePicker?: ShowSaveFilePickerFn }).showSaveFilePicker
+      : undefined;
+
+  if (typeof picker === 'function') {
+    const types = buildPickerTypes(filename, blob.type);
+    const lastHandle = await loadLastSaveHandle();
+
+    const tryPick = async (withStartIn: boolean): Promise<WritableFileHandleLike> => {
+      const opts: SaveFilePickerOptions = {
+        id: SAVE_PICKER_ID,
+        suggestedName: filename,
+        ...(types ? { types } : {}),
+        ...(withStartIn && lastHandle ? { startIn: lastHandle } : {}),
+      };
+      return picker(opts);
+    };
+
+    try {
+      let handle: WritableFileHandleLike;
+      try {
+        handle = await tryPick(Boolean(lastHandle));
+      } catch (firstErr) {
+        const name = firstErr instanceof Error ? firstErr.name : '';
+        if (name === 'AbortError') {
+          return { saved: false, cancelled: true, filename };
+        }
+        // If startIn handle is stale/invalid, retry once with persistent picker id alone
+        if (lastHandle && name === 'TypeError') {
+          cachedLastSaveHandle = null;
+          handle = await tryPick(false);
+        } else {
+          throw firstErr;
+        }
+      }
+
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      await persistLastSaveHandle(handle);
+      return { saved: true, filename: handle.name || filename };
+    } catch (err) {
+      const name = err instanceof Error ? err.name : '';
+      if (name === 'AbortError') {
+        return { saved: false, cancelled: true, filename };
+      }
+      // Cross-origin iframe / unsupported security context: fall back seamlessly to <a download>
+    }
+  }
+
+  fallbackAnchorDownload(blob, filename);
+  return { saved: true, filename };
 }
 
 export class BrowserRenderAdapter implements StudioRenderAdapter {

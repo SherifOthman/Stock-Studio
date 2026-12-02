@@ -152,7 +152,7 @@ export const ProjectGalleryModal: React.FC = () => {
     return counts;
   }, [filteredProjects]);
 
-  const handleExportProjectSvg = (doc: StudioDocument) => {
+  const handleExportProjectSvg = async (doc: StudioDocument) => {
     try {
       const cleanSvg = exportCleanSvg(doc.svgString, {
         backgroundMode: 'solid',
@@ -163,8 +163,10 @@ export const ProjectGalleryModal: React.FC = () => {
       });
       const safeName = sanitizeExportBaseName(doc.name, 'vectormotion-artwork');
       const blob = new Blob([cleanSvg], { type: 'image/svg+xml;charset=utf-8' });
-      triggerBlobDownload(blob, `${safeName}.svg`);
-      showToast(`Exported "${safeName}.svg"`);
+      const res = await triggerBlobDownload(blob, `${safeName}.svg`);
+      if (res.saved) {
+        showToast(`Exported "${res.filename}"`);
+      }
     } catch {
       showToast('Failed to export SVG');
     }

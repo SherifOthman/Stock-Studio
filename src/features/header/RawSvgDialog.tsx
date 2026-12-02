@@ -46,7 +46,7 @@ export const RawSvgDialog: React.FC = () => {
     }
   };
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
     const safeName =
       doc.name
         .trim()
@@ -54,8 +54,10 @@ export const RawSvgDialog: React.FC = () => {
         .replace(/[^a-z0-9_-]+/g, '-')
         .replace(/^-+|-+$/g, '') || 'vectormotion-artwork';
     const blob = new Blob([doc.svgString], { type: 'image/svg+xml;charset=utf-8' });
-    triggerBlobDownload(blob, `${safeName}.svg`);
-    showToast(`Downloaded ${safeName}.svg`);
+    const res = await triggerBlobDownload(blob, `${safeName}.svg`);
+    if (res.saved) {
+      showToast(`Saved ${res.filename}`);
+    }
   };
 
   return (

@@ -12,13 +12,12 @@ import {
   FolderOpen,
   Keyboard,
   LayoutGrid,
+  MoreHorizontal,
   PanelRight,
   PenTool,
   Plug,
   PlugZap,
-  Redo2,
   Sparkles,
-  Undo2,
   Upload,
 } from 'lucide-react';
 import { triggerBlobDownload } from '../../adapters/renderAdapter';
@@ -41,7 +40,6 @@ import {
 import { StudioDivider, StudioSwitch } from '../../components/ui/StudioControls';
 import { ENABLE_MOTION_STUDIO } from '../../core/config/features';
 import { ARTBOARD_PRESETS, ArtboardPresetId } from '../../core/types';
-import { STUDIO_SHORTCUTS } from '../../core/utils/shortcuts';
 import { useStudioStore } from '../../store/useStudioStore';
 import { ShortcutsPopover } from './ShortcutsModal';
 
@@ -56,10 +54,6 @@ export const StudioHeader: React.FC = () => {
   const exportBackupJson = useStudioStore((s) => s.exportBackupJson);
   const importBackupJson = useStudioStore((s) => s.importBackupJson);
   const showToast = useStudioStore((s) => s.showToast);
-  const undo = useStudioStore((s) => s.undo);
-  const redo = useStudioStore((s) => s.redo);
-  const canUndo = useStudioStore((s) => s.historyPast.length > 0);
-  const canRedo = useStudioStore((s) => s.historyFuture.length > 0);
   const bridgeStatus = useStudioStore((s) => s.bridgeStatus);
   const bridgeDetail = useStudioStore((s) => s.bridgeDetail);
   const bridgeHealth = useStudioStore((s) => s.bridgeHealth);
@@ -193,8 +187,10 @@ export const StudioHeader: React.FC = () => {
       const json = await exportBackupJson();
       const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
       const stamp = new Date().toISOString().slice(0, 10);
-      triggerBlobDownload(blob, `vectormotion-backup-${stamp}.json`);
-      showToast('Workspace JSON backup downloaded');
+      const res = await triggerBlobDownload(blob, `vectormotion-backup-${stamp}.json`);
+      if (res.saved) {
+        showToast(`Saved ${res.filename}`);
+      }
     } catch {
       showToast('Failed to export workspace backup');
     }
@@ -233,12 +229,12 @@ export const StudioHeader: React.FC = () => {
 
   const bridgeLabel =
     bridgeState === 'live'
-      ? 'Bridge Live'
+      ? 'Live'
       : bridgeState === 'local-only'
-        ? 'Local Only — Tunnel Down'
+        ? 'Local Only'
         : bridgeState === 'connecting'
           ? 'Connecting'
-          : 'Bridge Offline';
+          : 'Offline';
 
   const formatElapsed = (ts: number | null): string => {
     if (!ts) return 'no MCP calls yet';
@@ -253,7 +249,7 @@ export const StudioHeader: React.FC = () => {
 
   const bridgeTooltip =
     bridgeState === 'live'
-      ? `${bridgeHealth.tunnelUrl ?? 'Public HTTPS tunnel active'} · Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)}`
+      ? `Bridge Live · ${bridgeHealth.tunnelUrl ?? 'Public HTTPS tunnel active'} · Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)}`
       : bridgeState === 'local-only'
         ? `Local WebSocket connected (ws://localhost:4110), but ngrok public tunnel is down — remote MCP cannot reach Studio until tunnel restarts. Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)}`
         : bridgeState === 'connecting'
@@ -261,26 +257,26 @@ export const StudioHeader: React.FC = () => {
           : `${bridgeDetail || 'Local MCP companion offline'} · ws://localhost:4110 (click to reconnect)`;
 
   return (
-    <header className="h-11 shrink-0 bg-[#10141C] border-b border-[#1F2636] px-2.5 flex items-center justify-between gap-3 select-none relative z-30">
-      {/* Left: Brand + File Menu (includes Import SVG) + Gallery + Undo/Redo */}
-      <div className="flex items-center gap-2 min-w-0">
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="w-6 h-6 rounded-md bg-[#3B82F6] flex items-center justify-center shrink-0">
+    <header className="h-11 shrink-0 bg-[#10141C] border-b border-[#1F2636] px-2.5 flex items-center justify-between gap-2 select-none relative z-30">
+      {/* Left: Compact Brand Icon Only + File Menu + Gallery */}
+      <div className="flex items-center gap-1.5 min-w-0 shrink-0">
+        <StudioTooltip content="VectorMotion Studio" side="bottom">
+          <div
+            aria-label="VectorMotion Studio"
+            className="w-7 h-7 rounded-md bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] flex items-center justify-center shrink-0 shadow-xs"
+          >
             <svg
               viewBox="0 0 24 24"
               className="w-4 h-4 text-white"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2.2"
+              strokeWidth="2.3"
             >
-              <polygon points="12 3 21 19 3 19" strokeLinejoin="round" />
-              <circle cx="12" cy="14" r="2.2" fill="currentColor" stroke="none" />
+              <polygon points="12 3.2 20.8 19.2 3.2 19.2" strokeLinejoin="round" />
+              <circle cx="12" cy="14.2" r="2.2" fill="currentColor" stroke="none" />
             </svg>
           </div>
-          <span className="text-sm font-semibold tracking-tight text-[#F8FAFC] whitespace-nowrap shrink-0">
-            VectorMotion Studio
-          </span>
-        </div>
+        </StudioTooltip>
 
         <StudioDivider orientation="vertical" className="h-5" />
 
@@ -343,46 +339,19 @@ export const StudioHeader: React.FC = () => {
             variant={galleryOpen ? 'default' : 'secondary'}
             size="xs"
             onClick={() => setGalleryOpen(true)}
-            className="px-2.5 shrink-0"
+            className="px-2 shrink-0"
           >
             <LayoutGrid className="w-3.5 h-3.5" />
-            <span>Gallery</span>
+            <span className="hidden sm:inline">Gallery</span>
             <span className="text-[11px] font-mono tabular-nums text-[#93C5FD]">
               {galleryProjectCount}
             </span>
           </Button>
         </StudioTooltip>
-
-        <StudioDivider orientation="vertical" className="h-4" />
-
-        <div className="flex items-center gap-0.5 shrink-0">
-          <StudioTooltip content="Undo" shortcut={STUDIO_SHORTCUTS.undo()} side="bottom">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={undo}
-              disabled={!canUndo}
-              aria-label="Undo"
-            >
-              <Undo2 className="w-3.5 h-3.5" />
-            </Button>
-          </StudioTooltip>
-          <StudioTooltip content="Redo" shortcut={STUDIO_SHORTCUTS.redo()} side="bottom">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={redo}
-              disabled={!canRedo}
-              aria-label="Redo"
-            >
-              <Redo2 className="w-3.5 h-3.5" />
-            </Button>
-          </StudioTooltip>
-        </div>
       </div>
 
-      {/* Center: Artboard Preset + Dimensions */}
-      <div className="flex items-center gap-2 shrink-0">
+      {/* Center: Compact Artboard Preset + Dimensions (W×H shown at xl+; also editable in More menu on compact screens) */}
+      <div className="flex items-center gap-1.5 min-w-0 shrink">
         {ENABLE_MOTION_STUDIO && (
           <div
             role="tablist"
@@ -422,7 +391,7 @@ export const StudioHeader: React.FC = () => {
 
         <div className="flex items-center gap-1.5 shrink-0">
           <Select value={activePresetValue} onValueChange={(v) => void handleArtboardChange(v)}>
-            <SelectTrigger aria-label="Artboard Preset" className="w-40 h-7 text-[11px]">
+            <SelectTrigger aria-label="Artboard Preset" className="w-36 xl:w-40 h-7 text-[11px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -434,7 +403,7 @@ export const StudioHeader: React.FC = () => {
             </SelectContent>
           </Select>
 
-          <div className="hidden lg:flex items-center gap-1 bg-[#0B0E14] border border-[#242B3D] rounded-md h-7 px-1.5">
+          <div className="hidden xl:flex items-center gap-1 bg-[#0B0E14] border border-[#242B3D] rounded-md h-7 px-1.5">
             <label className="flex items-center gap-1 text-[10px] text-[#6F7C9B]">
               <span>W</span>
               <input
@@ -483,20 +452,16 @@ export const StudioHeader: React.FC = () => {
               />
             </label>
           </div>
-
-          <span className="hidden xl:inline text-[11px] font-mono tabular-nums text-[#7D89A6] whitespace-nowrap px-0.5">
-            {megapixels.toFixed(1)} MP
-          </span>
         </div>
       </div>
 
-      {/* Right: MCP Live Status & Live Reveal | Primary Export CTA | Workspace Utilities (Shortcuts, Inspector) */}
-      <div className="flex items-center gap-2 shrink-0">
+      {/* Right: Bridge Status | Follow AI | Export | More Options Menu | Inspector Toggle */}
+      <div className="flex items-center gap-1.5 shrink-0">
         <StudioTooltip content={bridgeTooltip} side="bottom">
           <button
             type="button"
             onClick={toggleBridgeConnection}
-            className={`h-7 px-2.5 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+            className={`h-7 px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               bridgeState === 'live'
                 ? 'bg-[#0F241B] border-[#1E5B42] text-[#34D399]'
                 : bridgeState === 'local-only'
@@ -546,7 +511,7 @@ export const StudioHeader: React.FC = () => {
                   aria-checked={followAiLive}
                   aria-label="Follow AI"
                   onClick={() => setFollowAiLive(!followAiLive)}
-                  className={`h-7 px-2.5 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  className={`h-7 px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                     followAiLive
                       ? 'bg-[#2563EB] border-[#3B82F6] text-white hover:bg-[#1D4ED8] shadow-xs'
                       : 'bg-[#1E2534] border-[#334155] text-[#CBD5E1] hover:bg-[#273145] hover:text-white'
@@ -573,7 +538,7 @@ export const StudioHeader: React.FC = () => {
                     type="button"
                     onClick={jumpToAiActiveTab}
                     aria-label={`Jump to AI active tab ${aiActivityTabName}`}
-                    className="h-7 max-w-[156px] px-2 rounded-md border border-[#3B82F6]/45 bg-[#13203A] hover:bg-[#1A2D52] text-[#BFDBFE] hover:text-white text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                    className="h-7 max-w-[132px] px-2 rounded-md border border-[#3B82F6]/45 bg-[#13203A] hover:bg-[#1A2D52] text-[#BFDBFE] hover:text-white text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                   >
                     <span
                       aria-hidden="true"
@@ -587,76 +552,139 @@ export const StudioHeader: React.FC = () => {
           );
         })()}
 
-        <div className="hidden md:inline-flex items-center h-7 rounded-md border border-[#1F2636] bg-[#0C1018] text-[11px] text-[#9BA6C0] hover:border-[#2C374F] transition-colors">
-          <StudioTooltip
-            content={`Progressive Live Draw playback (${liveRevealDelayMs}ms/layer, non-blocking — auto-flushes on Copy or Export)`}
-            side="bottom"
-          >
-            <label className="inline-flex items-center gap-1.5 h-full px-2 cursor-pointer">
-              <Sparkles
-                className={`w-3 h-3 ${liveRevealEnabled ? 'text-[#60A5FA]' : 'text-[#55607A]'}`}
-              />
-              <span className="whitespace-nowrap">Live Reveal</span>
-              <StudioSwitch
-                checked={liveRevealEnabled}
-                onCheckedChange={setLiveRevealEnabled}
-                aria-label="Toggle Live Draw Reveal"
-              />
-            </label>
-          </StudioTooltip>
-
-          {liveRevealEnabled && (
-            <>
-              <span className="h-3.5 w-px bg-[#1F2636]" />
-              <select
-                aria-label="Live Reveal Delay"
-                value={String(liveRevealDelayMs)}
-                onChange={(e) => setLiveRevealDelayMs(Number(e.target.value))}
-                className="h-full bg-transparent pl-1.5 pr-1 text-[10px] font-mono tabular-nums text-[#93C5FD] focus:outline-none cursor-pointer"
-              >
-                <option value="60" className="bg-[#0F131C] text-[#E6ECF8]">60ms</option>
-                <option value="120" className="bg-[#0F131C] text-[#E6ECF8]">120ms</option>
-                <option value="200" className="bg-[#0F131C] text-[#E6ECF8]">200ms</option>
-                <option value="350" className="bg-[#0F131C] text-[#E6ECF8]">350ms</option>
-              </select>
-            </>
-          )}
-
-          {hiddenRevealCount > 0 && (
-            <StudioTooltip content="Click to reveal all remaining layers immediately" side="bottom">
-              <button
-                type="button"
-                onClick={flushLiveReveal}
-                className="h-5 mr-1 px-1.5 rounded bg-[#1D4ED8]/30 border border-[#3B82F6]/40 text-[10px] font-mono tabular-nums text-[#93C5FD] hover:bg-[#1D4ED8]/50 cursor-pointer"
-              >
-                +{hiddenRevealCount}
-              </button>
-            </StudioTooltip>
-          )}
-        </div>
-
         <StudioDivider orientation="vertical" className="h-4" />
 
-        <Button variant="default" size="xs" onClick={() => setExportOpen(true)} className="px-3">
+        <Button variant="default" size="xs" onClick={() => setExportOpen(true)} className="px-2.5">
           <Download className="w-3.5 h-3.5" />
-          Export
+          <span>Export</span>
         </Button>
 
-        <StudioDivider orientation="vertical" className="h-4" />
-
         <div className="flex items-center gap-0.5 shrink-0">
+          {/* Overflow / Studio Options Menu (Live Reveal, compact W×H, Shortcuts) */}
           <div ref={shortcutsAnchorRef} className="relative">
-            <StudioTooltip content="Keyboard Shortcuts" shortcut="?" side="bottom">
-              <Button
-                variant={shortcutsOpen ? 'secondary' : 'ghost'}
-                size="icon"
-                onClick={() => setShortcutsOpen(!shortcutsOpen)}
-                aria-label="Keyboard Shortcuts"
-                aria-expanded={shortcutsOpen}
-              >
-                <Keyboard className="w-3.5 h-3.5" />
-              </Button>
-            </StudioTooltip>
+            <DropdownMenu>
+              <StudioTooltip content="Studio Options & Shortcuts" side="bottom">
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Studio Options"
+                    className="relative"
+                  >
+                    <MoreHorizontal className="w-4 h-4" />
+                    {(liveRevealEnabled || hiddenRevealCount > 0) && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#60A5FA]"
+                      />
+                    )}
+                  </Button>
+                </DropdownMenuTrigger>
+              </StudioTooltip>
+              <DropdownMenuContent align="end" className="w-64 p-1.5">
+                {/* Live Draw Reveal Controls */}
+                <div className="px-2 py-1.5 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 text-xs text-[#E6ECF8]">
+                      <Sparkles
+                        className={`w-3.5 h-3.5 ${liveRevealEnabled ? 'text-[#60A5FA]' : 'text-[#64748B]'}`}
+                      />
+                      <span>Live Reveal</span>
+                    </div>
+                    <StudioSwitch
+                      checked={liveRevealEnabled}
+                      onCheckedChange={setLiveRevealEnabled}
+                      aria-label="Toggle Live Draw Reveal"
+                    />
+                  </div>
+
+                  {liveRevealEnabled && (
+                    <div className="flex items-center justify-between gap-2 pl-5">
+                      <span className="text-[11px] text-[#8B97B4]">Step Delay</span>
+                      <select
+                        aria-label="Live Reveal Delay"
+                        value={String(liveRevealDelayMs)}
+                        onChange={(e) => setLiveRevealDelayMs(Number(e.target.value))}
+                        className="h-6 rounded bg-[#0B0E14] border border-[#242B3D] px-1.5 text-[11px] font-mono tabular-nums text-[#93C5FD] focus:outline-none cursor-pointer"
+                      >
+                        <option value="60" className="bg-[#0F131C] text-[#E6ECF8]">60ms</option>
+                        <option value="120" className="bg-[#0F131C] text-[#E6ECF8]">120ms</option>
+                        <option value="200" className="bg-[#0F131C] text-[#E6ECF8]">200ms</option>
+                        <option value="350" className="bg-[#0F131C] text-[#E6ECF8]">350ms</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {hiddenRevealCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={flushLiveReveal}
+                      className="w-full h-6 px-2 rounded bg-[#1D4ED8]/25 border border-[#3B82F6]/40 text-[11px] font-medium text-[#93C5FD] hover:bg-[#1D4ED8]/45 transition-colors cursor-pointer"
+                    >
+                      Reveal Remaining (+{hiddenRevealCount})
+                    </button>
+                  )}
+                </div>
+
+                {/* Custom Artboard Dimensions on smaller screens (< xl) */}
+                <div className="xl:hidden">
+                  <DropdownMenuSeparator />
+                  <div className="px-2 py-1.5 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between text-[11px] text-[#8B97B4]">
+                      <span>Artboard Size</span>
+                      <span className="font-mono tabular-nums text-[#93C5FD]">
+                        {megapixels.toFixed(1)} MP
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <label className="flex-1 flex items-center gap-1 bg-[#0B0E14] border border-[#242B3D] rounded px-1.5 h-7 text-[10px] text-[#6F7C9B]">
+                        <span>W</span>
+                        <input
+                          type="number"
+                          min={100}
+                          max={10000}
+                          step={1}
+                          aria-label="Artboard Width Compact"
+                          value={widthDraft}
+                          onChange={(e) => setWidthDraft(e.target.value)}
+                          onBlur={() => void commitArtboardDimensions(widthDraft, heightDraft)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') e.currentTarget.blur();
+                          }}
+                          className="w-full bg-transparent text-[11px] font-mono tabular-nums text-[#E6ECF8] focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                      </label>
+                      <span className="text-[10px] text-[#4C5875]">×</span>
+                      <label className="flex-1 flex items-center gap-1 bg-[#0B0E14] border border-[#242B3D] rounded px-1.5 h-7 text-[10px] text-[#6F7C9B]">
+                        <span>H</span>
+                        <input
+                          type="number"
+                          min={100}
+                          max={10000}
+                          step={1}
+                          aria-label="Artboard Height Compact"
+                          value={heightDraft}
+                          onChange={(e) => setHeightDraft(e.target.value)}
+                          onBlur={() => void commitArtboardDimensions(widthDraft, heightDraft)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') e.currentTarget.blur();
+                          }}
+                          className="w-full bg-transparent text-[11px] font-mono tabular-nums text-[#E6ECF8] focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => setShortcutsOpen(!shortcutsOpen)}>
+                  <Keyboard className="w-3.5 h-3.5 text-[#8B97B4]" />
+                  <span>Keyboard Shortcuts</span>
+                  <span className="ml-auto text-[10px] font-mono text-[#64748B]">?</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             <ShortcutsPopover anchorRef={shortcutsAnchorRef} />
           </div>
 

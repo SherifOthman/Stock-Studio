@@ -134,8 +134,8 @@ export const ExportDialog: React.FC = () => {
         includeHiddenLayers: svgIncludeHidden,
         clipToArtboard: true,
       });
-      triggerBlobDownload(blob, `${safeBaseName}.svg`);
-      setStatusText(`Saved ${safeBaseName}.svg`);
+      const res = await triggerBlobDownload(blob, `${safeBaseName}.svg`);
+      setStatusText(res.saved ? `Saved ${res.filename}` : null);
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : 'SVG export failed');
     } finally {
@@ -163,8 +163,8 @@ export const ExportDialog: React.FC = () => {
         backgroundMode: imgFormat === 'jpg' && imgBgMode === 'transparent' ? 'solid' : imgBgMode,
         quality: imgFormat === 'jpg' ? jpgQuality / 100 : undefined,
       });
-      triggerBlobDownload(blob, `${safeBaseName}-${suffix}.${imgFormat}`);
-      setStatusText(`Saved ${safeBaseName}-${suffix}.${imgFormat}`);
+      const res = await triggerBlobDownload(blob, `${safeBaseName}-${suffix}.${imgFormat}`);
+      setStatusText(res.saved ? `Saved ${res.filename}` : null);
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : 'Image export failed');
     } finally {
@@ -196,11 +196,11 @@ export const ExportDialog: React.FC = () => {
           setStatusText(label);
         },
       });
-      triggerBlobDownload(
+      const res = await triggerBlobDownload(
         result.blob,
         `${safeBaseName}-${vidRes}-${vidFps}fps.${result.extension}`
       );
-      setStatusText(`Saved ${safeBaseName}-${vidRes}-${vidFps}fps.${result.extension}`);
+      setStatusText(res.saved ? `Saved ${res.filename}` : null);
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : 'Video export failed');
     } finally {
