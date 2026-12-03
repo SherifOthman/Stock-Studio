@@ -96,3 +96,21 @@ input[type='range'].studio-range::-webkit-slider-thumb {
 input[type='range'].studio-range::-webkit-slider-thumb:hover {
   transform: scale(1.15);
 }
+
+/* Non-destructive Live Draw Reveal & Multi-Solo visual isolation (preserves authored inline styles) */
+svg [data-vm-reveal-transition='true'] {
+  transition: opacity var(--vm-reveal-fade-ms, 180ms) ease-out;
+}
+
+svg [data-vm-reveal-hidden='true'] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+svg [data-vm-solo-hidden='true'] {
+  display: none !important;
+}
+
+svg [data-vm-solo-visible='true'] {
+  display: inline !important;
+}

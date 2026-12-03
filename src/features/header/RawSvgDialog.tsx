@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Copy, Download, FileCode2 } from 'lucide-react';
 import { triggerBlobDownload } from '../../adapters/renderAdapter';
+import { sanitizeExportBaseName } from '../../core/export/exportCleanSvg';
 import { Button } from '../../components/ui/shadcn/button';
 import {
   Dialog,
@@ -47,12 +48,7 @@ export const RawSvgDialog: React.FC = () => {
   };
 
   const handleDownload = async () => {
-    const safeName =
-      doc.name
-        .trim()
-        .toLowerCase()
-        .replace(/[^a-z0-9_-]+/g, '-')
-        .replace(/^-+|-+$/g, '') || 'vectormotion-artwork';
+    const safeName = sanitizeExportBaseName(doc.name, 'vectormotion-artwork');
     const blob = new Blob([doc.svgString], { type: 'image/svg+xml;charset=utf-8' });
     const res = await triggerBlobDownload(blob, `${safeName}.svg`);
     if (res.saved) {

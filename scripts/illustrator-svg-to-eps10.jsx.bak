@@ -1,0 +1,1441 @@
+/*
+ * VectorMotion — Pro Microstock Export (.AI & EPS-10)
+ * Adobe Illustrator CC ExtendScript (Windows & macOS)
+ *
+ * Features:
+ *   1. Clean ScriptUI Dialog: Single SVG File OR Batch Folder (+ optional Include subfolders),
+ *      editable Output Folder, Format toggles (.AI [ON], .EPS [ON], .JPG [OFF]), and
+ *      Vector Processing toggles (Restore Blend Modes, Promote Layers, Safe Stroke Expand, RGB).
+ *   2. Exact, Safe Processing Pipeline (Order Matters!):
+ *      - Open .svg cleanly -> Enforce RGB -> Promote top-level groups to Illustrator Layers
+ *      - Safely Expand Stroked Paths ONLY (`Live Outline Stroke` FIRST, then `expandStyle`)
+ *      - Restore Screen & Multiply Blend Modes AFTER promotion & expansion:
+ *        `/_Screen($|_| )/i` -> `BlendModes.SCREEN`
+ *        `/_Multiply($|_| )/i` -> `BlendModes.MULTIPLY`
+ *   3. Exact Export Order (so .AI stays 100% live and unflattened!):
+ *      1) Optional crisp Art-Optimized JPG preview (if checked)
+ *      2) Native Adobe Illustrator (.ai) — CC / PDF-Compatible / Compressed / Live Vectors
+ *      3) Illustrator 10 EPS (.eps) — RGB / Level 2 / PRESERVEPATHS / No TIFF preview bloat
+ *   4. Post-Export Verification & Scrollable Completion Report Dialog:
+ *      - File sizes (MB), Restored Blend Modes count (Screen / Multiply),
+ *        Artboard vs Artwork Bleed check (> 1px), and chunked PostScript raster scan
+ *        after `%!PS-Adobe` (`Adobe_AGM_Image` / `\nimg\n` / `%%BeginBinary`),
+ *        plus an `Open Output Folder` button.
+ */
+#target illustrator
+
+(function () {
+  var BLEED_TOLERANCE_PT = 1.0;
+  var SCREEN_NAME_RE = /_Screen($|_| )/i;
+  var MULTIPLY_NAME_RE = /_Multiply($|_| )/i;
+
+  // =========================================================================
+  // Export Option Factories
+  // =========================================================================
+
+  function getAiSaveOptions() {
+    var opts = new IllustratorSaveOptions();
+    opts.compatibility = Compatibility.ILLUSTRATOR17; // Illustrator CC (preserves live vectors & blends cleanly)
+    opts.pdfCompatible = true; // REQUIRED for Adobe Stock preview generation
+    opts.compressed = true; // Keeps file compact (1-4 MB)
+    opts.embedICCProfile = false;
+    opts.embedLinkedFiles = false;
+    opts.subsetThreshold = 100;
+    return opts;
+  }
+
+  /**
+   * Configures High-Resolution Transparency Flattener settings for commercial EPS-10 output:
+   * - Raster/Line Art Resolution: 300 ppi (RasterRes = 300)
+   * - Gradient & Mesh Resolution: 150 ppi (GradRes = 150 — never downgraded to 72)
+   * - Vector/Raster Balance: 100 (maximum pure vector path preservation)
+   */
+  function configureHighResFlattener(doc) {
+    try {
+      if (doc && doc.rasterEffectSettings) {
+        doc.rasterEffectSettings.resolution = 300;
+      }
+    } catch (_resErr) {}
+
+    try {
+      if (typeof app !== 'undefined' && app.preferences) {
+        // High-Resolution EPS-10 Transparency Flattener defaults (Vector/Raster Balance = 100, RasterRes = 300, GradRes = 150)
+        app.preferences.setIntegerPreference('Flattener/RasterBalance', 100);
+        app.preferences.setRealPreference('Flattener/LineArtTextResolution', 300);
+        app.preferences.setRealPreference('Flattener/GradientMeshResolution', 150);
+      }
+    } catch (_prefErr) {}
+  }
+
+  function getEps10Options() {
+    var opts = new EPSSaveOptions();
+    opts.compatibility = Compatibility.ILLUSTRATOR10;
+    opts.cmykPostScript = false; // CRITICAL: keeps RGB for microstock EPS-10
+    opts.postScript = EPSPostScriptLevelEnum.LEVEL2;
+    opts.flattenOutput = OutputFlattening.PRESERVEPATHS;
+    // Zero-bloat preview: EPSPreview.None (PascalCase in Illustrator ExtendScript) + no thumbnails
+    if (typeof EPSPreview !== 'undefined' && typeof EPSPreview.None !== 'undefined') {
+      opts.preview = EPSPreview.None;
+    }
+    opts.embedAllFonts = false;
+    opts.embedLinkedFiles = false;
+    opts.includeDocumentThumbnails = false;
+    // Configure High-Resolution Transparency Flattener options if exposed on EPSSaveOptions
+    try {
+      if (typeof PrintFlattenerOptions !== 'undefined') {
+        var flat = new PrintFlattenerOptions();
+        flat.rasterBalance = 100; // Vector/Raster Balance = 100
+        flat.lineArtAndTextResolution = 300; // RasterRes = 300
+        flat.gradientAndMeshResolution = 150; // GradRes = 150
+        opts.flattenerOptions = flat;
+      }
+    } catch (_flatErr) {}
+    try {
+      opts.overprint = PDFOverprint.DISCARDPDFOVERPRINT;
+    } catch (_ignoreOverprint) {}
+    return opts;
+  }
+
+  function getJpgOptions() {
+    var jpg = new ExportOptionsJPEG();
+    jpg.antiAliasing = true;
+    jpg.optimization = true;
+    jpg.artBoardClipping = true;
+    jpg.qualitySetting = 100;
+    jpg.horizontalScale = 100;
+    jpg.verticalScale = 100;
+    return jpg;
+  }
+
+  // =========================================================================
+  // Vector Processing Pipeline Helpers
+  // =========================================================================
+
+  function unpackRootGroupsToTopLevelLayers(doc) {
+    if (doc.layers.length !== 1) return 0;
+    var rootLayer = doc.layers[0];
+    if (rootLayer.groupItems.length === 0) return 0;
+
+    // Collect top-level groups in rootLayer (index 0 is frontmost in Illustrator)
+    var groups = [];
+    for (var i = 0; i < rootLayer.groupItems.length; i++) {
+      groups.push(rootLayer.groupItems[i]);
+    }
+
+    // Move back-to-front (reverse order) so exact Z-order is preserved
+    for (var j = groups.length - 1; j >= 0; j--) {
+      var grp = groups[j];
+      var layerName = (grp.name && grp.name.length > 0) ? grp.name : ('Group_' + (groups.length - j));
+      var newLayer = doc.layers.add();
+      newLayer.name = layerName;
+
+      while (grp.pageItems.length > 0) {
+        grp.pageItems[grp.pageItems.length - 1].move(newLayer, ElementPlacement.PLACEATBEGINNING);
+      }
+      grp.remove();
+    }
+
+    // Remove empty default "Layer 1" if nothing remains inside it
+    if (rootLayer.pageItems.length === 0 && doc.layers.length > 1) {
+      rootLayer.remove();
+    }
+    return groups.length;
+  }
+
+  function expandAppearanceAndStrokes(doc) {
+    var expandedCount = 0;
+    try {
+      doc.selection = null;
+      var strokedItems = [];
+      var isItemEditable = function (item) {
+        if (!item) return false;
+        try {
+          if (item.hidden || item.locked || item.guides || item.clipping) return false;
+          var cur = item.parent;
+          while (cur && cur.typename !== 'Document') {
+            if (cur.typename === 'Layer') {
+              if (!cur.visible || cur.locked) return false;
+            } else {
+              if (cur.hidden || cur.locked) return false;
+            }
+            cur = cur.parent;
+          }
+          if (item.layer && (!item.layer.visible || item.layer.locked)) return false;
+          return true;
+        } catch (_editErr) {
+          return false;
+        }
+      };
+
+      var hasVisibleStroke = function (pathEl) {
+        try {
+          if (!pathEl || pathEl.stroked !== true || !(pathEl.strokeWidth > 0)) return false;
+          if (pathEl.strokeColor && pathEl.strokeColor.typename === 'NoColor') return false;
+          return true;
+        } catch (_stErr) {
+          return false;
+        }
+      };
+
+      // First collect stroked CompoundPathItems as whole units (never selecting their child paths individually)
+      if (doc.compoundPathItems && doc.compoundPathItems.length > 0) {
+        for (var c = 0; c < doc.compoundPathItems.length; c++) {
+          var cp = doc.compoundPathItems[c];
+          if (!isItemEditable(cp)) continue;
+          try {
+            var cpHasStroke = false;
+            if (cp.pathItems && cp.pathItems.length > 0) {
+              for (var k = 0; k < cp.pathItems.length; k++) {
+                var childPath = cp.pathItems[k];
+                if (!childPath.clipping && !childPath.guides && hasVisibleStroke(childPath)) {
+                  cpHasStroke = true;
+                  break;
+                }
+              }
+            }
+            if (cpHasStroke) {
+              strokedItems.push(cp);
+            }
+          } catch (_cpSkip) {}
+        }
+      }
+
+      // Collect standalone stroked PathItems (skipping paths inside CompoundPathItems)
+      for (var i = 0; i < doc.pathItems.length; i++) {
+        var pItem = doc.pathItems[i];
+        try {
+          if (pItem && pItem.parent && pItem.parent.typename === 'CompoundPathItem') continue;
+          if (isItemEditable(pItem) && hasVisibleStroke(pItem)) {
+            strokedItems.push(pItem);
+          }
+        } catch (_skipItem) {}
+      }
+
+      if (strokedItems.length > 0) {
+        expandedCount = strokedItems.length;
+        doc.selection = strokedItems;
+        // CRITICAL ORDER: Run Live Outline Stroke FIRST, then expandStyle SECOND,
+        // on stroked items ONLY so pure filled paths are untouched and zero Live Effects remain.
+        app.executeMenuCommand('Live Outline Stroke');
+        app.executeMenuCommand('expandStyle');
+      }
+      doc.selection = null;
+    } catch (_expandErr) {
+      try {
+        doc.selection = null;
+      } catch (_ignoreSel) {}
+    }
+    return expandedCount;
+  }
+
+  /**
+   * Restores Illustrator BlendModes.SCREEN and BlendModes.MULTIPLY recursively across all
+   * layers, sublayers, groupItems, pathItems, and compoundPathItems based on deterministic ID suffixes.
+   * Illustrator Layer objects do not support writable `blendingMode` directly, so when a promoted
+   * top-level Layer or Sublayer matches `*_Screen` / `*_Multiply`, blending is applied cleanly to
+   * its direct child pageItems (and recursively to sublayers).
+   * Must run AFTER layer promotion and stroke expansion so Illustrator never resets blend modes.
+   */
+  function restoreBlendModes(doc) {
+    var counts = {
+      screen: 0,
+      multiply: 0,
+      nativeScreen: 0,
+      nativeMultiply: 0,
+      restoredScreen: 0,
+      restoredMultiply: 0
+    };
+    var seenItems = [];
+
+    function hasSeenItem(item) {
+      for (var s = 0; s < seenItems.length; s++) {
+        if (seenItems[s] === item) return true;
+      }
+      return false;
+    }
+
+    function markSeenItem(item) {
+      if (!item || hasSeenItem(item)) return false;
+      seenItems.push(item);
+      return true;
+    }
+
+    function detectBlendSpec(nameStr) {
+      if (!nameStr) return null;
+      if (SCREEN_NAME_RE.test(nameStr)) {
+        return { mode: BlendModes.SCREEN, key: 'screen', nativeKey: 'nativeScreen', restoredKey: 'restoredScreen' };
+      }
+      if (MULTIPLY_NAME_RE.test(nameStr)) {
+        return { mode: BlendModes.MULTIPLY, key: 'multiply', nativeKey: 'nativeMultiply', restoredKey: 'restoredMultiply' };
+      }
+      return null;
+    }
+
+    function readBlendingModeSafe(item) {
+      if (!item) return null;
+      try {
+        return item.blendingMode;
+      } catch (_readErr) {
+        return null;
+      }
+    }
+
+    function recordNativeBlendIfPresent(item) {
+      if (!item || hasSeenItem(item)) return false;
+      var cur = readBlendingModeSafe(item);
+      if (cur === BlendModes.SCREEN) {
+        markSeenItem(item);
+        counts.screen++;
+        counts.nativeScreen++;
+        return true;
+      }
+      if (cur === BlendModes.MULTIPLY) {
+        markSeenItem(item);
+        counts.multiply++;
+        counts.nativeMultiply++;
+        return true;
+      }
+      return false;
+    }
+
+    function applyBlendModeToPageItem(item, spec) {
+      if (!item || !spec) return false;
+      if (!markSeenItem(item)) return false;
+      var cur = readBlendingModeSafe(item);
+      if (cur === spec.mode) {
+        counts[spec.key]++;
+        counts[spec.nativeKey]++;
+        return true;
+      }
+      try {
+        item.blendingMode = spec.mode;
+        counts[spec.key]++;
+        counts[spec.restoredKey]++;
+        return true;
+      } catch (_blendErr) {
+        return false;
+      }
+    }
+
+    function applyBlendByNameOrNative(item) {
+      if (!item) return false;
+      var itemName = '';
+      try {
+        itemName = item.name ? String(item.name) : '';
+      } catch (_nameErr) {
+        itemName = '';
+      }
+      var spec = detectBlendSpec(itemName);
+      if (spec) {
+        return applyBlendModeToPageItem(item, spec);
+      }
+      return recordNativeBlendIfPresent(item);
+    }
+
+    function applyBlendToLayerTree(layer, spec) {
+      if (!layer || !spec) return;
+      try {
+        if (layer.pageItems && layer.pageItems.length > 0) {
+          for (var pi = 0; pi < layer.pageItems.length; pi++) {
+            applyBlendModeToPageItem(layer.pageItems[pi], spec);
+          }
+        }
+      } catch (_lpiErr) {}
+      try {
+        if (layer.layers && layer.layers.length > 0) {
+          for (var sl = 0; sl < layer.layers.length; sl++) {
+            applyBlendToLayerTree(layer.layers[sl], spec);
+          }
+        }
+      } catch (_lsubErr) {}
+    }
+
+    function walkContainer(container, inheritedFromLayer) {
+      if (!container) return;
+
+      // Sublayers (when container is a Layer)
+      try {
+        if (container.layers && container.layers.length > 0) {
+          for (var l = 0; l < container.layers.length; l++) {
+            var subLayer = container.layers[l];
+            var subName = subLayer.name ? String(subLayer.name) : '';
+            var subSpec = detectBlendSpec(subName);
+            if (subSpec) {
+              applyBlendToLayerTree(subLayer, subSpec);
+              walkContainer(subLayer, true);
+            } else {
+              walkContainer(subLayer, inheritedFromLayer);
+            }
+          }
+        }
+      } catch (_subErr) {}
+
+      // GroupItems
+      try {
+        if (container.groupItems && container.groupItems.length > 0) {
+          for (var g = 0; g < container.groupItems.length; g++) {
+            var grp = container.groupItems[g];
+            if (!inheritedFromLayer) {
+              applyBlendByNameOrNative(grp);
+            }
+            walkContainer(grp, false);
+          }
+        }
+      } catch (_grpErr) {}
+
+      // CompoundPathItems
+      try {
+        if (container.compoundPathItems && container.compoundPathItems.length > 0) {
+          for (var c = 0; c < container.compoundPathItems.length; c++) {
+            var cp = container.compoundPathItems[c];
+            if (!inheritedFromLayer) {
+              applyBlendByNameOrNative(cp);
+            }
+          }
+        }
+      } catch (_cpErr) {}
+
+      // Direct PathItems
+      try {
+        if (container.pathItems && container.pathItems.length > 0) {
+          for (var p = 0; p < container.pathItems.length; p++) {
+            var pathEl = container.pathItems[p];
+            if (!inheritedFromLayer) {
+              applyBlendByNameOrNative(pathEl);
+            }
+          }
+        }
+      } catch (_pathErr) {}
+    }
+
+    for (var i = 0; i < doc.layers.length; i++) {
+      var topLayer = doc.layers[i];
+      var topName = '';
+      try {
+        topName = topLayer.name ? String(topLayer.name) : '';
+      } catch (_topNameErr) {}
+      var topSpec = detectBlendSpec(topName);
+      if (topSpec) {
+        applyBlendToLayerTree(topLayer, topSpec);
+        walkContainer(topLayer, true);
+      } else {
+        walkContainer(topLayer, false);
+      }
+    }
+
+    return counts;
+  }
+
+  // =========================================================================
+  // Measurement, Optional Art-Optimized JPG Preview & Post-Export Verification
+  // =========================================================================
+
+  function measureStats(doc) {
+    var ab = doc.artboards[doc.artboards.getActiveArtboardIndex()];
+    var rect = ab.artboardRect; // [left, top, right, bottom] (Y increases upward)
+    var abLeft = Math.min(rect[0], rect[2]);
+    var abRight = Math.max(rect[0], rect[2]);
+    var abTop = Math.max(rect[1], rect[3]);
+    var abBottom = Math.min(rect[1], rect[3]);
+    var abW = abRight - abLeft;
+    var abH = abTop - abBottom;
+
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    var hasItems = false;
+
+    function addBounds(b) {
+      if (!b || b.length < 4) return;
+      if (b[0] < minX) minX = b[0];
+      if (b[1] > maxY) maxY = b[1];
+      if (b[2] > maxX) maxX = b[2];
+      if (b[3] < minY) minY = b[3];
+      hasItems = true;
+    }
+
+    function findClippingMaskItem(groupItem) {
+      try {
+        if (groupItem.pathItems && groupItem.pathItems.length > 0) {
+          for (var p = 0; p < groupItem.pathItems.length; p++) {
+            if (groupItem.pathItems[p].clipping === true) {
+              return groupItem.pathItems[p];
+            }
+          }
+        }
+      } catch (_cmPathErr) {}
+      try {
+        if (groupItem.compoundPathItems && groupItem.compoundPathItems.length > 0) {
+          for (var c = 0; c < groupItem.compoundPathItems.length; c++) {
+            var cp = groupItem.compoundPathItems[c];
+            if (cp.pathItems && cp.pathItems.length > 0 && cp.pathItems[0].clipping === true) {
+              return cp;
+            }
+          }
+        }
+      } catch (_cmCpErr) {}
+      return null;
+    }
+
+    // Clip-mask-aware hierarchical bounds walk: when a GroupItem is clipped (`grp.clipped === true`),
+    // measure ONLY its clipping mask bounds so properly clipped reflections or Artboard_Clip layers
+    // never report false artboard bleed from hidden unclipped descendant geometry.
+    function walkVisibleContainer(container) {
+      if (!container) return;
+
+      // Sublayers (when container is a Layer)
+      try {
+        if (container.layers && container.layers.length > 0) {
+          for (var l = 0; l < container.layers.length; l++) {
+            var sub = container.layers[l];
+            if (sub.visible) walkVisibleContainer(sub);
+          }
+        }
+      } catch (_wlErr) {}
+
+      // Direct pageItems (GroupItem, PathItem, CompoundPathItem, TextFrame, RasterItem, etc.)
+      try {
+        if (container.pageItems && container.pageItems.length > 0) {
+          for (var i = 0; i < container.pageItems.length; i++) {
+            var item = container.pageItems[i];
+            if (!item || item.hidden || item.guides) continue;
+            if (item.typename === 'GroupItem') {
+              if (item.clipped === true) {
+                var clipMask = findClippingMaskItem(item);
+                if (clipMask) {
+                  try {
+                    addBounds(clipMask.visibleBounds);
+                    continue;
+                  } catch (_cmBndErr) {}
+                }
+              }
+              walkVisibleContainer(item);
+            } else {
+              try {
+                addBounds(item.visibleBounds);
+              } catch (_bErr) {}
+            }
+          }
+        }
+      } catch (_wpiErr) {}
+    }
+
+    for (var li = 0; li < doc.layers.length; li++) {
+      var topLayer = doc.layers[li];
+      if (!topLayer.visible) continue;
+      walkVisibleContainer(topLayer);
+    }
+
+    var artW = hasItems ? Math.max(0, maxX - minX) : 0;
+    var artH = hasItems ? Math.max(0, maxY - minY) : 0;
+
+    var bleedLeft = hasItems ? Math.max(0, abLeft - minX) : 0;
+    var bleedRight = hasItems ? Math.max(0, maxX - abRight) : 0;
+    var bleedTop = hasItems ? Math.max(0, maxY - abTop) : 0;
+    var bleedBottom = hasItems ? Math.max(0, abBottom - minY) : 0;
+    var maxBleedPt = Math.max(bleedLeft, bleedRight, bleedTop, bleedBottom);
+    var hasBleed =
+      maxBleedPt > BLEED_TOLERANCE_PT ||
+      artW > abW + BLEED_TOLERANCE_PT ||
+      artH > abH + BLEED_TOLERANCE_PT;
+
+    return {
+      artboardWidth: Math.round(abW),
+      artboardHeight: Math.round(abH),
+      artworkWidth: Math.round(artW),
+      artworkHeight: Math.round(artH),
+      bleedLeft: bleedLeft,
+      bleedRight: bleedRight,
+      bleedTop: bleedTop,
+      bleedBottom: bleedBottom,
+      maxBleedPt: maxBleedPt,
+      hasBleed: hasBleed
+    };
+  }
+
+  function readJpegDimensions(jpgFile) {
+    if (!jpgFile || !jpgFile.exists) return null;
+    try {
+      jpgFile.encoding = 'BINARY';
+      if (!jpgFile.open('r')) return null;
+      var header = jpgFile.read(65536);
+      jpgFile.close();
+      if (!header || header.length < 10) return null;
+      if (header.charCodeAt(0) !== 0xFF || header.charCodeAt(1) !== 0xD8) return null;
+
+      var i = 2;
+      while (i + 9 < header.length) {
+        if (header.charCodeAt(i) !== 0xFF) {
+          i++;
+          continue;
+        }
+        while (i < header.length && header.charCodeAt(i) === 0xFF) i++;
+        if (i >= header.length) break;
+        var marker = header.charCodeAt(i++);
+        if (marker === 0xD8 || marker === 0xD9 || marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+          continue;
+        }
+        if (i + 1 >= header.length) break;
+        var segLen = (header.charCodeAt(i) << 8) | header.charCodeAt(i + 1);
+        if (
+          marker === 0xC0 || marker === 0xC1 || marker === 0xC2 || marker === 0xC3 ||
+          marker === 0xC5 || marker === 0xC6 || marker === 0xC7 ||
+          marker === 0xC9 || marker === 0xCA || marker === 0xCB
+        ) {
+          if (i + 6 < header.length) {
+            var h = (header.charCodeAt(i + 3) << 8) | header.charCodeAt(i + 4);
+            var w = (header.charCodeAt(i + 5) << 8) | header.charCodeAt(i + 6);
+            return { width: w, height: h };
+          }
+          break;
+        }
+        if (segLen < 2) break;
+        i += segLen;
+      }
+    } catch (_jpgErr) {
+      try { jpgFile.close(); } catch (_c) {}
+    }
+    return null;
+  }
+
+  function removeFolderRecursive(tmpFolder) {
+    if (!tmpFolder || !tmpFolder.exists) return;
+    try {
+      var entries = tmpFolder.getFiles();
+      for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i];
+        if (entry instanceof Folder) {
+          removeFolderRecursive(entry);
+        } else {
+          try {
+            entry.remove();
+          } catch (_fileRmErr) {}
+        }
+      }
+    } catch (_listErr) {}
+    try {
+      tmpFolder.remove();
+    } catch (_dirRmErr) {}
+  }
+
+  function removeEmptySubfoldersAndSelf(dir) {
+    if (!dir || !dir.exists) return;
+    try {
+      var entries = dir.getFiles();
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i] instanceof Folder) {
+          removeEmptySubfoldersAndSelf(entries[i]);
+        }
+      }
+      var remaining = dir.getFiles();
+      if (!remaining || remaining.length === 0) {
+        dir.remove();
+      }
+    } catch (_emptyRmErr) {}
+  }
+
+  function sweepLeftoverTempFolders(outFolder) {
+    if (!outFolder || !outFolder.exists) return;
+    try {
+      var entries = outFolder.getFiles();
+      for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i];
+        if (entry instanceof Folder && /^_vm_tmp_/i.test(entry.name)) {
+          removeEmptySubfoldersAndSelf(entry);
+        }
+      }
+    } catch (_sweepErr) {}
+  }
+
+  function exportSharpJpgPreview(doc, outJpgFile) {
+    if (!outJpgFile) return { exported: false, method: 'none', dims: null, sizeMb: 0 };
+    var usedMethod = 'ExportOptionsJPEG (Q100)';
+    var exported = false;
+
+    try {
+      if (typeof doc.exportForScreens === 'function' && typeof ExportForScreensOptionsJPEG !== 'undefined') {
+        var tmpFolder = new Folder(outJpgFile.parent.fsName + '/_vm_tmp_jpg_' + (new Date().getTime()));
+        try {
+          if (!tmpFolder.exists) tmpFolder.create();
+
+          var itemToExport = new ExportForScreensItemToExport();
+          itemToExport.artboards = String(doc.artboards.getActiveArtboardIndex() + 1);
+          itemToExport.document = false;
+
+          var screenOpts = new ExportForScreensOptionsJPEG();
+          screenOpts.compressionMethod = JPEGCompressionMethodType.BASELINESTANDARD;
+          screenOpts.antiAliasing = AntiAliasingMethod.ARTOPTIMIZED;
+          screenOpts.scaleType = ExportForScreensScaleType.SCALEBYFACTOR;
+          screenOpts.scaleTypeValue = 1;
+          screenOpts.embedICCProfile = true;
+
+          doc.exportForScreens(tmpFolder, ExportType.SE_JPEG100, screenOpts, itemToExport);
+
+          var produced = null;
+          var entries = tmpFolder.getFiles();
+          for (var i = 0; i < entries.length; i++) {
+            if (entries[i] instanceof File && /\.jpe?g$/i.test(entries[i].name)) {
+              produced = entries[i];
+              break;
+            }
+            if (entries[i] instanceof Folder) {
+              var subFiles = entries[i].getFiles('*.jpg');
+              if (subFiles && subFiles.length > 0 && subFiles[0] instanceof File) {
+                produced = subFiles[0];
+                break;
+              }
+            }
+          }
+
+          if (produced && produced.exists) {
+            if (outJpgFile.exists) outJpgFile.remove();
+            if (produced.copy(outJpgFile.fsName)) {
+              exported = true;
+              usedMethod = 'exportForScreens (ARTOPTIMIZED)';
+            }
+          }
+        } finally {
+          removeFolderRecursive(tmpFolder);
+        }
+      }
+    } catch (_screenErr) {
+      exported = false;
+    }
+
+    if (!exported) {
+      doc.exportFile(outJpgFile, ExportType.JPEG, getJpgOptions());
+      exported = outJpgFile.exists;
+      usedMethod = 'ExportOptionsJPEG (Q100)';
+    }
+
+    var dims = readJpegDimensions(outJpgFile);
+    var sizeMb = outJpgFile.exists ? (outJpgFile.length / (1024.0 * 1024.0)) : 0;
+    return {
+      exported: exported,
+      method: usedMethod,
+      dims: dims,
+      sizeMb: sizeMb
+    };
+  }
+
+  /**
+   * Post-export EPS verification: reads `outEpsFile` in 64 KB chunks AFTER `%!PS-Adobe`
+   * to count embedded PostScript raster bitmaps (`Adobe_AGM_Image` / `\nimg\r?\n` / `%%BeginBinary:`)
+   * and report exact file size in MB.
+   */
+  function verifyExportedEps(outEpsFile) {
+    var result = {
+      exists: Boolean(outEpsFile && outEpsFile.exists),
+      sizeBytes: 0,
+      sizeMb: 0,
+      embeddedRasterCount: 0,
+      hasAgmImageHeader: false,
+      scanned: false
+    };
+    if (!result.exists) return result;
+
+    try {
+      result.sizeBytes = outEpsFile.length;
+      result.sizeMb = result.sizeBytes / (1024.0 * 1024.0);
+
+      outEpsFile.encoding = 'BINARY';
+      if (!outEpsFile.open('r')) return result;
+
+      var CHUNK_SIZE = 65536;
+      var OVERLAP = 512;
+      var tail = '';
+      var foundPsHeader = false;
+      var imgOperatorCount = 0;
+      var agmBeginBinaryCount = 0;
+      var sawAgmOrWidth = false;
+
+      while (!outEpsFile.eof) {
+        var chunk = outEpsFile.read(CHUNK_SIZE);
+        if (!chunk || chunk.length === 0) break;
+
+        var combined = tail + chunk;
+        var scanText = combined;
+
+        if (!foundPsHeader) {
+          var psIdx = combined.indexOf('%!PS-Adobe');
+          if (psIdx === -1) {
+            tail = combined.length > OVERLAP ? combined.slice(combined.length - OVERLAP) : combined;
+            continue;
+          }
+          foundPsHeader = true;
+          scanText = combined.slice(psIdx);
+        }
+
+        var searchStart = foundPsHeader && tail.length > 0 ? Math.max(0, tail.length - 64) : 0;
+        var sliceToScan = scanText.slice(searchStart);
+
+        if (sliceToScan.indexOf('Adobe_AGM_Image') !== -1) {
+          result.hasAgmImageHeader = true;
+          sawAgmOrWidth = true;
+        }
+        if (/\/W\s+\d+/.test(sliceToScan)) {
+          sawAgmOrWidth = true;
+        }
+
+        var imgMatches = sliceToScan.match(/(?:\r\n|\r|\n)img(?:\r\n|\r|\n)/g);
+        if (imgMatches) {
+          imgOperatorCount += imgMatches.length;
+        }
+
+        if (sawAgmOrWidth) {
+          var binMatches = sliceToScan.match(/%%BeginBinary:/g);
+          if (binMatches) {
+            agmBeginBinaryCount += binMatches.length;
+          }
+        }
+
+        tail = combined.length > OVERLAP ? combined.slice(combined.length - OVERLAP) : combined;
+      }
+
+      outEpsFile.close();
+      result.embeddedRasterCount =
+        imgOperatorCount > 0 ? imgOperatorCount : agmBeginBinaryCount;
+      result.scanned = foundPsHeader;
+    } catch (_scanErr) {
+      try { outEpsFile.close(); } catch (_c2) {}
+    }
+
+    return result;
+  }
+
+  function collectSvgFiles(folder, includeSubfolders) {
+    var collected = [];
+    if (!folder || !folder.exists) return collected;
+
+    function walk(dir) {
+      var entries = dir.getFiles();
+      if (!entries) return;
+      // Sort entries alphabetically for predictable batch progress
+      entries.sort(function (a, b) {
+        var na = String(a.name).toLowerCase();
+        var nb = String(b.name).toLowerCase();
+        if (na < nb) return -1;
+        if (na > nb) return 1;
+        return 0;
+      });
+      for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i];
+        if (entry instanceof File && /\.svg$/i.test(entry.name)) {
+          collected.push(entry);
+        } else if (includeSubfolders && entry instanceof Folder) {
+          // Skip stock-export / output folders so re-runs don't recurse into exports
+          if (!/^(stock-export|eps10_output|_vm_tmp_)/i.test(entry.name)) {
+            walk(entry);
+          }
+        }
+      }
+    }
+
+    walk(folder);
+    return collected;
+  }
+
+  function processSvgFile(svgFile, outFolder, cfg) {
+    var baseName = svgFile.name.replace(/\.svg$/i, '').replace(/(?:-svg)+$/i, '') || 'vectormotion-export';
+    var outAiFile = new File(outFolder.fsName + '/' + baseName + '.ai');
+    var outEpsFile = new File(outFolder.fsName + '/' + baseName + '.eps');
+    var outJpgFile = new File(outFolder.fsName + '/' + baseName + '.jpg');
+
+    var report = {
+      fileName: svgFile.name,
+      baseName: baseName,
+      ok: false,
+      error: '',
+      blends: {
+        screen: 0,
+        multiply: 0,
+        nativeScreen: 0,
+        nativeMultiply: 0,
+        restoredScreen: 0,
+        restoredMultiply: 0
+      },
+      expandedStrokes: 0,
+      liveRasterCount: 0,
+      livePlacedCount: 0,
+      stats: null,
+      aiSaved: false,
+      aiSizeMb: 0,
+      epsAudit: null,
+      jpgInfo: null
+    };
+
+    var doc = null;
+    try {
+      doc = app.open(svgFile);
+
+      // Step 1: Enforce RGB Color Mode
+      if (cfg.enforceRgb && doc.documentColorSpace !== DocumentColorSpace.RGB) {
+        app.executeMenuCommand('doc-color-rgb');
+      }
+
+      // Step 2: Promote Top-Level Groups to True Illustrator Layers
+      if (cfg.promoteLayers) {
+        unpackRootGroupsToTopLevelLayers(doc);
+      }
+
+      // Step 3: Safe Selective Stroke Expansion (stroked PathItems ONLY)
+      if (cfg.expandStrokes) {
+        report.expandedStrokes = expandAppearanceAndStrokes(doc);
+      }
+
+      // Step 4: Restore & Count Screen & Multiply Blend Modes (MUST run AFTER promotion & expansion!)
+      if (cfg.restoreBlends) {
+        report.blends = restoreBlendModes(doc);
+      }
+
+      // Step 5: Measure Artboard & Artwork Bounds + Live Raster/Placed Items Check
+      report.stats = measureStats(doc);
+      try {
+        report.liveRasterCount = doc.rasterItems ? doc.rasterItems.length : 0;
+        report.livePlacedCount = doc.placedItems ? doc.placedItems.length : 0;
+      } catch (_rasterCountErr) {}
+
+      // Step 6: Export in CRITICAL ORDER (JPG -> .AI -> .EPS) so .AI stays 100% live & unflattened!
+      if (cfg.exportJpg) {
+        report.jpgInfo = exportSharpJpgPreview(doc, outJpgFile);
+      }
+
+      if (cfg.exportAi) {
+        doc.saveAs(outAiFile, getAiSaveOptions());
+        report.aiSaved = outAiFile.exists && outAiFile.length > 0;
+        report.aiSizeMb = outAiFile.exists ? (outAiFile.length / (1024.0 * 1024.0)) : 0;
+      }
+
+      if (cfg.exportEps) {
+        configureHighResFlattener(doc);
+        doc.saveAs(outEpsFile, getEps10Options());
+        report.epsAudit = verifyExportedEps(outEpsFile);
+      }
+
+      report.ok = true;
+    } catch (err) {
+      report.error = err && err.message ? err.message : String(err);
+    } finally {
+      if (doc) {
+        try {
+          doc.close(SaveOptions.DONOTSAVECHANGES);
+        } catch (_closeErr) {}
+      }
+    }
+
+    return report;
+  }
+
+  // =========================================================================
+  // ScriptUI Configuration Dialog
+  // =========================================================================
+
+  function showConfigDialog() {
+    var dlg = new Window('dialog', 'VectorMotion — Stock Export (.AI & EPS-10)');
+    dlg.orientation = 'column';
+    dlg.alignChildren = ['fill', 'top'];
+    dlg.spacing = 10;
+    dlg.margins = 16;
+
+    var outputUserEdited = false;
+
+    // Pre-detect if the active open Illustrator document is an SVG file
+    var initialSvgPath = '';
+    var initialOutPath = '';
+    try {
+      if (app.documents.length > 0 && app.activeDocument.fullName) {
+        var activeFile = app.activeDocument.fullName;
+        if (activeFile && /\.svg$/i.test(activeFile.name)) {
+          initialSvgPath = activeFile.fsName;
+          initialOutPath = activeFile.parent.fsName + '/stock-export';
+        }
+      }
+    } catch (_detectErr) {}
+
+    // 1. Input Mode Panel
+    var inputPanel = dlg.add('panel', undefined, 'Input Mode');
+    inputPanel.orientation = 'column';
+    inputPanel.alignChildren = ['fill', 'top'];
+    inputPanel.spacing = 8;
+    inputPanel.margins = [14, 16, 14, 12];
+
+    var singleRadio = inputPanel.add('radiobutton', undefined, 'Single SVG File');
+    singleRadio.value = true;
+
+    var singleRow = inputPanel.add('group');
+    singleRow.orientation = 'row';
+    singleRow.alignChildren = ['fill', 'center'];
+    singleRow.spacing = 8;
+    var singlePathInput = singleRow.add('edittext', undefined, initialSvgPath);
+    singlePathInput.preferredSize = [380, 24];
+    var singleBrowseBtn = singleRow.add('button', undefined, 'Browse...');
+    singleBrowseBtn.preferredSize = [86, 24];
+
+    var batchRadio = inputPanel.add('radiobutton', undefined, 'Batch Folder (All SVGs)');
+    batchRadio.value = false;
+
+    var batchRow = inputPanel.add('group');
+    batchRow.orientation = 'row';
+    batchRow.alignChildren = ['fill', 'center'];
+    batchRow.spacing = 8;
+    var batchPathInput = batchRow.add('edittext', undefined, '');
+    batchPathInput.preferredSize = [380, 24];
+    var batchBrowseBtn = batchRow.add('button', undefined, 'Browse...');
+    batchBrowseBtn.preferredSize = [86, 24];
+
+    var includeSubfoldersChk = inputPanel.add('checkbox', undefined, 'Include subfolders');
+    includeSubfoldersChk.value = false;
+
+    // 2. Output Folder Panel
+    var outputPanel = dlg.add('panel', undefined, 'Output Folder');
+    outputPanel.orientation = 'column';
+    outputPanel.alignChildren = ['fill', 'top'];
+    outputPanel.spacing = 6;
+    outputPanel.margins = [14, 16, 14, 12];
+
+    var outputRow = outputPanel.add('group');
+    outputRow.orientation = 'row';
+    outputRow.alignChildren = ['fill', 'center'];
+    outputRow.spacing = 8;
+    var outputPathInput = outputRow.add('edittext', undefined, initialOutPath);
+    outputPathInput.preferredSize = [380, 24];
+    var outputBrowseBtn = outputRow.add('button', undefined, 'Browse...');
+    outputBrowseBtn.preferredSize = [86, 24];
+
+    outputPathInput.onChange = function () {
+      outputUserEdited = true;
+    };
+
+    // 3. Export Formats Panel
+    var formatsPanel = dlg.add('panel', undefined, 'Export Formats');
+    formatsPanel.orientation = 'column';
+    formatsPanel.alignChildren = ['left', 'top'];
+    formatsPanel.spacing = 6;
+    formatsPanel.margins = [14, 16, 14, 12];
+
+    var exportAiChk = formatsPanel.add(
+      'checkbox',
+      undefined,
+      'Native Adobe Illustrator (.ai) — Adobe Stock Ready (RGB, PDF-Compatible, Live Vectors)'
+    );
+    exportAiChk.value = true;
+
+    var exportEpsChk = formatsPanel.add(
+      'checkbox',
+      undefined,
+      'Illustrator 10 EPS (.eps) — Freepik / Shutterstock Ready (RGB, Zero-Raster Check)'
+    );
+    exportEpsChk.value = true;
+
+    var exportJpgChk = formatsPanel.add(
+      'checkbox',
+      undefined,
+      'High-Res JPG Preview (.jpg) — Optional Art-Optimized Q100'
+    );
+    exportJpgChk.value = false;
+
+    // 4. Vector Processing Panel
+    var procPanel = dlg.add('panel', undefined, 'Vector Processing');
+    procPanel.orientation = 'column';
+    procPanel.alignChildren = ['left', 'top'];
+    procPanel.spacing = 6;
+    procPanel.margins = [14, 16, 14, 12];
+
+    var restoreBlendsChk = procPanel.add(
+      'checkbox',
+      undefined,
+      'Restore Blend Modes (*_Screen -> Screen, *_Multiply -> Multiply)'
+    );
+    restoreBlendsChk.value = true;
+
+    var promoteLayersChk = procPanel.add(
+      'checkbox',
+      undefined,
+      'Promote Top-Level Groups to Illustrator Layers'
+    );
+    promoteLayersChk.value = true;
+
+    var expandStrokesChk = procPanel.add(
+      'checkbox',
+      undefined,
+      'Safely Expand Stroked Paths Only'
+    );
+    expandStrokesChk.value = true;
+
+    var enforceRgbChk = procPanel.add(
+      'checkbox',
+      undefined,
+      'Enforce RGB Color Mode'
+    );
+    enforceRgbChk.value = true;
+
+    // Inline validation / status feedback label
+    var validationText = dlg.add('statictext', undefined, '');
+    validationText.characters = 64;
+
+    // 5. Action Buttons
+    var btnRow = dlg.add('group');
+    btnRow.orientation = 'row';
+    btnRow.alignment = 'right';
+    btnRow.spacing = 10;
+
+    var cancelBtn = btnRow.add('button', undefined, 'Cancel', { name: 'cancel' });
+    cancelBtn.preferredSize = [96, 28];
+
+    var startBtn = btnRow.add('button', undefined, 'Start Export', { name: 'ok' });
+    startBtn.preferredSize = [124, 28];
+
+    // Radio toggle state sync
+    function syncInputModeUI() {
+      var isSingle = singleRadio.value;
+      singlePathInput.enabled = isSingle;
+      singleBrowseBtn.enabled = isSingle;
+      batchPathInput.enabled = !isSingle;
+      batchBrowseBtn.enabled = !isSingle;
+      includeSubfoldersChk.enabled = !isSingle;
+    }
+
+    singleRadio.onClick = function () {
+      batchRadio.value = false;
+      syncInputModeUI();
+      if (!outputUserEdited && singlePathInput.text) {
+        var f = new File(singlePathInput.text);
+        if (f.parent) outputPathInput.text = f.parent.fsName + '/stock-export';
+      }
+    };
+
+    batchRadio.onClick = function () {
+      singleRadio.value = false;
+      syncInputModeUI();
+      if (!outputUserEdited && batchPathInput.text) {
+        var dir = new Folder(batchPathInput.text);
+        outputPathInput.text = dir.fsName + '/stock-export';
+      }
+    };
+
+    singleBrowseBtn.onClick = function () {
+      var filter = File.fs === 'Windows'
+        ? 'SVG Files:*.svg'
+        : function (f) { return (f instanceof Folder) || /\.svg$/i.test(f.name); };
+      var chosen = File.openDialog('Select SVG File to Export', filter, false);
+      if (chosen) {
+        singlePathInput.text = chosen.fsName;
+        if (!outputUserEdited || !outputPathInput.text) {
+          outputPathInput.text = chosen.parent.fsName + '/stock-export';
+        }
+        validationText.text = '';
+      }
+    };
+
+    batchBrowseBtn.onClick = function () {
+      var chosen = Folder.selectDialog('Select Folder Containing SVG Files');
+      if (chosen) {
+        batchPathInput.text = chosen.fsName;
+        if (!outputUserEdited || !outputPathInput.text) {
+          outputPathInput.text = chosen.fsName + '/stock-export';
+        }
+        validationText.text = '';
+      }
+    };
+
+    outputBrowseBtn.onClick = function () {
+      var chosen = Folder.selectDialog('Select Output Folder for Exported Stock Files');
+      if (chosen) {
+        outputPathInput.text = chosen.fsName;
+        outputUserEdited = true;
+        validationText.text = '';
+      }
+    };
+
+    var selectedConfig = null;
+
+    startBtn.onClick = function () {
+      validationText.text = '';
+      var isSingle = singleRadio.value;
+      var filesToProcess = [];
+      var fallbackOutParent = '';
+
+      if (!exportAiChk.value && !exportEpsChk.value && !exportJpgChk.value) {
+        validationText.text = 'Please select at least one export format (.ai, .eps, or .jpg).';
+        return;
+      }
+
+      if (isSingle) {
+        var rawFile = singlePathInput.text.replace(/^\s+|\s+$/g, '');
+        if (!rawFile) {
+          validationText.text = 'Please choose a Single SVG File first.';
+          return;
+        }
+        var svgFile = new File(rawFile);
+        if (!svgFile.exists || !/\.svg$/i.test(svgFile.name)) {
+          validationText.text = 'Selected file does not exist or is not an .svg file.';
+          return;
+        }
+        filesToProcess = [svgFile];
+        fallbackOutParent = svgFile.parent.fsName;
+      } else {
+        var rawFolder = batchPathInput.text.replace(/^\s+|\s+$/g, '');
+        if (!rawFolder) {
+          validationText.text = 'Please choose a Batch Folder first.';
+          return;
+        }
+        var srcDir = new Folder(rawFolder);
+        if (!srcDir.exists) {
+          validationText.text = 'Selected batch folder does not exist.';
+          return;
+        }
+        filesToProcess = collectSvgFiles(srcDir, includeSubfoldersChk.value);
+        if (filesToProcess.length === 0) {
+          validationText.text = 'No .svg files found in the selected folder.';
+          return;
+        }
+        fallbackOutParent = srcDir.fsName;
+      }
+
+      var rawOut = outputPathInput.text.replace(/^\s+|\s+$/g, '');
+      var outFolder = new Folder(rawOut || (fallbackOutParent + '/stock-export'));
+
+      selectedConfig = {
+        files: filesToProcess,
+        outFolder: outFolder,
+        exportAi: exportAiChk.value,
+        exportEps: exportEpsChk.value,
+        exportJpg: exportJpgChk.value,
+        restoreBlends: restoreBlendsChk.value,
+        promoteLayers: promoteLayersChk.value,
+        expandStrokes: expandStrokesChk.value,
+        enforceRgb: enforceRgbChk.value
+      };
+
+      dlg.close(1);
+    };
+
+    cancelBtn.onClick = function () {
+      selectedConfig = null;
+      dlg.close(0);
+    };
+
+    syncInputModeUI();
+    var res = dlg.show();
+    return res === 1 ? selectedConfig : null;
+  }
+
+  // =========================================================================
+  // Live Progress Palette (Non-Blocking so Illustrator Commands Execute Cleanly)
+  // =========================================================================
+
+  function createProgressWindow(totalCount) {
+    var win = new Window('palette', 'VectorMotion — Exporting Stock Files');
+    win.orientation = 'column';
+    win.alignChildren = ['fill', 'top'];
+    win.spacing = 8;
+    win.margins = 16;
+    win.preferredSize = [460, 96];
+
+    var statusLabel = win.add('statictext', undefined, 'Preparing export...');
+    statusLabel.characters = 58;
+
+    var bar = win.add('progressbar', undefined, 0, Math.max(1, totalCount));
+    bar.preferredSize = [428, 16];
+
+    win.show();
+    win.update();
+
+    return {
+      update: function (stepIndex, message) {
+        try {
+          statusLabel.text = message;
+          bar.value = stepIndex;
+          win.update();
+        } catch (_uErr) {}
+      },
+      close: function () {
+        try {
+          win.close();
+        } catch (_cErr) {}
+      }
+    };
+  }
+
+  // =========================================================================
+  // Scrollable Post-Export Summary Dialog
+  // =========================================================================
+
+  function showCompletionDialog(reports, cfg) {
+    var total = reports.length;
+    var okCount = 0;
+    var aiPassCount = 0;
+    var epsPurePassCount = 0;
+    var epsRasterWarnCount = 0;
+    var bleedWarnCount = 0;
+
+    var lines = [];
+    lines.push('Output Folder: ' + cfg.outFolder.fsName);
+    lines.push('==============================================================================');
+
+    for (var i = 0; i < reports.length; i++) {
+      var r = reports[i];
+      if (r.ok) okCount++;
+
+      lines.push((i + 1) + '. ' + r.fileName);
+      if (!r.ok) {
+        lines.push('   STATUS: FAILED — ' + r.error);
+        lines.push('');
+        continue;
+      }
+
+      lines.push(
+        '   Restored Blend Modes: Screen: ' + r.blends.screen +
+        ' (' + (r.blends.nativeScreen || 0) + ' native, ' + (r.blends.restoredScreen || 0) + ' restored)' +
+        ', Multiply: ' + r.blends.multiply +
+        ' (' + (r.blends.nativeMultiply || 0) + ' native, ' + (r.blends.restoredMultiply || 0) + ' restored)' +
+        (cfg.expandStrokes ? (' | Expanded Stroked Paths: ' + r.expandedStrokes) : '')
+      );
+
+      if (cfg.exportAi) {
+        if (r.aiSaved) {
+          aiPassCount++;
+          lines.push('   .AI  : ' + r.aiSizeMb.toFixed(2) + ' MB — PASS (Live RGB, PDF-Compatible)');
+        } else {
+          lines.push('   .AI  : WARNING — File was not created or is empty');
+        }
+      }
+
+      if (cfg.exportEps && r.epsAudit) {
+        var liveTotalRasters = (r.liveRasterCount || 0) + (r.livePlacedCount || 0);
+        var agmNote =
+          r.epsAudit.embeddedRasterCount > 0
+            ? (' | Note: ' + r.epsAudit.embeddedRasterCount + ' PostScript Adobe_AGM_Image block(s)')
+            : '';
+        if (r.epsAudit.exists && liveTotalRasters === 0) {
+          epsPurePassCount++;
+          lines.push(
+            '   .EPS : ' + r.epsAudit.sizeMb.toFixed(2) +
+            ' MB — PASS — 100% Pure Vector (Live Rasters: 0, Placed: 0' + agmNote + ')'
+          );
+        } else if (r.epsAudit.exists) {
+          epsRasterWarnCount++;
+          lines.push(
+            '   .EPS : ' + r.epsAudit.sizeMb.toFixed(2) +
+            ' MB — FAIL: ' + r.liveRasterCount + ' rasterItem(s), ' +
+            r.livePlacedCount + ' placedItem(s) in Illustrator DOM' + agmNote
+          );
+        } else {
+          lines.push('   .EPS : WARNING — File was not created');
+        }
+      }
+
+      if (cfg.exportJpg && r.jpgInfo) {
+        var dimTxt = r.jpgInfo.dims
+          ? (r.jpgInfo.dims.width + 'x' + r.jpgInfo.dims.height)
+          : 'saved';
+        lines.push(
+          '   .JPG : ' + r.jpgInfo.sizeMb.toFixed(2) + ' MB (' + dimTxt + ', ' + r.jpgInfo.method + ')'
+        );
+      }
+
+      if (r.stats) {
+        if (r.stats.hasBleed) {
+          bleedWarnCount++;
+          lines.push(
+            '   Bounds: WARNING — Artboard bleed ' + r.stats.maxBleedPt.toFixed(2) +
+            ' px (L=' + r.stats.bleedLeft.toFixed(1) + ', R=' + r.stats.bleedRight.toFixed(1) +
+            ', T=' + r.stats.bleedTop.toFixed(1) + ', B=' + r.stats.bleedBottom.toFixed(1) +
+            '; Artwork ' + r.stats.artworkWidth + 'x' + r.stats.artworkHeight +
+            ' vs Artboard ' + r.stats.artboardWidth + 'x' + r.stats.artboardHeight + ')'
+          );
+        } else {
+          lines.push(
+            '   Bounds: PASS — Artwork ' + r.stats.artworkWidth + 'x' + r.stats.artworkHeight +
+            ' strictly inside Artboard ' + r.stats.artboardWidth + 'x' + r.stats.artboardHeight
+          );
+        }
+      }
+
+      lines.push('');
+    }
+
+    var summaryDlg = new Window('dialog', 'VectorMotion — Stock Export Report');
+    summaryDlg.orientation = 'column';
+    summaryDlg.alignChildren = ['fill', 'top'];
+    summaryDlg.spacing = 10;
+    summaryDlg.margins = 16;
+
+    var headlineParts = ['Processed: ' + okCount + '/' + total];
+    if (cfg.exportAi) headlineParts.push('.AI PASS: ' + aiPassCount + '/' + total);
+    if (cfg.exportEps) {
+      headlineParts.push(
+        '.EPS Pure Vector: ' + epsPurePassCount + '/' + total +
+        (epsRasterWarnCount > 0 ? (' (' + epsRasterWarnCount + ' raster warning)') : '')
+      );
+    }
+    if (bleedWarnCount > 0) headlineParts.push('Bleed Warnings: ' + bleedWarnCount);
+
+    var headerLabel = summaryDlg.add('statictext', undefined, headlineParts.join('  |  '));
+    headerLabel.characters = 80;
+
+    var reportBox = summaryDlg.add('edittext', undefined, lines.join('\n'), {
+      multiline: true,
+      readonly: true,
+      scrolling: true
+    });
+    reportBox.preferredSize = [680, 340];
+
+    var footerRow = summaryDlg.add('group');
+    footerRow.orientation = 'row';
+    footerRow.alignment = 'right';
+    footerRow.spacing = 10;
+
+    var openFolderBtn = footerRow.add('button', undefined, 'Open Output Folder');
+    openFolderBtn.preferredSize = [148, 28];
+    openFolderBtn.onClick = function () {
+      try {
+        cfg.outFolder.execute();
+      } catch (_openErr) {
+        alert('Could not open folder:\n' + cfg.outFolder.fsName);
+      }
+    };
+
+    var closeBtn = footerRow.add('button', undefined, 'Close', { name: 'ok' });
+    closeBtn.preferredSize = [96, 28];
+
+    summaryDlg.show();
+  }
+
+  // =========================================================================
+  // Main Entry Point
+  // =========================================================================
+
+  var cfg = showConfigDialog();
+  if (!cfg) return;
+
+  if (!cfg.outFolder.exists) {
+    cfg.outFolder.create();
+  }
+
+  var prevInteractionLevel = app.userInteractionLevel;
+  app.userInteractionLevel = UserInteractionLevel.DONTDISPLAYALERTS;
+
+  var progress = createProgressWindow(cfg.files.length);
+  var reports = [];
+
+  try {
+    for (var idx = 0; idx < cfg.files.length; idx++) {
+      var svgFile = cfg.files[idx];
+      progress.update(
+        idx,
+        'Processing (' + (idx + 1) + '/' + cfg.files.length + '): ' + svgFile.name
+      );
+      var rep = processSvgFile(svgFile, cfg.outFolder, cfg);
+      reports.push(rep);
+      progress.update(
+        idx + 1,
+        'Finished (' + (idx + 1) + '/' + cfg.files.length + '): ' + svgFile.name
+      );
+    }
+  } finally {
+    sweepLeftoverTempFolders(cfg.outFolder);
+    progress.close();
+    app.userInteractionLevel = prevInteractionLevel;
+  }
+
+  showCompletionDialog(reports, cfg);
+})();

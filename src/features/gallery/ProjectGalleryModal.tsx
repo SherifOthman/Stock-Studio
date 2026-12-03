@@ -155,7 +155,7 @@ export const ProjectGalleryModal: React.FC = () => {
   const handleExportProjectSvg = async (doc: StudioDocument) => {
     try {
       const cleanSvg = exportCleanSvg(doc.svgString, {
-        backgroundMode: 'solid',
+        backgroundMode: doc.artboard.backgroundMode,
         backgroundColor: doc.artboard.backgroundColor,
         flattenOpacity: false,
         includeHiddenLayers: false,

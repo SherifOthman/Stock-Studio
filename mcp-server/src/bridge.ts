@@ -16,6 +16,8 @@ interface PendingRequest {
   resolve: (result: BridgeCommandResult) => void;
   reject: (err: Error) => void;
   timer: ReturnType<typeof setTimeout>;
+  socket: WebSocket;
+  commandType: string;
 }
 
 export const MAX_WS_PAYLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
@@ -170,6 +172,7 @@ export class StudioWebSocketBridge {
           this.activeClient = null;
           this.healthState.wsConnected = false;
           this.clearHeartbeat();
+          this.failPendingForSocket(ws, 'Studio browser heartbeat timed out.');
           try {
             ws.terminate();
           } catch {
@@ -180,6 +183,19 @@ export class StudioWebSocketBridge {
     }, 10_000);
   }
 
+  private failPendingForSocket(ws: WebSocket, reason: string): void {
+    for (const [id, req] of Array.from(this.pending.entries())) {
+      if (req.socket !== ws) continue;
+      clearTimeout(req.timer);
+      this.pending.delete(id);
+      req.resolve({
+        ok: false,
+        commandType: req.commandType,
+        error: reason,
+      });
+    }
+  }
+
   start(httpServer?: http.Server): void {
     if (this.wss) return;
     this.wss = httpServer
@@ -187,6 +203,13 @@ export class StudioWebSocketBridge {
       : new WebSocketServer({ port: this.port, maxPayload: MAX_WS_PAYLOAD_BYTES });
 
     this.wss.on('connection', (ws) => {
+      const prevClient = this.activeClient;
+      if (prevClient && prevClient !== ws) {
+        this.failPendingForSocket(
+          prevClient,
+          'Studio browser session was superseded by a new tab connection.'
+        );
+      }
       this.activeClient = ws;
       this.healthState.wsConnected = true;
       this.startHeartbeat(ws);
@@ -231,6 +254,7 @@ export class StudioWebSocketBridge {
       });
 
       ws.on('close', () => {
+        this.failPendingForSocket(ws, 'Studio browser tab disconnected while command was in flight.');
         if (this.activeClient === ws) {
           this.activeClient = null;
           this.healthState.wsConnected = false;
@@ -239,6 +263,7 @@ export class StudioWebSocketBridge {
       });
 
       ws.on('error', () => {
+        this.failPendingForSocket(ws, 'Studio browser WebSocket encountered an error while command was in flight.');
         if (this.activeClient === ws) {
           this.activeClient = null;
           this.healthState.wsConnected = false;
@@ -304,6 +329,8 @@ export class StudioWebSocketBridge {
     'capture_inspection_shots',
     'capture_tabs_overview',
     'inspect_scene',
+    'list_gallery_projects',
+    'inspect_gallery_project',
     'create_water_reflection',
     'batch_upsert_layers',
     'export_clean_svg',
@@ -357,6 +384,7 @@ export class StudioWebSocketBridge {
         });
       }, timeoutMs);
 
+      const targetSocket = this.activeClient!;
       this.pending.set(requestId, {
         resolve: (result) => {
           const elapsed = Date.now() - startedAt;
@@ -380,10 +408,12 @@ export class StudioWebSocketBridge {
         },
         reject,
         timer,
+        socket: targetSocket,
+        commandType: cmdType,
       });
 
       try {
-        this.activeClient!.send(
+        targetSocket.send(
           JSON.stringify({
             requestId,
             kind: 'execute_command',

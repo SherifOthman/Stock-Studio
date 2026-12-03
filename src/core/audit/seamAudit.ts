@@ -1,4 +1,5 @@
 import { LayerBoundingBox, SeamAuditReport, SeamDefect, VectorLayerMeta } from '../types';
+import { parseSvgPathCommands } from '../document/svgPathTokens';
 import { isPatternSvgDocument, resolveClipAwareLayerBox } from './stockAudit';
 
 function isBackdropLayer(meta: VectorLayerMeta, area: number, artboardArea: number): boolean {
@@ -127,15 +128,8 @@ interface PathBounds {
  * Used strictly to detect empty or microscopic (< 2px) stray <path> elements with zero false positives.
  */
 function measurePathCommandBounds(d: string): PathBounds {
-  const tokenRegex = /([a-zA-Z])|([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)/g;
-  const tokens: string[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = tokenRegex.exec(d)) !== null) {
-    tokens.push(m[0]);
-  }
+  const commands = parseSvgPathCommands(d);
 
-  let i = 0;
-  let cmd = '';
   let cx = 0;
   let cy = 0;
   let sx = 0;
@@ -155,95 +149,43 @@ function measurePathCommandBounds(d: string): PathBounds {
     hasGeometry = true;
   };
 
-  const nextNum = (): number | null => {
-    if (i >= tokens.length) return null;
-    if (/^[a-zA-Z]$/.test(tokens[i])) return null;
-    const val = Number(tokens[i++]);
-    return Number.isFinite(val) ? val : null;
-  };
-
-  while (i < tokens.length) {
-    if (/^[a-zA-Z]$/.test(tokens[i])) {
-      cmd = tokens[i++];
-    } else if (!cmd) {
-      i++;
-      continue;
-    }
-
-    const upper = cmd.toUpperCase();
-    const isRel = cmd !== upper;
-
+  for (const { upper, rel: isRel, args } of commands) {
     if (upper === 'Z') {
       cx = sx;
       cy = sy;
-      cmd = '';
       continue;
     }
 
     if (upper === 'M' || upper === 'L' || upper === 'T') {
-      const x = nextNum();
-      const y = nextNum();
-      if (x === null || y === null) break;
+      const [x, y] = args;
       cx = isRel ? cx + x : x;
       cy = isRel ? cy + y : y;
       if (upper === 'M') {
         sx = cx;
         sy = cy;
-        cmd = isRel ? 'l' : 'L';
       }
       includePt(cx, cy);
     } else if (upper === 'H') {
-      const x = nextNum();
-      if (x === null) break;
-      cx = isRel ? cx + x : x;
+      cx = isRel ? cx + args[0] : args[0];
       includePt(cx, cy);
     } else if (upper === 'V') {
-      const y = nextNum();
-      if (y === null) break;
-      cy = isRel ? cy + y : y;
+      cy = isRel ? cy + args[0] : args[0];
       includePt(cx, cy);
     } else if (upper === 'C') {
-      const x1 = nextNum();
-      const y1 = nextNum();
-      const x2 = nextNum();
-      const y2 = nextNum();
-      const x = nextNum();
-      const y = nextNum();
-      if (x1 === null || y1 === null || x2 === null || y2 === null || x === null || y === null) break;
+      const [x1, y1, x2, y2, x, y] = args;
       includePt(isRel ? cx + x1 : x1, isRel ? cy + y1 : y1);
       includePt(isRel ? cx + x2 : x2, isRel ? cy + y2 : y2);
       cx = isRel ? cx + x : x;
       cy = isRel ? cy + y : y;
       includePt(cx, cy);
     } else if (upper === 'S' || upper === 'Q') {
-      const x1 = nextNum();
-      const y1 = nextNum();
-      const x = nextNum();
-      const y = nextNum();
-      if (x1 === null || y1 === null || x === null || y === null) break;
+      const [x1, y1, x, y] = args;
       includePt(isRel ? cx + x1 : x1, isRel ? cy + y1 : y1);
       cx = isRel ? cx + x : x;
       cy = isRel ? cy + y : y;
       includePt(cx, cy);
     } else if (upper === 'A') {
-      const rx = nextNum();
-      const ry = nextNum();
-      const rot = nextNum();
-      const large = nextNum();
-      const sweep = nextNum();
-      const x = nextNum();
-      const y = nextNum();
-      if (
-        rx === null ||
-        ry === null ||
-        rot === null ||
-        large === null ||
-        sweep === null ||
-        x === null ||
-        y === null
-      ) {
-        break;
-      }
+      const [rx, ry, , , , x, y] = args;
       const nx = isRel ? cx + x : x;
       const ny = isRel ? cy + y : y;
       includePt(cx, cy);
@@ -258,8 +200,6 @@ function measurePathCommandBounds(d: string): PathBounds {
       }
       cx = nx;
       cy = ny;
-    } else {
-      break;
     }
   }
 
@@ -373,15 +313,8 @@ interface PathSampleResult {
  * AND collects strictly straight `L`/`H`/`V`/`Z` segments for architectural miter checks.
  */
 function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
-  const tokenRegex = /([a-zA-Z])|([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)/g;
-  const tokens: string[] = [];
-  let m: RegExpExecArray | null;
-  while ((m = tokenRegex.exec(d)) !== null) {
-    tokens.push(m[0]);
-  }
+  const commands = parseSvgPathCommands(d);
 
-  let i = 0;
-  let cmd = '';
   let cx = 0;
   let cy = 0;
   let sx = 0;
@@ -399,24 +332,7 @@ function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
     currentRing.push(applyMatrix(mat, x, y));
   };
 
-  const nextNum = (): number | null => {
-    if (i >= tokens.length) return null;
-    if (/^[a-zA-Z]$/.test(tokens[i])) return null;
-    const val = Number(tokens[i++]);
-    return Number.isFinite(val) ? val : null;
-  };
-
-  while (i < tokens.length) {
-    if (/^[a-zA-Z]$/.test(tokens[i])) {
-      cmd = tokens[i++];
-    } else if (!cmd) {
-      i++;
-      continue;
-    }
-
-    const upper = cmd.toUpperCase();
-    const isRel = cmd !== upper;
-
+  for (const { upper, rel: isRel, args } of commands) {
     if (upper === 'Z') {
       if (Math.hypot(sx - cx, sy - cy) > 0.5) {
         straightSegments.push({
@@ -429,14 +345,11 @@ function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
       if (currentRing.length >= 2) rings.push(currentRing);
       currentRing = [];
       prevCmd = 'Z';
-      cmd = '';
       continue;
     }
 
     if (upper === 'M') {
-      const x = nextNum();
-      const y = nextNum();
-      if (x === null || y === null) break;
+      const [x, y] = args;
       if (currentRing.length >= 2) rings.push(currentRing);
       currentRing = [];
       cx = isRel ? cx + x : x;
@@ -445,11 +358,8 @@ function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
       sy = cy;
       pushPt(cx, cy);
       prevCmd = 'M';
-      cmd = isRel ? 'l' : 'L';
     } else if (upper === 'L') {
-      const x = nextNum();
-      const y = nextNum();
-      if (x === null || y === null) break;
+      const [x, y] = args;
       const nx = isRel ? cx + x : x;
       const ny = isRel ? cy + y : y;
       straightSegments.push({
@@ -461,9 +371,7 @@ function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
       pushPt(cx, cy);
       prevCmd = 'L';
     } else if (upper === 'H') {
-      const x = nextNum();
-      if (x === null) break;
-      const nx = isRel ? cx + x : x;
+      const nx = isRel ? cx + args[0] : args[0];
       straightSegments.push({
         a: applyMatrix(mat, cx, cy),
         b: applyMatrix(mat, nx, cy),
@@ -472,9 +380,7 @@ function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
       pushPt(cx, cy);
       prevCmd = 'H';
     } else if (upper === 'V') {
-      const y = nextNum();
-      if (y === null) break;
-      const ny = isRel ? cy + y : y;
+      const ny = isRel ? cy + args[0] : args[0];
       straightSegments.push({
         a: applyMatrix(mat, cx, cy),
         b: applyMatrix(mat, cx, ny),
@@ -485,12 +391,18 @@ function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
     } else if (upper === 'C' || upper === 'S') {
       let x1: number;
       let y1: number;
+      let rx2: number;
+      let ry2: number;
+      let rx: number;
+      let ry: number;
       if (upper === 'C') {
-        const rx1 = nextNum();
-        const ry1 = nextNum();
-        if (rx1 === null || ry1 === null) break;
+        const [rx1, ry1, a2, b2, ax, ay] = args;
         x1 = isRel ? cx + rx1 : rx1;
         y1 = isRel ? cy + ry1 : ry1;
+        rx2 = a2;
+        ry2 = b2;
+        rx = ax;
+        ry = ay;
       } else {
         if (prevCmd === 'C' || prevCmd === 'S') {
           x1 = 2 * cx - prevCtrlX;
@@ -499,12 +411,8 @@ function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
           x1 = cx;
           y1 = cy;
         }
+        [rx2, ry2, rx, ry] = args;
       }
-      const rx2 = nextNum();
-      const ry2 = nextNum();
-      const rx = nextNum();
-      const ry = nextNum();
-      if (rx2 === null || ry2 === null || rx === null || ry === null) break;
       const x2 = isRel ? cx + rx2 : rx2;
       const y2 = isRel ? cy + ry2 : ry2;
       const nx = isRel ? cx + rx : rx;
@@ -528,12 +436,14 @@ function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
     } else if (upper === 'Q' || upper === 'T') {
       let x1: number;
       let y1: number;
+      let rx: number;
+      let ry: number;
       if (upper === 'Q') {
-        const rx1 = nextNum();
-        const ry1 = nextNum();
-        if (rx1 === null || ry1 === null) break;
+        const [rx1, ry1, ax, ay] = args;
         x1 = isRel ? cx + rx1 : rx1;
         y1 = isRel ? cy + ry1 : ry1;
+        rx = ax;
+        ry = ay;
       } else {
         if (prevCmd === 'Q' || prevCmd === 'T') {
           x1 = 2 * cx - prevCtrlX;
@@ -542,10 +452,8 @@ function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
           x1 = cx;
           y1 = cy;
         }
+        [rx, ry] = args;
       }
-      const rx = nextNum();
-      const ry = nextNum();
-      if (rx === null || ry === null) break;
       const nx = isRel ? cx + rx : rx;
       const ny = isRel ? cy + ry : ry;
       const STEPS = 6;
@@ -562,24 +470,7 @@ function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
       cy = ny;
       prevCmd = upper;
     } else if (upper === 'A') {
-      const rx = nextNum();
-      const ry = nextNum();
-      const rot = nextNum();
-      const large = nextNum();
-      const sweep = nextNum();
-      const x = nextNum();
-      const y = nextNum();
-      if (
-        rx === null ||
-        ry === null ||
-        rot === null ||
-        large === null ||
-        sweep === null ||
-        x === null ||
-        y === null
-      ) {
-        break;
-      }
+      const [, , , , , x, y] = args;
       const nx = isRel ? cx + x : x;
       const ny = isRel ? cy + y : y;
       pushPt((cx + nx) / 2, (cy + ny) / 2);
@@ -587,8 +478,6 @@ function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
       cx = nx;
       cy = ny;
       prevCmd = 'A';
-    } else {
-      break;
     }
   }
 

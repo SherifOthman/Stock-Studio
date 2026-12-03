@@ -129,10 +129,29 @@
       var newLayer = doc.layers.add();
       newLayer.name = layerName;
 
-      while (grp.pageItems.length > 0) {
-        grp.pageItems[grp.pageItems.length - 1].move(newLayer, ElementPlacement.PLACEATBEGINNING);
+      // Preserve clipped groups and groups carrying group-level opacity or blend modes intact
+      // so Illustrator never destroys clipping masks or resets opacity/blending during promotion.
+      var shouldKeepGroupIntact = false;
+      try {
+        if (grp.clipped === true) shouldKeepGroupIntact = true;
+      } catch (_clipErr) {}
+      try {
+        if (typeof grp.opacity === 'number' && grp.opacity < 99.9) shouldKeepGroupIntact = true;
+      } catch (_opErr) {}
+      try {
+        if (typeof grp.blendingMode !== 'undefined' && grp.blendingMode !== BlendModes.NORMAL) {
+          shouldKeepGroupIntact = true;
+        }
+      } catch (_bmErr) {}
+
+      if (shouldKeepGroupIntact) {
+        grp.move(newLayer, ElementPlacement.PLACEATBEGINNING);
+      } else {
+        while (grp.pageItems.length > 0) {
+          grp.pageItems[grp.pageItems.length - 1].move(newLayer, ElementPlacement.PLACEATBEGINNING);
+        }
+        grp.remove();
       }
-      grp.remove();
     }
 
     // Remove empty default "Layer 1" if nothing remains inside it
@@ -1301,22 +1320,23 @@
 
       if (cfg.exportEps && r.epsAudit) {
         var liveTotalRasters = (r.liveRasterCount || 0) + (r.livePlacedCount || 0);
+        var embeddedRasters = r.epsAudit.embeddedRasterCount || 0;
         var agmNote =
-          r.epsAudit.embeddedRasterCount > 0
-            ? (' | Note: ' + r.epsAudit.embeddedRasterCount + ' PostScript Adobe_AGM_Image block(s)')
+          embeddedRasters > 0
+            ? (' | Embedded EPS Raster Blocks: ' + embeddedRasters + ' (Adobe_AGM_Image)')
             : '';
-        if (r.epsAudit.exists && liveTotalRasters === 0) {
+        if (r.epsAudit.exists && liveTotalRasters === 0 && embeddedRasters === 0) {
           epsPurePassCount++;
           lines.push(
             '   .EPS : ' + r.epsAudit.sizeMb.toFixed(2) +
-            ' MB — PASS — 100% Pure Vector (Live Rasters: 0, Placed: 0' + agmNote + ')'
+            ' MB — PASS — 100% Pure Vector (Live Rasters: 0, Placed: 0, Embedded EPS Rasters: 0)'
           );
         } else if (r.epsAudit.exists) {
           epsRasterWarnCount++;
           lines.push(
             '   .EPS : ' + r.epsAudit.sizeMb.toFixed(2) +
-            ' MB — FAIL: ' + r.liveRasterCount + ' rasterItem(s), ' +
-            r.livePlacedCount + ' placedItem(s) in Illustrator DOM' + agmNote
+            ' MB — FAIL — Rasterization Detected (Live Rasters: ' + (r.liveRasterCount || 0) +
+            ', Placed: ' + (r.livePlacedCount || 0) + agmNote + ')'
           );
         } else {
           lines.push('   .EPS : WARNING — File was not created');

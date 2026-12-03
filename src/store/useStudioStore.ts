@@ -267,7 +267,10 @@ interface StudioStoreState {
 
   // Auto-saved Project Gallery & Asset Library helpers
   refreshGallery: () => Promise<void>;
-  openProjectInTab: (projectId: string) => Promise<void>;
+  openProjectInTab: (
+    projectId: string,
+    options?: { activateInUi?: boolean }
+  ) => Promise<{ tab: DocumentTabSummary; wasAlreadyOpen: boolean } | null>;
   duplicateGalleryProject: (projectId: string) => Promise<StudioDocument | null>;
   deleteGalleryProject: (projectId: string) => Promise<void>;
   refreshLibrary: () => Promise<void>;
@@ -424,7 +427,7 @@ function computeGroupWorldBBox(
 ): { x: number; y: number; width: number; height: number } | null {
   if (isHiddenInSubtree(gEl, rootSvg)) return null;
 
-  const rootCtm = rootSvg.getCTM();
+  const rootCtm = typeof rootSvg.getCTM === 'function' ? rootSvg.getCTM() : null;
   let invRootCtm: DOMMatrix | null = null;
   if (rootCtm) {
     const det = rootCtm.a * rootCtm.d - rootCtm.b * rootCtm.c;
@@ -443,6 +446,7 @@ function computeGroupWorldBBox(
     if (leaf.closest('defs') || isHiddenInSubtree(leaf, gEl)) continue;
     try {
       const gfx = leaf as SVGGraphicsElement;
+      if (typeof gfx.getBBox !== 'function') continue;
       const raw = gfx.getBBox();
       if (
         !Number.isFinite(raw.x) ||
@@ -454,7 +458,7 @@ function computeGroupWorldBBox(
       }
       if (raw.width === 0 && raw.height === 0) continue;
 
-      const leafCtm = gfx.getCTM();
+      const leafCtm = typeof gfx.getCTM === 'function' ? gfx.getCTM() : null;
       const rel =
         invRootCtm && leafCtm
           ? invRootCtm.multiply(leafCtm)
@@ -950,6 +954,12 @@ function formatReadableCommandEntry(
     summary = `Read SVG for ${affectedLayerId}`;
   } else if (type === 'set_artboard') {
     summary = `Updated artboard${cmd.preset ? ` (${String(cmd.preset)})` : ''}`;
+  } else if (type === 'list_gallery_projects') {
+    summary = cmd.search ? `Searched Project Gallery ("${String(cmd.search)}")` : 'Listed Project Gallery';
+  } else if (type === 'inspect_gallery_project') {
+    summary = `Inspected Gallery project${cmd.name ? ` "${String(cmd.name)}"` : cmd.projectId ? ` (${String(cmd.projectId)})` : ''}`;
+  } else if (type === 'open_gallery_project') {
+    summary = `Reopened Gallery project${cmd.name ? ` "${String(cmd.name)}"` : cmd.projectId ? ` (${String(cmd.projectId)})` : ''}`;
   } else if (type === 'clear_canvas') {
     summary = 'Cleared canvas';
   } else if (affectedLayerId) {
@@ -1020,6 +1030,8 @@ const READ_ONLY_MCP_COMMANDS = new Set([
   'audit_seams',
   'export_clean_svg',
   'list_document_tabs',
+  'list_gallery_projects',
+  'inspect_gallery_project',
   'list_library_assets',
   'list_generators',
   'list_palettes',
@@ -1081,7 +1093,15 @@ function getCommandBus(): StudioCommandBus {
       }
       const targetTab = state.tabs.find((t) => t.id === tabId);
       if (!targetTab) {
-        throw new Error(`Document tab "${tabId}" not found`);
+        const archived = state.galleryProjects.find((p) => p.id === tabId);
+        if (archived) {
+          throw new Error(
+            `Document tab "${tabId}" is closed, but project "${archived.name}" is saved in the Project Gallery. Call open_gallery_project({ projectId: "${tabId}" }) to reopen it and resume editing.`
+          );
+        }
+        throw new Error(
+          `Document tab "${tabId}" not found. If it was closed, call list_gallery_projects or open_gallery_project to reopen it from the Project Gallery.`
+        );
       }
       return targetTab.document;
     },
@@ -1377,6 +1397,49 @@ function getCommandBus(): StudioCommandBus {
       },
       deleteTab: (tabId) => useStudioStore.getState().deleteDocumentTab(tabId),
     },
+    gallery: {
+      listProjects: async () => {
+        const state = useStudioStore.getState();
+        const persisted = await projectGallery.listProjects();
+        const byId = new Map<string, StudioDocument>();
+        for (const doc of persisted) {
+          byId.set(doc.id, doc);
+        }
+        for (const cached of state.galleryProjects) {
+          const existing = byId.get(cached.id);
+          if (!existing || (cached.updatedAt || 0) >= (existing.updatedAt || 0)) {
+            byId.set(cached.id, cached);
+          }
+        }
+        // Overlay live in-memory open tabs so recent edits are always reflected immediately
+        for (const tab of state.tabs) {
+          const liveDoc = tab.id === state.activeTabId ? state.document : tab.document;
+          if (!isDocumentEmpty(liveDoc) || byId.has(liveDoc.id)) {
+            byId.set(liveDoc.id, liveDoc);
+          }
+        }
+        return Array.from(byId.values()).sort(
+          (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
+        );
+      },
+      getProject: async (projectId) => {
+        const state = useStudioStore.getState();
+        const openTab = state.tabs.find((t) => t.id === projectId);
+        if (openTab) {
+          return openTab.id === state.activeTabId ? state.document : openTab.document;
+        }
+        const cached = state.galleryProjects.find((p) => p.id === projectId);
+        if (cached) return cached;
+        return projectGallery.getProject(projectId);
+      },
+      openProjectInTab: async (projectId, options) => {
+        const result = await useStudioStore.getState().openProjectInTab(projectId, options);
+        if (!result) {
+          throw new Error(`Gallery project "${projectId}" could not be found`);
+        }
+        return result;
+      },
+    },
   });
   return commandBusSingleton;
 }
@@ -1645,7 +1708,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         cmdTabId ??
         (result.commandType === 'create_document_tab' ||
         result.commandType === 'switch_document_tab' ||
-        result.commandType === 'rename_tab'
+        result.commandType === 'rename_tab' ||
+        result.commandType === 'open_gallery_project'
           ? (result.data as { tab?: { id?: string } } | undefined)?.tab?.id
           : undefined) ??
         get().activeTabId;
@@ -1831,6 +1895,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       let nextDoc = state.document;
       let nextLayers = state.layers;
       let nextAudit = state.auditReport;
+      let nextSeamAudit = state.seamAuditReport;
       let shouldResetViewport = false;
 
       const curPreset = ARTBOARD_PRESETS[state.document.artboard.preset];
@@ -1924,6 +1989,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         };
         nextLayers = extractLayers(nextDoc.svgString, nextDoc.motions, nextDoc.lockedLayers);
         nextAudit = runConsistentAudit(nextDoc);
+        nextSeamAudit = runConsistentSeamAudit(nextDoc);
         schedulePersistDocument(nextDoc);
       }
 
@@ -1950,6 +2016,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         document: nextDoc,
         layers: nextLayers,
         auditReport: nextAudit,
+        seamAuditReport: nextSeamAudit,
         zoom: nextZoom,
         panX: nextPanX,
         panY: nextPanY,
@@ -2971,6 +3038,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         };
         const layers = extractLayers(nextDoc.svgString, nextDoc.motions, nextDoc.lockedLayers);
         const auditReport = runConsistentAudit(nextDoc);
+        const seamAuditReport = runConsistentSeamAudit(nextDoc);
         schedulePersistDocument(nextDoc);
         const nextTabs = syncActiveTabInList(cur.tabs, cur.activeTabId, {
           document: nextDoc,
@@ -2990,6 +3058,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
           document: nextDoc,
           layers,
           auditReport,
+          seamAuditReport,
           selectedLayerIds: pastedIds,
           selectedLayerId: pastedIds[pastedIds.length - 1] ?? null,
           galleryProjects: upsertGalleryList(cur.galleryProjects, nextDoc),
@@ -3008,24 +3077,52 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     set({ galleryProjects: projects });
   },
 
-  openProjectInTab: async (projectId) => {
+  openProjectInTab: async (projectId, options) => {
+    const activateInUi = options?.activateInUi ?? true;
     const state = get();
     const existingTab = state.tabs.find((t) => t.id === projectId);
     if (existingTab) {
-      get().switchDocumentTab(projectId);
-      set({ galleryOpen: false });
-      return;
+      const latestDoc =
+        existingTab.id === state.activeTabId ? state.document : existingTab.document;
+      if (activateInUi) {
+        get().switchDocumentTab(projectId);
+        set({ galleryOpen: false });
+      } else {
+        set((cur) => ({
+          aiActiveTabId: existingTab.id,
+          aiLastActivity: {
+            tabId: existingTab.id,
+            tabName: latestDoc.name,
+            action: 'open_gallery_project',
+            timestamp: Date.now(),
+          },
+          ...(existingTab.id !== cur.activeTabId
+            ? {
+                backgroundActivityTabIds: {
+                  ...cur.backgroundActivityTabIds,
+                  [existingTab.id]: Date.now(),
+                },
+              }
+            : {}),
+        }));
+      }
+      const nextActiveId = get().activeTabId;
+      return {
+        tab: summarizeTab({ ...existingTab, document: latestDoc }, nextActiveId),
+        wasAlreadyOpen: true,
+      };
     }
 
     const doc =
       state.galleryProjects.find((p) => p.id === projectId) ??
       (await projectGallery.getProject(projectId));
     if (!doc) {
-      get().showToast('Project could not be found in Gallery');
-      return;
+      if (activateInUi) {
+        get().showToast('Project could not be found in Gallery');
+      }
+      return null;
     }
 
-    lastCoalescedHistory = null;
     const syncedTabs = syncActiveTabInList(state.tabs, state.activeTabId, {
       document: state.document,
       selectedLayerIds: state.selectedLayerIds,
@@ -3042,6 +3139,34 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
     const reopenedTab = makeTabFromDocument(doc);
     const nextTabs = [...syncedTabs, reopenedTab];
+
+    if (!activateInUi) {
+      projectGallery.saveOpenTabSession(
+        nextTabs.map((t) => t.id),
+        state.activeTabId
+      );
+      set((cur) => ({
+        tabs: nextTabs,
+        galleryProjects: upsertGalleryList(cur.galleryProjects, doc),
+        aiActiveTabId: reopenedTab.id,
+        aiLastActivity: {
+          tabId: reopenedTab.id,
+          tabName: doc.name,
+          action: 'open_gallery_project',
+          timestamp: Date.now(),
+        },
+        backgroundActivityTabIds: {
+          ...cur.backgroundActivityTabIds,
+          [reopenedTab.id]: Date.now(),
+        },
+      }));
+      return {
+        tab: summarizeTab(reopenedTab, state.activeTabId),
+        wasAlreadyOpen: false,
+      };
+    }
+
+    lastCoalescedHistory = null;
     const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
     const auditReport = runConsistentAudit(doc);
     const seamAuditReport = runConsistentSeamAudit(doc);
@@ -3055,6 +3180,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       tabs: nextTabs,
       activeTabId: reopenedTab.id,
       document: doc,
+      galleryProjects: upsertGalleryList(state.galleryProjects, doc),
       layers,
       auditReport,
       seamAuditReport,
@@ -3076,6 +3202,10 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       playback: { ...state.playback, isPlaying: false, currentTime: 0 },
     });
     get().showToast(`Opened "${doc.name}"`);
+    return {
+      tab: summarizeTab(reopenedTab, reopenedTab.id),
+      wasAlreadyOpen: false,
+    };
   },
 
   duplicateGalleryProject: async (projectId) => {
@@ -3106,10 +3236,21 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
     const state = get();
     const nextGallery = state.galleryProjects.filter((p) => p.id !== projectId);
+    const nextBackgroundActivity = { ...state.backgroundActivityTabIds };
+    delete nextBackgroundActivity[projectId];
+    const nextAiActiveTabId = state.aiActiveTabId === projectId ? null : state.aiActiveTabId;
+    const nextAiLastActivity =
+      state.aiLastActivity?.tabId === projectId ? null : state.aiLastActivity;
+
     const tabIdx = state.tabs.findIndex((t) => t.id === projectId);
 
     if (tabIdx === -1) {
-      set({ galleryProjects: nextGallery });
+      set({
+        galleryProjects: nextGallery,
+        aiActiveTabId: nextAiActiveTabId,
+        aiLastActivity: nextAiLastActivity,
+        backgroundActivityTabIds: nextBackgroundActivity,
+      });
       get().showToast('Project deleted from Gallery');
       return;
     }
@@ -3141,6 +3282,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       set({
         tabs: [blankTab],
         activeTabId: blankTab.id,
+        aiActiveTabId: nextAiActiveTabId,
+        aiLastActivity: nextAiLastActivity,
+        backgroundActivityTabIds: {},
         document: blankDoc,
         layers,
         auditReport: runConsistentAudit(blankDoc),
@@ -3169,7 +3313,13 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         remaining.map((t) => t.id),
         state.activeTabId
       );
-      set({ tabs: remaining, galleryProjects: nextGallery });
+      set({
+        tabs: remaining,
+        galleryProjects: nextGallery,
+        aiActiveTabId: nextAiActiveTabId,
+        aiLastActivity: nextAiLastActivity,
+        backgroundActivityTabIds: nextBackgroundActivity,
+      });
       get().showToast('Project deleted from Gallery');
       return;
     }
@@ -3191,6 +3341,9 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     set({
       tabs: remaining,
       activeTabId: nextActive.id,
+      aiActiveTabId: nextAiActiveTabId,
+      aiLastActivity: nextAiLastActivity,
+      backgroundActivityTabIds: nextBackgroundActivity,
       document: nextActive.document,
       layers,
       auditReport: runConsistentAudit(nextActive.document),
@@ -3260,11 +3413,13 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         activeTab.document.lockedLayers
       );
       const auditReport = runConsistentAudit(activeTab.document);
+      const seamAuditReport = runConsistentSeamAudit(activeTab.document);
       projectGallery.saveOpenTabSession(
         loadedTabs.map((t) => t.id),
         activeTab.id
       );
       lastCoalescedHistory = null;
+      stopLiveRevealTimer();
       set({
         tabs: loadedTabs,
         activeTabId: activeTab.id,
@@ -3272,6 +3427,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         document: activeTab.document,
         layers,
         auditReport,
+        seamAuditReport,
+        hiddenRevealLayerIds: [],
         historyPast: [],
         historyFuture: [],
         selectedLayerIds: activeTab.selectedLayerIds,

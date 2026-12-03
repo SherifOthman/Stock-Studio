@@ -58,7 +58,7 @@ export class StudioBridgeAdapter {
   private autoRetryEnabled = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retryAttempt = 0;
-  private readonly maxAutoRetryAttempts = 6;
+  private readonly maxBackoffStep = 6;
 
   constructor(url = 'ws://localhost:4110') {
     this.url = url;
@@ -133,8 +133,8 @@ export class StudioBridgeAdapter {
 
   private scheduleQuietReconnect(): void {
     if (!this.autoRetryEnabled || this.retryTimer !== null) return;
-    if (this.retryAttempt >= this.maxAutoRetryAttempts) return;
-    const delayMs = Math.min(30_000, 4000 * Math.pow(1.6, this.retryAttempt));
+    const step = Math.min(this.retryAttempt, this.maxBackoffStep);
+    const delayMs = Math.min(30_000, 4000 * Math.pow(1.6, step));
     this.retryAttempt += 1;
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
@@ -177,6 +177,7 @@ export class StudioBridgeAdapter {
       this.ws = socket;
 
       socket.onopen = () => {
+        if (this.ws !== socket) return;
         this.retryAttempt = 0;
         this.clearRetryTimer();
         this.updateStatus('connected', 'Local MCP Companion Active');
@@ -242,14 +243,35 @@ export class StudioBridgeAdapter {
           }
 
           if (msg.kind === 'execute_command' && this.commandHandler) {
-            const result = await this.commandHandler(msg.payload);
-            socket.send(
-              JSON.stringify({
-                requestId: msg.requestId,
-                kind: 'command_result',
-                result,
-              })
-            );
+            const payloadObj =
+              msg.payload && typeof msg.payload === 'object'
+                ? (msg.payload as { type?: unknown })
+                : null;
+            const cmdType =
+              typeof payloadObj?.type === 'string' ? payloadObj.type : 'unknown';
+            let result: CommandExecutionResult;
+            try {
+              result = await this.commandHandler(msg.payload);
+            } catch (handlerErr) {
+              result = {
+                ok: false,
+                commandType: cmdType,
+                error:
+                  handlerErr instanceof Error
+                    ? handlerErr.message
+                    : String(handlerErr || 'Unexpected browser command handler error'),
+                durationMs: 0,
+              };
+            }
+            if (socket.readyState === WebSocket.OPEN) {
+              socket.send(
+                JSON.stringify({
+                  requestId: msg.requestId,
+                  kind: 'command_result',
+                  result,
+                })
+              );
+            }
           }
         } catch {
           // Ignore malformed external bridge packets cleanly
@@ -257,6 +279,7 @@ export class StudioBridgeAdapter {
       };
 
       socket.onerror = () => {
+        if (this.ws !== socket) return;
         this.updateHealth({
           ...this.health,
           wsConnected: false,
@@ -273,6 +296,7 @@ export class StudioBridgeAdapter {
       };
 
       socket.onclose = () => {
+        if (this.ws !== socket) return;
         this.ws = null;
         this.updateHealth({
           ...this.health,

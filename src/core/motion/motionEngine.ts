@@ -28,7 +28,7 @@ export function applyEasing(t: number, easing: EasingType): number {
         : 1 - Math.pow(-2 * clamped + 2, 3) / 2;
     case 'sine':
     default:
-      return -(Math.cos(Math.PI * clamped) - 1) / 2;
+      return (1 - Math.cos(Math.PI * clamped)) / 2;
   }
 }
 
@@ -163,11 +163,12 @@ export function evaluateLayerMotion(
     }
 
     case 'rotate': {
+      const magnitude = Math.abs(intensity);
+      if (magnitude === 0) return IDENTITY_DELTA;
       const progress = seamlessLoop
         ? (t * cycles) % 1
         : applyEasing(Math.min(1, t * cycles), config.easing);
       const direction = intensity >= 0 ? 1 : -1;
-      const magnitude = Math.abs(intensity);
       const turns = seamlessLoop ? Math.max(1, Math.round(cycles * Math.max(1, magnitude))) : cycles * magnitude;
       return {
         dx: 0,

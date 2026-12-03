@@ -14,8 +14,16 @@ export interface InspectionShotImageInput {
   dataUrl: string;
 }
 
+export interface SaveInspectionShotsOptions {
+  overrideDir?: string;
+  clearFolder?: boolean;
+  subfolder?: string;
+  filenamePrefix?: string;
+}
+
 export interface SaveInspectionShotsResult {
   folderPath: string;
+  subfolder?: string;
   files: string[];
 }
 
@@ -54,12 +62,25 @@ function decodeBase64Image(dataUrl: string): Buffer {
   return Buffer.from(trimmed, 'base64');
 }
 
+function sanitizeSubfolderName(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 80);
+  return cleaned || 'Tab_Shots';
+}
+
 /**
- * Clears any previous files inside `inspection-shots/` and writes `01_<label>.jpg` ... `10_<label>.jpg`.
+ * Saves `01_<label>.jpg` ... `10_<label>.jpg` (or `<prefix>_01_<label>.jpg` when `filenamePrefix`
+ * is provided) inside `inspection-shots/` (or an optional strictly confined `subfolder`).
+ * Clears previous files in the target folder by default (`clearFolder !== false`); pass
+ * `clearFolder: false` to preserve existing shots in multi-tab workflows.
  */
 export function saveInspectionShotsToDisk(
   shots: InspectionShotImageInput[],
-  overrideDir?: string
+  optionsOrOverrideDir?: string | SaveInspectionShotsOptions
 ): SaveInspectionShotsResult {
   if (!shots || shots.length === 0) {
     throw new Error('No inspection shots were rendered to save.');
@@ -68,31 +89,53 @@ export function saveInspectionShotsToDisk(
     throw new Error('At most 10 inspection shots can be saved per request.');
   }
 
-  const baseDir = getInspectionShotsDir(overrideDir);
-  fs.mkdirSync(baseDir, { recursive: true });
+  const options: SaveInspectionShotsOptions =
+    typeof optionsOrOverrideDir === 'string'
+      ? { overrideDir: optionsOrOverrideDir }
+      : (optionsOrOverrideDir ?? {});
 
-  // Clear all previous files in inspection-shots/ cleanly (never traverse outside baseDir)
-  for (const entry of fs.readdirSync(baseDir)) {
-    const entryPath = path.resolve(baseDir, entry);
-    assertPathConfined(baseDir, entryPath);
-    try {
-      const stat = fs.lstatSync(entryPath);
-      if (stat.isFile() || stat.isSymbolicLink()) {
-        fs.unlinkSync(entryPath);
+  const rootDir = getInspectionShotsDir(options.overrideDir);
+  let targetDir = rootDir;
+  let safeSubfolder: string | undefined;
+
+  if (options.subfolder && options.subfolder.trim().length > 0) {
+    safeSubfolder = sanitizeSubfolderName(options.subfolder);
+    targetDir = path.resolve(rootDir, safeSubfolder);
+    assertPathConfined(rootDir, targetDir);
+  }
+
+  fs.mkdirSync(targetDir, { recursive: true });
+
+  const shouldClear = options.clearFolder !== false;
+  if (shouldClear) {
+    // Clear all previous files in targetDir cleanly (never delete subdirectories or traverse outside)
+    for (const entry of fs.readdirSync(targetDir)) {
+      const entryPath = path.resolve(targetDir, entry);
+      assertPathConfined(targetDir, entryPath);
+      try {
+        const stat = fs.lstatSync(entryPath);
+        if (stat.isFile() || stat.isSymbolicLink()) {
+          fs.unlinkSync(entryPath);
+        }
+      } catch {
+        // Ignore transient unlink errors
       }
-    } catch {
-      // Ignore transient unlink errors
     }
   }
+
+  const safePrefix =
+    options.filenamePrefix && options.filenamePrefix.trim().length > 0
+      ? sanitizeTabOverviewFilename(options.filenamePrefix)
+      : '';
 
   const files: string[] = [];
   for (let i = 0; i < shots.length; i++) {
     const shot = shots[i];
     const indexStr = String(i + 1).padStart(2, '0');
     const slug = sanitizeShotSlug(shot.label);
-    const filename = `${indexStr}_${slug}.jpg`;
-    const fullPath = path.resolve(baseDir, filename);
-    assertPathConfined(baseDir, fullPath);
+    const filename = safePrefix ? `${safePrefix}_${indexStr}_${slug}.jpg` : `${indexStr}_${slug}.jpg`;
+    const fullPath = path.resolve(targetDir, filename);
+    assertPathConfined(targetDir, fullPath);
 
     const bytes = decodeBase64Image(shot.dataUrl);
     fs.writeFileSync(fullPath, bytes);
@@ -100,7 +143,8 @@ export function saveInspectionShotsToDisk(
   }
 
   return {
-    folderPath: baseDir,
+    folderPath: targetDir,
+    ...(safeSubfolder ? { subfolder: safeSubfolder } : {}),
     files,
   };
 }

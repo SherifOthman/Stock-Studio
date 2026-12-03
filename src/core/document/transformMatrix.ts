@@ -75,8 +75,10 @@ export function getAncestorWorldMatrix(
 ): DOMMatrix {
   const byId = new Map(layers.map((l) => [l.id, l]));
   const chain: Array<Pick<VectorLayerMeta, 'id' | 'parentId' | 'transform'>> = [];
+  const visited = new Set<string>([layerId]);
   let curr = byId.get(layerId)?.parentId ?? null;
-  while (curr) {
+  while (curr && !visited.has(curr)) {
+    visited.add(curr);
     const ancestor = byId.get(curr);
     if (!ancestor) break;
     chain.unshift(ancestor);
@@ -175,6 +177,10 @@ export function parseSvgTransformAttrToMatrix(transformAttr: string | null): DOM
         } else {
           mat.rotateSelf(nums[0]);
         }
+      } else if (fn === 'skewx' && nums.length >= 1) {
+        mat.skewXSelf(nums[0]);
+      } else if (fn === 'skewy' && nums.length >= 1) {
+        mat.skewYSelf(nums[0]);
       } else if (fn === 'matrix' && nums.length === 6) {
         mat.multiplySelf(new DOMMatrix(nums));
       }

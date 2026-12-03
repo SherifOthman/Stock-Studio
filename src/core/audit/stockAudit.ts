@@ -9,6 +9,13 @@ import {
   SpatialOcclusionWarning,
   SpatialOverlapWarning,
 } from '../types';
+import {
+  getElementWorldMatrix2D,
+  mulMatrix2D,
+  parseSvgPathCommands,
+  parseSvgTransformToMatrix2D,
+  transformLocalBoundsByMatrix2D,
+} from '../document/svgPathTokens';
 
 export interface RgbColor {
   r: number;
@@ -650,52 +657,11 @@ function extractClipPathIdFromElement(el: Element): string | null {
   return match ? match[1].trim() : null;
 }
 
-function parseSimpleTranslateScaleAttr(transformAttr: string | null): {
-  tx: number;
-  ty: number;
-  sx: number;
-  sy: number;
-} {
-  let tx = 0;
-  let ty = 0;
-  let sx = 1;
-  let sy = 1;
-  if (!transformAttr) return { tx, ty, sx, sy };
-  const tMatch = transformAttr.match(/translate\(\s*([-+]?[\d.]+)(?:[\s,]+([-+]?[\d.]+))?\s*\)/i);
-  if (tMatch) {
-    tx = parseFloat(tMatch[1]) || 0;
-    ty = tMatch[2] !== undefined ? parseFloat(tMatch[2]) || 0 : 0;
-  }
-  const sMatch = transformAttr.match(/scale\(\s*([-+]?[\d.]+)(?:[\s,]+([-+]?[\d.]+))?\s*\)/i);
-  if (sMatch) {
-    sx = parseFloat(sMatch[1]) || 1;
-    sy = sMatch[2] !== undefined ? parseFloat(sMatch[2]) || sx : sx;
-  }
-  return { tx, ty, sx, sy };
-}
-
-function getCumulativeTranslateScale(el: Element): { tx: number; ty: number; sx: number; sy: number } {
-  let tx = 0;
-  let ty = 0;
-  let sx = 1;
-  let sy = 1;
-  let curr: Element | null = el;
-  while (curr && curr.tagName.toLowerCase() !== 'svg') {
-    const tr = parseSimpleTranslateScaleAttr(curr.getAttribute('transform'));
-    tx = tx * tr.sx + tr.tx;
-    ty = ty * tr.sy + tr.ty;
-    sx *= tr.sx;
-    sy *= tr.sy;
-    curr = curr.parentElement;
-  }
-  return { tx, ty, sx, sy };
-}
-
 function estimateSvgPathLocalBounds(
   d: string
 ): { minX: number; minY: number; maxX: number; maxY: number } | null {
-  const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g);
-  if (!tokens || tokens.length === 0) return null;
+  const commands = parseSvgPathCommands(d);
+  if (commands.length === 0) return null;
 
   let minX = Infinity;
   let minY = Infinity;
@@ -709,75 +675,47 @@ function estimateSvgPathLocalBounds(
     if (y > maxY) maxY = y;
   };
 
-  let idx = 0;
-  let cmd = '';
   let cx = 0;
   let cy = 0;
   let startX = 0;
   let startY = 0;
 
-  const readNum = (): number | null => {
-    if (idx >= tokens.length) return null;
-    const n = Number.parseFloat(tokens[idx]);
-    if (!Number.isFinite(n)) return null;
-    idx++;
-    return n;
-  };
-
-  while (idx < tokens.length) {
-    if (/^[a-zA-Z]$/.test(tokens[idx])) {
-      cmd = tokens[idx++];
-    }
-    if (!cmd) break;
-    const upper = cmd.toUpperCase();
-    const rel = cmd !== upper;
-
+  for (const { upper, rel, args } of commands) {
     if (upper === 'Z') {
       cx = startX;
       cy = startY;
-      cmd = '';
       continue;
     }
     if (upper === 'M' || upper === 'L' || upper === 'T') {
-      const x = readNum();
-      const y = readNum();
-      if (x === null || y === null) break;
+      const [x, y] = args;
       cx = rel ? cx + x : x;
       cy = rel ? cy + y : y;
       if (upper === 'M') {
         startX = cx;
         startY = cy;
-        cmd = rel ? 'l' : 'L';
       }
       addPt(cx, cy);
     } else if (upper === 'H') {
-      const x = readNum();
-      if (x === null) break;
-      cx = rel ? cx + x : x;
+      cx = rel ? cx + args[0] : args[0];
       addPt(cx, cy);
     } else if (upper === 'V') {
-      const y = readNum();
-      if (y === null) break;
-      cy = rel ? cy + y : y;
+      cy = rel ? cy + args[0] : args[0];
       addPt(cx, cy);
     } else if (upper === 'C') {
-      const x1 = readNum(), y1 = readNum(), x2 = readNum(), y2 = readNum(), x = readNum(), y = readNum();
-      if (x1 === null || y1 === null || x2 === null || y2 === null || x === null || y === null) break;
+      const [x1, y1, x2, y2, x, y] = args;
       addPt(rel ? cx + x1 : x1, rel ? cy + y1 : y1);
       addPt(rel ? cx + x2 : x2, rel ? cy + y2 : y2);
       cx = rel ? cx + x : x;
       cy = rel ? cy + y : y;
       addPt(cx, cy);
     } else if (upper === 'S' || upper === 'Q') {
-      const x1 = readNum(), y1 = readNum(), x = readNum(), y = readNum();
-      if (x1 === null || y1 === null || x === null || y === null) break;
+      const [x1, y1, x, y] = args;
       addPt(rel ? cx + x1 : x1, rel ? cy + y1 : y1);
       cx = rel ? cx + x : x;
       cy = rel ? cy + y : y;
       addPt(cx, cy);
     } else if (upper === 'A') {
-      const rx = readNum(), ry = readNum(), rot = readNum(), laf = readNum(), sf = readNum(), x = readNum(), y = readNum();
-      if (rx === null || ry === null || rot === null || laf === null || sf === null || x === null || y === null) break;
+      const [rx, ry, , , , x, y] = args;
       const nx = rel ? cx + x : x;
       const ny = rel ? cy + y : y;
       addPt(cx, cy);
@@ -786,8 +724,6 @@ function estimateSvgPathLocalBounds(
       addPt((cx + nx) / 2 + Math.abs(rx), (cy + ny) / 2 + Math.abs(ry));
       cx = nx;
       cy = ny;
-    } else {
-      idx++;
     }
   }
 
@@ -858,7 +794,7 @@ function computeClipPathLocalRect(
   const units = (clipPathEl.getAttribute('clipPathUnits') || '').trim();
   if (units === 'objectBoundingBox') return null;
 
-  const clipTr = parseSimpleTranslateScaleAttr(clipPathEl.getAttribute('transform'));
+  const clipMat = parseSvgTransformToMatrix2D(clipPathEl.getAttribute('transform'));
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -868,15 +804,12 @@ function computeClipPathLocalRect(
     if (!CLIP_DRAWABLE_TAGS.has(child.tagName.toLowerCase())) continue;
     const lb = estimatePrimitiveLocalBounds(child);
     if (!lb) continue;
-    const childTr = parseSimpleTranslateScaleAttr(child.getAttribute('transform'));
-    const x1 = (lb.minX * childTr.sx + childTr.tx) * clipTr.sx + clipTr.tx;
-    const x2 = (lb.maxX * childTr.sx + childTr.tx) * clipTr.sx + clipTr.tx;
-    const y1 = (lb.minY * childTr.sy + childTr.ty) * clipTr.sy + clipTr.ty;
-    const y2 = (lb.maxY * childTr.sy + childTr.ty) * clipTr.sy + clipTr.ty;
-    minX = Math.min(minX, x1, x2);
-    maxX = Math.max(maxX, x1, x2);
-    minY = Math.min(minY, y1, y2);
-    maxY = Math.max(maxY, y1, y2);
+    const childMat = mulMatrix2D(clipMat, parseSvgTransformToMatrix2D(child.getAttribute('transform')));
+    const tb = transformLocalBoundsByMatrix2D(lb, childMat);
+    if (tb.minX < minX) minX = tb.minX;
+    if (tb.maxX > maxX) maxX = tb.maxX;
+    if (tb.minY < minY) minY = tb.minY;
+    if (tb.maxY > maxY) maxY = tb.maxY;
   }
 
   if (!Number.isFinite(minX) || !Number.isFinite(minY)) return null;
@@ -908,16 +841,13 @@ function applyActiveClipPathsToLeafBox(
     if (cid) {
       const cpLocal = clipLookup.get(cid);
       if (cpLocal) {
-        const off = getCumulativeTranslateScale(curr);
-        const cx1 = cpLocal.minX * off.sx + off.tx;
-        const cx2 = cpLocal.maxX * off.sx + off.tx;
-        const cy1 = cpLocal.minY * off.sy + off.ty;
-        const cy2 = cpLocal.maxY * off.sy + off.ty;
+        const mat = getElementWorldMatrix2D(curr);
+        const tb = transformLocalBoundsByMatrix2D(cpLocal, mat);
         const cpWorld: SimpleRectBounds = {
-          x: Math.min(cx1, cx2),
-          y: Math.min(cy1, cy2),
-          width: Math.abs(cx2 - cx1),
-          height: Math.abs(cy2 - cy1),
+          x: tb.minX,
+          y: tb.minY,
+          width: Math.max(0, tb.maxX - tb.minX),
+          height: Math.max(0, tb.maxY - tb.minY),
         };
         clipped = intersectRectBounds(clipped, cpWorld);
       }
@@ -959,16 +889,13 @@ export function computeClipAwareElementWorldBBox(
   for (const leaf of leaves) {
     const local = estimatePrimitiveLocalBounds(leaf);
     if (!local) continue;
-    const off = getCumulativeTranslateScale(leaf);
-    const x1 = local.minX * off.sx + off.tx;
-    const x2 = local.maxX * off.sx + off.tx;
-    const y1 = local.minY * off.sy + off.ty;
-    const y2 = local.maxY * off.sy + off.ty;
+    const mat = getElementWorldMatrix2D(leaf);
+    const tb = transformLocalBoundsByMatrix2D(local, mat);
     const rawLeafBox: SimpleRectBounds = {
-      x: Math.min(x1, x2),
-      y: Math.min(y1, y2),
-      width: Math.abs(x2 - x1),
-      height: Math.abs(y2 - y1),
+      x: tb.minX,
+      y: tb.minY,
+      width: Math.max(0, tb.maxX - tb.minX),
+      height: Math.max(0, tb.maxY - tb.minY),
     };
     const clipped = applyActiveClipPathsToLeafBox(leaf, rawLeafBox, clipLookup);
     if (!clipped) continue;
@@ -1274,41 +1201,7 @@ export function runStockAudit(
   const gradUsageById = new Map<string, { layers: Set<string>; elementCount: number }>();
   const translucentGradGroupStats = new Map<string, { layerId: string; elementCount: number; opacity: number }>();
 
-  const parseSimpleTranslateScale = (transformAttr: string | null): { tx: number; ty: number; sx: number; sy: number } => {
-    let tx = 0;
-    let ty = 0;
-    let sx = 1;
-    let sy = 1;
-    if (!transformAttr) return { tx, ty, sx, sy };
-    const tMatch = transformAttr.match(/translate\(\s*([-+]?[\d.]+)(?:[\s,]+([-+]?[\d.]+))?\s*\)/i);
-    if (tMatch) {
-      tx = parseFloat(tMatch[1]) || 0;
-      ty = tMatch[2] !== undefined ? parseFloat(tMatch[2]) || 0 : 0;
-    }
-    const sMatch = transformAttr.match(/scale\(\s*([-+]?[\d.]+)(?:[\s,]+([-+]?[\d.]+))?\s*\)/i);
-    if (sMatch) {
-      sx = parseFloat(sMatch[1]) || 1;
-      sy = sMatch[2] !== undefined ? parseFloat(sMatch[2]) || sx : sx;
-    }
-    return { tx, ty, sx, sy };
-  };
-
-  const getCumulativeOffset = (el: Element): { tx: number; ty: number; sx: number; sy: number } => {
-    let tx = 0;
-    let ty = 0;
-    let sx = 1;
-    let sy = 1;
-    let curr: Element | null = el;
-    while (curr && curr.tagName.toLowerCase() !== 'svg') {
-      const tr = parseSimpleTranslateScale(curr.getAttribute('transform'));
-      tx = tx * tr.sx + tr.tx;
-      ty = ty * tr.sy + tr.ty;
-      sx *= tr.sx;
-      sy *= tr.sy;
-      curr = curr.parentElement;
-    }
-    return { tx, ty, sx, sy };
-  };
+  // Full 2D affine world transforms are evaluated via getElementWorldMatrix2D.
 
   const parseGradientCoordVal = (
     raw: string | null,
@@ -1709,11 +1602,20 @@ export function runStockAudit(
       const clipId = inClipPath?.getAttribute('id')?.trim();
       const isRelevantClip = inClipPath ? Boolean(clipId && referencedDefIds.has(clipId)) : isElementVisible(el);
       if (!inOtherDefs && isRelevantClip && Number.isFinite(rx) && Number.isFinite(ry) && Number.isFinite(rw) && Number.isFinite(rh) && rw > 0 && rh > 0) {
-        const offset = inClipPath ? { tx: 0, ty: 0, sx: 1, sy: 1 } : getCumulativeOffset(el);
-        const x1 = Math.min(rx * offset.sx + offset.tx, (rx + rw) * offset.sx + offset.tx);
-        const x2 = Math.max(rx * offset.sx + offset.tx, (rx + rw) * offset.sx + offset.tx);
-        const y1 = Math.min(ry * offset.sy + offset.ty, (ry + rh) * offset.sy + offset.ty);
-        const y2 = Math.max(ry * offset.sy + offset.ty, (ry + rh) * offset.sy + offset.ty);
+        const worldMat = inClipPath
+          ? mulMatrix2D(
+              parseSvgTransformToMatrix2D(inClipPath.getAttribute('transform')),
+              parseSvgTransformToMatrix2D(el.getAttribute('transform'))
+            )
+          : getElementWorldMatrix2D(el);
+        const tb = transformLocalBoundsByMatrix2D(
+          { minX: rx, minY: ry, maxX: rx + rw, maxY: ry + rh },
+          worldMat
+        );
+        const x1 = tb.minX;
+        const x2 = tb.maxX;
+        const y1 = tb.minY;
+        const y2 = tb.maxY;
         const bleedTol = 0.5;
         const leftBleed = x1 < -bleedTol ? Math.round(-x1 * 100) / 100 : 0;
         const topBleed = y1 < -bleedTol ? Math.round(-y1 * 100) / 100 : 0;

@@ -1,8 +1,11 @@
 import { z } from 'zod';
 import { runSeamAudit } from '../audit/seamAudit';
 import {
+  computeClipAwareElementWorldBBox,
   computeSpatialDiagnostics,
   flattenSvgForIllustrator,
+  isPatternSvgDocument,
+  resolveClipAwareLayerBox,
   runStockAudit,
 } from '../audit/stockAudit';
 import {
@@ -22,7 +25,7 @@ import {
   parseSvgRoot,
   recolorLayerSvg,
   renameLayerSvg,
-  reorderLayersSvg,
+  reorderLayersSvgDetailed,
   resizeArtboardSvg,
   serializeSvgRoot,
   setLayerVisibilitySvg,
@@ -52,6 +55,7 @@ import {
   AuditReport,
   CommandExecutionResult,
   DocumentTabSummary,
+  GalleryProjectSummary,
   InheritedTransformOffset,
   LayerBoundingBox,
   LayerSvgDetails,
@@ -494,6 +498,30 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     tabId: z.string().min(1),
   }),
   z.object({
+    type: z.literal('list_gallery_projects'),
+    search: z.string().max(200).optional(),
+    limit: z.number().int().min(1).max(200).optional(),
+    includeThumbnails: z.boolean().optional(),
+    maxThumbnails: z.number().int().min(1).max(20).optional(),
+    thumbnailMaxDim: z.number().int().min(120).max(960).optional(),
+  }),
+  z.object({
+    type: z.literal('inspect_gallery_project'),
+    projectId: z.string().min(1).max(120).optional(),
+    name: z.string().min(1).max(200).optional(),
+    includeImage: z.boolean().optional(),
+    format: z.enum(['jpeg', 'png']).optional(),
+    includeSvgCode: z.boolean().optional(),
+    maxSvgChars: z.number().int().min(1000).max(500000).optional(),
+    includeLayerTree: z.boolean().optional(),
+    includeAudit: z.boolean().optional(),
+  }),
+  z.object({
+    type: z.literal('open_gallery_project'),
+    projectId: z.string().min(1).max(120).optional(),
+    name: z.string().min(1).max(200).optional(),
+  }),
+  z.object({
     type: z.literal('capture_inspection_shots'),
     ...OptionalTabIdField,
     shots: z
@@ -566,6 +594,19 @@ export interface CommandBusTabsPort {
   };
 }
 
+/**
+ * Read/Inspect/Reopen-only Project Gallery port for MCP & CommandBus.
+ * Intentionally omits any deletion method so MCP tools can NEVER delete saved gallery projects.
+ */
+export interface CommandBusGalleryPort {
+  listProjects: () => Promise<StudioDocument[]>;
+  getProject: (projectId: string) => Promise<StudioDocument | null>;
+  openProjectInTab: (
+    projectId: string,
+    options?: { activateInUi?: boolean }
+  ) => Promise<{ tab: DocumentTabSummary; wasAlreadyOpen: boolean }>;
+}
+
 export interface StudioCommandBusDeps {
   getDocument: (tabId?: string) => StudioDocument;
   getMode?: () => StudioMode;
@@ -583,6 +624,7 @@ export interface StudioCommandBusDeps {
   storage: CommandBusStoragePort;
   scene: CommandBusScenePort;
   tabs?: CommandBusTabsPort;
+  gallery?: CommandBusGalleryPort;
 }
 
 export interface CommandExecuteContext {
@@ -685,6 +727,95 @@ export class StudioCommandBus {
     }));
   }
 
+  private detectOutOfBoundsUpsertedLayers(
+    doc: StudioDocument,
+    layerIds: string[],
+    boxes: LayerBoundingBox[]
+  ) {
+    if (layerIds.length === 0 || isPatternSvgDocument(doc.svgString, doc.name)) {
+      return [];
+    }
+
+    let svg: Element | null = null;
+    try {
+      svg = parseSvgRoot(doc.svgString).svg;
+    } catch {
+      svg = null;
+    }
+
+    const boxById = new Map(boxes.map((b) => [b.layerId, b]));
+    const seen = new Set<string>();
+    const warnings: Array<{
+      layerId: string;
+      bbox: { x: number; y: number; width: number; height: number };
+      overflow: { left: number; top: number; right: number; bottom: number };
+      suggestion: string;
+    }> = [];
+    const TOL = 1;
+    const { width: artW, height: artH } = doc.artboard;
+
+    for (const layerId of layerIds) {
+      if (seen.has(layerId)) continue;
+      seen.add(layerId);
+
+      let effectiveBox: { x: number; y: number; width: number; height: number } | undefined;
+      const measured = boxById.get(layerId);
+      if (measured && (measured.width > 0 || measured.height > 0)) {
+        const resolved = svg ? resolveClipAwareLayerBox(svg, layerId, measured) : measured;
+        effectiveBox = {
+          x: resolved.x,
+          y: resolved.y,
+          width: resolved.width,
+          height: resolved.height,
+        };
+      } else if (svg) {
+        let targetEl: Element | null = null;
+        for (const g of Array.from(svg.querySelectorAll('g[id]'))) {
+          if (g.closest('defs')) continue;
+          if ((g.getAttribute('id') || '').trim() === layerId) {
+            targetEl = g;
+            break;
+          }
+        }
+        if (targetEl) {
+          const estimated = computeClipAwareElementWorldBBox(svg, targetEl);
+          if (estimated && (estimated.width > 0 || estimated.height > 0)) {
+            effectiveBox = estimated;
+          }
+        }
+      }
+
+      if (!effectiveBox) continue;
+
+      const left = effectiveBox.x < -TOL ? Math.round(-effectiveBox.x * 10) / 10 : 0;
+      const top = effectiveBox.y < -TOL ? Math.round(-effectiveBox.y * 10) / 10 : 0;
+      const right =
+        effectiveBox.x + effectiveBox.width > artW + TOL
+          ? Math.round((effectiveBox.x + effectiveBox.width - artW) * 10) / 10
+          : 0;
+      const bottom =
+        effectiveBox.y + effectiveBox.height > artH + TOL
+          ? Math.round((effectiveBox.y + effectiveBox.height - artH) * 10) / 10
+          : 0;
+
+      if (left > 0 || top > 0 || right > 0 || bottom > 0) {
+        warnings.push({
+          layerId,
+          bbox: {
+            x: Math.round(effectiveBox.x),
+            y: Math.round(effectiveBox.y),
+            width: Math.round(effectiveBox.width),
+            height: Math.round(effectiveBox.height),
+          },
+          overflow: { left, top, right, bottom },
+          suggestion: `Layer "${layerId}" extends past artboard [0, 0, ${artW}, ${artH}]. Call clip_layer_to_artboard({ layerId: "${layerId}" }) to trim geometry cleanly.`,
+        });
+      }
+    }
+
+    return warnings;
+  }
+
   private computeInheritedTransformOffset(
     layerId: string,
     allLayers: VectorLayerMeta[]
@@ -783,6 +914,264 @@ export class StudioCommandBus {
         throw new Error('Deleting document tabs is not enabled in this session');
       }
       return this.deps.tabs.deleteTab(cmd.tabId);
+    }
+
+    if (
+      cmd.type === 'list_gallery_projects' ||
+      cmd.type === 'inspect_gallery_project' ||
+      cmd.type === 'open_gallery_project'
+    ) {
+      if (!this.deps.gallery) {
+        throw new Error('Project Gallery access is not enabled in this session');
+      }
+
+      const openTabs = this.deps.tabs ? this.deps.tabs.listTabs() : [];
+      const openTabById = new Map(openTabs.map((t) => [t.id, t]));
+      const activeUiTabId = openTabs.find((t) => t.isActive)?.id ?? null;
+
+      const extractDominantColors = (svgString: string, maxColors = 8): string[] => {
+        const counts = new Map<string, number>();
+        const hexRe = /#([0-9a-fA-F]{6})\b/g;
+        let m: RegExpExecArray | null;
+        while ((m = hexRe.exec(svgString)) !== null) {
+          const hex = `#${m[1].toUpperCase()}`;
+          counts.set(hex, (counts.get(hex) ?? 0) + 1);
+        }
+        return Array.from(counts.entries())
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, maxColors)
+          .map(([hex]) => hex);
+      };
+
+      const summarizeProject = (proj: StudioDocument): GalleryProjectSummary => {
+        const layers = extractLayers(proj.svgString, proj.motions, proj.lockedLayers);
+        let isPattern = false;
+        try {
+          const { svg } = parseSvgRoot(proj.svgString);
+          isPattern = isPatternSvgDocument(svg, proj.name);
+        } catch {
+          isPattern = false;
+        }
+        const topLevelLayers = layers
+          .filter((l) => l.parentId === null)
+          .map((l) => ({
+            id: l.id,
+            name: l.name,
+            childCount: l.childIds.length,
+          }));
+        const updatedAt = proj.updatedAt || 0;
+        return {
+          id: proj.id,
+          name: proj.name,
+          preset: proj.artboard.preset,
+          width: proj.artboard.width,
+          height: proj.artboard.height,
+          backgroundMode: proj.artboard.backgroundMode,
+          backgroundColor: proj.artboard.backgroundColor,
+          isPattern,
+          updatedAt,
+          updatedAtIso: updatedAt > 0 ? new Date(updatedAt).toISOString() : '',
+          isOpenInTab: openTabById.has(proj.id),
+          isActiveUiTab: activeUiTabId === proj.id,
+          layerCount: layers.length,
+          topLevelLayers,
+          dominantColors: extractDominantColors(proj.svgString),
+          svgCharLength: proj.svgString.length,
+        };
+      };
+
+      const resolveProjectDoc = async (
+        projectId?: string,
+        name?: string
+      ): Promise<StudioDocument> => {
+        const cleanId = projectId?.trim();
+        const cleanName = name?.trim();
+        if (!cleanId && !cleanName) {
+          throw new Error('Provide either "projectId" or "name" to locate a gallery project');
+        }
+        if (cleanId) {
+          const direct = await this.deps.gallery!.getProject(cleanId);
+          if (direct) return direct;
+        }
+        const all = await this.deps.gallery!.listProjects();
+        if (cleanId) {
+          const byId = all.find((p) => p.id === cleanId);
+          if (byId) return byId;
+        }
+        if (cleanName) {
+          const needle = cleanName.toLowerCase();
+          const exactMatches = all.filter((p) => p.name.trim().toLowerCase() === needle);
+          if (exactMatches.length === 1) return exactMatches[0];
+          if (exactMatches.length > 1) {
+            throw new Error(
+              `Multiple gallery projects match name "${cleanName}". Specify projectId explicitly: ${exactMatches
+                .map((p) => `${p.name} (${p.id})`)
+                .join(', ')}`
+            );
+          }
+          const partialMatches = all.filter((p) => p.name.trim().toLowerCase().includes(needle));
+          if (partialMatches.length === 1) return partialMatches[0];
+          if (partialMatches.length > 1) {
+            throw new Error(
+              `Multiple gallery projects partially match "${cleanName}". Specify projectId explicitly: ${partialMatches
+                .map((p) => `${p.name} (${p.id})`)
+                .join(', ')}`
+            );
+          }
+        }
+        throw new Error(
+          `Gallery project ${cleanId ? `"${cleanId}"` : `"${cleanName}"`} not found. Call list_gallery_projects to view available saved projects.`
+        );
+      };
+
+      if (cmd.type === 'list_gallery_projects') {
+        const allDocs = await this.deps.gallery.listProjects();
+        const query = cmd.search?.trim().toLowerCase() || '';
+        const matchedEntries = allDocs
+          .map((proj) => ({ proj, summary: summarizeProject(proj) }))
+          .filter(({ proj, summary }) => {
+            if (!query) return true;
+            if (summary.name.toLowerCase().includes(query)) return true;
+            if (summary.id.toLowerCase().includes(query)) return true;
+            const layers = extractLayers(proj.svgString, proj.motions, proj.lockedLayers);
+            return layers.some(
+              (l) =>
+                l.id.toLowerCase().includes(query) || l.name.toLowerCase().includes(query)
+            );
+          });
+
+        const limit = cmd.limit ?? matchedEntries.length;
+        const sliced = matchedEntries.slice(0, limit);
+        const includeThumbnails = cmd.includeThumbnails === true;
+        const maxThumbnails = cmd.maxThumbnails ?? 12;
+        const thumbnailMaxDim = cmd.thumbnailMaxDim ?? 480;
+
+        const thumbnails: Array<{
+          projectId: string;
+          name: string;
+          dataUrl: string;
+          width: number;
+          height: number;
+        }> = [];
+
+        if (includeThumbnails) {
+          for (const { proj } of sliced.slice(0, maxThumbnails)) {
+            try {
+              const dataUrl = await this.deps.scene.captureSnapshotBase64(proj, undefined, {
+                format: 'jpeg',
+                quality: 0.78,
+                maxDim: thumbnailMaxDim,
+              });
+              if (dataUrl) {
+                thumbnails.push({
+                  projectId: proj.id,
+                  name: proj.name,
+                  dataUrl,
+                  width: proj.artboard.width,
+                  height: proj.artboard.height,
+                });
+              }
+            } catch {
+              // Skip thumbnail error for individual item without failing listing
+            }
+          }
+        }
+
+        const summaries = sliced.map((entry) => entry.summary);
+        const openCount = summaries.filter((s) => s.isOpenInTab).length;
+        return {
+          totalInGallery: allDocs.length,
+          matchedCount: matchedEntries.length,
+          returnedCount: summaries.length,
+          openCount,
+          closedCount: summaries.length - openCount,
+          projects: summaries,
+          ...(includeThumbnails ? { thumbnails } : {}),
+        };
+      }
+
+      if (cmd.type === 'inspect_gallery_project') {
+        const proj = await resolveProjectDoc(cmd.projectId, cmd.name);
+        const summary = summarizeProject(proj);
+        const layers = extractLayers(proj.svgString, proj.motions, proj.lockedLayers);
+        const isVectorMode = (this.deps.getMode?.() ?? 'vector') === 'vector';
+        const includeLayerTree = cmd.includeLayerTree !== false;
+        const includeAudit = cmd.includeAudit !== false;
+        const includeImage = cmd.includeImage !== false;
+        const includeSvgCode = cmd.includeSvgCode !== false;
+        const maxSvgChars = cmd.maxSvgChars ?? 120_000;
+
+        const boundingBoxes = includeAudit
+          ? this.deps.scene.measureBoundingBoxes(proj)
+          : undefined;
+        const spatialDiagnostics =
+          includeAudit && boundingBoxes
+            ? computeSpatialDiagnostics(layers, boundingBoxes, proj.artboard)
+            : undefined;
+        const audit =
+          includeAudit && boundingBoxes
+            ? runStockAudit(proj.svgString, proj.artboard, boundingBoxes, spatialDiagnostics, {
+                documentName: proj.name,
+              })
+            : undefined;
+        const seamAudit =
+          includeAudit && boundingBoxes
+            ? runSeamAudit(proj.svgString, proj.artboard, layers, boundingBoxes, undefined, {
+                documentName: proj.name,
+              })
+            : undefined;
+
+        const snapshotBase64 = includeImage
+          ? await this.deps.scene.captureSnapshotBase64(proj, undefined, {
+              format: cmd.format ?? 'jpeg',
+              quality: 0.88,
+              maxDim: 960,
+            })
+          : undefined;
+
+        const sanitizedLayers: SceneInspectionLayer[] | undefined = includeLayerTree
+          ? layers.map(({ thumbnailMarkup: _omitThumb, motion, ...rest }) =>
+              isVectorMode ? rest : { ...rest, motion }
+            )
+          : undefined;
+
+        const totalSvgChars = proj.svgString.length;
+        const svgTruncated = includeSvgCode && totalSvgChars > maxSvgChars;
+        const svgCode = includeSvgCode
+          ? svgTruncated
+            ? `${proj.svgString.slice(0, maxSvgChars)}\n<!-- ... truncated (${totalSvgChars - maxSvgChars} more chars; pass higher maxSvgChars or open_gallery_project + get_layer_svg for full per-layer markup) -->`
+            : proj.svgString
+          : undefined;
+
+        return {
+          project: summary,
+          artboard: proj.artboard,
+          layerCount: layers.length,
+          ...(sanitizedLayers ? { layers: sanitizedLayers } : {}),
+          ...(boundingBoxes ? { boundingBoxes } : {}),
+          ...(spatialDiagnostics ? { spatialDiagnostics } : {}),
+          ...(audit ? { audit } : {}),
+          ...(seamAudit ? { seamAudit } : {}),
+          ...(includeSvgCode ? { svgCode, totalSvgChars, svgTruncated } : {}),
+          ...(snapshotBase64 ? { snapshotBase64 } : {}),
+        };
+      }
+
+      // open_gallery_project
+      const proj = await resolveProjectDoc(cmd.projectId, cmd.name);
+      const { tab, wasAlreadyOpen } = await this.deps.gallery.openProjectInTab(proj.id, {
+        activateInUi,
+      });
+      const layers = extractLayers(proj.svgString, proj.motions, proj.lockedLayers);
+      return {
+        tab,
+        wasAlreadyOpen,
+        projectId: proj.id,
+        name: proj.name,
+        artboard: proj.artboard,
+        layerCount: layers.length,
+        topLevelLayerIds: layers.filter((l) => l.parentId === null).map((l) => l.id),
+      };
     }
 
     const targetTabId = 'tabId' in cmd ? cmd.tabId : undefined;
@@ -947,12 +1336,14 @@ export class StudioCommandBus {
         const bbox = toCompactBBox(boxes.find((b) => b.layerId === layerId));
         const audit = auditDoc(nextDoc);
         const auditIssues = this.formatInlineAuditIssues(audit);
+        const outOfBoundsLayers = this.detectOutOfBoundsUpsertedLayers(nextDoc, [layerId], boxes);
         return {
           layerId,
           parentId,
           bbox,
           auditStatus: audit.status,
           ...(auditIssues ? { auditIssues } : {}),
+          ...(outOfBoundsLayers.length > 0 ? { outOfBoundsLayers } : {}),
         };
       }
 
@@ -988,6 +1379,11 @@ export class StudioCommandBus {
         const boxById = new Map(boxes.map((b) => [b.layerId, b]));
         const audit = auditDoc(nextDoc);
         const auditIssues = this.formatInlineAuditIssues(audit);
+        const outOfBoundsLayers = this.detectOutOfBoundsUpsertedLayers(
+          nextDoc,
+          upserted.map((u) => u.layerId),
+          boxes
+        );
         return {
           results: upserted.map((entry) => ({
             layerId: entry.layerId,
@@ -996,6 +1392,7 @@ export class StudioCommandBus {
           })),
           auditStatus: audit.status,
           ...(auditIssues ? { auditIssues } : {}),
+          ...(outOfBoundsLayers.length > 0 ? { outOfBoundsLayers } : {}),
         };
       }
 
@@ -1313,14 +1710,32 @@ export class StudioCommandBus {
       }
 
       case 'reorder_layers': {
-        const nextSvg = reorderLayersSvg(doc.svgString, cmd.orderedLayerIds);
+        const reorderRes = reorderLayersSvgDetailed(doc.svgString, cmd.orderedLayerIds);
         const nextDoc: StudioDocument = {
           ...doc,
-          svgString: nextSvg,
+          svgString: reorderRes.svgString,
           updatedAt: Date.now(),
         };
         commitDoc(nextDoc, true);
-        return { orderedLayerIds: cmd.orderedLayerIds };
+        const warningParts: string[] = [];
+        if (reorderRes.omittedBackdropIds.length > 0) {
+          warningParts.push(
+            `Omitted backdrop layer(s) [${reorderRes.omittedBackdropIds.join(', ')}] were kept anchored at index 0 (bottom of stack) to prevent occluding the artwork. Delete any redundant BG_Backdrop with delete_layer if your scene draws its own full background.`
+          );
+        }
+        const omittedNonBackdrops = reorderRes.omittedLayerIds.filter(
+          (id) => !reorderRes.omittedBackdropIds.includes(id)
+        );
+        if (omittedNonBackdrops.length > 0) {
+          warningParts.push(
+            `Omitted top-level layer(s) [${omittedNonBackdrops.join(', ')}] were preserved at their prior relative Z-order slots.`
+          );
+        }
+        return {
+          orderedLayerIds: reorderRes.finalOrder,
+          omittedLayerIds: reorderRes.omittedLayerIds,
+          ...(warningParts.length > 0 ? { warning: warningParts.join(' ') } : {}),
+        };
       }
 
       case 'move_layer_in_tree': {
@@ -1867,6 +2282,7 @@ export class StudioCommandBus {
           documentId: doc.id,
           documentName: doc.name,
           artboard: doc.artboard,
+          isPattern: isPatternSvgDocument(doc.svgString, doc.name),
           inspectedRegion,
           ...(effectiveIsolateIds ? { isolatedLayerIds: effectiveIsolateIds } : {}),
           layerCount: reportLayerCount,

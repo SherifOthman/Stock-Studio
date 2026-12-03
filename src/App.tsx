@@ -77,6 +77,39 @@ export default function App() {
       const meta = e.metaKey || e.ctrlKey;
       const code = e.code;
 
+      const isAnyModalOpen =
+        state.exportOpen ||
+        state.galleryOpen ||
+        state.rawSvgOpen ||
+        state.shortcutsOpen ||
+        state.playgroundOpen ||
+        (e.target instanceof Element && Boolean(e.target.closest('[role="dialog"]')));
+
+      // Escape: close popovers/modals, exit isolation/solo, or clear selection
+      if (e.key === 'Escape') {
+        if (e.defaultPrevented) return;
+        if (state.contextMenu) state.closeContextMenu();
+        else if (state.shortcutsOpen) state.setShortcutsOpen(false);
+        else if (state.rawSvgOpen) state.setRawSvgOpen(false);
+        else if (state.galleryOpen) state.setGalleryOpen(false);
+        else if (state.exportOpen) state.setExportOpen(false);
+        else if (state.playgroundOpen) state.setPlaygroundOpen(false);
+        else if (state.isolatedLayerIds.length > 0) {
+          state.clearSoloLayers();
+        } else if (state.isolatedGroupId) {
+          const exitingGroupId = state.isolatedGroupId;
+          const exitingMeta = state.layers.find((l) => l.id === exitingGroupId);
+          state.setIsolatedGroupId(exitingMeta?.parentId ?? null);
+          state.setSelectedLayerId(exitingGroupId);
+        } else {
+          state.clearSelection();
+        }
+        return;
+      }
+
+      // Suspend all canvas-level shortcuts (Tab, Delete/Backspace, Undo/Redo, Copy/Paste, Zoom) while a modal is open
+      if (isAnyModalOpen) return;
+
       // Ctrl/Cmd + Z (Undo) | Ctrl/Cmd + Shift + Z or Ctrl/Cmd + Y (Redo)
       if (meta && !e.altKey && (code === 'KeyZ' || e.key.toLowerCase() === 'z')) {
         if (e.defaultPrevented) return;
@@ -118,27 +151,6 @@ export default function App() {
       if (e.key === '?') {
         e.preventDefault();
         state.setShortcutsOpen(!state.shortcutsOpen);
-        return;
-      }
-
-      // Escape: close popovers/modals, exit isolation/solo, or clear selection
-      if (e.key === 'Escape') {
-        if (e.defaultPrevented) return;
-        if (state.contextMenu) state.closeContextMenu();
-        else if (state.shortcutsOpen) state.setShortcutsOpen(false);
-        else if (state.rawSvgOpen) state.setRawSvgOpen(false);
-        else if (state.galleryOpen) state.setGalleryOpen(false);
-        else if (state.exportOpen) state.setExportOpen(false);
-        else if (state.isolatedLayerIds.length > 0) {
-          state.clearSoloLayers();
-        } else if (state.isolatedGroupId) {
-          const exitingGroupId = state.isolatedGroupId;
-          const exitingMeta = state.layers.find((l) => l.id === exitingGroupId);
-          state.setIsolatedGroupId(exitingMeta?.parentId ?? null);
-          state.setSelectedLayerId(exitingGroupId);
-        } else {
-          state.clearSelection();
-        }
         return;
       }
 

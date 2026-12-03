@@ -163,6 +163,27 @@ export function parseSvgPathToBezier(d: string): EditablePathData | null {
     const v = parseFloat(tokens[i++]);
     return Number.isFinite(v) ? v : 0;
   };
+  /**
+   * SVG 1.1 path grammar allows compact arc flags with no separating whitespace
+   * (e.g., `A 50 50 0 01100 50` or `a 50 50 0 10-100 0`).
+   * Consumes a single '0'/'1' flag character and preserves any remaining digits/number on the token stream.
+   */
+  const nextArcFlag = (): number => {
+    const tok = tokens[i];
+    if (tok === undefined) return 0;
+    if (tok === '0' || tok === '1') {
+      i++;
+      return tok === '1' ? 1 : 0;
+    }
+    if (tok.length > 1 && (tok[0] === '0' || tok[0] === '1')) {
+      const flag = tok[0] === '1' ? 1 : 0;
+      const rest = tok.slice(1);
+      // Replace current token with the remaining suffix (which may itself be another flag + coordinate)
+      tokens[i] = rest;
+      return flag;
+    }
+    return nextNum() ? 1 : 0;
+  };
   const hasNum = () => i < tokens.length && !/^[a-zA-Z]$/.test(tokens[i]);
 
   const addLineSegment = (nx: number, ny: number) => {
@@ -328,8 +349,8 @@ export function parseSvgPathToBezier(d: string): EditablePathData | null {
         const rx = nextNum();
         const ry = nextNum();
         const rot = nextNum();
-        const largeArc = nextNum();
-        const sweep = nextNum();
+        const largeArc = nextArcFlag();
+        const sweep = nextArcFlag();
         const x = nextNum() + (isRel ? curX : 0);
         const y = nextNum() + (isRel ? curY : 0);
         const cubics = arcToCubicBeziers(curX, curY, rx, ry, rot, largeArc, sweep, x, y);

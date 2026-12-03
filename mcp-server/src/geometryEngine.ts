@@ -1337,3 +1337,475 @@ export function runExpandStroke(params: {
     return { d, svg, bbox, isCompound };
   });
 }
+
+export interface ClipLayerToArtboardParams {
+  layerOuterSvg: string;
+  artboard: { width: number; height: number };
+  mode?: 'boolean' | 'clipPath';
+  clipIdPrefix?: string;
+  inheritedTransformOffset?: GeometryTransformOffset;
+}
+
+export interface ClipLayerToArtboardResult {
+  innerSvg: string;
+  defsSvg?: string;
+  modeUsed: 'boolean' | 'clipPath';
+  clippedShapeCount: number;
+  removedShapeCount: number;
+  preservedShapeCount: number;
+  fallbackClipPathCount: number;
+  changed: boolean;
+}
+
+const CLIPPABLE_SHAPE_TAGS = new Set([
+  'path',
+  'rect',
+  'circle',
+  'ellipse',
+  'polygon',
+  'polyline',
+  'line',
+]);
+
+const GEOMETRY_ATTRS = new Set([
+  'd',
+  'x',
+  'y',
+  'width',
+  'height',
+  'rx',
+  'ry',
+  'cx',
+  'cy',
+  'r',
+  'points',
+  'x1',
+  'y1',
+  'x2',
+  'y2',
+]);
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseSvgTransformToPaperMatrix(scope: any, transformStr: string | null | undefined): any {
+  const mat = new scope.Matrix();
+  if (!transformStr || !transformStr.trim()) return mat;
+  const regex = /([a-zA-Z]+)\s*\(([^)]*)\)/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(transformStr)) !== null) {
+    const fn = match[1].toLowerCase();
+    const nums = match[2]
+      .trim()
+      .split(/[\s,]+/)
+      .map((s) => parseFloat(s))
+      .filter((n) => Number.isFinite(n));
+    if (fn === 'matrix' && nums.length >= 6) {
+      mat.append(new scope.Matrix(nums[0], nums[1], nums[2], nums[3], nums[4], nums[5]));
+    } else if (fn === 'translate' && nums.length >= 1) {
+      mat.translate(nums[0], nums[1] ?? 0);
+    } else if (fn === 'scale' && nums.length >= 1) {
+      mat.scale(nums[0], nums[1] ?? nums[0]);
+    } else if (fn === 'rotate' && nums.length >= 1) {
+      if (nums.length >= 3) {
+        mat.rotate(nums[0], nums[1], nums[2]);
+      } else {
+        mat.rotate(nums[0], 0, 0);
+      }
+    } else if (fn === 'skewx' && nums.length >= 1) {
+      mat.skew(nums[0], 0);
+    } else if (fn === 'skewy' && nums.length >= 1) {
+      mat.skew(0, nums[0]);
+    }
+  }
+  return mat;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function isIdentityPaperMatrix(m: any): boolean {
+  return (
+    Math.abs(m.a - 1) < 1e-5 &&
+    Math.abs(m.b) < 1e-5 &&
+    Math.abs(m.c) < 1e-5 &&
+    Math.abs(m.d - 1) < 1e-5 &&
+    Math.abs(m.tx) < 1e-4 &&
+    Math.abs(m.ty) < 1e-4
+  );
+}
+
+function getEffectiveSvgPaint(el: Element, prop: 'fill' | 'stroke', stopAt: Element | null): string | null {
+  let curr: Element | null = el;
+  while (curr) {
+    const style = curr.getAttribute('style') || '';
+    const styleMatch = style.match(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`, 'i'));
+    if (styleMatch && styleMatch[1].trim()) {
+      return styleMatch[1].trim().toLowerCase();
+    }
+    const attr = curr.getAttribute(prop);
+    if (attr && attr.trim()) {
+      return attr.trim().toLowerCase();
+    }
+    if (curr === stopAt) break;
+    curr = curr.parentElement;
+  }
+  return prop === 'fill' ? 'black' : 'none';
+}
+
+function getEffectiveStrokeHalfWidth(el: Element, stopAt: Element | null): number {
+  const stroke = getEffectiveSvgPaint(el, 'stroke', stopAt);
+  if (!stroke || stroke === 'none' || stroke === 'transparent') return 0;
+  let curr: Element | null = el;
+  while (curr) {
+    const style = curr.getAttribute('style') || '';
+    const styleMatch = style.match(/(?:^|;)\s*stroke-width\s*:\s*([0-9.]+)/i);
+    if (styleMatch) {
+      const n = parseFloat(styleMatch[1]);
+      if (Number.isFinite(n) && n > 0) return n / 2;
+    }
+    const attr = curr.getAttribute('stroke-width');
+    if (attr) {
+      const n = parseFloat(attr);
+      if (Number.isFinite(n) && n > 0) return n / 2;
+    }
+    if (curr === stopAt) break;
+    curr = curr.parentElement;
+  }
+  return 0.5;
+}
+
+function hasMixBlendMode(el: Element): boolean {
+  const style = (el.getAttribute('style') || '').toLowerCase();
+  return /mix-blend-mode\s*:\s*(screen|multiply|overlay|darken|lighten|color-dodge|color-burn)/i.test(
+    style
+  );
+}
+
+function sanitizeClipPrefix(raw: string): string {
+  const cleaned = raw.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 48);
+  return cleaned || 'layer';
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function importSingleDomShapeToPaper(scope: any, el: Element, artW: number, artH: number): any | null {
+  const tag = el.tagName.toLowerCase();
+  const geomAttrs: string[] = [];
+  for (const attr of Array.from(el.attributes)) {
+    if (GEOMETRY_ATTRS.has(attr.name.toLowerCase())) {
+      geomAttrs.push(`${attr.name}="${escapeXmlAttr(attr.value)}"`);
+    }
+  }
+  const snippet = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${artW} ${artH}"><${tag} ${geomAttrs.join(' ')} /></svg>`;
+  const imported = scope.project.importSVG(snippet, {
+    insert: true,
+    expandShapes: true,
+    applyMatrix: true,
+  });
+  if (!imported) return null;
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const found = imported.getItems({
+    recursive: true,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    match: (node: any) => {
+      if (node.clipMask) return false;
+      if (node.className === 'CompoundPath') return true;
+      if (node.className === 'Path') return node.parent?.className !== 'CompoundPath';
+      return false;
+    },
+  });
+
+  const cloned = found[0] ? found[0].clone({ insert: false }) : null;
+  imported.remove();
+  return cloned;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function buildArtboardClipPathDef(scope: any, clipId: string, elementWorldMatrix: any, artW: number, artH: number): string {
+  if (isIdentityPaperMatrix(elementWorldMatrix)) {
+    return `<clipPath id="${escapeXmlAttr(clipId)}"><rect x="0" y="0" width="${roundCoord(artW)}" height="${roundCoord(artH)}" /></clipPath>`;
+  }
+  const inv = elementWorldMatrix.inverted();
+  if (!inv) {
+    return `<clipPath id="${escapeXmlAttr(clipId)}"><rect x="0" y="0" width="${roundCoord(artW)}" height="${roundCoord(artH)}" /></clipPath>`;
+  }
+  const corners = [
+    new scope.Point(0, 0),
+    new scope.Point(artW, 0),
+    new scope.Point(artW, artH),
+    new scope.Point(0, artH),
+  ].map((pt) => inv.transform(pt));
+  const pointsStr = corners.map((p) => `${roundCoord(p.x)},${roundCoord(p.y)}`).join(' ');
+  return `<clipPath id="${escapeXmlAttr(clipId)}"><polygon points="${pointsStr}" /></clipPath>`;
+}
+
+/**
+ * Clips a Studio `<g>` layer cleanly to `[0, 0, artboard.width, artboard.height]`.
+ * - `mode: 'boolean'` (default): geometrically intersects overflowing closed filled paths against
+ *   the artboard rectangle (pure EPS-10 paths with zero `<clipPath>` stacking-context side effects),
+ *   removes shapes lying 100% outside the artboard, leaves in-bounds shapes untouched, and applies
+ *   direct leaf-level `clip-path` only as a safe fallback for overflowing open stroke-only paths.
+ * - `mode: 'clipPath'`: removes 100% off-canvas shapes and applies an exact artboard `<clipPath>`
+ *   directly on overflowing leaf shapes without creating isolated wrapper `<g>` groups.
+ */
+export function clipSvgLayerToArtboard(params: ClipLayerToArtboardParams): ClipLayerToArtboardResult {
+  const modeUsed: 'boolean' | 'clipPath' = params.mode ?? 'boolean';
+  const artW = params.artboard.width;
+  const artH = params.artboard.height;
+  if (!(artW > 0 && artH > 0)) {
+    throw new Error('Artboard width and height must be positive numbers.');
+  }
+
+  const { DOMParser: HeadlessDOMParser, XMLSerializer: HeadlessXMLSerializer } =
+    getHeadlessDomConstructors();
+  if (!HeadlessDOMParser || !HeadlessXMLSerializer) {
+    throw new Error('Headless SVG DOM parser is unavailable in geometryEngine.');
+  }
+
+  const wrappedSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${artW} ${artH}">${params.layerOuterSvg}</svg>`;
+  const doc = new HeadlessDOMParser().parseFromString(wrappedSvg, 'image/svg+xml');
+  const svgEl = doc.documentElement;
+  const rootGroup = Array.from(svgEl.children).find((el) => el.tagName.toLowerCase() === 'g');
+  if (!rootGroup) {
+    throw new Error('Layer outerSvg did not contain a root <g> element.');
+  }
+
+  const safePrefix = sanitizeClipPrefix(params.clipIdPrefix || rootGroup.getAttribute('id') || 'layer');
+  const sharedIdentityClipId = `${safePrefix}_artboard_clip`;
+  let usedSharedIdentityClip = false;
+  let customClipCounter = 0;
+  const extraClipDefs: string[] = [];
+
+  let clippedShapeCount = 0;
+  let removedShapeCount = 0;
+  let preservedShapeCount = 0;
+  let fallbackClipPathCount = 0;
+  let changed = false;
+
+  withPaperScope((scope) => {
+    const artboardRect = new scope.Path.Rectangle(new scope.Rectangle(0, 0, artW, artH));
+    artboardRect.remove();
+
+    const applyDirectClipPath = (
+      el: Element,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      elWorldMatrix: any,
+      isFallback: boolean
+    ) => {
+      let clipId: string;
+      if (isIdentityPaperMatrix(elWorldMatrix)) {
+        clipId = sharedIdentityClipId;
+        usedSharedIdentityClip = true;
+      } else {
+        customClipCounter += 1;
+        clipId = `${safePrefix}_artboard_clip_${customClipCounter}`;
+        extraClipDefs.push(buildArtboardClipPathDef(scope, clipId, elWorldMatrix, artW, artH));
+      }
+
+      const existingClip = (el.getAttribute('clip-path') || '').trim();
+      if (existingClip && existingClip !== `url(#${clipId})`) {
+        // Preserve existing clip-path by wrapping only non-blended elements in a local clip group
+        if (!hasMixBlendMode(el) && el.parentNode) {
+          const wrapper = doc.createElementNS('http://www.w3.org/2000/svg', 'g');
+          wrapper.setAttribute('clip-path', `url(#${clipId})`);
+          el.parentNode.insertBefore(wrapper, el);
+          wrapper.appendChild(el);
+        } else {
+          // Blended elements must never be wrapped in an isolated <g clip-path>
+          el.setAttribute('clip-path', `url(#${clipId})`);
+        }
+      } else {
+        el.setAttribute('clip-path', `url(#${clipId})`);
+      }
+
+      clippedShapeCount += 1;
+      if (isFallback) fallbackClipPathCount += 1;
+      changed = true;
+    };
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const walkContainer = (container: Element, containerWorldMatrix: any) => {
+      const children = Array.from(container.children);
+      for (const child of children) {
+        const tag = child.tagName.toLowerCase();
+        if (tag === 'defs' || tag === 'clippath' || tag === 'mask' || tag === 'title' || tag === 'desc') {
+          continue;
+        }
+        if (tag === 'g') {
+          const childMat = containerWorldMatrix
+            .clone()
+            .append(parseSvgTransformToPaperMatrix(scope, child.getAttribute('transform')));
+          walkContainer(child, childMat);
+          continue;
+        }
+        if (!CLIPPABLE_SHAPE_TAGS.has(tag)) {
+          continue;
+        }
+
+        const elWorldMatrix = containerWorldMatrix
+          .clone()
+          .append(parseSvgTransformToPaperMatrix(scope, child.getAttribute('transform')));
+
+        const paperItem = importSingleDomShapeToPaper(scope, child, artW, artH);
+        if (!paperItem) {
+          preservedShapeCount += 1;
+          continue;
+        }
+
+        try {
+          paperItem.transform(elWorldMatrix);
+          const bounds = paperItem.bounds;
+          if (!bounds || !Number.isFinite(bounds.x)) {
+            preservedShapeCount += 1;
+            continue;
+          }
+
+          const strokePad = getEffectiveStrokeHalfWidth(child, rootGroup);
+          const left = bounds.left - strokePad;
+          const top = bounds.top - strokePad;
+          const right = bounds.right + strokePad;
+          const bottom = bounds.bottom + strokePad;
+
+          // Already strictly inside artboard bounds (within 0.5px tolerance)
+          if (left >= -0.5 && top >= -0.5 && right <= artW + 0.5 && bottom <= artH + 0.5) {
+            preservedShapeCount += 1;
+            continue;
+          }
+
+          // Completely outside artboard bounds: remove cleanly
+          if (right <= 0 || left >= artW || bottom <= 0 || top >= artH) {
+            child.parentNode?.removeChild(child);
+            removedShapeCount += 1;
+            changed = true;
+            continue;
+          }
+
+          const effectiveFill = getEffectiveSvgPaint(child, 'fill', rootGroup);
+          const hasVisibleFill = Boolean(
+            effectiveFill && effectiveFill !== 'none' && effectiveFill !== 'transparent'
+          );
+          const canBooleanClosedFill =
+            modeUsed === 'boolean' &&
+            hasVisibleFill &&
+            tag !== 'line' &&
+            tag !== 'polyline';
+
+          if (canBooleanClosedFill) {
+            if (paperItem.className === 'Path' && !paperItem.closed && paperItem.segments.length >= 3) {
+              paperItem.closed = true;
+            } else if (paperItem.className === 'CompoundPath') {
+              for (const sub of paperItem.children ?? []) {
+                if (!sub.closed && sub.segments.length >= 3) sub.closed = true;
+              }
+            }
+            if (typeof paperItem.reorient === 'function') {
+              paperItem.reorient();
+            }
+
+            const clipped = paperItem.intersect(artboardRect, { insert: false });
+            try {
+              const clippedArea = Math.abs(clipped?.area ?? 0);
+              const clippedBounds = clipped?.bounds;
+              const isEmptyClip =
+                !clipped ||
+                !clippedBounds ||
+                (clippedArea < 0.01 && clippedBounds.width < 0.1 && clippedBounds.height < 0.1);
+
+              if (isEmptyClip) {
+                child.parentNode?.removeChild(child);
+                removedShapeCount += 1;
+                changed = true;
+                continue;
+              }
+
+              const inv = elWorldMatrix.inverted();
+              if (!inv) {
+                applyDirectClipPath(child, elWorldMatrix, true);
+                continue;
+              }
+              clipped.transform(inv);
+              const d = (clipped.pathData || '').trim();
+              if (!d) {
+                child.parentNode?.removeChild(child);
+                removedShapeCount += 1;
+                changed = true;
+                continue;
+              }
+
+              const newPathEl = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+              for (const attr of Array.from(child.attributes)) {
+                if (!GEOMETRY_ATTRS.has(attr.name.toLowerCase())) {
+                  newPathEl.setAttribute(attr.name, attr.value);
+                }
+              }
+              newPathEl.setAttribute('d', d);
+              if (
+                clipped.className === 'CompoundPath' &&
+                (clipped.children?.length ?? 0) > 1 &&
+                !newPathEl.hasAttribute('fill-rule')
+              ) {
+                newPathEl.setAttribute('fill-rule', 'evenodd');
+              }
+
+              child.parentNode?.replaceChild(newPathEl, child);
+              clippedShapeCount += 1;
+              changed = true;
+            } finally {
+              if (clipped && typeof clipped.remove === 'function') {
+                clipped.remove();
+              }
+            }
+          } else {
+            applyDirectClipPath(child, elWorldMatrix, modeUsed === 'boolean');
+          }
+        } finally {
+          if (typeof paperItem.remove === 'function') {
+            paperItem.remove();
+          }
+        }
+      }
+    };
+
+    const ancestorMatrix = new scope.Matrix();
+    if (params.inheritedTransformOffset) {
+      const tx = params.inheritedTransformOffset.x ?? 0;
+      const ty = params.inheritedTransformOffset.y ?? 0;
+      const rot = params.inheritedTransformOffset.rotation ?? 0;
+      const sx = params.inheritedTransformOffset.scaleX ?? 1;
+      const sy = params.inheritedTransformOffset.scaleY ?? 1;
+      if (Math.abs(tx) > 1e-4 || Math.abs(ty) > 1e-4) ancestorMatrix.translate(tx, ty);
+      if (Math.abs(rot) > 1e-4) ancestorMatrix.rotate(rot);
+      if (Math.abs(sx - 1) > 1e-4 || Math.abs(sy - 1) > 1e-4) ancestorMatrix.scale(sx, sy);
+    }
+    const rootMatrix = ancestorMatrix.append(
+      parseSvgTransformToPaperMatrix(scope, rootGroup.getAttribute('transform'))
+    );
+    walkContainer(rootGroup, rootMatrix);
+  });
+
+  const serializer = new HeadlessXMLSerializer();
+  const innerSvg = Array.from(rootGroup.childNodes)
+    .map((node) =>
+      serializer
+        .serializeToString(node)
+        .replace(/\s+xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')
+    )
+    .join('');
+
+  const allClipDefs: string[] = [];
+  if (usedSharedIdentityClip) {
+    allClipDefs.push(
+      `<clipPath id="${escapeXmlAttr(sharedIdentityClipId)}"><rect x="0" y="0" width="${roundCoord(artW)}" height="${roundCoord(artH)}" /></clipPath>`
+    );
+  }
+  allClipDefs.push(...extraClipDefs);
+
+  return {
+    innerSvg,
+    ...(allClipDefs.length > 0 ? { defsSvg: allClipDefs.join('') } : {}),
+    modeUsed,
+    clippedShapeCount,
+    removedShapeCount,
+    preservedShapeCount,
+    fallbackClipPathCount,
+    changed,
+  };
+}
+

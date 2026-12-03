@@ -422,8 +422,9 @@ export async function triggerBlobDownload(
         if (name === 'AbortError') {
           return { saved: false, cancelled: true, filename };
         }
-        // If startIn handle is stale/invalid, retry once with persistent picker id alone
-        if (lastHandle && name === 'TypeError') {
+        // If startIn handle is stale/deleted/invalid (NotFoundError, InvalidStateError, TypeError),
+        // clear cached handle and retry once with persistent picker id alone
+        if (lastHandle && name !== 'SecurityError') {
           cachedLastSaveHandle = null;
           handle = await tryPick(false);
         } else {

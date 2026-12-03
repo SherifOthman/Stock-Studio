@@ -27,6 +27,15 @@ import {
   layerTransformToMatrix,
   parseSvgTransformAttrToMatrix,
 } from './transformMatrix';
+import {
+  applyMatrix2D,
+  getElementWorldMatrix2D,
+  invertMatrix2D,
+  isIdentityMatrix2D,
+  parseSvgPathCommands,
+  roundSvgPathDataNumbers,
+  transformLocalBoundsByMatrix2D,
+} from './svgPathTokens';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -270,66 +279,32 @@ function measureTopLevelOverflowingGroupIndices(
         }
       } else if (tag === 'path') {
         const d = leaf.getAttribute('d') || '';
-        const tokenRe = /([MLCQSTAHVZmlcqstahvz])|(-?\d*\.?\d+(?:e[+-]?\d+)?)/g;
-        const tokens: string[] = [];
-        let match: RegExpExecArray | null;
-        while ((match = tokenRe.exec(d)) !== null) {
-          tokens.push(match[0]);
-        }
-        let ti = 0;
-        let cmd = '';
+        const commands = parseSvgPathCommands(d);
         let curX = 0;
         let curY = 0;
         let startX = 0;
         let startY = 0;
-        const nextNum = (): number | null => {
-          if (ti >= tokens.length || /^[a-zA-Z]$/.test(tokens[ti])) return null;
-          const v = Number.parseFloat(tokens[ti++]);
-          return Number.isFinite(v) ? v : null;
-        };
-        while (ti < tokens.length) {
-          if (/^[a-zA-Z]$/.test(tokens[ti])) {
-            cmd = tokens[ti++];
-          } else if (!cmd) {
-            ti++;
-            continue;
-          }
-          const upper = cmd.toUpperCase();
-          const rel = cmd !== upper;
+        for (const { upper, rel, args } of commands) {
           if (upper === 'Z') {
             curX = startX;
             curY = startY;
-            cmd = '';
           } else if (upper === 'M' || upper === 'L' || upper === 'T') {
-            const x = nextNum();
-            const y = nextNum();
-            if (x === null || y === null) break;
+            const [x, y] = args;
             curX = rel ? curX + x : x;
             curY = rel ? curY + y : y;
             if (upper === 'M') {
               startX = curX;
               startY = curY;
-              cmd = rel ? 'l' : 'L';
             }
             if (checkPt(m, curX, curY)) return true;
           } else if (upper === 'H') {
-            const x = nextNum();
-            if (x === null) break;
-            curX = rel ? curX + x : x;
+            curX = rel ? curX + args[0] : args[0];
             if (checkPt(m, curX, curY)) return true;
           } else if (upper === 'V') {
-            const y = nextNum();
-            if (y === null) break;
-            curY = rel ? curY + y : y;
+            curY = rel ? curY + args[0] : args[0];
             if (checkPt(m, curX, curY)) return true;
           } else if (upper === 'C') {
-            const x1 = nextNum();
-            const y1 = nextNum();
-            const x2 = nextNum();
-            const y2 = nextNum();
-            const x = nextNum();
-            const y = nextNum();
-            if (x1 === null || y1 === null || x2 === null || y2 === null || x === null || y === null) break;
+            const [x1, y1, x2, y2, x, y] = args;
             const wx1 = rel ? curX + x1 : x1;
             const wy1 = rel ? curY + y1 : y1;
             const wx2 = rel ? curX + x2 : x2;
@@ -338,25 +313,14 @@ function measureTopLevelOverflowingGroupIndices(
             curY = rel ? curY + y : y;
             if (checkPt(m, wx1, wy1) || checkPt(m, wx2, wy2) || checkPt(m, curX, curY)) return true;
           } else if (upper === 'S' || upper === 'Q') {
-            const x1 = nextNum();
-            const y1 = nextNum();
-            const x = nextNum();
-            const y = nextNum();
-            if (x1 === null || y1 === null || x === null || y === null) break;
+            const [x1, y1, x, y] = args;
             const wx1 = rel ? curX + x1 : x1;
             const wy1 = rel ? curY + y1 : y1;
             curX = rel ? curX + x : x;
             curY = rel ? curY + y : y;
             if (checkPt(m, wx1, wy1) || checkPt(m, curX, curY)) return true;
           } else if (upper === 'A') {
-            const rx = nextNum();
-            const ry = nextNum();
-            const rot = nextNum();
-            const large = nextNum();
-            const sweep = nextNum();
-            const x = nextNum();
-            const y = nextNum();
-            if (rx === null || ry === null || rot === null || large === null || sweep === null || x === null || y === null) break;
+            const [, , , , , x, y] = args;
             curX = rel ? curX + x : x;
             curY = rel ? curY + y : y;
             if (checkPt(m, curX, curY)) return true;
@@ -478,20 +442,28 @@ export function sanitizeSvgMarkup(rawSvg: string): string {
     return rawSvg;
   }
 
-  const forbiddenTags = ['script', 'foreignobject', 'iframe', 'object', 'embed'];
-  for (const tag of forbiddenTags) {
-    const nodes = Array.from(root.querySelectorAll(tag));
-    for (const n of nodes) n.remove();
+  const forbiddenTags = new Set(['script', 'foreignobject', 'iframe', 'object', 'embed']);
+  // Note: XML/SVG querySelectorAll is case-sensitive, so camelCase <foreignObject> or <SCRIPT>
+  // bypasses querySelectorAll('foreignobject'). Walk all elements and compare lowercased localName.
+  const allNodes = Array.from(root.querySelectorAll('*'));
+  for (const node of allNodes) {
+    const tag = (node.localName || node.tagName).toLowerCase();
+    if (forbiddenTags.has(tag)) {
+      node.remove();
+    }
   }
 
-  const all = [root, ...Array.from(root.querySelectorAll('*'))];
-  for (const el of all) {
+  const remaining = [root, ...Array.from(root.querySelectorAll('*'))];
+  for (const el of remaining) {
     for (const attr of Array.from(el.attributes)) {
       const name = attr.name.toLowerCase();
-      const val = attr.value.trim().toLowerCase();
+      const normalizedVal = attr.value.replace(/[\u0000-\u0020]+/g, '').toLowerCase();
       if (name.startsWith('on')) {
         el.removeAttribute(attr.name);
-      } else if ((name === 'href' || name === 'xlink:href') && val.startsWith('javascript:')) {
+      } else if (
+        (name === 'href' || name === 'xlink:href') &&
+        (normalizedVal.startsWith('javascript:') || normalizedVal.startsWith('data:text/html'))
+      ) {
         el.removeAttribute(attr.name);
       }
     }
@@ -2034,11 +2006,86 @@ export function recolorLayerSvg(
     replaceColorInElement(el, fromHex, toHex);
   }
 
+  const isGradientReferencedOutsideLayer = (gradId: string): boolean => {
+    const urlToken = `#${gradId}`;
+    for (const el of Array.from(svg.querySelectorAll('*'))) {
+      if (el === g || g.contains(el)) continue;
+      if (el.closest('defs')) {
+        // Check if another <defs> element references this gradient via href/xlink:href
+        const href = (el.getAttribute('href') || el.getAttribute('xlink:href') || '').trim();
+        if (href === urlToken) return true;
+        continue;
+      }
+      for (const attr of Array.from(el.attributes)) {
+        const val = attr.value;
+        if (!val.includes(urlToken)) continue;
+        const urlRe = /url\(\s*['"]?#([^)'"\s]+)['"]?\s*\)/gi;
+        let m: RegExpExecArray | null;
+        while ((m = urlRe.exec(val)) !== null) {
+          if (m[1] === gradId) return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  const rewriteUrlRefInSubtree = (root: Element, oldId: string, newId: string): void => {
+    const nodes = [root, ...Array.from(root.querySelectorAll('*'))];
+    for (const node of nodes) {
+      for (const attr of Array.from(node.attributes)) {
+        if (!attr.value.includes(`#${oldId}`)) continue;
+        const updated = attr.value.replace(
+          /url\(\s*(['"]?)#([^)'"\s]+)\1\s*\)/gi,
+          (full, q: string, refId: string) => (refId === oldId ? `url(${q}#${newId}${q})` : full)
+        );
+        if (updated !== attr.value) {
+          node.setAttribute(attr.name, updated);
+        }
+      }
+    }
+  };
+
   const gradIds = extractGradientIds(g);
   for (const gid of gradIds) {
     const grad = svg.querySelector(`[id="${CSS.escape(gid)}"]`);
-    if (grad) {
-      for (const stop of Array.from(grad.querySelectorAll('stop'))) {
+    if (!grad) continue;
+
+    // Check if any stop actually matches fromHex before mutating or cloning
+    const stops = Array.from(grad.querySelectorAll('stop'));
+    const hasMatchingStop = stops.some((stop) => {
+      const stopColor = stop.getAttribute('stop-color');
+      if (stopColor) {
+        const rgba = parseColorToRgba(stopColor);
+        if (rgba && rgbToHex(rgba.r, rgba.g, rgba.b) === fromHex) return true;
+      }
+      const style = stop.getAttribute('style') || '';
+      const m = style.match(/stop-color\s*:\s*([^;]+)/i);
+      if (m) {
+        const rgba = parseColorToRgba(m[1].trim());
+        if (rgba && rgbToHex(rgba.r, rgba.g, rgba.b) === fromHex) return true;
+      }
+      return false;
+    });
+    if (!hasMatchingStop) continue;
+
+    if (isGradientReferencedOutsideLayer(gid)) {
+      // Clone shared gradient so sibling layers are never unintentionally recolored
+      let nextGradId = `${gid}_${sanitizeLayerId(layerId)}_rc`;
+      let suffix = 2;
+      while (svg.querySelector(`[id="${CSS.escape(nextGradId)}"]`)) {
+        nextGradId = `${gid}_${sanitizeLayerId(layerId)}_rc_${suffix++}`;
+      }
+      const cloned = grad.cloneNode(true) as Element;
+      cloned.setAttribute('id', nextGradId);
+      for (const stop of Array.from(cloned.querySelectorAll('stop'))) {
+        replaceColorInElement(stop, fromHex, toHex);
+      }
+      if (grad.parentElement) {
+        grad.parentElement.appendChild(cloned);
+      }
+      rewriteUrlRefInSubtree(g, gid, nextGradId);
+    } else {
+      for (const stop of stops) {
         replaceColorInElement(stop, fromHex, toHex);
       }
     }
@@ -2465,14 +2512,33 @@ export function updateLayerPaintSvg(
   return serializeSvgRoot(svg);
 }
 
-export function reorderLayersSvg(svgString: string, orderedLayerIds: string[]): string {
+export interface ReorderLayersDetailedResult {
+  svgString: string;
+  finalOrder: string[];
+  omittedLayerIds: string[];
+  omittedBackdropIds: string[];
+}
+
+function isBackdropLayerGroup(el: Element, id: string): boolean {
+  if (id === 'BG_Backdrop') return true;
+  return (el.getAttribute('data-vm-role') || '').trim().toLowerCase() === 'backdrop';
+}
+
+export function reorderLayersSvgDetailed(
+  svgString: string,
+  orderedLayerIds: string[]
+): ReorderLayersDetailedResult {
   const { svg } = parseSvgRoot(svgString);
   const layerMap = new Map<string, Element>();
   const existingGroups = Array.from(svg.children).filter(isManagedLayerGroup);
+  const existingIds: string[] = [];
 
   for (const g of existingGroups) {
     const id = g.getAttribute('id');
-    if (id) layerMap.set(id, g);
+    if (id) {
+      layerMap.set(id, g);
+      existingIds.push(id);
+    }
   }
 
   const missing = orderedLayerIds.filter((id) => !layerMap.has(id));
@@ -2480,22 +2546,65 @@ export function reorderLayersSvg(svgString: string, orderedLayerIds: string[]): 
     throw new Error(`Top-level layer(s) not found for reorder: ${missing.join(', ')}`);
   }
 
-  const seen = new Set<string>();
+  const requestedIds: string[] = [];
+  const requestedSet = new Set<string>();
   for (const id of orderedLayerIds) {
-    const g = layerMap.get(id);
-    if (g && !seen.has(id)) {
-      svg.appendChild(g);
-      seen.add(id);
+    if (!requestedSet.has(id)) {
+      requestedSet.add(id);
+      requestedIds.push(id);
     }
   }
-  for (const g of existingGroups) {
-    const id = g.getAttribute('id') || '';
-    if (!seen.has(id)) {
+
+  const omittedLayerIds: string[] = [];
+  const omittedBackdropIds: string[] = [];
+  const omittedBackdropSet = new Set<string>();
+
+  for (const id of existingIds) {
+    if (!requestedSet.has(id)) {
+      omittedLayerIds.push(id);
+      const g = layerMap.get(id)!;
+      if (isBackdropLayerGroup(g, id)) {
+        omittedBackdropIds.push(id);
+        omittedBackdropSet.add(id);
+      }
+    }
+  }
+
+  // Anchor omitted backdrops strictly at index 0 (bottom of stack), never on top.
+  // Preserve non-backdrop omitted layers at their prior relative slots while filling
+  // the remaining slots in exact `orderedLayerIds` order.
+  const remainingExisting = existingIds.filter((id) => !omittedBackdropSet.has(id));
+  const finalOrder: string[] = [...omittedBackdropIds];
+  let reqIdx = 0;
+
+  for (const id of remainingExisting) {
+    if (!requestedSet.has(id)) {
+      finalOrder.push(id);
+    } else if (reqIdx < requestedIds.length) {
+      finalOrder.push(requestedIds[reqIdx++]);
+    }
+  }
+  while (reqIdx < requestedIds.length) {
+    finalOrder.push(requestedIds[reqIdx++]);
+  }
+
+  for (const id of finalOrder) {
+    const g = layerMap.get(id);
+    if (g) {
       svg.appendChild(g);
     }
   }
 
-  return serializeSvgRoot(svg);
+  return {
+    svgString: serializeSvgRoot(svg),
+    finalOrder,
+    omittedLayerIds,
+    omittedBackdropIds,
+  };
+}
+
+export function reorderLayersSvg(svgString: string, orderedLayerIds: string[]): string {
+  return reorderLayersSvgDetailed(svgString, orderedLayerIds).svgString;
 }
 
 export function moveLayerInTreeSvg(
@@ -2802,25 +2911,141 @@ export function pasteLayerMarkupSvg(
     return { svgString, pastedLayerId: null };
   }
 
-  // Hoist any referenced <defs> (e.g. linearGradient / radialGradient) from source document
+  // Hoist all transitively referenced <defs> (gradients, clipPaths, masks, patterns, href chains)
+  // and safely rename colliding IDs when destination <defs> defines the same ID with different markup.
+  const defIdRewrites = new Map<string, string>();
+  const importedDefNodes: Element[] = [];
   if (item.defsSvg && item.defsSvg.trim()) {
-    const neededGradIds = new Set(extractGradientIds(sourceGroup));
-    if (neededGradIds.size > 0) {
+    const collectRefIds = (root: Element): string[] => {
+      const ids = new Set<string>();
+      const nodes = [root, ...Array.from(root.querySelectorAll('*'))];
+      for (const node of nodes) {
+        for (const attr of Array.from(node.attributes)) {
+          const val = attr.value;
+          if (!val || !val.includes('#')) continue;
+          const urlRe = /url\(\s*['"]?#([^)'"\s]+)['"]?\s*\)/gi;
+          let m: RegExpExecArray | null;
+          while ((m = urlRe.exec(val)) !== null) {
+            if (m[1]) ids.add(m[1].trim());
+          }
+          const attrLower = attr.name.toLowerCase();
+          if (attrLower === 'href' || attrLower === 'xlink:href') {
+            const trimmed = val.trim();
+            if (trimmed.startsWith('#') && trimmed.length > 1) {
+              ids.add(trimmed.slice(1));
+            }
+          }
+        }
+      }
+      return Array.from(ids);
+    };
+
+    const defsDoc = new DOMParser().parseFromString(
+      `<svg xmlns="${SVG_NS}">${sanitizeSvgMarkup(item.defsSvg)}</svg>`,
+      'image/svg+xml'
+    );
+    const sourceDefsById = new Map<string, Element>();
+    for (const defNode of Array.from(defsDoc.documentElement.querySelectorAll('[id]'))) {
+      const defId = (defNode.getAttribute('id') || '').trim();
+      if (defId && !sourceDefsById.has(defId)) {
+        sourceDefsById.set(defId, defNode);
+      }
+    }
+
+    // BFS transitive closure of all referenced def IDs starting from sourceGroup
+    const neededDefIds = new Set<string>();
+    const queue = collectRefIds(sourceGroup);
+    while (queue.length > 0) {
+      const nextDefId = queue.shift()!;
+      if (neededDefIds.has(nextDefId)) continue;
+      neededDefIds.add(nextDefId);
+      const defNode = sourceDefsById.get(nextDefId);
+      if (defNode) {
+        for (const transitiveId of collectRefIds(defNode)) {
+          if (!neededDefIds.has(transitiveId)) {
+            queue.push(transitiveId);
+          }
+        }
+      }
+    }
+
+    if (neededDefIds.size > 0) {
       const studioDefs = getOrCreateDefs(doc, svg);
-      const defsDoc = new DOMParser().parseFromString(
-        `<svg xmlns="${SVG_NS}">${sanitizeSvgMarkup(item.defsSvg)}</svg>`,
-        'image/svg+xml'
-      );
-      const defNodes = Array.from(defsDoc.documentElement.querySelectorAll('[id]'));
-      for (const defNode of defNodes) {
-        const defId = defNode.getAttribute('id');
-        if (!defId || !neededGradIds.has(defId)) continue;
-        if (!studioDefs.querySelector(`[id="${CSS.escape(defId)}"]`)) {
-          studioDefs.appendChild(doc.importNode(defNode, true));
+      const serializer = new XMLSerializer();
+      const usedDefIds = new Set<string>();
+      for (const el of Array.from(svg.querySelectorAll('[id]'))) {
+        const eid = (el.getAttribute('id') || '').trim();
+        if (eid) usedDefIds.add(eid);
+      }
+
+      for (const defId of neededDefIds) {
+        const defNode = sourceDefsById.get(defId);
+        if (!defNode) continue;
+        const existingDef = studioDefs.querySelector(`[id="${CSS.escape(defId)}"]`);
+        if (!existingDef) {
+          const clonedDef = doc.importNode(defNode, true) as Element;
+          studioDefs.appendChild(clonedDef);
+          importedDefNodes.push(clonedDef);
+          usedDefIds.add(defId);
+        } else {
+          const existingNorm = serializer
+            .serializeToString(existingDef)
+            .replace(/\s+xmlns(?:[:\w-]+)?="[^"]*"/g, '')
+            .trim();
+          const incomingNorm = serializer
+            .serializeToString(defNode)
+            .replace(/\s+xmlns(?:[:\w-]+)?="[^"]*"/g, '')
+            .trim();
+          if (existingNorm !== incomingNorm) {
+            let renamedId = `${defId}_copy`;
+            let suffix = 2;
+            while (usedDefIds.has(renamedId)) {
+              renamedId = `${defId}_copy_${suffix++}`;
+            }
+            usedDefIds.add(renamedId);
+            defIdRewrites.set(defId, renamedId);
+            const clonedDef = doc.importNode(defNode, true) as Element;
+            clonedDef.setAttribute('id', renamedId);
+            studioDefs.appendChild(clonedDef);
+            importedDefNodes.push(clonedDef);
+          }
         }
       }
     }
   }
+
+  const applyDefIdRewrites = (root: Element) => {
+    if (defIdRewrites.size === 0) return;
+    const nodes = [root, ...Array.from(root.querySelectorAll('*'))];
+    for (const node of nodes) {
+      for (const attr of Array.from(node.attributes)) {
+        if (!attr.value || !attr.value.includes('#')) continue;
+        let updated = attr.value.replace(
+          /url\(\s*(['"]?)#([^)'"\s]+)\1\s*\)/gi,
+          (full, q: string, refId: string) => {
+            const mapped = defIdRewrites.get(refId);
+            return mapped ? `url(${q}#${mapped}${q})` : full;
+          }
+        );
+        const attrLower = attr.name.toLowerCase();
+        if (attrLower === 'href' || attrLower === 'xlink:href') {
+          const trimmed = updated.trim();
+          if (trimmed.startsWith('#')) {
+            const mapped = defIdRewrites.get(trimmed.slice(1));
+            if (mapped) updated = `#${mapped}`;
+          }
+        }
+        if (updated !== attr.value) {
+          node.setAttribute(attr.name, updated);
+        }
+      }
+    }
+  };
+
+  for (const defNode of importedDefNodes) {
+    applyDefIdRewrites(defNode);
+  }
+  applyDefIdRewrites(sourceGroup);
 
   const existingIds = getAllManagedLayerIds(svg);
   const baseId = sanitizeLayerId(item.name || item.id);
@@ -3240,10 +3465,7 @@ function roundNoisyNumberToken(raw: string, decimals = 2): string {
  * data to 2 decimal places while strictly preserving arc `large-arc-flag` and `sweep-flag` bits.
  */
 function roundPathDataNumbers(d: string): string {
-  if (!/(?:\.\d{3,}|[eE][+-]?\d+)/.test(d)) return d;
-  return d.replace(/[+-]?(?:\d+\.\d+|\.\d+|\d+)(?:[eE][+-]?\d+)?/g, (token) =>
-    roundNoisyNumberToken(token, 2)
-  );
+  return roundSvgPathDataNumbers(d, 2);
 }
 
 function roundTransformAttrNumbers(transform: string): string {
@@ -3700,13 +3922,10 @@ export function prepareExportSvg(
     const rawId = (g.getAttribute('id') || '').trim();
     const rawDataName = (g.getAttribute('data-name') || '').trim();
     const isTopLevel = g.parentElement === svg;
-    const isTopLevelBg = isTopLevel && isExportBackgroundGroup(g);
 
-    if (
-      rawId === '00_Background' ||
-      rawId === 'Background' ||
-      (isTopLevelBg && !usedExportIds.has('Background'))
-    ) {
+    // Only normalize explicit legacy/synthesized "00_Background" / "Background" IDs;
+    // preserve semantic BG_* top-level group names (e.g., BG_Sky, BG_Environment, BG_Backdrop).
+    if (rawId === '00_Background' || rawId === 'Background') {
       let bgId = 'Background';
       let suffix = 2;
       while (usedExportIds.has(bgId)) {
@@ -3723,12 +3942,30 @@ export function prepareExportSvg(
       continue;
     }
 
+    // Preserve Illustrator blend-mode suffix conventions (*_Screen / *_Multiply) from rawId or CSS blend mode
+    const ownBlend = extractOwnBlendMode(g);
+    let requiredBlendSuffix = '';
+    if (/_Screen(?:$|_)/i.test(rawId) || ownBlend === 'screen') {
+      requiredBlendSuffix = '_Screen';
+    } else if (/_Multiply(?:$|_)/i.test(rawId) || ownBlend === 'multiply') {
+      requiredBlendSuffix = '_Multiply';
+    }
+
     const friendlyName = rawDataName || rawId;
-    const cleanBase = sanitizeLayerId(friendlyName || 'Artwork');
+    let cleanBase = sanitizeLayerId(friendlyName || 'Artwork');
+    if (requiredBlendSuffix && !BLEND_SUFFIX_ID_RE.test(cleanBase)) {
+      cleanBase = `${cleanBase}${requiredBlendSuffix}`;
+    }
+
     let finalId = cleanBase;
     let suffix = 2;
     while (usedExportIds.has(finalId)) {
-      finalId = `${cleanBase}_${suffix++}`;
+      if (requiredBlendSuffix && finalId.endsWith(requiredBlendSuffix)) {
+        const stem = cleanBase.slice(0, cleanBase.length - requiredBlendSuffix.length);
+        finalId = `${stem}_${suffix++}${requiredBlendSuffix}`;
+      } else {
+        finalId = `${cleanBase}_${suffix++}`;
+      }
     }
     usedExportIds.add(finalId);
     g.setAttribute('id', finalId);
@@ -3764,6 +4001,140 @@ export function prepareExportSvg(
       }
     }
 
+    // Helper: detect if an element already carries a clip-path whose <clipPath> <rect>s are strictly within [0, width] x [0, height]
+    const isAlreadyClippedWithinArtboard = (el: Element): boolean => {
+      const rawClip = (el.getAttribute('clip-path') || '').trim();
+      const match = rawClip.match(/url\(\s*['"]?#([^)'"\s]+)['"]?\s*\)/i);
+      if (!match) return false;
+      const cp = svg.querySelector(`defs clipPath[id="${CSS.escape(match[1])}"]`);
+      if (!cp) return false;
+      const rects = Array.from(cp.querySelectorAll('rect'));
+      if (rects.length === 0 || rects.length !== cp.children.length) return false;
+      const elMat = getElementWorldMatrix2D(el);
+      for (const r of rects) {
+        const rx = Number.parseFloat(r.getAttribute('x') || '0');
+        const ry = Number.parseFloat(r.getAttribute('y') || '0');
+        const rw = Number.parseFloat(r.getAttribute('width') || '0');
+        const rh = Number.parseFloat(r.getAttribute('height') || '0');
+        if (!Number.isFinite(rx) || !Number.isFinite(ry) || !Number.isFinite(rw) || !Number.isFinite(rh)) {
+          return false;
+        }
+        const tb = transformLocalBoundsByMatrix2D(
+          { minX: rx, minY: ry, maxX: rx + rw, maxY: ry + rh },
+          elMat
+        );
+        if (tb.minX < -0.5 || tb.minY < -0.5 || tb.maxX > width + 0.5 || tb.maxY > height + 0.5) {
+          return false;
+        }
+      }
+      return true;
+    };
+
+    const hasBlendModeInSubtree = (el: Element): boolean => {
+      const own = extractOwnBlendMode(el);
+      if (own && own !== 'normal') return true;
+      for (const desc of Array.from(el.querySelectorAll('*'))) {
+        if (desc.closest('defs')) continue;
+        const b = extractOwnBlendMode(desc);
+        if (b && b !== 'normal') return true;
+      }
+      return false;
+    };
+
+    const isLeafOverflowingArtboard = (leaf: Element): boolean => {
+      const tol = 0.5;
+      const mat = getElementWorldMatrix2D(leaf);
+      const outside = (x: number, y: number): boolean => {
+        const pt = applyMatrix2D(mat, x, y);
+        return pt.x < -tol || pt.y < -tol || pt.x > width + tol || pt.y > height + tol;
+      };
+      const tag = leaf.tagName.toLowerCase();
+      if (tag === 'rect') {
+        const x = Number.parseFloat(leaf.getAttribute('x') || '0');
+        const y = Number.parseFloat(leaf.getAttribute('y') || '0');
+        const w = Number.parseFloat(leaf.getAttribute('width') || '0');
+        const h = Number.parseFloat(leaf.getAttribute('height') || '0');
+        return outside(x, y) || outside(x + w, y) || outside(x, y + h) || outside(x + w, y + h);
+      }
+      if (tag === 'circle') {
+        const cx = Number.parseFloat(leaf.getAttribute('cx') || '0');
+        const cy = Number.parseFloat(leaf.getAttribute('cy') || '0');
+        const r = Number.parseFloat(leaf.getAttribute('r') || '0');
+        return outside(cx - r, cy) || outside(cx + r, cy) || outside(cx, cy - r) || outside(cx, cy + r);
+      }
+      if (tag === 'ellipse') {
+        const cx = Number.parseFloat(leaf.getAttribute('cx') || '0');
+        const cy = Number.parseFloat(leaf.getAttribute('cy') || '0');
+        const rx = Number.parseFloat(leaf.getAttribute('rx') || '0');
+        const ry = Number.parseFloat(leaf.getAttribute('ry') || '0');
+        return outside(cx - rx, cy) || outside(cx + rx, cy) || outside(cx, cy - ry) || outside(cx, cy + ry);
+      }
+      if (tag === 'line') {
+        const x1 = Number.parseFloat(leaf.getAttribute('x1') || '0');
+        const y1 = Number.parseFloat(leaf.getAttribute('y1') || '0');
+        const x2 = Number.parseFloat(leaf.getAttribute('x2') || '0');
+        const y2 = Number.parseFloat(leaf.getAttribute('y2') || '0');
+        return outside(x1, y1) || outside(x2, y2);
+      }
+      if (tag === 'polygon' || tag === 'polyline') {
+        const nums = (leaf.getAttribute('points') || '').match(/-?\d*\.?\d+(?:e[+-]?\d+)?/gi);
+        if (!nums) return false;
+        for (let i = 0; i + 1 < nums.length; i += 2) {
+          if (outside(Number.parseFloat(nums[i]), Number.parseFloat(nums[i + 1]))) return true;
+        }
+        return false;
+      }
+      if (tag === 'path') {
+        const commands = parseSvgPathCommands(leaf.getAttribute('d') || '');
+        let cx = 0;
+        let cy = 0;
+        let sx = 0;
+        let sy = 0;
+        for (const { upper, rel, args } of commands) {
+          if (upper === 'Z') {
+            cx = sx;
+            cy = sy;
+          } else if (upper === 'M' || upper === 'L' || upper === 'T') {
+            cx = rel ? cx + args[0] : args[0];
+            cy = rel ? cy + args[1] : args[1];
+            if (upper === 'M') {
+              sx = cx;
+              sy = cy;
+            }
+            if (outside(cx, cy)) return true;
+          } else if (upper === 'H') {
+            cx = rel ? cx + args[0] : args[0];
+            if (outside(cx, cy)) return true;
+          } else if (upper === 'V') {
+            cy = rel ? cy + args[0] : args[0];
+            if (outside(cx, cy)) return true;
+          } else if (upper === 'C') {
+            const [x1, y1, x2, y2, x, y] = args;
+            if (
+              outside(rel ? cx + x1 : x1, rel ? cy + y1 : y1) ||
+              outside(rel ? cx + x2 : x2, rel ? cy + y2 : y2)
+            ) {
+              return true;
+            }
+            cx = rel ? cx + x : x;
+            cy = rel ? cy + y : y;
+            if (outside(cx, cy)) return true;
+          } else if (upper === 'S' || upper === 'Q') {
+            const [x1, y1, x, y] = args;
+            if (outside(rel ? cx + x1 : x1, rel ? cy + y1 : y1)) return true;
+            cx = rel ? cx + x : x;
+            cy = rel ? cy + y : y;
+            if (outside(cx, cy)) return true;
+          } else if (upper === 'A') {
+            cx = rel ? cx + args[5] : args[5];
+            cy = rel ? cy + args[6] : args[6];
+            if (outside(cx, cy)) return true;
+          }
+        }
+      }
+      return false;
+    };
+
     // 2. Clip top-level groups that overflow [0, width] x [0, height]
     const topLevelGroups = Array.from(svg.children).filter(
       (child) => child.tagName.toLowerCase() === 'g'
@@ -3783,16 +4154,79 @@ export function prepareExportSvg(
       clipPath.appendChild(clipRect);
       defs.appendChild(clipPath);
 
-      topLevelGroups.forEach((child, idx) => {
-        if (overflowingIndices.has(idx)) {
-          if (child.hasAttribute('clip-path')) {
-            const wrapper = doc.createElementNS(SVG_NS, 'g');
-            wrapper.setAttribute('clip-path', 'url(#Artboard_Clip)');
-            child.parentNode?.insertBefore(wrapper, child);
-            wrapper.appendChild(child);
-          } else {
-            child.setAttribute('clip-path', 'url(#Artboard_Clip)');
+      let localClipCounter = 0;
+      const getArtboardClipIdForElement = (el: Element): string => {
+        const mat = getElementWorldMatrix2D(el);
+        if (isIdentityMatrix2D(mat)) {
+          return 'Artboard_Clip';
+        }
+        const inv = invertMatrix2D(mat);
+        if (!inv) {
+          return 'Artboard_Clip';
+        }
+        localClipCounter += 1;
+        let clipId = `Artboard_Clip_${localClipCounter}`;
+        while (defs.querySelector(`[id="${CSS.escape(clipId)}"]`)) {
+          localClipCounter += 1;
+          clipId = `Artboard_Clip_${localClipCounter}`;
+        }
+        const c1 = applyMatrix2D(inv, 0, 0);
+        const c2 = applyMatrix2D(inv, width, 0);
+        const c3 = applyMatrix2D(inv, width, height);
+        const c4 = applyMatrix2D(inv, 0, height);
+        const localCp = doc.createElementNS(SVG_NS, 'clipPath');
+        localCp.setAttribute('id', clipId);
+        const poly = doc.createElementNS(SVG_NS, 'polygon');
+        poly.setAttribute(
+          'points',
+          `${cleanFloat(c1.x, 2)},${cleanFloat(c1.y, 2)} ${cleanFloat(c2.x, 2)},${cleanFloat(c2.y, 2)} ${cleanFloat(c3.x, 2)},${cleanFloat(c3.y, 2)} ${cleanFloat(c4.x, 2)},${cleanFloat(c4.y, 2)}`
+        );
+        localCp.appendChild(poly);
+        defs.appendChild(localCp);
+        return clipId;
+      };
+
+      const clipOverflowingLeavesSafely = (groupEl: Element) => {
+        const leaves = Array.from(
+          groupEl.querySelectorAll('path,rect,circle,ellipse,polygon,polyline,line')
+        );
+        for (const leaf of leaves) {
+          if (leaf.closest('defs')) continue;
+          // Never overwrite an existing clip-path on a leaf or re-clip leaves already inside a safe artboard clip
+          if (leaf.hasAttribute('clip-path')) continue;
+          let ancestorSafeClip = false;
+          let cur: Element | null = leaf.parentElement;
+          while (cur && cur !== svg) {
+            if (cur.hasAttribute('clip-path') && isAlreadyClippedWithinArtboard(cur)) {
+              ancestorSafeClip = true;
+              break;
+            }
+            cur = cur.parentElement;
           }
+          if (ancestorSafeClip) continue;
+          if (!isLeafOverflowingArtboard(leaf)) continue;
+          const clipId = getArtboardClipIdForElement(leaf);
+          leaf.setAttribute('clip-path', `url(#${clipId})`);
+        }
+      };
+
+      topLevelGroups.forEach((child, idx) => {
+        if (!overflowingIndices.has(idx)) return;
+
+        // If the top-level group is ALREADY clipped strictly inside [0, width] x [0, height]
+        // (e.g. create_water_reflection's clamped waterline_clip), leave it intact with zero extra wrappers.
+        if (child.hasAttribute('clip-path') && isAlreadyClippedWithinArtboard(child)) {
+          return;
+        }
+
+        // If the overflowing group uses or contains mix-blend-mode, NEVER place clip-path on the
+        // ancestor <g> (which would create an isolated compositing context and break Screen/Multiply);
+        // apply artboard clipping safely on overflowing unclipped leaves only.
+        if (hasBlendModeInSubtree(child) || child.hasAttribute('clip-path')) {
+          clipOverflowingLeavesSafely(child);
+        } else {
+          const clipId = getArtboardClipIdForElement(child);
+          child.setAttribute('clip-path', `url(#${clipId})`);
         }
       });
     }

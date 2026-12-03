@@ -80,7 +80,12 @@ function loadOrCreateEnvMcp(): McpEnvConfig {
       `MCP_HTTP_PORT=${port}`,
       '',
     ].join('\n');
-    fs.writeFileSync(ENV_MCP_PATH, content, 'utf8');
+    fs.writeFileSync(ENV_MCP_PATH, content, { encoding: 'utf8', mode: 0o600 });
+    try {
+      fs.chmodSync(ENV_MCP_PATH, 0o600);
+    } catch {
+      // Best effort on platforms that ignore POSIX chmod
+    }
   }
 
   return {
@@ -91,11 +96,11 @@ function loadOrCreateEnvMcp(): McpEnvConfig {
   };
 }
 
-function loadTokens(): Map<string, TokenRecord> {
+function loadTokens(tokensPath: string | null = TOKENS_PATH): Map<string, TokenRecord> {
   const map = new Map<string, TokenRecord>();
-  if (!fs.existsSync(TOKENS_PATH)) return map;
+  if (!tokensPath || !fs.existsSync(tokensPath)) return map;
   try {
-    const parsed = JSON.parse(fs.readFileSync(TOKENS_PATH, 'utf8')) as TokenRecord[];
+    const parsed = JSON.parse(fs.readFileSync(tokensPath, 'utf8')) as TokenRecord[];
     const now = Date.now();
     for (const rec of parsed) {
       if (rec && rec.token && rec.expiresAt > now) {
@@ -108,10 +113,26 @@ function loadTokens(): Map<string, TokenRecord> {
   return map;
 }
 
-function saveTokens(map: Map<string, TokenRecord>): void {
+function saveTokens(map: Map<string, TokenRecord>, tokensPath: string | null = TOKENS_PATH): void {
+  if (!tokensPath) return;
   const now = Date.now();
   const valid = Array.from(map.values()).filter((t) => t.expiresAt > now);
-  fs.writeFileSync(TOKENS_PATH, JSON.stringify(valid, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(tokensPath, JSON.stringify(valid, null, 2) + '\n', {
+    encoding: 'utf8',
+    mode: 0o600,
+  });
+  try {
+    fs.chmodSync(tokensPath, 0o600);
+  } catch {
+    // Best effort on platforms that ignore POSIX chmod
+  }
+}
+
+function timingSafeEqualString(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
 }
 
 function getBaseUrl(req: IncomingMessage, port: number): string {
@@ -220,6 +241,16 @@ function verifyPkceS256(verifier: string, challenge: string): boolean {
   return digest === challenge;
 }
 
+export function isValidOAuthRedirectUri(rawUri: string): boolean {
+  if (!rawUri || typeof rawUri !== 'string') return false;
+  try {
+    const parsed = new URL(rawUri);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 function renderAuthorizeHtml(params: {
   clientId: string;
   redirectUri: string;
@@ -274,17 +305,57 @@ function renderAuthorizeHtml(params: {
 </html>`;
 }
 
-export async function startHttpServer(): Promise<void> {
-  const cfg = loadOrCreateEnvMcp();
-  const bridge = new StudioWebSocketBridge(cfg.MCP_HTTP_PORT);
+export interface McpHttpAppOptions {
+  config?: McpEnvConfig;
+  bridge?: StudioWebSocketBridge;
+  /** Pass null to keep tokens strictly in memory (ideal for isolated tests). */
+  tokensPath?: string | null;
+}
+
+export function createMcpHttpApp(options?: McpHttpAppOptions): {
+  httpServer: http.Server;
+  bridge: StudioWebSocketBridge;
+  config: McpEnvConfig;
+  stopCleanup: () => void;
+} {
+  const cfg = options?.config ?? loadOrCreateEnvMcp();
+  const bridge = options?.bridge ?? new StudioWebSocketBridge(cfg.MCP_HTTP_PORT);
+  const tokensPath = options?.tokensPath === undefined ? TOKENS_PATH : options.tokensPath;
   const authCodes = new Map<string, AuthCodeRecord>();
-  const tokens = loadTokens();
-  const registeredClients = new Map<string, { client_id: string; client_secret?: string; redirect_uris: string[] }>();
+  const tokens = loadTokens(tokensPath);
+  const registeredClients = new Map<
+    string,
+    { client_id: string; client_secret?: string; redirect_uris: string[] }
+  >();
   registeredClients.set(cfg.OAUTH_CLIENT_ID, {
     client_id: cfg.OAUTH_CLIENT_ID,
     client_secret: cfg.OAUTH_CLIENT_SECRET,
     redirect_uris: [],
   });
+
+  const pruneExpired = () => {
+    const now = Date.now();
+    for (const [codeKey, rec] of authCodes.entries()) {
+      if (rec.expiresAt <= now) {
+        authCodes.delete(codeKey);
+      }
+    }
+    let tokensPruned = false;
+    for (const [tokKey, rec] of tokens.entries()) {
+      if (rec.expiresAt <= now) {
+        tokens.delete(tokKey);
+        tokensPruned = true;
+      }
+    }
+    if (tokensPruned) {
+      saveTokens(tokens, tokensPath);
+    }
+  };
+
+  const cleanupTimer = setInterval(pruneExpired, 5 * 60_000);
+  if (typeof cleanupTimer.unref === 'function') {
+    cleanupTimer.unref();
+  }
 
   const httpServer = http.createServer(async (req, res) => {
     setCorsHeaders(res);
@@ -374,23 +445,76 @@ export async function startHttpServer(): Promise<void> {
       // RFC 7591 Dynamic Client Registration
       if (req.method === 'POST' && pathname === '/register') {
         const raw = await readRawBody(req);
-        const body = raw ? (JSON.parse(raw) as { redirect_uris?: string[]; client_name?: string }) : {};
+        let body: {
+          redirect_uris?: unknown;
+          client_name?: string;
+          token_endpoint_auth_method?: string;
+        } = {};
+        if (raw && raw.trim()) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+              sendJson(res, 400, {
+                error: 'invalid_client_metadata',
+                error_description: 'Registration payload must be a JSON object',
+              });
+              return;
+            }
+            body = parsed as typeof body;
+          } catch {
+            sendJson(res, 400, {
+              error: 'invalid_client_metadata',
+              error_description: 'Invalid JSON body',
+            });
+            return;
+          }
+        }
+
+        const redirectUris: string[] = [];
+        if (body.redirect_uris !== undefined) {
+          if (!Array.isArray(body.redirect_uris)) {
+            sendJson(res, 400, {
+              error: 'invalid_redirect_uri',
+              error_description: 'redirect_uris must be an array of valid http(s) URLs',
+            });
+            return;
+          }
+          for (const entry of body.redirect_uris) {
+            if (typeof entry !== 'string' || !isValidOAuthRedirectUri(entry)) {
+              sendJson(res, 400, {
+                error: 'invalid_redirect_uri',
+                error_description: 'Each redirect_uri must be a valid http(s) URL',
+              });
+              return;
+            }
+            redirectUris.push(entry);
+          }
+        }
+
+        const authMethod =
+          body.token_endpoint_auth_method === 'none'
+            ? 'none'
+            : body.token_endpoint_auth_method === 'client_secret_basic'
+              ? 'client_secret_basic'
+              : 'client_secret_post';
         const clientId = `vm_dyn_${crypto.randomBytes(6).toString('hex')}`;
-        const clientSecret = crypto.randomBytes(20).toString('hex');
-        const redirectUris = Array.isArray(body.redirect_uris) ? body.redirect_uris : [];
+        const clientSecret =
+          authMethod === 'none' ? undefined : crypto.randomBytes(20).toString('hex');
         registeredClients.set(clientId, {
           client_id: clientId,
-          client_secret: clientSecret,
+          ...(clientSecret ? { client_secret: clientSecret } : {}),
           redirect_uris: redirectUris,
         });
         sendJson(res, 201, {
           client_id: clientId,
-          client_secret: clientSecret,
-          client_name: body.client_name || 'Gemini MCP Client',
+          ...(clientSecret ? { client_secret: clientSecret } : {}),
+          client_name: typeof body.client_name === 'string' && body.client_name.trim()
+            ? body.client_name.trim()
+            : 'Gemini MCP Client',
           redirect_uris: redirectUris,
           grant_types: ['authorization_code'],
           response_types: ['code'],
-          token_endpoint_auth_method: 'client_secret_post',
+          token_endpoint_auth_method: authMethod,
         });
         return;
       }
@@ -408,6 +532,18 @@ export async function startHttpServer(): Promise<void> {
           sendJson(res, 400, { error: 'invalid_request', error_description: 'Missing client_id or redirect_uri' });
           return;
         }
+        if (!isValidOAuthRedirectUri(redirectUri)) {
+          sendJson(res, 400, { error: 'invalid_request', error_description: 'Invalid redirect_uri: must be a valid http(s) URL' });
+          return;
+        }
+        const registered = registeredClients.get(clientId);
+        if (registered && registered.redirect_uris.length > 0 && !registered.redirect_uris.includes(redirectUri)) {
+          sendJson(res, 400, {
+            error: 'invalid_request',
+            error_description: 'redirect_uri is not registered for this client_id',
+          });
+          return;
+        }
         sendHtml(
           res,
           200,
@@ -418,6 +554,7 @@ export async function startHttpServer(): Promise<void> {
 
       // OAuth 2.1 Authorization Endpoint (POST)
       if (req.method === 'POST' && pathname === '/authorize') {
+        pruneExpired();
         const raw = await readRawBody(req);
         const form = new URLSearchParams(raw);
         const clientId = form.get('client_id') || '';
@@ -428,7 +565,20 @@ export async function startHttpServer(): Promise<void> {
         const codeChallengeMethod = form.get('code_challenge_method') || 'S256';
         const passcode = form.get('passcode') || '';
 
-        if (passcode !== cfg.OAUTH_PASSCODE) {
+        if (!clientId || !isValidOAuthRedirectUri(redirectUri)) {
+          sendJson(res, 400, { error: 'invalid_request', error_description: 'Invalid client_id or redirect_uri' });
+          return;
+        }
+        const registered = registeredClients.get(clientId);
+        if (registered && registered.redirect_uris.length > 0 && !registered.redirect_uris.includes(redirectUri)) {
+          sendJson(res, 400, {
+            error: 'invalid_request',
+            error_description: 'redirect_uri is not registered for this client_id',
+          });
+          return;
+        }
+
+        if (!timingSafeEqualString(passcode, cfg.OAUTH_PASSCODE)) {
           sendHtml(
             res,
             403,
@@ -465,11 +615,25 @@ export async function startHttpServer(): Promise<void> {
 
       // OAuth 2.1 Token Endpoint
       if (req.method === 'POST' && pathname === '/token') {
+        pruneExpired();
         const raw = await readRawBody(req);
         const contentType = req.headers['content-type'] || '';
-        const params = contentType.includes('application/json')
-          ? new URLSearchParams(JSON.parse(raw || '{}') as Record<string, string>)
-          : new URLSearchParams(raw);
+        let params: URLSearchParams;
+        if (contentType.includes('application/json')) {
+          try {
+            const parsed = JSON.parse(raw || '{}');
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+              sendJson(res, 400, { error: 'invalid_request', error_description: 'Invalid JSON body' });
+              return;
+            }
+            params = new URLSearchParams(parsed as Record<string, string>);
+          } catch {
+            sendJson(res, 400, { error: 'invalid_request', error_description: 'Invalid JSON body' });
+            return;
+          }
+        } else {
+          params = new URLSearchParams(raw);
+        }
 
         let clientId = params.get('client_id') || '';
         let clientSecret = params.get('client_secret') || '';
@@ -500,6 +664,11 @@ export async function startHttpServer(): Promise<void> {
           return;
         }
 
+        if (clientId && clientId !== record.clientId) {
+          sendJson(res, 400, { error: 'invalid_grant', error_description: 'client_id mismatch' });
+          return;
+        }
+
         if (record.redirectUri !== redirectUri) {
           sendJson(res, 400, { error: 'invalid_grant', error_description: 'redirect_uri mismatch' });
           return;
@@ -512,21 +681,24 @@ export async function startHttpServer(): Promise<void> {
           }
         }
 
-        const registered = registeredClients.get(clientId || record.clientId);
-        if (registered?.client_secret && clientSecret && registered.client_secret !== clientSecret) {
-          sendJson(res, 401, { error: 'invalid_client' });
-          return;
+        const effectiveClientId = clientId || record.clientId;
+        const registered = registeredClients.get(effectiveClientId);
+        if (registered?.client_secret) {
+          if (!clientSecret || !timingSafeEqualString(registered.client_secret, clientSecret)) {
+            sendJson(res, 401, { error: 'invalid_client' });
+            return;
+          }
         }
 
         const accessToken = crypto.randomBytes(32).toString('base64url');
         const expiresIn = 86_400; // 24 hours
         tokens.set(accessToken, {
           token: accessToken,
-          clientId: clientId || record.clientId,
+          clientId: effectiveClientId,
           scope: record.scope,
           expiresAt: Date.now() + expiresIn * 1000,
         });
-        saveTokens(tokens);
+        saveTokens(tokens, tokensPath);
 
         sendJson(res, 200, {
           access_token: accessToken,
@@ -625,6 +797,16 @@ export async function startHttpServer(): Promise<void> {
   });
 
   configureHttpServerTimeouts(httpServer);
+  return {
+    httpServer,
+    bridge,
+    config: cfg,
+    stopCleanup: () => clearInterval(cleanupTimer),
+  };
+}
+
+export async function startHttpServer(): Promise<void> {
+  const { httpServer, bridge, config: cfg, stopCleanup } = createMcpHttpApp();
   bridge.start(httpServer);
   const stopTunnelMonitor = startNgrokTunnelMonitor({
     port: cfg.MCP_HTTP_PORT,
@@ -642,6 +824,7 @@ export async function startHttpServer(): Promise<void> {
   });
 
   const shutdown = async () => {
+    stopCleanup();
     stopTunnelMonitor();
     bridge.close();
     httpServer.close();

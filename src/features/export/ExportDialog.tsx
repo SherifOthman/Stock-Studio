@@ -129,7 +129,7 @@ export const ExportDialog: React.FC = () => {
       const adapter = getActiveRenderAdapter();
       const blob = await adapter.exportSvg(doc, {
         filename: `${safeBaseName}.svg`,
-        backgroundMode: 'solid',
+        backgroundMode: doc.artboard.backgroundMode,
         flattenOpacity: false,
         includeHiddenLayers: svgIncludeHidden,
         clipToArtboard: true,

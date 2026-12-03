@@ -6,6 +6,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { StudioWebSocketBridge } from './bridge.js';
 import {
+  clipSvgLayerToArtboard,
   extractPrimarySvgStyle,
   GeometryPathInput,
   GeometryStyleOptions,
@@ -34,6 +35,7 @@ import {
   runWrapToCylinder,
 } from './vectorToolsEngine.js';
 import {
+  getInspectionShotsDir,
   saveInspectionShotsToDisk,
   saveTabOverviewShotsToDisk,
 } from './inspectionManager.js';
@@ -57,7 +59,7 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MC
   - Name every layer strictly matching its actual visual contents.
   - NEVER end stroked paths directly on artboard boundary edges — keep strokes at least 1px inside \`[1, width-1] × [1, height-1]\` or closed-clipped so Illustrator's EPS \`HiResBoundingBox\` never exceeds artboard width/height by sub-pixel stroke caps.
 - **PROPORTIONAL SHADING & EFFECT RESTRAINT:** Apply gradients, \`*_Multiply\` cast shadows, \`*_Screen\` glows, and 3D helpers strictly in proportion to the scene's lighting, scale, and visual style. Do NOT over-render, exaggerate shadows/glows, or cram unnecessary effects onto surfaces where clean minimal shading reads better.
-- Check open tabs (\`list_document_tabs\` / \`inspect_scene\`) before starting a new illustration; open a fresh tab with \`create_document_tab\` rather than overwriting existing artwork. MCP tracks \`mcpActiveTabId\` independently of human UI tab browsing (default artboard \`5334×3000\`, \`16:9-4k\`).
+- Check open tabs (\`list_document_tabs\` / \`inspect_scene\`) and the saved Project Gallery (\`list_gallery_projects\` / \`inspect_gallery_project\`) before starting a new illustration so you never duplicate an existing concept or overwrite live work; open a fresh tab with \`create_document_tab\` for brand-new ideas, or call \`open_gallery_project\` to reopen a saved/accidentally closed tab and resume editing seamlessly. Gallery access is strictly read / inspect / reopen-only (deleting saved gallery projects is permanently disabled). MCP tracks \`mcpActiveTabId\` independently of human UI tab browsing (default artboard \`5334×3000\`, \`16:9-4k\`).
 
 ## 2. Mandatory Microstock & Adobe Illustrator SVG-to-EPS-10 Engineering Rules (Non-Negotiable)
 - NEVER use \`<filter>\`, \`<feGaussianBlur>\`, \`<image>\`, \`<text>\`/\`<tspan>\`, or \`<mask>\`.
@@ -315,6 +317,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     'export_clean_svg',
     'capture_inspection_shots',
     'list_document_tabs',
+    'list_gallery_projects',
+    'inspect_gallery_project',
   ]);
 
   const runSerialized = <T>(tabId: string | undefined, fn: () => Promise<T>): Promise<T> =>
@@ -507,6 +511,349 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
+  // 0B. Project Gallery (Read / Inspect / Reopen ONLY — NO Deletion Allowed)
+  studioServer.tool(
+    'list_gallery_projects',
+    'Browse all saved & open projects in the VectorMotion Studio Project Gallery (read-only — strictly NO delete capability). Use this to review existing concepts before creating a new illustration so ideas are never duplicated, or to find an accidentally closed/saved tab that needs to be reopened. Returns project IDs, names, dimensions, `isPattern`, `isOpenInTab`, `updatedAtIso`, `layerCount`, `topLevelLayers`, `dominantColors`, and optional rendered preview thumbnails (both inline MCP image blocks and optional disk export to `inspection-shots/gallery-overview/`).',
+    {
+      search: z
+        .string()
+        .max(120)
+        .optional()
+        .describe('Optional case-insensitive filter matching project name, ID, or any layer ID/name inside the project.'),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(200)
+        .optional()
+        .describe('Maximum number of gallery projects to return (most recently updated first).'),
+      includeThumbnails: z
+        .boolean()
+        .optional()
+        .describe('When true, renders offscreen JPEG preview thumbnails for up to `maxThumbnails` projects and returns them as MCP image blocks alongside the structured text catalog.'),
+      maxThumbnails: z
+        .number()
+        .int()
+        .min(1)
+        .max(24)
+        .optional()
+        .describe('Maximum number of thumbnails to render when `includeThumbnails: true` (default 12).'),
+      thumbnailMaxDim: z
+        .number()
+        .int()
+        .min(160)
+        .max(1200)
+        .optional()
+        .describe('Maximum pixel dimension for rendered thumbnails (default 480).'),
+      saveThumbnailsToInspectionFolder: z
+        .boolean()
+        .optional()
+        .describe('When true with `includeThumbnails: true`, also saves the rendered gallery thumbnails into `inspection-shots/gallery-overview/` so the user can view or attach them easily.'),
+    },
+    async (args) => {
+      const includeThumbnails = args?.includeThumbnails === true;
+      const res = await bridge.executeCommand<{
+        totalInGallery: number;
+        matchedCount: number;
+        returnedCount: number;
+        openCount: number;
+        closedCount: number;
+        projects: Array<
+          Record<string, unknown> & {
+            id?: string;
+            name?: string;
+            isOpenInTab?: boolean;
+            isActiveUiTab?: boolean;
+            isMcpTarget?: boolean;
+          }
+        >;
+        thumbnails?: Array<{
+          projectId: string;
+          name: string;
+          dataUrl: string;
+          width: number;
+          height: number;
+        }>;
+      }>({
+        type: 'list_gallery_projects',
+        ...(args?.search ? { search: args.search } : {}),
+        ...(args?.limit !== undefined ? { limit: args.limit } : {}),
+        includeThumbnails,
+        ...(args?.maxThumbnails !== undefined ? { maxThumbnails: args.maxThumbnails } : {}),
+        ...(args?.thumbnailMaxDim !== undefined ? { thumbnailMaxDim: args.thumbnailMaxDim } : {}),
+      });
+
+      if (!res.ok || !res.data) {
+        return formatToolResult(res);
+      }
+
+      const mcpTarget = getBridgeMcpTabId();
+      const { thumbnails, projects, ...restMeta } = res.data;
+      const annotatedProjects = (projects ?? []).map((p) => {
+        const pid = typeof p.id === 'string' ? p.id : undefined;
+        const isOpen = Boolean(p.isOpenInTab);
+        const uiActive = Boolean(p.isActiveUiTab);
+        return {
+          ...p,
+          isMcpTarget: isOpen && (mcpTarget !== null ? pid === mcpTarget : uiActive),
+        };
+      });
+
+      const content: Array<
+        | { type: 'image'; data: string; mimeType: string }
+        | { type: 'text'; text: string }
+      > = [];
+
+      let savedThumbnailsInfo: { folderPath: string; files: string[] } | undefined;
+      const thumbnailOrder: Array<{ index: number; projectId: string; name: string }> = [];
+
+      if (includeThumbnails && Array.isArray(thumbnails) && thumbnails.length > 0) {
+        for (let i = 0; i < thumbnails.length; i++) {
+          const thumb = thumbnails[i];
+          if (!thumb?.dataUrl) continue;
+          const mimeMatch = thumb.dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,/i);
+          const mimeType = mimeMatch ? mimeMatch[1].toLowerCase() : 'image/jpeg';
+          const cleanBase64 = thumb.dataUrl.replace(/^data:image\/[^;]+;base64,/i, '');
+          if (!cleanBase64) continue;
+          content.push({
+            type: 'image',
+            data: cleanBase64,
+            mimeType,
+          });
+          thumbnailOrder.push({
+            index: thumbnailOrder.length + 1,
+            projectId: thumb.projectId,
+            name: thumb.name,
+          });
+        }
+
+        if (args?.saveThumbnailsToInspectionFolder === true) {
+          try {
+            const galleryDir = path.join(getInspectionShotsDir(), 'gallery-overview');
+            const saved = saveTabOverviewShotsToDisk(
+              thumbnails.map((t) => ({ tabName: t.name || t.projectId, dataUrl: t.dataUrl })),
+              { clearFolder: true, overrideDir: galleryDir }
+            );
+            savedThumbnailsInfo = { folderPath: saved.folderPath, files: saved.files };
+          } catch {
+            // Non-fatal on restricted filesystems
+          }
+        }
+      }
+
+      content.push({
+        type: 'text',
+        text: JSON.stringify(
+          {
+            ...restMeta,
+            mcpActiveTabId: mcpTarget,
+            projects: annotatedProjects,
+            ...(thumbnailOrder.length > 0 ? { thumbnailOrder } : {}),
+            ...(savedThumbnailsInfo ? { savedThumbnails: savedThumbnailsInfo } : {}),
+            note: 'Read/inspect/reopen-only Gallery catalog (deletion is permanently disabled for MCP). Use inspect_gallery_project to inspect full SVG code + rendered image of any closed or open project, or open_gallery_project to reopen a closed project into a tab and resume editing.',
+          },
+          null,
+          2
+        ),
+      });
+
+      return { content };
+    }
+  );
+
+  studioServer.tool(
+    'inspect_gallery_project',
+    'Inspect ANY saved or open Project Gallery artwork offscreen without opening or switching tabs (read-only — strictly NO delete or mutation). Returns BOTH a rendered preview image block (when `includeImage` is true, default true) AND full structured JSON containing the raw SVG code (`svgCode`), layer hierarchy, dominant palette, bounding boxes, `spatialDiagnostics`, `audit`, and `seamAudit` — so clients that cannot view MCP images still receive complete visual & code details.',
+    {
+      projectId: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Exact Gallery project ID (from `list_gallery_projects`). Provide `projectId` or `name`.'),
+      name: z
+        .string()
+        .min(1)
+        .max(120)
+        .optional()
+        .describe('Case-insensitive project name lookup (exact or unique partial match) when `projectId` is omitted.'),
+      includeImage: z
+        .boolean()
+        .optional()
+        .describe('Include a rendered JPEG/PNG image preview block (default true).'),
+      format: z.enum(['jpeg', 'png']).optional().describe('Image preview format (default "jpeg").'),
+      includeSvgCode: z
+        .boolean()
+        .optional()
+        .describe('Include the project full SVG source code in the JSON response (default true) so artwork structure can be inspected even when image blocks are not displayed.'),
+      maxSvgChars: z
+        .number()
+        .int()
+        .min(2000)
+        .max(500000)
+        .optional()
+        .describe('Maximum SVG code character length before clean truncation (default 120000).'),
+      includeLayerTree: z.boolean().optional().describe('Include full layer hierarchy metadata (default true).'),
+      includeAudit: z
+        .boolean()
+        .optional()
+        .describe('Include bounding boxes, spatialDiagnostics, stock audit, and seamAudit (default true).'),
+    },
+    async (args) => {
+      if (!args?.projectId && !args?.name) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: 'text' as const,
+              text: 'inspect_gallery_project requires either `projectId` or `name`. Call list_gallery_projects first to see available saved projects.',
+            },
+          ],
+        };
+      }
+
+      const includeImage = args.includeImage ?? true;
+      const format = args.format ?? 'jpeg';
+
+      const res = await bridge.executeCommand<{
+        project?: Record<string, unknown> & {
+          id?: string;
+          name?: string;
+          isOpenInTab?: boolean;
+          isActiveUiTab?: boolean;
+        };
+        snapshotBase64?: string;
+        [key: string]: unknown;
+      }>({
+        type: 'inspect_gallery_project',
+        ...(args.projectId ? { projectId: args.projectId } : {}),
+        ...(args.name ? { name: args.name } : {}),
+        includeImage,
+        format,
+        ...(args.includeSvgCode !== undefined ? { includeSvgCode: args.includeSvgCode } : {}),
+        ...(args.maxSvgChars !== undefined ? { maxSvgChars: args.maxSvgChars } : {}),
+        ...(args.includeLayerTree !== undefined ? { includeLayerTree: args.includeLayerTree } : {}),
+        ...(args.includeAudit !== undefined ? { includeAudit: args.includeAudit } : {}),
+      });
+
+      if (!res.ok) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: 'text' as const,
+              text: res.error || 'inspect_gallery_project failed',
+            },
+          ],
+        };
+      }
+
+      const data = res.data ?? {};
+      const { snapshotBase64, ...rawMeta } = data;
+      const cleanMeta = stripMotionFromSceneData(rawMeta);
+      const mcpTarget = getBridgeMcpTabId();
+      if (cleanMeta.project && typeof cleanMeta.project === 'object') {
+        const projObj = cleanMeta.project as Record<string, unknown>;
+        const pid = typeof projObj.id === 'string' ? projObj.id : undefined;
+        const isOpen = Boolean(projObj.isOpenInTab);
+        const uiActive = Boolean(projObj.isActiveUiTab);
+        projObj.isMcpTarget = isOpen && (mcpTarget !== null ? pid === mcpTarget : uiActive);
+      }
+
+      const content: Array<
+        | { type: 'image'; data: string; mimeType: string }
+        | { type: 'text'; text: string }
+      > = [];
+
+      if (includeImage && typeof snapshotBase64 === 'string' && snapshotBase64.length > 0) {
+        const mimeMatch = snapshotBase64.match(/^data:(image\/(?:jpeg|png|webp));base64,/i);
+        const detectedMimeType = mimeMatch ? mimeMatch[1].toLowerCase() : 'image/jpeg';
+        const cleanBase64 = snapshotBase64.replace(/^data:image\/[^;]+;base64,/i, '');
+        const ext =
+          detectedMimeType === 'image/png'
+            ? 'png'
+            : detectedMimeType === 'image/webp'
+              ? 'webp'
+              : 'jpg';
+        try {
+          const snapshotPath = path.join(os.tmpdir(), `vectormotion-gallery-preview.${ext}`);
+          fs.writeFileSync(snapshotPath, Buffer.from(cleanBase64, 'base64'));
+        } catch {
+          // Non-fatal on restricted filesystems
+        }
+        content.push({
+          type: 'image',
+          data: cleanBase64,
+          mimeType: detectedMimeType,
+        });
+      }
+
+      content.push({
+        type: 'text',
+        text: JSON.stringify(cleanMeta, null, 2),
+      });
+
+      return { content };
+    }
+  );
+
+  studioServer.tool(
+    'open_gallery_project',
+    'Reopen a saved Project Gallery artwork into a Studio document tab (or target it if already open) and set it as `mcpActiveTabId` so you can resume editing seamlessly after a tab was closed or saved-and-closed. Strictly honors "Follow AI Live": when Follow AI is ON, focuses the reopened tab in the UI; when Follow AI is OFF, reopens and edits it silently in the background without hijacking the user viewport. Strictly non-destructive (never deletes or overwrites other tabs).',
+    {
+      projectId: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Exact Gallery project ID (from `list_gallery_projects`). Provide `projectId` or `name`.'),
+      name: z
+        .string()
+        .min(1)
+        .max(120)
+        .optional()
+        .describe('Case-insensitive project name lookup (exact or unique partial match) when `projectId` is omitted.'),
+    },
+    async (args) => {
+      if (!args?.projectId && !args?.name) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: 'text' as const,
+              text: 'open_gallery_project requires either `projectId` or `name`. Call list_gallery_projects first to see available saved projects.',
+            },
+          ],
+        };
+      }
+
+      const res = await bridge.executeCommand<{
+        tab?: { id?: string; tabId?: string; name?: string };
+        wasAlreadyOpen?: boolean;
+        projectId?: string;
+        name?: string;
+        artboard?: Record<string, unknown>;
+        layerCount?: number;
+        topLevelLayerIds?: string[];
+      }>({
+        type: 'open_gallery_project',
+        ...(args.projectId ? { projectId: args.projectId } : {}),
+        ...(args.name ? { name: args.name } : {}),
+      });
+
+      if (res.ok) {
+        const reopenedId = res.data?.tab?.id ?? res.data?.tab?.tabId ?? res.data?.projectId;
+        const reopenedName = res.data?.tab?.name ?? res.data?.name ?? args.name;
+        if (reopenedId) {
+          setBridgeMcpTabId(reopenedId);
+          cacheBridgeTabName(reopenedId, reopenedName);
+          emitBridgeTabActivity(reopenedId, 'open_gallery_project', reopenedName);
+        }
+      }
+
+      return formatToolResult(res);
+    }
+  );
+
   // 1. Canvas & Document Setup
   studioServer.tool(
     'clear_canvas',
@@ -617,6 +964,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
       return runSerialized(targetTabId, async () => {
         const aggregatedResults: Array<Record<string, unknown>> = [];
+        const outOfBoundsByLayerId = new Map<string, Record<string, unknown>>();
         let finalAuditStatus: unknown = undefined;
         let finalAuditIssues: unknown = undefined;
 
@@ -627,6 +975,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
               results?: Array<Record<string, unknown>>;
               auditStatus?: unknown;
               auditIssues?: unknown;
+              outOfBoundsLayers?: Array<Record<string, unknown>>;
             }>(
               { type: 'batch_upsert_layers', layers: chunk },
               targetTabId,
@@ -643,6 +992,14 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             if (Array.isArray(res.data?.results)) {
               aggregatedResults.push(...res.data.results);
             }
+            if (Array.isArray(res.data?.outOfBoundsLayers)) {
+              for (const entry of res.data.outOfBoundsLayers) {
+                const lid = typeof entry.layerId === 'string' ? entry.layerId : '';
+                if (lid) {
+                  outOfBoundsByLayerId.set(lid, entry);
+                }
+              }
+            }
             finalAuditStatus = res.data?.auditStatus;
             finalAuditIssues = res.data?.auditIssues;
           } catch (err) {
@@ -658,6 +1015,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           emitBridgeTabActivity(targetTabId, 'batch_upsert_layers');
         }
 
+        const aggregatedOutOfBounds = Array.from(outOfBoundsByLayerId.values());
+
         return formatToolResult({
           ok: true,
           data: {
@@ -665,6 +1024,9 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             chunksExecuted: chunks.length,
             ...(finalAuditStatus !== undefined ? { auditStatus: finalAuditStatus } : {}),
             ...(finalAuditIssues !== undefined ? { auditIssues: finalAuditIssues } : {}),
+            ...(aggregatedOutOfBounds.length > 0
+              ? { outOfBoundsLayers: aggregatedOutOfBounds }
+              : {}),
           },
         });
       });
@@ -953,7 +1315,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'reorder_layers',
-    'Reorder top-level layers in Z-order (bottom to top).',
+    'Reorder top-level layers in Z-order (bottom to top). Any omitted backdrop layer (`BG_Backdrop` or `role="backdrop"`) stays anchored strictly at index 0 (never moved on top of artwork); any other omitted top-level layers retain their prior relative slots, and `omittedLayerIds` is returned so redundant backdrops can be deleted cleanly.',
     {
       ...OptionalTabIdField,
       orderedLayerIds: z.array(z.string().min(1)).min(1),
@@ -1661,6 +2023,228 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
               operation: args.operation,
               ...result,
               ...canvasSync,
+            },
+          });
+        } catch (err) {
+          return formatToolResult({
+            ok: false,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      });
+    }
+  );
+
+  // 5.1b clip_layer_to_artboard
+  studioServer.tool(
+    'clip_layer_to_artboard',
+    'Trim or clip overflowing vector geometry strictly inside the document artboard `[0, 0, width, height]` on non-pattern documents (`isPattern !== true`). In default `mode: "boolean"`, geometrically intersects overflowing closed filled paths against `[0, 0, width, height]` for pure EPS-10 cleanliness with zero `<clipPath>` stacking-context side effects, deletes shapes lying 100% off-artboard, preserves in-bounds shapes untouched, and falls back to direct leaf `clip-path` only for overflowing open strokes. In `mode: "clipPath"`, applies an exact artboard `<clipPath>` directly on overflowing leaf shapes without creating isolated `<g clip-path>` wrapper groups. Omit `layerId` to clip all overflowing top-level non-backdrop layers in one call. Skips non-destructively on seamless pattern documents (`isPattern: true`).',
+    {
+      ...OptionalTabIdField,
+      layerId: z
+        .string()
+        .min(1)
+        .max(80)
+        .optional()
+        .describe(
+          'Optional layer ID to clip. When omitted, automatically targets all overflowing top-level non-backdrop layers.'
+        ),
+      mode: z
+        .enum(['boolean', 'clipPath'])
+        .optional()
+        .describe(
+          '"boolean" (default): geometrically intersects overflowing closed filled shapes against the artboard. "clipPath": applies a direct leaf artboard <clipPath> without wrapper groups.'
+        ),
+    },
+    async (args) => {
+      const targetTabId = resolveTargetTabId(args.tabId);
+      const mode: 'boolean' | 'clipPath' = args.mode ?? 'boolean';
+
+      return runSerialized(targetTabId, async () => {
+        try {
+          const inspectRes = await executeForTab<{
+            artboard?: { width: number; height: number };
+            isPattern?: boolean;
+            layers?: Array<{
+              id: string;
+              name?: string;
+              parentId?: string | null;
+              role?: string;
+            }>;
+            boundingBoxes?: Array<{
+              layerId: string;
+              x: number;
+              y: number;
+              width: number;
+              height: number;
+            }>;
+          }>(
+            {
+              type: 'inspect_scene',
+              includeImage: false,
+              includeLayerTree: true,
+            },
+            targetTabId,
+            45_000,
+            { suppressActivityEvent: true }
+          );
+
+          if (!inspectRes.ok || !inspectRes.data?.artboard) {
+            return formatToolResult({
+              ok: false,
+              error: inspectRes.error || 'Failed to inspect document artboard before clipping.',
+            });
+          }
+
+          const { artboard, isPattern, layers = [], boundingBoxes = [] } = inspectRes.data;
+
+          if (isPattern === true) {
+            return formatToolResult({
+              ok: true,
+              data: {
+                skipped: true,
+                isPattern: true,
+                artboard,
+                reason:
+                  'Document is a seamless pattern (isPattern: true); edge-crossing motifs are preserved intact and clipped cleanly at export.',
+              },
+            });
+          }
+
+          const TOL = 1;
+          const boxById = new Map(boundingBoxes.map((b) => [b.layerId, b]));
+          let candidateLayerIds: string[];
+
+          if (args.layerId) {
+            candidateLayerIds = [args.layerId];
+          } else {
+            const topLevelNonBackdrops = layers.filter(
+              (l) => !l.parentId && l.id !== 'BG_Backdrop' && l.role !== 'backdrop'
+            );
+            const hasMeasuredBoxes = boundingBoxes.some((b) => b.width > 0 || b.height > 0);
+            if (hasMeasuredBoxes) {
+              candidateLayerIds = topLevelNonBackdrops
+                .filter((l) => {
+                  const box = boxById.get(l.id);
+                  if (!box || (box.width <= 0 && box.height <= 0)) return false;
+                  return (
+                    box.x < -TOL ||
+                    box.y < -TOL ||
+                    box.x + box.width > artboard.width + TOL ||
+                    box.y + box.height > artboard.height + TOL
+                  );
+                })
+                .map((l) => l.id);
+            } else {
+              // Headless fallback when DOM boundingBoxes are unavailable: inspect all top-level non-backdrops
+              candidateLayerIds = topLevelNonBackdrops.map((l) => l.id);
+            }
+          }
+
+          const processedLayers: Array<{
+            layerId: string;
+            changed: boolean;
+            clippedShapeCount: number;
+            removedShapeCount: number;
+            preservedShapeCount: number;
+            fallbackClipPathCount: number;
+          }> = [];
+          let totalShapesClipped = 0;
+          let totalShapesRemoved = 0;
+          let totalShapesPreserved = 0;
+          let lastAuditStatus: unknown = undefined;
+          let anyChanged = false;
+
+          for (const lid of candidateLayerIds) {
+            const detailsRes = await executeForTab<{
+              id: string;
+              name?: string;
+              parentId?: string | null;
+              role?: string;
+              outerSvg?: string;
+              transform?: Record<string, unknown>;
+              inheritedTransformOffset?: GeometryTransformOffset;
+            }>(
+              { type: 'get_layer_svg', layerId: lid, includeChildren: false },
+              targetTabId,
+              30_000,
+              { suppressActivityEvent: true }
+            );
+
+            if (!detailsRes.ok || !detailsRes.data?.outerSvg) {
+              if (args.layerId) {
+                return formatToolResult({
+                  ok: false,
+                  error: detailsRes.error || `Layer "${lid}" not found for artboard clipping.`,
+                });
+              }
+              continue;
+            }
+
+            const clipResult = clipSvgLayerToArtboard({
+              layerOuterSvg: detailsRes.data.outerSvg,
+              artboard,
+              mode,
+              clipIdPrefix: lid,
+              ...(detailsRes.data.inheritedTransformOffset
+                ? { inheritedTransformOffset: detailsRes.data.inheritedTransformOffset }
+                : {}),
+            });
+
+            if (clipResult.changed) {
+              const upsertRes = await executeForTab<{ auditStatus?: unknown }>(
+                {
+                  type: 'upsert_layer',
+                  id: lid,
+                  ...(detailsRes.data.name ? { name: detailsRes.data.name } : {}),
+                  ...(detailsRes.data.parentId ? { parentId: detailsRes.data.parentId } : {}),
+                  ...(detailsRes.data.role ? { role: detailsRes.data.role } : {}),
+                  innerSvg: clipResult.innerSvg,
+                  ...(clipResult.defsSvg ? { defsSvg: clipResult.defsSvg } : {}),
+                  ...(detailsRes.data.transform ? { transform: detailsRes.data.transform } : {}),
+                },
+                targetTabId,
+                45_000,
+                { suppressActivityEvent: true }
+              );
+              if (!upsertRes.ok) {
+                return formatToolResult({
+                  ok: false,
+                  error: `Failed to save clipped layer "${lid}": ${upsertRes.error || 'Unknown error'}`,
+                });
+              }
+              lastAuditStatus = upsertRes.data?.auditStatus;
+              anyChanged = true;
+            }
+
+            processedLayers.push({
+              layerId: lid,
+              changed: clipResult.changed,
+              clippedShapeCount: clipResult.clippedShapeCount,
+              removedShapeCount: clipResult.removedShapeCount,
+              preservedShapeCount: clipResult.preservedShapeCount,
+              fallbackClipPathCount: clipResult.fallbackClipPathCount,
+            });
+            totalShapesClipped += clipResult.clippedShapeCount;
+            totalShapesRemoved += clipResult.removedShapeCount;
+            totalShapesPreserved += clipResult.preservedShapeCount;
+          }
+
+          if (anyChanged && targetTabId) {
+            emitBridgeTabActivity(targetTabId, 'clip_layer_to_artboard');
+          }
+
+          return formatToolResult({
+            ok: true,
+            data: {
+              mode,
+              artboard,
+              clippedLayerCount: processedLayers.filter((p) => p.changed).length,
+              totalShapesClipped,
+              totalShapesRemoved,
+              totalShapesPreserved,
+              processedLayers,
+              ...(lastAuditStatus !== undefined ? { auditStatus: lastAuditStatus } : {}),
             },
           });
         } catch (err) {
@@ -3173,9 +3757,23 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 7. Visual Inspection Shots to Disk (for clients without inline MCP image display, e.g. Gemini Web)
   studioServer.tool(
     'request_visual_inspection',
-    'Capture up to 10 auto-cropped, clearly labeled high-res JPEG inspection shots (full canvas, specific layer close-ups, or exact coordinate rects) rendered offscreen directly from the target tab SVG state (never affected by which tab the user is browsing) and save them to `inspection-shots/` (`01_<label>.jpg` ... `10_<label>.jpg`), clearing previous shots first and notifying the Studio UI with an "Open Folder" banner. Supports non-destructive per-shot layer isolation (`isolate: true` or `isolateLayerIds: [...]`) with selectable `isolateBackground` (any `#RRGGBB` solid hex color or `"checkerboard"`, defaulting to clean solid light neutral `#F1F5F9`; pass `"#0F172A"` for bright/translucent clouds, ripples, or glints) and `[ISOLATED]` in the shot banner so translucent/subtle/cluttered objects can be inspected cleanly without background clutter. Does NOT modify the SVG document. WORKFLOW REQUIREMENT: (1) After completing the first full pass of an illustration, ALWAYS use the full 10-shot budget (`1 full` + `9 tight layer/rect close-ups` covering curves, seams, shadows, joints, and fine details, using `isolate: true` on 1–3 key translucent/overlapping assets). (2) After applying fixes from Pass 1, run a second verification inspection (up to 10 shots: every repaired region, isolated re-checks as needed, and a `full` shot) instead of assuming fixes worked blindly. Pause after calling this tool and wait for the user to paste the saved screenshots from `inspection-shots/` into chat.',
+    'Capture up to 10 auto-cropped, clearly labeled high-res JPEG inspection shots (full canvas, specific layer close-ups, or exact coordinate rects) rendered offscreen directly from the target tab SVG state (never affected by which tab the user is browsing) and save them to `inspection-shots/` (`01_<label>.jpg` ... `10_<label>.jpg`), notifying the Studio UI with an "Open Folder" banner. MULTI-TAB PRESERVATION: `clearFolder` defaults to `true` (clears previous files in the destination folder); when inspecting multiple tabs in one session, pass `clearFolder: false` (automatically prefixes filenames as `<TabName>_01_<label>.jpg` when `subfolder` is omitted so tabs never overwrite each other) OR pass `subfolder: "<TabName>"` to save each tab into its own subfolder inside `inspection-shots/`. Supports non-destructive per-shot layer isolation (`isolate: true` or `isolateLayerIds: [...]`) with selectable `isolateBackground` (any `#RRGGBB` solid hex color or `"checkerboard"`, defaulting to clean solid light neutral `#F1F5F9`; pass `"#0F172A"` for bright/translucent clouds, ripples, or glints) and `[ISOLATED]` in the shot banner so translucent/subtle/cluttered objects can be inspected cleanly without background clutter. Does NOT modify the SVG document. WORKFLOW REQUIREMENT: (1) After completing the first full pass of an illustration, ALWAYS use the full 10-shot budget (`1 full` + `9 tight layer/rect close-ups` covering curves, seams, shadows, joints, and fine details, using `isolate: true` on 1–3 key translucent/overlapping assets). (2) After applying fixes from Pass 1, run a second verification inspection (up to 10 shots: every repaired region, isolated re-checks as needed, and a `full` shot) instead of assuming fixes worked blindly. Pause after calling this tool and wait for the user to paste the saved screenshots from `inspection-shots/` into chat.',
     {
       ...OptionalTabIdField,
+      clearFolder: z
+        .boolean()
+        .optional()
+        .describe(
+          'When true (default), clears existing files in the destination folder before saving. Pass false in multi-tab inspection sessions to preserve shots from other tabs (automatically prefixes filenames with the tab name when `subfolder` is omitted).'
+        ),
+      subfolder: z
+        .string()
+        .min(1)
+        .max(80)
+        .optional()
+        .describe(
+          'Optional subfolder inside `inspection-shots/` (e.g. "Tab_01_Hero") so each tab saves into an isolated directory without wiping other tabs.'
+        ),
       shots: z
         .array(
           z
@@ -3234,6 +3832,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     },
     async (args) => {
       try {
+        const targetTabId = resolveTargetTabId(args.tabId);
         const res = await executeForTab<{
           count: number;
           shots: Array<{
@@ -3251,7 +3850,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             type: 'capture_inspection_shots',
             shots: args.shots,
           },
-          args.tabId,
+          targetTabId,
           45_000
         );
 
@@ -3262,12 +3861,48 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           });
         }
 
+        const clearFolder = args.clearFolder !== false;
+        let filenamePrefix: string | undefined;
+
+        if (!clearFolder && !args.subfolder) {
+          filenamePrefix = getCachedBridgeTabName(targetTabId);
+          if (!filenamePrefix) {
+            try {
+              const listRes = await bridge.executeCommand<{
+                tabs?: Array<{ id?: string; tabId?: string; name?: string; isActive?: boolean; active?: boolean }>;
+              }>({ type: 'list_document_tabs' }, 10_000);
+              const tabs = listRes.data?.tabs ?? [];
+              const matched = targetTabId
+                ? tabs.find((t) => (t.id ?? t.tabId) === targetTabId)
+                : tabs.find((t) => Boolean(t.isActive ?? t.active)) ?? tabs[0];
+              if (matched?.name) {
+                filenamePrefix = matched.name;
+                cacheBridgeTabName(matched.id ?? matched.tabId, matched.name);
+              }
+            } catch {
+              // Best-effort lookup; fall back to tabId if available
+            }
+          }
+          if (!filenamePrefix && targetTabId) {
+            filenamePrefix = targetTabId;
+          }
+        }
+
         const saved = saveInspectionShotsToDisk(
           res.data.shots.map((s) => ({
             label: s.label,
             dataUrl: s.dataUrl,
-          }))
+          })),
+          {
+            clearFolder,
+            subfolder: args.subfolder,
+            filenamePrefix,
+          }
         );
+
+        const folderDisplay = saved.subfolder
+          ? `inspection-shots/${saved.subfolder}/`
+          : 'inspection-shots/';
 
         bridge.broadcast({
           kind: 'inspection_shots_ready',
@@ -3280,7 +3915,9 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           ok: true,
           data: {
             count: saved.files.length,
-            folder: 'inspection-shots/',
+            clearFolder,
+            ...(saved.subfolder ? { subfolder: saved.subfolder } : {}),
+            folder: folderDisplay,
             folderPath: saved.folderPath,
             files: saved.files,
             shots: res.data.shots.map((s, idx) => ({
@@ -3292,7 +3929,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
               bannerText: s.bannerText,
               region: s.region,
             })),
-            note: `Saved ${saved.files.length} labeled inspection shot(s) to inspection-shots/. Pause now and wait for the user to open inspection-shots/ and paste the screenshots into chat before making further edits.`,
+            note: `Saved ${saved.files.length} labeled inspection shot(s) to ${folderDisplay}. Pause now and wait for the user to open ${folderDisplay} and paste the screenshots into chat before making further edits.`,
           },
         });
       } catch (err) {
@@ -3428,9 +4065,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           });
         }
 
+        const clearFolder = args.clearFolder !== false;
         const saved = saveTabOverviewShotsToDisk(
           renderedInputs.map((r) => ({ tabName: r.tabName, dataUrl: r.dataUrl })),
-          { clearFolder: args.clearFolder !== false }
+          { clearFolder }
         );
 
         if (typeof bridge.broadcast === 'function') {
@@ -3448,7 +4086,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             count: saved.files.length,
             folder: 'inspection-shots/',
             folderPath: saved.folderPath,
-            clearFolder: args.clearFolder === true,
+            clearFolder,
             files: saved.files,
             capturedTabs: renderedInputs.map((r, idx) => ({
               tabId: r.tabId,

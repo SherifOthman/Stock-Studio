@@ -56,10 +56,10 @@ export const ShortcutsPopover: React.FC<{
   useEffect(() => {
     if (!open) return;
     const onMouseDown = (e: MouseEvent) => {
-      const target = e.target as Node;
+      const target = e.target;
       if (
-        popoverRef.current?.contains(target) ||
-        anchorRef.current?.contains(target)
+        target instanceof Node &&
+        (popoverRef.current?.contains(target) || anchorRef.current?.contains(target))
       ) {
         return;
       }

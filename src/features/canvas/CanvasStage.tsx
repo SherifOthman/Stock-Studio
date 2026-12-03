@@ -172,6 +172,15 @@ export const CanvasStage: React.FC = () => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space' && !isTypingTarget(e.target)) {
+        const state = useStudioStore.getState();
+        const modalOpen =
+          state.exportOpen ||
+          state.galleryOpen ||
+          state.rawSvgOpen ||
+          state.shortcutsOpen ||
+          state.playgroundOpen ||
+          (e.target instanceof Element && Boolean(e.target.closest('[role="dialog"]')));
+        if (modalOpen) return;
         e.preventDefault();
         setSpaceDown(true);
       }
@@ -315,7 +324,16 @@ export const CanvasStage: React.FC = () => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
       const state = useStudioStore.getState();
-      if (state.exportOpen || state.galleryOpen || state.rawSvgOpen) return;
+      if (
+        state.exportOpen ||
+        state.galleryOpen ||
+        state.rawSvgOpen ||
+        state.shortcutsOpen ||
+        state.playgroundOpen ||
+        (e.target instanceof Element && Boolean(e.target.closest('[role="dialog"]')))
+      ) {
+        return;
+      }
 
       if (e.code === 'KeyC' && !e.shiftKey) {
         e.preventDefault();
@@ -447,6 +465,8 @@ export const CanvasStage: React.FC = () => {
   ]);
 
   // Apply purely visual non-destructive Multi-Solo isolation + Smooth Progressive Live Draw fade-in masking
+  // Uses scoped data-vm-* attributes driven by CSS so author-authored inline style.opacity / style.display
+  // (e.g. mix-blend-mode translucent overlays or display:none sub-shapes) are never overwritten.
   useEffect(() => {
     const svgEl = svgHostRef.current?.querySelector('svg');
     if (!svgEl) return;
@@ -454,26 +474,29 @@ export const CanvasStage: React.FC = () => {
     const NON_VISUAL_ROOT_TAGS = new Set(['defs', 'title', 'desc', 'metadata', 'style']);
     const hiddenSet = new Set(hiddenRevealLayerIds);
     const fadeMs = Math.min(260, Math.max(120, Math.round(liveRevealDelayMs * 1.4)));
+    svgEl.style.setProperty('--vm-reveal-fade-ms', `${fadeMs}ms`);
 
-    // Reset any prior inline display overrides across all non-defs elements
-    for (const el of Array.from(svgEl.querySelectorAll<SVGElement>('*'))) {
-      if (el.closest('defs')) continue;
-      if (el.style.display) {
-        el.style.display = '';
-      }
+    // Clear prior studio solo attributes without touching author inline style.display
+    for (const el of Array.from(
+      svgEl.querySelectorAll<SVGElement>('[data-vm-solo-hidden], [data-vm-solo-visible]')
+    )) {
+      el.removeAttribute('data-vm-solo-hidden');
+      el.removeAttribute('data-vm-solo-visible');
     }
 
     const allGroups = Array.from(svgEl.querySelectorAll<SVGGElement>('g[id]'));
+    const hasActiveReveal = hiddenSet.size > 0;
     for (const g of allGroups) {
+      if (g.closest('defs')) continue;
       const id = g.getAttribute('id') || '';
       if (hiddenSet.has(id) && isolatedLayerIds.length === 0) {
-        g.style.transition = `opacity ${fadeMs}ms ease-out`;
-        g.style.opacity = '0';
-        g.style.pointerEvents = 'none';
+        g.setAttribute('data-vm-reveal-transition', 'true');
+        g.setAttribute('data-vm-reveal-hidden', 'true');
       } else {
-        g.style.transition = `opacity ${fadeMs}ms ease-out`;
-        g.style.pointerEvents = '';
-        g.style.opacity = '';
+        if (hasActiveReveal || g.hasAttribute('data-vm-reveal-hidden')) {
+          g.setAttribute('data-vm-reveal-transition', 'true');
+        }
+        g.removeAttribute('data-vm-reveal-hidden');
       }
     }
 
@@ -510,16 +533,15 @@ export const CanvasStage: React.FC = () => {
         const tag = child.tagName.toLowerCase();
         if (container === svgEl && NON_VISUAL_ROOT_TAGS.has(tag)) continue;
 
-        const svgChild = child as SVGElement;
         if (!keepNodes.has(child)) {
-          svgChild.style.display = 'none';
+          child.setAttribute('data-vm-solo-hidden', 'true');
           continue;
         }
 
         if (forceVisibleNodes.has(child) && child.getAttribute('display') === 'none') {
-          svgChild.style.display = 'inline';
+          child.setAttribute('data-vm-solo-visible', 'true');
         } else {
-          svgChild.style.display = '';
+          child.removeAttribute('data-vm-solo-visible');
         }
 
         // Recurse into ancestor wrappers to hide non-isolated siblings,

@@ -253,6 +253,26 @@ export interface DocumentTabSummary {
   isMcpTarget?: boolean;
 }
 
+export interface GalleryProjectSummary {
+  id: string;
+  name: string;
+  preset: ArtboardPresetId;
+  width: number;
+  height: number;
+  backgroundMode: ArtboardBackgroundMode;
+  backgroundColor: string;
+  isPattern: boolean;
+  updatedAt: number;
+  updatedAtIso: string;
+  isOpenInTab: boolean;
+  isActiveUiTab: boolean;
+  isMcpTarget?: boolean;
+  layerCount: number;
+  topLevelLayers: Array<{ id: string; name: string; childCount: number }>;
+  dominantColors: string[];
+  svgCharLength: number;
+}
+
 export interface AiTabActivityEvent {
   tabId: string;
   tabName?: string;
@@ -446,6 +466,7 @@ export interface SceneInspectionReport {
   documentId: string;
   documentName: string;
   artboard: ArtboardConfig;
+  isPattern?: boolean;
   layerCount: number;
   totalLayerCount?: number;
   layers?: SceneInspectionLayer[];
