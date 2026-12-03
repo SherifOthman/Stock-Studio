@@ -631,16 +631,25 @@ test('(d) capture_tabs_overview saves cleanly named JPEGs and preserves unrelate
       'Unrelated file must NOT be deleted when clearFolder is false'
     );
 
-    // Now test clearFolder: true
+    // Default (clearFolder omitted -> true) clears both files and leftover subdirectories
+    const leftoverSub = path.join(tmpDir, 'stale_subdir');
+    fs.mkdirSync(leftoverSub, { recursive: true });
+    fs.writeFileSync(path.join(leftoverSub, 'nested.jpg'), 'stale');
+
     const cleared = saveTabOverviewShotsToDisk(
       [{ tabName: 'Clean Slate Art', dataUrl: TINY_JPEG_DATA_URL }],
-      { clearFolder: true, overrideDir: tmpDir }
+      { overrideDir: tmpDir }
     );
     assert.deepEqual(cleared.files, ['Clean_Slate_Art.jpg']);
     assert.equal(
       fs.existsSync(existingUnrelated),
       false,
-      'Unrelated file MUST be removed when clearFolder is true'
+      'Unrelated file MUST be removed when clearFolder defaults to true'
+    );
+    assert.equal(
+      fs.existsSync(leftoverSub),
+      false,
+      'Leftover subdirectory MUST be removed when clearFolder defaults to true'
     );
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });

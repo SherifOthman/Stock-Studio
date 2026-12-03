@@ -3757,22 +3757,14 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 7. Visual Inspection Shots to Disk (for clients without inline MCP image display, e.g. Gemini Web)
   studioServer.tool(
     'request_visual_inspection',
-    'Capture up to 10 auto-cropped, clearly labeled high-res JPEG inspection shots (full canvas, specific layer close-ups, or exact coordinate rects) rendered offscreen directly from the target tab SVG state (never affected by which tab the user is browsing) and save them to `inspection-shots/` (`01_<label>.jpg` ... `10_<label>.jpg`), notifying the Studio UI with an "Open Folder" banner. MULTI-TAB PRESERVATION: `clearFolder` defaults to `true` (clears previous files in the destination folder); when inspecting multiple tabs in one session, pass `clearFolder: false` (automatically prefixes filenames as `<TabName>_01_<label>.jpg` when `subfolder` is omitted so tabs never overwrite each other) OR pass `subfolder: "<TabName>"` to save each tab into its own subfolder inside `inspection-shots/`. Supports non-destructive per-shot layer isolation (`isolate: true` or `isolateLayerIds: [...]`) with selectable `isolateBackground` (any `#RRGGBB` solid hex color or `"checkerboard"`, defaulting to clean solid light neutral `#F1F5F9`; pass `"#0F172A"` for bright/translucent clouds, ripples, or glints) and `[ISOLATED]` in the shot banner so translucent/subtle/cluttered objects can be inspected cleanly without background clutter. Does NOT modify the SVG document. WORKFLOW REQUIREMENT: (1) After completing the first full pass of an illustration, ALWAYS use the full 10-shot budget (`1 full` + `9 tight layer/rect close-ups` covering curves, seams, shadows, joints, and fine details, using `isolate: true` on 1–3 key translucent/overlapping assets). (2) After applying fixes from Pass 1, run a second verification inspection (up to 10 shots: every repaired region, isolated re-checks as needed, and a `full` shot) instead of assuming fixes worked blindly. Pause after calling this tool and wait for the user to paste the saved screenshots from `inspection-shots/` into chat.',
+    'Capture up to 10 auto-cropped, clearly labeled high-res JPEG inspection shots (full canvas, specific layer close-ups, or exact coordinate rects) rendered offscreen directly from the target tab SVG state (never affected by which tab the user is browsing) and save them flat directly into `inspection-shots/` (`01_<label>.jpg` ... `10_<label>.jpg`), notifying the Studio UI with an "Open Folder" banner. AUTO-CLEANED FLAT WORKFLOW: `clearFolder` defaults to `true` (automatically wipes all previous files and any leftover subdirectories inside `inspection-shots/` before saving the new batch); pass `clearFolder: false` only when intentionally preserving shots across multiple tabs in one session (automatically prefixes filenames as `<TabName>_01_<label>.jpg`). Supports non-destructive per-shot layer isolation (`isolate: true` or `isolateLayerIds: [...]`) with selectable `isolateBackground` (any `#RRGGBB` solid hex color or `"checkerboard"`, defaulting to clean solid light neutral `#F1F5F9`; pass `"#0F172A"` for bright/translucent clouds, ripples, or glints) and `[ISOLATED]` in the shot banner so translucent/subtle/cluttered objects can be inspected cleanly without background clutter. Does NOT modify the SVG document. WORKFLOW REQUIREMENT: (1) After completing the first full pass of an illustration, ALWAYS use the full 10-shot budget (`1 full` + `9 tight layer/rect close-ups` covering curves, seams, shadows, joints, and fine details, using `isolate: true` on 1–3 key translucent/overlapping assets). (2) After applying fixes from Pass 1, run a second verification inspection (up to 10 shots: every repaired region, isolated re-checks as needed, and a `full` shot) instead of assuming fixes worked blindly. Pause after calling this tool and wait for the user to paste the saved screenshots from `inspection-shots/` into chat.',
     {
       ...OptionalTabIdField,
       clearFolder: z
         .boolean()
         .optional()
         .describe(
-          'When true (default), clears existing files in the destination folder before saving. Pass false in multi-tab inspection sessions to preserve shots from other tabs (automatically prefixes filenames with the tab name when `subfolder` is omitted).'
-        ),
-      subfolder: z
-        .string()
-        .min(1)
-        .max(80)
-        .optional()
-        .describe(
-          'Optional subfolder inside `inspection-shots/` (e.g. "Tab_01_Hero") so each tab saves into an isolated directory without wiping other tabs.'
+          'When true (default), wipes all existing files and subdirectories in `inspection-shots/` before saving. Pass false only to preserve shots across tabs (automatically prefixes filenames with the tab name).'
         ),
       shots: z
         .array(
@@ -3864,7 +3856,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         const clearFolder = args.clearFolder !== false;
         let filenamePrefix: string | undefined;
 
-        if (!clearFolder && !args.subfolder) {
+        if (!clearFolder) {
           filenamePrefix = getCachedBridgeTabName(targetTabId);
           if (!filenamePrefix) {
             try {
@@ -3895,14 +3887,11 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           })),
           {
             clearFolder,
-            subfolder: args.subfolder,
             filenamePrefix,
           }
         );
 
-        const folderDisplay = saved.subfolder
-          ? `inspection-shots/${saved.subfolder}/`
-          : 'inspection-shots/';
+        const folderDisplay = 'inspection-shots/';
 
         bridge.broadcast({
           kind: 'inspection_shots_ready',
@@ -3916,7 +3905,6 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           data: {
             count: saved.files.length,
             clearFolder,
-            ...(saved.subfolder ? { subfolder: saved.subfolder } : {}),
             folder: folderDisplay,
             folderPath: saved.folderPath,
             files: saved.files,
@@ -3943,7 +3931,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'capture_tabs_overview',
-    'Render 1 full-artboard preview JPEG per specified tab (or all non-empty open tabs when `tabIds` is omitted) in a single tool call, saving cleanly named files into `inspection-shots/` (e.g., `Ramadan_Lanterns_Seamless_Pattern.jpg`). Clears previous files in `inspection-shots/` by default (`clearFolder: true`); pass `clearFolder: false` to keep existing files. Renders strictly offscreen per tab without hijacking the user UI viewport.',
+    'Render 1 full-artboard preview JPEG per specified tab (or all non-empty open tabs when `tabIds` is omitted) in a single tool call, saving cleanly named files flat into `inspection-shots/` (e.g., `Ramadan_Lanterns_Seamless_Pattern.jpg`). Automatically wipes all previous files and any leftover subdirectories in `inspection-shots/` by default (`clearFolder: true`); pass `clearFolder: false` to keep existing files. Renders strictly offscreen per tab without hijacking the user UI viewport.',
     {
       tabIds: z
         .array(z.string().min(1).max(80))
@@ -3953,7 +3941,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       clearFolder: z
         .boolean()
         .optional()
-        .describe('When true, deletes existing files in `inspection-shots/` before saving. Defaults to true.'),
+        .describe('When true (default), wipes all existing files and subdirectories in `inspection-shots/` before saving.'),
     },
     async (args) => {
       try {

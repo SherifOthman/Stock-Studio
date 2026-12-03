@@ -17,13 +17,11 @@ export interface InspectionShotImageInput {
 export interface SaveInspectionShotsOptions {
   overrideDir?: string;
   clearFolder?: boolean;
-  subfolder?: string;
   filenamePrefix?: string;
 }
 
 export interface SaveInspectionShotsResult {
   folderPath: string;
-  subfolder?: string;
   files: string[];
 }
 
@@ -62,21 +60,26 @@ function decodeBase64Image(dataUrl: string): Buffer {
   return Buffer.from(trimmed, 'base64');
 }
 
-function sanitizeSubfolderName(raw: string): string {
-  const cleaned = raw
-    .trim()
-    .replace(/[^a-zA-Z0-9_-]+/g, '_')
-    .replace(/_+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 80);
-  return cleaned || 'Tab_Shots';
+/**
+ * Deletes every file and leftover subdirectory inside `dir` while keeping `dir` itself intact.
+ */
+function clearInspectionDirContents(dir: string): void {
+  for (const entry of fs.readdirSync(dir)) {
+    const entryPath = path.resolve(dir, entry);
+    assertPathConfined(dir, entryPath);
+    try {
+      fs.rmSync(entryPath, { recursive: true, force: true });
+    } catch {
+      // Ignore transient removal errors
+    }
+  }
 }
 
 /**
  * Saves `01_<label>.jpg` ... `10_<label>.jpg` (or `<prefix>_01_<label>.jpg` when `filenamePrefix`
- * is provided) inside `inspection-shots/` (or an optional strictly confined `subfolder`).
- * Clears previous files in the target folder by default (`clearFolder !== false`); pass
- * `clearFolder: false` to preserve existing shots in multi-tab workflows.
+ * is provided) flat inside `inspection-shots/`.
+ * Clears all previous files and leftover subdirectories in `inspection-shots/` by default
+ * (`clearFolder !== false`); pass `clearFolder: false` to preserve existing shots.
  */
 export function saveInspectionShotsToDisk(
   shots: InspectionShotImageInput[],
@@ -94,33 +97,12 @@ export function saveInspectionShotsToDisk(
       ? { overrideDir: optionsOrOverrideDir }
       : (optionsOrOverrideDir ?? {});
 
-  const rootDir = getInspectionShotsDir(options.overrideDir);
-  let targetDir = rootDir;
-  let safeSubfolder: string | undefined;
-
-  if (options.subfolder && options.subfolder.trim().length > 0) {
-    safeSubfolder = sanitizeSubfolderName(options.subfolder);
-    targetDir = path.resolve(rootDir, safeSubfolder);
-    assertPathConfined(rootDir, targetDir);
-  }
-
+  const targetDir = getInspectionShotsDir(options.overrideDir);
   fs.mkdirSync(targetDir, { recursive: true });
 
   const shouldClear = options.clearFolder !== false;
   if (shouldClear) {
-    // Clear all previous files in targetDir cleanly (never delete subdirectories or traverse outside)
-    for (const entry of fs.readdirSync(targetDir)) {
-      const entryPath = path.resolve(targetDir, entry);
-      assertPathConfined(targetDir, entryPath);
-      try {
-        const stat = fs.lstatSync(entryPath);
-        if (stat.isFile() || stat.isSymbolicLink()) {
-          fs.unlinkSync(entryPath);
-        }
-      } catch {
-        // Ignore transient unlink errors
-      }
-    }
+    clearInspectionDirContents(targetDir);
   }
 
   const safePrefix =
@@ -144,7 +126,6 @@ export function saveInspectionShotsToDisk(
 
   return {
     folderPath: targetDir,
-    ...(safeSubfolder ? { subfolder: safeSubfolder } : {}),
     files,
   };
 }
@@ -171,8 +152,9 @@ export function sanitizeTabOverviewFilename(tabName: string): string {
 }
 
 /**
- * Saves 1 full-artboard preview JPEG per tab named cleanly after each tab into `inspection-shots/`
- * WITHOUT deleting unrelated existing files unless `options.clearFolder === true`.
+ * Saves 1 full-artboard preview JPEG per tab named cleanly after each tab flat into `inspection-shots/`.
+ * Clears all previous files and leftover subdirectories in `inspection-shots/` by default
+ * (`clearFolder !== false`); pass `clearFolder: false` to keep existing files.
  */
 export function saveTabOverviewShotsToDisk(
   shots: TabOverviewShotInput[],
@@ -185,19 +167,8 @@ export function saveTabOverviewShotsToDisk(
   const baseDir = getInspectionShotsDir(options?.overrideDir);
   fs.mkdirSync(baseDir, { recursive: true });
 
-  if (options?.clearFolder === true) {
-    for (const entry of fs.readdirSync(baseDir)) {
-      const entryPath = path.resolve(baseDir, entry);
-      assertPathConfined(baseDir, entryPath);
-      try {
-        const stat = fs.lstatSync(entryPath);
-        if (stat.isFile() || stat.isSymbolicLink()) {
-          fs.unlinkSync(entryPath);
-        }
-      } catch {
-        // Ignore transient unlink errors
-      }
-    }
+  if (options?.clearFolder !== false) {
+    clearInspectionDirContents(baseDir);
   }
 
   const usedStems = new Set<string>();

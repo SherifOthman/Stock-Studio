@@ -613,7 +613,6 @@ test('Full App E2E: multi-tab AI build (revolve_profile + materialBands + rimSan
 
     const shotA = await call('request_visual_inspection', {
       tabId: tabAId,
-      subfolder: inspectionSubfolder,
       clearFolder: false,
       shots: [{ label: 'kettle_full', mode: 'full' }],
     });
@@ -621,16 +620,19 @@ test('Full App E2E: multi-tab AI build (revolve_profile + materialBands + rimSan
 
     const shotB = await call('request_visual_inspection', {
       tabId: tabBId,
-      subfolder: inspectionSubfolder,
       clearFolder: false,
       shots: [{ label: 'pattern_full', mode: 'full' }],
     });
     assert.equal(shotB.isError, false);
 
-    // Both multi-tab shots must coexist in inspection-shots/e2e_batch_tmp
-    assert.ok(fs.existsSync(inspectionSubDir));
-    const savedFiles = fs.readdirSync(inspectionSubDir).filter((f) => /\.(png|jpe?g)$/i.test(f));
-    assert.equal(savedFiles.length, 2, 'Multi-tab inspection with clearFolder:false must keep both saved shots');
+    // Both multi-tab shots must coexist flat in inspection-shots/
+    assert.ok(fs.existsSync(INSPECTION_DIR));
+    const shotAFiles = (shotA.parsed.files as string[]) ?? [];
+    const shotBFiles = (shotB.parsed.files as string[]) ?? [];
+    assert.equal(shotAFiles.length, 1);
+    assert.equal(shotBFiles.length, 1);
+    assert.ok(fs.existsSync(path.join(INSPECTION_DIR, shotAFiles[0])));
+    assert.ok(fs.existsSync(path.join(INSPECTION_DIR, shotBFiles[0])));
 
     // STEP 8: Export clean EPS-10 SVG for Tab A and verify zero Studio metadata / valid viewBox
     const exportedSvg = exportCleanSvg(tabADoc.svgString, {

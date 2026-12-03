@@ -491,10 +491,10 @@ test('Fix 2 (MCP E2E): upsert_layer & chunked batch_upsert_layers emit outOfBoun
 });
 
 // =========================================================================
-// 3. request_visual_inspection multi-tab preservation (clearFolder & subfolder)
+// 3. request_visual_inspection flat auto-cleaned workflow (no subfolders)
 // =========================================================================
 
-test('Fix 3 (unit): saveInspectionShotsToDisk preserves shots with clearFolder: false + filenamePrefix and isolates subfolder safely', () => {
+test('Fix 3 (unit): saveInspectionShotsToDisk saves flat, preserves with clearFolder: false, and wipes files + leftover subdirs by default', () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-phase5-shots-'));
   try {
     // 1) Save Tab A with default clearFolder (true)
@@ -513,39 +513,32 @@ test('Fix 3 (unit): saveInspectionShotsToDisk preserves shots with clearFolder: 
     const rootFiles = fs.readdirSync(tmpDir).sort();
     assert.deepEqual(rootFiles, ['01_full_scene.jpg', 'Hero_Tab_B_01_full_scene.jpg']);
 
-    // 3) Save into isolated subfolder (even with traversal chars sanitized safely inside tmpDir)
-    const sub = saveInspectionShotsToDisk(
-      [{ label: 'rim_detail', dataUrl: TINY_JPEG_DATA_URL }],
-      { overrideDir: tmpDir, subfolder: '../Tab 02 Vase' }
-    );
-    assert.ok(sub.folderPath.startsWith(path.resolve(tmpDir) + path.sep));
-    assert.equal(sub.subfolder, 'Tab_02_Vase');
-    assert.deepEqual(sub.files, ['01_rim_detail.jpg']);
-    assert.equal(fs.existsSync(path.join(sub.folderPath, '01_rim_detail.jpg')), true);
-    // Root files remain untouched when writing into subfolder
-    assert.equal(fs.existsSync(path.join(tmpDir, '01_full_scene.jpg')), true);
-    assert.equal(fs.existsSync(path.join(tmpDir, 'Hero_Tab_B_01_full_scene.jpg')), true);
+    // 3) Create a leftover subdirectory to verify default clearFolder: true wipes BOTH files and subdirs
+    const leftoverSubdir = path.join(tmpDir, 'Leftover_Old_Batch');
+    fs.mkdirSync(leftoverSubdir, { recursive: true });
+    fs.writeFileSync(path.join(leftoverSubdir, 'stale.jpg'), 'stale');
 
-    // 4) Default clearFolder: true clears root files while preserving subdirectories
+    // 4) Default clearFolder: true clears root files AND leftover subdirectories while keeping tmpDir intact
     const third = saveInspectionShotsToDisk(
       [{ label: 'fresh', dataUrl: TINY_JPEG_DATA_URL }],
       { overrideDir: tmpDir }
     );
     assert.deepEqual(third.files, ['01_fresh.jpg']);
+    assert.equal(fs.existsSync(tmpDir), true);
     assert.equal(fs.existsSync(path.join(tmpDir, '01_full_scene.jpg')), false);
-    assert.equal(fs.existsSync(path.join(sub.folderPath, '01_rim_detail.jpg')), true);
+    assert.equal(fs.existsSync(leftoverSubdir), false);
+    assert.deepEqual(fs.readdirSync(tmpDir), ['01_fresh.jpg']);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 
-test('Fix 3 (MCP E2E): request_visual_inspection preserves multi-tab shots with clearFolder: false and supports subfolder', async () => {
+test('Fix 3 (MCP E2E): request_visual_inspection saves flat in inspection-shots/ and wipes previous files + subdirs by default', async () => {
   const tabA = makeDoc('tab_alpha', 'Desert Oasis', 1000, 800, false);
   const tabB = makeDoc('tab_beta', 'Nordic Cabin', 1000, 800, false);
   const { callTool, close } = await startMcpHarness([tabA, tabB]);
   const shotsRoot = getInspectionShotsDir();
   const createdFiles: string[] = [];
-  const createdSubfolders: string[] = [];
 
   try {
     // Capture Tab A with clearFolder: false -> auto-prefixed with "Desert_Oasis_"
@@ -586,35 +579,28 @@ test('Fix 3 (MCP E2E): request_visual_inspection preserves multi-tab shots with 
       true
     );
 
-    // Capture into a dedicated subfolder
-    const resSub = await callTool<{
-      subfolder?: string;
+    // Default inspection call (clearFolder omitted -> true) wipes previous shots flat and saves 01_cabin_roof.jpg
+    const resFlat = await callTool<{
       folder: string;
       folderPath: string;
       files: string[];
+      clearFolder: boolean;
     }>('request_visual_inspection', {
       tabId: 'tab_beta',
-      subfolder: 'Phase5_Test_Subfolder',
       shots: [{ label: 'cabin_roof', mode: 'full' }],
     });
-    assert.equal(resSub.ok, true);
-    assert.equal(resSub.data?.subfolder, 'Phase5_Test_Subfolder');
-    assert.equal(resSub.data?.folder, 'inspection-shots/Phase5_Test_Subfolder/');
-    assert.deepEqual(resSub.data?.files, ['01_cabin_roof.jpg']);
-    createdSubfolders.push(resSub.data!.folderPath);
-    assert.equal(fs.existsSync(path.join(resSub.data!.folderPath, '01_cabin_roof.jpg')), true);
+    assert.equal(resFlat.ok, true);
+    assert.equal(resFlat.data?.clearFolder, true);
+    assert.equal(resFlat.data?.folder, 'inspection-shots/');
+    assert.deepEqual(resFlat.data?.files, ['01_cabin_roof.jpg']);
+    createdFiles.push(path.join(shotsRoot, '01_cabin_roof.jpg'));
+    assert.equal(fs.existsSync(path.join(shotsRoot, '01_cabin_roof.jpg')), true);
+    assert.equal(fs.existsSync(path.join(shotsRoot, 'Desert_Oasis_01_full_scene.jpg')), false);
   } finally {
     await close();
     for (const f of createdFiles) {
       try {
         fs.unlinkSync(f);
-      } catch {
-        // Ignore cleanup errors
-      }
-    }
-    for (const dir of createdSubfolders) {
-      try {
-        fs.rmSync(dir, { recursive: true, force: true });
       } catch {
         // Ignore cleanup errors
       }

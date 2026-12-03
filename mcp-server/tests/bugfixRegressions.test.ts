@@ -239,31 +239,33 @@ test('Bug #17: capture_tabs_overview JSON response accurately reports clearFolde
   const mcpClient = new Client({ name: 'test-client', version: '1.0.0' });
   await mcpClient.connect(clientTransport);
 
-  const subDir = path.join(INSPECTION_DIR, 'bug17-test-check');
   try {
     // Default (clearFolder omitted) -> response must report clearFolder: true
     const defaultCall = await mcpClient.callTool({
       name: 'capture_tabs_overview',
-      arguments: { subfolder: 'bug17-test-check' },
+      arguments: {},
     });
     const defaultText = (defaultCall.content as Array<{ type: string; text?: string }>)[0]?.text || '{}';
-    const defaultJson = JSON.parse(defaultText) as { clearFolder: boolean };
+    const defaultJson = JSON.parse(defaultText) as { clearFolder: boolean; files?: string[] };
     assert.equal(defaultJson.clearFolder, true, 'Default clearFolder must be reported as true');
 
     // Explicit clearFolder: false -> response must report clearFolder: false
     const falseCall = await mcpClient.callTool({
       name: 'capture_tabs_overview',
-      arguments: { subfolder: 'bug17-test-check', clearFolder: false },
+      arguments: { clearFolder: false },
     });
     const falseText = (falseCall.content as Array<{ type: string; text?: string }>)[0]?.text || '{}';
-    const falseJson = JSON.parse(falseText) as { clearFolder: boolean };
+    const falseJson = JSON.parse(falseText) as { clearFolder: boolean; files?: string[] };
     assert.equal(falseJson.clearFolder, false, 'Explicit clearFolder: false must be reported as false');
   } finally {
     clientWs.close();
     await mcpClient.close();
     await cleanup();
-    if (fs.existsSync(subDir)) {
-      fs.rmSync(subDir, { recursive: true, force: true });
+    for (const f of ['Overview_Test_Tab.jpg']) {
+      const p = path.join(INSPECTION_DIR, f);
+      if (fs.existsSync(p)) {
+        fs.rmSync(p, { force: true });
+      }
     }
   }
 });

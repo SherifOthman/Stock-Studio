@@ -4,6 +4,7 @@ import {
   Crop,
   FileCode2,
   Focus,
+  FolderOpen,
   Maximize2,
   Scan,
   X,
@@ -82,6 +83,7 @@ export const CanvasStage: React.FC = () => {
   const hiddenRevealLayerIds = useStudioStore((s) => s.hiddenRevealLayerIds);
   const liveRevealDelayMs = useStudioStore((s) => s.liveRevealDelayMs);
   const flushLiveReveal = useStudioStore((s) => s.flushLiveReveal);
+  const openInspectionFolder = useStudioStore((s) => s.openInspectionFolder);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const svgHostRef = useRef<HTMLDivElement>(null);
@@ -1012,6 +1014,19 @@ export const CanvasStage: React.FC = () => {
             </StudioTooltip>
           </>
         )}
+
+        <StudioDivider orientation="vertical" />
+
+        <StudioTooltip content="Open inspection-shots folder in File Explorer" side="top">
+          <button
+            type="button"
+            onClick={() => void openInspectionFolder()}
+            className="h-6 px-2 rounded text-[11px] font-medium text-[#C5CFE4] hover:text-white hover:bg-[#1C2334] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <FolderOpen className="w-3.5 h-3.5 text-[#60A5FA]" />
+            <span>Shots</span>
+          </button>
+        </StudioTooltip>
       </div>
 
       {/* Main Interactive Viewport (renders SVG at true zoomed layout pixels — zero CSS scale raster blur) */}
