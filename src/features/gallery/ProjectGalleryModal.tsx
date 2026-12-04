@@ -535,8 +535,8 @@ export const ProjectGalleryModal: React.FC = () => {
               <div className="flex items-center gap-2.5">
                 <span className="truncate max-w-[380px]">
                   {backupStatus?.ok && backupStatus.savedAt
-                    ? `Auto-backup: D:\\VectorMotion-Backups · ${formatRelativeTime(Date.parse(backupStatus.savedAt))}`
-                    : 'Auto-backup: D:\\VectorMotion-Backups (every 3 saves / 1h)'}
+                    ? `Auto-backup: ${backupStatus.driveSynced ? 'D: + Google Drive (H:)' : 'D:'} · ${formatRelativeTime(Date.parse(backupStatus.savedAt))}`
+                    : 'Auto-backup: D: + Google Drive (every 3 saves / 1h)'}
                 </span>
                 <Button
                   variant="ghost"

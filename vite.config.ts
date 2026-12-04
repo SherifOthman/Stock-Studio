@@ -170,15 +170,21 @@ function vectorMotionKitApiPlugin(): Plugin {
 function resolveBackupDirs(repoRoot: string): {
   localDir: string;
   historyDir: string;
+  driveDir: string | null;
 } {
   const hasDDrive = fs.existsSync('D:\\');
   const localDir = hasDDrive ? 'D:\\VectorMotion-Backups' : path.resolve(repoRoot, '.backups');
   const historyDir = path.join(localDir, 'history');
-  return { localDir, historyDir };
+  // Sync ONLY the single latest snapshot file to sherif.a.othman@gmail.com (H:\My Drive) — never history/
+  const driveRoot = 'H:\\My Drive';
+  const driveDir = fs.existsSync(driveRoot)
+    ? path.join(driveRoot, 'VectorMotion-Studio-Backups')
+    : null;
+  return { localDir, historyDir, driveDir };
 }
 
 function vectorMotionGalleryBackupPlugin(): Plugin {
-  const { localDir, historyDir } = resolveBackupDirs(__dirname);
+  const { localDir, historyDir, driveDir } = resolveBackupDirs(__dirname);
   const latestLocalFile = path.join(localDir, 'gallery-backup-latest.json');
 
   return {
@@ -217,12 +223,14 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
                 savedAt = fs.statSync(latestLocalFile).mtime.toISOString();
               }
             }
+            const driveFile = driveDir ? path.join(driveDir, 'gallery-backup-latest.json') : null;
             sendJson(res, 200, {
               ok: exists,
               savedAt,
               projectCount,
               localPath: latestLocalFile,
-              driveSynced: false,
+              drivePath: driveFile,
+              driveSynced: Boolean(driveFile && fs.existsSync(driveFile)),
             });
             return;
           }
@@ -285,12 +293,26 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
               }
             }
 
+            let driveFile: string | null = null;
+            let driveSynced = false;
+            if (driveDir) {
+              try {
+                fs.mkdirSync(driveDir, { recursive: true });
+                driveFile = path.join(driveDir, 'gallery-backup-latest.json');
+                fs.writeFileSync(driveFile, jsonText, 'utf8');
+                driveSynced = true;
+              } catch {
+                driveSynced = false;
+              }
+            }
+
             sendJson(res, 200, {
               ok: true,
               savedAt,
               projectCount: body.projects.length,
               localPath: latestLocalFile,
-              driveSynced: false,
+              drivePath: driveFile,
+              driveSynced,
             });
             return;
           }
