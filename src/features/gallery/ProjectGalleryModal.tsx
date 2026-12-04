@@ -2,10 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Copy,
   Download,
+  FileArchive,
   FilePlus2,
   FolderOpen,
+  HardDriveDownload,
   Layers,
   LayoutGrid,
+  RefreshCw,
   Search,
   Trash2,
   Upload,
@@ -33,6 +36,7 @@ import {
 import { StudioInput } from '../../components/ui/StudioControls';
 import { extractLayers } from '../../core/document/svgEngine';
 import { exportCleanSvg, sanitizeExportBaseName } from '../../core/export/exportCleanSvg';
+import { GalleryDiskBackupStatus, projectGallery } from '../../core/storage/projectGallery';
 import { StudioDocument } from '../../core/types';
 import { isDocumentEmpty } from '../../lib/utils';
 import { useStudioStore } from '../../store/useStudioStore';
@@ -123,11 +127,28 @@ export const ProjectGalleryModal: React.FC = () => {
   const deleteGalleryProject = useStudioStore((s) => s.deleteGalleryProject);
   const createDocumentTab = useStudioStore((s) => s.createDocumentTab);
   const importSvgAsNewTab = useStudioStore((s) => s.importSvgAsNewTab);
+  const refreshGallery = useStudioStore((s) => s.refreshGallery);
   const showToast = useStudioStore((s) => s.showToast);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [pendingDelete, setPendingDelete] = useState<StudioDocument | null>(null);
+  const [backupStatus, setBackupStatus] = useState<GalleryDiskBackupStatus | null>(() =>
+    projectGallery.getLastBackupStatus()
+  );
+  const [isSyncingBackup, setIsSyncingBackup] = useState(false);
   const svgInputRef = useRef<HTMLInputElement>(null);
+  const backupInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!galleryOpen) return;
+    let active = true;
+    void projectGallery.fetchDiskBackupStatus().then((status) => {
+      if (active) setBackupStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, [galleryOpen]);
 
   const openTabIds = useMemo(() => new Set(tabs.map((t) => t.id)), [tabs]);
 
@@ -196,6 +217,69 @@ export const ProjectGalleryModal: React.FC = () => {
     }
   };
 
+  const handleExportGalleryBackup = async () => {
+    try {
+      const payload = await projectGallery.exportBackupPayload();
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: 'application/json;charset=utf-8',
+      });
+      triggerBlobDownload(blob, `vectormotion-gallery-backup-${dateStr}.json`);
+      showToast(`Exported ${payload.projectCount} project(s) backup JSON`);
+    } catch {
+      showToast('Failed to export Gallery backup');
+    }
+  };
+
+  const handleImportGalleryBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const raw = await file.text();
+      const res = await projectGallery.importBackupPayload(raw);
+      await refreshGallery();
+      showToast(
+        `Gallery backup imported: ${res.addedCount} added, ${res.updatedCount} updated`
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Invalid Gallery backup JSON');
+    }
+  };
+
+  const handleSyncBackupNow = async () => {
+    if (isSyncingBackup) return;
+    setIsSyncingBackup(true);
+    try {
+      const res = await projectGallery.syncBackupToDisk('manual-ui');
+      setBackupStatus(res);
+      if (res.ok) {
+        showToast(
+          res.driveSynced
+            ? `Backed up ${res.projectCount ?? 0} projects to D: + Google Drive`
+            : `Backed up ${res.projectCount ?? 0} projects to D:`
+        );
+      } else {
+        showToast(`Disk backup failed: ${res.error || 'Server offline'}`);
+      }
+    } finally {
+      setIsSyncingBackup(false);
+    }
+  };
+
+  const handleRestoreFromDiskBackup = async () => {
+    try {
+      const raw = await projectGallery.fetchLatestDiskBackupJson();
+      const res = await projectGallery.importBackupPayload(raw);
+      await refreshGallery();
+      showToast(
+        `Restored from disk backup: ${res.addedCount} added, ${res.updatedCount} updated`
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'No disk backup found on D: or Drive');
+    }
+  };
+
   const handleRequestDelete = (proj: StudioDocument) => {
     // Zero-nag instant delete on empty/blank documents
     if (isDocumentEmpty(proj)) {
@@ -230,7 +314,39 @@ export const ProjectGalleryModal: React.FC = () => {
                 />
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <StudioTooltip content="Export all Gallery projects as a portable .json backup" side="top">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleExportGalleryBackup()}
+                  >
+                    <FileArchive className="w-3.5 h-3.5 text-[#34D399]" />
+                    Export Backup
+                  </Button>
+                </StudioTooltip>
+                <StudioTooltip content="Import & merge projects from a .json backup file" side="top">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => backupInputRef.current?.click()}
+                  >
+                    <HardDriveDownload className="w-3.5 h-3.5 text-[#A78BFA]" />
+                    Import Backup
+                  </Button>
+                </StudioTooltip>
+                {backupStatus?.ok && (
+                  <StudioTooltip content="Restore missing/newer projects from D: / Google Drive backup" side="top">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void handleRestoreFromDiskBackup()}
+                    >
+                      <RefreshCw className="w-3.5 h-3.5 text-[#FBBF24]" />
+                      Restore D:
+                    </Button>
+                  </StudioTooltip>
+                )}
                 <Button
                   variant="secondary"
                   size="sm"
@@ -257,6 +373,13 @@ export const ProjectGalleryModal: React.FC = () => {
                   multiple
                   className="hidden"
                   onChange={(e) => void handleImportSvgFiles(e)}
+                />
+                <input
+                  ref={backupInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  className="hidden"
+                  onChange={(e) => void handleImportGalleryBackup(e)}
                 />
               </div>
             </div>
@@ -396,13 +519,29 @@ export const ProjectGalleryModal: React.FC = () => {
               </div>
             )}
 
-            {/* Footer info */}
-            <div className="pt-2 border-t border-[#1F2636] flex items-center justify-between gap-2 text-[11px] text-[#7D89A6] shrink-0">
+            {/* Footer info + Disk / Google Drive Auto-Backup Status */}
+            <div className="pt-2 border-t border-[#1F2636] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7D89A6] shrink-0">
               <span>
                 {galleryProjects.length} saved project{galleryProjects.length === 1 ? '' : 's'} in
                 local IndexedDB
               </span>
-              <span>Auto-saved continuously · Closing tabs never deletes projects</span>
+              <div className="flex items-center gap-2.5">
+                <span className="truncate max-w-[380px]">
+                  {backupStatus?.ok && backupStatus.savedAt
+                    ? `Auto-backup: ${backupStatus.driveSynced ? 'D: + Google Drive' : 'D:'} · ${formatRelativeTime(Date.parse(backupStatus.savedAt))}`
+                    : 'Auto-backup: D: + Google Drive (every 3 saves / 1h)'}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  disabled={isSyncingBackup}
+                  onClick={() => void handleSyncBackupNow()}
+                  className="h-6 px-2 text-[10px] text-[#93C5FD] hover:text-white"
+                >
+                  <RefreshCw className={`w-3 h-3 ${isSyncingBackup ? 'animate-spin' : ''}`} />
+                  Sync Now
+                </Button>
+              </div>
             </div>
           </div>
         </DialogContent>
