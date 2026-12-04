@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ChevronDown,
   Copy,
   Download,
   FileArchive,
@@ -33,6 +34,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../../components/ui/shadcn/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../../components/ui/shadcn/dropdown-menu';
 import { StudioInput } from '../../components/ui/StudioControls';
 import { extractLayers } from '../../core/document/svgEngine';
 import { exportCleanSvg, sanitizeExportBaseName } from '../../core/export/exportCleanSvg';
@@ -314,39 +322,38 @@ export const ProjectGalleryModal: React.FC = () => {
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <StudioTooltip content="Export all Gallery projects as a portable .json backup" side="top">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => void handleExportGalleryBackup()}
-                  >
-                    <FileArchive className="w-3.5 h-3.5 text-[#34D399]" />
-                    Export Backup
-                  </Button>
-                </StudioTooltip>
-                <StudioTooltip content="Import & merge projects from a .json backup file" side="top">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => backupInputRef.current?.click()}
-                  >
-                    <HardDriveDownload className="w-3.5 h-3.5 text-[#A78BFA]" />
-                    Import Backup
-                  </Button>
-                </StudioTooltip>
-                {backupStatus?.ok && (
-                  <StudioTooltip content="Restore missing/newer projects from D: / Google Drive backup" side="top">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => void handleRestoreFromDiskBackup()}
-                    >
-                      <RefreshCw className="w-3.5 h-3.5 text-[#FBBF24]" />
-                      Restore D:
+              <div className="flex items-center gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="secondary" size="sm">
+                      <FileArchive className="w-3.5 h-3.5 text-[#34D399]" />
+                      Backup
+                      <ChevronDown className="w-3 h-3 text-[#7D89A6]" />
                     </Button>
-                  </StudioTooltip>
-                )}
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                    <DropdownMenuItem onSelect={() => void handleSyncBackupNow()}>
+                      <RefreshCw className="w-3.5 h-3.5 text-[#60A5FA]" />
+                      <span>Save Backup to D: Now</span>
+                    </DropdownMenuItem>
+                    {backupStatus?.ok && (
+                      <DropdownMenuItem onSelect={() => void handleRestoreFromDiskBackup()}>
+                        <RefreshCw className="w-3.5 h-3.5 text-[#FBBF24]" />
+                        <span>Restore from D: Backup</span>
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={() => void handleExportGalleryBackup()}>
+                      <FileArchive className="w-3.5 h-3.5 text-[#34D399]" />
+                      <span>Export Backup (.json)</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => backupInputRef.current?.click()}>
+                      <HardDriveDownload className="w-3.5 h-3.5 text-[#A78BFA]" />
+                      <span>Import Backup (.json)</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
                 <Button
                   variant="secondary"
                   size="sm"
@@ -519,7 +526,7 @@ export const ProjectGalleryModal: React.FC = () => {
               </div>
             )}
 
-            {/* Footer info + Disk / Google Drive Auto-Backup Status */}
+            {/* Footer info + Disk Auto-Backup Status */}
             <div className="pt-2 border-t border-[#1F2636] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7D89A6] shrink-0">
               <span>
                 {galleryProjects.length} saved project{galleryProjects.length === 1 ? '' : 's'} in
@@ -528,8 +535,8 @@ export const ProjectGalleryModal: React.FC = () => {
               <div className="flex items-center gap-2.5">
                 <span className="truncate max-w-[380px]">
                   {backupStatus?.ok && backupStatus.savedAt
-                    ? `Auto-backup: ${backupStatus.driveSynced ? 'D: + Google Drive' : 'D:'} · ${formatRelativeTime(Date.parse(backupStatus.savedAt))}`
-                    : 'Auto-backup: D: + Google Drive (every 3 saves / 1h)'}
+                    ? `Auto-backup: D:\\VectorMotion-Backups · ${formatRelativeTime(Date.parse(backupStatus.savedAt))}`
+                    : 'Auto-backup: D:\\VectorMotion-Backups (every 3 saves / 1h)'}
                 </span>
                 <Button
                   variant="ghost"

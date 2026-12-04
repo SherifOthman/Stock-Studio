@@ -170,20 +170,15 @@ function vectorMotionKitApiPlugin(): Plugin {
 function resolveBackupDirs(repoRoot: string): {
   localDir: string;
   historyDir: string;
-  driveDir: string | null;
 } {
   const hasDDrive = fs.existsSync('D:\\');
   const localDir = hasDDrive ? 'D:\\VectorMotion-Backups' : path.resolve(repoRoot, '.backups');
   const historyDir = path.join(localDir, 'history');
-  const driveRoot = 'G:\\My Drive';
-  const driveDir = fs.existsSync(driveRoot)
-    ? path.join(driveRoot, 'VectorMotion-Studio-Backups')
-    : null;
-  return { localDir, historyDir, driveDir };
+  return { localDir, historyDir };
 }
 
 function vectorMotionGalleryBackupPlugin(): Plugin {
-  const { localDir, historyDir, driveDir } = resolveBackupDirs(__dirname);
+  const { localDir, historyDir } = resolveBackupDirs(__dirname);
   const latestLocalFile = path.join(localDir, 'gallery-backup-latest.json');
 
   return {
@@ -222,30 +217,22 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
                 savedAt = fs.statSync(latestLocalFile).mtime.toISOString();
               }
             }
-            const driveFile = driveDir ? path.join(driveDir, 'gallery-backup-latest.json') : null;
             sendJson(res, 200, {
               ok: exists,
               savedAt,
               projectCount,
               localPath: latestLocalFile,
-              drivePath: driveFile,
-              driveSynced: Boolean(driveFile && fs.existsSync(driveFile)),
+              driveSynced: false,
             });
             return;
           }
 
           if (req.method === 'GET' && pathname === '/api/gallery-backup/latest') {
-            const driveFile = driveDir ? path.join(driveDir, 'gallery-backup-latest.json') : null;
-            const sourceFile = fs.existsSync(latestLocalFile)
-              ? latestLocalFile
-              : driveFile && fs.existsSync(driveFile)
-                ? driveFile
-                : null;
-            if (!sourceFile) {
-              sendJson(res, 404, { ok: false, error: 'No backup file found on D: or Google Drive' });
+            if (!fs.existsSync(latestLocalFile)) {
+              sendJson(res, 404, { ok: false, error: 'No backup file found on D:' });
               return;
             }
-            const content = fs.readFileSync(sourceFile, 'utf8');
+            const content = fs.readFileSync(latestLocalFile, 'utf8');
             res.writeHead(200, {
               'Content-Type': 'application/json; charset=utf-8',
               'Cache-Control': 'no-store',
@@ -276,7 +263,8 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
               projectCount: body.projects.length,
               projects: body.projects,
             };
-            const jsonText = JSON.stringify(payload, null, 2);
+            // Compact JSON keeps disk writes fast and file size ~35% smaller for large galleries
+            const jsonText = JSON.stringify(payload);
 
             fs.mkdirSync(localDir, { recursive: true });
             fs.mkdirSync(historyDir, { recursive: true });
@@ -297,26 +285,12 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
               }
             }
 
-            let driveFile: string | null = null;
-            let driveSynced = false;
-            if (driveDir) {
-              try {
-                fs.mkdirSync(driveDir, { recursive: true });
-                driveFile = path.join(driveDir, 'gallery-backup-latest.json');
-                fs.writeFileSync(driveFile, jsonText, 'utf8');
-                driveSynced = true;
-              } catch {
-                driveSynced = false;
-              }
-            }
-
             sendJson(res, 200, {
               ok: true,
               savedAt,
               projectCount: body.projects.length,
               localPath: latestLocalFile,
-              drivePath: driveFile,
-              driveSynced,
+              driveSynced: false,
             });
             return;
           }
