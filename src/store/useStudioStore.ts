@@ -767,6 +767,9 @@ function makeTabFromDocument(doc: StudioDocument): DocumentTabState {
 }
 
 function detectDocumentPatternFlag(doc: StudioDocument): boolean {
+  if (typeof doc.artboard.isPattern === 'boolean') {
+    return doc.artboard.isPattern;
+  }
   try {
     const { svg } = parseSvgRoot(doc.svgString);
     return isPatternSvgDocument(svg, doc.name);
@@ -1084,6 +1087,8 @@ function formatReadableCommandEntry(
     summary = `Updated artboard${cmd.preset ? ` (${String(cmd.preset)})` : ''}`;
   } else if (type === 'list_gallery_projects') {
     summary = cmd.search ? `Searched Project Gallery ("${String(cmd.search)}")` : 'Listed Project Gallery';
+  } else if (type === 'scan_gallery_issues') {
+    summary = 'Scanned Project Gallery for issues';
   } else if (type === 'inspect_gallery_project') {
     summary = `Inspected Gallery project${cmd.name ? ` "${String(cmd.name)}"` : cmd.projectId ? ` (${String(cmd.projectId)})` : ''}`;
   } else if (type === 'open_gallery_project') {
@@ -1128,7 +1133,8 @@ function isDocumentMeaningfullyChanged(a: StudioDocument, b: StudioDocument): bo
     a.artboard.width !== b.artboard.width ||
     a.artboard.height !== b.artboard.height ||
     a.artboard.backgroundMode !== b.artboard.backgroundMode ||
-    a.artboard.backgroundColor !== b.artboard.backgroundColor
+    a.artboard.backgroundColor !== b.artboard.backgroundColor ||
+    a.artboard.isPattern !== b.artboard.isPattern
   ) {
     return true;
   }
@@ -1163,6 +1169,7 @@ const READ_ONLY_MCP_COMMANDS = new Set([
   'export_clean_svg',
   'list_document_tabs',
   'list_gallery_projects',
+  'scan_gallery_issues',
   'inspect_gallery_project',
   'list_library_assets',
   'list_generators',

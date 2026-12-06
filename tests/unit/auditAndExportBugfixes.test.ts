@@ -6,7 +6,13 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { runSeamAudit } from '../../src/core/audit/seamAudit';
-import { runStockAudit } from '../../src/core/audit/stockAudit';
+import {
+  isPatternSvgDocument,
+  runStockAudit,
+  scanDocumentOutOfBoundsLayers,
+} from '../../src/core/audit/stockAudit';
+import { StudioCommandBus } from '../../src/core/commands/commandBus';
+import type { StudioDocument } from '../../src/core/types';
 import {
   parseSvgRoot,
   pasteLayerMarkupSvg,
@@ -825,4 +831,261 @@ test('Task 3 (Illustrator JSX): artboard normalization, safe post-expansion blee
     'Already artboard-clipped group must NOT be double-clipped'
   );
 });
+
+// =========================================================================
+// Fix #1 & #2: set_artboard({ isPattern }) persistence & scan_gallery_issues
+// =========================================================================
+
+test('Fix #1: set_artboard({ isPattern: false }) persists across artboard metadata, SVG data-vm-pattern, name heuristics, and inspect_scene', async () => {
+  let doc: StudioDocument = {
+    id: 'doc-pattern-1',
+    name: 'Seamless Geometric Pattern',
+    artboard: {
+      preset: '1:1-3k',
+      width: 1000,
+      height: 1000,
+      backgroundMode: 'solid',
+      backgroundColor: '#FFFFFF',
+      isPattern: true,
+    },
+    svgString: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" data-vm-pattern="true">
+      <g id="BG_Backdrop"><rect x="0" y="0" width="1000" height="1000" fill="#FFFFFF" /></g>
+      <g id="Pattern_Tiles" data-vm-pattern="true"><rect x="-20" y="100" width="120" height="120" fill="#2563EB" /></g>
+    </svg>`,
+    motions: {},
+    lockedLayers: {},
+    updatedAt: 1000,
+  };
+
+  assert.equal(isPatternSvgDocument(doc.svgString, doc.name), true);
+
+  const bus = new StudioCommandBus({
+    getDocument: () => doc,
+    commitDocument: (next) => {
+      doc = next;
+    },
+    setSelectedLayerIds: () => {},
+    refreshLibrary: async () => {},
+    setAuditReport: () => {},
+    storage: {
+      listAssets: async () => [],
+      saveAsset: async () => {},
+    },
+    scene: {
+      measureBoundingBoxes: () => [],
+      captureSnapshotBase64: async () => '',
+    },
+  });
+
+  // Toggle isPattern -> false on a document whose name contains "Seamless ... Pattern"
+  const offRes = await bus.execute({ type: 'set_artboard', isPattern: false });
+  assert.equal(offRes.ok, true);
+  assert.equal((offRes.data as { isPattern?: boolean }).isPattern, false);
+  assert.equal(doc.artboard.isPattern, false);
+
+  const parsedOff = parseSvgRoot(doc.svgString).svg;
+  assert.equal(parsedOff.getAttribute('data-vm-pattern'), 'false');
+  assert.equal(parsedOff.querySelector('#Pattern_Tiles')?.getAttribute('data-vm-pattern'), null);
+  assert.equal(
+    isPatternSvgDocument(doc.svgString, doc.name),
+    false,
+    'Explicit data-vm-pattern="false" must override pattern name heuristics'
+  );
+
+  // Subsequent inspect_scene must still report isPattern: false
+  const inspectOff = await bus.execute({ type: 'inspect_scene', includeImage: false });
+  assert.equal(inspectOff.ok, true);
+  assert.equal((inspectOff.data as { isPattern?: boolean }).isPattern, false);
+
+  // Toggling back to isPattern: true must persist true again
+  const onRes = await bus.execute({ type: 'set_artboard', isPattern: true });
+  assert.equal(onRes.ok, true);
+  assert.equal((onRes.data as { isPattern?: boolean }).isPattern, true);
+  assert.equal(doc.artboard.isPattern, true);
+  assert.equal(parseSvgRoot(doc.svgString).svg.getAttribute('data-vm-pattern'), 'true');
+  assert.equal(isPatternSvgDocument(doc.svgString, doc.name), true);
+
+  const inspectOn = await bus.execute({ type: 'inspect_scene', includeImage: false });
+  assert.equal(inspectOn.ok, true);
+  assert.equal((inspectOn.data as { isPattern?: boolean }).isPattern, true);
+});
+
+test('Fix #2: scan_gallery_issues catches stroke-width/2 OOB, SEMI_TRANSPARENT_OPACITY, stockAudit FAIL/WARN, omits clean projects, and sorts by most issues first', async () => {
+  const makeDoc = (id: string, name: string, svgString: string, updatedAt: number): StudioDocument => ({
+    id,
+    name,
+    artboard: {
+      preset: '1:1-3k',
+      width: 1000,
+      height: 1000,
+      backgroundMode: 'solid',
+      backgroundColor: '#FFFFFF',
+      isPattern: false,
+    },
+    svgString,
+    motions: {},
+    lockedLayers: {},
+    updatedAt,
+  });
+
+  // 1. Clean artwork -> must NOT appear in scan_gallery_issues output
+  const cleanDoc = makeDoc(
+    'proj-clean',
+    'Clean Emblem',
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+      <g id="BG_Backdrop"><rect x="0" y="0" width="1000" height="1000" fill="#FFFFFF" /></g>
+      <g id="Emblem"><circle cx="500" cy="500" r="200" fill="#1D4ED8" /></g>
+    </svg>`,
+    100
+  );
+
+  // 2. Edge-hugging stroke: rect x=4..204 is inside [0,1000], but stroke-width="20" extends 10px left to x=-6 (OOB!)
+  const strokeOobDoc = makeDoc(
+    'proj-stroke-oob',
+    'Edge Stroke Frame',
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+      <g id="BG_Backdrop"><rect x="0" y="0" width="1000" height="1000" fill="#FFFFFF" /></g>
+      <g id="Frame_Stroke"><rect x="4" y="100" width="200" height="200" fill="none" stroke="#111827" stroke-width="20" /></g>
+    </svg>`,
+    200
+  );
+
+  // Verify standalone scanner directly catches stroke-width/2 padding
+  const directOob = scanDocumentOutOfBoundsLayers(strokeOobDoc.svgString, strokeOobDoc.artboard, {
+    includeStrokePadding: true,
+  });
+  assert.equal(directOob.outOfBoundsCount, 1);
+  assert.deepEqual(directOob.outOfBoundsLayers, ['Frame_Stroke']);
+
+  // 3. Opacity-only artwork (stockAudit PASS with SEMI_TRANSPARENT_OPACITY info notes)
+  const opacityDoc = makeDoc(
+    'proj-opacity',
+    'Soft Shadow Icon',
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+      <g id="BG_Backdrop"><rect x="0" y="0" width="1000" height="1000" fill="#FFFFFF" /></g>
+      <g id="Icon_Body"><rect x="200" y="200" width="400" height="400" fill="#2563EB" fill-opacity="0.45" /></g>
+    </svg>`,
+    300
+  );
+
+  // 4. Severe multi-issue artwork (OOB + opacity + FAIL raster <image>) -> must sort FIRST
+  const multiIssueDoc = makeDoc(
+    'proj-multi',
+    'Broken Composite',
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+      <g id="BG_Backdrop"><rect x="0" y="0" width="1000" height="1000" fill="#FFFFFF" /></g>
+      <g id="Overflow_One"><rect x="-120" y="100" width="220" height="220" fill="#DC2626" opacity="0.5" /></g>
+      <g id="Overflow_Two"><rect x="920" y="100" width="220" height="220" fill="#059669" /></g>
+      <g id="Raster_Layer"><image x="100" y="100" width="200" height="200" href="data:image/png;base64,AAAA" /></g>
+    </svg>`,
+    400
+  );
+
+  const galleryDocs = [cleanDoc, strokeOobDoc, opacityDoc, multiIssueDoc];
+  let renderCalled = false;
+
+  const bus = new StudioCommandBus({
+    getDocument: () => cleanDoc,
+    commitDocument: () => {},
+    setSelectedLayerIds: () => {},
+    refreshLibrary: async () => {},
+    setAuditReport: () => {},
+    storage: {
+      listAssets: async () => [],
+      saveAsset: async () => {},
+    },
+    scene: {
+      measureBoundingBoxes: () => [],
+      captureSnapshotBase64: async () => {
+        renderCalled = true;
+        return '';
+      },
+    },
+    tabs: {
+      createTab: () => {
+        throw new Error('not needed');
+      },
+      listTabs: () => [
+        {
+          id: 'proj-stroke-oob',
+          name: 'Edge Stroke Frame',
+          preset: '1:1-3k',
+          width: 1000,
+          height: 1000,
+          isEmpty: false,
+          isPattern: false,
+          isActive: true,
+          layerCount: 2,
+        },
+      ],
+      switchTab: () => {
+        throw new Error('not needed');
+      },
+    },
+    gallery: {
+      listProjects: async () => galleryDocs,
+      getProject: async (id) => galleryDocs.find((d) => d.id === id) ?? null,
+      openProjectInTab: async () => {
+        throw new Error('not needed');
+      },
+    },
+  });
+
+  const scanRes = await bus.execute({ type: 'scan_gallery_issues' });
+  assert.equal(scanRes.ok, true);
+  assert.equal(renderCalled, false, 'scan_gallery_issues must NOT invoke any rendering/rasterization');
+
+  const payload = scanRes.data as {
+    totalScanned: number;
+    issueProjectCount: number;
+    cleanProjectCount: number;
+    projects: Array<{
+      projectId: string;
+      name: string;
+      isPattern: boolean;
+      isOpenInTab: boolean;
+      outOfBoundsCount: number;
+      outOfBoundsLayers: string[];
+      opacityCount: number;
+      auditStatus: 'PASS' | 'WARN' | 'FAIL';
+      seamDefectCount: number;
+    }>;
+  };
+
+  assert.equal(payload.totalScanned, 4);
+  assert.equal(payload.issueProjectCount, 3);
+  assert.equal(payload.cleanProjectCount, 1);
+  assert.equal(payload.projects.length, 3);
+  assert.equal(
+    payload.projects.some((p) => p.projectId === 'proj-clean'),
+    false,
+    'Clean project must be excluded from scan_gallery_issues'
+  );
+
+  // Severe multi-issue project must be sorted first
+  assert.equal(payload.projects[0].projectId, 'proj-multi');
+  assert.equal(payload.projects[0].auditStatus, 'FAIL');
+  assert.ok(payload.projects[0].outOfBoundsCount >= 2);
+  assert.ok(payload.projects[0].opacityCount >= 1);
+
+  const strokeEntry = payload.projects.find((p) => p.projectId === 'proj-stroke-oob');
+  assert.ok(strokeEntry, 'Stroke-padded edge-hugging OOB project must be reported');
+  assert.equal(strokeEntry.isOpenInTab, true);
+  assert.equal(strokeEntry.outOfBoundsCount, 1);
+  assert.deepEqual(strokeEntry.outOfBoundsLayers, ['Frame_Stroke']);
+
+  const opacityEntry = payload.projects.find((p) => p.projectId === 'proj-opacity');
+  assert.ok(opacityEntry, 'Opacity-note project must be reported');
+  assert.equal(opacityEntry.isOpenInTab, false);
+  assert.ok(opacityEntry.opacityCount >= 1);
+
+  // Filter & limit support
+  const limitedRes = await bus.execute({ type: 'scan_gallery_issues', search: 'Stroke', limit: 1 });
+  assert.equal(limitedRes.ok, true);
+  const limitedPayload = limitedRes.data as { totalScanned: number; projects: Array<{ projectId: string }> };
+  assert.equal(limitedPayload.totalScanned, 1);
+  assert.equal(limitedPayload.projects.length, 1);
+  assert.equal(limitedPayload.projects[0].projectId, 'proj-stroke-oob');
+});
+
 

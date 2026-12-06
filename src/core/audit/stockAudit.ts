@@ -11,6 +11,7 @@ import {
 } from '../types';
 import {
   getElementWorldMatrix2D,
+  type Matrix2D,
   mulMatrix2D,
   parseSvgPathCommands,
   parseSvgTransformToMatrix2D,
@@ -914,6 +915,120 @@ export function computeClipAwareElementWorldBBox(
   };
 }
 
+function getInheritedSvgStyleProp(el: Element, prop: string): string {
+  let curr: Element | null = el;
+  while (curr && curr.tagName.toLowerCase() !== 'svg') {
+    const style = curr.getAttribute('style');
+    if (style) {
+      const m = style.match(new RegExp(`(?:^|;)\\s*${prop}\\s*:\\s*([^;]+)`, 'i'));
+      if (m && m[1].trim()) return m[1].trim();
+    }
+    const attr = curr.getAttribute(prop);
+    if (attr !== null && attr.trim() !== '') return attr.trim();
+    curr = curr.parentElement;
+  }
+  return '';
+}
+
+function computeLeafWorldStrokeHalfPadding(leaf: Element, mat: Matrix2D): number {
+  const stroke = getInheritedSvgStyleProp(leaf, 'stroke').toLowerCase();
+  if (!stroke || stroke === 'none' || stroke === 'transparent') return 0;
+  const strokeOpacityRaw = getInheritedSvgStyleProp(leaf, 'stroke-opacity');
+  if (strokeOpacityRaw) {
+    const op = Number.parseFloat(strokeOpacityRaw);
+    if (Number.isFinite(op) && op <= 0) return 0;
+  }
+  const swRaw = getInheritedSvgStyleProp(leaf, 'stroke-width');
+  const sw = swRaw ? Number.parseFloat(swRaw) : 1;
+  if (!Number.isFinite(sw) || sw <= 0) return 0;
+  const scaleX = Math.hypot(mat[0], mat[1]);
+  const scaleY = Math.hypot(mat[2], mat[3]);
+  const maxScale = Math.max(scaleX, scaleY, 0.0001);
+  return (sw / 2) * maxScale;
+}
+
+/**
+ * Fast 0ms analytical scanner returning every top-level layer (and orphan root drawable) whose
+ * visible geometry — factoring in `stroke-width / 2` world padding and active `<clipPath>` masks —
+ * extends past `[0, 0, artboard.width, artboard.height]`.
+ */
+export function scanDocumentOutOfBoundsLayers(
+  svgOrMarkup: Element | string,
+  artboard: { width: number; height: number },
+  options?: { tolerancePx?: number; includeStrokePadding?: boolean }
+): { outOfBoundsCount: number; outOfBoundsLayers: string[] } {
+  let svg: Element | null = null;
+  if (typeof svgOrMarkup === 'string') {
+    try {
+      const parsed = new DOMParser().parseFromString(svgOrMarkup, 'image/svg+xml');
+      svg = parsed.querySelector('svg');
+    } catch {
+      return { outOfBoundsCount: 0, outOfBoundsLayers: [] };
+    }
+  } else {
+    svg = svgOrMarkup;
+  }
+  if (!svg) return { outOfBoundsCount: 0, outOfBoundsLayers: [] };
+
+  const tol = options?.tolerancePx ?? 0.5;
+  const includeStroke = options?.includeStrokePadding !== false;
+  const clipLookup = buildClipPathBoundsLookup(svg);
+  const overflowing: string[] = [];
+  const seen = new Set<string>();
+
+  const leafOverflows = (leaf: Element): boolean => {
+    const local = estimatePrimitiveLocalBounds(leaf);
+    if (!local) return false;
+    const mat = getElementWorldMatrix2D(leaf);
+    const tb = transformLocalBoundsByMatrix2D(local, mat);
+    const pad = includeStroke ? computeLeafWorldStrokeHalfPadding(leaf, mat) : 0;
+    const rawLeafBox: SimpleRectBounds = {
+      x: tb.minX - pad,
+      y: tb.minY - pad,
+      width: Math.max(0, tb.maxX - tb.minX + pad * 2),
+      height: Math.max(0, tb.maxY - tb.minY + pad * 2),
+    };
+    const clipped = applyActiveClipPathsToLeafBox(leaf, rawLeafBox, clipLookup);
+    if (!clipped) return false;
+    return (
+      clipped.x < -tol ||
+      clipped.y < -tol ||
+      clipped.x + clipped.width > artboard.width + tol ||
+      clipped.y + clipped.height > artboard.height + tol
+    );
+  };
+
+  for (const child of Array.from(svg.children)) {
+    const tag = child.tagName.toLowerCase();
+    if (tag === 'defs' || tag === 'title' || tag === 'desc' || tag === 'metadata' || tag === 'style') {
+      continue;
+    }
+    if (!isNodeVisibleSimple(child)) continue;
+
+    if (tag === 'g') {
+      const layerId = (child.getAttribute('id') || child.getAttribute('data-name') || 'unnamed_group').trim();
+      const leaves = Array.from(child.querySelectorAll('*')).filter(
+        (el) => !el.closest('defs') && CLIP_DRAWABLE_TAGS.has(el.tagName.toLowerCase()) && isNodeVisibleSimple(el)
+      );
+      if (leaves.some(leafOverflows) && !seen.has(layerId)) {
+        seen.add(layerId);
+        overflowing.push(layerId);
+      }
+    } else if (CLIP_DRAWABLE_TAGS.has(tag)) {
+      const leafId = (child.getAttribute('id') || `root_${tag}`).trim();
+      if (leafOverflows(child) && !seen.has(leafId)) {
+        seen.add(leafId);
+        overflowing.push(leafId);
+      }
+    }
+  }
+
+  return {
+    outOfBoundsCount: overflowing.length,
+    outOfBoundsLayers: overflowing,
+  };
+}
+
 /**
  * Reconciles a measured LayerBoundingBox against any active `<clipPath>` on the target layer,
  * its ancestors, or its descendants. Returns `fallbackBox` unchanged if no clip-path applies.
@@ -1015,14 +1130,11 @@ function matchesPatternName(raw: string | null | undefined): boolean {
 export function isPatternSvgDocument(svgOrMarkup: Element | string, documentName?: string): boolean {
   let svg: Element | null = null;
   if (typeof svgOrMarkup === 'string') {
-    if (matchesPatternName(documentName)) {
-      return true;
-    }
     try {
       const parsed = new DOMParser().parseFromString(svgOrMarkup, 'image/svg+xml');
       svg = parsed.querySelector('svg');
     } catch {
-      return false;
+      svg = null;
     }
   } else {
     svg = svgOrMarkup;
@@ -1037,6 +1149,9 @@ export function isPatternSvgDocument(svgOrMarkup: Element | string, documentName
   )
     .trim()
     .toLowerCase();
+  if (rootFlag === 'false' || rootFlag === '0' || rootFlag === 'no') {
+    return false;
+  }
   if (rootFlag === 'true' || rootFlag === '1' || rootFlag === 'yes') {
     return true;
   }

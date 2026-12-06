@@ -7,6 +7,7 @@ import {
   isPatternSvgDocument,
   resolveClipAwareLayerBox,
   runStockAudit,
+  scanDocumentOutOfBoundsLayers,
 } from '../audit/stockAudit';
 import {
   arrangeLayerSvg,
@@ -524,6 +525,11 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     thumbnailMaxDim: z.number().int().min(120).max(960).optional(),
   }),
   z.object({
+    type: z.literal('scan_gallery_issues'),
+    search: z.string().max(200).optional(),
+    limit: z.number().int().min(1).max(200).optional(),
+  }),
+  z.object({
     type: z.literal('inspect_gallery_project'),
     projectId: z.string().min(1).max(120).optional(),
     name: z.string().min(1).max(200).optional(),
@@ -726,12 +732,20 @@ export class StudioCommandBus {
     return results;
   }
 
+  private resolveDocIsPattern(doc: StudioDocument, parsedSvg?: Element | null): boolean {
+    if (typeof doc.artboard.isPattern === 'boolean') {
+      return doc.artboard.isPattern;
+    }
+    return isPatternSvgDocument(parsedSvg ?? doc.svgString, doc.name);
+  }
+
   private dispatchAudit(doc: StudioDocument, tabId?: string): AuditReport {
     const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
     const boxes = this.deps.scene.measureBoundingBoxes(doc);
     const spatial = computeSpatialDiagnostics(layers, boxes, doc.artboard);
     const report = runStockAudit(doc.svgString, doc.artboard, boxes, spatial, {
       documentName: doc.name,
+      isPattern: this.resolveDocIsPattern(doc),
     });
     this.deps.setAuditReport(report, tabId);
     return report;
@@ -771,7 +785,7 @@ export class StudioCommandBus {
     layerIds: string[],
     boxes: LayerBoundingBox[]
   ) {
-    if (layerIds.length === 0 || isPatternSvgDocument(doc.svgString, doc.name)) {
+    if (layerIds.length === 0 || this.resolveDocIsPattern(doc)) {
       return [];
     }
 
@@ -980,6 +994,7 @@ export class StudioCommandBus {
 
     if (
       cmd.type === 'list_gallery_projects' ||
+      cmd.type === 'scan_gallery_issues' ||
       cmd.type === 'inspect_gallery_project' ||
       cmd.type === 'open_gallery_project'
     ) {
@@ -1010,9 +1025,9 @@ export class StudioCommandBus {
         let isPattern = false;
         try {
           const { svg } = parseSvgRoot(proj.svgString);
-          isPattern = isPatternSvgDocument(svg, proj.name);
+          isPattern = this.resolveDocIsPattern(proj, svg);
         } catch {
-          isPattern = false;
+          isPattern = typeof proj.artboard.isPattern === 'boolean' ? proj.artboard.isPattern : false;
         }
         const topLevelLayers = layers
           .filter((l) => l.parentId === null)
@@ -1149,6 +1164,143 @@ export class StudioCommandBus {
           closedCount: summaries.length - openCount,
           projects: summaries,
           ...(includeThumbnails ? { thumbnails } : {}),
+        };
+      }
+
+      if (cmd.type === 'scan_gallery_issues') {
+        const allDocs = await this.deps.gallery.listProjects();
+        const query = cmd.search?.trim().toLowerCase() || '';
+        const filteredDocs = query
+          ? allDocs.filter(
+              (proj) =>
+                proj.name.toLowerCase().includes(query) || proj.id.toLowerCase().includes(query)
+            )
+          : allDocs;
+
+        interface ScannedIssueEntry {
+          projectId: string;
+          name: string;
+          isPattern: boolean;
+          isOpenInTab: boolean;
+          outOfBoundsCount: number;
+          outOfBoundsLayers: string[];
+          opacityCount: number;
+          auditStatus: 'PASS' | 'WARN' | 'FAIL';
+          seamDefectCount: number;
+          _score: number;
+          _failBoost: number;
+          _updatedAt: number;
+        }
+
+        const issueEntries: ScannedIssueEntry[] = [];
+
+        for (const proj of filteredDocs) {
+          let svg: Element | null = null;
+          try {
+            svg = parseSvgRoot(proj.svgString).svg;
+          } catch {
+            svg = null;
+          }
+          const isPattern = this.resolveDocIsPattern(proj, svg);
+          const layers = extractLayers(proj.svgString, proj.motions, proj.lockedLayers);
+
+          // Fast 0ms analytical bounding boxes (no DOM rendering or rasterization)
+          const boxes: LayerBoundingBox[] = [];
+          if (svg) {
+            for (const g of Array.from(svg.querySelectorAll('g[id]'))) {
+              if (g.closest('defs')) continue;
+              const lid = (g.getAttribute('id') || '').trim();
+              if (!lid) continue;
+              const b = computeClipAwareElementWorldBBox(svg, g);
+              if (b) {
+                boxes.push({
+                  layerId: lid,
+                  name: (g.getAttribute('data-name') || lid).trim(),
+                  x: Math.round(b.x * 10) / 10,
+                  y: Math.round(b.y * 10) / 10,
+                  width: Math.round(b.width * 10) / 10,
+                  height: Math.round(b.height * 10) / 10,
+                  outOfBounds:
+                    b.x < -1 ||
+                    b.y < -1 ||
+                    b.x + b.width > proj.artboard.width + 1 ||
+                    b.y + b.height > proj.artboard.height + 1,
+                });
+              }
+            }
+          }
+
+          const oob = svg
+            ? scanDocumentOutOfBoundsLayers(svg, proj.artboard, { includeStrokePadding: true })
+            : { outOfBoundsCount: 0, outOfBoundsLayers: [] };
+
+          const spatial = computeSpatialDiagnostics(layers, boxes, proj.artboard);
+          const audit = runStockAudit(proj.svgString, proj.artboard, boxes, spatial, {
+            documentName: proj.name,
+            isPattern,
+          });
+          const seam = runSeamAudit(proj.svgString, proj.artboard, layers, boxes, undefined, {
+            documentName: proj.name,
+            isPattern,
+          });
+
+          const opacityCount =
+            (audit.infoSummary?.SEMI_TRANSPARENT_OPACITY ?? 0) +
+            audit.issues.filter((i) => i.code === 'SEMI_TRANSPARENT_OPACITY').length;
+          const failWarnCount = audit.issues.filter(
+            (i) => i.severity === 'FAIL' || i.severity === 'WARN'
+          ).length;
+          const seamDefectCount = seam.defects.length;
+
+          const hasIssue =
+            oob.outOfBoundsCount > 0 ||
+            audit.status === 'FAIL' ||
+            audit.status === 'WARN' ||
+            opacityCount > 0 ||
+            seamDefectCount > 0;
+
+          if (!hasIssue) continue;
+
+          issueEntries.push({
+            projectId: proj.id,
+            name: proj.name,
+            isPattern,
+            isOpenInTab: openTabById.has(proj.id),
+            outOfBoundsCount: oob.outOfBoundsCount,
+            outOfBoundsLayers: oob.outOfBoundsLayers,
+            opacityCount,
+            auditStatus: audit.status,
+            seamDefectCount,
+            _score: oob.outOfBoundsCount + failWarnCount + opacityCount + seamDefectCount,
+            _failBoost: audit.status === 'FAIL' ? 2 : audit.status === 'WARN' ? 1 : 0,
+            _updatedAt: proj.updatedAt || 0,
+          });
+        }
+
+        issueEntries.sort((a, b) => {
+          if (b._score !== a._score) return b._score - a._score;
+          if (b._failBoost !== a._failBoost) return b._failBoost - a._failBoost;
+          return b._updatedAt - a._updatedAt;
+        });
+
+        const limit = cmd.limit ?? issueEntries.length;
+        const results = issueEntries.slice(0, limit).map((entry) => ({
+          projectId: entry.projectId,
+          name: entry.name,
+          isPattern: entry.isPattern,
+          isOpenInTab: entry.isOpenInTab,
+          outOfBoundsCount: entry.outOfBoundsCount,
+          outOfBoundsLayers: entry.outOfBoundsLayers,
+          opacityCount: entry.opacityCount,
+          auditStatus: entry.auditStatus,
+          seamDefectCount: entry.seamDefectCount,
+        }));
+
+        return {
+          totalScanned: filteredDocs.length,
+          issueProjectCount: issueEntries.length,
+          cleanProjectCount: filteredDocs.length - issueEntries.length,
+          projects: results,
         };
       }
 
@@ -1301,11 +1453,28 @@ export class StudioCommandBus {
           const { svg: parsedSvg } = parseSvgRoot(nextSvg);
           if (cmd.isPattern) {
             parsedSvg.setAttribute('data-vm-pattern', 'true');
+            if (parsedSvg.getAttribute('data-pattern')?.trim().toLowerCase() === 'false') {
+              parsedSvg.removeAttribute('data-pattern');
+            }
           } else {
-            parsedSvg.removeAttribute('data-vm-pattern');
+            // Explicitly stamp data-vm-pattern="false" and clear legacy pattern flags so name
+            // heuristics (e.g., tabs named "Seamless Pattern") never flip it back to true.
+            parsedSvg.setAttribute('data-vm-pattern', 'false');
+            parsedSvg.removeAttribute('data-pattern');
+            for (const child of Array.from(parsedSvg.children)) {
+              if (child.tagName.toLowerCase() !== 'g') continue;
+              child.removeAttribute('data-vm-pattern');
+              child.removeAttribute('data-pattern');
+              if (child.getAttribute('data-vm-role')?.trim().toLowerCase() === 'pattern') {
+                child.removeAttribute('data-vm-role');
+              }
+            }
           }
           nextSvg = serializeSvgRoot(parsedSvg);
         }
+
+        const nextIsPattern =
+          cmd.isPattern !== undefined ? cmd.isPattern : doc.artboard.isPattern;
 
         const nextDoc: StudioDocument = {
           ...doc,
@@ -1315,13 +1484,17 @@ export class StudioCommandBus {
             height,
             backgroundMode,
             backgroundColor,
+            ...(nextIsPattern !== undefined ? { isPattern: nextIsPattern } : {}),
           },
           svgString: nextSvg,
           updatedAt: Date.now(),
         };
         commitDoc(nextDoc, true);
         auditDoc(nextDoc);
-        return { artboard: nextDoc.artboard, ...(cmd.isPattern !== undefined ? { isPattern: cmd.isPattern } : {}) };
+        return {
+          artboard: nextDoc.artboard,
+          isPattern: this.resolveDocIsPattern(nextDoc),
+        };
       }
 
       case 'set_document_svg': {
@@ -2150,6 +2323,7 @@ export class StudioCommandBus {
         const boundingBoxes = this.deps.scene.measureBoundingBoxes(doc);
         return runSeamAudit(doc.svgString, doc.artboard, layers, boundingBoxes, cmd.layerId, {
           documentName: doc.name,
+          isPattern: this.resolveDocIsPattern(doc),
         });
       }
 
@@ -2157,8 +2331,10 @@ export class StudioCommandBus {
         const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
         const boundingBoxes = this.deps.scene.measureBoundingBoxes(doc);
         const spatialDiagnostics = computeSpatialDiagnostics(layers, boundingBoxes, doc.artboard);
+        const resolvedIsPattern = this.resolveDocIsPattern(doc);
         const audit = runStockAudit(doc.svgString, doc.artboard, boundingBoxes, spatialDiagnostics, {
           documentName: doc.name,
+          isPattern: resolvedIsPattern,
         });
         this.deps.setAuditReport(audit, targetTabId);
 
@@ -2344,7 +2520,7 @@ export class StudioCommandBus {
           documentId: doc.id,
           documentName: doc.name,
           artboard: doc.artboard,
-          isPattern: isPatternSvgDocument(doc.svgString, doc.name),
+          isPattern: resolvedIsPattern,
           inspectedRegion,
           ...(effectiveIsolateIds ? { isolatedLayerIds: effectiveIsolateIds } : {}),
           layerCount: reportLayerCount,

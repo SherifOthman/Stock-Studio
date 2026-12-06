@@ -330,6 +330,7 @@ export class StudioWebSocketBridge {
     'capture_tabs_overview',
     'inspect_scene',
     'list_gallery_projects',
+    'scan_gallery_issues',
     'inspect_gallery_project',
     'create_water_reflection',
     'batch_upsert_layers',

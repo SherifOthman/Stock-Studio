@@ -320,6 +320,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     'capture_inspection_shots',
     'list_document_tabs',
     'list_gallery_projects',
+    'scan_gallery_issues',
     'inspect_gallery_project',
   ]);
 
@@ -749,6 +750,38 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       });
 
       return { content };
+    }
+  );
+
+  studioServer.tool(
+    'scan_gallery_issues',
+    'Fast, 100% read-only Gallery QA scanner (0–few ms per project, zero rendering/rasterization) that inspects all saved Project Gallery artworks in one call and returns ONLY projects with issues: out-of-bounds layers/paths (factoring in `stroke-width / 2` world padding so edge-hugging strokes are caught), `stockAudit` FAIL/WARN or `SEMI_TRANSPARENT_OPACITY` count > 0, or `seamAudit` defects > 0. Returns a compact list `{ projectId, name, isPattern, isOpenInTab, outOfBoundsCount, outOfBoundsLayers, opacityCount, auditStatus, seamDefectCount }` sorted by most issues first. Strictly read-only — never mutates projects or switches tabs.',
+    {
+      search: z
+        .string()
+        .max(120)
+        .optional()
+        .describe('Optional case-insensitive substring filter on project name or ID.'),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(200)
+        .optional()
+        .describe('Optional maximum number of issue projects to return (default: all projects with issues).'),
+    },
+    async (args) => {
+      const res = await executeForTab(
+        {
+          type: 'scan_gallery_issues',
+          ...(args.search ? { search: args.search } : {}),
+          ...(args.limit !== undefined ? { limit: args.limit } : {}),
+        },
+        undefined,
+        90_000,
+        { suppressActivityEvent: true }
+      );
+      return formatToolResult(res);
     }
   );
 
@@ -2030,7 +2063,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.1 boolean_path
   studioServer.tool(
     'boolean_path',
-    'Pure-JS Illustrator Pathfinder boolean operations (`unite`, `subtract`, `intersect`, `exclude`) across 2+ raw SVG paths or existing canvas layers. Returns clean closed SVG `<path>` + `d` + `bbox`, and optionally auto-upserts when `targetLayerId` is passed. `replaceSource` defaults strictly to false (non-destructive). WHEN TO USE: merging overlapping shapes into one clean silhouette, punching window/arch cutouts, or trimming geometry cleanly. WHEN NOT TO USE: open stroked linework (booleans require closed shapes).',
+    'Pure-JS Illustrator Pathfinder boolean operations (`unite`, `subtract`, `intersect`, `exclude`) across 2+ raw SVG paths or existing canvas layers. Returns clean closed SVG `<path>` + `d` + `bbox`, and optionally auto-upserts when `targetLayerId` is passed. `replaceSource` defaults strictly to false (non-destructive). WHEN TO USE: merging overlapping shapes into one clean silhouette, punching window/arch cutouts, or trimming geometry cleanly. For hollow/outline icons or multi-part silhouettes (e.g., teapot/dallah spout + body, mug + handle, merged badges), use `boolean_path(operation: "unite")` from the start to merge connected closed shapes into one clean outline without internal crossing seams. WHEN NOT TO USE: open stroked linework (booleans require closed shapes).',
     {
       ...OptionalTabIdField,
       operation: z.enum(['unite', 'subtract', 'intersect', 'exclude']),
@@ -2128,7 +2161,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.1b clip_layer_to_artboard
   studioServer.tool(
     'clip_layer_to_artboard',
-    'Trim or clip overflowing vector geometry strictly inside the document artboard `[0, 0, width, height]` on non-pattern documents (`isPattern !== true`). In default `mode: "boolean"`, geometrically intersects overflowing closed filled paths against `[0, 0, width, height]` for pure EPS-10 cleanliness with zero `<clipPath>` stacking-context side effects, deletes shapes lying 100% off-artboard, preserves in-bounds shapes untouched, and falls back to direct leaf `clip-path` only for overflowing open strokes. In `mode: "clipPath"`, applies an exact artboard `<clipPath>` directly on overflowing leaf shapes without creating isolated `<g clip-path>` wrapper groups. Omit `layerId` to clip all overflowing top-level non-backdrop layers in one call. Skips non-destructively on seamless pattern documents (`isPattern: true`).',
+    'Trim or clip overflowing vector geometry strictly inside the document artboard `[0, 0, width, height]` on non-pattern documents (`isPattern !== true`), or on pattern documents when `forceOnPattern: true` is passed. In default `mode: "boolean"`, geometrically intersects overflowing closed filled paths against `[0, 0, width, height]` for pure EPS-10 cleanliness with zero `<clipPath>` stacking-context side effects, deletes shapes lying 100% off-artboard, preserves in-bounds shapes untouched, and falls back to direct leaf `clip-path` only for overflowing open strokes. In `mode: "clipPath"`, applies an exact artboard `<clipPath>` directly on overflowing leaf shapes without creating isolated `<g clip-path>` wrapper groups. Omit `layerId` to clip all overflowing top-level non-backdrop layers in one call. Skips non-destructively on seamless pattern documents (`isPattern: true`) unless `forceOnPattern: true` is explicitly set.',
     {
       ...OptionalTabIdField,
       layerId: z
@@ -2144,6 +2177,12 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .optional()
         .describe(
           '"boolean" (default): geometrically intersects overflowing closed filled shapes against the artboard. "clipPath": applies a direct leaf artboard <clipPath> without wrapper groups.'
+        ),
+      forceOnPattern: z
+        .boolean()
+        .optional()
+        .describe(
+          'Defaults to false. Set to true to allow clipping edge-crossing motifs strictly to `[0, 0, width, height]` even on `isPattern: true` documents.'
         ),
     },
     async (args) => {
@@ -2188,7 +2227,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
           const { artboard, isPattern, layers = [], boundingBoxes = [] } = inspectRes.data;
 
-          if (isPattern === true) {
+          if (isPattern === true && args.forceOnPattern !== true) {
             return formatToolResult({
               ok: true,
               data: {
@@ -2196,7 +2235,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
                 isPattern: true,
                 artboard,
                 reason:
-                  'Document is a seamless pattern (isPattern: true); edge-crossing motifs are preserved intact and clipped cleanly at export.',
+                  'Document is a seamless pattern (isPattern: true); edge-crossing motifs are preserved intact and clipped cleanly at export. Pass forceOnPattern: true to clip on canvas anyway.',
               },
             });
           }
@@ -2864,7 +2903,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.7b sample_path_points (read-only)
   studioServer.tool(
     'sample_path_points',
-    '100% read-only, pure-JS (0ms) geometry sampler that evaluates exact artboard-coordinate points, forward tangent angles (`tangentAngleDeg`), and right-hand perpendicular normal angles (`normalAngleDeg = tangentAngleDeg + 90` in SVG Y-down coordinates) along cubic Bézier, polyline, polygon, rect, circle, or ellipse paths (automatically applying layer & parent transforms when `layerId` is passed). Supports sampling along cumulative arc length via `tValues` (clamped to [0..1]) or `count` (with optional 0-based `pathIndex` for multi-path layers), and/or projecting `nearestTo` target points onto the true path boundary. Never mutates the canvas. WHEN TO USE: Reading exact attachment points on curved branches/stems (for leaves, flowers, fruits), curved vessel walls (for handles, spouts), or polygon/octagon edges (for circuit pins, wires, connectors) — instead of guessing from rectangular bounding boxes. WHEN NOT TO USE: Simple axis-aligned rectangles or flat horizontal shelves where `get_layer_anchors` is already exact.',
+    '100% read-only, pure-JS (0ms) geometry sampler that evaluates exact artboard-coordinate points, forward tangent angles (`tangentAngleDeg`), and right-hand perpendicular normal angles (`normalAngleDeg = tangentAngleDeg + 90` in SVG Y-down coordinates) along cubic Bézier, polyline, polygon, rect, circle, or ellipse paths (automatically applying layer & parent transforms when `layerId` is passed). Supports sampling along cumulative arc length via `tValues` (clamped to [0..1]) or `count` (with optional 0-based `pathIndex` for multi-path layers), and/or projecting `nearestTo` target points onto the true path boundary. Never mutates the canvas. WHEN TO USE: Reading exact attachment points on curved branches/stems (for leaves, flowers, fruits), curved vessel walls (for handles, spouts), or polygon/octagon edges (for circuit pins, wires, connectors) — instead of guessing from rectangular bounding boxes. When attaching open stroked internal dividers (e.g., cup wave/water line) to a stroked outer wall, inset endpoints inward by `strokeWidth / 2` from the sampled boundary point so round caps never poke past the outer wall. WHEN NOT TO USE: Simple axis-aligned rectangles or flat horizontal shelves where `get_layer_anchors` is already exact.',
     {
       ...OptionalTabIdField,
       input: PathInputSchema,

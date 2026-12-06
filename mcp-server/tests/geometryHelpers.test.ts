@@ -349,4 +349,132 @@ test('MCP tools reorder_tabs & set_tab_status: expose WHEN TO USE / WHEN NOT TO 
   }
 });
 
+test('MCP tools scan_gallery_issues, clip_layer_to_artboard(forceOnPattern), and clarified boolean_path/sample_path_points docs', async () => {
+  const dispatched: Array<Record<string, unknown>> = [];
+  const mockBridge = {
+    isConnected: () => true,
+    executeCommand: async (commandObj: Record<string, unknown>) => {
+      dispatched.push(commandObj);
+      if (commandObj.type === 'scan_gallery_issues') {
+        return {
+          ok: true,
+          data: {
+            totalScanned: 3,
+            issueProjectCount: 1,
+            cleanProjectCount: 2,
+            projects: [
+              {
+                projectId: 'proj-oob',
+                name: 'Edge Stroke Badge',
+                isPattern: false,
+                isOpenInTab: true,
+                outOfBoundsCount: 1,
+                outOfBoundsLayers: ['Frame_Stroke'],
+                opacityCount: 0,
+                auditStatus: 'WARN',
+                seamDefectCount: 0,
+              },
+            ],
+          },
+        };
+      }
+      if (commandObj.type === 'inspect_scene') {
+        return {
+          ok: true,
+          data: {
+            artboard: { width: 1000, height: 1000 },
+            isPattern: true,
+            layers: [{ id: 'Pattern_Motif', name: 'Pattern_Motif', parentId: null }],
+            boundingBoxes: [{ layerId: 'Pattern_Motif', x: -80, y: 100, width: 300, height: 300 }],
+          },
+        };
+      }
+      if (commandObj.type === 'get_layer_svg') {
+        return {
+          ok: true,
+          data: {
+            id: 'Pattern_Motif',
+            name: 'Pattern_Motif',
+            parentId: null,
+            outerSvg:
+              '<g id="Pattern_Motif"><path d="M -80 100 L 220 100 L 220 400 L -80 400 Z" fill="#1E3A8A" /></g>',
+          },
+        };
+      }
+      if (commandObj.type === 'upsert_layer') {
+        return { ok: true, data: { auditStatus: 'PASS' } };
+      }
+      return { ok: false, error: `Unexpected command: ${String(commandObj.type)}` };
+    },
+  } as unknown as StudioWebSocketBridge;
+
+  const server = new McpServer({ name: 'test-surgical-fixes', version: '1.0.0' });
+  registerStudioTools(server, mockBridge);
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverTransport);
+  const client = new Client({ name: 'test-client', version: '1.0.0' });
+  await client.connect(clientTransport);
+
+  try {
+    const list = await client.listTools();
+    const scanTool = list.tools.find((t) => t.name === 'scan_gallery_issues');
+    const boolTool = list.tools.find((t) => t.name === 'boolean_path');
+    const sampleTool = list.tools.find((t) => t.name === 'sample_path_points');
+    const clipTool = list.tools.find((t) => t.name === 'clip_layer_to_artboard');
+
+    assert.ok(scanTool, 'scan_gallery_issues must be registered');
+    assert.ok(boolTool, 'boolean_path must be registered');
+    assert.ok(sampleTool, 'sample_path_points must be registered');
+    assert.ok(clipTool, 'clip_layer_to_artboard must be registered');
+
+    // Clarified tool descriptions (Item 3)
+    assert.match(boolTool.description || '', /hollow\/outline icons/i);
+    assert.match(boolTool.description || '', /boolean_path\(operation: "unite"\)/i);
+    assert.match(sampleTool.description || '', /strokeWidth \/ 2/i);
+    assert.match(sampleTool.description || '', /round caps never poke past the outer wall/i);
+    assert.match(clipTool.description || '', /forceOnPattern/i);
+
+    // 1. scan_gallery_issues dispatches read-only command with search/limit
+    const scanResp = await client.callTool({
+      name: 'scan_gallery_issues',
+      arguments: { search: 'Badge', limit: 10 },
+    });
+    const scanJson = JSON.parse(((scanResp.content as Array<{ text?: string }>)[0]?.text) || '{}');
+    assert.equal(dispatched[0].type, 'scan_gallery_issues');
+    assert.equal(dispatched[0].search, 'Badge');
+    assert.equal(dispatched[0].limit, 10);
+    assert.equal(scanJson.issueProjectCount, 1);
+    assert.equal(scanJson.projects[0].projectId, 'proj-oob');
+
+    // 2. clip_layer_to_artboard skips on isPattern: true when forceOnPattern is omitted/false
+    const skipResp = await client.callTool({
+      name: 'clip_layer_to_artboard',
+      arguments: { layerId: 'Pattern_Motif' },
+    });
+    const skipJson = JSON.parse(((skipResp.content as Array<{ text?: string }>)[0]?.text) || '{}');
+    assert.equal(skipJson.skipped, true);
+    assert.equal(skipJson.isPattern, true);
+    assert.equal(
+      dispatched.some((c) => c.type === 'upsert_layer'),
+      false,
+      'Must not clip or upsert pattern layer when forceOnPattern is not true'
+    );
+
+    // 3. clip_layer_to_artboard clips cleanly on isPattern: true when forceOnPattern: true
+    const forceResp = await client.callTool({
+      name: 'clip_layer_to_artboard',
+      arguments: { layerId: 'Pattern_Motif', forceOnPattern: true },
+    });
+    const forceJson = JSON.parse(((forceResp.content as Array<{ text?: string }>)[0]?.text) || '{}');
+    assert.equal(forceJson.skipped, undefined);
+    assert.equal(forceJson.clippedLayerCount, 1);
+    assert.equal(forceJson.totalShapesClipped, 1);
+    const upsertCall = dispatched.find((c) => c.type === 'upsert_layer');
+    assert.ok(upsertCall, 'Expected upsert_layer to be dispatched when forceOnPattern: true');
+  } finally {
+    await client.close();
+    await server.close();
+  }
+});
+
 
