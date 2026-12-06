@@ -67,7 +67,7 @@
     } catch (_prefErr) {}
   }
 
-  function getEps10Options(doc, scopeToArtboard) {
+  function getEps10Options() {
     var opts = new EPSSaveOptions();
     opts.compatibility = Compatibility.ILLUSTRATOR10;
     opts.cmykPostScript = false; // CRITICAL: keeps RGB for microstock EPS-10
@@ -80,19 +80,12 @@
     opts.embedAllFonts = false;
     opts.embedLinkedFiles = false;
     opts.includeDocumentThumbnails = false;
-    // Scope EPS output strictly to the active artboard so minor artwork bleed never shifts
-    // the EPS BoundingBox or adds white margin bands.
-    if (scopeToArtboard !== false) {
-      try {
-        opts.saveMultipleArtboards = true;
-        var activeAbIdx = doc && doc.artboards ? doc.artboards.getActiveArtboardIndex() : 0;
-        opts.artboardRange = String(activeAbIdx + 1);
-      } catch (_abRangeErr) {}
-    } else {
-      try {
-        opts.saveMultipleArtboards = false;
-      } catch (_abRangeOffErr) {}
-    }
+    // Shutterstock strictly rejects EPS files saved with "Use Artboards" enabled.
+    // Always disable saveMultipleArtboards and omit artboardRange; visual clipping is
+    // handled cleanly by clipOverflowingItemsToArtboard(doc).
+    try {
+      opts.saveMultipleArtboards = false;
+    } catch (_abRangeOffErr) {}
     // Configure High-Resolution Transparency Flattener options if exposed on EPSSaveOptions
     try {
       if (typeof PrintFlattenerOptions !== 'undefined') {
@@ -992,66 +985,6 @@
   }
 
   /**
-   * Exports EPS-10 scoped to the active artboard into a clean temporary subfolder and moves
-   * the resulting file to `outEpsFile` without hardcoding Illustrator's `-01.eps` / `_01.eps` /
-   * `-{artboardName}.eps` suffix conventions.
-   */
-  function exportArtboardEps10(doc, outEpsFile, baseName) {
-    var outFolder = outEpsFile.parent;
-    var tmpEpsFolder = new Folder(
-      outFolder.fsName + '/_vm_tmp_eps_' + (new Date().getTime()) + '_' + Math.floor(Math.random() * 10000)
-    );
-    var exported = false;
-
-    function findGeneratedEps(dir) {
-      if (!dir || !dir.exists) return null;
-      var entries = dir.getFiles();
-      if (!entries) return null;
-      for (var i = 0; i < entries.length; i++) {
-        var entry = entries[i];
-        if (entry instanceof File && /\.eps$/i.test(entry.name)) {
-          return entry;
-        }
-      }
-      for (var j = 0; j < entries.length; j++) {
-        if (entries[j] instanceof Folder) {
-          var nested = findGeneratedEps(entries[j]);
-          if (nested) return nested;
-        }
-      }
-      return null;
-    }
-
-    try {
-      if (!tmpEpsFolder.exists) tmpEpsFolder.create();
-      var tmpTarget = new File(tmpEpsFolder.fsName + '/' + baseName + '.eps');
-      doc.saveAs(tmpTarget, getEps10Options(doc, true));
-
-      var produced = findGeneratedEps(tmpEpsFolder);
-      if (produced && produced.exists && produced.length > 0) {
-        if (outEpsFile.exists) {
-          try { outEpsFile.remove(); } catch (_rmOldEpsErr) {}
-        }
-        if (produced.copy(outEpsFile.fsName)) {
-          exported = outEpsFile.exists && outEpsFile.length > 0;
-        }
-      }
-    } catch (_artboardEpsErr) {
-      exported = false;
-    } finally {
-      removeFolderRecursive(tmpEpsFolder);
-    }
-
-    // Fallback to direct save only if artboard-scoped temp save did not produce a file
-    if (!exported) {
-      doc.saveAs(outEpsFile, getEps10Options(doc, false));
-      exported = outEpsFile.exists && outEpsFile.length > 0;
-    }
-
-    return exported;
-  }
-
-  /**
    * Post-export EPS verification: reads `outEpsFile` in 64 KB chunks AFTER `%!PS-Adobe`
    * to count embedded PostScript raster bitmaps (`Adobe_AGM_Image` / `\nimg\r?\n` / `%%BeginBinary:`),
    * parse `%%BoundingBox:` and `%%HiResBoundingBox:` against expected artboard dimensions,
@@ -1307,7 +1240,7 @@
 
       if (cfg.exportEps) {
         configureHighResFlattener(doc);
-        exportArtboardEps10(doc, outEpsFile, baseName);
+        doc.saveAs(outEpsFile, getEps10Options());
         var expW = report.artboardInfo ? report.artboardInfo.width : (report.stats ? report.stats.artboardWidth : null);
         var expH = report.artboardInfo ? report.artboardInfo.height : (report.stats ? report.stats.artboardHeight : null);
         report.epsAudit = verifyExportedEps(outEpsFile, expW, expH);
@@ -1738,12 +1671,11 @@
               ' matches Artboard ' + Math.round(r.epsAudit.expectedWidth) + 'x' + Math.round(r.epsAudit.expectedHeight)
             );
           } else if (r.epsAudit.bboxMatchesArtboard === false) {
-            epsBboxWarnCount++;
             lines.push(
-              '   EPS BBox: WARNING — ' + bboxLabel + ' ' +
+              '   EPS BBox: INFO — ' + bboxLabel + ' ' +
               eb.width.toFixed(1) + 'x' + eb.height.toFixed(1) +
               ' != Artboard ' + Math.round(r.epsAudit.expectedWidth) + 'x' + Math.round(r.epsAudit.expectedHeight) +
-              ' (delta W=' + r.epsAudit.bboxDeltaW.toFixed(1) + ' pt, H=' + r.epsAudit.bboxDeltaH.toFixed(1) + ' pt)'
+              ' (delta W=' + r.epsAudit.bboxDeltaW.toFixed(1) + ' pt, H=' + r.epsAudit.bboxDeltaH.toFixed(1) + ' pt; expected when Use Artboards is OFF due to masked anchor points)'
             );
           }
         } else if (r.epsAudit.exists && r.epsAudit.scanned) {
