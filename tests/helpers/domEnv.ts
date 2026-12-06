@@ -204,6 +204,8 @@ export function installTestDomEnv(): void {
   assignGlobal('getComputedStyle', win.getComputedStyle.bind(win));
   assignGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 0));
   assignGlobal('cancelAnimationFrame', (id: ReturnType<typeof setTimeout>) => clearTimeout(id));
+  assignGlobal('MutationObserver', win.MutationObserver);
+  assignGlobal('NodeFilter', win.NodeFilter);
   assignGlobal('ResizeObserver', class {
     observe() {}
     unobserve() {}

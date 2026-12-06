@@ -1809,3 +1809,625 @@ export function clipSvgLayerToArtboard(params: ClipLayerToArtboardParams): ClipL
   };
 }
 
+// =========================================================================
+// Read-Only Geometry Query Helpers: sample_path_points & check_path_contact
+// =========================================================================
+
+export interface PathPointSample {
+  t: number;
+  x: number;
+  y: number;
+  /** Path forward tangent angle in degrees (-180..180] in SVG Y-down artboard coordinates. */
+  tangentAngleDeg: number;
+  /** Right-hand perpendicular normal angle in degrees: normalizeDeg(tangentAngleDeg + 90) in SVG Y-down coordinates. */
+  normalAngleDeg: number;
+}
+
+export interface NearestPathPointSample {
+  query: { x: number; y: number };
+  x: number;
+  y: number;
+  t: number;
+  distancePx: number;
+  /** Path forward tangent angle in degrees (-180..180] in SVG Y-down artboard coordinates. */
+  tangentAngleDeg: number;
+  /** Right-hand perpendicular normal angle in degrees: normalizeDeg(tangentAngleDeg + 90) in SVG Y-down coordinates. */
+  normalAngleDeg: number;
+}
+
+export interface SamplePathPointsResult {
+  totalLength: number;
+  pathCount: number;
+  bbox: GeometryBBox;
+  samples?: PathPointSample[];
+  nearest?: NearestPathPointSample[];
+}
+
+export interface CheckPathContactResult {
+  intersects: boolean;
+  touching: boolean;
+  minDistancePx: number;
+  thresholdPx: number;
+  nearestSourcePoint: { x: number; y: number };
+  nearestTargetPoint: { x: number; y: number };
+}
+
+function normalizeAngleDeg(deg: number): number {
+  if (!Number.isFinite(deg)) return 0;
+  let a = ((deg + 180) % 360 + 360) % 360 - 180;
+  if (a <= -180) a += 360;
+  return roundCoord(a);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function flattenPaperPathItems(items: any[]): any[] {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const out: any[] = [];
+  for (const item of items) {
+    if (!item) continue;
+    if (item.className === 'CompoundPath') {
+      for (const child of item.children ?? []) {
+        if (child && child.className === 'Path') {
+          out.push(child);
+        }
+      }
+    } else if (item.className === 'Path') {
+      out.push(item);
+    }
+  }
+  return out;
+}
+
+function evalSubpathAnglesAtOffset(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  path: any,
+  offset: number
+): { tangentAngleDeg: number; normalAngleDeg: number } {
+  const len = Number.isFinite(path.length) ? Math.max(0, path.length) : 0;
+  if (len <= 1e-6) {
+    return { tangentAngleDeg: 0, normalAngleDeg: 90 };
+  }
+  const clamped = Math.max(0, Math.min(len, offset));
+  let tan = path.getTangentAt(clamped);
+  if (!tan || !Number.isFinite(tan.x) || !Number.isFinite(tan.y) || tan.length < 1e-6) {
+    const eps = Math.min(len * 0.01, 0.5);
+    const p1 = path.getPointAt(Math.max(0, clamped - eps));
+    const p2 = path.getPointAt(Math.min(len, clamped + eps));
+    if (p1 && p2) {
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      if (Math.hypot(dx, dy) > 1e-6) {
+        tan = { x: dx, y: dy };
+      }
+    }
+  }
+  if (!tan || !Number.isFinite(tan.x) || !Number.isFinite(tan.y)) {
+    return { tangentAngleDeg: 0, normalAngleDeg: 90 };
+  }
+  const tangentAngleDeg = normalizeAngleDeg((Math.atan2(tan.y, tan.x) * 180) / Math.PI);
+  // Deterministic SVG Y-down normal convention: tangentAngleDeg + 90
+  const normalAngleDeg = normalizeAngleDeg(tangentAngleDeg + 90);
+  return { tangentAngleDeg, normalAngleDeg };
+}
+
+/**
+ * Pure-JS, read-only path point sampler in artboard coordinates.
+ * Samples exact points along cumulative arc length (or a specific `pathIndex`) and/or projects
+ * `nearestTo` query coordinates onto the true Bézier/polygon/primitive boundary.
+ */
+export function runSamplePathPoints(params: {
+  input: GeometryPathInput;
+  pathIndex?: number;
+  tValues?: number[];
+  count?: number;
+  nearestTo?: Array<{ x: number; y: number }>;
+}): SamplePathPointsResult {
+  return withPaperScope((scope) => {
+    const items = importInputToPathItems(scope, params.input);
+    let subpaths = flattenPaperPathItems(items);
+
+    // Gracefully support degenerate zero-length single-point `d` inputs (e.g. "M 100 100 L 100 100")
+    let degenerateAnchor: { x: number; y: number } | null = null;
+    if (subpaths.length === 0 && params.input.d && params.input.d.trim()) {
+      try {
+        const probe = new scope.Path(params.input.d.trim());
+        applyTransformOffset(scope, probe, params.input.transformOffset);
+        if (probe.segments && probe.segments.length > 0) {
+          const pt = probe.segments[0].point;
+          if (pt && Number.isFinite(pt.x) && Number.isFinite(pt.y)) {
+            degenerateAnchor = { x: roundCoord(pt.x), y: roundCoord(pt.y) };
+          }
+        }
+        probe.remove();
+      } catch {
+        // Fall through to standard error below
+      }
+    }
+
+    if (subpaths.length === 0 && !degenerateAnchor) {
+      throw new Error('sample_path_points found no measurable vector geometry in input.');
+    }
+
+    const totalPathCount = subpaths.length > 0 ? subpaths.length : 1;
+
+    if (params.pathIndex !== undefined) {
+      const idx = Math.trunc(params.pathIndex);
+      if (!Number.isFinite(idx) || idx < 0 || idx >= totalPathCount) {
+        throw new Error(
+          `pathIndex ${params.pathIndex} is out of range (found ${totalPathCount} subpath${totalPathCount === 1 ? '' : 's'}).`
+        );
+      }
+      if (subpaths.length > 0) {
+        subpaths = [subpaths[idx]];
+      }
+    }
+
+    // Build cumulative arc-length segments and union bbox
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let unionBounds: any = null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const entries: Array<{ path: any; startLen: number; len: number }> = [];
+    let totalLength = 0;
+
+    for (const sp of subpaths) {
+      const len = Number.isFinite(sp.length) && sp.length > 1e-6 ? sp.length : 0;
+      entries.push({ path: sp, startLen: totalLength, len });
+      totalLength += len;
+      if (sp.bounds) {
+        unionBounds = unionBounds ? unionBounds.unite(sp.bounds) : sp.bounds.clone();
+      }
+    }
+
+    const fallbackPoint =
+      degenerateAnchor ??
+      (() => {
+        const segPt = subpaths[0]?.firstSegment?.point;
+        return segPt && Number.isFinite(segPt.x) && Number.isFinite(segPt.y)
+          ? { x: roundCoord(segPt.x), y: roundCoord(segPt.y) }
+          : { x: 0, y: 0 };
+      })();
+
+    const bbox: GeometryBBox = unionBounds
+      ? rectToBBox(unionBounds)
+      : { x: fallbackPoint.x, y: fallbackPoint.y, width: 0, height: 0 };
+
+    const wantsSamples =
+      (Array.isArray(params.tValues) && params.tValues.length > 0) ||
+      (typeof params.count === 'number' && params.count > 0) ||
+      !(Array.isArray(params.nearestTo) && params.nearestTo.length > 0);
+
+    let samples: PathPointSample[] | undefined;
+    if (wantsSamples) {
+      let resolvedTs: number[];
+      if (Array.isArray(params.tValues) && params.tValues.length > 0) {
+        resolvedTs = params.tValues.map((rawT) => {
+          const v = Number.isFinite(rawT) ? rawT : 0;
+          return Math.max(0, Math.min(1, v));
+        });
+      } else {
+        const count = Math.max(1, Math.min(200, Math.round(params.count ?? 5)));
+        const isSingleClosed = subpaths.length === 1 && Boolean(subpaths[0]?.closed);
+        if (count === 1) {
+          resolvedTs = [0.5];
+        } else if (isSingleClosed) {
+          resolvedTs = Array.from({ length: count }, (_, i) => i / count);
+        } else {
+          resolvedTs = Array.from({ length: count }, (_, i) => i / (count - 1));
+        }
+      }
+
+      samples = resolvedTs.map((t) => {
+        const clampedT = Math.max(0, Math.min(1, t));
+        const roundedT = Math.round(clampedT * 10000) / 10000;
+        if (totalLength <= 1e-6 || entries.length === 0) {
+          return {
+            t: roundedT,
+            x: fallbackPoint.x,
+            y: fallbackPoint.y,
+            tangentAngleDeg: 0,
+            normalAngleDeg: 90,
+          };
+        }
+
+        const targetOffset = clampedT * totalLength;
+        let chosen = entries[entries.length - 1];
+        for (const entry of entries) {
+          if (entry.len > 0 && targetOffset <= entry.startLen + entry.len + 1e-6) {
+            chosen = entry;
+            break;
+          }
+        }
+        const localOffset = Math.max(0, Math.min(chosen.len, targetOffset - chosen.startLen));
+        const pt = chosen.path.getPointAt(localOffset);
+        const { tangentAngleDeg, normalAngleDeg } = evalSubpathAnglesAtOffset(
+          chosen.path,
+          localOffset
+        );
+        return {
+          t: roundedT,
+          x: roundCoord(pt?.x ?? fallbackPoint.x),
+          y: roundCoord(pt?.y ?? fallbackPoint.y),
+          tangentAngleDeg,
+          normalAngleDeg,
+        };
+      });
+    }
+
+    let nearest: NearestPathPointSample[] | undefined;
+    if (Array.isArray(params.nearestTo) && params.nearestTo.length > 0) {
+      nearest = params.nearestTo.map((q) => {
+        const qx = Number.isFinite(q.x) ? q.x : 0;
+        const qy = Number.isFinite(q.y) ? q.y : 0;
+        const queryPt = new scope.Point(qx, qy);
+
+        if (totalLength <= 1e-6 || entries.length === 0) {
+          const dist = Math.hypot(fallbackPoint.x - qx, fallbackPoint.y - qy);
+          return {
+            query: { x: roundCoord(qx), y: roundCoord(qy) },
+            x: fallbackPoint.x,
+            y: fallbackPoint.y,
+            t: 0,
+            distancePx: roundCoord(dist),
+            tangentAngleDeg: 0,
+            normalAngleDeg: 90,
+          };
+        }
+
+        let bestDist = Infinity;
+        let bestX = fallbackPoint.x;
+        let bestY = fallbackPoint.y;
+        let bestGlobalOffset = 0;
+        let bestAngles = { tangentAngleDeg: 0, normalAngleDeg: 90 };
+
+        for (const entry of entries) {
+          if (entry.len <= 1e-6) {
+            const p0 = entry.path.firstSegment?.point;
+            if (!p0) continue;
+            const d0 = Math.hypot(p0.x - qx, p0.y - qy);
+            if (d0 < bestDist) {
+              bestDist = d0;
+              bestX = p0.x;
+              bestY = p0.y;
+              bestGlobalOffset = entry.startLen;
+              bestAngles = { tangentAngleDeg: 0, normalAngleDeg: 90 };
+            }
+            continue;
+          }
+          const loc = entry.path.getNearestLocation(queryPt);
+          if (!loc || !loc.point) continue;
+          const dist = Math.hypot(loc.point.x - qx, loc.point.y - qy);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestX = loc.point.x;
+            bestY = loc.point.y;
+            bestGlobalOffset = entry.startLen + (Number.isFinite(loc.offset) ? loc.offset : 0);
+            bestAngles = evalSubpathAnglesAtOffset(
+              entry.path,
+              Number.isFinite(loc.offset) ? loc.offset : 0
+            );
+          }
+        }
+
+        const normT = totalLength > 1e-6 ? Math.max(0, Math.min(1, bestGlobalOffset / totalLength)) : 0;
+        return {
+          query: { x: roundCoord(qx), y: roundCoord(qy) },
+          x: roundCoord(bestX),
+          y: roundCoord(bestY),
+          t: Math.round(normT * 10000) / 10000,
+          distancePx: roundCoord(bestDist),
+          tangentAngleDeg: bestAngles.tangentAngleDeg,
+          normalAngleDeg: bestAngles.normalAngleDeg,
+        };
+      });
+    }
+
+    for (const it of items) {
+      if (it && typeof it.remove === 'function') it.remove();
+    }
+
+    return {
+      totalLength: roundCoord(totalLength),
+      pathCount: totalPathCount,
+      bbox,
+      ...(samples ? { samples } : {}),
+      ...(nearest ? { nearest } : {}),
+    };
+  });
+}
+
+/**
+ * Pure-JS, read-only contact & intersection checker between two vector geometries in artboard coordinates.
+ * Checks curve-curve boundary intersections first, then CompoundPath-aware closed interior containment
+ * (so hollow rings/frames do not falsely report interior overlap in their hole), and finally refines
+ * exact minimum boundary-to-boundary distance via bidirectional sampling + alternating projection.
+ */
+export function runCheckPathContact(params: {
+  source: GeometryPathInput;
+  target: GeometryPathInput;
+  thresholdPx?: number;
+}): CheckPathContactResult {
+  const thresholdPx =
+    typeof params.thresholdPx === 'number' && Number.isFinite(params.thresholdPx)
+      ? Math.max(0, params.thresholdPx)
+      : 2;
+
+  return withPaperScope((scope) => {
+    const srcItems = importInputToPathItems(scope, params.source);
+    const tgtItems = importInputToPathItems(scope, params.target);
+
+    const srcSubpaths = flattenPaperPathItems(srcItems);
+    const tgtSubpaths = flattenPaperPathItems(tgtItems);
+
+    if (srcSubpaths.length === 0) {
+      throw new Error('check_path_contact found no measurable geometry in `source`.');
+    }
+    if (tgtSubpaths.length === 0) {
+      throw new Error('check_path_contact found no measurable geometry in `target`.');
+    }
+
+    const cleanup = () => {
+      for (const it of srcItems) {
+        if (it && typeof it.remove === 'function') it.remove();
+      }
+      for (const it of tgtItems) {
+        if (it && typeof it.remove === 'function') it.remove();
+      }
+    };
+
+    try {
+      // 1. Exact boundary-to-boundary curve intersections
+      for (const sp of srcSubpaths) {
+        for (const tp of tgtSubpaths) {
+          if (sp.bounds && tp.bounds && !sp.bounds.intersects(tp.bounds.expand(1))) {
+            continue;
+          }
+          const hits = sp.getIntersections(tp);
+          if (Array.isArray(hits) && hits.length > 0 && hits[0]?.point) {
+            const pt = {
+              x: roundCoord(hits[0].point.x),
+              y: roundCoord(hits[0].point.y),
+            };
+            return {
+              intersects: true,
+              touching: true,
+              minDistancePx: 0,
+              thresholdPx: roundCoord(thresholdPx),
+              nearestSourcePoint: pt,
+              nearestTargetPoint: pt,
+            };
+          }
+        }
+      }
+
+      // 2. CompoundPath-aware closed interior containment check
+      // Run `.contains()` on the CompoundPath itself (never flattened children) so hollow rings/frames
+      // with holes never falsely flag an inner object sitting cleanly inside the hole as intersecting.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const prepareContainmentItem = (item: any): any | null => {
+        if (!item) return null;
+        if (item.className === 'Path') {
+          return item.closed ? item : null;
+        }
+        if (item.className === 'CompoundPath') {
+          const hasClosedChild = (item.children ?? []).some(
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (c: any) => Boolean(c && c.closed)
+          );
+          if (!hasClosedChild) return null;
+          const clone = item.clone({ insert: false });
+          // Reorient nested subpaths so holes always wind opposite to outer contours for `.contains()`
+          if (typeof clone.reorient === 'function') {
+            clone.reorient(false, true);
+          }
+          return clone;
+        }
+        return null;
+      };
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const getProbePointsForItem = (item: any, preparedContainer: any | null): any[] => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const pts: any[] = [];
+        const subpaths = flattenPaperPathItems([item]);
+        for (const sp of subpaths) {
+          if (sp.firstSegment?.point) pts.push(sp.firstSegment.point);
+          if (Number.isFinite(sp.length) && sp.length > 1e-4) {
+            const mid = sp.getPointAt(sp.length * 0.5);
+            if (mid) pts.push(mid);
+          }
+        }
+        // Only take interiorPoint from the prepared Path/CompoundPath container itself
+        // (never from flattened children, whose interiorPoint may land inside a CompoundPath hole!).
+        if (preparedContainer && preparedContainer.interiorPoint) {
+          const ip = preparedContainer.interiorPoint;
+          if (preparedContainer.contains(ip)) {
+            pts.push(ip);
+          }
+        }
+        return pts;
+      };
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const tempClones: any[] = [];
+      try {
+        const tgtEntries = tgtItems.map((it) => {
+          const prep = prepareContainmentItem(it);
+          if (prep && prep !== it) tempClones.push(prep);
+          return { item: it, prep };
+        });
+        const srcEntries = srcItems.map((it) => {
+          const prep = prepareContainmentItem(it);
+          if (prep && prep !== it) tempClones.push(prep);
+          return { item: it, prep };
+        });
+
+        const closedTargets = tgtEntries.map((e) => e.prep).filter(Boolean);
+        const closedSources = srcEntries.map((e) => e.prep).filter(Boolean);
+
+        for (const { item: srcIt, prep: srcPrep } of srcEntries) {
+          const probes = getProbePointsForItem(srcIt, srcPrep);
+          for (const tgtContainer of closedTargets) {
+            if (srcIt.bounds && tgtContainer.bounds && !tgtContainer.bounds.intersects(srcIt.bounds.expand(1))) {
+              continue;
+            }
+            for (const pt of probes) {
+              if (tgtContainer.contains(pt)) {
+                const hit = { x: roundCoord(pt.x), y: roundCoord(pt.y) };
+                return {
+                  intersects: true,
+                  touching: true,
+                  minDistancePx: 0,
+                  thresholdPx: roundCoord(thresholdPx),
+                  nearestSourcePoint: hit,
+                  nearestTargetPoint: hit,
+                };
+              }
+            }
+          }
+        }
+
+        for (const { item: tgtIt, prep: tgtPrep } of tgtEntries) {
+          const probes = getProbePointsForItem(tgtIt, tgtPrep);
+          for (const srcContainer of closedSources) {
+            if (tgtIt.bounds && srcContainer.bounds && !srcContainer.bounds.intersects(tgtIt.bounds.expand(1))) {
+              continue;
+            }
+            for (const pt of probes) {
+              if (srcContainer.contains(pt)) {
+                const hit = { x: roundCoord(pt.x), y: roundCoord(pt.y) };
+                return {
+                  intersects: true,
+                  touching: true,
+                  minDistancePx: 0,
+                  thresholdPx: roundCoord(thresholdPx),
+                  nearestSourcePoint: hit,
+                  nearestTargetPoint: hit,
+                };
+              }
+            }
+          }
+        }
+      } finally {
+        for (const cl of tempClones) {
+          if (cl && typeof cl.remove === 'function') cl.remove();
+        }
+      }
+
+      // 3. Exact minimum boundary-to-boundary distance via bidirectional sampling + alternating projection
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const sampleBoundaryPoints = (path: any): any[] => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const pts: any[] = [];
+        for (const seg of path.segments ?? []) {
+          if (seg?.point) pts.push(seg.point);
+        }
+        const len = Number.isFinite(path.length) ? path.length : 0;
+        if (len > 1e-4) {
+          const steps = Math.max(16, Math.min(72, Math.ceil(len / 20)));
+          for (let i = 0; i <= steps; i++) {
+            const p = path.getPointAt((i / steps) * len);
+            if (p) pts.push(p);
+          }
+        }
+        return pts;
+      };
+
+      interface CandidatePair {
+        dist: number;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        sp: any;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        tp: any;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        pSrc: any;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        pTgt: any;
+      }
+
+      const srcSamplesByPath = srcSubpaths.map(sampleBoundaryPoints);
+      const tgtSamplesByPath = tgtSubpaths.map(sampleBoundaryPoints);
+
+      let best: CandidatePair | null = null;
+
+      for (let si = 0; si < srcSubpaths.length; si++) {
+        const sp = srcSubpaths[si];
+        const sPts = srcSamplesByPath[si];
+        for (let ti = 0; ti < tgtSubpaths.length; ti++) {
+          const tp = tgtSubpaths[ti];
+          const tPts = tgtSamplesByPath[ti];
+
+          let pairBest: CandidatePair | null = null;
+
+          for (const p of sPts) {
+            const q = tp.getNearestPoint(p);
+            if (!q) continue;
+            const d = p.getDistance(q);
+            if (!pairBest || d < pairBest.dist) {
+              pairBest = { dist: d, sp, tp, pSrc: p, pTgt: q };
+            }
+          }
+
+          for (const q of tPts) {
+            const p = sp.getNearestPoint(q);
+            if (!p) continue;
+            const d = p.getDistance(q);
+            if (!pairBest || d < pairBest.dist) {
+              pairBest = { dist: d, sp, tp, pSrc: p, pTgt: q };
+            }
+          }
+
+          if (pairBest) {
+            // Alternating nearest-point projection rapidly converges to exact sub-0.01px closest pair
+            let curSrc = pairBest.pSrc;
+            let curTgt = pairBest.pTgt;
+            let curDist = pairBest.dist;
+            for (let iter = 0; iter < 8; iter++) {
+              const nextTgt = tp.getNearestPoint(curSrc);
+              if (!nextTgt) break;
+              const nextSrc = sp.getNearestPoint(nextTgt);
+              if (!nextSrc) break;
+              const nextDist = nextSrc.getDistance(nextTgt);
+              curSrc = nextSrc;
+              curTgt = nextTgt;
+              if (Math.abs(curDist - nextDist) < 1e-4) {
+                curDist = nextDist;
+                break;
+              }
+              curDist = nextDist;
+            }
+            if (!best || curDist < best.dist) {
+              best = { dist: curDist, sp, tp, pSrc: curSrc, pTgt: curTgt };
+            }
+          }
+        }
+      }
+
+      if (!best) {
+        throw new Error('check_path_contact could not compute distance between geometries.');
+      }
+
+      const intersects = best.dist <= 1e-3;
+      const minDistancePx = intersects ? 0 : roundCoord(best.dist);
+      const touching = intersects || best.dist <= thresholdPx;
+
+      return {
+        intersects,
+        touching,
+        minDistancePx,
+        thresholdPx: roundCoord(thresholdPx),
+        nearestSourcePoint: {
+          x: roundCoord(best.pSrc.x),
+          y: roundCoord(best.pSrc.y),
+        },
+        nearestTargetPoint: {
+          x: roundCoord(best.pTgt.x),
+          y: roundCoord(best.pTgt.y),
+        },
+      };
+    } finally {
+      cleanup();
+    }
+  });
+}
+
+

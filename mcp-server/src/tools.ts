@@ -12,10 +12,12 @@ import {
   GeometryStyleOptions,
   GeometryTransformOffset,
   runBooleanPaths,
+  runCheckPathContact,
   runExpandStroke,
   runMirrorAndArray,
   runProjectShadow,
   runRoundAndOffset,
+  runSamplePathPoints,
 } from './geometryEngine.js';
 import {
   computeLayerAnchors,
@@ -507,6 +509,94 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           }
         }
       }
+      return formatToolResult(res);
+    }
+  );
+
+  const TabStatusZod = z.enum(['none', 'in_progress', 'ready', 'needs_attention']);
+
+  studioServer.tool(
+    'reorder_tabs',
+    'Reorder open Studio document tabs in the top tab bar (and optionally apply a subtle visual status accent) without switching the user\'s active tab or mutating any artwork. ' +
+      'WHEN TO USE: When many tabs are open and you have finished one or more deliverables (scenes, patterns, icons), call `reorder_tabs({ moveToFront: [readyTabIds...], status: "ready" })` at completion so every finished, export-ready tab moves to the very front (leftmost positions) WITH a subtle emerald Ready accent — letting the user spot and export completed work instantly (the green accent clears automatically once exported). Also useful to push blank/draft/older tabs to the end (`moveToBack`), place a specific tab at a 0-based slot (`tabId` + `toIndex`), or specify an explicit sequence (`tabIds`). Any omitted open tabs remain intact in their existing relative order. ' +
+      'WHEN NOT TO USE: Do not call repeatedly mid-edit while still building a single artwork.',
+    {
+      moveToFront: z
+        .array(z.string().min(1))
+        .optional()
+        .describe('Tab IDs to move to the very front (leftmost positions, index 0..N-1) in this exact order — ideal for surfacing finished/ready tabs.'),
+      moveToBack: z
+        .array(z.string().min(1))
+        .optional()
+        .describe('Tab IDs to push to the very end (rightmost positions) in this exact order — e.g., drafts or reference tabs.'),
+      tabIds: z
+        .array(z.string().min(1))
+        .optional()
+        .describe('Explicit ordered list of tab IDs to place from left to right (any omitted open tabs stay in their existing relative order afterward).'),
+      tabId: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Single tab ID to move when paired with `toIndex`.'),
+      toIndex: z
+        .number()
+        .int()
+        .min(0)
+        .optional()
+        .describe('0-based destination index (clamped to open tab range) when paired with `tabId`.'),
+      status: TabStatusZod
+        .optional()
+        .describe('Optional subtle semantic status accent to apply to the targeted/moved tabs in the same call: "ready" (emerald — finished & ready for export), "in_progress" (sky), "needs_attention" (amber), or "none" (clear).'),
+    },
+    async (args) => {
+      const res = await bridge.executeCommand<{
+        count?: number;
+        activeTabId?: string;
+        tabs?: Array<{ id?: string; name?: string; status?: string }>;
+      }>({
+        type: 'reorder_tabs',
+        ...(args.tabIds ? { tabIds: args.tabIds } : {}),
+        ...(args.moveToFront ? { moveToFront: args.moveToFront } : {}),
+        ...(args.moveToBack ? { moveToBack: args.moveToBack } : {}),
+        ...(args.tabId ? { tabId: args.tabId } : {}),
+        ...(typeof args.toIndex === 'number' ? { toIndex: args.toIndex } : {}),
+        ...(args.status ? { status: args.status } : {}),
+      });
+      return formatToolResult(res);
+    }
+  );
+
+  studioServer.tool(
+    'set_tab_status',
+    'Set a subtle, non-distracting semantic color accent on one or more open document tabs (thin 2px top highlight + status dot + whisper tint) without switching tabs or editing artwork. ' +
+      'WHEN TO USE: Mark completed, audit-passing deliverables as `"ready"` (emerald green — automatically clears once the user exports the tab) so finished work stands out clearly from drafts; mark actively worked tabs as `"in_progress"` (sky) when juggling multiple open tabs; mark tabs that have a visual caveat or await user feedback as `"needs_attention"` (amber); or use `"none"` to clear. Pair with `reorder_tabs({ moveToFront: [...], status: "ready" })` when finishing multi-tab batches. ' +
+      'WHEN NOT TO USE: Do not spam status flips between minor intermediate layer edits.',
+    {
+      tabId: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Single target tab ID (defaults to active MCP/UI tab if both `tabId` and `tabIds` are omitted).'),
+      tabIds: z
+        .array(z.string().min(1))
+        .optional()
+        .describe('Multiple tab IDs to update to the same status in one call.'),
+      status: TabStatusZod.describe(
+        'Semantic tab accent: "ready" (emerald — done & ready to export), "in_progress" (sky), "needs_attention" (amber), or "none" (clear accent).'
+      ),
+    },
+    async (args) => {
+      const resolvedSingle = !args.tabIds?.length ? resolveTargetTabId(args.tabId) : args.tabId;
+      const res = await bridge.executeCommand<{
+        updatedTabIds?: string[];
+        status?: string;
+        tabs?: Array<{ id?: string; name?: string; status?: string }>;
+      }>({
+        type: 'set_tab_status',
+        ...(resolvedSingle ? { tabId: resolvedSingle } : {}),
+        ...(args.tabIds ? { tabIds: args.tabIds } : {}),
+        status: args.status,
+      });
       return formatToolResult(res);
     }
   );
@@ -2760,6 +2850,115 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             name: layer.name,
             parentId: layer.parentId,
             ...anchors,
+          },
+        });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  // 5.7b sample_path_points (read-only)
+  studioServer.tool(
+    'sample_path_points',
+    '100% read-only, pure-JS (0ms) geometry sampler that evaluates exact artboard-coordinate points, forward tangent angles (`tangentAngleDeg`), and right-hand perpendicular normal angles (`normalAngleDeg = tangentAngleDeg + 90` in SVG Y-down coordinates) along cubic Bézier, polyline, polygon, rect, circle, or ellipse paths (automatically applying layer & parent transforms when `layerId` is passed). Supports sampling along cumulative arc length via `tValues` (clamped to [0..1]) or `count` (with optional 0-based `pathIndex` for multi-path layers), and/or projecting `nearestTo` target points onto the true path boundary. Never mutates the canvas. WHEN TO USE: Reading exact attachment points on curved branches/stems (for leaves, flowers, fruits), curved vessel walls (for handles, spouts), or polygon/octagon edges (for circuit pins, wires, connectors) — instead of guessing from rectangular bounding boxes. WHEN NOT TO USE: Simple axis-aligned rectangles or flat horizontal shelves where `get_layer_anchors` is already exact.',
+    {
+      ...OptionalTabIdField,
+      input: PathInputSchema,
+      pathIndex: z
+        .number()
+        .int()
+        .min(0)
+        .optional()
+        .describe('Optional 0-based subpath index when `input` contains multiple paths; omit to concatenate all subpaths by cumulative arc length.'),
+      tValues: z
+        .array(z.number())
+        .min(1)
+        .max(200)
+        .optional()
+        .describe('Normalized arc-length parameters in [0..1] to sample along the path (values outside [0..1] are clamped).'),
+      count: z
+        .number()
+        .int()
+        .min(1)
+        .max(200)
+        .optional()
+        .describe('Uniformly sample `count` points along total arc length (ignored if `tValues` is provided).'),
+      nearestTo: z
+        .array(
+          z.object({
+            x: z.number(),
+            y: z.number(),
+          })
+        )
+        .min(1)
+        .max(100)
+        .optional()
+        .describe('Artboard query points `{ x, y }` to project onto the exact closest point on the path boundary.'),
+    },
+    async (args) => {
+      try {
+        const targetTabId = resolveTargetTabId(args.tabId);
+        const { resolved, canvasLayer } = await resolvePathInput(args.input, targetTabId);
+        const result = runSamplePathPoints({
+          input: resolved,
+          pathIndex: args.pathIndex,
+          tValues: args.tValues,
+          count: args.count,
+          nearestTo: args.nearestTo,
+        });
+        return formatToolResult({
+          ok: true,
+          data: {
+            ...(canvasLayer ? { layerId: canvasLayer.id, name: canvasLayer.name } : {}),
+            ...result,
+          },
+        });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  // 5.7c check_path_contact (read-only)
+  studioServer.tool(
+    'check_path_contact',
+    '100% read-only, pure-JS (0ms) deterministic contact & intersection verifier between `source` and `target` geometries (`d`, `layerId`, or `svg`, in artboard coordinates with layer transforms applied). Returns `{ intersects, touching, minDistancePx, thresholdPx, nearestSourcePoint, nearestTargetPoint }`, treating closed-shape interior overlap as intersecting (`minDistancePx: 0`) while evaluating CompoundPaths holistically so objects inside hollow rings/frames are NOT falsely flagged. Never mutates the canvas. WHEN TO USE: Deterministic verification that multi-part assemblies (leaves on branches, handles on cookware/mugs, wires on chips, stems emerging from containers) physically connect with zero accidental air gap before visual inspection. WHEN NOT TO USE: Objects intentionally separated with whitespace or decorative floating accents.',
+    {
+      ...OptionalTabIdField,
+      source: PathInputSchema,
+      target: PathInputSchema,
+      thresholdPx: z
+        .number()
+        .min(0)
+        .max(500)
+        .optional()
+        .describe('Maximum boundary distance in artboard pixels considered touching (default: 2).'),
+    },
+    async (args) => {
+      try {
+        const targetTabId = resolveTargetTabId(args.tabId);
+        const [srcResolved, tgtResolved] = await Promise.all([
+          resolvePathInput(args.source, targetTabId),
+          resolvePathInput(args.target, targetTabId),
+        ]);
+        const result = runCheckPathContact({
+          source: srcResolved.resolved,
+          target: tgtResolved.resolved,
+          thresholdPx: args.thresholdPx,
+        });
+        return formatToolResult({
+          ok: true,
+          data: {
+            ...(srcResolved.canvasLayer ? { sourceLayerId: srcResolved.canvasLayer.id } : {}),
+            ...(tgtResolved.canvasLayer ? { targetLayerId: tgtResolved.canvasLayer.id } : {}),
+            ...result,
           },
         });
       } catch (err) {

@@ -229,3 +229,323 @@ test('ShortcutsPopover: renders dialog when open and closes on outside mousedown
     anchor.remove();
   }
 });
+
+// =========================================================================
+// 4. Task 1: exportedSinceLastEdit Lifecycle, Smart Tab Close, Export Modal Auto-Close & Audit Info Badge
+// =========================================================================
+
+test('Task 1: exportedSinceLastEdit tracks exports, resets on edit or tab rename, and skips Close Tab confirmation only when exported', async () => {
+  const { tabAId } = resetUiStore();
+  // Add a drawn layer to Tab A via real command bus so it is non-empty
+  const initialRes = await useStudioStore.getState().dispatchCommand({
+    type: 'set_document_svg',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1200" width="2000" height="1200">
+      <g id="BG_Backdrop"><rect x="0" y="0" width="2000" height="1200" fill="#102030" /></g>
+      <g id="Hero_Card"><rect x="200" y="200" width="400" height="300" fill="#FF6600" opacity="0.6" /></g>
+    </svg>`,
+  });
+  assert.equal(initialRes.ok, true);
+
+  // Default state after edit: exportedSinceLastEdit === false
+  let tabA = useStudioStore.getState().tabs.find((t) => t.id === tabAId)!;
+  assert.equal(tabA.exportedSinceLastEdit, false);
+
+  // Mark exported -> true
+  useStudioStore.getState().markTabExported(tabAId);
+  tabA = useStudioStore.getState().tabs.find((t) => t.id === tabAId)!;
+  assert.equal(tabA.exportedSinceLastEdit, true);
+
+  // Switching tabs without editing preserves exportedSinceLastEdit === true
+  const tabBId = useStudioStore.getState().tabs.find((t) => t.id !== tabAId)!.id;
+  useStudioStore.getState().switchDocumentTab(tabBId);
+  useStudioStore.getState().switchDocumentTab(tabAId);
+  tabA = useStudioStore.getState().tabs.find((t) => t.id === tabAId)!;
+  assert.equal(tabA.exportedSinceLastEdit, true);
+
+  // Renaming the tab resets exportedSinceLastEdit to false
+  useStudioStore.getState().renameDocumentTab(tabAId, 'Alpha Scene v2');
+  tabA = useStudioStore.getState().tabs.find((t) => t.id === tabAId)!;
+  assert.equal(tabA.exportedSinceLastEdit, false, 'Renaming a tab must reset exportedSinceLastEdit to false');
+
+  // Re-mark exported, then perform an edit -> must reset exportedSinceLastEdit back to false
+  useStudioStore.getState().markTabExported(tabAId);
+  assert.equal(useStudioStore.getState().tabs.find((t) => t.id === tabAId)!.exportedSinceLastEdit, true);
+  const editRes = await useStudioStore.getState().dispatchCommand({
+    type: 'set_document_svg',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1200" width="2000" height="1200">
+      <g id="BG_Backdrop"><rect x="0" y="0" width="2000" height="1200" fill="#102030" /></g>
+      <g id="Hero_Card"><rect x="200" y="200" width="400" height="300" fill="#FF6600" /></g>
+      <g id="Hero_Card_2"><rect x="700" y="200" width="200" height="200" fill="#00AAFF" /></g>
+    </svg>`,
+  });
+  assert.equal(editRes.ok, true);
+  assert.equal(
+    useStudioStore.getState().tabs.find((t) => t.id === tabAId)!.exportedSinceLastEdit,
+    false,
+    'Any document edit must reset exportedSinceLastEdit to false'
+  );
+
+  const { container, unmount } = mount(React.createElement(DocumentTabsBar));
+  try {
+    // 1) Closing unexported non-empty tab opens "Close Tab?" confirmation warning
+    const closeBtn = container.querySelector('button[aria-label="Close Alpha Scene v2"]') as HTMLButtonElement;
+    assert.ok(closeBtn, 'Close button for Alpha Scene v2 must exist');
+    act(() => {
+      closeBtn.click();
+    });
+    assert.equal(useStudioStore.getState().tabs.length, 2, 'Unexported tab must NOT close immediately');
+    const bodyText = document.body.textContent || '';
+    assert.match(bodyText, /not been exported yet/i, 'Confirmation dialog must warn tab has not been exported yet');
+
+    // Dismiss dialog via Keep Open
+    const cancelBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+      /^(Keep Open|Cancel)$/i.test((b.textContent || '').trim())
+    ) as HTMLButtonElement | undefined;
+    assert.ok(cancelBtn, 'Keep Open button must appear in Close Tab dialog');
+    act(() => {
+      cancelBtn.click();
+    });
+
+    // 2) After marking tab exported, clicking Close closes immediately with NO confirmation dialog
+    act(() => {
+      useStudioStore.getState().markTabExported(tabAId);
+    });
+    act(() => {
+      closeBtn.click();
+    });
+    assert.equal(
+      useStudioStore.getState().tabs.some((t) => t.id === tabAId),
+      false,
+      'Exported tab must close immediately without confirmation'
+    );
+  } finally {
+    unmount();
+  }
+});
+
+test('Task 1: ExportDialog surfaces PASS info notes (opacity) in badge and auto-closes modal with toast on Clean SVG save', async () => {
+  const { ExportDialog } = await import('../../src/features/export/ExportDialog');
+  const { tabAId } = resetUiStore();
+  const setupRes = await useStudioStore.getState().dispatchCommand({
+    type: 'set_document_svg',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+      <g id="BG_Backdrop"><rect x="0" y="0" width="1000" height="1000" fill="#102030" /></g>
+      <g id="Glass_Overlay"><rect x="100" y="100" width="400" height="400" fill="#FFFFFF" opacity="0.5" /></g>
+    </svg>`,
+  });
+  assert.equal(setupRes.ok, true);
+  useStudioStore.setState({ exportOpen: true, toastNotice: null });
+
+  // Stub URL.createObjectURL / revokeObjectURL for jsdom anchor download fallback
+  const origCreateObjUrl = URL.createObjectURL;
+  const origRevokeObjUrl = URL.revokeObjectURL;
+  URL.createObjectURL = () => 'blob:mock-clean-svg';
+  URL.revokeObjectURL = () => {};
+
+  const { unmount } = mount(React.createElement(ExportDialog));
+  try {
+    const dialogText = document.body.textContent || '';
+    assert.match(
+      dialogText,
+      /Stock Audit:\s*PASS\s*\(\d+\s*info\s*note.*check opacity\)/i,
+      'Export modal badge must surface info notes count and opacity check when audit PASSes with info hazards'
+    );
+
+    const downloadBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>
+      (b.textContent || '').includes('Download Clean SVG')
+    ) as HTMLButtonElement | undefined;
+    assert.ok(downloadBtn, 'Download Clean SVG button must be rendered');
+
+    await act(async () => {
+      downloadBtn.click();
+      await new Promise((r) => setTimeout(r, 20));
+    });
+
+    assert.equal(useStudioStore.getState().exportOpen, false, 'Export modal must auto-close after successful save');
+    const tabA = useStudioStore.getState().tabs.find((t) => t.id === tabAId)!;
+    assert.equal(tabA.exportedSinceLastEdit, true, 'Successful export must set exportedSinceLastEdit = true');
+    assert.match(useStudioStore.getState().toastNotice || '', /^Saved\s+/i, 'Non-blocking toast must confirm saved file');
+  } finally {
+    URL.createObjectURL = origCreateObjUrl;
+    URL.revokeObjectURL = origRevokeObjUrl;
+    unmount();
+  }
+});
+
+test('DocumentTabsBar & CommandBus: drag/keyboard tab reordering and reorder_tabs moveToFront/moveToBack preserve activeTabId and exported flag', async () => {
+  const { tabAId, tabBId } = resetUiStore();
+  const tabC = useStudioStore.getState().createDocumentTab({
+    name: 'Gamma Finished',
+    width: 1200,
+    height: 1200,
+    activateInUi: false,
+  });
+  const tabD = useStudioStore.getState().createDocumentTab({
+    name: 'Delta Finished',
+    width: 1200,
+    height: 1200,
+    activateInUi: false,
+  });
+  useStudioStore.getState().markTabExported(tabC.id);
+
+  // 1) CommandBus reorder_tabs with moveToFront brings finished tabs to the start without switching activeTabId
+  const cmdRes = await useStudioStore.getState().dispatchCommand({
+    type: 'reorder_tabs',
+    moveToFront: [tabD.id, tabC.id],
+  });
+  assert.equal(cmdRes.ok, true);
+  assert.deepEqual(
+    useStudioStore.getState().tabs.map((t) => t.id),
+    [tabD.id, tabC.id, tabAId, tabBId]
+  );
+  assert.equal(useStudioStore.getState().activeTabId, tabAId, 'reorder_tabs must not switch activeTabId');
+  assert.equal(
+    useStudioStore.getState().tabs.find((t) => t.id === tabC.id)?.exportedSinceLastEdit,
+    true,
+    'Reordering tabs must preserve exportedSinceLastEdit flag'
+  );
+
+  // 2) UI DocumentTabsBar: draggable attribute present & Alt+ArrowLeft moves active tab one slot left
+  const { container, unmount } = mount(React.createElement(DocumentTabsBar));
+  try {
+    const tabEls = Array.from(container.querySelectorAll('[role="tab"]')) as HTMLDivElement[];
+    assert.equal(tabEls.length, 4);
+    assert.equal(tabEls[0].draggable, true, 'Tabs must be draggable when multiple tabs are open');
+
+    // tabA is currently at index 2 -> Alt+ArrowLeft moves it to index 1
+    act(() => {
+      tabEls[2].dispatchEvent(
+        new window.KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true })
+      );
+    });
+    assert.deepEqual(
+      useStudioStore.getState().tabs.map((t) => t.id),
+      [tabD.id, tabAId, tabC.id, tabBId]
+    );
+  } finally {
+    unmount();
+  }
+});
+
+test('DocumentTabsBar & CommandBus: tab status accents (ready/in_progress/needs_attention), auto-clear on export, and right-click context menu', async () => {
+  const { tabAId, tabBId } = resetUiStore();
+  const tabC = useStudioStore.getState().createDocumentTab({
+    name: 'Finished Artwork',
+    width: 1200,
+    height: 1200,
+    activateInUi: false,
+  });
+
+  // 1) reorder_tabs with moveToFront + status="ready" moves tabC to front and marks it ready in one call
+  const reorderRes = await useStudioStore.getState().dispatchCommand({
+    type: 'reorder_tabs',
+    moveToFront: [tabC.id],
+    status: 'ready',
+  });
+  assert.equal(reorderRes.ok, true);
+  assert.equal(useStudioStore.getState().tabs[0].id, tabC.id);
+  assert.equal(useStudioStore.getState().tabs[0].status, 'ready');
+
+  // 2) set_tab_status marks tabB as in_progress
+  const statusRes = await useStudioStore.getState().dispatchCommand({
+    type: 'set_tab_status',
+    tabId: tabBId,
+    status: 'in_progress',
+  });
+  assert.equal(statusRes.ok, true);
+  assert.equal(useStudioStore.getState().tabs.find((t) => t.id === tabBId)?.status, 'in_progress');
+
+  // 3) UI renders data-tab-status attributes and right-click context menu allows changing status
+  const { container, unmount } = mount(React.createElement(DocumentTabsBar));
+  try {
+    const tabEls = Array.from(container.querySelectorAll('[role="tab"]')) as HTMLDivElement[];
+    assert.equal(tabEls[0].getAttribute('data-tab-status'), 'ready');
+    assert.equal(tabEls[2].getAttribute('data-tab-status'), 'in_progress');
+
+    // Right-click tabA (index 1) -> mark Needs Attention
+    act(() => {
+      tabEls[1].dispatchEvent(
+        new window.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 80, clientY: 20 })
+      );
+    });
+    const menuItems = Array.from(container.querySelectorAll('[role="menuitem"]')) as HTMLButtonElement[];
+    const needsAttentionBtn = menuItems.find((b) => b.textContent?.includes('Needs Attention'));
+    assert.ok(needsAttentionBtn, 'Right-click tab menu must include Needs Attention option');
+    act(() => {
+      needsAttentionBtn.click();
+    });
+    assert.equal(
+      useStudioStore.getState().tabs.find((t) => t.id === tabAId)?.status,
+      'needs_attention'
+    );
+  } finally {
+    unmount();
+  }
+
+  // 4) Exporting tabC automatically clears its ready status back to 'none'
+  useStudioStore.getState().markTabExported(tabC.id);
+  const exportedC = useStudioStore.getState().tabs.find((t) => t.id === tabC.id)!;
+  assert.equal(exportedC.exportedSinceLastEdit, true);
+  assert.equal(exportedC.status, 'none', 'Exporting a tab must auto-clear its ready highlight');
+});
+
+test('Live Reveal FIFO queue: multi-chunk batch_upsert_layers & rapid bridge upsert_layer stay strictly ordered without blocking MCP', async () => {
+  resetUiStore();
+  useStudioStore.getState().setLiveRevealEnabled(true);
+  useStudioStore.getState().setLiveRevealDelayMs(350);
+  useStudioStore.getState().flushLiveReveal();
+
+  const startMs = Date.now();
+
+  // Chunk 1 (3 layers): L1 reveals immediately, L2 & L3 queue in order
+  await useStudioStore.getState().dispatchCommand(
+    {
+      type: 'batch_upsert_layers',
+      layers: [
+        { id: 'Reveal_L1', innerSvg: '<rect x="0" y="0" width="50" height="50" fill="#111111" />' },
+        { id: 'Reveal_L2', innerSvg: '<rect x="60" y="0" width="50" height="50" fill="#222222" />' },
+        { id: 'Reveal_L3', innerSvg: '<rect x="120" y="0" width="50" height="50" fill="#333333" />' },
+      ],
+    },
+    'bridge'
+  );
+  assert.deepEqual(useStudioStore.getState().hiddenRevealLayerIds, ['Reveal_L2', 'Reveal_L3']);
+
+  // Chunk 2 (3 layers) arrives immediately while queue is active: Reveal_L4 MUST be queued (never popped ahead of L2/L3!)
+  await useStudioStore.getState().dispatchCommand(
+    {
+      type: 'batch_upsert_layers',
+      layers: [
+        { id: 'Reveal_L4', innerSvg: '<rect x="180" y="0" width="50" height="50" fill="#444444" />' },
+        { id: 'Reveal_L5', innerSvg: '<rect x="240" y="0" width="50" height="50" fill="#555555" />' },
+        { id: 'Reveal_L6', innerSvg: '<rect x="300" y="0" width="50" height="50" fill="#666666" />' },
+      ],
+    },
+    'bridge'
+  );
+
+  // Tail single upsert_layer via bridge ALSO queues cleanly at the back of FIFO
+  await useStudioStore.getState().dispatchCommand(
+    {
+      type: 'upsert_layer',
+      id: 'Reveal_L7',
+      innerSvg: '<rect x="360" y="0" width="50" height="50" fill="#777777" />',
+    },
+    'bridge'
+  );
+
+  const elapsedMs = Date.now() - startMs;
+  assert.ok(elapsedMs < 300, `Live Reveal must NEVER delay MCP commands (took ${elapsedMs}ms)`);
+  assert.deepEqual(
+    useStudioStore.getState().hiddenRevealLayerIds,
+    ['Reveal_L2', 'Reveal_L3', 'Reveal_L4', 'Reveal_L5', 'Reveal_L6', 'Reveal_L7'],
+    'All subsequent chunks and single upserts must remain strictly in FIFO reveal order'
+  );
+
+  // Clean up timer
+  useStudioStore.getState().flushLiveReveal();
+  assert.deepEqual(useStudioStore.getState().hiddenRevealLayerIds, []);
+});
+
+
+

@@ -67,7 +67,7 @@
     } catch (_prefErr) {}
   }
 
-  function getEps10Options() {
+  function getEps10Options(doc, scopeToArtboard) {
     var opts = new EPSSaveOptions();
     opts.compatibility = Compatibility.ILLUSTRATOR10;
     opts.cmykPostScript = false; // CRITICAL: keeps RGB for microstock EPS-10
@@ -80,6 +80,19 @@
     opts.embedAllFonts = false;
     opts.embedLinkedFiles = false;
     opts.includeDocumentThumbnails = false;
+    // Scope EPS output strictly to the active artboard so minor artwork bleed never shifts
+    // the EPS BoundingBox or adds white margin bands.
+    if (scopeToArtboard !== false) {
+      try {
+        opts.saveMultipleArtboards = true;
+        var activeAbIdx = doc && doc.artboards ? doc.artboards.getActiveArtboardIndex() : 0;
+        opts.artboardRange = String(activeAbIdx + 1);
+      } catch (_abRangeErr) {}
+    } else {
+      try {
+        opts.saveMultipleArtboards = false;
+      } catch (_abRangeOffErr) {}
+    }
     // Configure High-Resolution Transparency Flattener options if exposed on EPSSaveOptions
     try {
       if (typeof PrintFlattenerOptions !== 'undefined') {
@@ -449,6 +462,272 @@
   // Measurement, Optional Art-Optimized JPG Preview & Post-Export Verification
   // =========================================================================
 
+  function findClippingMaskItem(groupItem) {
+    if (!groupItem) return null;
+    try {
+      if (groupItem.pathItems && groupItem.pathItems.length > 0) {
+        for (var p = 0; p < groupItem.pathItems.length; p++) {
+          if (groupItem.pathItems[p].clipping === true) {
+            return groupItem.pathItems[p];
+          }
+        }
+      }
+    } catch (_cmPathErr) {}
+    try {
+      if (groupItem.compoundPathItems && groupItem.compoundPathItems.length > 0) {
+        for (var c = 0; c < groupItem.compoundPathItems.length; c++) {
+          var cp = groupItem.compoundPathItems[c];
+          if (cp.pathItems && cp.pathItems.length > 0 && cp.pathItems[0].clipping === true) {
+            return cp;
+          }
+        }
+      }
+    } catch (_cmCpErr) {}
+    return null;
+  }
+
+  /**
+   * Verifies active artboard alignment and snaps tiny sub-pixel floating-point drift (<= 0.5 pt)
+   * to exact integer coordinates so artboard origin & dimensions stay crisp for EPS/AI export.
+   */
+  function verifyAndNormalizeArtboardRect(doc) {
+    var ab = doc.artboards[doc.artboards.getActiveArtboardIndex()];
+    var rect = ab.artboardRect; // [left, top, right, bottom] (Y increases upward)
+    var left = Math.min(rect[0], rect[2]);
+    var right = Math.max(rect[0], rect[2]);
+    var top = Math.max(rect[1], rect[3]);
+    var bottom = Math.min(rect[1], rect[3]);
+
+    var rLeft = Math.round(left) || 0;
+    var rRight = Math.round(right) || 0;
+    var rTop = Math.round(top) || 0;
+    var rBottom = Math.round(bottom) || 0;
+
+    var dL = Math.abs(left - rLeft);
+    var dR = Math.abs(right - rRight);
+    var dT = Math.abs(top - rTop);
+    var dB = Math.abs(bottom - rBottom);
+
+    var snapped = false;
+    if (
+      (dL > 1e-4 && dL <= 0.5) ||
+      (dR > 1e-4 && dR <= 0.5) ||
+      (dT > 1e-4 && dT <= 0.5) ||
+      (dB > 1e-4 && dB <= 0.5)
+    ) {
+      try {
+        ab.artboardRect = [rLeft, rTop, rRight, rBottom];
+        left = rLeft;
+        top = rTop;
+        right = rRight;
+        bottom = rBottom;
+        snapped = true;
+      } catch (_snapErr) {}
+    }
+
+    return {
+      left: left,
+      top: top,
+      right: right,
+      bottom: bottom,
+      width: right - left,
+      height: top - bottom,
+      snapped: snapped
+    };
+  }
+
+  /**
+   * Non-destructive post-expansion artboard bleed clip:
+   * - Never uses Pathfinder Crop (preserves gradients & EPS-10 compatibility).
+   * - Never double-clips groups/layers/patterns that already carry an artboard-fitting clip mask.
+   * - Never wraps Screen/Multiply blend layers in an isolating parent clip group; instead clips
+   *   individual overflowing blend leaves while preserving their blendingMode on the leaf's
+   *   1-item clipped group so blending against the backdrop remains un-isolated.
+   */
+  function clipOverflowingItemsToArtboard(doc) {
+    var ab = doc.artboards[doc.artboards.getActiveArtboardIndex()];
+    var rect = ab.artboardRect;
+    var abLeft = Math.min(rect[0], rect[2]);
+    var abRight = Math.max(rect[0], rect[2]);
+    var abTop = Math.max(rect[1], rect[3]);
+    var abBottom = Math.min(rect[1], rect[3]);
+    var abW = abRight - abLeft;
+    var abH = abTop - abBottom;
+    if (abW <= 0 || abH <= 0) return 0;
+
+    var clippedCount = 0;
+
+    function isBoundsInsideArtboard(b) {
+      if (!b || b.length < 4) return true;
+      return (
+        b[0] >= abLeft - BLEED_TOLERANCE_PT &&
+        b[2] <= abRight + BLEED_TOLERANCE_PT &&
+        b[1] <= abTop + BLEED_TOLERANCE_PT &&
+        b[3] >= abBottom - BLEED_TOLERANCE_PT
+      );
+    }
+
+    function hasNonNormalBlendDeep(item) {
+      if (!item) return false;
+      try {
+        if (item.blendingMode && item.blendingMode !== BlendModes.NORMAL) {
+          return true;
+        }
+      } catch (_bmCheckErr) {}
+      try {
+        var nm = item.name ? String(item.name) : '';
+        if (SCREEN_NAME_RE.test(nm) || MULTIPLY_NAME_RE.test(nm)) {
+          return true;
+        }
+      } catch (_nmCheckErr) {}
+      if (item.typename === 'GroupItem') {
+        try {
+          for (var i = 0; i < item.pageItems.length; i++) {
+            if (hasNonNormalBlendDeep(item.pageItems[i])) return true;
+          }
+        } catch (_deepErr) {}
+      }
+      return false;
+    }
+
+    function itemOverflowsArtboard(item) {
+      if (!item || item.hidden || item.guides) return false;
+      if (item.typename === 'GroupItem') {
+        if (item.clipped === true) {
+          var mask = findClippingMaskItem(item);
+          if (mask) {
+            try {
+              return !isBoundsInsideArtboard(mask.visibleBounds);
+            } catch (_cmErr) {}
+          }
+        }
+        try {
+          for (var i = 0; i < item.pageItems.length; i++) {
+            if (itemOverflowsArtboard(item.pageItems[i])) return true;
+          }
+        } catch (_gOvErr) {}
+        return false;
+      }
+      try {
+        return !isBoundsInsideArtboard(item.visibleBounds);
+      } catch (_vbErr) {
+        return false;
+      }
+    }
+
+    function wrapSingleItemWithArtboardClip(container, item) {
+      if (!container || !item || item.locked || item.hidden) return false;
+      try {
+        var savedBlend = BlendModes.NORMAL;
+        try {
+          if (item.blendingMode) savedBlend = item.blendingMode;
+        } catch (_sbErr) {}
+
+        var clipGrp = container.groupItems.add();
+        clipGrp.name = 'Artboard_Bleed_Clip';
+        clipGrp.move(item, ElementPlacement.PLACEBEFORE);
+
+        item.move(clipGrp, ElementPlacement.INSIDE);
+
+        var maskPath = clipGrp.pathItems.rectangle(abTop, abLeft, abW, abH);
+        maskPath.filled = false;
+        maskPath.stroked = false;
+        maskPath.clipping = true;
+        maskPath.move(clipGrp, ElementPlacement.PLACEATBEGINNING);
+
+        clipGrp.clipped = true;
+
+        // Keep Screen/Multiply un-isolated by moving the leaf's blend mode onto its
+        // dedicated 1-item clipped group and resetting the child to NORMAL.
+        if (savedBlend && savedBlend !== BlendModes.NORMAL) {
+          try {
+            clipGrp.blendingMode = savedBlend;
+            item.blendingMode = BlendModes.NORMAL;
+          } catch (_preserveBlendErr) {}
+        }
+
+        clippedCount++;
+        return true;
+      } catch (_wrapErr) {
+        return false;
+      }
+    }
+
+    function processContainer(container, parentHasBlend) {
+      if (!container) return;
+
+      // Process sublayers if container is a Layer
+      try {
+        if (container.layers && container.layers.length > 0) {
+          for (var sl = 0; sl < container.layers.length; sl++) {
+            var subLayer = container.layers[sl];
+            if (!subLayer.visible || subLayer.locked) continue;
+            var subName = subLayer.name ? String(subLayer.name) : '';
+            var subBlend =
+              parentHasBlend || SCREEN_NAME_RE.test(subName) || MULTIPLY_NAME_RE.test(subName);
+            processContainer(subLayer, subBlend);
+          }
+        }
+      } catch (_subClipErr) {}
+
+      // Snapshot direct pageItems because inserting clip groups mutates pageItems collection
+      var directItems = [];
+      try {
+        if (container.pageItems && container.pageItems.length > 0) {
+          for (var i = 0; i < container.pageItems.length; i++) {
+            directItems.push(container.pageItems[i]);
+          }
+        }
+      } catch (_snapItemsErr) {}
+
+      for (var d = 0; d < directItems.length; d++) {
+        var item = directItems[d];
+        if (!item || item.hidden || item.locked || item.guides) continue;
+
+        // Already clipped within artboard? Skip to prevent double-clipping (e.g. patterns/existing masks).
+        if (item.typename === 'GroupItem' && item.clipped === true) {
+          var existingMask = findClippingMaskItem(item);
+          if (existingMask) {
+            try {
+              if (isBoundsInsideArtboard(existingMask.visibleBounds)) {
+                continue;
+              }
+            } catch (_exMaskErr) {}
+          }
+        }
+
+        if (!itemOverflowsArtboard(item)) {
+          continue;
+        }
+
+        if (item.typename === 'GroupItem') {
+          // If this group contains Screen/Multiply blend items (or sits in a blend layer),
+          // recurse so we NEVER wrap blend layers in an isolating parent clip group.
+          if (item.clipped !== true && (parentHasBlend || hasNonNormalBlendDeep(item))) {
+            processContainer(item, true);
+          } else {
+            wrapSingleItemWithArtboardClip(container, item);
+          }
+        } else {
+          wrapSingleItemWithArtboardClip(container, item);
+        }
+      }
+    }
+
+    for (var li = 0; li < doc.layers.length; li++) {
+      var topLayer = doc.layers[li];
+      if (!topLayer.visible || topLayer.locked) continue;
+      var topName = '';
+      try {
+        topName = topLayer.name ? String(topLayer.name) : '';
+      } catch (_lnErr) {}
+      var layerIsBlend = SCREEN_NAME_RE.test(topName) || MULTIPLY_NAME_RE.test(topName);
+      processContainer(topLayer, layerIsBlend);
+    }
+
+    return clippedCount;
+  }
+
   function measureStats(doc) {
     var ab = doc.artboards[doc.artboards.getActiveArtboardIndex()];
     var rect = ab.artboardRect; // [left, top, right, bottom] (Y increases upward)
@@ -469,29 +748,6 @@
       if (b[2] > maxX) maxX = b[2];
       if (b[3] < minY) minY = b[3];
       hasItems = true;
-    }
-
-    function findClippingMaskItem(groupItem) {
-      try {
-        if (groupItem.pathItems && groupItem.pathItems.length > 0) {
-          for (var p = 0; p < groupItem.pathItems.length; p++) {
-            if (groupItem.pathItems[p].clipping === true) {
-              return groupItem.pathItems[p];
-            }
-          }
-        }
-      } catch (_cmPathErr) {}
-      try {
-        if (groupItem.compoundPathItems && groupItem.compoundPathItems.length > 0) {
-          for (var c = 0; c < groupItem.compoundPathItems.length; c++) {
-            var cp = groupItem.compoundPathItems[c];
-            if (cp.pathItems && cp.pathItems.length > 0 && cp.pathItems[0].clipping === true) {
-              return cp;
-            }
-          }
-        }
-      } catch (_cmCpErr) {}
-      return null;
     }
 
     // Clip-mask-aware hierarchical bounds walk: when a GroupItem is clipped (`grp.clipped === true`),
@@ -736,20 +992,106 @@
   }
 
   /**
+   * Exports EPS-10 scoped to the active artboard into a clean temporary subfolder and moves
+   * the resulting file to `outEpsFile` without hardcoding Illustrator's `-01.eps` / `_01.eps` /
+   * `-{artboardName}.eps` suffix conventions.
+   */
+  function exportArtboardEps10(doc, outEpsFile, baseName) {
+    var outFolder = outEpsFile.parent;
+    var tmpEpsFolder = new Folder(
+      outFolder.fsName + '/_vm_tmp_eps_' + (new Date().getTime()) + '_' + Math.floor(Math.random() * 10000)
+    );
+    var exported = false;
+
+    function findGeneratedEps(dir) {
+      if (!dir || !dir.exists) return null;
+      var entries = dir.getFiles();
+      if (!entries) return null;
+      for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i];
+        if (entry instanceof File && /\.eps$/i.test(entry.name)) {
+          return entry;
+        }
+      }
+      for (var j = 0; j < entries.length; j++) {
+        if (entries[j] instanceof Folder) {
+          var nested = findGeneratedEps(entries[j]);
+          if (nested) return nested;
+        }
+      }
+      return null;
+    }
+
+    try {
+      if (!tmpEpsFolder.exists) tmpEpsFolder.create();
+      var tmpTarget = new File(tmpEpsFolder.fsName + '/' + baseName + '.eps');
+      doc.saveAs(tmpTarget, getEps10Options(doc, true));
+
+      var produced = findGeneratedEps(tmpEpsFolder);
+      if (produced && produced.exists && produced.length > 0) {
+        if (outEpsFile.exists) {
+          try { outEpsFile.remove(); } catch (_rmOldEpsErr) {}
+        }
+        if (produced.copy(outEpsFile.fsName)) {
+          exported = outEpsFile.exists && outEpsFile.length > 0;
+        }
+      }
+    } catch (_artboardEpsErr) {
+      exported = false;
+    } finally {
+      removeFolderRecursive(tmpEpsFolder);
+    }
+
+    // Fallback to direct save only if artboard-scoped temp save did not produce a file
+    if (!exported) {
+      doc.saveAs(outEpsFile, getEps10Options(doc, false));
+      exported = outEpsFile.exists && outEpsFile.length > 0;
+    }
+
+    return exported;
+  }
+
+  /**
    * Post-export EPS verification: reads `outEpsFile` in 64 KB chunks AFTER `%!PS-Adobe`
-   * to count embedded PostScript raster bitmaps (`Adobe_AGM_Image` / `\nimg\r?\n` / `%%BeginBinary:`)
+   * to count embedded PostScript raster bitmaps (`Adobe_AGM_Image` / `\nimg\r?\n` / `%%BeginBinary:`),
+   * parse `%%BoundingBox:` and `%%HiResBoundingBox:` against expected artboard dimensions,
    * and report exact file size in MB.
    */
-  function verifyExportedEps(outEpsFile) {
+  function verifyExportedEps(outEpsFile, expectedW, expectedH) {
     var result = {
       exists: Boolean(outEpsFile && outEpsFile.exists),
       sizeBytes: 0,
       sizeMb: 0,
       embeddedRasterCount: 0,
       hasAgmImageHeader: false,
-      scanned: false
+      scanned: false,
+      boundingBox: null,
+      hiResBoundingBox: null,
+      effectiveBbox: null,
+      expectedWidth: typeof expectedW === 'number' ? expectedW : null,
+      expectedHeight: typeof expectedH === 'number' ? expectedH : null,
+      bboxMatchesArtboard: null,
+      bboxDeltaW: null,
+      bboxDeltaH: null
     };
     if (!result.exists) return result;
+
+    function parseBboxMatch(m) {
+      if (!m || m.length < 5) return null;
+      var llx = parseFloat(m[1]);
+      var lly = parseFloat(m[2]);
+      var urx = parseFloat(m[3]);
+      var ury = parseFloat(m[4]);
+      if (isNaN(llx) || isNaN(lly) || isNaN(urx) || isNaN(ury)) return null;
+      return {
+        llx: llx,
+        lly: lly,
+        urx: urx,
+        ury: ury,
+        width: urx - llx,
+        height: ury - lly
+      };
+    }
 
     try {
       result.sizeBytes = outEpsFile.length;
@@ -766,6 +1108,9 @@
       var agmBeginBinaryCount = 0;
       var sawAgmOrWidth = false;
 
+      var bboxRe = /(?:^|\r\n|\r|\n)%%BoundingBox:[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)/;
+      var hiResBboxRe = /(?:^|\r\n|\r|\n)%%HiResBoundingBox:[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)/;
+
       while (!outEpsFile.eof) {
         var chunk = outEpsFile.read(CHUNK_SIZE);
         if (!chunk || chunk.length === 0) break;
@@ -781,6 +1126,16 @@
           }
           foundPsHeader = true;
           scanText = combined.slice(psIdx);
+        }
+
+        // Check PostScript BoundingBox comments across header and trailer (handles `(atend)`)
+        if (!result.boundingBox) {
+          var bm = scanText.match(bboxRe);
+          if (bm) result.boundingBox = parseBboxMatch(bm);
+        }
+        if (!result.hiResBoundingBox) {
+          var hbm = scanText.match(hiResBboxRe);
+          if (hbm) result.hiResBoundingBox = parseBboxMatch(hbm);
         }
 
         var searchStart = foundPsHeader && tail.length > 0 ? Math.max(0, tail.length - 64) : 0;
@@ -813,6 +1168,21 @@
       result.embeddedRasterCount =
         imgOperatorCount > 0 ? imgOperatorCount : agmBeginBinaryCount;
       result.scanned = foundPsHeader;
+
+      result.effectiveBbox = result.hiResBoundingBox || result.boundingBox;
+      if (
+        result.effectiveBbox &&
+        typeof expectedW === 'number' &&
+        typeof expectedH === 'number' &&
+        expectedW > 0 &&
+        expectedH > 0
+      ) {
+        result.bboxDeltaW = result.effectiveBbox.width - expectedW;
+        result.bboxDeltaH = result.effectiveBbox.height - expectedH;
+        result.bboxMatchesArtboard =
+          Math.abs(result.bboxDeltaW) <= BLEED_TOLERANCE_PT &&
+          Math.abs(result.bboxDeltaH) <= BLEED_TOLERANCE_PT;
+      }
     } catch (_scanErr) {
       try { outEpsFile.close(); } catch (_c2) {}
     }
@@ -872,6 +1242,8 @@
         restoredMultiply: 0
       },
       expandedStrokes: 0,
+      clippedOverflowCount: 0,
+      artboardInfo: null,
       liveRasterCount: 0,
       livePlacedCount: 0,
       stats: null,
@@ -884,6 +1256,9 @@
     var doc = null;
     try {
       doc = app.open(svgFile);
+
+      // Step 0: Verify & normalize active artboard alignment
+      report.artboardInfo = verifyAndNormalizeArtboardRect(doc);
 
       // Step 1: Enforce RGB Color Mode
       if (cfg.enforceRgb && doc.documentColorSpace !== DocumentColorSpace.RGB) {
@@ -905,8 +1280,15 @@
         report.blends = restoreBlendModes(doc);
       }
 
-      // Step 5: Measure Artboard & Artwork Bounds + Live Raster/Placed Items Check
+      // Step 5: Measure Artboard & Artwork Bounds, safely clip post-expansion bleed if present
       report.stats = measureStats(doc);
+      if (report.stats && report.stats.hasBleed) {
+        report.clippedOverflowCount = clipOverflowingItemsToArtboard(doc);
+        if (report.clippedOverflowCount > 0) {
+          report.stats = measureStats(doc);
+        }
+      }
+
       try {
         report.liveRasterCount = doc.rasterItems ? doc.rasterItems.length : 0;
         report.livePlacedCount = doc.placedItems ? doc.placedItems.length : 0;
@@ -925,8 +1307,10 @@
 
       if (cfg.exportEps) {
         configureHighResFlattener(doc);
-        doc.saveAs(outEpsFile, getEps10Options());
-        report.epsAudit = verifyExportedEps(outEpsFile);
+        exportArtboardEps10(doc, outEpsFile, baseName);
+        var expW = report.artboardInfo ? report.artboardInfo.width : (report.stats ? report.stats.artboardWidth : null);
+        var expH = report.artboardInfo ? report.artboardInfo.height : (report.stats ? report.stats.artboardHeight : null);
+        report.epsAudit = verifyExportedEps(outEpsFile, expW, expH);
       }
 
       report.ok = true;
@@ -1284,6 +1668,7 @@
     var aiPassCount = 0;
     var epsPurePassCount = 0;
     var epsRasterWarnCount = 0;
+    var epsBboxWarnCount = 0;
     var bleedWarnCount = 0;
 
     var lines = [];
@@ -1306,7 +1691,8 @@
         ' (' + (r.blends.nativeScreen || 0) + ' native, ' + (r.blends.restoredScreen || 0) + ' restored)' +
         ', Multiply: ' + r.blends.multiply +
         ' (' + (r.blends.nativeMultiply || 0) + ' native, ' + (r.blends.restoredMultiply || 0) + ' restored)' +
-        (cfg.expandStrokes ? (' | Expanded Stroked Paths: ' + r.expandedStrokes) : '')
+        (cfg.expandStrokes ? (' | Expanded Stroked Paths: ' + r.expandedStrokes) : '') +
+        (r.clippedOverflowCount > 0 ? (' | Auto-Clipped Bleed Items: ' + r.clippedOverflowCount) : '')
       );
 
       if (cfg.exportAi) {
@@ -1340,6 +1726,29 @@
           );
         } else {
           lines.push('   .EPS : WARNING — File was not created');
+        }
+
+        if (r.epsAudit.exists && r.epsAudit.effectiveBbox) {
+          var eb = r.epsAudit.effectiveBbox;
+          var bboxLabel = r.epsAudit.hiResBoundingBox ? 'HiResBoundingBox' : 'BoundingBox';
+          if (r.epsAudit.bboxMatchesArtboard === true) {
+            lines.push(
+              '   EPS BBox: PASS — ' + bboxLabel + ' ' +
+              eb.width.toFixed(1) + 'x' + eb.height.toFixed(1) +
+              ' matches Artboard ' + Math.round(r.epsAudit.expectedWidth) + 'x' + Math.round(r.epsAudit.expectedHeight)
+            );
+          } else if (r.epsAudit.bboxMatchesArtboard === false) {
+            epsBboxWarnCount++;
+            lines.push(
+              '   EPS BBox: WARNING — ' + bboxLabel + ' ' +
+              eb.width.toFixed(1) + 'x' + eb.height.toFixed(1) +
+              ' != Artboard ' + Math.round(r.epsAudit.expectedWidth) + 'x' + Math.round(r.epsAudit.expectedHeight) +
+              ' (delta W=' + r.epsAudit.bboxDeltaW.toFixed(1) + ' pt, H=' + r.epsAudit.bboxDeltaH.toFixed(1) + ' pt)'
+            );
+          }
+        } else if (r.epsAudit.exists && r.epsAudit.scanned) {
+          epsBboxWarnCount++;
+          lines.push('   EPS BBox: WARNING — Missing %%BoundingBox / %%HiResBoundingBox header');
         }
       }
 
@@ -1386,6 +1795,7 @@
         '.EPS Pure Vector: ' + epsPurePassCount + '/' + total +
         (epsRasterWarnCount > 0 ? (' (' + epsRasterWarnCount + ' raster warning)') : '')
       );
+      if (epsBboxWarnCount > 0) headlineParts.push('EPS BBox Warnings: ' + epsBboxWarnCount);
     }
     if (bleedWarnCount > 0) headlineParts.push('Bleed Warnings: ' + bleedWarnCount);
 

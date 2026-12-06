@@ -51,6 +51,7 @@ import {
   StudioDocument,
   StudioMode,
   StudioTool,
+  TabStatus,
   VectorLayerMeta,
 } from '../core/types';
 import { isDocumentEmpty } from '../lib/utils';
@@ -84,6 +85,8 @@ export interface DocumentTabState {
   zoom: number;
   panX: number;
   panY: number;
+  exportedSinceLastEdit: boolean;
+  status: TabStatus;
 }
 
 export interface DispatchOptions {
@@ -253,6 +256,21 @@ interface StudioStoreState {
     options?: { activateInUi?: boolean; userInitiated?: boolean }
   ) => DocumentTabSummary;
   renameDocumentTab: (tabId: string, newName: string) => void;
+  markTabExported: (tabId?: string) => void;
+  setDocumentTabStatus: (params: {
+    tabId?: string;
+    tabIds?: string[];
+    status: TabStatus;
+  }) => { updatedTabIds: string[]; status: TabStatus; tabs: DocumentTabSummary[] };
+  moveDocumentTab: (tabId: string, toIndex: number) => DocumentTabSummary[];
+  reorderDocumentTabs: (options: {
+    tabIds?: string[];
+    moveToFront?: string[];
+    moveToBack?: string[];
+    tabId?: string;
+    toIndex?: number;
+    status?: TabStatus;
+  }) => { count: number; activeTabId: string; tabs: DocumentTabSummary[] };
   closeDocumentTab: (tabId: string) => void;
   deleteDocumentTab: (tabId: string) => {
     deletedTabId: string;
@@ -743,6 +761,8 @@ function makeTabFromDocument(doc: StudioDocument): DocumentTabState {
     zoom: 1,
     panX: 0,
     panY: 0,
+    exportedSinceLastEdit: false,
+    status: 'none',
   };
 }
 
@@ -773,21 +793,43 @@ function summarizeTab(tab: DocumentTabState, activeTabId: string): DocumentTabSu
     isEmpty,
     ...(isPattern ? { isPattern: true } : {}),
     isActive: tab.id === activeTabId,
+    status: tab.status ?? 'none',
   };
 }
 
 function syncActiveTabInList(
   tabs: DocumentTabState[],
   activeTabId: string,
-  snapshot: Omit<DocumentTabState, 'id'>
+  snapshot: Omit<DocumentTabState, 'id' | 'exportedSinceLastEdit' | 'status'> & {
+    exportedSinceLastEdit?: boolean;
+    status?: TabStatus;
+  }
 ): DocumentTabState[] {
   let found = false;
   const next = tabs.map((t) => {
     if (t.id !== activeTabId) return t;
     found = true;
-    return { id: t.id, ...snapshot };
+    return {
+      id: t.id,
+      ...snapshot,
+      exportedSinceLastEdit:
+        snapshot.exportedSinceLastEdit !== undefined
+          ? snapshot.exportedSinceLastEdit
+          : t.exportedSinceLastEdit,
+      status: snapshot.status !== undefined ? snapshot.status : t.status ?? 'none',
+    };
   });
-  return found ? next : [...next, { id: activeTabId, ...snapshot }];
+  return found
+    ? next
+    : [
+        ...next,
+        {
+          id: activeTabId,
+          ...snapshot,
+          exportedSinceLastEdit: snapshot.exportedSinceLastEdit ?? false,
+          status: snapshot.status ?? 'none',
+        },
+      ];
 }
 
 const initialDocument = createDefaultStudioDocument();
@@ -816,11 +858,43 @@ const initialTab: DocumentTabState = {
   zoom: 1,
   panX: 0,
   panY: 0,
+  exportedSinceLastEdit: false,
+  status: 'none',
 };
 
 const MAX_HISTORY = 150;
 const COALESCE_WINDOW_MS = 750;
 const DEFAULT_LIVE_REVEAL_DELAY_MS = 120;
+const LIVE_REVEAL_ENABLED_STORAGE_KEY = 'vm_live_reveal_enabled';
+const LIVE_REVEAL_DELAY_STORAGE_KEY = 'vm_live_reveal_delay_ms';
+
+function loadInitialLiveRevealEnabled(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    const raw = window.localStorage.getItem(LIVE_REVEAL_ENABLED_STORAGE_KEY);
+    if (raw === 'false' || raw === '0') return false;
+    if (raw === 'true' || raw === '1') return true;
+  } catch {
+    // Ignore storage read errors
+  }
+  return true;
+}
+
+function loadInitialLiveRevealDelayMs(): number {
+  if (typeof window === 'undefined') return DEFAULT_LIVE_REVEAL_DELAY_MS;
+  try {
+    const raw = window.localStorage.getItem(LIVE_REVEAL_DELAY_STORAGE_KEY);
+    if (raw !== null) {
+      const parsed = Number(raw);
+      if (Number.isFinite(parsed)) {
+        return Math.max(30, Math.min(1000, Math.round(parsed)));
+      }
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return DEFAULT_LIVE_REVEAL_DELAY_MS;
+}
 
 // History transaction & coalescing coordinator (pure module state — never leaks into React renders)
 let historyBatchDepth = 0;
@@ -828,17 +902,21 @@ let activeCoalesceKey: string | undefined;
 let lastCoalescedHistory: { key: string; timestamp: number } | null = null;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let liveRevealTimer: ReturnType<typeof setTimeout> | null = null;
+let lastRevealStepAt = 0;
 let inspectionListenerBound = false;
 
-function stopLiveRevealTimer(): void {
+function stopLiveRevealTimer(resetCadence = true): void {
   if (liveRevealTimer !== null) {
     clearTimeout(liveRevealTimer);
     liveRevealTimer = null;
   }
+  if (resetCadence) {
+    lastRevealStepAt = 0;
+  }
 }
 
-function scheduleNextLiveRevealTick(): void {
-  stopLiveRevealTimer();
+function scheduleNextLiveRevealTick(overrideWaitMs?: number): void {
+  stopLiveRevealTimer(false);
   const cur = useStudioStore.getState();
   if (!cur.liveRevealEnabled || cur.hiddenRevealLayerIds.length === 0) {
     if (cur.hiddenRevealLayerIds.length > 0) {
@@ -847,6 +925,10 @@ function scheduleNextLiveRevealTick(): void {
     return;
   }
   const delayMs = Math.max(30, Math.min(1000, cur.liveRevealDelayMs || DEFAULT_LIVE_REVEAL_DELAY_MS));
+  const waitMs =
+    typeof overrideWaitMs === 'number' && Number.isFinite(overrideWaitMs)
+      ? Math.max(16, Math.min(delayMs, Math.round(overrideWaitMs)))
+      : delayMs;
   liveRevealTimer = setTimeout(() => {
     liveRevealTimer = null;
     const latest = useStudioStore.getState();
@@ -856,21 +938,67 @@ function scheduleNextLiveRevealTick(): void {
       }
       return;
     }
+    lastRevealStepAt = Date.now();
     const nextHidden = latest.hiddenRevealLayerIds.slice(1);
     useStudioStore.setState({ hiddenRevealLayerIds: nextHidden });
     if (nextHidden.length > 0) {
       scheduleNextLiveRevealTick();
     }
-  }, delayMs);
+  }, waitMs);
 }
 
+/**
+ * Purely client-side visual reveal queue (never delays or blocks MCP/AI execution).
+ * Keeps multi-chunk `batch_upsert_layers` and rapid sequential `upsert_layer` calls
+ * strictly in FIFO order so chunk boundaries never pop out-of-order.
+ */
 function enqueueLiveRevealLayers(newLayerIds: string[]): void {
-  if (newLayerIds.length < 2) return;
-  // Reveal the first newly added layer immediately; smoothly stagger the remaining in Z-order
-  const masked = newLayerIds.slice(1);
-  useStudioStore.setState((state) => {
-    const existing = new Set(state.hiddenRevealLayerIds);
-    const merged = [...state.hiddenRevealLayerIds];
+  const uniqueIds = Array.from(new Set(newLayerIds.filter((id) => Boolean(id))));
+  if (uniqueIds.length === 0) return;
+
+  const state = useStudioStore.getState();
+  if (!state.liveRevealEnabled) return;
+
+  const delayMs = Math.max(30, Math.min(1000, state.liveRevealDelayMs || DEFAULT_LIVE_REVEAL_DELAY_MS));
+  const now = Date.now();
+  const elapsedSinceLastStep = lastRevealStepAt > 0 ? now - lastRevealStepAt : Infinity;
+  const queueAlreadyActive =
+    state.hiddenRevealLayerIds.length > 0 ||
+    liveRevealTimer !== null ||
+    elapsedSinceLastStep < delayMs;
+
+  if (queueAlreadyActive) {
+    // Queue or pacing window is already running: mask ALL incoming layers in strict FIFO order
+    // (including index 0 of subsequent chunks and single `upsert_layer` arrivals).
+    useStudioStore.setState((cur) => {
+      const existing = new Set(cur.hiddenRevealLayerIds);
+      const merged = [...cur.hiddenRevealLayerIds];
+      for (const id of uniqueIds) {
+        if (!existing.has(id)) {
+          existing.add(id);
+          merged.push(id);
+        }
+      }
+      return merged.length === cur.hiddenRevealLayerIds.length
+        ? {}
+        : { hiddenRevealLayerIds: merged };
+    });
+
+    if (liveRevealTimer === null) {
+      const remaining = Math.max(16, delayMs - elapsedSinceLastStep);
+      scheduleNextLiveRevealTick(remaining);
+    }
+    return;
+  }
+
+  // Idle start: reveal the very first layer immediately and start the pacing window for any follow-up layers
+  lastRevealStepAt = now;
+  if (uniqueIds.length < 2) return;
+
+  const masked = uniqueIds.slice(1);
+  useStudioStore.setState((cur) => {
+    const existing = new Set(cur.hiddenRevealLayerIds);
+    const merged = [...cur.hiddenRevealLayerIds];
     for (const id of masked) {
       if (!existing.has(id)) {
         existing.add(id);
@@ -962,6 +1090,10 @@ function formatReadableCommandEntry(
     summary = `Reopened Gallery project${cmd.name ? ` "${String(cmd.name)}"` : cmd.projectId ? ` (${String(cmd.projectId)})` : ''}`;
   } else if (type === 'clear_canvas') {
     summary = 'Cleared canvas';
+  } else if (type === 'reorder_tabs') {
+    summary = 'Reordered document tabs';
+  } else if (type === 'set_tab_status') {
+    summary = `Set tab status (${String(cmd.status ?? 'none')})`;
   } else if (affectedLayerId) {
     summary = `${type.replace(/_/g, ' ')} · ${affectedLayerId}`;
   }
@@ -1157,6 +1289,7 @@ function getCommandBus(): StudioCommandBus {
                   isolatedLayerIds: validSoloIds,
                   historyPast,
                   historyFuture,
+                  exportedSinceLastEdit: changed ? false : t.exportedSinceLastEdit,
                 }
               : t
           );
@@ -1237,6 +1370,7 @@ function getCommandBus(): StudioCommandBus {
           zoom: state.zoom,
           panX: state.panX,
           panY: state.panY,
+          ...(changed ? { exportedSinceLastEdit: false } : {}),
         });
 
         return {
@@ -1312,6 +1446,7 @@ function getCommandBus(): StudioCommandBus {
                   mode: prevEntry.mode,
                   historyPast: nextPast,
                   historyFuture: nextFuture,
+                  exportedSinceLastEdit: false,
                 }
               : t
           ),
@@ -1396,6 +1531,8 @@ function getCommandBus(): StudioCommandBus {
         return summarizeTab(updated, after.activeTabId);
       },
       deleteTab: (tabId) => useStudioStore.getState().deleteDocumentTab(tabId),
+      reorderTabs: (params) => useStudioStore.getState().reorderDocumentTabs(params),
+      setTabStatus: (params) => useStudioStore.getState().setDocumentTabStatus(params),
     },
     gallery: {
       listProjects: async () => {
@@ -1487,8 +1624,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   shortcutsOpen: false,
   galleryOpen: false,
   contextMenu: null,
-  liveRevealEnabled: true,
-  liveRevealDelayMs: DEFAULT_LIVE_REVEAL_DELAY_MS,
+  liveRevealEnabled: loadInitialLiveRevealEnabled(),
+  liveRevealDelayMs: loadInitialLiveRevealDelayMs(),
   hiddenRevealLayerIds: [],
 
   layerBBoxes: {},
@@ -1639,6 +1776,37 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     const prevKey = activeCoalesceKey;
     activeCoalesceKey = options?.coalesceKey;
     const prevLayerIds = new Set(get().layers.map((l) => l.id));
+    const cmdObj =
+      command && typeof command === 'object' ? (command as Record<string, unknown>) : null;
+    const cmdTabId =
+      cmdObj && typeof cmdObj.tabId === 'string' ? cmdObj.tabId : undefined;
+    const cmdType = cmdObj && typeof cmdObj.type === 'string' ? cmdObj.type : undefined;
+    const targetedActiveTab = !cmdTabId || cmdTabId === get().activeTabId;
+
+    // Pre-enqueue newly arriving drawing layers BEFORE bus.execute mutates the SVG DOM
+    // so CanvasStage stamps data-vm-reveal-hidden="true" prior to mount (zero 1-frame flash,
+    // zero MCP blocking, and strictly draw-only — read/inspect/audit tools are untouched).
+    let preQueuedRevealIds: string[] = [];
+    if (
+      targetedActiveTab &&
+      get().liveRevealEnabled &&
+      (cmdType === 'batch_upsert_layers' || (source === 'bridge' && cmdType === 'upsert_layer'))
+    ) {
+      if (cmdType === 'batch_upsert_layers' && Array.isArray(cmdObj?.layers)) {
+        preQueuedRevealIds = (cmdObj.layers as Array<{ id?: unknown }>)
+          .map((item) => (typeof item?.id === 'string' ? item.id.trim() : ''))
+          .filter((id) => Boolean(id) && !prevLayerIds.has(id));
+      } else if (cmdType === 'upsert_layer' && typeof cmdObj?.id === 'string') {
+        const id = cmdObj.id.trim();
+        if (id && !prevLayerIds.has(id)) {
+          preQueuedRevealIds = [id];
+        }
+      }
+      if (preQueuedRevealIds.length > 0) {
+        enqueueLiveRevealLayers(preQueuedRevealIds);
+      }
+    }
+
     if (source === 'bridge') {
       set((state) => ({ activeMcpRequestCount: state.activeMcpRequestCount + 1 }));
     }
@@ -1654,30 +1822,21 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       }
     }
 
-    // Client-side progressive Live Draw Reveal for multi-layer batch arrivals targeting the active UI tab
-    const cmdTabId =
-      command && typeof command === 'object' && 'tabId' in command && typeof (command as { tabId?: unknown }).tabId === 'string'
-        ? (command as { tabId: string }).tabId
-        : undefined;
-    const targetedActiveTab = !cmdTabId || cmdTabId === get().activeTabId;
-    if (
-      result.ok &&
-      targetedActiveTab &&
-      get().liveRevealEnabled &&
-      result.commandType === 'batch_upsert_layers'
-    ) {
+    // Reconcile pre-queued reveal IDs if the command failed or created no matching layers
+    if (preQueuedRevealIds.length > 0) {
       const currentLayerIds = new Set(get().layers.map((l) => l.id));
-      const batchInputIds = Array.isArray((command as { layers?: unknown }).layers)
-        ? (command as { layers: Array<{ id?: unknown }> }).layers
-            .map((item) => (typeof item?.id === 'string' ? item.id.trim() : ''))
-            .filter((id) => Boolean(id) && currentLayerIds.has(id))
-        : [];
-      const newlyAddedIds = get()
-        .layers.map((l) => l.id)
-        .filter((id) => !prevLayerIds.has(id));
-      const revealIds = batchInputIds.length >= 2 ? batchInputIds : newlyAddedIds;
-      if (revealIds.length >= 2) {
-        enqueueLiveRevealLayers(revealIds);
+      const invalidIds = new Set(
+        result.ok
+          ? preQueuedRevealIds.filter((id) => !currentLayerIds.has(id))
+          : preQueuedRevealIds
+      );
+      if (invalidIds.size > 0) {
+        set((state) => {
+          const filtered = state.hiddenRevealLayerIds.filter((id) => !invalidIds.has(id));
+          return filtered.length === state.hiddenRevealLayerIds.length
+            ? {}
+            : { hiddenRevealLayerIds: filtered };
+        });
       }
     }
 
@@ -1797,6 +1956,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         zoom: nextZoom,
         panX: nextPanX,
         panY: nextPanY,
+        exportedSinceLastEdit: false,
       });
 
       return {
@@ -1859,6 +2019,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         zoom: nextZoom,
         panX: nextPanX,
         panY: nextPanY,
+        exportedSinceLastEdit: false,
       });
 
       return {
@@ -2008,6 +2169,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         zoom: nextZoom,
         panX: nextPanX,
         panY: nextPanY,
+        ...(nextDoc !== state.document ? { exportedSinceLastEdit: false } : {}),
       });
 
       return {
@@ -2280,6 +2442,13 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   },
 
   setLiveRevealEnabled: (liveRevealEnabled) => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(LIVE_REVEAL_ENABLED_STORAGE_KEY, liveRevealEnabled ? 'true' : 'false');
+      } catch {
+        // Ignore storage write errors
+      }
+    }
     if (!liveRevealEnabled) {
       stopLiveRevealTimer();
       set({ liveRevealEnabled: false, hiddenRevealLayerIds: [] });
@@ -2290,6 +2459,13 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
   setLiveRevealDelayMs: (delayMs) => {
     const clamped = Math.max(30, Math.min(1000, Math.round(delayMs)));
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(LIVE_REVEAL_DELAY_STORAGE_KEY, String(clamped));
+      } catch {
+        // Ignore storage write errors
+      }
+    }
     set({ liveRevealDelayMs: clamped });
     if (get().liveRevealEnabled && get().hiddenRevealLayerIds.length > 0) {
       scheduleNextLiveRevealTick();
@@ -2500,6 +2676,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       zoom: 1,
       panX: 0,
       panY: 0,
+      exportedSinceLastEdit: false,
+      status: 'none',
     };
 
     // NOTE: Brand-new blank tabs are intentionally NOT persisted to Gallery until artwork is drawn.
@@ -2673,7 +2851,12 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         if (t.id !== tabId) return t;
         const baseDoc = t.id === state.activeTabId ? state.document : t.document;
         updatedDoc = { ...baseDoc, name: trimmed, updatedAt: Date.now() };
-        return { ...t, document: updatedDoc };
+        const nameChanged = baseDoc.name !== trimmed;
+        return {
+          ...t,
+          document: updatedDoc,
+          exportedSinceLastEdit: nameChanged ? false : t.exportedSinceLastEdit,
+        };
       });
       const shouldPersist = Boolean(updatedDoc && !isDocumentEmpty(updatedDoc));
       if (updatedDoc && shouldPersist) {
@@ -2692,6 +2875,170 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
           : {}),
       };
     });
+  },
+
+  markTabExported: (tabId) => {
+    set((state) => {
+      const targetId = tabId ?? state.activeTabId;
+      return {
+        tabs: state.tabs.map((t) =>
+          t.id === targetId
+            ? { ...t, exportedSinceLastEdit: true, status: 'none' as TabStatus }
+            : t
+        ),
+      };
+    });
+  },
+
+  setDocumentTabStatus: (params) => {
+    const state = get();
+    const targetSet = new Set<string>();
+    if (Array.isArray(params.tabIds)) {
+      for (const id of params.tabIds) {
+        if (typeof id === 'string' && id.trim()) targetSet.add(id.trim());
+      }
+    }
+    if (typeof params.tabId === 'string' && params.tabId.trim()) {
+      targetSet.add(params.tabId.trim());
+    }
+    if (targetSet.size === 0 && state.activeTabId) {
+      targetSet.add(state.activeTabId);
+    }
+
+    const updatedTabIds: string[] = [];
+    const nextTabs = state.tabs.map((t) => {
+      if (!targetSet.has(t.id)) return t;
+      updatedTabIds.push(t.id);
+      return t.status === params.status ? t : { ...t, status: params.status };
+    });
+
+    if (updatedTabIds.length > 0) {
+      set({ tabs: nextTabs });
+    }
+
+    const updated = get();
+    return {
+      updatedTabIds,
+      status: params.status,
+      tabs: updated.tabs.map((t) =>
+        summarizeTab(
+          t.id === updated.activeTabId ? { ...t, document: updated.document } : t,
+          updated.activeTabId
+        )
+      ),
+    };
+  },
+
+  moveDocumentTab: (tabId, toIndex) => {
+    const res = get().reorderDocumentTabs({ tabId, toIndex });
+    return res.tabs;
+  },
+
+  reorderDocumentTabs: (options) => {
+    const state = get();
+    const current = state.tabs;
+    const statusTargetIds = new Set<string>();
+    if (options.status) {
+      for (const id of options.moveToFront ?? []) statusTargetIds.add(id);
+      for (const id of options.moveToBack ?? []) statusTargetIds.add(id);
+      for (const id of options.tabIds ?? []) statusTargetIds.add(id);
+      if (options.tabId) statusTargetIds.add(options.tabId);
+    }
+
+    const byId = new Map(current.map((t) => [t.id, t]));
+    let next = [...current];
+
+    if (current.length > 1) {
+      // 1. Explicit full or partial ordering: listed IDs come first in exact order, remaining stay in relative order
+      if (Array.isArray(options.tabIds) && options.tabIds.length > 0) {
+        const seen = new Set<string>();
+        const ordered: DocumentTabState[] = [];
+        for (const id of options.tabIds) {
+          const found = byId.get(id);
+          if (found && !seen.has(id)) {
+            ordered.push(found);
+            seen.add(id);
+          }
+        }
+        for (const t of next) {
+          if (!seen.has(t.id)) {
+            ordered.push(t);
+          }
+        }
+        next = ordered;
+      }
+
+      // 2. Move specific tabs to the front (leftmost positions) in the exact requested order
+      if (Array.isArray(options.moveToFront) && options.moveToFront.length > 0) {
+        const frontSet = new Set<string>();
+        const frontTabs: DocumentTabState[] = [];
+        for (const id of options.moveToFront) {
+          const found = byId.get(id);
+          if (found && !frontSet.has(id)) {
+            frontTabs.push(found);
+            frontSet.add(id);
+          }
+        }
+        if (frontTabs.length > 0) {
+          next = [...frontTabs, ...next.filter((t) => !frontSet.has(t.id))];
+        }
+      }
+
+      // 3. Move specific tabs to the back (rightmost positions) in the exact requested order
+      if (Array.isArray(options.moveToBack) && options.moveToBack.length > 0) {
+        const backSet = new Set<string>();
+        const backTabs: DocumentTabState[] = [];
+        for (const id of options.moveToBack) {
+          const found = byId.get(id);
+          if (found && !backSet.has(id)) {
+            backTabs.push(found);
+            backSet.add(id);
+          }
+        }
+        if (backTabs.length > 0) {
+          next = [...next.filter((t) => !backSet.has(t.id)), ...backTabs];
+        }
+      }
+
+      // 4. Move a single tab to an exact clamped 0-based index
+      if (options.tabId && typeof options.toIndex === 'number' && Number.isFinite(options.toIndex)) {
+        const fromIdx = next.findIndex((t) => t.id === options.tabId);
+        if (fromIdx !== -1) {
+          const clamped = Math.max(0, Math.min(next.length - 1, Math.trunc(options.toIndex)));
+          if (fromIdx !== clamped) {
+            const [moved] = next.splice(fromIdx, 1);
+            next.splice(clamped, 0, moved);
+          }
+        }
+      }
+    }
+
+    // 5. Optional semantic status update applied cleanly to the moved tabs in the same call
+    let statusChanged = false;
+    if (options.status && statusTargetIds.size > 0) {
+      next = next.map((t) => {
+        if (!statusTargetIds.has(t.id) || t.status === options.status) return t;
+        statusChanged = true;
+        return { ...t, status: options.status! };
+      });
+    }
+
+    const orderChanged = next.some((t, i) => t.id !== current[i]?.id);
+    if (orderChanged || statusChanged) {
+      set({ tabs: next });
+    }
+
+    const updated = get();
+    return {
+      count: updated.tabs.length,
+      activeTabId: updated.activeTabId,
+      tabs: updated.tabs.map((t) =>
+        summarizeTab(
+          t.id === updated.activeTabId ? { ...t, document: updated.document } : t,
+          updated.activeTabId
+        )
+      ),
+    };
   },
 
   closeDocumentTab: (tabId) => {
@@ -3052,6 +3399,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
           zoom: cur.zoom,
           panX: cur.panX,
           panY: cur.panY,
+          exportedSinceLastEdit: false,
         });
         set({
           tabs: nextTabs,
@@ -3469,6 +3817,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       zoom: 1,
       panX: 0,
       panY: 0,
+      exportedSinceLastEdit: false,
     });
     set({
       tabs: nextTabs,

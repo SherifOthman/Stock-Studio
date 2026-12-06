@@ -564,3 +564,265 @@ test('Bug #15: sanitizeExportBaseName prevents double .svg extension and RawSvgD
   );
   assert.equal(rawDialogSrc.includes('sanitizeExportBaseName'), true);
 });
+
+// =========================================================================
+// Task 3: Stroke-Bleed Upstream Clipping & Illustrator EPS-10 Artboard Hardening
+// =========================================================================
+
+test('Task 3 (SVG export): prepareExportSvg clips edge-hugging stroked paths whose stroke padding overflows artboard while leaving interior stroked paths unclipped', () => {
+  const svgWithEdgeStroke = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+    <g id="Edge_Stroked_Border">
+      <rect x="4" y="4" width="992" height="992" fill="none" stroke="#112233" stroke-width="16" />
+    </g>
+    <g id="Interior_Stroked_Box">
+      <rect x="200" y="200" width="600" height="600" fill="none" stroke="#112233" stroke-width="16" />
+    </g>
+  </svg>`;
+
+  const cleaned = prepareExportSvg(svgWithEdgeStroke, {
+    backgroundMode: 'transparent',
+    backgroundColor: '#FFFFFF',
+    clipToArtboard: true,
+  });
+  const { svg } = parseSvgRoot(cleaned);
+
+  const edgeGroup = svg.querySelector('#Edge_Stroked_Border');
+  const interiorGroup = svg.querySelector('#Interior_Stroked_Box');
+  assert.ok(edgeGroup, 'Edge_Stroked_Border must remain present');
+  assert.ok(interiorGroup, 'Interior_Stroked_Box must remain present');
+
+  assert.equal(
+    edgeGroup.getAttribute('clip-path'),
+    'url(#Artboard_Clip)',
+    'Edge-hugging stroked layer whose stroke-width extends past [0, 1000] must be clipped to #Artboard_Clip'
+  );
+  assert.equal(
+    interiorGroup.getAttribute('clip-path'),
+    null,
+    'Interior stroked layer safely inside artboard must NOT be needlessly clipped'
+  );
+});
+
+test('Task 3 (Illustrator JSX): artboard normalization, safe post-expansion bleed clip, artboard-scoped EPS export without -01 hardcoding, and PostScript BoundingBox verification', () => {
+  const jsxPath = path.join(REPO_ROOT, 'scripts', 'illustrator-svg-to-eps10.jsx');
+  const jsxSource = fs.readFileSync(jsxPath, 'utf8');
+  const jsxCodeOnly = jsxSource
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/[^\n]*/g, '');
+
+  // 1. Static safety checks on executable code: no Pathfinder Crop, no hardcoded -01.eps assumption, saveMultipleArtboards enabled
+  assert.equal(/pathfinder.*crop|Live Pathfinder Crop/i.test(jsxCodeOnly), false, 'Must never use Pathfinder Crop');
+  assert.equal(jsxCodeOnly.includes('opts.saveMultipleArtboards = true'), true);
+  assert.equal(jsxCodeOnly.includes('opts.artboardRange = String('), true);
+  assert.equal(jsxCodeOnly.includes('-01.eps'), false, 'Must not hardcode -01.eps filename suffix');
+
+  // 2. Execute extracted ES3 helpers in a mock Illustrator environment via vm
+  const epsOptsStart = jsxSource.indexOf('function getEps10Options(');
+  const epsOptsEnd = jsxSource.indexOf('function getJpgOptions(');
+  const helpersStart = jsxSource.indexOf('function findClippingMaskItem(');
+  const helpersEnd = jsxSource.indexOf('function measureStats(');
+  const verifyStart = jsxSource.indexOf('function verifyExportedEps(');
+  const verifyEnd = jsxSource.indexOf('function collectSvgFiles(');
+  assert.ok(epsOptsStart > 0 && epsOptsEnd > epsOptsStart);
+  assert.ok(helpersStart > 0 && helpersEnd > helpersStart);
+  assert.ok(verifyStart > 0 && verifyEnd > verifyStart);
+
+  const combinedEs3 = [
+    'var BLEED_TOLERANCE_PT = 1.0;',
+    'var SCREEN_NAME_RE = /_Screen($|_| )/i;',
+    'var MULTIPLY_NAME_RE = /_Multiply($|_| )/i;',
+    jsxSource.slice(epsOptsStart, epsOptsEnd),
+    jsxSource.slice(helpersStart, helpersEnd),
+    jsxSource.slice(verifyStart, verifyEnd),
+  ].join('\n');
+
+  const sandbox: Record<string, unknown> = {
+    EPSSaveOptions: function EPSSaveOptions(this: Record<string, unknown>) {},
+    Compatibility: { ILLUSTRATOR10: 'ILLUSTRATOR10' },
+    EPSPostScriptLevelEnum: { LEVEL2: 'LEVEL2' },
+    OutputFlattening: { PRESERVEPATHS: 'PRESERVEPATHS' },
+    EPSPreview: { None: 'None' },
+    BlendModes: { NORMAL: 'NORMAL', SCREEN: 'SCREEN', MULTIPLY: 'MULTIPLY' },
+    ElementPlacement: {
+      PLACEBEFORE: 'PLACEBEFORE',
+      INSIDE: 'INSIDE',
+      PLACEATBEGINNING: 'PLACEATBEGINNING',
+    },
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(combinedEs3, sandbox);
+
+  const getEps10Options = sandbox.getEps10Options as (doc: unknown, scope?: boolean) => Record<string, unknown>;
+  const verifyAndNormalizeArtboardRect = sandbox.verifyAndNormalizeArtboardRect as (doc: unknown) => Record<string, unknown>;
+  const verifyExportedEps = sandbox.verifyExportedEps as (file: unknown, w: number, h: number) => Record<string, unknown>;
+  const clipOverflowingItemsToArtboard = sandbox.clipOverflowingItemsToArtboard as (doc: unknown) => number;
+
+  // (a) getEps10Options sets saveMultipleArtboards & 1-based active artboard range
+  const mockDocForOpts = { artboards: { getActiveArtboardIndex: () => 0 } };
+  const epsOpts = getEps10Options(mockDocForOpts, true);
+  assert.equal(epsOpts.saveMultipleArtboards, true);
+  assert.equal(epsOpts.artboardRange, '1');
+
+  // (b) verifyAndNormalizeArtboardRect snaps sub-pixel drift to integer bounds
+  const abObj = { artboardRect: [0.2, 1200.15, 2000.25, -0.1] };
+  const abInfo = verifyAndNormalizeArtboardRect({
+    artboards: Object.assign([abObj], { getActiveArtboardIndex: () => 0 }),
+  });
+  assert.equal(abInfo.snapped, true);
+  assert.deepEqual(Array.from(abObj.artboardRect), [0, 1200, 2000, 0]);
+  assert.equal(abInfo.width, 2000);
+  assert.equal(abInfo.height, 1200);
+
+  // (c) verifyExportedEps parses %%BoundingBox & %%HiResBoundingBox (including `(atend)` trailer)
+  const makeMockBinaryFile = (content: string) => {
+    let offset = 0;
+    return {
+      exists: true,
+      length: content.length,
+      encoding: '',
+      get eof() {
+        return offset >= content.length;
+      },
+      open() {
+        offset = 0;
+        return true;
+      },
+      read(n: number) {
+        const slice = content.slice(offset, offset + n);
+        offset += slice.length;
+        return slice;
+      },
+      close() {},
+    };
+  };
+
+  const goodEps = [
+    '%!PS-Adobe-3.1 EPSF-3.0',
+    '%%BoundingBox: 0 0 2000 1200',
+    '%%HiResBoundingBox: 0.0 0.0 2000.0 1200.0',
+    '%%EndComments',
+    '0 0 m 2000 1200 l f',
+    '%%EOF',
+  ].join('\n');
+  const goodAudit = verifyExportedEps(makeMockBinaryFile(goodEps), 2000, 1200);
+  assert.equal(goodAudit.scanned, true);
+  assert.equal(goodAudit.bboxMatchesArtboard, true);
+  assert.equal(goodAudit.bboxDeltaW, 0);
+  assert.equal(goodAudit.bboxDeltaH, 0);
+
+  const shiftedEpsWithAtEnd = [
+    '%!PS-Adobe-3.1 EPSF-3.0',
+    '%%BoundingBox: (atend)',
+    '%%HiResBoundingBox: (atend)',
+    '%%EndComments',
+    '0 0 m 2040 1230 l f',
+    '%%Trailer',
+    '%%BoundingBox: -10 -15 2030 1215',
+    '%%HiResBoundingBox: -10.5 -15.0 2029.5 1215.0',
+    '%%EOF',
+  ].join('\n');
+  const badAudit = verifyExportedEps(makeMockBinaryFile(shiftedEpsWithAtEnd), 2000, 1200);
+  assert.equal(badAudit.bboxMatchesArtboard, false);
+  assert.equal(badAudit.bboxDeltaW, 40);
+  assert.equal(badAudit.bboxDeltaH, 30);
+
+  // (d) clipOverflowingItemsToArtboard skips already artboard-clipped groups & keeps Screen blend un-isolated
+  interface MockClipNode {
+    name: string;
+    typename: string;
+    visible?: boolean;
+    hidden?: boolean;
+    locked?: boolean;
+    guides?: boolean;
+    clipped?: boolean;
+    clipping?: boolean;
+    filled?: boolean;
+    stroked?: boolean;
+    blendingMode?: string;
+    visibleBounds?: number[];
+    pageItems: MockClipNode[];
+    pathItems: MockClipNode[];
+    groupItems: { add: () => MockClipNode };
+    layers?: MockClipNode[];
+    move: () => void;
+  }
+
+  const makeContainer = (name: string, typename: string, extra: Partial<MockClipNode> = {}): MockClipNode => {
+    const node: MockClipNode = {
+      name,
+      typename,
+      visible: true,
+      hidden: false,
+      locked: false,
+      guides: false,
+      clipped: false,
+      blendingMode: 'NORMAL',
+      pageItems: [],
+      pathItems: Object.assign([] as MockClipNode[], {
+        rectangle: () => {
+          const rectNode = makeContainer('MaskRect', 'PathItem', {
+            visibleBounds: [0, 1000, 1000, 0],
+          });
+          node.pathItems.push(rectNode);
+          return rectNode;
+        },
+      }),
+      groupItems: {
+        add: () => {
+          const g = makeContainer('NewGroup', 'GroupItem');
+          node.pageItems.push(g);
+          return g;
+        },
+      },
+      move: () => {},
+      ...extra,
+    };
+    return node;
+  };
+
+  // Already clipped pattern group inside artboard -> must NOT be double-clipped
+  const existingMask = makeContainer('PatternMask', 'PathItem', {
+    clipping: true,
+    visibleBounds: [0, 1000, 1000, 0],
+  });
+  const alreadyClippedGroup = makeContainer('Pattern_Tiles', 'GroupItem', {
+    clipped: true,
+  });
+  alreadyClippedGroup.pathItems.push(existingMask);
+
+  // Unclipped overflowing Screen glow leaf inside Glow_Screen layer -> must wrap leaf & move SCREEN blend onto clip group
+  const overflowingGlowLeaf = makeContainer('Sun_Halo', 'PathItem', {
+    blendingMode: 'SCREEN',
+    visibleBounds: [-20, 1020, 400, 600],
+  });
+  const glowLayer = makeContainer('Glow_Screen', 'Layer');
+  glowLayer.pageItems.push(overflowingGlowLeaf);
+
+  const patternLayer = makeContainer('Pattern_Layer', 'Layer');
+  patternLayer.pageItems.push(alreadyClippedGroup);
+
+  const mockClipDoc = {
+    artboards: Object.assign([{ artboardRect: [0, 1000, 1000, 0] }], {
+      getActiveArtboardIndex: () => 0,
+    }),
+    layers: [patternLayer, glowLayer],
+  };
+
+  const clippedCount = clipOverflowingItemsToArtboard(mockClipDoc);
+  assert.equal(clippedCount, 1, 'Only the overflowing unclipped leaf should be clipped; already-clipped pattern group skipped');
+  const createdClipGroup = glowLayer.pageItems.find((it) => it.name === 'Artboard_Bleed_Clip');
+  assert.ok(createdClipGroup, 'Expected Artboard_Bleed_Clip group in Glow_Screen layer');
+  assert.equal(createdClipGroup.clipped, true);
+  assert.equal(
+    createdClipGroup.blendingMode,
+    'SCREEN',
+    'Blend mode must move onto the 1-item clipped group so Screen blending stays un-isolated'
+  );
+  assert.equal(overflowingGlowLeaf.blendingMode, 'NORMAL');
+  assert.equal(
+    patternLayer.pageItems.some((it) => it.name === 'Artboard_Bleed_Clip'),
+    false,
+    'Already artboard-clipped group must NOT be double-clipped'
+  );
+});
+

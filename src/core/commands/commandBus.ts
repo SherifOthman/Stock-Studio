@@ -67,8 +67,11 @@ import {
   SnapshotRenderOptions,
   StudioDocument,
   StudioMode,
+  TabStatus,
   VectorLayerMeta,
 } from '../types';
+
+const TabStatusSchema = z.enum(['none', 'in_progress', 'ready', 'needs_attention']);
 
 const ArtboardPresetSchema = z.enum([
   '16:9-4k',
@@ -498,6 +501,21 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     tabId: z.string().min(1),
   }),
   z.object({
+    type: z.literal('reorder_tabs'),
+    tabIds: z.array(z.string().min(1)).optional(),
+    moveToFront: z.array(z.string().min(1)).optional(),
+    moveToBack: z.array(z.string().min(1)).optional(),
+    tabId: z.string().min(1).optional(),
+    toIndex: z.number().int().min(0).optional(),
+    status: TabStatusSchema.optional(),
+  }),
+  z.object({
+    type: z.literal('set_tab_status'),
+    tabId: z.string().min(1).optional(),
+    tabIds: z.array(z.string().min(1)).optional(),
+    status: TabStatusSchema,
+  }),
+  z.object({
     type: z.literal('list_gallery_projects'),
     search: z.string().max(200).optional(),
     limit: z.number().int().min(1).max(200).optional(),
@@ -590,6 +608,27 @@ export interface CommandBusTabsPort {
     deletedTabId: string;
     activeTabId: string;
     remainingCount: number;
+    tabs: DocumentTabSummary[];
+  };
+  reorderTabs?: (params: {
+    tabIds?: string[];
+    moveToFront?: string[];
+    moveToBack?: string[];
+    tabId?: string;
+    toIndex?: number;
+    status?: TabStatus;
+  }) => {
+    count: number;
+    activeTabId: string;
+    tabs: DocumentTabSummary[];
+  };
+  setTabStatus?: (params: {
+    tabId?: string;
+    tabIds?: string[];
+    status: TabStatus;
+  }) => {
+    updatedTabIds: string[];
+    status: TabStatus;
     tabs: DocumentTabSummary[];
   };
 }
@@ -914,6 +953,29 @@ export class StudioCommandBus {
         throw new Error('Deleting document tabs is not enabled in this session');
       }
       return this.deps.tabs.deleteTab(cmd.tabId);
+    }
+    if (cmd.type === 'reorder_tabs') {
+      if (!this.deps.tabs?.reorderTabs) {
+        throw new Error('Reordering document tabs is not enabled in this session');
+      }
+      return this.deps.tabs.reorderTabs({
+        tabIds: cmd.tabIds,
+        moveToFront: cmd.moveToFront,
+        moveToBack: cmd.moveToBack,
+        tabId: cmd.tabId,
+        toIndex: cmd.toIndex,
+        status: cmd.status,
+      });
+    }
+    if (cmd.type === 'set_tab_status') {
+      if (!this.deps.tabs?.setTabStatus) {
+        throw new Error('Setting document tab status is not enabled in this session');
+      }
+      return this.deps.tabs.setTabStatus({
+        tabId: cmd.tabId,
+        tabIds: cmd.tabIds,
+        status: cmd.status,
+      });
     }
 
     if (

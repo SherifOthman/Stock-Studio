@@ -136,6 +136,81 @@ function measureGroupLocalBBoxCenter(
   }
 }
 
+function getStyleOrAttrValue(el: Element, prop: string): string | null {
+  const style = el.getAttribute('style');
+  if (style) {
+    const escaped = prop.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = style.match(new RegExp(`(?:^|;)\\s*${escaped}\\s*:\\s*([^;]+)`, 'i'));
+    if (match && match[1]) {
+      const val = match[1].trim();
+      if (val) return val;
+    }
+  }
+  const attr = el.getAttribute(prop);
+  return attr && attr.trim() ? attr.trim() : null;
+}
+
+function getInheritedSvgProp(leaf: Element, prop: string): string | null {
+  let curr: Element | null = leaf;
+  while (curr) {
+    const val = getStyleOrAttrValue(curr, prop);
+    if (val !== null && val.toLowerCase() !== 'inherit') {
+      return val;
+    }
+    if (curr.tagName.toLowerCase() === 'svg') break;
+    curr = curr.parentElement;
+  }
+  return null;
+}
+
+/**
+ * Returns world-space padding to add around a leaf's raw geometry bounds to account for
+ * visible stroke expansion (half stroke-width + cap/miter margin for stroked paths/shapes).
+ */
+function getLeafWorldStrokePadding(
+  leaf: Element,
+  worldMat:
+    | { a: number; b: number; c: number; d: number }
+    | readonly [number, number, number, number, ...number[]]
+): number {
+  const stroke = getInheritedSvgProp(leaf, 'stroke');
+  if (!stroke) return 0;
+  const strokeNorm = stroke.toLowerCase();
+  if (strokeNorm === 'none' || strokeNorm === 'transparent') return 0;
+
+  const strokeOpacityRaw = getInheritedSvgProp(leaf, 'stroke-opacity');
+  if (strokeOpacityRaw !== null) {
+    const strokeOpacity = Number.parseFloat(strokeOpacityRaw);
+    if (Number.isFinite(strokeOpacity) && strokeOpacity <= 0) return 0;
+  }
+
+  const strokeWidthRaw = getInheritedSvgProp(leaf, 'stroke-width');
+  const strokeWidth = strokeWidthRaw !== null ? Number.parseFloat(strokeWidthRaw) : 1;
+  if (!Number.isFinite(strokeWidth) || strokeWidth <= 0) return 0;
+
+  const vectorEffect = getStyleOrAttrValue(leaf, 'vector-effect');
+  const isNonScaling = vectorEffect?.toLowerCase() === 'non-scaling-stroke';
+  let scale = 1;
+  if (!isNonScaling) {
+    const ma = 'a' in worldMat ? worldMat.a : worldMat[0];
+    const mb = 'a' in worldMat ? worldMat.b : worldMat[1];
+    const mc = 'a' in worldMat ? worldMat.c : worldMat[2];
+    const md = 'a' in worldMat ? worldMat.d : worldMat[3];
+    const sx = Math.hypot(ma, mb);
+    const sy = Math.hypot(mc, md);
+    const maxScale = Math.max(sx, sy);
+    if (Number.isFinite(maxScale) && maxScale > 0) {
+      scale = maxScale;
+    }
+  }
+
+  const tag = leaf.tagName.toLowerCase();
+  // Circles/ellipses have no caps or miter corners, so exact stroke expansion is 0.5 * strokeWidth.
+  // Paths, polygons, polylines, rects, and lines include cap/miter expansion margin (full strokeWidth).
+  const factor = tag === 'circle' || tag === 'ellipse' ? 0.5 : 1.0;
+  return strokeWidth * factor * scale;
+}
+
 function measureTopLevelOverflowingGroupIndices(
   svg: Element,
   width: number,
@@ -147,8 +222,11 @@ function measureTopLevelOverflowingGroupIndices(
   if (topGroups.length === 0) return overflowing;
   const checkAnalyticalOverflow = (gEl: Element): boolean => {
     const tolerance = 0.5;
-    const isPointOutside = (px: number, py: number): boolean =>
-      px < -tolerance || py < -tolerance || px > width + tolerance || py > height + tolerance;
+    const isPointOutside = (px: number, py: number, pad = 0): boolean =>
+      px - pad < -tolerance ||
+      py - pad < -tolerance ||
+      px + pad > width + tolerance ||
+      py + pad > height + tolerance;
 
     const getCumulativeMatrix = (leaf: Element): { a: number; b: number; c: number; d: number; e: number; f: number } => {
       const chain: Element[] = [];
@@ -192,11 +270,12 @@ function measureTopLevelOverflowingGroupIndices(
     const checkPt = (
       m: { a: number; b: number; c: number; d: number; e: number; f: number },
       x: number,
-      y: number
+      y: number,
+      pad = 0
     ): boolean => {
       const wx = m.a * x + m.c * y + m.e;
       const wy = m.b * x + m.d * y + m.f;
-      return isPointOutside(wx, wy);
+      return isPointOutside(wx, wy, pad);
     };
 
     const leaves = Array.from(
@@ -206,6 +285,8 @@ function measureTopLevelOverflowingGroupIndices(
       if (leaf.closest('defs')) continue;
       const tag = leaf.tagName.toLowerCase();
       const m = getCumulativeMatrix(leaf);
+      const pad = getLeafWorldStrokePadding(leaf, m);
+      const checkLeafPt = (x: number, y: number): boolean => checkPt(m, x, y, pad);
       if (tag === 'rect') {
         const x = Number.parseFloat(leaf.getAttribute('x') || '0');
         const y = Number.parseFloat(leaf.getAttribute('y') || '0');
@@ -218,10 +299,10 @@ function measureTopLevelOverflowingGroupIndices(
           Number.isFinite(h) &&
           w > 0 &&
           h > 0 &&
-          (checkPt(m, x, y) ||
-            checkPt(m, x + w, y) ||
-            checkPt(m, x, y + h) ||
-            checkPt(m, x + w, y + h))
+          (checkLeafPt(x, y) ||
+            checkLeafPt(x + w, y) ||
+            checkLeafPt(x, y + h) ||
+            checkLeafPt(x + w, y + h))
         ) {
           return true;
         }
@@ -234,10 +315,10 @@ function measureTopLevelOverflowingGroupIndices(
           Number.isFinite(cy) &&
           Number.isFinite(r) &&
           r > 0 &&
-          (checkPt(m, cx - r, cy) ||
-            checkPt(m, cx + r, cy) ||
-            checkPt(m, cx, cy - r) ||
-            checkPt(m, cx, cy + r))
+          (checkLeafPt(cx - r, cy) ||
+            checkLeafPt(cx + r, cy) ||
+            checkLeafPt(cx, cy - r) ||
+            checkLeafPt(cx, cy + r))
         ) {
           return true;
         }
@@ -251,10 +332,10 @@ function measureTopLevelOverflowingGroupIndices(
           Number.isFinite(cy) &&
           Number.isFinite(rx) &&
           Number.isFinite(ry) &&
-          (checkPt(m, cx - rx, cy) ||
-            checkPt(m, cx + rx, cy) ||
-            checkPt(m, cx, cy - ry) ||
-            checkPt(m, cx, cy + ry))
+          (checkLeafPt(cx - rx, cy) ||
+            checkLeafPt(cx + rx, cy) ||
+            checkLeafPt(cx, cy - ry) ||
+            checkLeafPt(cx, cy + ry))
         ) {
           return true;
         }
@@ -263,7 +344,7 @@ function measureTopLevelOverflowingGroupIndices(
         const y1 = Number.parseFloat(leaf.getAttribute('y1') || '0');
         const x2 = Number.parseFloat(leaf.getAttribute('x2') || '0');
         const y2 = Number.parseFloat(leaf.getAttribute('y2') || '0');
-        if (checkPt(m, x1, y1) || checkPt(m, x2, y2)) {
+        if (checkLeafPt(x1, y1) || checkLeafPt(x2, y2)) {
           return true;
         }
       } else if (tag === 'polygon' || tag === 'polyline') {
@@ -272,7 +353,7 @@ function measureTopLevelOverflowingGroupIndices(
           for (let i = 0; i + 1 < nums.length; i += 2) {
             const px = Number.parseFloat(nums[i]);
             const py = Number.parseFloat(nums[i + 1]);
-            if (checkPt(m, px, py)) {
+            if (checkLeafPt(px, py)) {
               return true;
             }
           }
@@ -296,13 +377,13 @@ function measureTopLevelOverflowingGroupIndices(
               startX = curX;
               startY = curY;
             }
-            if (checkPt(m, curX, curY)) return true;
+            if (checkLeafPt(curX, curY)) return true;
           } else if (upper === 'H') {
             curX = rel ? curX + args[0] : args[0];
-            if (checkPt(m, curX, curY)) return true;
+            if (checkLeafPt(curX, curY)) return true;
           } else if (upper === 'V') {
             curY = rel ? curY + args[0] : args[0];
-            if (checkPt(m, curX, curY)) return true;
+            if (checkLeafPt(curX, curY)) return true;
           } else if (upper === 'C') {
             const [x1, y1, x2, y2, x, y] = args;
             const wx1 = rel ? curX + x1 : x1;
@@ -311,19 +392,19 @@ function measureTopLevelOverflowingGroupIndices(
             const wy2 = rel ? curY + y2 : y2;
             curX = rel ? curX + x : x;
             curY = rel ? curY + y : y;
-            if (checkPt(m, wx1, wy1) || checkPt(m, wx2, wy2) || checkPt(m, curX, curY)) return true;
+            if (checkLeafPt(wx1, wy1) || checkLeafPt(wx2, wy2) || checkLeafPt(curX, curY)) return true;
           } else if (upper === 'S' || upper === 'Q') {
             const [x1, y1, x, y] = args;
             const wx1 = rel ? curX + x1 : x1;
             const wy1 = rel ? curY + y1 : y1;
             curX = rel ? curX + x : x;
             curY = rel ? curY + y : y;
-            if (checkPt(m, wx1, wy1) || checkPt(m, curX, curY)) return true;
+            if (checkLeafPt(wx1, wy1) || checkLeafPt(curX, curY)) return true;
           } else if (upper === 'A') {
             const [, , , , , x, y] = args;
             curX = rel ? curX + x : x;
             curY = rel ? curY + y : y;
-            if (checkPt(m, curX, curY)) return true;
+            if (checkLeafPt(curX, curY)) return true;
           }
         }
       }
@@ -391,6 +472,7 @@ function measureTopLevelOverflowingGroupIndices(
           measuredAnyViaDom = true;
           const leafCtm = typeof gfx.getCTM === 'function' ? gfx.getCTM() : null;
           const rel = invRootCtm && leafCtm ? invRootCtm.multiply(leafCtm) : new DOMMatrix();
+          const strokePad = getLeafWorldStrokePadding(leaf, rel);
           const pts = [
             new DOMPoint(raw.x, raw.y).matrixTransform(rel),
             new DOMPoint(raw.x + raw.width, raw.y).matrixTransform(rel),
@@ -398,10 +480,10 @@ function measureTopLevelOverflowingGroupIndices(
             new DOMPoint(raw.x + raw.width, raw.y + raw.height).matrixTransform(rel),
           ];
           for (const pt of pts) {
-            if (pt.x < minX) minX = pt.x;
-            if (pt.x > maxX) maxX = pt.x;
-            if (pt.y < minY) minY = pt.y;
-            if (pt.y > maxY) maxY = pt.y;
+            if (pt.x - strokePad < minX) minX = pt.x - strokePad;
+            if (pt.x + strokePad > maxX) maxX = pt.x + strokePad;
+            if (pt.y - strokePad < minY) minY = pt.y - strokePad;
+            if (pt.y + strokePad > maxY) maxY = pt.y + strokePad;
           }
         } catch {
           // Skip non-measurable leaf
@@ -4044,9 +4126,15 @@ export function prepareExportSvg(
     const isLeafOverflowingArtboard = (leaf: Element): boolean => {
       const tol = 0.5;
       const mat = getElementWorldMatrix2D(leaf);
+      const pad = getLeafWorldStrokePadding(leaf, mat);
       const outside = (x: number, y: number): boolean => {
         const pt = applyMatrix2D(mat, x, y);
-        return pt.x < -tol || pt.y < -tol || pt.x > width + tol || pt.y > height + tol;
+        return (
+          pt.x - pad < -tol ||
+          pt.y - pad < -tol ||
+          pt.x + pad > width + tol ||
+          pt.y + pad > height + tol
+        );
       };
       const tag = leaf.tagName.toLowerCase();
       if (tag === 'rect') {

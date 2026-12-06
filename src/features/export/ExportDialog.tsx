@@ -39,6 +39,9 @@ type ImageResPreset = ImageExportOptions['resolutionPreset'];
 export const ExportDialog: React.FC = () => {
   const open = useStudioStore((s) => s.exportOpen);
   const setOpen = useStudioStore((s) => s.setExportOpen);
+  const activeTabId = useStudioStore((s) => s.activeTabId);
+  const markTabExported = useStudioStore((s) => s.markTabExported);
+  const showToast = useStudioStore((s) => s.showToast);
   const mode = useStudioStore((s) => s.mode);
   const doc = useStudioStore((s) => s.document);
   const auditReport = useStudioStore((s) => s.auditReport);
@@ -135,7 +138,14 @@ export const ExportDialog: React.FC = () => {
         clipToArtboard: true,
       });
       const res = await triggerBlobDownload(blob, `${safeBaseName}.svg`);
-      setStatusText(res.saved ? `Saved ${res.filename}` : null);
+      if (res.saved) {
+        markTabExported(activeTabId);
+        setStatusText(null);
+        setOpen(false);
+        showToast(`Saved ${res.filename}`);
+      } else {
+        setStatusText(null);
+      }
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : 'SVG export failed');
     } finally {
@@ -164,7 +174,14 @@ export const ExportDialog: React.FC = () => {
         quality: imgFormat === 'jpg' ? jpgQuality / 100 : undefined,
       });
       const res = await triggerBlobDownload(blob, `${safeBaseName}-${suffix}.${imgFormat}`);
-      setStatusText(res.saved ? `Saved ${res.filename}` : null);
+      if (res.saved) {
+        markTabExported(activeTabId);
+        setStatusText(null);
+        setOpen(false);
+        showToast(`Saved ${res.filename}`);
+      } else {
+        setStatusText(null);
+      }
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : 'Image export failed');
     } finally {
@@ -200,7 +217,14 @@ export const ExportDialog: React.FC = () => {
         result.blob,
         `${safeBaseName}-${vidRes}-${vidFps}fps.${result.extension}`
       );
-      setStatusText(res.saved ? `Saved ${res.filename}` : null);
+      if (res.saved) {
+        markTabExported(activeTabId);
+        setStatusText(null);
+        setOpen(false);
+        showToast(`Saved ${res.filename}`);
+      } else {
+        setStatusText(null);
+      }
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : 'Video export failed');
     } finally {
@@ -280,6 +304,26 @@ export const ExportDialog: React.FC = () => {
                 const bleedCount = auditReport.issues.filter(
                   (i) => i.code === 'ARTBOARD_BLEED_CLIP_OR_RECT'
                 ).length;
+                const infoCount = auditReport.hazardCount.info ?? 0;
+                const opacityInfoCount =
+                  auditReport.infoSummary?.SEMI_TRANSPARENT_OPACITY ?? 0;
+                const clipInfoCount =
+                  auditReport.infoSummary?.CLIP_OR_MASK_COMPLEXITY ?? 0;
+                const infoNoteLabel =
+                  auditReport.status === 'PASS' && infoCount > 0
+                    ? ` (${infoCount} info note${infoCount === 1 ? '' : 's'}${opacityInfoCount > 0 ? ' — check opacity' : ''})`
+                    : '';
+                const infoBreakdownParts: string[] = [];
+                if (opacityInfoCount > 0) {
+                  infoBreakdownParts.push(
+                    `${opacityInfoCount} semi-transparent opacity note${opacityInfoCount === 1 ? '' : 's'}`
+                  );
+                }
+                if (clipInfoCount > 0) {
+                  infoBreakdownParts.push(
+                    `${clipInfoCount} clip/mask note${clipInfoCount === 1 ? '' : 's'}`
+                  );
+                }
                 return (
                   <div
                     className={`rounded-md border px-3 py-2 flex flex-col gap-1 text-xs font-medium ${
@@ -298,9 +342,14 @@ export const ExportDialog: React.FC = () => {
                       ) : (
                         <XCircle className="w-4 h-4 shrink-0" />
                       )}
-                      <span>Stock Audit: {auditReport.status}</span>
+                      <span>
+                        Stock Audit: {auditReport.status}
+                        {infoNoteLabel}
+                      </span>
                     </div>
-                    {(rasterRiskCount > 0 || bleedCount > 0) && (
+                    {(rasterRiskCount > 0 ||
+                      bleedCount > 0 ||
+                      (auditReport.status === 'PASS' && infoBreakdownParts.length > 0)) && (
                       <div className="text-[11px] font-normal opacity-90 pl-6">
                         {rasterRiskCount > 0
                           ? `${rasterRiskCount} EPS-10 alpha-gradient warning(s) detected — review in Stock Audit before export.`
@@ -308,6 +357,9 @@ export const ExportDialog: React.FC = () => {
                         {rasterRiskCount > 0 && bleedCount > 0 ? ' ' : null}
                         {bleedCount > 0
                           ? `${bleedCount} artboard bleed element(s) — export clips strictly to artboard bounds.`
+                          : null}
+                        {auditReport.status === 'PASS' && infoBreakdownParts.length > 0
+                          ? `${rasterRiskCount > 0 || bleedCount > 0 ? ' ' : ''}Non-blocking info: ${infoBreakdownParts.join(', ')}.`
                           : null}
                       </div>
                     )}

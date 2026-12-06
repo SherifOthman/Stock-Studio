@@ -446,6 +446,24 @@ export const CanvasStage: React.FC = () => {
 
     host.innerHTML = '';
     const imported = window.document.importNode(svgEl, true) as unknown as SVGSVGElement;
+
+    // Pre-stamp Live Draw Reveal hidden attributes BEFORE attaching to the DOM so newly
+    // queued layers never flash at full opacity for 1 frame during multi-chunk arrivals.
+    const liveState = useStudioStore.getState();
+    if (liveState.isolatedLayerIds.length === 0 && liveState.hiddenRevealLayerIds.length > 0) {
+      const hiddenSet = new Set(liveState.hiddenRevealLayerIds);
+      const fadeMs = Math.min(260, Math.max(120, Math.round(liveState.liveRevealDelayMs * 1.4)));
+      imported.style.setProperty('--vm-reveal-fade-ms', `${fadeMs}ms`);
+      for (const g of Array.from(imported.querySelectorAll<SVGGElement>('g[id]'))) {
+        if (g.closest('defs')) continue;
+        const id = g.getAttribute('id') || '';
+        if (hiddenSet.has(id)) {
+          g.setAttribute('data-vm-reveal-transition', 'true');
+          g.setAttribute('data-vm-reveal-hidden', 'true');
+        }
+      }
+    }
+
     host.appendChild(imported);
     registerLiveCanvasSvg(imported);
 

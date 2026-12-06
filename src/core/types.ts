@@ -42,6 +42,7 @@ export interface ArtboardConfig {
   height: number;
   backgroundMode: ArtboardBackgroundMode;
   backgroundColor: string;
+  isPattern?: boolean;
 }
 
 export interface LayerTransform {
@@ -240,6 +241,8 @@ export interface CompositionHint {
   message: string;
 }
 
+export type TabStatus = 'none' | 'in_progress' | 'ready' | 'needs_attention';
+
 export interface DocumentTabSummary {
   id: string;
   name: string;
@@ -251,6 +254,7 @@ export interface DocumentTabSummary {
   isPattern?: boolean;
   isActive: boolean;
   isMcpTarget?: boolean;
+  status?: TabStatus;
 }
 
 export interface GalleryProjectSummary {
