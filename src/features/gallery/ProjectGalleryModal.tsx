@@ -533,10 +533,10 @@ export const ProjectGalleryModal: React.FC = () => {
                 local IndexedDB
               </span>
               <div className="flex items-center gap-2.5">
-                <span className="truncate max-w-[380px]">
+                <span className="truncate max-w-[420px]">
                   {backupStatus?.ok && backupStatus.savedAt
-                    ? `Auto-backup: ${backupStatus.driveSynced ? 'D: + Google Drive (H:)' : 'D:'} · ${formatRelativeTime(Date.parse(backupStatus.savedAt))}`
-                    : 'Auto-backup: D: + Google Drive (every 3 saves / 1h)'}
+                    ? `Auto-backup: ${backupStatus.driveSynced ? 'D: (latest/) + Drive' : 'D:\\VectorMotion-Backups\\latest'} · ${formatRelativeTime(Date.parse(backupStatus.savedAt))}`
+                    : 'Auto-backup: D:\\VectorMotion-Backups\\latest (max 5 local history)'}
                 </span>
                 <Button
                   variant="ghost"

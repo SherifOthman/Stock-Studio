@@ -167,29 +167,84 @@ function vectorMotionKitApiPlugin(): Plugin {
   };
 }
 
+const MAX_HISTORY_SNAPSHOTS = 5;
+const MIN_HISTORY_INTERVAL_MS = 10 * 60 * 1000;
+
 function resolveBackupDirs(repoRoot: string): {
   localDir: string;
+  latestDir: string;
   historyDir: string;
   driveDir: string | null;
 } {
   const hasDDrive = fs.existsSync('D:\\');
   const localDir = hasDDrive ? 'D:\\VectorMotion-Backups' : path.resolve(repoRoot, '.backups');
+  const latestDir = path.join(localDir, 'latest');
   const historyDir = path.join(localDir, 'history');
-  // Sync ONLY the single latest snapshot file to sherif.a.othman@gmail.com (H:\My Drive) — never history/
+  // Optional direct sync if H:\My Drive is mounted (never copies history/)
   const driveRoot = 'H:\\My Drive';
   const driveDir = fs.existsSync(driveRoot)
     ? path.join(driveRoot, 'VectorMotion-Studio-Backups')
     : null;
-  return { localDir, historyDir, driveDir };
+  return { localDir, latestDir, historyDir, driveDir };
+}
+
+function getLatestHistoryFileMtimeMs(historyDir: string): number {
+  if (!fs.existsSync(historyDir)) return 0;
+  let newestMs = 0;
+  for (const name of fs.readdirSync(historyDir)) {
+    if (!name.startsWith('gallery-backup-') || !name.endsWith('.json')) continue;
+    try {
+      const mtime = fs.statSync(path.join(historyDir, name)).mtimeMs;
+      if (mtime > newestMs) newestMs = mtime;
+    } catch {
+      // ignore stat errors
+    }
+  }
+  return newestMs;
+}
+
+function pruneHistorySnapshots(historyDir: string, maxSnapshots = MAX_HISTORY_SNAPSHOTS): void {
+  if (!fs.existsSync(historyDir)) return;
+  const histFiles = fs
+    .readdirSync(historyDir)
+    .filter((f) => f.startsWith('gallery-backup-') && f.endsWith('.json'))
+    .sort();
+  while (histFiles.length > maxSnapshots) {
+    const oldest = histFiles.shift();
+    if (oldest) {
+      fs.rmSync(path.join(historyDir, oldest), { force: true });
+    }
+  }
 }
 
 function vectorMotionGalleryBackupPlugin(): Plugin {
-  const { localDir, historyDir, driveDir } = resolveBackupDirs(__dirname);
-  const latestLocalFile = path.join(localDir, 'gallery-backup-latest.json');
+  const { localDir, latestDir, historyDir, driveDir } = resolveBackupDirs(__dirname);
+  const latestLocalFile = path.join(latestDir, 'gallery-backup-latest.json');
+  const legacyRootLatestFile = path.join(localDir, 'gallery-backup-latest.json');
+
+  const resolveReadableLatestFile = (): string | null => {
+    if (fs.existsSync(latestLocalFile)) return latestLocalFile;
+    if (fs.existsSync(legacyRootLatestFile)) return legacyRootLatestFile;
+    return null;
+  };
 
   return {
     name: 'vectormotion-gallery-backup-api',
     configureServer(server) {
+      // If the backup root already exists on disk (e.g. D:\VectorMotion-Backups), ensure latest/
+      // exists immediately and migrate any legacy root gallery-backup-latest.json into latest/
+      // so Google Drive for Desktop can point directly at VectorMotion-Backups/latest right away.
+      try {
+        if (fs.existsSync(localDir)) {
+          fs.mkdirSync(latestDir, { recursive: true });
+          if (!fs.existsSync(latestLocalFile) && fs.existsSync(legacyRootLatestFile)) {
+            fs.renameSync(legacyRootLatestFile, latestLocalFile);
+          }
+        }
+      } catch {
+        // Non-fatal; will retry on next backup write
+      }
+
       server.middlewares.use(async (req, res, next) => {
         const urlStr = req.url || '';
         if (!urlStr.startsWith('/api/gallery-backup')) {
@@ -202,12 +257,13 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
 
         try {
           if (req.method === 'GET' && pathname === '/api/gallery-backup/status') {
-            const exists = fs.existsSync(latestLocalFile);
+            const readableFile = resolveReadableLatestFile();
+            const exists = Boolean(readableFile);
             let savedAt: string | undefined;
             let projectCount: number | undefined;
-            if (exists) {
+            if (readableFile) {
               try {
-                const parsed = JSON.parse(fs.readFileSync(latestLocalFile, 'utf8')) as {
+                const parsed = JSON.parse(fs.readFileSync(readableFile, 'utf8')) as {
                   exportedAt?: string;
                   projectCount?: number;
                   projects?: unknown[];
@@ -220,7 +276,7 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
                       ? parsed.projects.length
                       : undefined;
               } catch {
-                savedAt = fs.statSync(latestLocalFile).mtime.toISOString();
+                savedAt = fs.statSync(readableFile).mtime.toISOString();
               }
             }
             const driveFile = driveDir ? path.join(driveDir, 'gallery-backup-latest.json') : null;
@@ -236,11 +292,12 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
           }
 
           if (req.method === 'GET' && pathname === '/api/gallery-backup/latest') {
-            if (!fs.existsSync(latestLocalFile)) {
+            const readableFile = resolveReadableLatestFile();
+            if (!readableFile) {
               sendJson(res, 404, { ok: false, error: 'No backup file found on D:' });
               return;
             }
-            const content = fs.readFileSync(latestLocalFile, 'utf8');
+            const content = fs.readFileSync(readableFile, 'utf8');
             res.writeHead(200, {
               'Content-Type': 'application/json; charset=utf-8',
               'Cache-Control': 'no-store',
@@ -263,35 +320,46 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
             }
 
             const savedAt = body.exportedAt || new Date().toISOString();
+            const reason = body.reason || 'auto';
             const payload = {
               version: 1,
               app: 'VectorMotion Studio',
               exportedAt: savedAt,
-              reason: body.reason || 'auto',
+              reason,
               projectCount: body.projects.length,
               projects: body.projects,
             };
             // Compact JSON keeps disk writes fast and file size ~35% smaller for large galleries
             const jsonText = JSON.stringify(payload);
 
-            fs.mkdirSync(localDir, { recursive: true });
-            fs.mkdirSync(historyDir, { recursive: true });
+            // 1. Always update the single latest snapshot inside its dedicated latest/ folder
+            //    so Google Drive for Desktop can sync ONLY latest/ without uploading history/.
+            fs.mkdirSync(latestDir, { recursive: true });
             fs.writeFileSync(latestLocalFile, jsonText, 'utf8');
 
-            // Save rolling history snapshot (keep latest 20 snapshots)
-            const stamp = savedAt.replace(/[:.]/g, '-').slice(0, 19);
-            const historyFile = path.join(historyDir, `gallery-backup-${stamp}.json`);
-            fs.writeFileSync(historyFile, jsonText, 'utf8');
-            const histFiles = fs
-              .readdirSync(historyDir)
-              .filter((f) => f.startsWith('gallery-backup-') && f.endsWith('.json'))
-              .sort();
-            while (histFiles.length > 20) {
-              const oldest = histFiles.shift();
-              if (oldest) {
-                fs.rmSync(path.join(historyDir, oldest), { force: true });
+            // Remove any leftover legacy root gallery-backup-latest.json so no stale duplicate remains
+            if (fs.existsSync(legacyRootLatestFile)) {
+              try {
+                fs.rmSync(legacyRootLatestFile, { force: true });
+              } catch {
+                // ignore cleanup errors
               }
             }
+
+            // 2. Save throttled rolling local history snapshot (at most 1 per 10 min unless manual)
+            //    and always cap history/ at MAX_HISTORY_SNAPSHOTS (5) files automatically.
+            fs.mkdirSync(historyDir, { recursive: true });
+            const lastHistoryMtimeMs = getLatestHistoryFileMtimeMs(historyDir);
+            const shouldWriteHistory =
+              reason === 'manual-ui' ||
+              lastHistoryMtimeMs === 0 ||
+              Date.now() - lastHistoryMtimeMs >= MIN_HISTORY_INTERVAL_MS;
+            if (shouldWriteHistory) {
+              const stamp = savedAt.replace(/[:.]/g, '-').slice(0, 19);
+              const historyFile = path.join(historyDir, `gallery-backup-${stamp}.json`);
+              fs.writeFileSync(historyFile, jsonText, 'utf8');
+            }
+            pruneHistorySnapshots(historyDir, MAX_HISTORY_SNAPSHOTS);
 
             let driveFile: string | null = null;
             let driveSynced = false;
