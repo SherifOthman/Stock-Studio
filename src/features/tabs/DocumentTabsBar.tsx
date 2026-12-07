@@ -26,25 +26,28 @@ interface TabStatusVisual {
 const TAB_STATUS_VISUALS: Record<Exclude<TabStatus, 'none'>, TabStatusVisual> = {
   ready: {
     label: 'Ready',
-    activeClass: 'bg-[#121F1D] border-[#1F3A35] border-t-2 border-t-[#10B981] text-[#F8FAFC]',
+    activeClass:
+      'bg-[#2B3548] border-[#94A3B8] border-t-[3px] border-t-[#10B981] shadow-[inset_0_-3px_0_0_#FFFFFF] text-[#FFFFFF]',
     inactiveClass:
-      'bg-[#0D1616] border-[#182B28] border-t-2 border-t-[#10B981]/75 text-[#B7DDD0] hover:text-[#ECFEF7] hover:bg-[#11201E]',
+      'bg-[#0D1A16] border-[#1A332A] border-t-[3px] border-t-[#10B981]/85 text-[#9EE4C8] hover:text-[#ECFDF5] hover:bg-[#12241E]',
     dotClass: 'bg-[#10B981]',
     iconClass: 'text-[#34D399]',
   },
   in_progress: {
     label: 'In Progress',
-    activeClass: 'bg-[#121D29] border-[#21364E] border-t-2 border-t-[#38BDF8] text-[#F8FAFC]',
+    activeClass:
+      'bg-[#2B3548] border-[#94A3B8] shadow-[inset_0_-3px_0_0_#FFFFFF] text-[#FFFFFF]',
     inactiveClass:
-      'bg-[#0D151F] border-[#19283B] border-t-2 border-t-[#38BDF8]/75 text-[#A9CBE8] hover:text-[#E0F2FE] hover:bg-[#111D2B]',
-    dotClass: 'bg-[#38BDF8] animate-pulse',
-    iconClass: 'text-[#38BDF8]',
+      'bg-[#0F131C] border-[#1E2534] text-[#94A3B8] hover:text-[#E2E8F0] hover:bg-[#171D2B]',
+    dotClass: 'bg-[#A855F7]',
+    iconClass: 'text-[#C084FC]',
   },
   needs_attention: {
     label: 'Needs Attention',
-    activeClass: 'bg-[#1F1A11] border-[#42341A] border-t-2 border-t-[#F59E0B] text-[#F8FAFC]',
+    activeClass:
+      'bg-[#2B3548] border-[#94A3B8] border-t-2 border-t-[#F59E0B] shadow-[inset_0_-3px_0_0_#FFFFFF] text-[#FFFFFF]',
     inactiveClass:
-      'bg-[#17140E] border-[#2F2614] border-t-2 border-t-[#F59E0B]/75 text-[#E6CFA1] hover:text-[#FEF3C7] hover:bg-[#1E1911]',
+      'bg-[#17130B] border-[#332712] border-t-2 border-t-[#F59E0B]/80 text-[#FCD34D] hover:text-[#FEF3C7] hover:bg-[#1F190E]',
     dotClass: 'bg-[#F59E0B]',
     iconClass: 'text-[#FBBF24]',
   },
@@ -56,7 +59,7 @@ const TAB_STATUS_MENU_OPTIONS: Array<{
   dotClass: string;
 }> = [
   { value: 'ready', label: 'Ready for Export', dotClass: 'bg-[#10B981]' },
-  { value: 'in_progress', label: 'In Progress', dotClass: 'bg-[#38BDF8]' },
+  { value: 'in_progress', label: 'In Progress', dotClass: 'bg-[#A855F7]' },
   { value: 'needs_attention', label: 'Needs Attention', dotClass: 'bg-[#F59E0B]' },
   { value: 'none', label: 'Clear Status', dotClass: 'bg-[#475569]' },
 ];
@@ -191,13 +194,13 @@ export const DocumentTabsBar: React.FC = () => {
               ? statusVisual.activeClass
               : statusVisual.inactiveClass
             : isActive
-              ? 'bg-[#151A25] border-[#263046] border-t-2 border-t-[#3B82F6] text-[#F8FAFC]'
-              : 'bg-[#0F131C] border-transparent text-[#8B97B4] hover:text-[#DCE4F5] hover:bg-[#131824]';
+              ? 'bg-[#2B3548] border-[#94A3B8] shadow-[inset_0_-3px_0_0_#FFFFFF] text-[#FFFFFF]'
+              : 'bg-[#0F131C] border-[#1E2534] text-[#7D889C] hover:text-[#E2E8F0] hover:bg-[#171D2B]';
 
           const iconColorClass = statusVisual
             ? statusVisual.iconClass
             : isActive
-              ? 'text-[#60A5FA]'
+              ? 'text-[#FFFFFF]'
               : hasBgActivity
                 ? 'text-[#34D399]'
                 : 'text-[#5F6C8A]';
@@ -296,7 +299,7 @@ export const DocumentTabsBar: React.FC = () => {
                     <span
                       title="Updated by AI in background"
                       aria-label="Updated by AI in background"
-                      className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[#34D399] ring-1 ring-[#0F131C] animate-pulse"
+                      className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[#34D399] ring-1 ring-[#0F131C]"
                     />
                   )}
                 </span>
@@ -322,7 +325,7 @@ export const DocumentTabsBar: React.FC = () => {
                       ? `${statusVisual.label} • Drag to reorder • Double-click to rename • Right-click for options`
                       : 'Drag to reorder • Double-click to rename • Right-click for status (Alt+←/→ to move)'
                   }
-                  className="flex-1 min-w-0 truncate font-medium text-left"
+                  className={`flex-1 min-w-0 truncate text-left ${isActive ? 'font-semibold text-white' : 'font-medium'}`}
                 >
                   {docName}
                 </span>
@@ -331,6 +334,16 @@ export const DocumentTabsBar: React.FC = () => {
               <span className="text-[9px] font-mono tabular-nums text-[#64708C] shrink-0 hidden sm:inline">
                 {artboard.width}×{artboard.height}
               </span>
+
+              {tabStatus === 'ready' && (
+                <span
+                  title="Ready for Export"
+                  aria-label="Ready for Export"
+                  className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-[#10B981]/20 border border-[#10B981]/60 text-[#34D399] shrink-0"
+                >
+                  <Check className="w-2.5 h-2.5 stroke-[2.5]" />
+                </span>
+              )}
 
               <StudioTooltip
                 content={tabs.length > 1 ? 'Close tab' : 'Close tab and open blank canvas'}
@@ -346,8 +359,8 @@ export const DocumentTabsBar: React.FC = () => {
                   }}
                   className={`w-4 h-4 rounded flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                     isActive
-                      ? 'text-[#7D89A6] hover:text-white hover:bg-[#232C42]'
-                      : 'text-[#5F6C8A] opacity-60 group-hover:opacity-100 hover:text-white hover:bg-[#232C42]'
+                      ? 'text-[#CBD5E1] hover:text-white hover:bg-[#3B4760]'
+                      : 'text-[#5F6C8A] opacity-55 group-hover:opacity-100 hover:text-white hover:bg-[#232C42]'
                   }`}
                 >
                   <X className="w-2.5 h-2.5" />
