@@ -26,7 +26,7 @@
 
 (function () {
   var BLEED_TOLERANCE_PT = 1.0;
-  var MIN_STOCK_FILE_BYTES = 563200; // 550 KB minimum floor for Freepik / Magnific & stock previews
+  var MIN_STOCK_FILE_BYTES = 593920; // 580 KB minimum floor (clears Magnific 500 KB & StockPulse 512 KB)
   var MAX_JPG_UPSCALE_DIM = 9800; // Stay safely under Magnific's 10,000px long-side cap
   var SCREEN_NAME_RE = /_Screen($|_| )/i;
   var MULTIPLY_NAME_RE = /_Multiply($|_| )/i;
@@ -75,7 +75,7 @@
     opts.cmykPostScript = false; // CRITICAL: keeps RGB for microstock EPS-10
     opts.postScript = EPSPostScriptLevelEnum.LEVEL2;
     opts.flattenOutput = OutputFlattening.PRESERVEPATHS;
-    // Zero-bloat preview by default (`EPSPreview.None`); TIFF1BIT/TIFF8BIT only used if < 550 KB
+    // Zero-bloat preview by default (`EPSPreview.None`); XMP padding / BWTIFF / COLORTIFF only if < 580 KB
     if (typeof previewMode !== 'undefined') {
       opts.preview = previewMode;
     } else if (typeof EPSPreview !== 'undefined' && typeof EPSPreview.None !== 'undefined') {
@@ -832,6 +832,163 @@
     return null;
   }
 
+  function getFreshFileSize(fileObj) {
+    if (!fileObj) return 0;
+    try {
+      var fresh = new File(fileObj.fsName);
+      return fresh.exists ? fresh.length : 0;
+    } catch (_szErr) {
+      return 0;
+    }
+  }
+
+  function removeFileSafe(fileObj) {
+    if (!fileObj) return;
+    try {
+      var fresh = new File(fileObj.fsName);
+      if (fresh.exists) fresh.remove();
+    } catch (_rmFileErr) {}
+  }
+
+  function removeTargetAndStrayDuplicates(outFolder, targetFile, baseName, extensions) {
+    removeFileSafe(targetFile);
+    if (!outFolder || !outFolder.exists || !baseName || !extensions || extensions.length === 0) return;
+
+    var baseLower = String(baseName).toLowerCase();
+    var extLowerMap = {};
+    for (var e = 0; e < extensions.length; e++) {
+      var extLower = String(extensions[e]).toLowerCase();
+      extLowerMap[extLower] = true;
+      removeFileSafe(new File(outFolder.fsName + '/' + baseName + '-01.' + extLower));
+      removeFileSafe(new File(outFolder.fsName + '/' + baseName + '1.' + extLower));
+    }
+
+    try {
+      var entries = outFolder.getFiles();
+      if (!entries) return;
+      for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i];
+        if (!(entry instanceof File)) continue;
+        var nameLower = String(entry.name).toLowerCase();
+        for (var extKey in extLowerMap) {
+          if (extLowerMap.hasOwnProperty(extKey)) {
+            if (
+              nameLower === (baseLower + '-01.' + extKey) ||
+              nameLower === (baseLower + '1.' + extKey)
+            ) {
+              try {
+                entry.remove();
+              } catch (_strayRmErr) {}
+              break;
+            }
+          }
+        }
+      }
+    } catch (_strayScanErr) {}
+  }
+
+  /**
+   * Pads pure ASCII EPS (`%!PS-Adobe`) XMP metadata whitespace immediately before
+   * `<?xpacket end="w"?>` so compact pure-vector EPS files cleanly exceed `minBytes`
+   * without adding TIFF preview bloat or raster data.
+   */
+  function padAsciiEpsXmpToMinBytes(epsFile, minBytes) {
+    if (!epsFile || typeof minBytes !== 'number' || minBytes <= 0) return false;
+
+    var freshEps = new File(epsFile.fsName);
+    if (!freshEps.exists || freshEps.length >= minBytes) return false;
+
+    var tmpFile = new File(epsFile.fsName + '.padtmp');
+    try {
+      freshEps.encoding = 'BINARY';
+      if (!freshEps.open('r')) return false;
+      var content = freshEps.read();
+      freshEps.close();
+
+      if (!content || content.indexOf('%!PS-Adobe') !== 0) {
+        return false;
+      }
+
+      var marker = '<?xpacket end="w"?>';
+      var idx = content.indexOf(marker);
+      if (idx === -1) {
+        return false;
+      }
+
+      var targetPadLen = (minBytes - content.length) + 1024;
+      if (targetPadLen <= 0) {
+        return true;
+      }
+
+      // Build standard Adobe XMP whitespace padding (100-space lines + '\n')
+      var spaces100 = '';
+      for (var s = 0; s < 100; s++) {
+        spaces100 += ' ';
+      }
+      var line101 = spaces100 + '\n';
+      var fullLines = Math.floor(targetPadLen / line101.length);
+      var rem = targetPadLen - (fullLines * line101.length);
+
+      var padParts = [];
+      for (var p = 0; p < fullLines; p++) {
+        padParts.push(line101);
+      }
+      if (rem > 0) {
+        if (rem === 1) {
+          padParts.push('\n');
+        } else {
+          padParts.push(spaces100.slice(0, rem - 1) + '\n');
+        }
+      }
+      var padding = padParts.join('');
+
+      removeFileSafe(tmpFile);
+      tmpFile.encoding = 'BINARY';
+      if (!tmpFile.open('w')) return false;
+      tmpFile.write(content.slice(0, idx) + padding + content.slice(idx));
+      tmpFile.close();
+
+      var freshTmp = new File(tmpFile.fsName);
+      if (!freshTmp.exists || freshTmp.length < minBytes) {
+        removeFileSafe(tmpFile);
+        return false;
+      }
+
+      var targetName = freshEps.name;
+      removeFileSafe(freshEps);
+
+      var moved = false;
+      try {
+        moved = freshTmp.rename(targetName);
+      } catch (_renErr) {
+        moved = false;
+      }
+
+      if (!moved) {
+        try {
+          if (freshTmp.copy(epsFile.fsName)) {
+            moved = true;
+            removeFileSafe(freshTmp);
+          }
+        } catch (_cpErr) {
+          moved = false;
+        }
+      }
+
+      if (!moved) {
+        removeFileSafe(tmpFile);
+        return false;
+      }
+
+      return getFreshFileSize(epsFile) >= minBytes;
+    } catch (_padErr) {
+      try { freshEps.close(); } catch (_c1) {}
+      try { tmpFile.close(); } catch (_c2) {}
+      removeFileSafe(tmpFile);
+      return false;
+    }
+  }
+
   function removeFolderRecursive(tmpFolder) {
     if (!tmpFolder || !tmpFolder.exists) return;
     try {
@@ -852,22 +1009,6 @@
     } catch (_dirRmErr) {}
   }
 
-  function removeEmptySubfoldersAndSelf(dir) {
-    if (!dir || !dir.exists) return;
-    try {
-      var entries = dir.getFiles();
-      for (var i = 0; i < entries.length; i++) {
-        if (entries[i] instanceof Folder) {
-          removeEmptySubfoldersAndSelf(entries[i]);
-        }
-      }
-      var remaining = dir.getFiles();
-      if (!remaining || remaining.length === 0) {
-        dir.remove();
-      }
-    } catch (_emptyRmErr) {}
-  }
-
   function sweepLeftoverTempFolders(outFolder) {
     if (!outFolder || !outFolder.exists) return;
     try {
@@ -875,24 +1016,62 @@
       for (var i = 0; i < entries.length; i++) {
         var entry = entries[i];
         if (entry instanceof Folder && /^_vm_tmp_/i.test(entry.name)) {
-          removeEmptySubfoldersAndSelf(entry);
+          removeFolderRecursive(entry);
         }
       }
     } catch (_sweepErr) {}
   }
 
+  function findFirstJpgRecursive(dir) {
+    if (!dir || !dir.exists) return null;
+    try {
+      var entries = dir.getFiles();
+      if (!entries) return null;
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i] instanceof File && /\.jpe?g$/i.test(entries[i].name)) {
+          return entries[i];
+        }
+      }
+      for (var j = 0; j < entries.length; j++) {
+        if (entries[j] instanceof Folder) {
+          var nested = findFirstJpgRecursive(entries[j]);
+          if (nested) return nested;
+        }
+      }
+    } catch (_findJpgErr) {}
+    return null;
+  }
+
   function exportSharpJpgPreview(doc, outJpgFile) {
     if (!outJpgFile) return { exported: false, method: 'none', dims: null, sizeMb: 0, upscaledFactor: 1 };
 
-    function exportAtScale(scaleFactor) {
+    var abW = 0;
+    var abH = 0;
+    try {
+      var abRect = doc.artboards[doc.artboards.getActiveArtboardIndex()].artboardRect;
+      abW = Math.abs(abRect[2] - abRect[0]);
+      abH = Math.abs(abRect[1] - abRect[3]);
+    } catch (_abDimInitErr) {}
+
+    function exportAtScale(scaleFactor, baseWidthPx) {
       var usedMethod = 'ExportOptionsJPEG (Q100)';
       var exported = false;
-      try {
-        if (typeof doc.exportForScreens === 'function' && typeof ExportForScreensOptionsJPEG !== 'undefined') {
-          var tmpFolder = new Folder(outJpgFile.parent.fsName + '/_vm_tmp_jpg_' + (new Date().getTime()));
-          try {
-            if (!tmpFolder.exists) tmpFolder.create();
+      var tmpFolder = new Folder(
+        outJpgFile.parent.fsName +
+        '/_vm_tmp_jpg_' +
+        (new Date().getTime()) +
+        '_' +
+        Math.floor(Math.random() * 10000)
+      );
 
+      try {
+        if (!tmpFolder.exists) tmpFolder.create();
+
+        var produced = null;
+
+        // Primary path: exportForScreens strictly inside isolated temp folder
+        try {
+          if (typeof doc.exportForScreens === 'function' && typeof ExportForScreensOptionsJPEG !== 'undefined') {
             var itemToExport = new ExportForScreensItemToExport();
             itemToExport.artboards = String(doc.artboards.getActiveArtboardIndex() + 1);
             itemToExport.document = false;
@@ -900,86 +1079,87 @@
             var screenOpts = new ExportForScreensOptionsJPEG();
             screenOpts.compressionMethod = JPEGCompressionMethodType.BASELINESTANDARD;
             screenOpts.antiAliasing = AntiAliasingMethod.ARTOPTIMIZED;
-            screenOpts.scaleType = ExportForScreensScaleType.SCALEBYFACTOR;
-            screenOpts.scaleTypeValue = scaleFactor;
+
+            // Use integer SCALEBYWIDTH when upscaling so fractional SCALEBYFACTOR never fails
+            var isUpscaling = scaleFactor > 1.001;
+            if (
+              isUpscaling &&
+              baseWidthPx > 0 &&
+              typeof ExportForScreensScaleType !== 'undefined' &&
+              typeof ExportForScreensScaleType.SCALEBYWIDTH !== 'undefined'
+            ) {
+              screenOpts.scaleType = ExportForScreensScaleType.SCALEBYWIDTH;
+              screenOpts.scaleTypeValue = Math.round(baseWidthPx * scaleFactor);
+            } else {
+              screenOpts.scaleType = ExportForScreensScaleType.SCALEBYFACTOR;
+              screenOpts.scaleTypeValue = isUpscaling ? scaleFactor : 1;
+            }
             screenOpts.embedICCProfile = true;
 
             doc.exportForScreens(tmpFolder, ExportType.SE_JPEG100, screenOpts, itemToExport);
-
-            var produced = null;
-            var entries = tmpFolder.getFiles();
-            for (var i = 0; i < entries.length; i++) {
-              if (entries[i] instanceof File && /\.jpe?g$/i.test(entries[i].name)) {
-                produced = entries[i];
-                break;
-              }
-              if (entries[i] instanceof Folder) {
-                var subFiles = entries[i].getFiles('*.jpg');
-                if (subFiles && subFiles.length > 0 && subFiles[0] instanceof File) {
-                  produced = subFiles[0];
-                  break;
-                }
-              }
-            }
-
+            produced = findFirstJpgRecursive(tmpFolder);
             if (produced && produced.exists) {
-              if (outJpgFile.exists) outJpgFile.remove();
-              if (produced.copy(outJpgFile.fsName)) {
-                exported = true;
-                usedMethod = 'exportForScreens (ARTOPTIMIZED)';
-              }
+              usedMethod = 'exportForScreens (ARTOPTIMIZED)';
             }
-          } finally {
-            removeFolderRecursive(tmpFolder);
+          }
+        } catch (_screenErr) {
+          produced = null;
+        }
+
+        // Fallback path: doc.exportFile strictly inside isolated temp folder (prevents -01 / 1 duplicates in outFolder)
+        if (!produced || !produced.exists) {
+          var fallbackDir = new Folder(tmpFolder.fsName + '/fallback');
+          if (!fallbackDir.exists) fallbackDir.create();
+          var tmpExportFile = new File(fallbackDir.fsName + '/preview.jpg');
+          doc.exportFile(tmpExportFile, ExportType.JPEG, getJpgOptions(scaleFactor));
+          produced = findFirstJpgRecursive(fallbackDir);
+          if (produced && produced.exists) {
+            usedMethod = 'ExportOptionsJPEG (Q100)';
           }
         }
-      } catch (_screenErr) {
-        exported = false;
-      }
 
-      if (!exported) {
-        doc.exportFile(outJpgFile, ExportType.JPEG, getJpgOptions(scaleFactor));
-        exported = outJpgFile.exists;
-        usedMethod = 'ExportOptionsJPEG (Q100)';
+        if (produced && produced.exists) {
+          removeFileSafe(outJpgFile);
+          if (produced.copy(outJpgFile.fsName) && getFreshFileSize(outJpgFile) > 0) {
+            exported = true;
+          }
+        }
+      } finally {
+        removeFolderRecursive(tmpFolder);
       }
 
       return { exported: exported, method: usedMethod };
     }
 
-    var pass1 = exportAtScale(1);
+    var pass1 = exportAtScale(1, Math.round(abW));
     var usedMethod = pass1.method;
     var exported = pass1.exported;
-    var dims = readJpegDimensions(outJpgFile);
+    var dims = readJpegDimensions(new File(outJpgFile.fsName));
     var upscaledFactor = 1;
 
-    // Precaution for Magnific/Freepik 500 KB floor: re-export once up to 1.5x (clamped <= 9800px)
-    if (exported && outJpgFile.exists && outJpgFile.length < MIN_STOCK_FILE_BYTES) {
-      var refW = dims ? dims.width : 0;
-      var refH = dims ? dims.height : 0;
-      if (refW <= 0 || refH <= 0) {
-        try {
-          var ab = doc.artboards[doc.artboards.getActiveArtboardIndex()].artboardRect;
-          refW = Math.abs(ab[2] - ab[0]);
-          refH = Math.abs(ab[1] - ab[3]);
-        } catch (_abDimErr) {}
-      }
+    // Guarantee >= 580 KB JPG size: re-export once up to 1.8x (clamped <= 9800px longest edge)
+    var pass1Bytes = getFreshFileSize(outJpgFile);
+    if (exported && pass1Bytes > 0 && pass1Bytes < MIN_STOCK_FILE_BYTES) {
+      var refW = dims && dims.width > 0 ? dims.width : abW;
+      var refH = dims && dims.height > 0 ? dims.height : abH;
       var longestDim = Math.max(refW, refH);
       var safeScale = longestDim > 0
-        ? Math.min(1.5, Math.max(1.0, MAX_JPG_UPSCALE_DIM / longestDim))
-        : 1.5;
+        ? Math.min(1.8, Math.max(1.0, MAX_JPG_UPSCALE_DIM / longestDim))
+        : 1.8;
       safeScale = Math.floor(safeScale * 100) / 100;
       if (safeScale > 1.01) {
-        var pass2 = exportAtScale(safeScale);
+        var pass2 = exportAtScale(safeScale, refW);
         if (pass2.exported) {
           exported = true;
           upscaledFactor = safeScale;
-          usedMethod = pass2.method + ', ' + safeScale.toFixed(2) + 'x >=550KB fallback';
-          dims = readJpegDimensions(outJpgFile);
+          usedMethod = pass2.method + ', ' + safeScale.toFixed(2) + 'x >=580KB fallback';
+          dims = readJpegDimensions(new File(outJpgFile.fsName));
         }
       }
     }
 
-    var sizeMb = outJpgFile.exists ? (outJpgFile.length / (1024.0 * 1024.0)) : 0;
+    var finalBytes = getFreshFileSize(outJpgFile);
+    var sizeMb = finalBytes > 0 ? (finalBytes / (1024.0 * 1024.0)) : 0;
     return {
       exported: exported,
       method: usedMethod,
@@ -996,8 +1176,9 @@
    * and report exact file size in MB.
    */
   function verifyExportedEps(outEpsFile, expectedW, expectedH) {
+    var epsDiskFile = outEpsFile ? new File(outEpsFile.fsName) : null;
     var result = {
-      exists: Boolean(outEpsFile && outEpsFile.exists),
+      exists: Boolean(epsDiskFile && epsDiskFile.exists),
       sizeBytes: 0,
       sizeMb: 0,
       embeddedRasterCount: 0,
@@ -1032,11 +1213,11 @@
     }
 
     try {
-      result.sizeBytes = outEpsFile.length;
+      result.sizeBytes = epsDiskFile.length;
       result.sizeMb = result.sizeBytes / (1024.0 * 1024.0);
 
-      outEpsFile.encoding = 'BINARY';
-      if (!outEpsFile.open('r')) return result;
+      epsDiskFile.encoding = 'BINARY';
+      if (!epsDiskFile.open('r')) return result;
 
       var CHUNK_SIZE = 65536;
       var OVERLAP = 512;
@@ -1050,12 +1231,13 @@
       var bboxRe = /(?:^|\r\n|\r|\n)%%BoundingBox:[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)/;
       var hiResBboxRe = /(?:^|\r\n|\r|\n)%%HiResBoundingBox:[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)/;
 
-      while (!outEpsFile.eof) {
-        var chunk = outEpsFile.read(CHUNK_SIZE);
+      while (!epsDiskFile.eof) {
+        var chunk = epsDiskFile.read(CHUNK_SIZE);
         if (!chunk || chunk.length === 0) break;
 
         var combined = tail + chunk;
         var scanText = combined;
+        var justFoundPsHeader = false;
 
         if (!foundPsHeader) {
           var psIdx = combined.indexOf('%!PS-Adobe');
@@ -1064,6 +1246,7 @@
             continue;
           }
           foundPsHeader = true;
+          justFoundPsHeader = true;
           scanText = combined.slice(psIdx);
         }
 
@@ -1077,7 +1260,7 @@
           if (hbm) result.hiResBoundingBox = parseBboxMatch(hbm);
         }
 
-        var searchStart = foundPsHeader && tail.length > 0 ? Math.max(0, tail.length - 64) : 0;
+        var searchStart = (!justFoundPsHeader && tail.length > 0) ? Math.max(0, tail.length - 64) : 0;
         var sliceToScan = scanText.slice(searchStart);
 
         // Stop raster scanning at %AI9_PrintingDataEnd or %%EOF so giant private AI/TIFF data
@@ -1130,7 +1313,7 @@
         tail = combined.length > OVERLAP ? combined.slice(combined.length - OVERLAP) : combined;
       }
 
-      outEpsFile.close();
+      epsDiskFile.close();
       result.embeddedRasterCount =
         imgOperatorCount > 0 ? imgOperatorCount : agmBeginBinaryCount;
       result.scanned = foundPsHeader;
@@ -1150,7 +1333,7 @@
           Math.abs(result.bboxDeltaH) <= BLEED_TOLERANCE_PT;
       }
     } catch (_scanErr) {
-      try { outEpsFile.close(); } catch (_c2) {}
+      try { epsDiskFile.close(); } catch (_c2) {}
     }
 
     return result;
@@ -1222,9 +1405,9 @@
     };
 
     if (cfg.skipExisting) {
-      var aiReady = !cfg.exportAi || (outAiFile.exists && outAiFile.length > 0);
-      var epsReady = !cfg.exportEps || (outEpsFile.exists && outEpsFile.length >= MIN_STOCK_FILE_BYTES);
-      var jpgReady = !cfg.exportJpg || (outJpgFile.exists && outJpgFile.length >= MIN_STOCK_FILE_BYTES);
+      var aiReady = !cfg.exportAi || (getFreshFileSize(outAiFile) > 0);
+      var epsReady = !cfg.exportEps || (getFreshFileSize(outEpsFile) >= MIN_STOCK_FILE_BYTES);
+      var jpgReady = !cfg.exportJpg || (getFreshFileSize(outJpgFile) >= MIN_STOCK_FILE_BYTES);
       if (aiReady && epsReady && jpgReady) {
         report.ok = true;
         report.skipped = true;
@@ -1275,34 +1458,43 @@
 
       // Step 6: Export in CRITICAL ORDER (JPG -> .AI -> .EPS) so .AI stays 100% live & unflattened!
       if (cfg.exportJpg) {
+        removeTargetAndStrayDuplicates(outFolder, outJpgFile, baseName, ['jpg', 'jpeg']);
         report.jpgInfo = exportSharpJpgPreview(doc, outJpgFile);
       }
 
       if (cfg.exportAi) {
+        removeTargetAndStrayDuplicates(outFolder, outAiFile, baseName, ['ai']);
         doc.saveAs(outAiFile, getAiSaveOptions());
-        report.aiSaved = outAiFile.exists && outAiFile.length > 0;
-        report.aiSizeMb = outAiFile.exists ? (outAiFile.length / (1024.0 * 1024.0)) : 0;
+        var aiBytes = getFreshFileSize(outAiFile);
+        report.aiSaved = aiBytes > 0;
+        report.aiSizeMb = aiBytes > 0 ? (aiBytes / (1024.0 * 1024.0)) : 0;
       }
 
       if (cfg.exportEps) {
+        removeTargetAndStrayDuplicates(outFolder, outEpsFile, baseName, ['eps']);
         configureHighResFlattener(doc);
         doc.saveAs(outEpsFile, getEps10Options());
         report.epsPreviewMode = 'None';
 
-        // Guarantee >= 550 KB EPS size for Magnific/Freepik using lightweight TIFF preview fallback
-        if (outEpsFile.exists && outEpsFile.length < MIN_STOCK_FILE_BYTES) {
-          if (typeof EPSPreview !== 'undefined' && typeof EPSPreview.TIFF1BIT !== 'undefined') {
-            doc.saveAs(outEpsFile, getEps10Options(EPSPreview.TIFF1BIT));
-            report.epsPreviewMode = 'TIFF1BIT (>=550KB fallback)';
-          }
-          if (
-            outEpsFile.exists &&
-            outEpsFile.length < MIN_STOCK_FILE_BYTES &&
-            typeof EPSPreview !== 'undefined' &&
-            typeof EPSPreview.TIFF8BIT !== 'undefined'
-          ) {
-            doc.saveAs(outEpsFile, getEps10Options(EPSPreview.TIFF8BIT));
-            report.epsPreviewMode = 'TIFF8BIT (>=550KB fallback)';
+        // Guarantee >= 580 KB EPS size: prefer pure-vector ASCII XMP whitespace padding first,
+        // falling back to Illustrator's real TIFF preview enums (BWTIFF -> COLORTIFF) only if needed.
+        var epsBytes = getFreshFileSize(outEpsFile);
+        if (epsBytes > 0 && epsBytes < MIN_STOCK_FILE_BYTES) {
+          if (padAsciiEpsXmpToMinBytes(outEpsFile, MIN_STOCK_FILE_BYTES)) {
+            report.epsPreviewMode = 'None (XMP-padded >=580KB)';
+          } else {
+            if (typeof EPSPreview !== 'undefined' && typeof EPSPreview.BWTIFF !== 'undefined') {
+              doc.saveAs(outEpsFile, getEps10Options(EPSPreview.BWTIFF));
+              report.epsPreviewMode = 'BWTIFF (>=580KB fallback)';
+            }
+            if (
+              getFreshFileSize(outEpsFile) < MIN_STOCK_FILE_BYTES &&
+              typeof EPSPreview !== 'undefined' &&
+              typeof EPSPreview.COLORTIFF !== 'undefined'
+            ) {
+              doc.saveAs(outEpsFile, getEps10Options(EPSPreview.COLORTIFF));
+              report.epsPreviewMode = 'COLORTIFF (>=580KB fallback)';
+            }
           }
         }
 
@@ -1442,7 +1634,7 @@
     var skipExistingChk = formatsPanel.add(
       'checkbox',
       undefined,
-      'Skip already-exported valid files (>= 550 KB EPS/JPG)'
+      'Skip already-exported valid files (>= 580 KB EPS/JPG)'
     );
     skipExistingChk.value = false;
     var skipExistingUserToggled = false;
