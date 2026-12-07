@@ -26,6 +26,8 @@
 
 (function () {
   var BLEED_TOLERANCE_PT = 1.0;
+  var MIN_STOCK_FILE_BYTES = 563200; // 550 KB minimum floor for Freepik / Magnific & stock previews
+  var MAX_JPG_UPSCALE_DIM = 9800; // Stay safely under Magnific's 10,000px long-side cap
   var SCREEN_NAME_RE = /_Screen($|_| )/i;
   var MULTIPLY_NAME_RE = /_Multiply($|_| )/i;
 
@@ -67,14 +69,16 @@
     } catch (_prefErr) {}
   }
 
-  function getEps10Options() {
+  function getEps10Options(previewMode) {
     var opts = new EPSSaveOptions();
     opts.compatibility = Compatibility.ILLUSTRATOR10;
     opts.cmykPostScript = false; // CRITICAL: keeps RGB for microstock EPS-10
     opts.postScript = EPSPostScriptLevelEnum.LEVEL2;
     opts.flattenOutput = OutputFlattening.PRESERVEPATHS;
-    // Zero-bloat preview: EPSPreview.None (PascalCase in Illustrator ExtendScript) + no thumbnails
-    if (typeof EPSPreview !== 'undefined' && typeof EPSPreview.None !== 'undefined') {
+    // Zero-bloat preview by default (`EPSPreview.None`); TIFF1BIT/TIFF8BIT only used if < 550 KB
+    if (typeof previewMode !== 'undefined') {
+      opts.preview = previewMode;
+    } else if (typeof EPSPreview !== 'undefined' && typeof EPSPreview.None !== 'undefined') {
       opts.preview = EPSPreview.None;
     }
     opts.embedAllFonts = false;
@@ -102,14 +106,16 @@
     return opts;
   }
 
-  function getJpgOptions() {
+  function getJpgOptions(scaleFactor) {
+    var factor = typeof scaleFactor === 'number' && scaleFactor > 0 ? scaleFactor : 1;
+    var pct = Math.round(100 * factor * 100) / 100;
     var jpg = new ExportOptionsJPEG();
     jpg.antiAliasing = true;
     jpg.optimization = true;
     jpg.artBoardClipping = true;
     jpg.qualitySetting = 100;
-    jpg.horizontalScale = 100;
-    jpg.verticalScale = 100;
+    jpg.horizontalScale = pct;
+    jpg.verticalScale = pct;
     return jpg;
   }
 
@@ -270,20 +276,6 @@
       restoredScreen: 0,
       restoredMultiply: 0
     };
-    var seenItems = [];
-
-    function hasSeenItem(item) {
-      for (var s = 0; s < seenItems.length; s++) {
-        if (seenItems[s] === item) return true;
-      }
-      return false;
-    }
-
-    function markSeenItem(item) {
-      if (!item || hasSeenItem(item)) return false;
-      seenItems.push(item);
-      return true;
-    }
 
     function detectBlendSpec(nameStr) {
       if (!nameStr) return null;
@@ -306,16 +298,14 @@
     }
 
     function recordNativeBlendIfPresent(item) {
-      if (!item || hasSeenItem(item)) return false;
+      if (!item) return false;
       var cur = readBlendingModeSafe(item);
       if (cur === BlendModes.SCREEN) {
-        markSeenItem(item);
         counts.screen++;
         counts.nativeScreen++;
         return true;
       }
       if (cur === BlendModes.MULTIPLY) {
-        markSeenItem(item);
         counts.multiply++;
         counts.nativeMultiply++;
         return true;
@@ -325,7 +315,6 @@
 
     function applyBlendModeToPageItem(item, spec) {
       if (!item || !spec) return false;
-      if (!markSeenItem(item)) return false;
       var cur = readBlendingModeSafe(item);
       if (cur === spec.mode) {
         counts[spec.key]++;
@@ -357,25 +346,8 @@
       return recordNativeBlendIfPresent(item);
     }
 
-    function applyBlendToLayerTree(layer, spec) {
-      if (!layer || !spec) return;
-      try {
-        if (layer.pageItems && layer.pageItems.length > 0) {
-          for (var pi = 0; pi < layer.pageItems.length; pi++) {
-            applyBlendModeToPageItem(layer.pageItems[pi], spec);
-          }
-        }
-      } catch (_lpiErr) {}
-      try {
-        if (layer.layers && layer.layers.length > 0) {
-          for (var sl = 0; sl < layer.layers.length; sl++) {
-            applyBlendToLayerTree(layer.layers[sl], spec);
-          }
-        }
-      } catch (_lsubErr) {}
-    }
-
-    function walkContainer(container, inheritedFromLayer) {
+    // Disjoint container traversal guarantees O(N) time (each pageItem is visited strictly once)
+    function walkContainer(container, inheritedLayerSpec) {
       if (!container) return;
 
       // Sublayers (when container is a Layer)
@@ -384,13 +356,8 @@
           for (var l = 0; l < container.layers.length; l++) {
             var subLayer = container.layers[l];
             var subName = subLayer.name ? String(subLayer.name) : '';
-            var subSpec = detectBlendSpec(subName);
-            if (subSpec) {
-              applyBlendToLayerTree(subLayer, subSpec);
-              walkContainer(subLayer, true);
-            } else {
-              walkContainer(subLayer, inheritedFromLayer);
-            }
+            var subSpec = inheritedLayerSpec || detectBlendSpec(subName);
+            walkContainer(subLayer, subSpec);
           }
         }
       } catch (_subErr) {}
@@ -400,10 +367,12 @@
         if (container.groupItems && container.groupItems.length > 0) {
           for (var g = 0; g < container.groupItems.length; g++) {
             var grp = container.groupItems[g];
-            if (!inheritedFromLayer) {
+            if (inheritedLayerSpec) {
+              applyBlendModeToPageItem(grp, inheritedLayerSpec);
+            } else {
               applyBlendByNameOrNative(grp);
             }
-            walkContainer(grp, false);
+            walkContainer(grp, null);
           }
         }
       } catch (_grpErr) {}
@@ -413,7 +382,9 @@
         if (container.compoundPathItems && container.compoundPathItems.length > 0) {
           for (var c = 0; c < container.compoundPathItems.length; c++) {
             var cp = container.compoundPathItems[c];
-            if (!inheritedFromLayer) {
+            if (inheritedLayerSpec) {
+              applyBlendModeToPageItem(cp, inheritedLayerSpec);
+            } else {
               applyBlendByNameOrNative(cp);
             }
           }
@@ -425,7 +396,9 @@
         if (container.pathItems && container.pathItems.length > 0) {
           for (var p = 0; p < container.pathItems.length; p++) {
             var pathEl = container.pathItems[p];
-            if (!inheritedFromLayer) {
+            if (inheritedLayerSpec) {
+              applyBlendModeToPageItem(pathEl, inheritedLayerSpec);
+            } else {
               applyBlendByNameOrNative(pathEl);
             }
           }
@@ -440,12 +413,7 @@
         topName = topLayer.name ? String(topLayer.name) : '';
       } catch (_topNameErr) {}
       var topSpec = detectBlendSpec(topName);
-      if (topSpec) {
-        applyBlendToLayerTree(topLayer, topSpec);
-        walkContainer(topLayer, true);
-      } else {
-        walkContainer(topLayer, false);
-      }
+      walkContainer(topLayer, topSpec);
     }
 
     return counts;
@@ -914,73 +882,110 @@
   }
 
   function exportSharpJpgPreview(doc, outJpgFile) {
-    if (!outJpgFile) return { exported: false, method: 'none', dims: null, sizeMb: 0 };
-    var usedMethod = 'ExportOptionsJPEG (Q100)';
-    var exported = false;
+    if (!outJpgFile) return { exported: false, method: 'none', dims: null, sizeMb: 0, upscaledFactor: 1 };
 
-    try {
-      if (typeof doc.exportForScreens === 'function' && typeof ExportForScreensOptionsJPEG !== 'undefined') {
-        var tmpFolder = new Folder(outJpgFile.parent.fsName + '/_vm_tmp_jpg_' + (new Date().getTime()));
-        try {
-          if (!tmpFolder.exists) tmpFolder.create();
+    function exportAtScale(scaleFactor) {
+      var usedMethod = 'ExportOptionsJPEG (Q100)';
+      var exported = false;
+      try {
+        if (typeof doc.exportForScreens === 'function' && typeof ExportForScreensOptionsJPEG !== 'undefined') {
+          var tmpFolder = new Folder(outJpgFile.parent.fsName + '/_vm_tmp_jpg_' + (new Date().getTime()));
+          try {
+            if (!tmpFolder.exists) tmpFolder.create();
 
-          var itemToExport = new ExportForScreensItemToExport();
-          itemToExport.artboards = String(doc.artboards.getActiveArtboardIndex() + 1);
-          itemToExport.document = false;
+            var itemToExport = new ExportForScreensItemToExport();
+            itemToExport.artboards = String(doc.artboards.getActiveArtboardIndex() + 1);
+            itemToExport.document = false;
 
-          var screenOpts = new ExportForScreensOptionsJPEG();
-          screenOpts.compressionMethod = JPEGCompressionMethodType.BASELINESTANDARD;
-          screenOpts.antiAliasing = AntiAliasingMethod.ARTOPTIMIZED;
-          screenOpts.scaleType = ExportForScreensScaleType.SCALEBYFACTOR;
-          screenOpts.scaleTypeValue = 1;
-          screenOpts.embedICCProfile = true;
+            var screenOpts = new ExportForScreensOptionsJPEG();
+            screenOpts.compressionMethod = JPEGCompressionMethodType.BASELINESTANDARD;
+            screenOpts.antiAliasing = AntiAliasingMethod.ARTOPTIMIZED;
+            screenOpts.scaleType = ExportForScreensScaleType.SCALEBYFACTOR;
+            screenOpts.scaleTypeValue = scaleFactor;
+            screenOpts.embedICCProfile = true;
 
-          doc.exportForScreens(tmpFolder, ExportType.SE_JPEG100, screenOpts, itemToExport);
+            doc.exportForScreens(tmpFolder, ExportType.SE_JPEG100, screenOpts, itemToExport);
 
-          var produced = null;
-          var entries = tmpFolder.getFiles();
-          for (var i = 0; i < entries.length; i++) {
-            if (entries[i] instanceof File && /\.jpe?g$/i.test(entries[i].name)) {
-              produced = entries[i];
-              break;
-            }
-            if (entries[i] instanceof Folder) {
-              var subFiles = entries[i].getFiles('*.jpg');
-              if (subFiles && subFiles.length > 0 && subFiles[0] instanceof File) {
-                produced = subFiles[0];
+            var produced = null;
+            var entries = tmpFolder.getFiles();
+            for (var i = 0; i < entries.length; i++) {
+              if (entries[i] instanceof File && /\.jpe?g$/i.test(entries[i].name)) {
+                produced = entries[i];
                 break;
               }
+              if (entries[i] instanceof Folder) {
+                var subFiles = entries[i].getFiles('*.jpg');
+                if (subFiles && subFiles.length > 0 && subFiles[0] instanceof File) {
+                  produced = subFiles[0];
+                  break;
+                }
+              }
             }
-          }
 
-          if (produced && produced.exists) {
-            if (outJpgFile.exists) outJpgFile.remove();
-            if (produced.copy(outJpgFile.fsName)) {
-              exported = true;
-              usedMethod = 'exportForScreens (ARTOPTIMIZED)';
+            if (produced && produced.exists) {
+              if (outJpgFile.exists) outJpgFile.remove();
+              if (produced.copy(outJpgFile.fsName)) {
+                exported = true;
+                usedMethod = 'exportForScreens (ARTOPTIMIZED)';
+              }
             }
+          } finally {
+            removeFolderRecursive(tmpFolder);
           }
-        } finally {
-          removeFolderRecursive(tmpFolder);
+        }
+      } catch (_screenErr) {
+        exported = false;
+      }
+
+      if (!exported) {
+        doc.exportFile(outJpgFile, ExportType.JPEG, getJpgOptions(scaleFactor));
+        exported = outJpgFile.exists;
+        usedMethod = 'ExportOptionsJPEG (Q100)';
+      }
+
+      return { exported: exported, method: usedMethod };
+    }
+
+    var pass1 = exportAtScale(1);
+    var usedMethod = pass1.method;
+    var exported = pass1.exported;
+    var dims = readJpegDimensions(outJpgFile);
+    var upscaledFactor = 1;
+
+    // Precaution for Magnific/Freepik 500 KB floor: re-export once up to 1.5x (clamped <= 9800px)
+    if (exported && outJpgFile.exists && outJpgFile.length < MIN_STOCK_FILE_BYTES) {
+      var refW = dims ? dims.width : 0;
+      var refH = dims ? dims.height : 0;
+      if (refW <= 0 || refH <= 0) {
+        try {
+          var ab = doc.artboards[doc.artboards.getActiveArtboardIndex()].artboardRect;
+          refW = Math.abs(ab[2] - ab[0]);
+          refH = Math.abs(ab[1] - ab[3]);
+        } catch (_abDimErr) {}
+      }
+      var longestDim = Math.max(refW, refH);
+      var safeScale = longestDim > 0
+        ? Math.min(1.5, Math.max(1.0, MAX_JPG_UPSCALE_DIM / longestDim))
+        : 1.5;
+      safeScale = Math.floor(safeScale * 100) / 100;
+      if (safeScale > 1.01) {
+        var pass2 = exportAtScale(safeScale);
+        if (pass2.exported) {
+          exported = true;
+          upscaledFactor = safeScale;
+          usedMethod = pass2.method + ', ' + safeScale.toFixed(2) + 'x >=550KB fallback';
+          dims = readJpegDimensions(outJpgFile);
         }
       }
-    } catch (_screenErr) {
-      exported = false;
     }
 
-    if (!exported) {
-      doc.exportFile(outJpgFile, ExportType.JPEG, getJpgOptions());
-      exported = outJpgFile.exists;
-      usedMethod = 'ExportOptionsJPEG (Q100)';
-    }
-
-    var dims = readJpegDimensions(outJpgFile);
     var sizeMb = outJpgFile.exists ? (outJpgFile.length / (1024.0 * 1024.0)) : 0;
     return {
       exported: exported,
       method: usedMethod,
       dims: dims,
-      sizeMb: sizeMb
+      sizeMb: sizeMb,
+      upscaledFactor: upscaledFactor
     };
   }
 
@@ -1037,6 +1042,7 @@
       var OVERLAP = 512;
       var tail = '';
       var foundPsHeader = false;
+      var pastPrintingData = false;
       var imgOperatorCount = 0;
       var agmBeginBinaryCount = 0;
       var sawAgmOrWidth = false;
@@ -1074,24 +1080,51 @@
         var searchStart = foundPsHeader && tail.length > 0 ? Math.max(0, tail.length - 64) : 0;
         var sliceToScan = scanText.slice(searchStart);
 
-        if (sliceToScan.indexOf('Adobe_AGM_Image') !== -1) {
-          result.hasAgmImageHeader = true;
-          sawAgmOrWidth = true;
-        }
-        if (/\/W\s+\d+/.test(sliceToScan)) {
-          sawAgmOrWidth = true;
-        }
-
-        var imgMatches = sliceToScan.match(/(?:\r\n|\r|\n)img(?:\r\n|\r|\n)/g);
-        if (imgMatches) {
-          imgOperatorCount += imgMatches.length;
-        }
-
-        if (sawAgmOrWidth) {
-          var binMatches = sliceToScan.match(/%%BeginBinary:/g);
-          if (binMatches) {
-            agmBeginBinaryCount += binMatches.length;
+        // Stop raster scanning at %AI9_PrintingDataEnd or %%EOF so giant private AI/TIFF data
+        // is never scanned slowly and never triggers false raster positives.
+        if (!pastPrintingData) {
+          var printEndIdx = sliceToScan.indexOf('%AI9_PrintingDataEnd');
+          var eofRasterIdx = sliceToScan.indexOf('%%EOF');
+          var stopIdx = -1;
+          if (printEndIdx !== -1 && eofRasterIdx !== -1) {
+            stopIdx = Math.min(printEndIdx, eofRasterIdx);
+          } else if (printEndIdx !== -1) {
+            stopIdx = printEndIdx;
+          } else if (eofRasterIdx !== -1) {
+            stopIdx = eofRasterIdx;
           }
+          var rasterSlice = stopIdx !== -1 ? sliceToScan.slice(0, stopIdx) : sliceToScan;
+
+          if (rasterSlice.indexOf('Adobe_AGM_Image') !== -1) {
+            result.hasAgmImageHeader = true;
+            sawAgmOrWidth = true;
+          }
+          if (/\/W\s+\d+/.test(rasterSlice)) {
+            sawAgmOrWidth = true;
+          }
+
+          var imgMatches = rasterSlice.match(/(?:\r\n|\r|\n)img(?:\r\n|\r|\n)/g);
+          if (imgMatches) {
+            imgOperatorCount += imgMatches.length;
+          }
+
+          if (sawAgmOrWidth) {
+            var binMatches = rasterSlice.match(/%%BeginBinary:/g);
+            if (binMatches) {
+              agmBeginBinaryCount += binMatches.length;
+            }
+          }
+
+          if (stopIdx !== -1) {
+            pastPrintingData = true;
+          }
+        }
+
+        if (scanText.indexOf('%%EOF') !== -1) {
+          break;
+        }
+        if (pastPrintingData && (result.hiResBoundingBox || result.boundingBox)) {
+          break;
         }
 
         tail = combined.length > OVERLAP ? combined.slice(combined.length - OVERLAP) : combined;
@@ -1165,6 +1198,7 @@
       fileName: svgFile.name,
       baseName: baseName,
       ok: false,
+      skipped: false,
       error: '',
       blends: {
         screen: 0,
@@ -1182,9 +1216,21 @@
       stats: null,
       aiSaved: false,
       aiSizeMb: 0,
+      epsPreviewMode: 'None',
       epsAudit: null,
       jpgInfo: null
     };
+
+    if (cfg.skipExisting) {
+      var aiReady = !cfg.exportAi || (outAiFile.exists && outAiFile.length > 0);
+      var epsReady = !cfg.exportEps || (outEpsFile.exists && outEpsFile.length >= MIN_STOCK_FILE_BYTES);
+      var jpgReady = !cfg.exportJpg || (outJpgFile.exists && outJpgFile.length >= MIN_STOCK_FILE_BYTES);
+      if (aiReady && epsReady && jpgReady) {
+        report.ok = true;
+        report.skipped = true;
+        return report;
+      }
+    }
 
     var doc = null;
     try {
@@ -1241,6 +1287,25 @@
       if (cfg.exportEps) {
         configureHighResFlattener(doc);
         doc.saveAs(outEpsFile, getEps10Options());
+        report.epsPreviewMode = 'None';
+
+        // Guarantee >= 550 KB EPS size for Magnific/Freepik using lightweight TIFF preview fallback
+        if (outEpsFile.exists && outEpsFile.length < MIN_STOCK_FILE_BYTES) {
+          if (typeof EPSPreview !== 'undefined' && typeof EPSPreview.TIFF1BIT !== 'undefined') {
+            doc.saveAs(outEpsFile, getEps10Options(EPSPreview.TIFF1BIT));
+            report.epsPreviewMode = 'TIFF1BIT (>=550KB fallback)';
+          }
+          if (
+            outEpsFile.exists &&
+            outEpsFile.length < MIN_STOCK_FILE_BYTES &&
+            typeof EPSPreview !== 'undefined' &&
+            typeof EPSPreview.TIFF8BIT !== 'undefined'
+          ) {
+            doc.saveAs(outEpsFile, getEps10Options(EPSPreview.TIFF8BIT));
+            report.epsPreviewMode = 'TIFF8BIT (>=550KB fallback)';
+          }
+        }
+
         var expW = report.artboardInfo ? report.artboardInfo.width : (report.stats ? report.stats.artboardWidth : null);
         var expH = report.artboardInfo ? report.artboardInfo.height : (report.stats ? report.stats.artboardHeight : null);
         report.epsAudit = verifyExportedEps(outEpsFile, expW, expH);
@@ -1255,6 +1320,12 @@
           doc.close(SaveOptions.DONOTSAVECHANGES);
         } catch (_closeErr) {}
       }
+      // Clean ExtendScript memory after each document so large 150+ file batches stay fast
+      try {
+        if (typeof $ !== 'undefined' && typeof $.gc === 'function') {
+          $.gc();
+        }
+      } catch (_gcErr) {}
     }
 
     return report;
@@ -1368,6 +1439,17 @@
     );
     exportJpgChk.value = false;
 
+    var skipExistingChk = formatsPanel.add(
+      'checkbox',
+      undefined,
+      'Skip already-exported valid files (>= 550 KB EPS/JPG)'
+    );
+    skipExistingChk.value = false;
+    var skipExistingUserToggled = false;
+    skipExistingChk.onClick = function () {
+      skipExistingUserToggled = true;
+    };
+
     // 4. Vector Processing Panel
     var procPanel = dlg.add('panel', undefined, 'Vector Processing');
     procPanel.orientation = 'column';
@@ -1427,6 +1509,9 @@
       batchPathInput.enabled = !isSingle;
       batchBrowseBtn.enabled = !isSingle;
       includeSubfoldersChk.enabled = !isSingle;
+      if (!skipExistingUserToggled) {
+        skipExistingChk.value = !isSingle;
+      }
     }
 
     singleRadio.onClick = function () {
@@ -1535,6 +1620,7 @@
         exportAi: exportAiChk.value,
         exportEps: exportEpsChk.value,
         exportJpg: exportJpgChk.value,
+        skipExisting: skipExistingChk.value,
         restoreBlends: restoreBlendsChk.value,
         promoteLayers: promoteLayersChk.value,
         expandStrokes: expandStrokesChk.value,
@@ -1598,6 +1684,7 @@
   function showCompletionDialog(reports, cfg) {
     var total = reports.length;
     var okCount = 0;
+    var skippedCount = 0;
     var aiPassCount = 0;
     var epsPurePassCount = 0;
     var epsRasterWarnCount = 0;
@@ -1613,6 +1700,12 @@
       if (r.ok) okCount++;
 
       lines.push((i + 1) + '. ' + r.fileName);
+      if (r.skipped) {
+        skippedCount++;
+        lines.push('   STATUS: SKIPPED (already valid)');
+        lines.push('');
+        continue;
+      }
       if (!r.ok) {
         lines.push('   STATUS: FAILED — ' + r.error);
         lines.push('');
@@ -1644,18 +1737,22 @@
           embeddedRasters > 0
             ? (' | Embedded EPS Raster Blocks: ' + embeddedRasters + ' (Adobe_AGM_Image)')
             : '';
+        var previewNote =
+          r.epsPreviewMode && r.epsPreviewMode !== 'None'
+            ? (' | Preview: ' + r.epsPreviewMode)
+            : '';
         if (r.epsAudit.exists && liveTotalRasters === 0 && embeddedRasters === 0) {
           epsPurePassCount++;
           lines.push(
             '   .EPS : ' + r.epsAudit.sizeMb.toFixed(2) +
-            ' MB — PASS — 100% Pure Vector (Live Rasters: 0, Placed: 0, Embedded EPS Rasters: 0)'
+            ' MB — PASS — 100% Pure Vector (Live Rasters: 0, Placed: 0, Embedded EPS Rasters: 0' + previewNote + ')'
           );
         } else if (r.epsAudit.exists) {
           epsRasterWarnCount++;
           lines.push(
             '   .EPS : ' + r.epsAudit.sizeMb.toFixed(2) +
             ' MB — FAIL — Rasterization Detected (Live Rasters: ' + (r.liveRasterCount || 0) +
-            ', Placed: ' + (r.livePlacedCount || 0) + agmNote + ')'
+            ', Placed: ' + (r.livePlacedCount || 0) + agmNote + previewNote + ')'
           );
         } else {
           lines.push('   .EPS : WARNING — File was not created');
@@ -1721,6 +1818,7 @@
     summaryDlg.margins = 16;
 
     var headlineParts = ['Processed: ' + okCount + '/' + total];
+    if (skippedCount > 0) headlineParts.push('Skipped: ' + skippedCount);
     if (cfg.exportAi) headlineParts.push('.AI PASS: ' + aiPassCount + '/' + total);
     if (cfg.exportEps) {
       headlineParts.push(
