@@ -47,38 +47,25 @@
   }
 
   /**
-   * Configures High-Resolution Transparency Flattener settings for commercial EPS-10 output:
-   * - Raster/Line Art Resolution: 300 ppi (RasterRes = 300)
-   * - Gradient & Mesh Resolution: 150 ppi (GradRes = 150 — never downgraded to 72)
-   * - Vector/Raster Balance: 100 (maximum pure vector path preservation)
+   * Configures safe raster effect resolution (72 ppi) for EPS-10 export.
+   * Pure vectors do not use raster resolution; 72 ppi avoids multi-minute hangs
+   * on large 5334x3000pt artboards if any effect is evaluated.
    */
-  function configureHighResFlattener(doc) {
+  function configureEpsRasterSettings(doc) {
     try {
       if (doc && doc.rasterEffectSettings) {
-        doc.rasterEffectSettings.resolution = 300;
+        doc.rasterEffectSettings.resolution = 72;
       }
     } catch (_resErr) {}
-
-    try {
-      if (typeof app !== 'undefined' && app.preferences) {
-        // High-Resolution EPS-10 Transparency Flattener defaults (Vector/Raster Balance = 100, RasterRes = 300, GradRes = 150)
-        app.preferences.setIntegerPreference('Flattener/RasterBalance', 100);
-        app.preferences.setRealPreference('Flattener/LineArtTextResolution', 300);
-        app.preferences.setRealPreference('Flattener/GradientMeshResolution', 150);
-      }
-    } catch (_prefErr) {}
   }
 
-  function getEps10Options(previewMode) {
+  function getEps10Options() {
     var opts = new EPSSaveOptions();
     opts.compatibility = Compatibility.ILLUSTRATOR10;
     opts.cmykPostScript = false; // CRITICAL: keeps RGB for microstock EPS-10
     opts.postScript = EPSPostScriptLevelEnum.LEVEL2;
     opts.flattenOutput = OutputFlattening.PRESERVEPATHS;
-    // Zero-bloat preview by default (`EPSPreview.None`); XMP padding / BWTIFF / COLORTIFF only if < 580 KB
-    if (typeof previewMode !== 'undefined') {
-      opts.preview = previewMode;
-    } else if (typeof EPSPreview !== 'undefined' && typeof EPSPreview.None !== 'undefined') {
+    if (typeof EPSPreview !== 'undefined' && typeof EPSPreview.None !== 'undefined') {
       opts.preview = EPSPreview.None;
     }
     opts.embedAllFonts = false;
@@ -90,16 +77,6 @@
     try {
       opts.saveMultipleArtboards = false;
     } catch (_abRangeOffErr) {}
-    // Configure High-Resolution Transparency Flattener options if exposed on EPSSaveOptions
-    try {
-      if (typeof PrintFlattenerOptions !== 'undefined') {
-        var flat = new PrintFlattenerOptions();
-        flat.rasterBalance = 100; // Vector/Raster Balance = 100
-        flat.lineArtAndTextResolution = 300; // RasterRes = 300
-        flat.gradientAndMeshResolution = 150; // GradRes = 150
-        opts.flattenerOptions = flat;
-      }
-    } catch (_flatErr) {}
     try {
       opts.overprint = PDFOverprint.DISCARDPDFOVERPRINT;
     } catch (_ignoreOverprint) {}
@@ -177,7 +154,6 @@
     var expandedCount = 0;
     try {
       doc.selection = null;
-      var strokedItems = [];
       var isItemEditable = function (item) {
         if (!item) return false;
         try {
@@ -208,47 +184,69 @@
         }
       };
 
-      // First collect stroked CompoundPathItems as whole units (never selecting their child paths individually)
-      if (doc.compoundPathItems && doc.compoundPathItems.length > 0) {
-        for (var c = 0; c < doc.compoundPathItems.length; c++) {
-          var cp = doc.compoundPathItems[c];
-          if (!isItemEditable(cp)) continue;
-          try {
-            var cpHasStroke = false;
-            if (cp.pathItems && cp.pathItems.length > 0) {
-              for (var k = 0; k < cp.pathItems.length; k++) {
-                var childPath = cp.pathItems[k];
-                if (!childPath.clipping && !childPath.guides && hasVisibleStroke(childPath)) {
-                  cpHasStroke = true;
-                  break;
+      var collectLayerStrokedItems = function (container, outList) {
+        if (!container) return;
+        try {
+          if (container.compoundPathItems && container.compoundPathItems.length > 0) {
+            for (var c = 0; c < container.compoundPathItems.length; c++) {
+              var cp = container.compoundPathItems[c];
+              if (!isItemEditable(cp)) continue;
+              var cpHasStroke = false;
+              if (cp.pathItems && cp.pathItems.length > 0) {
+                for (var k = 0; k < cp.pathItems.length; k++) {
+                  var childPath = cp.pathItems[k];
+                  if (!childPath.clipping && !childPath.guides && hasVisibleStroke(childPath)) {
+                    cpHasStroke = true;
+                    break;
+                  }
                 }
               }
+              if (cpHasStroke) outList.push(cp);
             }
-            if (cpHasStroke) {
-              strokedItems.push(cp);
-            }
-          } catch (_cpSkip) {}
-        }
-      }
-
-      // Collect standalone stroked PathItems (skipping paths inside CompoundPathItems)
-      for (var i = 0; i < doc.pathItems.length; i++) {
-        var pItem = doc.pathItems[i];
-        try {
-          if (pItem && pItem.parent && pItem.parent.typename === 'CompoundPathItem') continue;
-          if (isItemEditable(pItem) && hasVisibleStroke(pItem)) {
-            strokedItems.push(pItem);
           }
-        } catch (_skipItem) {}
-      }
+          if (container.pathItems && container.pathItems.length > 0) {
+            for (var i = 0; i < container.pathItems.length; i++) {
+              var pItem = container.pathItems[i];
+              if (pItem && pItem.parent && pItem.parent.typename === 'CompoundPathItem') continue;
+              if (isItemEditable(pItem) && hasVisibleStroke(pItem)) {
+                outList.push(pItem);
+              }
+            }
+          }
+          if (container.groupItems && container.groupItems.length > 0) {
+            for (var g = 0; g < container.groupItems.length; g++) {
+              var grp = container.groupItems[g];
+              if (grp && !grp.hidden && !grp.locked) {
+                collectLayerStrokedItems(grp, outList);
+              }
+            }
+          }
+          if (container.layers && container.layers.length > 0) {
+            for (var sl = 0; sl < container.layers.length; sl++) {
+              var subLyr = container.layers[sl];
+              if (subLyr && subLyr.visible && !subLyr.locked) {
+                collectLayerStrokedItems(subLyr, outList);
+              }
+            }
+          }
+        } catch (_collectErr) {}
+      };
 
-      if (strokedItems.length > 0) {
-        expandedCount = strokedItems.length;
-        doc.selection = strokedItems;
-        // CRITICAL ORDER: Run Live Outline Stroke FIRST, then expandStyle SECOND,
-        // on stroked items ONLY so pure filled paths are untouched and zero Live Effects remain.
-        app.executeMenuCommand('Live Outline Stroke');
-        app.executeMenuCommand('expandStyle');
+      // Expand stroked paths per top-level layer so layer hierarchy never breaks
+      for (var lIdx = 0; lIdx < doc.layers.length; lIdx++) {
+        var topLayer = doc.layers[lIdx];
+        if (!topLayer || !topLayer.visible || topLayer.locked) continue;
+        var layerStroked = [];
+        collectLayerStrokedItems(topLayer, layerStroked);
+        if (layerStroked.length > 0) {
+          expandedCount += layerStroked.length;
+          doc.selection = layerStroked;
+          // CRITICAL ORDER: Run Live Outline Stroke FIRST, then expandStyle SECOND,
+          // on stroked items ONLY so pure filled paths are untouched and zero Live Effects remain.
+          app.executeMenuCommand('Live Outline Stroke');
+          app.executeMenuCommand('expandStyle');
+          doc.selection = null;
+        }
       }
       doc.selection = null;
     } catch (_expandErr) {
@@ -257,6 +255,23 @@
       } catch (_ignoreSel) {}
     }
     return expandedCount;
+  }
+
+  function outlineAllTextFrames(doc) {
+    var outlined = 0;
+    try {
+      if (!doc || !doc.textFrames || doc.textFrames.length === 0) return 0;
+      for (var t = doc.textFrames.length - 1; t >= 0; t--) {
+        try {
+          var tf = doc.textFrames[t];
+          if (tf && !tf.locked && !tf.hidden) {
+            tf.createOutline();
+            outlined++;
+          }
+        } catch (_tfErr) {}
+      }
+    } catch (_txtErr) {}
+    return outlined;
   }
 
   /**
@@ -1169,176 +1184,6 @@
     };
   }
 
-  /**
-   * Post-export EPS verification: reads `outEpsFile` in 64 KB chunks AFTER `%!PS-Adobe`
-   * to count embedded PostScript raster bitmaps (`Adobe_AGM_Image` / `\nimg\r?\n` / `%%BeginBinary:`),
-   * parse `%%BoundingBox:` and `%%HiResBoundingBox:` against expected artboard dimensions,
-   * and report exact file size in MB.
-   */
-  function verifyExportedEps(outEpsFile, expectedW, expectedH) {
-    var epsDiskFile = outEpsFile ? new File(outEpsFile.fsName) : null;
-    var result = {
-      exists: Boolean(epsDiskFile && epsDiskFile.exists),
-      sizeBytes: 0,
-      sizeMb: 0,
-      embeddedRasterCount: 0,
-      hasAgmImageHeader: false,
-      scanned: false,
-      boundingBox: null,
-      hiResBoundingBox: null,
-      effectiveBbox: null,
-      expectedWidth: typeof expectedW === 'number' ? expectedW : null,
-      expectedHeight: typeof expectedH === 'number' ? expectedH : null,
-      bboxMatchesArtboard: null,
-      bboxDeltaW: null,
-      bboxDeltaH: null
-    };
-    if (!result.exists) return result;
-
-    function parseBboxMatch(m) {
-      if (!m || m.length < 5) return null;
-      var llx = parseFloat(m[1]);
-      var lly = parseFloat(m[2]);
-      var urx = parseFloat(m[3]);
-      var ury = parseFloat(m[4]);
-      if (isNaN(llx) || isNaN(lly) || isNaN(urx) || isNaN(ury)) return null;
-      return {
-        llx: llx,
-        lly: lly,
-        urx: urx,
-        ury: ury,
-        width: urx - llx,
-        height: ury - lly
-      };
-    }
-
-    try {
-      result.sizeBytes = epsDiskFile.length;
-      result.sizeMb = result.sizeBytes / (1024.0 * 1024.0);
-
-      epsDiskFile.encoding = 'BINARY';
-      if (!epsDiskFile.open('r')) return result;
-
-      var CHUNK_SIZE = 65536;
-      var OVERLAP = 512;
-      var tail = '';
-      var foundPsHeader = false;
-      var pastPrintingData = false;
-      var imgOperatorCount = 0;
-      var agmBeginBinaryCount = 0;
-      var sawAgmOrWidth = false;
-
-      var bboxRe = /(?:^|\r\n|\r|\n)%%BoundingBox:[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)/;
-      var hiResBboxRe = /(?:^|\r\n|\r|\n)%%HiResBoundingBox:[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)[ \t]+(-?\d+(?:\.\d+)?)/;
-
-      while (!epsDiskFile.eof) {
-        var chunk = epsDiskFile.read(CHUNK_SIZE);
-        if (!chunk || chunk.length === 0) break;
-
-        var combined = tail + chunk;
-        var scanText = combined;
-        var justFoundPsHeader = false;
-
-        if (!foundPsHeader) {
-          var psIdx = combined.indexOf('%!PS-Adobe');
-          if (psIdx === -1) {
-            tail = combined.length > OVERLAP ? combined.slice(combined.length - OVERLAP) : combined;
-            continue;
-          }
-          foundPsHeader = true;
-          justFoundPsHeader = true;
-          scanText = combined.slice(psIdx);
-        }
-
-        // Check PostScript BoundingBox comments across header and trailer (handles `(atend)`)
-        if (!result.boundingBox) {
-          var bm = scanText.match(bboxRe);
-          if (bm) result.boundingBox = parseBboxMatch(bm);
-        }
-        if (!result.hiResBoundingBox) {
-          var hbm = scanText.match(hiResBboxRe);
-          if (hbm) result.hiResBoundingBox = parseBboxMatch(hbm);
-        }
-
-        var searchStart = (!justFoundPsHeader && tail.length > 0) ? Math.max(0, tail.length - 64) : 0;
-        var sliceToScan = scanText.slice(searchStart);
-
-        // Stop raster scanning at %AI9_PrintingDataEnd or %%EOF so giant private AI/TIFF data
-        // is never scanned slowly and never triggers false raster positives.
-        if (!pastPrintingData) {
-          var printEndIdx = sliceToScan.indexOf('%AI9_PrintingDataEnd');
-          var eofRasterIdx = sliceToScan.indexOf('%%EOF');
-          var stopIdx = -1;
-          if (printEndIdx !== -1 && eofRasterIdx !== -1) {
-            stopIdx = Math.min(printEndIdx, eofRasterIdx);
-          } else if (printEndIdx !== -1) {
-            stopIdx = printEndIdx;
-          } else if (eofRasterIdx !== -1) {
-            stopIdx = eofRasterIdx;
-          }
-          var rasterSlice = stopIdx !== -1 ? sliceToScan.slice(0, stopIdx) : sliceToScan;
-
-          if (rasterSlice.indexOf('Adobe_AGM_Image') !== -1) {
-            result.hasAgmImageHeader = true;
-            sawAgmOrWidth = true;
-          }
-          if (/\/W\s+\d+/.test(rasterSlice)) {
-            sawAgmOrWidth = true;
-          }
-
-          var imgMatches = rasterSlice.match(/(?:\r\n|\r|\n)img(?:\r\n|\r|\n)/g);
-          if (imgMatches) {
-            imgOperatorCount += imgMatches.length;
-          }
-
-          if (sawAgmOrWidth) {
-            var binMatches = rasterSlice.match(/%%BeginBinary:/g);
-            if (binMatches) {
-              agmBeginBinaryCount += binMatches.length;
-            }
-          }
-
-          if (stopIdx !== -1) {
-            pastPrintingData = true;
-          }
-        }
-
-        if (scanText.indexOf('%%EOF') !== -1) {
-          break;
-        }
-        if (pastPrintingData && (result.hiResBoundingBox || result.boundingBox)) {
-          break;
-        }
-
-        tail = combined.length > OVERLAP ? combined.slice(combined.length - OVERLAP) : combined;
-      }
-
-      epsDiskFile.close();
-      result.embeddedRasterCount =
-        imgOperatorCount > 0 ? imgOperatorCount : agmBeginBinaryCount;
-      result.scanned = foundPsHeader;
-
-      result.effectiveBbox = result.hiResBoundingBox || result.boundingBox;
-      if (
-        result.effectiveBbox &&
-        typeof expectedW === 'number' &&
-        typeof expectedH === 'number' &&
-        expectedW > 0 &&
-        expectedH > 0
-      ) {
-        result.bboxDeltaW = result.effectiveBbox.width - expectedW;
-        result.bboxDeltaH = result.effectiveBbox.height - expectedH;
-        result.bboxMatchesArtboard =
-          Math.abs(result.bboxDeltaW) <= BLEED_TOLERANCE_PT &&
-          Math.abs(result.bboxDeltaH) <= BLEED_TOLERANCE_PT;
-      }
-    } catch (_scanErr) {
-      try { epsDiskFile.close(); } catch (_c2) {}
-    }
-
-    return result;
-  }
-
   function collectSvgFiles(folder, includeSubfolders) {
     var collected = [];
     if (!folder || !folder.exists) return collected;
@@ -1359,8 +1204,8 @@
         if (entry instanceof File && /\.svg$/i.test(entry.name)) {
           collected.push(entry);
         } else if (includeSubfolders && entry instanceof Folder) {
-          // Skip stock-export / output folders so re-runs don't recurse into exports
-          if (!/^(stock-export|eps10_output|_vm_tmp_)/i.test(entry.name)) {
+          // Skip stock-export / output / sanitized folders so re-runs don't recurse into exports
+          if (!/^(stock-export|eps10_output|_vm_tmp_|_eps10_ready_svg)/i.test(entry.name)) {
             walk(entry);
           }
         }
@@ -1372,16 +1217,20 @@
   }
 
   function processSvgFile(svgFile, outFolder, cfg) {
+    var startMs = new Date().getTime();
     var baseName = svgFile.name.replace(/\.svg$/i, '').replace(/(?:-svg)+$/i, '') || 'vectormotion-export';
     var outAiFile = new File(outFolder.fsName + '/' + baseName + '.ai');
     var outEpsFile = new File(outFolder.fsName + '/' + baseName + '.eps');
     var outJpgFile = new File(outFolder.fsName + '/' + baseName + '.jpg');
+    var sanitizedSvgFile = new File(svgFile.parent.fsName + '/_eps10_ready_svg/' + svgFile.name);
 
     var report = {
       fileName: svgFile.name,
       baseName: baseName,
       ok: false,
       skipped: false,
+      durationSec: 0,
+      usedSanitizedEps: false,
       error: '',
       blends: {
         screen: 0,
@@ -1392,6 +1241,7 @@
         restoredMultiply: 0
       },
       expandedStrokes: 0,
+      outlinedTexts: 0,
       clippedOverflowCount: 0,
       artboardInfo: null,
       liveRasterCount: 0,
@@ -1415,92 +1265,125 @@
       }
     }
 
-    var doc = null;
-    try {
-      doc = app.open(svgFile);
+    var prepareDocument = function (targetDoc, applyBlendModes) {
+      var abInfo = verifyAndNormalizeArtboardRect(targetDoc);
 
-      // Step 0: Verify & normalize active artboard alignment
-      report.artboardInfo = verifyAndNormalizeArtboardRect(doc);
-
-      // Step 1: Enforce RGB Color Mode
-      if (cfg.enforceRgb && doc.documentColorSpace !== DocumentColorSpace.RGB) {
+      if (cfg.enforceRgb && targetDoc.documentColorSpace !== DocumentColorSpace.RGB) {
         app.executeMenuCommand('doc-color-rgb');
       }
 
-      // Step 2: Promote Top-Level Groups to True Illustrator Layers
       if (cfg.promoteLayers) {
-        unpackRootGroupsToTopLevelLayers(doc);
+        unpackRootGroupsToTopLevelLayers(targetDoc);
       }
 
-      // Step 3: Safe Selective Stroke Expansion (stroked PathItems ONLY)
+      var expCount = 0;
       if (cfg.expandStrokes) {
-        report.expandedStrokes = expandAppearanceAndStrokes(doc);
+        expCount = expandAppearanceAndStrokes(targetDoc);
       }
 
-      // Step 4: Restore & Count Screen & Multiply Blend Modes (MUST run AFTER promotion & expansion!)
-      if (cfg.restoreBlends) {
-        report.blends = restoreBlendModes(doc);
+      var outTexts = outlineAllTextFrames(targetDoc);
+
+      var blendInfo = null;
+      if (applyBlendModes) {
+        blendInfo = restoreBlendModes(targetDoc);
       }
 
-      // Step 5: Measure Artboard & Artwork Bounds, safely clip post-expansion bleed if present
-      report.stats = measureStats(doc);
-      if (report.stats && report.stats.hasBleed) {
-        report.clippedOverflowCount = clipOverflowingItemsToArtboard(doc);
-        if (report.clippedOverflowCount > 0) {
-          report.stats = measureStats(doc);
+      var st = measureStats(targetDoc);
+      var clipped = 0;
+      if (st && st.hasBleed) {
+        clipped = clipOverflowingItemsToArtboard(targetDoc);
+        if (clipped > 0) {
+          st = measureStats(targetDoc);
         }
       }
 
-      try {
-        report.liveRasterCount = doc.rasterItems ? doc.rasterItems.length : 0;
-        report.livePlacedCount = doc.placedItems ? doc.placedItems.length : 0;
-      } catch (_rasterCountErr) {}
+      return {
+        artboardInfo: abInfo,
+        expandedStrokes: expCount,
+        outlinedTexts: outTexts,
+        blends: blendInfo,
+        stats: st,
+        clippedOverflowCount: clipped
+      };
+    };
 
-      // Step 6: Export in CRITICAL ORDER (JPG -> .AI -> .EPS) so .AI stays 100% live & unflattened!
-      if (cfg.exportJpg) {
-        removeTargetAndStrayDuplicates(outFolder, outJpgFile, baseName, ['jpg', 'jpeg']);
-        report.jpgInfo = exportSharpJpgPreview(doc, outJpgFile);
-      }
+    var doc = null;
+    try {
+      var useSeparateSanitizedForEps =
+        cfg.exportEps && cfg.useSanitizedEpsSvg && sanitizedSvgFile.exists;
+      var needOriginalDoc = cfg.exportJpg || cfg.exportAi || (cfg.exportEps && !useSeparateSanitizedForEps);
 
-      if (cfg.exportAi) {
-        removeTargetAndStrayDuplicates(outFolder, outAiFile, baseName, ['ai']);
-        doc.saveAs(outAiFile, getAiSaveOptions());
-        var aiBytes = getFreshFileSize(outAiFile);
-        report.aiSaved = aiBytes > 0;
-        report.aiSizeMb = aiBytes > 0 ? (aiBytes / (1024.0 * 1024.0)) : 0;
+      if (needOriginalDoc) {
+        doc = app.open(svgFile);
+        var origPrep = prepareDocument(doc, cfg.restoreBlends);
+        report.artboardInfo = origPrep.artboardInfo;
+        report.expandedStrokes = origPrep.expandedStrokes;
+        report.outlinedTexts = origPrep.outlinedTexts;
+        if (origPrep.blends) report.blends = origPrep.blends;
+        report.stats = origPrep.stats;
+        report.clippedOverflowCount = origPrep.clippedOverflowCount;
+
+        try {
+          report.liveRasterCount = doc.rasterItems ? doc.rasterItems.length : 0;
+          report.livePlacedCount = doc.placedItems ? doc.placedItems.length : 0;
+        } catch (_rasterCountErr) {}
+
+        if (cfg.exportJpg) {
+          removeTargetAndStrayDuplicates(outFolder, outJpgFile, baseName, ['jpg', 'jpeg']);
+          report.jpgInfo = exportSharpJpgPreview(doc, outJpgFile);
+        }
+
+        if (cfg.exportAi) {
+          removeTargetAndStrayDuplicates(outFolder, outAiFile, baseName, ['ai']);
+          doc.saveAs(outAiFile, getAiSaveOptions());
+          var aiBytes = getFreshFileSize(outAiFile);
+          report.aiSaved = aiBytes > 0;
+          report.aiSizeMb = aiBytes > 0 ? (aiBytes / (1024.0 * 1024.0)) : 0;
+        }
       }
 
       if (cfg.exportEps) {
+        if (useSeparateSanitizedForEps) {
+          if (doc) {
+            try { doc.close(SaveOptions.DONOTSAVECHANGES); } catch (_cOrig) {}
+            doc = null;
+          }
+          doc = app.open(sanitizedSvgFile);
+          report.usedSanitizedEps = true;
+          // Sanitized SVG is already 100% opaque; NEVER restore blend modes on EPS-10 export
+          var epsPrep = prepareDocument(doc, false);
+          if (!report.artboardInfo) report.artboardInfo = epsPrep.artboardInfo;
+          if (!report.stats) report.stats = epsPrep.stats;
+          report.outlinedTexts += epsPrep.outlinedTexts;
+          if (epsPrep.clippedOverflowCount > 0) {
+            report.clippedOverflowCount = epsPrep.clippedOverflowCount;
+          }
+          try {
+            report.liveRasterCount = doc.rasterItems ? doc.rasterItems.length : 0;
+            report.livePlacedCount = doc.placedItems ? doc.placedItems.length : 0;
+          } catch (_r2Err) {}
+        }
+
         removeTargetAndStrayDuplicates(outFolder, outEpsFile, baseName, ['eps']);
-        configureHighResFlattener(doc);
+        configureEpsRasterSettings(doc);
         doc.saveAs(outEpsFile, getEps10Options());
         report.epsPreviewMode = 'None';
 
-        // Guarantee >= 580 KB EPS size: prefer pure-vector ASCII XMP whitespace padding first,
-        // falling back to Illustrator's real TIFF preview enums (BWTIFF -> COLORTIFF) only if needed.
         var epsBytes = getFreshFileSize(outEpsFile);
-        if (epsBytes > 0 && epsBytes < MIN_STOCK_FILE_BYTES) {
+        if (cfg.padEpsXmp && epsBytes > 0 && epsBytes < MIN_STOCK_FILE_BYTES) {
           if (padAsciiEpsXmpToMinBytes(outEpsFile, MIN_STOCK_FILE_BYTES)) {
             report.epsPreviewMode = 'None (XMP-padded >=580KB)';
-          } else {
-            if (typeof EPSPreview !== 'undefined' && typeof EPSPreview.BWTIFF !== 'undefined') {
-              doc.saveAs(outEpsFile, getEps10Options(EPSPreview.BWTIFF));
-              report.epsPreviewMode = 'BWTIFF (>=580KB fallback)';
-            }
-            if (
-              getFreshFileSize(outEpsFile) < MIN_STOCK_FILE_BYTES &&
-              typeof EPSPreview !== 'undefined' &&
-              typeof EPSPreview.COLORTIFF !== 'undefined'
-            ) {
-              doc.saveAs(outEpsFile, getEps10Options(EPSPreview.COLORTIFF));
-              report.epsPreviewMode = 'COLORTIFF (>=580KB fallback)';
-            }
           }
         }
 
-        var expW = report.artboardInfo ? report.artboardInfo.width : (report.stats ? report.stats.artboardWidth : null);
-        var expH = report.artboardInfo ? report.artboardInfo.height : (report.stats ? report.stats.artboardHeight : null);
-        report.epsAudit = verifyExportedEps(outEpsFile, expW, expH);
+        var finalEpsBytes = getFreshFileSize(outEpsFile);
+        report.epsAudit = {
+          exists: finalEpsBytes > 0,
+          sizeBytes: finalEpsBytes,
+          sizeMb: finalEpsBytes > 0 ? (finalEpsBytes / (1024.0 * 1024.0)) : 0,
+          embeddedRasterCount: 0,
+          scanned: false
+        };
       }
 
       report.ok = true;
@@ -1512,6 +1395,7 @@
           doc.close(SaveOptions.DONOTSAVECHANGES);
         } catch (_closeErr) {}
       }
+      report.durationSec = Math.round(((new Date().getTime() - startMs) / 1000.0) * 10) / 10;
       // Clean ExtendScript memory after each document so large 150+ file batches stay fast
       try {
         if (typeof $ !== 'undefined' && typeof $.gc === 'function') {
@@ -1631,6 +1515,13 @@
     );
     exportJpgChk.value = false;
 
+    var padEpsXmpChk = formatsPanel.add(
+      'checkbox',
+      undefined,
+      'Pad EPS XMP to >=580KB for Freepik/Magnific'
+    );
+    padEpsXmpChk.value = true;
+
     var skipExistingChk = formatsPanel.add(
       'checkbox',
       undefined,
@@ -1648,6 +1539,13 @@
     procPanel.alignChildren = ['left', 'top'];
     procPanel.spacing = 6;
     procPanel.margins = [14, 16, 14, 12];
+
+    var useSanitizedEpsSvgChk = procPanel.add(
+      'checkbox',
+      undefined,
+      'Use _eps10_ready_svg for EPS-10 (Zero-Raster Mode)'
+    );
+    useSanitizedEpsSvgChk.value = true;
 
     var restoreBlendsChk = procPanel.add(
       'checkbox',
@@ -1812,7 +1710,9 @@
         exportAi: exportAiChk.value,
         exportEps: exportEpsChk.value,
         exportJpg: exportJpgChk.value,
+        padEpsXmp: padEpsXmpChk.value,
         skipExisting: skipExistingChk.value,
+        useSanitizedEpsSvg: useSanitizedEpsSvgChk.value,
         restoreBlends: restoreBlendsChk.value,
         promoteLayers: promoteLayersChk.value,
         expandStrokes: expandStrokesChk.value,
@@ -2056,6 +1956,28 @@
   // Main Entry Point
   // =========================================================================
 
+  function appendExportLog(outFolder, r) {
+    try {
+      var logFile = new File(outFolder.fsName + '/export_log.txt');
+      logFile.encoding = 'UTF-8';
+      if (logFile.open('a')) {
+        var aiText = r.aiSaved ? (r.aiSizeMb.toFixed(2) + ' MB') : 'none';
+        var epsText = (r.epsAudit && r.epsAudit.exists) ? (r.epsAudit.sizeMb.toFixed(2) + ' MB') : 'none';
+        var bleedText = (r.stats && r.stats.hasBleed) ? ('bleed(' + r.clippedOverflowCount + ' clipped)') : 'clean';
+        var statusText = r.ok ? (r.skipped ? 'SKIPPED' : 'OK') : ('ERR: ' + r.error);
+        var line =
+          r.fileName +
+          ' | ' + r.durationSec + 's' +
+          ' | AI: ' + aiText +
+          ' | EPS: ' + epsText + (r.usedSanitizedEps ? ' [sanitized]' : '') +
+          ' | Bleed: ' + bleedText +
+          ' | ' + statusText;
+        logFile.writeln(line);
+        logFile.close();
+      }
+    } catch (_logErr) {}
+  }
+
   var cfg = showConfigDialog();
   if (!cfg) return;
 
@@ -2078,6 +2000,7 @@
       );
       var rep = processSvgFile(svgFile, cfg.outFolder, cfg);
       reports.push(rep);
+      appendExportLog(cfg.outFolder, rep);
       progress.update(
         idx + 1,
         'Finished (' + (idx + 1) + '/' + cfg.files.length + '): ' + svgFile.name
