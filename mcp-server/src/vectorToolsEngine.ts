@@ -2884,9 +2884,6 @@ export function runCreateWaterReflection(params: {
     }
 
     flushNormalChunk();
-    if (outputGroups.length === 0) {
-      outputGroups.push(`<g clip-path="url(#${escapeXmlAttr(waterlineClipId)})"></g>`);
-    }
 
     // Optional single-level clipped shadowZones (no nested <clipPath>):
     // Mathematically clips each zone polygon against y >= waterlineY and artboard bounds
@@ -3229,9 +3226,11 @@ export function runCreateWaterReflection(params: {
   }
 
   const svg =
-    outputGroups.length === 1 && /^<g(?:\s|>)/.test(outputGroups[0])
-      ? outputGroups[0].replace(/^<g(\s|>)/, '<g data-vm-role="reflection"$1')
-      : `<g data-vm-role="reflection">\n${outputGroups.join('\n')}\n</g>`;
+    outputGroups.length === 0
+      ? ''
+      : outputGroups.length === 1 && /^<g(?:\s|>)/.test(outputGroups[0])
+        ? outputGroups[0].replace(/^<g(\s|>)/, '<g data-vm-role="reflection"$1')
+        : `<g data-vm-role="reflection">\n${outputGroups.join('\n')}\n</g>`;
   const rawFinalMinX = Number.isFinite(warpedMinX)
     ? Math.min(srcMinX - waveAmplitudePx, warpedMinX)
     : srcMinX - waveAmplitudePx;

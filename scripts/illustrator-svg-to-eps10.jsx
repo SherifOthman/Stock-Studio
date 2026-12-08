@@ -120,37 +120,531 @@
   // Built-In Vector Preparation Helpers (Preserves Clean Top-Level Layers)
   // =========================================================================
 
-  function unpackRootGroupsToTopLevelLayers(doc) {
+  function extractTopLevelSvgLayerNamesFromText(svgText) {
+    var names = [];
+    if (!svgText || typeof svgText !== 'string') return names;
+    var len = svgText.length;
+
+    // Locate opening <svg ...> tag cleanly via indexOf (ES3-fast, zero lazy regexes)
+    var lower = svgText.toLowerCase();
+    var svgStart = lower.indexOf('<svg');
+    if (svgStart < 0) return names;
+    var pos = svgText.indexOf('>', svgStart + 4);
+    if (pos < 0) return names;
+    pos++;
+
+    function isHiddenOpenTag(openTag) {
+      var low = openTag.toLowerCase();
+      if (/display\s*=\s*["']\s*none\s*["']/.test(low)) return true;
+      if (/visibility\s*=\s*["']\s*(?:hidden|collapse)\s*["']/.test(low)) return true;
+      var styleMatch = low.match(/style\s*=\s*(?:"([^"]*)"|'([^']*)')/);
+      if (styleMatch) {
+        var styleStr = styleMatch[1] || styleMatch[2] || '';
+        if (/(?:^|;)\s*display\s*:\s*none\s*(?:;|$)/.test(styleStr)) return true;
+        if (/(?:^|;)\s*visibility\s*:\s*(?:hidden|collapse)\s*(?:;|$)/.test(styleStr)) return true;
+      }
+      return false;
+    }
+
+    function extractTagId(openTag) {
+      var m = openTag.match(/\bid\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+      if (!m) return '';
+      return String(m[1] !== undefined ? m[1] : (m[2] || '')).replace(/^\s+|\s+$/g, '');
+    }
+
+    var defsDepth = 0;
+    var gDepth = 0;
+
+    while (pos < len) {
+      var lt = svgText.indexOf('<', pos);
+      if (lt < 0) break;
+
+      // Skip XML comments <!-- ... -->
+      if (svgText.substr(lt, 4) === '<!--') {
+        var cEnd = svgText.indexOf('-->', lt + 4);
+        if (cEnd < 0) break;
+        pos = cEnd + 3;
+        continue;
+      }
+      // Skip CDATA <![CDATA[ ... ]]>
+      if (svgText.substr(lt, 9) === '<![CDATA[') {
+        var cdEnd = svgText.indexOf(']]>', lt + 9);
+        if (cdEnd < 0) break;
+        pos = cdEnd + 3;
+        continue;
+      }
+      // Skip processing instructions <? ... ?>
+      if (svgText.substr(lt, 2) === '<?') {
+        var piEnd = svgText.indexOf('?>', lt + 2);
+        if (piEnd < 0) break;
+        pos = piEnd + 2;
+        continue;
+      }
+
+      var gt = svgText.indexOf('>', lt + 1);
+      if (gt < 0) break;
+
+      var tagText = svgText.slice(lt, gt + 1);
+      var tagLow = lower.slice(lt + 1, gt);
+      var isClose = tagLow.charAt(0) === '/';
+      var isSelfClose = tagText.charAt(tagText.length - 2) === '/';
+      var nameStart = isClose ? 1 : 0;
+      while (nameStart < tagLow.length && (tagLow.charAt(nameStart) === ' ' || tagLow.charAt(nameStart) === '\t' || tagLow.charAt(nameStart) === '\n' || tagLow.charAt(nameStart) === '\r')) {
+        nameStart++;
+      }
+      var nameEnd = nameStart;
+      while (nameEnd < tagLow.length) {
+        var ch = tagLow.charAt(nameEnd);
+        if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '/' || ch === '>') break;
+        nameEnd++;
+      }
+      var tagName = tagLow.slice(nameStart, nameEnd);
+      var colonPos = tagName.indexOf(':');
+      if (colonPos >= 0) tagName = tagName.slice(colonPos + 1);
+
+      if (tagName === 'defs') {
+        if (isClose) {
+          if (defsDepth > 0) defsDepth--;
+        } else if (!isSelfClose) {
+          defsDepth++;
+        }
+      } else if (defsDepth === 0 && tagName === 'g') {
+        if (isClose) {
+          if (gDepth > 0) gDepth--;
+        } else {
+          if (gDepth === 0) {
+            if (!isHiddenOpenTag(tagText)) {
+              names.push(extractTagId(tagText));
+            }
+          }
+          if (!isSelfClose) {
+            gDepth++;
+          }
+        }
+      } else if (defsDepth === 0 && isClose && tagName === 'svg') {
+        break;
+      }
+
+      pos = gt + 1;
+    }
+
+    return names;
+  }
+
+  function extractTopLevelSvgLayerNames(svgFile) {
+    if (!svgFile || !svgFile.exists) return [];
+    var f = new File(svgFile.fsName);
+    f.encoding = 'UTF-8';
+    var content = '';
+    try {
+      if (f.open('r')) {
+        var parts = [];
+        while (!f.eof) {
+          var chunk = f.read(262144);
+          if (!chunk || chunk.length === 0) break;
+          parts.push(chunk);
+        }
+        f.close();
+        content = parts.join('');
+      }
+    } catch (_readSvgErr) {
+      try { f.close(); } catch (_cErr) {}
+      return [];
+    }
+    return extractTopLevelSvgLayerNamesFromText(content);
+  }
+
+  function unlockAndRemoveHiddenItems(doc) {
+    var result = {
+      unlockedCount: 0,
+      removedHiddenCount: 0
+    };
+    if (!doc) return result;
+
+    // Phase A: Unlock EVERY layer, sublayer, and pageItem FIRST so deleting hidden+locked items never throws
+    function unlockItemsRecursive(container) {
+      if (!container) return;
+      try {
+        if (container.layers && container.layers.length > 0) {
+          for (var l = 0; l < container.layers.length; l++) {
+            var subL = container.layers[l];
+            if (!subL) continue;
+            try {
+              if (subL.locked) {
+                subL.locked = false;
+                result.unlockedCount++;
+              }
+            } catch (_ulErr) {}
+            unlockItemsRecursive(subL);
+          }
+        }
+      } catch (_ulArrErr) {}
+      try {
+        if (container.pageItems && container.pageItems.length > 0) {
+          for (var i = 0; i < container.pageItems.length; i++) {
+            var it = container.pageItems[i];
+            if (!it) continue;
+            try {
+              if (it.locked) {
+                it.locked = false;
+                result.unlockedCount++;
+              }
+            } catch (_uiErr) {}
+            if (it.typename === 'GroupItem') {
+              unlockItemsRecursive(it);
+            }
+          }
+        }
+      } catch (_upArrErr) {}
+    }
+
+    unlockItemsRecursive(doc);
+
+    // Phase B: Remove hidden layers/sublayers and hidden pageItems safely
+    // Guard: NEVER remove the last remaining top-level layer and NEVER remove a clipping === true mask path
+    function removeHiddenInContainer(container) {
+      if (!container) return;
+      try {
+        if (container.layers && container.layers.length > 0) {
+          for (var sl = container.layers.length - 1; sl >= 0; sl--) {
+            var subLayer = container.layers[sl];
+            if (!subLayer) continue;
+            if (subLayer.visible === false) {
+              try {
+                subLayer.remove();
+                result.removedHiddenCount++;
+              } catch (_rmSubErr) {}
+            } else {
+              removeHiddenInContainer(subLayer);
+            }
+          }
+        }
+      } catch (_rmSubArrErr) {}
+
+      try {
+        if (container.pageItems && container.pageItems.length > 0) {
+          for (var p = container.pageItems.length - 1; p >= 0; p--) {
+            var item = container.pageItems[p];
+            if (!item) continue;
+            var isClipMask = false;
+            try {
+              if (item.clipping === true) isClipMask = true;
+            } catch (_cmCheckErr) {}
+            if (item.hidden === true && !isClipMask) {
+              try {
+                item.remove();
+                result.removedHiddenCount++;
+              } catch (_rmItemErr) {}
+            } else if (item.typename === 'GroupItem') {
+              removeHiddenInContainer(item);
+            }
+          }
+        }
+      } catch (_rmItemArrErr) {}
+    }
+
+    try {
+      if (doc.layers && doc.layers.length > 0) {
+        for (var tl = doc.layers.length - 1; tl >= 0; tl--) {
+          var topLayer = doc.layers[tl];
+          if (!topLayer) continue;
+          if (topLayer.visible === false) {
+            if (doc.layers.length > 1) {
+              try {
+                topLayer.remove();
+                result.removedHiddenCount++;
+              } catch (_rmTopErr) {}
+            } else {
+              // Last remaining layer: keep layer alive, make visible, and purge hidden contents
+              try {
+                topLayer.visible = true;
+              } catch (_visErr) {}
+              try {
+                for (var lp = topLayer.pageItems.length - 1; lp >= 0; lp--) {
+                  var lastIt = topLayer.pageItems[lp];
+                  if (lastIt && lastIt.clipping !== true) {
+                    lastIt.remove();
+                    result.removedHiddenCount++;
+                  }
+                }
+              } catch (_purgeLastErr) {}
+            }
+          } else {
+            removeHiddenInContainer(topLayer);
+          }
+        }
+      }
+    } catch (_topCleanErr) {}
+
+    return result;
+  }
+
+  function expandAllSymbolItems(doc) {
+    var result = {
+      brokenSymbolsCount: 0,
+      purgedSymbolDefsCount: 0
+    };
+    if (!doc) return result;
+    try {
+      var pass = 0;
+      while (doc.symbolItems && doc.symbolItems.length > 0 && pass < 5) {
+        var brokenThisPass = 0;
+        for (var i = doc.symbolItems.length - 1; i >= 0; i--) {
+          try {
+            var sym = doc.symbolItems[i];
+            if (!sym) continue;
+            if (sym.locked) sym.locked = false;
+            if (sym.hidden) {
+              sym.remove();
+              continue;
+            }
+            sym.breakLink();
+            result.brokenSymbolsCount++;
+            brokenThisPass++;
+          } catch (_symErr) {}
+        }
+        pass++;
+        if (brokenThisPass === 0) break;
+      }
+    } catch (_symLoopErr) {}
+
+    try {
+      if (doc.symbols && doc.symbols.length > 0) {
+        var beforeDefs = doc.symbols.length;
+        doc.symbols.removeAll();
+        var afterDefs = doc.symbols ? doc.symbols.length : 0;
+        result.purgedSymbolDefsCount = Math.max(0, beforeDefs - afterDefs);
+      }
+    } catch (_purgeSymErr) {}
+
+    return result;
+  }
+
+  function cleanupStrayAndGhostPaths(doc) {
+    var removedCount = 0;
+    if (!doc) return 0;
+
+    function walkAndClean(container) {
+      if (!container) return;
+      try {
+        if (container.layers && container.layers.length > 0) {
+          for (var sl = container.layers.length - 1; sl >= 0; sl--) {
+            walkAndClean(container.layers[sl]);
+          }
+        }
+      } catch (_slCleanErr) {}
+
+      try {
+        if (container.pageItems && container.pageItems.length > 0) {
+          for (var i = container.pageItems.length - 1; i >= 0; i--) {
+            var item = container.pageItems[i];
+            if (!item) continue;
+
+            if (item.typename === 'GroupItem') {
+              walkAndClean(item);
+              try {
+                if (item.pageItems && item.pageItems.length === 0) {
+                  item.remove();
+                  removedCount++;
+                }
+              } catch (_rmEmptyGrpErr) {}
+              continue;
+            }
+
+            if (item.typename === 'CompoundPathItem') {
+              try {
+                if (!item.pathItems || item.pathItems.length === 0) {
+                  item.remove();
+                  removedCount++;
+                } else {
+                  for (var ci = 0; ci < item.pathItems.length; ci++) {
+                    var cpSub = item.pathItems[ci];
+                    if (cpSub && cpSub.clipping === true && cpSub.stroked === true) {
+                      try { cpSub.stroked = false; } catch (_cpStrErr) {}
+                    }
+                  }
+                }
+              } catch (_cpCleanErr) {}
+              continue;
+            }
+
+            if (item.typename === 'PathItem') {
+              try {
+                if (item.guides === true) continue;
+                if (item.clipping === true) {
+                  if (item.stroked === true) {
+                    item.stroked = false;
+                  }
+                  continue;
+                }
+                var ptCount = item.pathPoints ? item.pathPoints.length : 0;
+                var isStrayPoint = ptCount <= 1;
+                var isUnpaintedGhost = item.filled !== true && item.stroked !== true;
+                var isZeroArea = false;
+                if (!isStrayPoint && !isUnpaintedGhost) {
+                  try {
+                    var gb = item.geometricBounds;
+                    if (gb && gb.length >= 4) {
+                      var gw = Math.abs(gb[2] - gb[0]);
+                      var gh = Math.abs(gb[1] - gb[3]);
+                      if (gw < 0.01 && gh < 0.01) {
+                        isZeroArea = true;
+                      }
+                    }
+                  } catch (_gbErr) {}
+                }
+                if (isStrayPoint || isUnpaintedGhost || isZeroArea) {
+                  item.remove();
+                  removedCount++;
+                }
+              } catch (_pCleanErr) {}
+            }
+          }
+        }
+      } catch (_piCleanErr) {}
+    }
+
+    try {
+      for (var li = 0; li < doc.layers.length; li++) {
+        walkAndClean(doc.layers[li]);
+      }
+    } catch (_topStrayErr) {}
+
+    return removedCount;
+  }
+
+  function unpackRootGroupsToTopLevelLayers(doc, expectedSvgLayerNames) {
     if (doc.layers.length !== 1) return doc.layers.length;
     var rootLayer = doc.layers[0];
-    if (rootLayer.groupItems.length === 0) return doc.layers.length;
+    var sourceItems = (rootLayer.pageItems && rootLayer.pageItems.length > 0)
+      ? rootLayer.pageItems
+      : rootLayer.groupItems;
+    if (!sourceItems || sourceItems.length === 0) return doc.layers.length;
 
-    // Collect top-level groups in rootLayer (index 0 is frontmost in Illustrator)
-    var groups = [];
-    for (var i = 0; i < rootLayer.groupItems.length; i++) {
-      groups.push(rootLayer.groupItems[i]);
+    function decodeIllustratorName(raw) {
+      if (!raw) return '';
+      var s = String(raw).replace(/^\s+|\s+$/g, '');
+      if (!s) return '';
+      s = s.replace(/_x([0-9A-Fa-f]{2,4})_/g, function (_m, hex) {
+        var code = parseInt(hex, 16);
+        if (!isNaN(code) && code >= 32 && code <= 126) {
+          return String.fromCharCode(code);
+        }
+        return '_';
+      });
+      return s.replace(/^\s+|\s+$/g, '');
+    }
+
+    function isGenericName(name) {
+      if (!name) return true;
+      if (/^<.*>$/.test(name)) return true;
+      if (/^(?:Layer|Group|Clip Group)[_\s-]?\d*$/i.test(name)) return true;
+      return false;
+    }
+
+    function recoverClippedInnerName(grp) {
+      if (!grp || grp.typename !== 'GroupItem' || !grp.pageItems) return '';
+      var candidateGroupName = '';
+      var nonClipItems = [];
+      for (var k = 0; k < grp.pageItems.length; k++) {
+        var ch = grp.pageItems[k];
+        if (!ch) continue;
+        var isMask = false;
+        try {
+          if (ch.clipping === true) isMask = true;
+        } catch (_mErr) {}
+        if (isMask) continue;
+        nonClipItems.push(ch);
+        if (ch.typename === 'GroupItem' && !candidateGroupName) {
+          var dec = decodeIllustratorName(ch.name);
+          if (!isGenericName(dec)) candidateGroupName = dec;
+        }
+      }
+      if (candidateGroupName) return candidateGroupName;
+      if (nonClipItems.length === 1) {
+        var onlyDec = decodeIllustratorName(nonClipItems[0].name);
+        if (!isGenericName(onlyDec)) return onlyDec;
+      }
+      return '';
+    }
+
+    // Collect top-level items in rootLayer (index 0 is frontmost in Illustrator)
+    var rootItems = [];
+    for (var i = 0; i < sourceItems.length; i++) {
+      rootItems.push(sourceItems[i]);
+    }
+
+    var canUseSvgIndexNames =
+      expectedSvgLayerNames &&
+      expectedSvgLayerNames.length === rootItems.length;
+    var usedLayerNames = {};
+
+    function allocateUniqueName(baseName) {
+      if (!usedLayerNames[baseName]) {
+        usedLayerNames[baseName] = true;
+        return baseName;
+      }
+      var idx = 2;
+      while (usedLayerNames[baseName + '_' + idx]) {
+        idx++;
+      }
+      var unique = baseName + '_' + idx;
+      usedLayerNames[unique] = true;
+      return unique;
     }
 
     // Move back-to-front (reverse order) so exact Z-order is preserved
-    for (var j = groups.length - 1; j >= 0; j--) {
-      var grp = groups[j];
-      var layerName = (grp.name && grp.name.length > 0) ? grp.name : ('Layer_' + (groups.length - j));
-      var newLayer = doc.layers.add();
-      newLayer.name = layerName;
+    for (var j = rootItems.length - 1; j >= 0; j--) {
+      var item = rootItems[j];
+      var bottomIdx = (rootItems.length - 1) - j;
 
-      // Preserve clipped groups intact so their clipping mask continues to apply
-      var shouldKeepGroupIntact = false;
-      try {
-        if (grp.clipped === true) shouldKeepGroupIntact = true;
-      } catch (_clipErr) {}
-
-      if (shouldKeepGroupIntact) {
-        grp.move(newLayer, ElementPlacement.PLACEATBEGINNING);
-      } else {
-        while (grp.pageItems.length > 0) {
-          grp.pageItems[grp.pageItems.length - 1].move(newLayer, ElementPlacement.PLACEATBEGINNING);
+      var resolvedName = decodeIllustratorName(item.name);
+      if (isGenericName(resolvedName)) {
+        var innerRecovered = '';
+        try {
+          if (item.typename === 'GroupItem' && item.clipped === true) {
+            innerRecovered = recoverClippedInnerName(item);
+          }
+        } catch (_recErr) {}
+        if (!isGenericName(innerRecovered)) {
+          resolvedName = innerRecovered;
+        } else if (canUseSvgIndexNames) {
+          var svgName = decodeIllustratorName(expectedSvgLayerNames[bottomIdx]);
+          if (!isGenericName(svgName)) {
+            resolvedName = svgName;
+          }
         }
-        grp.remove();
+      }
+      if (!resolvedName || isGenericName(resolvedName)) {
+        resolvedName = 'Layer_' + (bottomIdx + 1);
+      }
+
+      var newLayer = doc.layers.add();
+      newLayer.name = allocateUniqueName(resolvedName);
+
+      if (item.typename === 'GroupItem') {
+        // Preserve clipped groups intact so their clipping mask continues to apply
+        var shouldKeepGroupIntact = false;
+        try {
+          if (item.clipped === true) shouldKeepGroupIntact = true;
+        } catch (_clipErr) {}
+
+        if (shouldKeepGroupIntact) {
+          try {
+            if (!item.name || isGenericName(decodeIllustratorName(item.name))) {
+              item.name = newLayer.name;
+            }
+          } catch (_nmSetErr) {}
+          item.move(newLayer, ElementPlacement.PLACEATBEGINNING);
+        } else {
+          while (item.pageItems.length > 0) {
+            item.pageItems[item.pageItems.length - 1].move(newLayer, ElementPlacement.PLACEATBEGINNING);
+          }
+          item.remove();
+        }
+      } else {
+        // Single-shape top-level SVG <g> collapsed by Illustrator into a bare PathItem/CompoundPathItem
+        item.move(newLayer, ElementPlacement.PLACEATBEGINNING);
       }
     }
 
@@ -473,6 +967,48 @@
               if (isBoundsInsideArtboard(existingMask.visibleBounds)) {
                 continue;
               }
+              // Clamp axis-aligned rectangular clipping masks directly instead of nesting a second clip group
+              if (
+                existingMask.typename === 'PathItem' &&
+                existingMask.closed === true &&
+                existingMask.pathPoints &&
+                existingMask.pathPoints.length === 4
+              ) {
+                var mb = existingMask.geometricBounds;
+                if (mb && mb.length >= 4) {
+                  var isAxisRect = true;
+                  for (var mp = 0; mp < 4; mp++) {
+                    var anc = existingMask.pathPoints[mp].anchor;
+                    var onX = (Math.abs(anc[0] - mb[0]) < 0.05 || Math.abs(anc[0] - mb[2]) < 0.05);
+                    var onY = (Math.abs(anc[1] - mb[1]) < 0.05 || Math.abs(anc[1] - mb[3]) < 0.05);
+                    if (!onX || !onY) {
+                      isAxisRect = false;
+                      break;
+                    }
+                  }
+                  if (isAxisRect) {
+                    var cLeft = Math.max(abLeft, mb[0]);
+                    var cRight = Math.min(abRight, mb[2]);
+                    var cTop = Math.min(abTop, mb[1]);
+                    var cBottom = Math.max(abBottom, mb[3]);
+                    if (cRight > cLeft && cTop > cBottom) {
+                      var clampedPts = [
+                        [cLeft, cTop],
+                        [cRight, cTop],
+                        [cRight, cBottom],
+                        [cLeft, cBottom]
+                      ];
+                      for (var rp = 0; rp < 4; rp++) {
+                        existingMask.pathPoints[rp].anchor = clampedPts[rp];
+                        existingMask.pathPoints[rp].leftDirection = clampedPts[rp];
+                        existingMask.pathPoints[rp].rightDirection = clampedPts[rp];
+                      }
+                      clippedCount++;
+                      continue;
+                    }
+                  }
+                }
+              }
             } catch (_exMaskErr) {}
           }
         }
@@ -600,6 +1136,10 @@
       opacityItemCount: 0,
       blendModeItemCount: 0,
       transparentGradientStopCount: 0,
+      remainingStrokedCount: 0,
+      remainingTextCount: 0,
+      remainingSymbolCount: 0,
+      patternFillCount: 0,
       sampleWarnings: []
     };
 
@@ -607,6 +1147,8 @@
       audit.topLayerCount = doc.layers ? doc.layers.length : 0;
       audit.liveRasterCount = doc.rasterItems ? doc.rasterItems.length : 0;
       audit.livePlacedCount = doc.placedItems ? doc.placedItems.length : 0;
+      audit.remainingTextCount = doc.textFrames ? doc.textFrames.length : 0;
+      audit.remainingSymbolCount = doc.symbolItems ? doc.symbolItems.length : 0;
     } catch (_cntErr) {}
 
     function recordSample(msg) {
@@ -642,6 +1184,27 @@
           recordSample('blendMode=' + String(node.blendingMode) + ' on ' + fullLabel);
         }
       } catch (_bmErr) {}
+
+      if (node.typename === 'PathItem') {
+        try {
+          if (!node.clipping && !node.guides && node.stroked === true && node.strokeWidth > 0) {
+            if (!node.strokeColor || node.strokeColor.typename !== 'NoColor') {
+              audit.remainingStrokedCount++;
+              recordSample('unexpanded stroke on ' + fullLabel);
+            }
+          }
+        } catch (_stAuditErr) {}
+        try {
+          if (node.filled === true && node.fillColor && node.fillColor.typename === 'PatternColor') {
+            audit.patternFillCount++;
+            recordSample('PatternColor fill on ' + fullLabel);
+          }
+          if (node.stroked === true && node.strokeColor && node.strokeColor.typename === 'PatternColor') {
+            audit.patternFillCount++;
+            recordSample('PatternColor stroke on ' + fullLabel);
+          }
+        } catch (_patAuditErr) {}
+      }
     }
 
     function walkContainer(container, prefix) {
@@ -1325,8 +1888,13 @@
       durationSec: 0,
       error: '',
       topLayerCount: 0,
+      unlockedCount: 0,
+      removedHiddenCount: 0,
+      brokenSymbolsCount: 0,
+      purgedSymbolDefsCount: 0,
       expandedStrokes: 0,
       outlinedTexts: 0,
+      removedStrayCount: 0,
       clippedOverflowCount: 0,
       artboardInfo: null,
       liveAudit: null,
@@ -1353,6 +1921,8 @@
       }
     }
 
+    var expectedSvgLayerNames = extractTopLevelSvgLayerNames(svgFile);
+
     var doc = null;
     try {
       doc = app.open(svgFile);
@@ -1365,14 +1935,27 @@
         app.executeMenuCommand('doc-color-rgb');
       }
 
-      // Step 3: Promote top-level SVG groups to true editable Illustrator layers
-      report.topLayerCount = unpackRootGroupsToTopLevelLayers(doc);
+      // Step 3: Unlock ALL layers/items first, then delete hidden layers/items safely
+      var cleanStats = unlockAndRemoveHiddenItems(doc);
+      report.unlockedCount = cleanStats.unlockedCount;
+      report.removedHiddenCount = cleanStats.removedHiddenCount;
 
-      // Step 4: Safe per-layer stroke expansion + auto-outline any stray text frames
+      // Step 4: Promote top-level SVG groups & single-shape roots to true editable Illustrator layers
+      report.topLayerCount = unpackRootGroupsToTopLevelLayers(doc, expectedSvgLayerNames);
+
+      // Step 5: Break any nested symbol instances & purge unused symbol definitions
+      var symStats = expandAllSymbolItems(doc);
+      report.brokenSymbolsCount = symStats.brokenSymbolsCount;
+      report.purgedSymbolDefsCount = symStats.purgedSymbolDefsCount;
+
+      // Step 6: Safe per-layer stroke expansion + auto-outline any stray text frames
       report.expandedStrokes = expandAppearanceAndStrokes(doc);
       report.outlinedTexts = outlineAllTextFrames(doc);
 
-      // Step 5: Exact per-layer/per-item bleed clipping (NEVER wraps whole doc in 1 root clip)
+      // Step 7: Remove stray 1-point paths, unpainted ghost objects, zero-area paths & empty groups
+      report.removedStrayCount = cleanupStrayAndGhostPaths(doc);
+
+      // Step 8: Exact per-layer/per-item bleed clipping (NEVER wraps whole doc in 1 root clip)
       report.stats = measureStats(doc);
       if (report.stats && report.stats.hasBleed) {
         report.clippedOverflowCount = clipOverflowingItemsToArtboard(doc);
@@ -1381,7 +1964,7 @@
         }
       }
 
-      // Step 6: Pre-export live DOM guard (detects uncleaned legacy opacity/blends/rasters)
+      // Step 9: Pre-export live DOM guard (detects uncleaned legacy opacity/blends/rasters/strokes/patterns)
       report.liveAudit = auditLiveDocumentBeforeEps(doc);
 
       // Export 1 (Optional): Art-Optimized JPG Preview
@@ -1784,6 +2367,9 @@
         '   Layers: ' + r.topLayerCount +
         ' | Expanded Strokes: ' + r.expandedStrokes +
         (r.outlinedTexts > 0 ? (' | Outlined Texts: ' + r.outlinedTexts) : '') +
+        (r.brokenSymbolsCount > 0 ? (' | Broken Symbols: ' + r.brokenSymbolsCount) : '') +
+        (r.removedHiddenCount > 0 ? (' | Removed Hidden: ' + r.removedHiddenCount) : '') +
+        (r.removedStrayCount > 0 ? (' | Removed Stray/Ghost: ' + r.removedStrayCount) : '') +
         (r.clippedOverflowCount > 0 ? (' | Per-Layer Bleed Clips: ' + r.clippedOverflowCount) : '')
       );
 
@@ -1793,15 +2379,23 @@
           (r.liveAudit.blendModeItemCount || 0) +
           (r.liveAudit.transparentGradientStopCount || 0) +
           (r.liveAudit.liveRasterCount || 0) +
-          (r.liveAudit.livePlacedCount || 0);
+          (r.liveAudit.livePlacedCount || 0) +
+          (r.liveAudit.remainingStrokedCount || 0) +
+          (r.liveAudit.remainingTextCount || 0) +
+          (r.liveAudit.remainingSymbolCount || 0) +
+          (r.liveAudit.patternFillCount || 0);
         if (liveIssues > 0) {
           qcWarnCount++;
           lines.push(
-            '   PRE-EXPORT WARNING (Uncleaned Legacy SVG): ' +
+            '   PRE-EXPORT WARNING (Uncleaned DOM): ' +
             'opacity<100%=' + r.liveAudit.opacityItemCount +
             ', blendModes=' + r.liveAudit.blendModeItemCount +
             ', alphaGradStops=' + r.liveAudit.transparentGradientStopCount +
-            ', liveRasters=' + (r.liveAudit.liveRasterCount + r.liveAudit.livePlacedCount)
+            ', liveRasters=' + (r.liveAudit.liveRasterCount + r.liveAudit.livePlacedCount) +
+            ', unexpandedStrokes=' + (r.liveAudit.remainingStrokedCount || 0) +
+            ', liveText=' + (r.liveAudit.remainingTextCount || 0) +
+            ', symbols=' + (r.liveAudit.remainingSymbolCount || 0) +
+            ', patternFills=' + (r.liveAudit.patternFillCount || 0)
           );
           if (r.liveAudit.sampleWarnings && r.liveAudit.sampleWarnings.length > 0) {
             lines.push('     Samples: ' + r.liveAudit.sampleWarnings.join('; '));
@@ -1938,9 +2532,20 @@
           var liveIssues =
             (r.liveAudit.opacityItemCount || 0) +
             (r.liveAudit.blendModeItemCount || 0) +
-            (r.liveAudit.transparentGradientStopCount || 0);
+            (r.liveAudit.transparentGradientStopCount || 0) +
+            (r.liveAudit.remainingStrokedCount || 0) +
+            (r.liveAudit.remainingTextCount || 0) +
+            (r.liveAudit.remainingSymbolCount || 0) +
+            (r.liveAudit.patternFillCount || 0);
           if (liveIssues > 0) {
-            liveWarn = ' | LegacyDOM(op=' + r.liveAudit.opacityItemCount + ',bm=' + r.liveAudit.blendModeItemCount + ',gs=' + r.liveAudit.transparentGradientStopCount + ')';
+            liveWarn =
+              ' | LiveDOM(op=' + r.liveAudit.opacityItemCount +
+              ',bm=' + r.liveAudit.blendModeItemCount +
+              ',gs=' + r.liveAudit.transparentGradientStopCount +
+              ',st=' + (r.liveAudit.remainingStrokedCount || 0) +
+              ',tx=' + (r.liveAudit.remainingTextCount || 0) +
+              ',sy=' + (r.liveAudit.remainingSymbolCount || 0) +
+              ',pt=' + (r.liveAudit.patternFillCount || 0) + ')';
           }
         }
         var statusText = r.ok ? (r.skipped ? 'SKIPPED' : 'OK') : ('ERR: ' + r.error);

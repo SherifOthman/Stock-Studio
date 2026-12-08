@@ -363,6 +363,80 @@ function resolveEffectiveFill(el: Element): string {
   return '#000000';
 }
 
+function resolveEffectiveStroke(el: Element): string {
+  let curr: Element | null = el;
+  while (curr && curr.tagName.toLowerCase() !== 'svg') {
+    const styleMap = parseInlineStyle(curr.getAttribute('style'));
+    const raw = styleMap.get('stroke') ?? curr.getAttribute('stroke');
+    if (raw !== null && raw !== undefined && raw.trim() !== '' && raw.trim().toLowerCase() !== 'inherit') {
+      return raw.trim();
+    }
+    curr = curr.parentElement;
+  }
+  const svgRoot = el.ownerDocument?.documentElement;
+  if (svgRoot) {
+    const styleMap = parseInlineStyle(svgRoot.getAttribute('style'));
+    const raw = styleMap.get('stroke') ?? svgRoot.getAttribute('stroke');
+    if (raw !== null && raw !== undefined && raw.trim() !== '') {
+      return raw.trim();
+    }
+  }
+  return 'none';
+}
+
+function resolveEffectiveStrokeWidth(el: Element): number {
+  let curr: Element | null = el;
+  while (curr && curr.tagName.toLowerCase() !== 'svg') {
+    const styleMap = parseInlineStyle(curr.getAttribute('style'));
+    const raw = styleMap.get('stroke-width') ?? curr.getAttribute('stroke-width');
+    if (raw !== null && raw !== undefined && raw.trim() !== '' && raw.trim().toLowerCase() !== 'inherit') {
+      const n = Number.parseFloat(raw.trim());
+      if (Number.isFinite(n)) return n;
+    }
+    curr = curr.parentElement;
+  }
+  return 1;
+}
+
+function isStraySinglePointPathData(d: string): boolean {
+  const cmds = parseSvgPathCommands(d);
+  if (cmds.length === 0) return true;
+  let hasDrawSegment = false;
+  for (const cmd of cmds) {
+    const upper = cmd.upper;
+    if (upper === 'Z') continue;
+    if (upper === 'M') {
+      // Subsequent coordinate pairs after the initial M/m pair are implicit L/l segments
+      if (cmd.args.length > 2) {
+        hasDrawSegment = true;
+        break;
+      }
+      continue;
+    }
+    if (cmd.args.length > 0) {
+      hasDrawSegment = true;
+      break;
+    }
+  }
+  return !hasDrawSegment;
+}
+
+function isOpenPolylinePoints(rawPoints: string | null): boolean {
+  if (!rawPoints) return false;
+  const nums = rawPoints.match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g);
+  if (!nums || nums.length < 4) return false;
+  const x0 = Number.parseFloat(nums[0]);
+  const y0 = Number.parseFloat(nums[1]);
+  const lastPairIdx = nums.length - (nums.length % 2 === 0 ? 2 : 3);
+  if (lastPairIdx < 2) return false;
+  const xEnd = Number.parseFloat(nums[lastPairIdx]);
+  const yEnd = Number.parseFloat(nums[lastPairIdx + 1]);
+  if (!Number.isFinite(x0) || !Number.isFinite(y0) || !Number.isFinite(xEnd) || !Number.isFinite(yEnd)) {
+    return false;
+  }
+  return Math.hypot(xEnd - x0, yEnd - y0) > 0.5;
+}
+
 function isOpenFilledPathData(d: string | null): boolean {
   if (!d) return false;
   const trimmed = d.trim();
@@ -1408,6 +1482,34 @@ export function runStockAudit(
       });
     }
 
+    // 2b. <use> / <symbol> references & <pattern> paint servers (STRICTLY BANNED for EPS-10 & stock buyers)
+    if (tag === 'use' || tag === 'symbol') {
+      issues.push({
+        id: nextId(),
+        code: 'SVG_USE_OR_SYMBOL',
+        severity: 'FAIL',
+        layerId,
+        elementTag: tag,
+        ...indexProp,
+        message: `Banned <${tag}> element found${layerId ? ` in ${layerId}` : ''}. Expand all symbols/<use> instances into plain inline vector paths before commercial EPS-10 export.`,
+        autoFixable: false,
+      });
+    }
+
+    if (tag === 'pattern') {
+      const patId = (el.getAttribute('id') || '').trim();
+      issues.push({
+        id: nextId(),
+        code: 'SVG_PATTERN_PAINT',
+        severity: 'FAIL',
+        layerId,
+        elementTag: 'pattern',
+        ...indexProp,
+        message: `Banned SVG <pattern${patId ? ` id="${patId}"` : ''}> paint server found. Pattern swatches can rasterize or break in Illustrator EPS-10 — expand repeated motifs into plain vector paths.`,
+        autoFixable: false,
+      });
+    }
+
     // 3. SVG Filters / Blurs
     if (
       tag === 'filter' ||
@@ -1613,8 +1715,9 @@ export function runStockAudit(
       recordInfo('CLIP_OR_MASK_COMPLEXITY');
     }
 
-    // 6. Broken Empty & Open Filled Path Checks (Strict Blocking Errors)
-    if (tag === 'path' && !el.closest('defs')) {
+    // 6. Broken Empty, Stray Single-Point, Zero-Area, Unpainted Ghost & Open Filled Path Checks
+    const inDefsOrClip = Boolean(el.closest('defs, clipPath, clippath, mask'));
+    if (tag === 'path' && !inDefsOrClip) {
       const d = el.getAttribute('d');
       if (!d || !d.trim()) {
         issues.push({
@@ -1628,21 +1731,111 @@ export function runStockAudit(
           autoFixable: true,
         });
       } else {
-        const effectiveFill = resolveEffectiveFill(el).toLowerCase();
-        if (effectiveFill !== 'none' && effectiveFill !== 'transparent') {
-          if (isOpenFilledPathData(d)) {
-            issues.push({
-              id: nextId(),
-              code: 'OPEN_FILLED_PATH',
-              severity: 'FAIL',
-              layerId,
-              elementTag: 'path',
-              ...indexProp,
-              message: `Filled <path> is not closed with Z${layerId ? ` in ${layerId}` : ''}${elementIndex !== undefined ? ` (pathIndex ${elementIndex})` : ''}. Close filled paths or set fill="none" for EPS 10 safety.`,
-              autoFixable: false,
-            });
+        if (isStraySinglePointPathData(d)) {
+          issues.push({
+            id: nextId(),
+            code: 'STRAY_OR_ZERO_AREA_SHAPE',
+            severity: 'WARN',
+            layerId,
+            elementTag: 'path',
+            ...indexProp,
+            message: `Stray single-point <path> with no drawing commands${layerId ? ` in ${layerId}` : ''}${elementIndex !== undefined ? ` (pathIndex ${elementIndex})` : ''}. Remove stray anchor points before stock submission.`,
+            autoFixable: true,
+          });
+        } else {
+          const effectiveFill = resolveEffectiveFill(el).toLowerCase();
+          if (effectiveFill !== 'none' && effectiveFill !== 'transparent') {
+            if (isOpenFilledPathData(d)) {
+              issues.push({
+                id: nextId(),
+                code: 'OPEN_FILLED_PATH',
+                severity: 'FAIL',
+                layerId,
+                elementTag: 'path',
+                ...indexProp,
+                message: `Filled <path> is not closed with Z${layerId ? ` in ${layerId}` : ''}${elementIndex !== undefined ? ` (pathIndex ${elementIndex})` : ''}. Close filled paths or set fill="none" for EPS 10 safety.`,
+                autoFixable: false,
+              });
+            }
           }
         }
+      }
+    }
+
+    if (tag === 'polyline' && !inDefsOrClip && isElementVisible(el)) {
+      const effectiveFill = resolveEffectiveFill(el).toLowerCase();
+      if (effectiveFill !== 'none' && effectiveFill !== 'transparent' && isOpenPolylinePoints(el.getAttribute('points'))) {
+        issues.push({
+          id: nextId(),
+          code: 'OPEN_FILLED_POLYLINE',
+          severity: 'WARN',
+          layerId,
+          elementTag: 'polyline',
+          ...indexProp,
+          message: `Filled <polyline> is open${layerId ? ` in ${layerId}` : ''}. Shutterstock flags open filled paths — convert to a closed <polygon> or set fill="none".`,
+          autoFixable: false,
+        });
+      }
+    }
+
+    // 6a. Zero-area primitive & unpainted ghost shape hygiene checks (Adobe Stock / Freepik / Shutterstock)
+    if (!inDefsOrClip && DRAWABLE_TAGS.has(tag) && isElementVisible(el)) {
+      let zeroAreaDetail: string | null = null;
+      if (tag === 'rect') {
+        const w = Number.parseFloat(el.getAttribute('width') || '0');
+        const h = Number.parseFloat(el.getAttribute('height') || '0');
+        if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
+          zeroAreaDetail = `<rect width="${el.getAttribute('width') ?? '0'}" height="${el.getAttribute('height') ?? '0'}">`;
+        }
+      } else if (tag === 'circle') {
+        const r = Number.parseFloat(el.getAttribute('r') || '0');
+        if (!Number.isFinite(r) || r <= 0) {
+          zeroAreaDetail = `<circle r="${el.getAttribute('r') ?? '0'}">`;
+        }
+      } else if (tag === 'ellipse') {
+        const rx = Number.parseFloat(el.getAttribute('rx') || '0');
+        const ry = Number.parseFloat(el.getAttribute('ry') || '0');
+        if (!Number.isFinite(rx) || !Number.isFinite(ry) || rx <= 0 || ry <= 0) {
+          zeroAreaDetail = `<ellipse rx="${el.getAttribute('rx') ?? '0'}" ry="${el.getAttribute('ry') ?? '0'}">`;
+        }
+      } else if (tag === 'line') {
+        const x1 = Number.parseFloat(el.getAttribute('x1') || '0');
+        const y1 = Number.parseFloat(el.getAttribute('y1') || '0');
+        const x2 = Number.parseFloat(el.getAttribute('x2') || '0');
+        const y2 = Number.parseFloat(el.getAttribute('y2') || '0');
+        if (Number.isFinite(x1) && Number.isFinite(y1) && Number.isFinite(x2) && Number.isFinite(y2) && Math.hypot(x2 - x1, y2 - y1) < 1e-3) {
+          zeroAreaDetail = `zero-length <line>`;
+        }
+      }
+      if (zeroAreaDetail) {
+        issues.push({
+          id: nextId(),
+          code: 'STRAY_OR_ZERO_AREA_SHAPE',
+          severity: 'WARN',
+          layerId,
+          elementTag: tag,
+          ...indexProp,
+          message: `Zero-area ${zeroAreaDetail}${layerId ? ` in ${layerId}` : ''}. Remove degenerate zero-area primitives before export.`,
+          autoFixable: true,
+        });
+      }
+
+      const effFill = tag === 'line' ? 'none' : resolveEffectiveFill(el).toLowerCase();
+      const effStroke = resolveEffectiveStroke(el).toLowerCase();
+      const effStrokeWidth = resolveEffectiveStrokeWidth(el);
+      const hasVisibleFill = effFill !== 'none' && effFill !== 'transparent';
+      const hasVisibleStroke = effStroke !== '' && effStroke !== 'none' && effStroke !== 'transparent' && effStrokeWidth > 0;
+      if (!hasVisibleFill && !hasVisibleStroke) {
+        issues.push({
+          id: nextId(),
+          code: 'UNPAINTED_GHOST_SHAPE',
+          severity: 'WARN',
+          layerId,
+          elementTag: tag,
+          ...indexProp,
+          message: `Unpainted ghost <${tag}> (no visible fill or stroke)${layerId ? ` in ${layerId}` : ''}. Remove invisible ghost objects before stock submission.`,
+          autoFixable: true,
+        });
       }
     }
 
@@ -1979,9 +2172,50 @@ export function runStockAudit(
     return Boolean(id && !id.startsWith('__VM_') && child.getAttribute('data-vm-internal') !== 'true');
   });
 
-  // 8. Loose Root-Level Shadow_* (`REDUNDANT_WRAPPER_OR_LOOSE_SHADOW`) & Redundant Single-Child <g> Wrappers
+  // 8. Generic/Duplicate Top-Level Layer Names, Loose Root Shadow_* & Redundant Single-Child <g> Wrappers
   const topLevelLeafIds = new Set<string>();
   const looseShadowRe = /^(?:Shadow|CastShadow|ContactShadow)(?:_|$)|(?:_Shadow|_CastShadow|_ContactShadow)$/i;
+  const genericLayerNameRe = /^(?:Layer|Group|Asset|Item)[_\s-]?\d+$/i;
+
+  const seenGroupIds = new Set<string>();
+  for (const child of Array.from(svg.children)) {
+    if (child.tagName.toLowerCase() !== 'g') continue;
+    const rawGid = (child.getAttribute('id') || '').trim();
+    if (rawGid.startsWith('__VM_') || child.getAttribute('data-vm-internal') === 'true') continue;
+    if (!isElementVisible(child)) continue;
+    if (!rawGid || genericLayerNameRe.test(rawGid)) {
+      issues.push({
+        id: nextId(),
+        code: 'GENERIC_LAYER_NAME',
+        severity: 'WARN',
+        layerId: rawGid || undefined,
+        elementTag: 'g',
+        message: rawGid
+          ? `Generic top-level layer name "${rawGid}". Use a descriptive semantic English layer ID (e.g. BG_Sky, Hero_Cabin, Prop_Lantern) for Adobe Stock / Freepik buyer usability.`
+          : `Unnamed top-level <g> layer directly under <svg>. Assign a descriptive semantic id="..." so Illustrator does not fall back to generic Layer_N names.`,
+        autoFixable: false,
+      });
+    }
+  }
+  for (const gEl of Array.from(svg.querySelectorAll('g[id]'))) {
+    if (gEl.closest('defs') || !isElementVisible(gEl)) continue;
+    const gid = (gEl.getAttribute('id') || '').trim();
+    if (!gid || gid.startsWith('__VM_') || gEl.getAttribute('data-vm-internal') === 'true') continue;
+    if (seenGroupIds.has(gid)) {
+      issues.push({
+        id: nextId(),
+        code: 'GENERIC_LAYER_NAME',
+        severity: 'WARN',
+        layerId: gid,
+        elementTag: 'g',
+        message: `Duplicate <g id="${gid}"> detected. Unique group IDs prevent Illustrator SVG import collisions and fallback Layer_N naming.`,
+        autoFixable: false,
+      });
+    } else {
+      seenGroupIds.add(gid);
+    }
+  }
+
   for (const grp of topLevelManagedGroups) {
     const gid = grp.getAttribute('id')?.trim() || '';
     const hasChildManagedGroup = Array.from(grp.children).some(

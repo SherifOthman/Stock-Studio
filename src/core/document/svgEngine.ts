@@ -3975,12 +3975,31 @@ export function prepareExportSvg(
     options.backgroundColor
   );
 
-  // Remove hidden layers first if excluded so they don't claim clean IDs or <defs>
+  // Remove all hidden layers & hidden leaf elements (including inline style) if excluded
+  // so hidden junk never survives into Illustrator .AI/.EPS or claims clean IDs/<defs>
   if (!options.includeHiddenLayers) {
-    for (const child of Array.from(
-      svg.querySelectorAll('g[display="none"], g[visibility="hidden"]')
-    )) {
-      child.remove();
+    const isHiddenStyleOrAttr = (el: Element): boolean => {
+      const dispAttr = (el.getAttribute('display') || '').trim().toLowerCase();
+      const visAttr = (el.getAttribute('visibility') || '').trim().toLowerCase();
+      if (dispAttr === 'none' || visAttr === 'hidden' || visAttr === 'collapse') return true;
+      const styleAttr = el.getAttribute('style') || '';
+      if (styleAttr) {
+        for (const part of styleAttr.split(';')) {
+          const colonIdx = part.indexOf(':');
+          if (colonIdx === -1) continue;
+          const k = part.slice(0, colonIdx).trim().toLowerCase();
+          const v = part.slice(colonIdx + 1).trim().toLowerCase();
+          if (k === 'display' && v === 'none') return true;
+          if (k === 'visibility' && (v === 'hidden' || v === 'collapse')) return true;
+        }
+      }
+      return false;
+    };
+    for (const el of Array.from(svg.querySelectorAll('*')).reverse()) {
+      if (el.closest('defs')) continue;
+      if (isHiddenStyleOrAttr(el)) {
+        el.remove();
+      }
     }
   }
 
@@ -4083,29 +4102,103 @@ export function prepareExportSvg(
       }
     }
 
-    // Helper: detect if an element already carries a clip-path whose <clipPath> <rect>s are strictly within [0, width] x [0, height]
+    // Helper: detect if an element already carries a clip-path whose <clipPath> shapes
+    // (<rect>, <polygon>, or <path>) are strictly within [0, width] x [0, height]
     const isAlreadyClippedWithinArtboard = (el: Element): boolean => {
       const rawClip = (el.getAttribute('clip-path') || '').trim();
       const match = rawClip.match(/url\(\s*['"]?#([^)'"\s]+)['"]?\s*\)/i);
       if (!match) return false;
       const cp = svg.querySelector(`defs clipPath[id="${CSS.escape(match[1])}"]`);
-      if (!cp) return false;
-      const rects = Array.from(cp.querySelectorAll('rect'));
-      if (rects.length === 0 || rects.length !== cp.children.length) return false;
+      if (!cp || cp.children.length === 0) return false;
       const elMat = getElementWorldMatrix2D(el);
-      for (const r of rects) {
-        const rx = Number.parseFloat(r.getAttribute('x') || '0');
-        const ry = Number.parseFloat(r.getAttribute('y') || '0');
-        const rw = Number.parseFloat(r.getAttribute('width') || '0');
-        const rh = Number.parseFloat(r.getAttribute('height') || '0');
-        if (!Number.isFinite(rx) || !Number.isFinite(ry) || !Number.isFinite(rw) || !Number.isFinite(rh)) {
-          return false;
-        }
-        const tb = transformLocalBoundsByMatrix2D(
-          { minX: rx, minY: ry, maxX: rx + rw, maxY: ry + rh },
-          elMat
-        );
-        if (tb.minX < -0.5 || tb.minY < -0.5 || tb.maxX > width + 0.5 || tb.maxY > height + 0.5) {
+      const ptOutside = (x: number, y: number): boolean => {
+        const pt = applyMatrix2D(elMat, x, y);
+        return pt.x < -0.5 || pt.y < -0.5 || pt.x > width + 0.5 || pt.y > height + 0.5;
+      };
+      for (const shape of Array.from(cp.children)) {
+        const sTag = shape.tagName.toLowerCase();
+        if (sTag === 'rect') {
+          const rx = Number.parseFloat(shape.getAttribute('x') || '0');
+          const ry = Number.parseFloat(shape.getAttribute('y') || '0');
+          const rw = Number.parseFloat(shape.getAttribute('width') || '0');
+          const rh = Number.parseFloat(shape.getAttribute('height') || '0');
+          if (!Number.isFinite(rx) || !Number.isFinite(ry) || !Number.isFinite(rw) || !Number.isFinite(rh)) {
+            return false;
+          }
+          const tb = transformLocalBoundsByMatrix2D(
+            { minX: rx, minY: ry, maxX: rx + rw, maxY: ry + rh },
+            elMat
+          );
+          if (tb.minX < -0.5 || tb.minY < -0.5 || tb.maxX > width + 0.5 || tb.maxY > height + 0.5) {
+            return false;
+          }
+        } else if (sTag === 'polygon') {
+          const nums = (shape.getAttribute('points') || '').match(/-?\d*\.?\d+(?:e[+-]?\d+)?/gi);
+          if (!nums || nums.length < 6) return false;
+          for (let i = 0; i + 1 < nums.length; i += 2) {
+            const px = Number.parseFloat(nums[i]);
+            const py = Number.parseFloat(nums[i + 1]);
+            if (!Number.isFinite(px) || !Number.isFinite(py) || ptOutside(px, py)) {
+              return false;
+            }
+          }
+        } else if (sTag === 'path') {
+          const cmds = parseSvgPathCommands(shape.getAttribute('d') || '');
+          if (cmds.length === 0) return false;
+          let cx = 0;
+          let cy = 0;
+          let sx = 0;
+          let sy = 0;
+          let checkedAny = false;
+          for (const { upper, rel, args } of cmds) {
+            if (upper === 'Z') {
+              cx = sx;
+              cy = sy;
+            } else if (upper === 'M' || upper === 'L' || upper === 'T') {
+              cx = rel ? cx + args[0] : args[0];
+              cy = rel ? cy + args[1] : args[1];
+              if (upper === 'M') {
+                sx = cx;
+                sy = cy;
+              }
+              checkedAny = true;
+              if (ptOutside(cx, cy)) return false;
+            } else if (upper === 'H') {
+              cx = rel ? cx + args[0] : args[0];
+              checkedAny = true;
+              if (ptOutside(cx, cy)) return false;
+            } else if (upper === 'V') {
+              cy = rel ? cy + args[0] : args[0];
+              checkedAny = true;
+              if (ptOutside(cx, cy)) return false;
+            } else if (upper === 'C') {
+              const [x1, y1, x2, y2, x, y] = args;
+              checkedAny = true;
+              if (
+                ptOutside(rel ? cx + x1 : x1, rel ? cy + y1 : y1) ||
+                ptOutside(rel ? cx + x2 : x2, rel ? cy + y2 : y2)
+              ) {
+                return false;
+              }
+              cx = rel ? cx + x : x;
+              cy = rel ? cy + y : y;
+              if (ptOutside(cx, cy)) return false;
+            } else if (upper === 'S' || upper === 'Q') {
+              const [x1, y1, x, y] = args;
+              checkedAny = true;
+              if (ptOutside(rel ? cx + x1 : x1, rel ? cy + y1 : y1)) return false;
+              cx = rel ? cx + x : x;
+              cy = rel ? cy + y : y;
+              if (ptOutside(cx, cy)) return false;
+            } else if (upper === 'A') {
+              cx = rel ? cx + args[5] : args[5];
+              cy = rel ? cy + args[6] : args[6];
+              checkedAny = true;
+              if (ptOutside(cx, cy)) return false;
+            }
+          }
+          if (!checkedAny) return false;
+        } else {
           return false;
         }
       }

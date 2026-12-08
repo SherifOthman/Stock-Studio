@@ -5,7 +5,7 @@ description: Commercial stock vector Art-Director workflow for VectorMotion Stud
 
 # VectorMotion Studio Art-Director Workflow
 
-Operate **VectorMotion Studio** strictly in **pure Adobe Illustrator Vector Mode** (static commercial SVG / EPS-10 illustration). Never treat scenes as video or animation work.
+Operate **VectorMotion Studio** strictly in **pure Adobe Illustrator Vector Mode** (commercial Adobe Stock, Freepik & Shutterstock SVG / `.AI` / EPS-10 illustration). Never treat scenes as video or animation work.
 
 ## 1. Safe Tab & Default 16 MP Stock Artboard
 - **Protect Existing Work:** Before starting a brand-new scene, check the active canvas (`list_document_tabs` / `inspect_scene`). If the active tab already contains user artwork, call `create_document_tab` first instead of wiping it with `clear_canvas`.
@@ -16,43 +16,46 @@ Operate **VectorMotion Studio** strictly in **pure Adobe Illustrator Vector Mode
   - Square 1:1: `1:1-3k` = **`4000×4000`** (16.0 MP)
   - Portrait 9:16: `9:16-4k` = **`3000×5334`** (~16.0 MP)
 
-## 2. Commercial Vector Craft & 100% Opaque EPS-10 Standard (Non-Negotiable)
+## 2. Phase 1 — Strict 100% Opaque EPS-10 Craft & Lighting Rules
 - **100% Original Geometry:** Author crisp Bézier paths and geometric primitives directly. Reuse private `workspace/my-kit/` components via `list_kit` & `insert_from_kit` when appropriate, and save reusable hero props with `save_to_kit`.
-- **Full Artistic Freedom (100% Opaque Pure Vector):** Choose any vector illustration style appropriate to the brief (flat, cel-shaded, gradients, semi-3D, atmospheric/luminous, isometric, editorial, stylized characters, etc.) using **100% opaque `#RRGGBB` fills/strokes, 100% opaque `<linearGradient>` / `<radialGradient>`, and pure vector `<clipPath>`**.
-- **STRICTLY BANNED (Hard-Blocked on Export):**
-  - NO live transparency: `opacity < 1`, `fill-opacity < 1`, `stroke-opacity < 1`, `stop-opacity < 1`, `rgba()`, `#RGBA`, `#RRGGBBAA`, or `transparent`.
-  - NO CSS `mix-blend-mode` (`screen`, `multiply`, `overlay`, etc.) and NO legacy `*_Screen` / `*_Multiply` blend markers.
-  - NO SVG `<filter>` / `<fe*>` blurs or drop-shadows, NO `<mask>`, NO embedded raster `<image>`, and NO live `<text>` / `<tspan>`.
-  - Keep filled `<path>` shapes closed with `Z` (or set `fill="none"` for open strokes), and NEVER offset `<radialGradient>` `fx`/`fy` from `cx`/`cy`.
-- **Opaque EPS-10 Lighting & Shadow Craft Rules (Mandatory):**
-  1. **No Floating Glow Discs (Baked Surface Glow):** Never place standalone `<circle>`/`<ellipse>` radial glows over gradient walls, skies, floors, or water (an opaque single-hex edge clashes against varying gradients). Bake warm/cool light directly into the receiving surface's own `<radialGradient gradientUnits="userSpaceOnUse">` centered on the light source (`cx`, `cy`, `r`, zero `fx`/`fy` offset). For multi-pane windows, split glass panes cleanly along mullions so each pane carries its own baked radial gradient. For soffit/recessed downlights, bake warm downward light directly into the upper shadow/concrete band.
-  2. **Clipped Texture Darkening Under Opaque Shadows:** Match the outer stop of opaque shadow gradients to the exact local surface hex so edges dissolve seamlessly. When an opaque shadow crosses surface seams or textures (wood planks, deck slats, concrete joints, floor tiles), re-draw intersecting texture lines inside a `<clipPath>` matching the shadow polygon, darkened ~25–30%, geometrically clipped to the shadow's own bounding box (or use `project_shadow` with `preserveTexture: true` and `textureLinesLayerId`) so every prop stays cleanly isolatable.
-  3. **No Flat Slab Shadows Over Water Reflections:** Never place a wide solid opaque dark polygon over `Lake_*Reflection` layers (it erases ripples and reflections). Instead, either use tight contact shadows strictly under overhanging beams/aprons, OR darken reflection shapes directly inside the reflection pass via `create_water_reflection(..., opaqueBake: true, shadowZones: [...])`.
-  4. **Legacy File Cleanup Standard Workflow:** (a) save a backup first (`backup_gallery_project`), (b) replace floating/translucent glows with **Baked Surface Glow**, (c) replace prop/surface shadows with **Clipped Texture Darkening**, (d) regenerate water reflections with `opaqueBake: true` (plus `shadowZones` where overhangs shade the water), and (e) verify `0 FAIL / 0 WARN` via `run_stock_audit` and export strictly without `allowLegacyUnsafe`.
-  5. **Strict Artboard Bounds (Geometric Trimming):** Never leave path vertices, strokes, or Bézier control points extending outside `[0..width, 0..height]`; mathematically trim/clip geometry to artboard bounds instead of relying solely on `Artboard_Clip` (which can still leave oversized bounding boxes in Illustrator).
-  - **Glass & Cross-Object Sunlight:** Use crisp layered opaque vector geometry (pre-tinted opaque glass gradients, opaque bevel/rim strips) and paint cross-object sunlit zones directly onto each receiving surface instead of draping translucent washes across contrasting objects.
+- **Full Artistic Freedom (100% Opaque Pure Vector):** Choose any vector illustration style appropriate to the brief using **100% opaque `#RRGGBB` fills/strokes, 100% opaque `<linearGradient>` / `<radialGradient>`, and pure vector `<clipPath>`**.
+- **HARD BANS (`run_stock_audit` = `FAIL`, `export_clean_svg` = HARD-BLOCKED):**
+  - ZERO live transparency: `opacity < 1`, `fill-opacity < 1`, `stroke-opacity < 1`, `stop-opacity < 1`, `rgba()`, `#RGBA`, `#RRGGBBAA`, or `transparent`.
+  - ZERO CSS `mix-blend-mode` (`screen`, `multiply`, `overlay`, etc.) and ZERO legacy `*_Screen` / `*_Multiply` blend markers.
+  - ZERO SVG `<filter>` / `<fe*>` blurs or drop-shadows, ZERO `<mask>`, ZERO embedded raster `<image>`, and ZERO live `<text>` / `<tspan>`.
+  - ZERO `<use>`, `<symbol>`, or `<pattern>` paint servers (expand repeated motifs into plain inline vector paths — `data-vm-pattern="true"` seamless-pattern metadata is separate and allowed).
+  - ZERO unclosed filled `<path>` (always end with `Z`, or set `fill="none"` for open strokes), ZERO `stroke="url(#...)"`, and NEVER offset `<radialGradient>` `fx`/`fy` from `cx`/`cy`.
+- **5 Opaque EPS-10 Lighting & Shadow Craft Rules (Mandatory):**
+  1. **No Floating Glow Discs (Baked Surface Glow):** Never place standalone `<circle>`/`<ellipse>` radial glows over gradient walls, skies, floors, or water (an opaque single-hex edge clashes against varying gradients). Bake warm/cool light directly into the receiving surface's own `<radialGradient gradientUnits="userSpaceOnUse">` centered on the light source (`cx`, `cy`, `r`, zero `fx`/`fy` offset). Split multi-pane windows cleanly along mullions so each pane carries its own baked radial gradient; bake soffit/recessed downlights directly into the upper shadow/concrete band.
+  2. **Clipped Texture Darkening Under Opaque Shadows:** Match the outer stop of opaque shadow gradients to the exact local surface hex so edges dissolve seamlessly. When an opaque shadow crosses surface seams or textures (wood planks, deck slats, concrete joints, floor tiles), call `project_shadow(preserveTexture: true, textureLinesLayerId: "<seams-only-layer>")` — **always pass a seams/texture-lines layer rather than a full floor/deck base slab** — so intersecting lines are geometrically trimmed to shadow bounds, darkened ~28%, and clipped inside a single-level `<clipPath>` matching the shadow polygon.
+  3. **No Flat Slab Shadows Over Water Reflections:** Never place a wide solid opaque dark polygon over `Lake_*Reflection` layers (it erases ripples and reflections). Instead, use tight contact shadows strictly under overhanging beams/aprons, OR darken reflection shapes directly inside the reflection pass via `create_water_reflection(opaqueBake: true, shadowZones: [{ polygon: [...], darkenFactor: 0.30 }])` (single-level Sutherland-Hodgman clipped sibling `<clipPath>`, zero nested clipping masks).
+  4. **Strict Artboard Bounds (Geometric Trimming):** Never leave path vertices, strokes, or Bézier control points extending outside `[0..width, 0..height]`; mathematically trim/clip geometry via `clip_layer_to_artboard` instead of relying solely on `Artboard_Clip`.
+  5. **Glass & Cross-Object Sunlight:** Use crisp layered opaque vector geometry (pre-tinted opaque glass gradients, opaque bevel/rim strips) and paint cross-object sunlit zones directly onto each receiving surface instead of draping translucent washes across contrasting objects.
 
-## 3. Clean Semantic Adobe Illustrator Layer Groups & Coordinate Discipline
-- Use natural, clean English layer names without numeric or generic prefixes (e.g., `Background`, `Twilight_Window`, `Desk_Lamp`, `Solar_Panels` — never `00_Background`, `Layer_1`, `Asset_`, or `Group_2`).
-- Use `parentId` on `upsert_layer` / `batch_upsert_layers` (or nested `<g id="..." data-name="...">`) for logical Illustrator sub-layers.
-- Read existing layers in 1 call with `batch_get_layers` (or `get_layer_svg({ layerId, includeChildren: true })`) before editing, and respect `inheritedTransformOffset` whenever present so coordinates never drift.
-- Check inline `auditIssues` returned by `upsert_layer` / `batch_upsert_layers` whenever `auditStatus !== "PASS"`.
+## 3. Phase 2 — Commercial Layer, Group & Expand Hygiene (Adobe Stock, Freepik & Shutterstock)
+- **Semantic Unique Top-Level `<g id="...">` Names (`WARN` if violated):** Use clean descriptive English IDs (`BG_Sky`, `BG_Mountains`, `Hero_Cabin`, `Prop_Lantern`, `FG_Foliage`). NEVER use generic names (`Layer_1`, `Layer_6`, `Group_2`, `Asset_*`, `Item_1`), numeric prefixes (`00_`), or duplicate `id` values.
+- **Self-Contained Buyer-Ready Prop Groups (`WARN` if violated):** Nest every prop together with its sub-parts and opaque cast shadow inside ONE parent `<g id="...">` via `parentId` or `group_layers` so a designer can select and move one prop cleanly in Illustrator. Never leave loose root-level `Shadow_*` layers or redundant single-child `<g>` wrappers.
+- **Zero Hidden, Stray, Zero-Area, or Ghost Clutter (`WARN` if violated):**
+  - ZERO hidden elements (`display="none"`, `visibility="hidden"`, `visibility="collapse"`, or inline style equivalents).
+  - ZERO stray single-point paths (`d="M x y"` with no draw commands), ZERO empty `d=""` paths (`FAIL`), ZERO zero-area primitives (`width="0"`, `r="0"`, `rx="0"`, zero-length `<line>`), and ZERO unpainted ghost shapes (`fill="none"` with no visible stroke).
+  - Always close filled shapes cleanly: `Z` on filled `<path>` (`FAIL`), and closed `<polygon>` instead of filled open `<polyline>` (Shutterstock `WARN`).
+- **Coordinate Safety:** Read existing layers in 1 call with `batch_get_layers` (or `get_layer_svg({ layerId, includeChildren: true })`) before editing, and respect `inheritedTransformOffset` so coordinates never drift. Check inline `auditIssues` returned by `upsert_layer` / `batch_upsert_layers`.
 
-## 4. AI Illustrator Geometry & 0ms Perspective Toolkit
-- **Illustrator Vector Geometry (`paper-jsdom` headless, zero overhang):**
-  - `boolean_path` (`unite | subtract | intersect | exclude`): clean trims, highlights, and cutouts from raw paths or live canvas layers.
-  - `round_and_offset`: round sharp corners (`cornerRadius`) and/or generate inner/outer parallel offset paths (`offsetDistance`) for bevels and frames.
-  - `project_shadow`: project a 100% opaque surface-blended cast shadow onto a flat/sloped baseline (always pass `surfaceColor` matching the floor/table hex; always non-destructive). **Use ONLY for flat single-plane floors/walls; do NOT use for multi-level/stepped surfaces or curved shadows where manual clipped opaque shadows are better.**
-  - `mirror_and_array`: mirror-unite half-paths for exact symmetry, or create linear / 1-point harmonic `perspective_array` repeating patterns.
-  - `expand_stroke`: convert stroked paths into clean closed filled vector paths.
-- **0ms Perspective & Mounting Math:**
-  - `create_perspective_box`: generate exact visible-face polygons for 1-point perspective boxes/shelves/beams (auto-culling unseen back/end caps) plus surface line equations `y(x) = m*x + b` and `skewDeg`.
-  - `get_layer_anchors`: read exact 9-point anchors and `data-vm-plane` equations for any live canvas layer.
-  - `mount_on_plane`: snap a layer/SVG flush onto a horizontal or sloped surface line `(x1,y1)->(x2,y2)` with zero floating, optional wall `skewY`, deterministic unique `<clipPath id="clip-mount-${layerId}">` in `<defs>` when `aboveEye: true`, and opaque slope-matched contact shadows.
-- **Containment Tagging:** Add `data-vm-inside="parentLayerId"` on fills/highlights that must stay strictly inside a parent silhouette so `audit_seams` catches overhang deterministically.
+## 4. Exact Geometry, Water Reflection & 0ms Perspective Toolkit
+- **`project_shadow`:** 100% opaque surface-blended cast shadow onto flat/sloped baselines (always pass `surfaceColor`, pass `preserveTexture: true` + `textureLinesLayerId: "<seams-only-layer>"` when crossing textured planks/tiles, and pass `parentId` to nest inside the prop group). Use ONLY for flat single-plane floors/walls; do not use for stepped/curved surfaces.
+- **`create_water_reflection`:** Continuous wave-warped 100% opaque EPS-10 water reflections (`opaqueBake: true` default, optional single-level `shadowZones`). **NEVER manually rewrite generated reflection markup** — leave it intact or re-invoke `create_water_reflection`.
+- **`boolean_path`, `round_and_offset`, `mirror_and_array`, `expand_stroke`, `spline_path` (`expandToFilledShape: true` for gradient strokes), `revolve_profile` (`parentId`, `backdropColor` for glass, `rimSandwich`), `wrap_to_cylinder`, `project_to_quad`:** Pure opaque EPS-10 vector helpers.
+- **0ms Perspective & Mounting (`create_perspective_box`, `create_2pt_perspective_box`, `get_layer_anchors`, `mount_on_plane`):** Optional structural helpers; tag inner fills/highlights with `data-vm-inside="parentLayerId"` so `audit_seams` checks containment deterministically.
 
-## 5. Fast Deterministic Inspection, Legacy Safety Backup & Verification Workflow
-1. **Safety Backup Before Legacy Edits:** Always call `backup_gallery_project` before modifying any legacy gallery project so a timestamped JSON copy is preserved in `workspace/backups/`.
-2. **Build:** Construct the scene on the default **16 MP (`5334×3000`, `16:9-4k`)** artboard (unless asked otherwise) using `batch_upsert_layers` and the Geometry/Perspective Toolkit.
-3. **Inspect:** Call `inspect_scene()` (full-canvas or zoomed `region`) to immediately retrieve a crisp snapshot, layer tree, bounding boxes, `spatialDiagnostics`, `seamAudit`, and `audit`.
-4. **Verify & Export:** Confirm `run_stock_audit()` returns `status === "PASS"` (0 technical blockers — zero live opacity, zero blend modes, zero filters) and `audit_seams()` returns 0 defects before calling `export_clean_svg`. Use `undo_last` to roll back an edit if needed.
+## 5. Standard Commercial Stock Workflows
+### (a) New Commercial Stock Illustration
+1. **Setup:** Check open tabs/gallery; open a fresh tab on the default **16 MP (`5334×3000`, `16:9-4k`)** artboard (unless asked otherwise).
+2. **Build:** Author clean semantic self-contained prop groups (`parentId`), applying Baked Surface Glow, `project_shadow(preserveTexture: true, textureLinesLayerId: "<seams-only-layer>")`, `create_water_reflection(opaqueBake: true, shadowZones: [...])`, and strict `[0..width, 0..height]` geometric bounds trimming.
+3. **Audit & Inspect:** Run `run_stock_audit()` (must return `status: "PASS"`, **`0 FAIL` and `0 WARN`**), `audit_seams()` (0 defects), and `request_visual_inspection()` (1 full overview + close-ups up to 10-shot budget). Pause for user screenshots and Pass 2 verification.
+4. **Export:** Call `export_clean_svg` (strict opaque gate, without `allowLegacyUnsafe`).
+
+### (b) Legacy File Cleanup Workflow
+1. **Mandatory Safety Backup:** Call `backup_gallery_project` FIRST so a timestamped JSON snapshot is preserved in `workspace/backups/`.
+2. **Opaque Craft Upgrade:** Replace floating/translucent glows with **Baked Surface Glow**, replace translucent/flat shadows with **Clipped Texture Darkening** (`project_shadow` with `preserveTexture: true` on seams-only layer), and regenerate water reflections with `create_water_reflection(opaqueBake: true, shadowZones: [...])`.
+3. **Commercial Hygiene Cleanup:** Rename generic `Layer_N`/`Group_N` IDs, group loose shadows with props, remove hidden/stray/zero-area/unpainted ghost elements, inline any `<use>`/`<symbol>`/`<pattern>`, close all filled paths with `Z` (and `<polygon>` for filled polylines), and geometrically trim geometry inside `[0..width, 0..height]`.
+4. **Verify & Export:** Confirm `run_stock_audit()` returns **`0 FAIL / 0 WARN`** + visual verification, then export strictly via `export_clean_svg` (never passing `allowLegacyUnsafe`).

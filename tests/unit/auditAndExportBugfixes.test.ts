@@ -1360,5 +1360,444 @@ test('EPS-10 raster scanner: ignores Adobe_AGM_Image in Prolog/PageSetup/PageTra
   }
 });
 
+// =========================================================================
+// Phase 2: Designer-Grade Layer/Group Hygiene & Illustrator Expand Safety
+// =========================================================================
+
+test('Phase 2 (stockAudit): blocks <use>/<symbol>/<pattern> as FAIL, preserves data-vm-pattern metadata, and flags generic names, stray/zero-area, ghost, and open filled polyline as WARN', () => {
+  const dirtySvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+    <defs>
+      <symbol id="starSym"><path d="M 0 0 L 10 0 L 5 10 Z" fill="#FFD700" /></symbol>
+      <pattern id="dotPat" width="20" height="20" patternUnits="userSpaceOnUse">
+        <circle cx="10" cy="10" r="4" fill="#334155" />
+      </pattern>
+    </defs>
+    <g id="Layer_6">
+      <rect x="0" y="0" width="1000" height="1000" fill="#1E293B" />
+      <use href="#starSym" x="100" y="100" />
+      <rect x="50" y="50" width="200" height="200" fill="url(#dotPat)" />
+    </g>
+    <g id="Group_2">
+      <path d="M 100 100" fill="#FFFFFF" />
+      <rect x="20" y="20" width="0" height="50" fill="#FF0000" />
+      <circle cx="50" cy="50" r="0" fill="#00FF00" />
+      <line x1="10" y1="10" x2="10" y2="10" stroke="#FFFFFF" stroke-width="2" />
+      <path d="M 200 200 L 250 200 L 250 250 Z" fill="none" />
+      <polyline points="300,300 400,300 400,400" fill="#38BDF8" />
+      <polyline points="500,500 600,500 600,600" fill="none" stroke="#F8FAFC" stroke-width="2" />
+      <path d="M 100 200 L 150 250" fill="#F59E0B" />
+    </g>
+    <g id="Hero_Prop" fill="#CBD5E1">
+      <path d="M 700 700 L 760 700 L 730 760 Z" />
+    </g>
+    <g id="Hero_Prop">
+      <rect x="800" y="800" width="50" height="50" fill="#94A3B8" />
+    </g>
+  </svg>`;
+
+  const report = runStockAudit(dirtySvg, { width: 1000, height: 1000 });
+  const byCode = (code: string) => report.issues.filter((i) => i.code === code);
+
+  // Blocking FAILs
+  assert.ok(byCode('SVG_USE_OR_SYMBOL').length >= 2, 'Expected FAIL for both <symbol> and <use>');
+  assert.ok(byCode('SVG_USE_OR_SYMBOL').every((i) => i.severity === 'FAIL'));
+  assert.ok(byCode('SVG_PATTERN_PAINT').length >= 1, 'Expected FAIL for <pattern> paint server');
+  assert.ok(byCode('SVG_PATTERN_PAINT').every((i) => i.severity === 'FAIL'));
+  assert.ok(byCode('OPEN_FILLED_PATH').length >= 1, 'Expected existing FAIL for open filled <path>');
+  assert.ok(byCode('OPEN_FILLED_PATH').every((i) => i.severity === 'FAIL'));
+
+  // Commercial hygiene WARNs
+  assert.ok(byCode('GENERIC_LAYER_NAME').length >= 3, 'Expected WARN for Layer_6, Group_2, and duplicate Hero_Prop');
+  assert.ok(byCode('GENERIC_LAYER_NAME').every((i) => i.severity === 'WARN'));
+  assert.ok(byCode('STRAY_OR_ZERO_AREA_SHAPE').length >= 4, 'Expected WARN for 1-point path, 0-width rect, r=0 circle, and zero-length line');
+  assert.ok(byCode('STRAY_OR_ZERO_AREA_SHAPE').every((i) => i.severity === 'WARN'));
+  assert.equal(byCode('UNPAINTED_GHOST_SHAPE').length, 1, 'Expected exactly 1 unpainted ghost shape (inherited fill on Hero_Prop must NOT false-positive)');
+  assert.equal(byCode('UNPAINTED_GHOST_SHAPE')[0].severity, 'WARN');
+  assert.equal(byCode('OPEN_FILLED_POLYLINE').length, 1, 'Expected exactly 1 open filled polyline WARN (stroked fill="none" polyline must NOT false-positive)');
+  assert.equal(byCode('OPEN_FILLED_POLYLINE')[0].severity, 'WARN');
+
+  // Verify seamless-pattern metadata (`data-vm-pattern="true"`) does NOT trigger SVG_PATTERN_PAINT
+  const seamlessTileSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" data-vm-pattern="true">
+    <g id="BG_Tile"><rect x="0" y="0" width="1000" height="1000" fill="#0F172A" /></g>
+    <g id="Motif_Leaves"><circle cx="500" cy="500" r="120" fill="#22C55E" /></g>
+  </svg>`;
+  const seamlessAudit = runStockAudit(seamlessTileSvg, { width: 1000, height: 1000 });
+  assert.equal(
+    seamlessAudit.issues.filter((i) => i.code === 'SVG_PATTERN_PAINT').length,
+    0,
+    'data-vm-pattern seamless document must never trigger SVG_PATTERN_PAINT'
+  );
+});
+
+test('Phase 2 (prepareExportSvg): strips hidden leaves + inline CSS hiding and recognizes in-bounds polygon <clipPath> without double-clipping', () => {
+  const inputSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+    <defs>
+      <clipPath id="shadow_zone_clip">
+        <polygon points="100,600 900,600 850,950 150,950" />
+      </clipPath>
+    </defs>
+    <g id="BG_Backdrop">
+      <rect x="0" y="0" width="1000" height="1000" fill="#0F172A" />
+      <path id="Hidden_Attr_Path" d="M 10 10 L 100 10 L 100 100 Z" fill="#FF0000" display="none" />
+      <rect id="Hidden_Vis_Rect" x="20" y="20" width="80" height="80" fill="#00FF00" visibility="hidden" />
+      <circle id="Hidden_Style_Circle" cx="200" cy="200" r="40" fill="#0000FF" style="display: none;" />
+      <ellipse id="Hidden_Style_Vis" cx="300" cy="300" rx="40" ry="20" fill="#FFFF00" style="visibility: hidden;" />
+    </g>
+    <g id="Lake_Reflection_Shadow" clip-path="url(#shadow_zone_clip)">
+      <path id="Overflowing_Inside_PolyClip" d="M -50 620 L 1050 620 L 1050 1050 L -50 1050 Z" fill="#1E3A5F" />
+    </g>
+  </svg>`;
+
+  const exported = prepareExportSvg(inputSvg, {
+    backgroundMode: 'solid',
+    backgroundColor: '#0F172A',
+    includeHiddenLayers: false,
+    clipToArtboard: true,
+  });
+
+  const { svg } = parseSvgRoot(exported);
+  assert.equal(svg.querySelector('#Hidden_Attr_Path'), null, 'display="none" leaf must be stripped');
+  assert.equal(svg.querySelector('#Hidden_Vis_Rect'), null, 'visibility="hidden" leaf must be stripped');
+  assert.equal(svg.querySelector('#Hidden_Style_Circle'), null, 'style="display: none" leaf must be stripped');
+  assert.equal(svg.querySelector('#Hidden_Style_Vis'), null, 'style="visibility: hidden" leaf must be stripped');
+
+  // Polygon clipPath is strictly within [0..1000, 0..1000], so the inner leaf MUST NOT get a second nested clip-path
+  const innerLeaf = svg.querySelector('#Overflowing_Inside_PolyClip');
+  assert.ok(innerLeaf, 'Inner leaf inside polygon clipPath must remain');
+  assert.equal(
+    innerLeaf.getAttribute('clip-path'),
+    null,
+    'Leaf inside already-in-bounds polygon <clipPath> must NOT receive a nested Artboard_Clip'
+  );
+});
+
+test('Phase 2 (Illustrator JSX): SVG top-level layer name parser, smart Layer_N recovery, unlock-before-delete, multi-pass symbol break + purge, and stray/ghost cleanup', () => {
+  const jsxPath = path.join(REPO_ROOT, 'scripts', 'illustrator-svg-to-eps10.jsx');
+  const jsxSource = fs.readFileSync(jsxPath, 'utf8');
+
+  const helpersStart = jsxSource.indexOf('function extractTopLevelSvgLayerNamesFromText(');
+  const helpersEnd = jsxSource.indexOf('function expandAppearanceAndStrokes(');
+  assert.ok(helpersStart >= 0 && helpersEnd > helpersStart, 'Could not slice Phase 2 JSX helpers');
+  const helpersSource = jsxSource.slice(helpersStart, helpersEnd);
+
+  const sandbox: Record<string, unknown> = {
+    ElementPlacement: { PLACEATEND: 'PLACEATEND', PLACEATBEGINNING: 'PLACEATBEGINNING' },
+  };
+  vm.runInNewContext(helpersSource, sandbox);
+
+  const extractTopLevelSvgLayerNamesFromText = sandbox.extractTopLevelSvgLayerNamesFromText as (
+    text: string
+  ) => string[];
+  const unpackRootGroupsToTopLevelLayers = sandbox.unpackRootGroupsToTopLevelLayers as (
+    doc: unknown,
+    expectedNames?: string[]
+  ) => number;
+  const unlockAndRemoveHiddenItems = sandbox.unlockAndRemoveHiddenItems as (
+    doc: unknown
+  ) => { unlockedCount: number; removedHiddenCount: number };
+  const expandAllSymbolItems = sandbox.expandAllSymbolItems as (
+    doc: unknown
+  ) => { brokenSymbolsCount: number; purgedSymbolDefsCount: number };
+  const cleanupStrayAndGhostPaths = sandbox.cleanupStrayAndGhostPaths as (doc: unknown) => number;
+
+  // (1) extractTopLevelSvgLayerNamesFromText skips XML comments, <defs>, nested <g>, and hidden top-level <g>
+  const sampleSvg = `<?xml version="1.0" encoding="UTF-8"?>
+  <!-- <g id="Fake_Comment_Layer"></g> -->
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+    <defs>
+      <g id="Defs_Internal_G"><rect width="10" height="10" /></g>
+    </defs>
+    <!-- Another comment -->
+    <g id="BG_Sky"><rect width="1000" height="1000" fill="#0B132B" /></g>
+    <g id="Hidden_Draft_Attr" display="none"><rect width="50" height="50" /></g>
+    <g id="Hidden_Draft_Style" style="fill: #fff; visibility: hidden;"><rect width="50" height="50" /></g>
+    <g id="BG_Mountains" clip-path="url(#Artboard_Clip)">
+      <g id="Inner_Peak_Subgroup"><path d="M 0 500 L 500 200 L 1000 500 Z" /></g>
+    </g>
+    <g id="Hero_Cabin"><path d="M 400 600 L 600 600 L 600 800 Z" /></g>
+  </svg>`;
+  assert.deepEqual(Array.from(extractTopLevelSvgLayerNamesFromText(sampleSvg)), [
+    'BG_Sky',
+    'BG_Mountains',
+    'Hero_Cabin',
+  ]);
+
+  // (2) unpackRootGroupsToTopLevelLayers:
+  // - Single-shape PathItem in Layer 1 ("BG_x20_Sky") promoted & decoded ("BG Sky")
+  // - Unnamed clipped GroupItem with named inner GroupItem recovers inner name ("Mid_Forest")
+  // - Unnamed clipped GroupItem with unnamed paths recovers name via expectedSvgLayerNames ("BG_Mountains")
+  interface MockNode {
+    name: string;
+    typename: string;
+    clipped?: boolean;
+    clipping?: boolean;
+    locked?: boolean;
+    hidden?: boolean;
+    filled?: boolean;
+    stroked?: boolean;
+    guides?: boolean;
+    pathPoints?: unknown[];
+    geometricBounds?: number[];
+    pageItems: MockNode[];
+    movedTo: string[];
+    removed: boolean;
+    parentArr?: MockNode[];
+    move: (target: { name: string }, placement: string) => void;
+    remove: () => void;
+  }
+
+  const makeNode = (opts: Partial<MockNode> & { typename: string }): MockNode => {
+    const node: MockNode = {
+      name: opts.name ?? '',
+      typename: opts.typename,
+      clipped: opts.clipped ?? false,
+      clipping: opts.clipping ?? false,
+      locked: opts.locked ?? false,
+      hidden: opts.hidden ?? false,
+      filled: opts.filled ?? true,
+      stroked: opts.stroked ?? false,
+      guides: opts.guides ?? false,
+      pathPoints: opts.pathPoints ?? [{}, {}, {}],
+      geometricBounds: opts.geometricBounds ?? [0, 100, 100, 0],
+      pageItems: opts.pageItems ?? [],
+      movedTo: [],
+      removed: false,
+      move(target, placement) {
+        this.movedTo.push(`${target.name}:${placement}`);
+        if (this.parentArr) {
+          const idx = this.parentArr.indexOf(this);
+          if (idx >= 0) this.parentArr.splice(idx, 1);
+        }
+      },
+      remove() {
+        if (this.locked) {
+          throw new Error(`Cannot remove locked item "${this.name}"!`);
+        }
+        this.removed = true;
+        if (this.parentArr) {
+          const idx = this.parentArr.indexOf(this);
+          if (idx >= 0) this.parentArr.splice(idx, 1);
+        }
+      },
+    };
+    for (const c of node.pageItems) c.parentArr = node.pageItems;
+    return node;
+  };
+
+  // Illustrator Z-order: index 0 is frontmost (top), last index is bottom-most
+  const frontClippedUnnamed = makeNode({
+    name: '',
+    typename: 'GroupItem',
+    clipped: true,
+    pageItems: [
+      makeNode({ name: '', typename: 'PathItem', clipping: true }),
+      makeNode({ name: '', typename: 'PathItem' }),
+    ],
+  });
+  const midClippedWithNamedInner = makeNode({
+    name: '<Clip Group>',
+    typename: 'GroupItem',
+    clipped: true,
+    pageItems: [
+      makeNode({ name: '', typename: 'PathItem', clipping: true }),
+      makeNode({ name: 'Mid_Forest', typename: 'GroupItem' }),
+    ],
+  });
+  const bottomSinglePath = makeNode({
+    name: 'BG_x20_Sky',
+    typename: 'PathItem',
+  });
+
+  const rootPageItems = [frontClippedUnnamed, midClippedWithNamedInner, bottomSinglePath];
+  for (const r of rootPageItems) r.parentArr = rootPageItems;
+  const unpackLayers: Array<{ name: string; pageItems?: MockNode[]; groupItems?: MockNode[]; remove?: () => void }> = [];
+  const rootLyr = {
+    name: 'Layer 1',
+    pageItems: rootPageItems,
+    groupItems: [frontClippedUnnamed, midClippedWithNamedInner],
+    remove() {
+      const idx = unpackLayers.indexOf(this);
+      if (idx >= 0) unpackLayers.splice(idx, 1);
+    },
+  };
+  unpackLayers.push(rootLyr);
+  const unpackDoc = {
+    layers: Object.assign(unpackLayers, {
+      add() {
+        const nl = { name: '' };
+        unpackLayers.unshift(nl);
+        return nl;
+      },
+    }),
+  };
+
+  const layerCount = unpackRootGroupsToTopLevelLayers(unpackDoc, ['BG_Sky', 'Mid_Forest', 'BG_Mountains']);
+  assert.equal(layerCount, 3, 'Layer 1 must be removed after promoting all 3 top-level items');
+  assert.deepEqual(
+    unpackLayers.map((l) => l.name),
+    ['BG_Mountains', 'Mid_Forest', 'BG Sky'],
+    'Must recover unnamed clipped layer from SVG list, inner named group, and decode _x20_ on single-shape PathItem'
+  );
+  assert.equal(frontClippedUnnamed.name, 'BG_Mountains');
+
+  // (3) unlockAndRemoveHiddenItems: unlocks hidden+locked layers/items BEFORE deleting (zero throw),
+  // protects clipping === true mask paths, and protects the last remaining layer
+  const hiddenLockedItem = makeNode({ name: 'SecretDraft', typename: 'PathItem', hidden: true, locked: true });
+  const hiddenClipMask = makeNode({ name: 'ClipMask', typename: 'PathItem', hidden: true, locked: true, clipping: true });
+  const visibleLockedItem = makeNode({ name: 'MainShape', typename: 'PathItem', hidden: false, locked: true });
+  const activeItems = [hiddenLockedItem, hiddenClipMask, visibleLockedItem];
+  for (const it of activeItems) it.parentArr = activeItems;
+
+  interface MockLayerObj {
+    name: string;
+    visible: boolean;
+    locked: boolean;
+    layers: MockLayerObj[];
+    pageItems: MockNode[];
+    remove: () => void;
+  }
+  const cleanLayers: MockLayerObj[] = [];
+  const makeLayer = (name: string, visible: boolean, locked: boolean, items: MockNode[]): MockLayerObj => ({
+    name,
+    visible,
+    locked,
+    layers: [],
+    pageItems: items,
+    remove() {
+      if (this.locked) throw new Error(`Cannot remove locked layer "${this.name}"!`);
+      const idx = cleanLayers.indexOf(this);
+      if (idx >= 0) cleanLayers.splice(idx, 1);
+    },
+  });
+  cleanLayers.push(makeLayer('Visible_Layer', true, true, activeItems));
+  cleanLayers.push(makeLayer('Hidden_Locked_Layer', false, true, []));
+
+  const cleanStats = unlockAndRemoveHiddenItems({ layers: cleanLayers });
+  assert.equal(cleanLayers.length, 1, 'Hidden+locked layer must be unlocked then removed');
+  assert.equal(cleanLayers[0].locked, false, 'Remaining visible layer must be unlocked');
+  assert.equal(hiddenLockedItem.removed, true, 'Hidden+locked item must be unlocked then removed without throwing');
+  assert.equal(hiddenClipMask.removed, false, 'clipping===true mask path must NEVER be deleted');
+  assert.equal(visibleLockedItem.locked, false, 'Visible locked item must be unlocked');
+  assert.ok(cleanStats.unlockedCount >= 4 && cleanStats.removedHiddenCount >= 2);
+
+  // Guard: never delete the last remaining layer even if visible === false
+  const singleHiddenLayers: MockLayerObj[] = [];
+  const soleHidden = makeLayer('Only_Layer', false, true, []);
+  soleHidden.remove = () => {
+    throw new Error('Must never remove the last remaining layer!');
+  };
+  singleHiddenLayers.push(soleHidden);
+  unlockAndRemoveHiddenItems({ layers: singleHiddenLayers });
+  assert.equal(singleHiddenLayers.length, 1);
+  assert.equal(soleHidden.visible, true);
+
+  // (4) expandAllSymbolItems: nested 2-pass breakLink + doc.symbols.removeAll()
+  let symPassCalls = 0;
+  const symbolDefs = ['SymA', 'SymB'];
+  const symbolItems: Array<{ locked: boolean; hidden: boolean; breakLink: () => void; remove: () => void }> = [];
+  const nestedSym = {
+    locked: false,
+    hidden: false,
+    breakLink() {
+      symPassCalls++;
+      const idx = symbolItems.indexOf(this);
+      if (idx >= 0) symbolItems.splice(idx, 1);
+    },
+    remove() {},
+  };
+  const outerSym = {
+    locked: true,
+    hidden: false,
+    breakLink() {
+      symPassCalls++;
+      const idx = symbolItems.indexOf(this);
+      if (idx >= 0) symbolItems.splice(idx, 1);
+      // Breaking outer symbol spawns a nested symbol instance for pass 2
+      symbolItems.push(nestedSym);
+    },
+    remove() {},
+  };
+  symbolItems.push(outerSym);
+  const symDoc = {
+    symbolItems,
+    symbols: Object.assign(symbolDefs, {
+      removeAll() {
+        symbolDefs.length = 0;
+      },
+    }),
+  };
+  const symStats = expandAllSymbolItems(symDoc);
+  assert.equal(symPassCalls, 2, 'Must expand nested symbol in multi-pass loop');
+  assert.equal(symStats.brokenSymbolsCount, 2);
+  assert.equal(symStats.purgedSymbolDefsCount, 2);
+  assert.equal(symbolDefs.length, 0, 'Must purge unused symbol definitions');
+
+  // (5) cleanupStrayAndGhostPaths: removes 1-point, zero-area, unpainted ghost, empty group; strips mask stroke
+  const strayOnePt = makeNode({ name: 'StrayPt', typename: 'PathItem', pathPoints: [{}], filled: true, stroked: false });
+  const ghostPath = makeNode({ name: 'Ghost', typename: 'PathItem', pathPoints: [{}, {}, {}], filled: false, stroked: false });
+  const zeroAreaPath = makeNode({
+    name: 'ZeroArea',
+    typename: 'PathItem',
+    pathPoints: [{}, {}],
+    filled: true,
+    stroked: false,
+    geometricBounds: [10, 10, 10.001, 9.999],
+  });
+  const strokedClipMask = makeNode({
+    name: 'Mask',
+    typename: 'PathItem',
+    clipping: true,
+    filled: false,
+    stroked: true,
+    pathPoints: [{}, {}, {}, {}],
+  });
+  const validArtwork = makeNode({
+    name: 'GoodShape',
+    typename: 'PathItem',
+    filled: true,
+    stroked: false,
+    pathPoints: [{}, {}, {}],
+    geometricBounds: [0, 100, 100, 0],
+  });
+  const emptyShellGroup = makeNode({
+    name: 'EmptyShell',
+    typename: 'GroupItem',
+    pageItems: [makeNode({ name: 'InnerGhost', typename: 'PathItem', filled: false, stroked: false })],
+  });
+  const cleanupItems = [strayOnePt, ghostPath, zeroAreaPath, strokedClipMask, validArtwork, emptyShellGroup];
+  for (const it of cleanupItems) it.parentArr = cleanupItems;
+  const removedStray = cleanupStrayAndGhostPaths({ layers: [{ layers: [], pageItems: cleanupItems }] });
+  assert.equal(strayOnePt.removed, true, '1-point stray path must be removed');
+  assert.equal(ghostPath.removed, true, 'Unpainted ghost path must be removed');
+  assert.equal(zeroAreaPath.removed, true, 'Zero-area degenerate path must be removed');
+  assert.equal(emptyShellGroup.removed, true, 'Empty GroupItem left after ghost cleanup must be removed');
+  assert.equal(strokedClipMask.removed, false, 'Clipping mask must NEVER be removed');
+  assert.equal(strokedClipMask.stroked, false, 'Accidental stroke on clipping mask must be cleared');
+  assert.equal(validArtwork.removed, false, 'Valid filled artwork must remain untouched');
+  assert.ok(removedStray >= 5);
+});
+
+test('Phase 2 (Onboarding Sync): STUDIO_MCP_INSTRUCTIONS and SKILL.md document Phase 1 + Phase 2 rules, seams-only textureLinesLayerId, shadowZones, and New/Legacy workflows', () => {
+  const toolsSource = fs.readFileSync(path.join(REPO_ROOT, 'mcp-server', 'src', 'tools.ts'), 'utf8');
+  const skillSource = fs.readFileSync(
+    path.join(REPO_ROOT, '.agents', 'skills', 'vectormotion-art-director', 'SKILL.md'),
+    'utf8'
+  );
+
+  for (const [label, src] of [
+    ['mcp-server/src/tools.ts', toolsSource],
+    ['SKILL.md', skillSource],
+  ] as const) {
+    assert.match(src, /<use>/i, `${label} must document <use> ban`);
+    assert.match(src, /<symbol>/i, `${label} must document <symbol> ban`);
+    assert.match(src, /<pattern>/i, `${label} must document <pattern> ban`);
+    assert.match(src, /seams-only-layer|seams\/texture-lines/i, `${label} must warn to pass seams-only layer to textureLinesLayerId`);
+    assert.match(src, /shadowZones/i, `${label} must document create_water_reflection shadowZones`);
+    assert.match(src, /backup_gallery_project/i, `${label} must document backup_gallery_project in Legacy workflow`);
+    assert.match(src, /New Commercial Stock Illustration/i, `${label} must document New Commercial Stock Illustration workflow`);
+    assert.match(src, /Legacy File Cleanup/i, `${label} must document Legacy File Cleanup workflow`);
+  }
+});
+
 
 
