@@ -16,6 +16,7 @@
     "../src/core/types.ts",
     "../src/core/document/svgPathTokens.ts",
     "../src/core/audit/stockAudit.ts",
-    "../src/core/audit/seamAudit.ts"
+    "../src/core/audit/seamAudit.ts",
+    "../src/core/audit/layoutPrecisionAudit.ts"
   ]
 }

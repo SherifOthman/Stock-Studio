@@ -8,6 +8,7 @@ import {
 import { exportCleanSvg } from '../core/export/exportCleanSvg';
 import {
   ArtboardBackgroundMode,
+  LayerBoundingBox,
   SnapshotCropRegion,
   SnapshotRenderOptions,
   StudioDocument,
@@ -148,113 +149,365 @@ function drawNeutralCheckerboard(
   }
 }
 
+export interface RulerLayoutMetrics {
+  topRulerH: number;
+  leftRulerW: number;
+  totalWidth: number;
+  totalHeight: number;
+  artworkOffsetX: number;
+  artworkOffsetY: number;
+  rulerFontPx: number;
+  bboxFontPx: number;
+  majorStepX: number;
+  majorStepY: number;
+  minorStepX: number;
+  minorStepY: number;
+}
+
+const RULER_STEPS = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000];
+
 /**
- * Draws an unobtrusive artboard coordinate tick ruler along the top & left edges
- * plus faint 250px/500px reference gridlines — used EXCLUSIVELY on Vision Critic snapshots
- * so the critic reads exact artboard (x, y) coordinates and left/right orientation cleanly.
+ * Picks a clean 1-2-5 adaptive tick step targeting 5–9 labeled major ticks while keeping
+ * labels well separated in rendered pixels so coordinates stay razor-sharp after JPEG downscaling.
+ */
+export function chooseAdaptiveRulerStep(
+  viewSpan: number,
+  pixelSpan: number,
+  minLabelPixelGap: number
+): number {
+  const safeSpan = Math.max(1, viewSpan);
+  const safePx = Math.max(1, pixelSpan);
+  for (const step of RULER_STEPS) {
+    const tickCount = safeSpan / step;
+    const pxGap = (step / safeSpan) * safePx;
+    if (tickCount <= 9 && pxGap >= minLabelPixelGap) {
+      return step;
+    }
+  }
+  return 2000;
+}
+
+/**
+ * Computes outward-expanding canvas dimensions for optional banner & coordinate ruler gutters
+ * so artwork retains its exact aspect ratio with 0px clipping and 0px occlusion.
+ */
+export function computeRulerLayout(params: {
+  artworkWidth: number;
+  artworkHeight: number;
+  viewX: number;
+  viewY: number;
+  viewWidth: number;
+  viewHeight: number;
+  bannerH: number;
+  showRulers: boolean;
+}): RulerLayoutMetrics {
+  const maxCoord = Math.max(
+    Math.abs(params.viewX + params.viewWidth),
+    Math.abs(params.viewY + params.viewHeight),
+    Math.abs(params.viewX),
+    Math.abs(params.viewY)
+  );
+  const topRulerH = params.showRulers ? 34 : 0;
+  const leftRulerW = params.showRulers ? (maxCoord >= 1000 ? 76 : 68) : 0;
+  const rulerFontPx = params.artworkWidth >= 1500 ? 16 : params.artworkWidth >= 1200 ? 15 : 14;
+  const bboxFontPx = 13;
+
+  const majorStepX = chooseAdaptiveRulerStep(params.viewWidth, params.artworkWidth, 84);
+  const majorStepY = chooseAdaptiveRulerStep(params.viewHeight, params.artworkHeight, 44);
+  const minorStepX = majorStepX >= 50 ? majorStepX / 2 : majorStepX / 5;
+  const minorStepY = majorStepY >= 50 ? majorStepY / 2 : majorStepY / 5;
+
+  return {
+    topRulerH,
+    leftRulerW,
+    totalWidth: params.artworkWidth + leftRulerW,
+    totalHeight: params.artworkHeight + params.bannerH + topRulerH,
+    artworkOffsetX: leftRulerW,
+    artworkOffsetY: params.bannerH + topRulerH,
+    rulerFontPx,
+    bboxFontPx,
+    majorStepX,
+    majorStepY,
+    minorStepX,
+    minorStepY,
+  };
+}
+
+/**
+ * Draws non-occluding outward coordinate ruler gutters along the top & left margins plus
+ * subtle dual-tone dashed reference gridlines inside the artwork viewport.
+ * Never mutates the SVG document and never covers a single pixel of the inspected artwork.
  */
 function drawCoordinateRulerOverlay(
   ctx: CanvasRenderingContext2D,
-  canvasWidth: number,
-  canvasHeight: number,
+  layout: RulerLayoutMetrics,
+  artworkWidth: number,
+  artworkHeight: number,
   viewX: number,
   viewY: number,
   viewWidth: number,
-  viewHeight: number
+  viewHeight: number,
+  bannerH: number
 ): void {
-  const maxSpan = Math.max(viewWidth, viewHeight);
-  const step = maxSpan <= 400 ? 50 : maxSpan <= 1100 ? 100 : maxSpan <= 3200 ? 250 : 500;
-  const topBarH = 18;
-  const leftBarW = 36;
+  const { leftRulerW, topRulerH, rulerFontPx, majorStepX, majorStepY, minorStepX, minorStepY } =
+    layout;
+  const ox = layout.artworkOffsetX;
+  const oy = layout.artworkOffsetY;
 
   ctx.save();
 
-  // Faint reference gridlines (dual-tone light/dark hairlines so readable on any background)
-  ctx.lineWidth = 1;
-  const firstX = Math.ceil(viewX / step) * step;
-  const firstY = Math.ceil(viewY / step) * step;
-
-  for (let gx = firstX; gx <= viewX + viewWidth; gx += step) {
-    const px = Math.round(((gx - viewX) / viewWidth) * canvasWidth) + 0.5;
-    if (px < leftBarW || px > canvasWidth) continue;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.beginPath();
-    ctx.moveTo(px, topBarH);
-    ctx.lineTo(px, canvasHeight);
-    ctx.stroke();
-  }
-
-  for (let gy = firstY; gy <= viewY + viewHeight; gy += step) {
-    const py = Math.round(((gy - viewY) / viewHeight) * canvasHeight) + 0.5;
-    if (py < topBarH || py > canvasHeight) continue;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-    ctx.beginPath();
-    ctx.moveTo(leftBarW, py);
-    ctx.lineTo(canvasWidth, py);
-    ctx.stroke();
-  }
-
-  // Top & left semi-transparent ruler strips
-  ctx.fillStyle = 'rgba(10, 14, 24, 0.76)';
-  ctx.fillRect(0, 0, canvasWidth, topBarH);
-  ctx.fillRect(0, topBarH, leftBarW, Math.max(0, canvasHeight - topBarH));
-
-  // Subtle ruler border hairlines
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+  // 1. Subtle dual-tone dashed gridlines inside artwork viewport (readable on light AND dark art)
+  ctx.save();
   ctx.beginPath();
-  ctx.moveTo(0, topBarH + 0.5);
-  ctx.lineTo(canvasWidth, topBarH + 0.5);
-  ctx.moveTo(leftBarW + 0.5, 0);
-  ctx.lineTo(leftBarW + 0.5, canvasHeight);
+  ctx.rect(ox, oy, artworkWidth, artworkHeight);
+  ctx.clip();
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+
+  const firstMajorX = Math.ceil(viewX / majorStepX) * majorStepX;
+  for (let gx = firstMajorX; gx <= viewX + viewWidth; gx += majorStepX) {
+    const px = Math.round(ox + ((gx - viewX) / viewWidth) * artworkWidth) + 0.5;
+    if (px <= ox || px >= ox + artworkWidth) continue;
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.18)';
+    ctx.beginPath();
+    ctx.moveTo(px, oy);
+    ctx.lineTo(px, oy + artworkHeight);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.24)';
+    ctx.beginPath();
+    ctx.moveTo(px + 1, oy);
+    ctx.lineTo(px + 1, oy + artworkHeight);
+    ctx.stroke();
+  }
+
+  const firstMajorY = Math.ceil(viewY / majorStepY) * majorStepY;
+  for (let gy = firstMajorY; gy <= viewY + viewHeight; gy += majorStepY) {
+    const py = Math.round(oy + ((gy - viewY) / viewHeight) * artworkHeight) + 0.5;
+    if (py <= oy || py >= oy + artworkHeight) continue;
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.18)';
+    ctx.beginPath();
+    ctx.moveTo(ox, py);
+    ctx.lineTo(ox + artworkWidth, py);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.24)';
+    ctx.beginPath();
+    ctx.moveTo(ox, py + 1);
+    ctx.lineTo(ox + artworkWidth, py + 1);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 2. High-contrast solid dark slate outward ruler gutters
+  ctx.fillStyle = '#0B1120';
+  ctx.fillRect(0, bannerH, layout.totalWidth, topRulerH);
+  ctx.fillRect(0, oy, leftRulerW, artworkHeight);
+
+  // Subtle gutter border hairlines framing the artwork viewport
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, oy - 0.5);
+  ctx.lineTo(layout.totalWidth, oy - 0.5);
+  ctx.moveTo(ox - 0.5, bannerH);
+  ctx.lineTo(ox - 0.5, layout.totalHeight);
   ctx.stroke();
 
   // Origin corner label "x/y"
-  ctx.font = '600 9px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.font = `700 ${Math.max(12, rulerFontPx - 2)}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
   ctx.fillStyle = '#94A3B8';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('x/y', leftBarW / 2, topBarH / 2);
+  ctx.fillText('x / y', leftRulerW / 2, bannerH + topRulerH / 2);
 
-  // Top X ticks & labels
-  ctx.fillStyle = '#F8FAFC';
-  ctx.strokeStyle = '#CBD5E1';
-  ctx.textAlign = 'left';
+  // 3. Top X minor ticks
+  if (minorStepX > 0) {
+    ctx.strokeStyle = '#64748B';
+    ctx.lineWidth = 1;
+    const firstMinX = Math.ceil(viewX / minorStepX) * minorStepX;
+    for (let gx = firstMinX; gx <= viewX + viewWidth + 0.001; gx += minorStepX) {
+      const px = ox + ((gx - viewX) / viewWidth) * artworkWidth;
+      if (px < ox + 1 || px > ox + artworkWidth - 1) continue;
+      const xTick = Math.round(px) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(xTick, oy - 6);
+      ctx.lineTo(xTick, oy - 1);
+      ctx.stroke();
+    }
+  }
+
+  // Top X major ticks & crisp bold labels
+  ctx.font = `700 ${rulerFontPx}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  let lastLabelRightX = leftBarW + 4;
-  for (let gx = firstX; gx <= viewX + viewWidth; gx += step) {
-    const px = ((gx - viewX) / viewWidth) * canvasWidth;
-    if (px < leftBarW + 2 || px > canvasWidth - 6) continue;
+  let lastLabelRightX = ox + 4;
+  for (let gx = firstMajorX; gx <= viewX + viewWidth + 0.001; gx += majorStepX) {
+    const px = ox + ((gx - viewX) / viewWidth) * artworkWidth;
+    if (px < ox + 2 || px > ox + artworkWidth - 2) continue;
     const xTick = Math.round(px) + 0.5;
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(xTick, topBarH - 5);
-    ctx.lineTo(xTick, topBarH);
+    ctx.moveTo(xTick, oy - 10);
+    ctx.lineTo(xTick, oy - 1);
     ctx.stroke();
 
     const label = String(Math.round(gx));
     const labelW = ctx.measureText(label).width;
-    if (px + 3 >= lastLabelRightX && px + 3 + labelW <= canvasWidth - 2) {
-      ctx.fillText(label, px + 3, topBarH / 2 - 0.5);
-      lastLabelRightX = px + 3 + labelW + 10;
+    const drawX = Math.max(ox + labelW / 2 + 4, Math.min(ox + artworkWidth - labelW / 2 - 4, px));
+    if (drawX - labelW / 2 >= lastLabelRightX) {
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillText(label, drawX, bannerH + topRulerH / 2 - 3);
+      lastLabelRightX = drawX + labelW / 2 + 12;
     }
   }
 
-  // Left Y ticks & labels
+  // 4. Left Y minor ticks
+  if (minorStepY > 0) {
+    ctx.strokeStyle = '#64748B';
+    ctx.lineWidth = 1;
+    const firstMinY = Math.ceil(viewY / minorStepY) * minorStepY;
+    for (let gy = firstMinY; gy <= viewY + viewHeight + 0.001; gy += minorStepY) {
+      const py = oy + ((gy - viewY) / viewHeight) * artworkHeight;
+      if (py < oy + 1 || py > oy + artworkHeight - 1) continue;
+      const yTick = Math.round(py) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(ox - 6, yTick);
+      ctx.lineTo(ox - 1, yTick);
+      ctx.stroke();
+    }
+  }
+
+  // Left Y major ticks & crisp bold labels
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  let lastLabelBottomY = topBarH + 4;
-  for (let gy = firstY; gy <= viewY + viewHeight; gy += step) {
-    const py = ((gy - viewY) / viewHeight) * canvasHeight;
-    if (py < topBarH + 4 || py > canvasHeight - 6) continue;
+  let lastLabelBottomY = oy + 4;
+  for (let gy = firstMajorY; gy <= viewY + viewHeight + 0.001; gy += majorStepY) {
+    const py = oy + ((gy - viewY) / viewHeight) * artworkHeight;
+    if (py < oy + 2 || py > oy + artworkHeight - 2) continue;
     const yTick = Math.round(py) + 0.5;
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(leftBarW - 5, yTick);
-    ctx.lineTo(leftBarW, yTick);
+    ctx.moveTo(ox - 10, yTick);
+    ctx.lineTo(ox - 1, yTick);
     ctx.stroke();
 
-    if (py - 5 >= lastLabelBottomY) {
-      ctx.fillText(String(Math.round(gy)), leftBarW - 7, py);
-      lastLabelBottomY = py + 11;
+    const drawY = Math.max(oy + rulerFontPx * 0.65, Math.min(oy + artworkHeight - rulerFontPx * 0.65, py));
+    if (drawY - rulerFontPx * 0.55 >= lastLabelBottomY) {
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillText(String(Math.round(gy)), ox - 12, drawY);
+      lastLabelBottomY = drawY + rulerFontPx * 0.75;
     }
+  }
+
+  ctx.restore();
+}
+
+const BBOX_OVERLAY_PALETTE = ['#06B6D4', '#F59E0B', '#EC4899', '#10B981'];
+
+/**
+ * Draws non-intrusive high-contrast dashed bounding boxes and compact `id [x,y w×h]` labels
+ * strictly inside the artwork viewport (capped at top 24 visible intersecting non-backdrop layers).
+ */
+function drawBboxLabelsOverlay(
+  ctx: CanvasRenderingContext2D,
+  layout: RulerLayoutMetrics,
+  artworkWidth: number,
+  artworkHeight: number,
+  viewX: number,
+  viewY: number,
+  viewWidth: number,
+  viewHeight: number,
+  boxes: LayerBoundingBox[]
+): void {
+  if (!boxes || boxes.length === 0) return;
+  const ox = layout.artworkOffsetX;
+  const oy = layout.artworkOffsetY;
+  const viewRight = viewX + viewWidth;
+  const viewBottom = viewY + viewHeight;
+  const viewArea = Math.max(1, viewWidth * viewHeight);
+
+  // Filter to visible intersecting non-backdrop layers, prioritizing detailed/smaller elements
+  const visibleIntersecting = boxes
+    .filter((b) => {
+      if (b.width <= 0 || b.height <= 0) return false;
+      if (/^(?:BG|Background)(?:_|\s|$)/i.test(b.layerId)) return false;
+      const area = b.width * b.height;
+      if (area >= viewArea * 0.94 && boxes.length > 1) return false;
+      return b.x < viewRight && b.x + b.width > viewX && b.y < viewBottom && b.y + b.height > viewY;
+    })
+    .sort((a, b) => a.width * a.height - b.width * b.height)
+    .slice(0, 24);
+
+  if (visibleIntersecting.length === 0) return;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ox, oy, artworkWidth, artworkHeight);
+  ctx.clip();
+
+  const fontPx = layout.bboxFontPx;
+  ctx.font = `700 ${fontPx}px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+
+  const placedLabelRects: Array<{ x: number; y: number; w: number; h: number }> = [];
+
+  for (let i = 0; i < visibleIntersecting.length; i++) {
+    const b = visibleIntersecting[i];
+    const color = BBOX_OVERLAY_PALETTE[i % BBOX_OVERLAY_PALETTE.length];
+
+    const rx = ox + ((b.x - viewX) / viewWidth) * artworkWidth;
+    const ry = oy + ((b.y - viewY) / viewHeight) * artworkHeight;
+    const rw = (b.width / viewWidth) * artworkWidth;
+    const rh = (b.height / viewHeight) * artworkHeight;
+
+    // Dark contrast halo + colored dashed box outline
+    ctx.save();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(11, 17, 32, 0.72)';
+    ctx.setLineDash([6, 4]);
+    ctx.strokeRect(rx + 0.5, ry + 0.5, Math.max(2, rw), Math.max(2, rh));
+
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = color;
+    ctx.strokeRect(rx + 0.5, ry + 0.5, Math.max(2, rw), Math.max(2, rh));
+    ctx.restore();
+
+    const shortId = b.layerId.length > 22 ? `${b.layerId.slice(0, 20)}…` : b.layerId;
+    const tagText = `${shortId} [${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}×${Math.round(b.height)}]`;
+    const padX = 6;
+    const tagH = fontPx + 8;
+    const tagW = Math.min(artworkWidth - 8, Math.ceil(ctx.measureText(tagText).width) + padX * 2);
+
+    let lx = Math.max(ox + 4, Math.min(ox + artworkWidth - tagW - 4, rx));
+    let ly = Math.max(oy + 4, Math.min(oy + artworkHeight - tagH - 4, ry - tagH - 2 < oy + 4 ? ry + 3 : ry - tagH - 2));
+
+    // Simple vertical collision-nudge so labels never stack illegibly
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const collides = placedLabelRects.some(
+        (r) => lx < r.x + r.w + 3 && lx + tagW + 3 > r.x && ly < r.y + r.h + 2 && ly + tagH + 2 > r.y
+      );
+      if (!collides) break;
+      const nextY = ly + tagH + 3;
+      if (nextY + tagH <= oy + artworkHeight - 4) {
+        ly = nextY;
+      } else {
+        break;
+      }
+    }
+    placedLabelRects.push({ x: lx, y: ly, w: tagW, h: tagH });
+
+    ctx.fillStyle = 'rgba(11, 17, 32, 0.90)';
+    ctx.fillRect(lx, ly, tagW, tagH);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.25;
+    ctx.strokeRect(lx + 0.5, ly + 0.5, tagW - 1, tagH - 1);
+
+    ctx.fillStyle = '#F8FAFC';
+    ctx.fillText(tagText, lx + padX, ly + tagH / 2 + 0.5, tagW - padX * 2);
   }
 
   ctx.restore();
@@ -601,17 +854,26 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
 
     const bannerText = options?.headerBannerText?.trim();
     const bannerH = bannerText ? 34 : 0;
+    const showRulers = Boolean(options?.drawCoordinateRuler);
+    const rulerLayout = computeRulerLayout({
+      artworkWidth: dims.width,
+      artworkHeight: dims.height,
+      viewX,
+      viewY,
+      viewWidth: srcWidth,
+      viewHeight: srcHeight,
+      bannerH,
+      showRulers,
+    });
 
     const canvas = document.createElement('canvas');
-    canvas.width = dims.width;
-    canvas.height = dims.height + bannerH;
+    canvas.width = rulerLayout.totalWidth;
+    canvas.height = rulerLayout.totalHeight;
     const ctx = canvas.getContext('2d');
     if (!ctx) return '';
 
     ctx.save();
-    if (bannerH > 0) {
-      ctx.translate(0, bannerH);
-    }
+    ctx.translate(rulerLayout.artworkOffsetX, rulerLayout.artworkOffsetY);
 
     if (resolvedBackdropMode === 'checkerboard') {
       drawNeutralCheckerboard(ctx, dims.width, dims.height, 16);
@@ -632,28 +894,44 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
         effectiveBgColor
       );
     }
+    ctx.restore();
 
-    if (options?.drawCoordinateRuler) {
+    if (showRulers) {
       drawCoordinateRulerOverlay(
         ctx,
+        rulerLayout,
         dims.width,
         dims.height,
-        crop ? crop.x : 0,
-        crop ? crop.y : 0,
+        viewX,
+        viewY,
         srcWidth,
-        srcHeight
+        srcHeight,
+        bannerH
       );
     }
-    ctx.restore();
+
+    if (options?.showBboxLabels && options.overlayBoundingBoxes && options.overlayBoundingBoxes.length > 0) {
+      drawBboxLabelsOverlay(
+        ctx,
+        rulerLayout,
+        dims.width,
+        dims.height,
+        viewX,
+        viewY,
+        srcWidth,
+        srcHeight,
+        options.overlayBoundingBoxes
+      );
+    }
 
     if (bannerH > 0 && bannerText) {
       ctx.save();
       ctx.fillStyle = '#0B0F19';
-      ctx.fillRect(0, 0, dims.width, bannerH);
+      ctx.fillRect(0, 0, rulerLayout.totalWidth, bannerH);
 
-      // Subtle 1px bottom divider separating label bar from artwork
+      // Subtle 1px bottom divider separating label bar from ruler/artwork
       ctx.fillStyle = '#1E293B';
-      ctx.fillRect(0, bannerH - 1, dims.width, 1);
+      ctx.fillRect(0, bannerH - 1, rulerLayout.totalWidth, 1);
 
       // Small blue status dot
       ctx.fillStyle = '#3B82F6';
@@ -666,7 +944,7 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
       ctx.font = '600 13px Inter, ui-sans-serif, system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(bannerText, 28, bannerH / 2 + 0.5, Math.max(40, dims.width - 42));
+      ctx.fillText(bannerText, 28, bannerH / 2 + 0.5, Math.max(40, rulerLayout.totalWidth - 42));
       ctx.restore();
     }
 

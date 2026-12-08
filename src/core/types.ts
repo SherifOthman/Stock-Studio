@@ -383,6 +383,47 @@ export interface SeamDefect {
   metrics?: Record<string, number | string>;
 }
 
+export type LayoutPrecisionDefectType =
+  | 'CONTAINMENT_OVERFLOW'
+  | 'ROUNDED_CORNER_BLEED'
+  | 'FLUSH_EDGE_UNDERFLOW'
+  | 'CENTER_ALIGNMENT_DRIFT'
+  | 'GRID_ALIGNMENT_DRIFT'
+  | 'BILATERAL_ASYMMETRY';
+
+export type LayoutPrecisionCheckKind = 'containment' | 'flush' | 'alignment' | 'symmetry';
+
+export interface LayoutPrecisionDefect {
+  type: LayoutPrecisionDefectType;
+  severity: SeamDefectSeverity;
+  source: 'tagged' | 'auto';
+  layerId: string;
+  relatedLayerId?: string;
+  approxCoords: string;
+  bbox: { x: number; y: number; width: number; height: number };
+  deltas: {
+    dx?: number;
+    dy?: number;
+    gapPx?: number;
+    overflowPx?: number;
+    asymmetryPx?: number;
+  };
+  detail: string;
+  suggestedFix: string;
+}
+
+export interface LayoutPrecisionReport {
+  scope: 'scene' | 'layer';
+  targetLayerId?: string;
+  artboard: { width: number; height: number };
+  defectCount: number;
+  highCount: number;
+  mediumCount: number;
+  lowCount: number;
+  defects: LayoutPrecisionDefect[];
+  summary: string;
+}
+
 export interface SeamAuditReport {
   scope: 'scene' | 'layer';
   targetLayerId?: string;
@@ -395,6 +436,7 @@ export interface SeamAuditReport {
   lowCount: number;
   defects: SeamDefect[];
   summary: string;
+  layoutPrecision?: LayoutPrecisionReport;
 }
 
 export interface LayerBoundingBox {
@@ -419,6 +461,10 @@ export interface SnapshotRenderOptions {
   quality?: number;
   maxDim?: number;
   drawCoordinateRuler?: boolean;
+  /** Optional bounding-box & coordinate tag overlay painted non-destructively onto the inspection canvas */
+  showBboxLabels?: boolean;
+  /** Pre-measured visible layer bounding boxes intersecting the snapshot viewport (used when showBboxLabels is true) */
+  overlayBoundingBoxes?: LayerBoundingBox[];
   /** Optional slim dark header bar drawn above the artwork (zero artwork overlap) */
   headerBannerText?: string;
   /** Non-destructive isolated rendering: keep only these layer IDs (+ ancestor wrappers & defs) */

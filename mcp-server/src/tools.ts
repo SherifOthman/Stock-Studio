@@ -42,9 +42,11 @@ import {
   saveTabOverviewShotsToDisk,
 } from './inspectionManager.js';
 import {
+  analyzeLayoutPrecisionInNode,
   analyzeProjectSvgInNode,
   bakeLayersOpaqueInSvg,
 } from './nodeAuditEngine.js';
+import { computeFitOrAlignToTarget } from './layoutAlignEngine.js';
 import { resolveRepoRoot } from './repoRoot.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -97,23 +99,28 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MC
 - \`wrap_to_cylinder\`, \`project_to_quad\`, \`spline_path\`: Use \`bottomPitchDeg: 0\` with negative top \`pitchDeg\` for tall towers on a flat ground line; pass \`expandToFilledShape: true\` to \`spline_path\` whenever applying gradient fills.
 - Structural box/mount/extrude helpers (\`create_perspective_box\`, \`create_2pt_perspective_box\`, \`mount_on_plane\`, \`extrude_path\`) are strictly OPTIONAL. Keep roof soffits behind upper-floor walls so they never slice across upper windows.
 
+- **PRECISION PLACEMENT & LAYOUT ACCURACY (0ms, 100% EPS-10 Safe):**
+  - Use \`fit_or_align_to_target\` to mathematically center, flush-align, fit inside padding, or single-level \`<clipPath>\`-clip inner artwork against any target layer or rect (including rounded \`targetRect\` with \`rx\`/\`ry\` and transformed \`parentId\` containers) instead of hand-guessing coordinates.
+  - Run \`audit_layout_precision\` (or \`audit_seams({ includeLayoutPrecision: true })\`) for 0ms deterministic detection of \`CONTAINMENT_OVERFLOW\`, \`ROUNDED_CORNER_BLEED\`, \`FLUSH_EDGE_UNDERFLOW\`, \`CENTER_ALIGNMENT_DRIFT\`, \`GRID_ALIGNMENT_DRIFT\`, and opt-in \`BILATERAL_ASYMMETRY\`. Use optional authoring tags \`data-vm-inside="parentId"\`, \`data-vm-flush="top|bottom|left|right|all"\`, \`data-vm-symmetric="x|y"\`, and \`data-vm-grid="groupName"\` for strict verification — \`export_clean_svg\` strips all \`data-vm-*\` attributes automatically.
+  - \`request_visual_inspection\` renders high-contrast non-occluding artboard-pixel rulers by default (\`showRulers: true\` on every shot; pass \`showBboxLabels: true\` when diagnosing crowded layouts) so visual coordinates can be read directly from screenshots without guesswork.
+
 ## 4. Standard Commercial Stock Workflows & Mandatory Verification Gate
 - **(a) High-Throughput Batch Cleanup Workflow (Recommended: 3–5 projects/tabs per batch, max 10):**
   1. Call \`batch_gallery_prep({ projectIds })\` — sequentially backs up each project to \`workspace/backups/\`, opens tabs, runs shared stock + seam audits in Node, and returns compact \`defsSvg\`, \`backdropColors\`, and **ONLY** \`dirtyLayers\` (clean layer markup omitted).
   2. Fix dirty layers surgically: use \`bake_layer_opaque\` for local-hex opacity & \`multiply\`/\`screen\` baking, \`batch_patch_documents\` (auto-pruning orphaned legacy \`<defs>\` without splitting groups) for multi-tab layer/defs fixes, plus \`project_shadow\` / \`create_water_reflection(opaqueBake: true, shadowZones: [...])\` where appropriate.
-  3. Call \`batch_finalize_tabs({ tabIds })\` — runs BOTH stock + seam audits sequentially per tab in Node, strictly blocks on \`failCount > 0\` (and \`warnCount > 0\` if \`strictWarnings: true\`; never bypasses with \`allowLegacyUnsafe\`), validates clean SVG export in memory (keeping Gallery Auto-Save intact without writing disk \`.svg\` files), and auto-captures 1 lightweight full-scene overview shot per passing tab to \`inspection-shots/\` whenever \`failCount === 0 && highSeamDefectCount === 0\`.
+  3. Call \`batch_finalize_tabs({ tabIds })\` — runs BOTH stock + seam audits sequentially per tab in Node, strictly blocks on \`failCount > 0\` (and \`warnCount > 0\` if \`strictWarnings: true\`; never bypasses with \`allowLegacyUnsafe\`), validates clean SVG export in memory (keeping Gallery Auto-Save intact without writing disk \`.svg\` files), and auto-captures 1 clean full-scene overview shot per passing tab to \`inspection-shots/\` (\`showRulers: false\`) whenever \`failCount === 0 && highSeamDefectCount === 0\`.
   4. Call \`batch_update_tabs({ updates })\` to set tab statuses (\`'none' | 'in_progress' | 'ready' | 'needs_attention'\`), reorder (\`moveToFront\` / \`moveToBack\` / \`toIndex\`), or rename tabs cleanly in one call.
 - **(b) New Commercial Stock Illustration:**
   1. Confirm tab/artboard (\`16:9-4k\` = \`5334×3000\` default unless requested otherwise) and palette.
-  2. Build semantic, self-contained top-level prop \`<g id="...">\` layers (prop + its opaque cast shadow grouped via \`parentId\`; never \`Layer_N\`/\`Group_N\`).
+  2. Build semantic, self-contained top-level prop \`<g id="...">\` layers (prop + its opaque cast shadow grouped via \`parentId\`; never \`Layer_N\`/\`Group_N\`). Use \`fit_or_align_to_target\` for exact centering, flush edges, padding fits, and rounded container clipping.
   3. Apply 100% opaque craft: Baked Surface Glow, \`project_shadow(preserveTexture: true, textureLinesLayerId: "<seams-only-layer>")\`, \`create_water_reflection(opaqueBake: true, shadowZones: [...])\`, and geometric \`[0..width, 0..height]\` bounds trimming.
-  4. Run \`run_stock_audit\` (MUST return \`status: "PASS"\`, \`0 FAIL\`, \`0 WARN\`) + \`audit_seams\` + \`request_visual_inspection\` (1 full overview + close-ups up to 10-shot budget). Pause for screenshots and Pass 2 verification before finishing.
+  4. Run \`run_stock_audit\` (MUST return \`status: "PASS"\`, \`0 FAIL\`, \`0 WARN\`) + \`audit_seams\` + \`audit_layout_precision\` + \`request_visual_inspection\` (1 full overview + close-ups up to 10-shot budget, with artboard coordinate rulers ON by default). Pause for screenshots and Pass 2 verification before finishing.
   5. Export via \`export_clean_svg\` (strict all-FAIL opaque gate, no \`allowLegacyUnsafe\`).
 - **(c) Single-File Legacy File Cleanup Workflow:**
   1. Call \`backup_gallery_project\` FIRST (or \`batch_gallery_prep\` for 2+ files).
   2. Replace translucent/floating glows with **Baked Surface Glow**, bake local translucent/multiply/screen layers with \`bake_layer_opaque\`, replace translucent/flat shadows with **Clipped Texture Darkening** (\`project_shadow\` with \`preserveTexture: true\`), and regenerate water reflections with \`create_water_reflection(opaqueBake: true, shadowZones: [...])\`.
   3. Fix commercial hygiene: rename generic \`Layer_N\`/\`Group_N\` IDs, group loose shadows with props, remove hidden/stray/zero-area/ghost items, expand any \`<use>\`/\`<symbol>\`/\`<pattern>\`, close all filled paths with \`Z\`, prune unused legacy \`<defs>\`, and trim geometry inside \`[0..width, 0..height]\`.
-  4. Verify \`run_stock_audit\` returns \`0 FAIL / 0 WARN\` + \`audit_seams\` + visual inspection, then export strictly via \`export_clean_svg\` (without \`allowLegacyUnsafe\`).`;
+  4. Verify \`run_stock_audit\` returns \`0 FAIL / 0 WARN\` + \`audit_seams\` + \`audit_layout_precision\` + visual inspection, then export strictly via \`export_clean_svg\` (without \`allowLegacyUnsafe\`).`;
 
 const NonZeroScaleSchema = z
   .number()
@@ -1684,6 +1691,18 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       includeLayerTree: z.boolean().optional(),
       format: z.enum(['jpeg', 'png']).optional(),
       includeImage: z.boolean().optional(),
+      showRulers: z
+        .boolean()
+        .optional()
+        .describe(
+          'Draw non-destructive artboard-pixel coordinate rulers and subtle dashed gridlines in outward canvas gutters (zero artwork occlusion; defaults to true on zoomed `region` crops and false on full-artboard snapshots).'
+        ),
+      showBboxLabels: z
+        .boolean()
+        .optional()
+        .describe(
+          'When true (default false), overlays dashed layer bounding boxes and compact `id [x,y w×h]` labels on visible non-backdrop layers intersecting the snapshot.'
+        ),
       isolate: z
         .boolean()
         .optional()
@@ -1736,6 +1755,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           includeLayerTree,
           includeImage,
           format,
+          ...(args?.showRulers !== undefined ? { showRulers: args.showRulers } : {}),
+          ...(args?.showBboxLabels !== undefined ? { showBboxLabels: args.showBboxLabels } : {}),
           ...(args?.isolate !== undefined ? { isolate: args.isolate } : {}),
           ...(args?.isolateLayerIds ? { isolateLayerIds: args.isolateLayerIds } : {}),
           ...(args?.isolateBackground ? { isolateBackground: args.isolateBackground } : {}),
@@ -1794,7 +1815,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'audit_seams',
-    'Zero-cost deterministic mathematical SVG geometry & Z-order auditor (0ms, no external APIs). Reports 6 objective defect checks: OUT_OF_BOUNDS, STRAY_OR_EMPTY_PATH, INTRA_GROUP_OCCLUSION, CONTAINMENT_VIOLATION (high — elements tagged data-vm-inside="parentId" spilling outside parent silhouette), MITER_STEP_MISMATCH (medium — 2–30px vertical step mismatches at shared architectural/furniture corner edges; skips natural/organic layers and elements/ancestors with `rotate(...)` transforms such as clock hands), and SLOPED_SURFACE_FLAT_SHADOW (medium — horizontal shadow ellipses crossing sloped planes).',
+    'Zero-cost deterministic mathematical SVG geometry & Z-order auditor (0ms, no external APIs). Reports 6 objective defect checks: OUT_OF_BOUNDS, STRAY_OR_EMPTY_PATH, INTRA_GROUP_OCCLUSION, CONTAINMENT_VIOLATION (high — clip-aware, rounded-rect & SVG A-arc aware check for elements tagged data-vm-inside="parentId" spilling outside parent silhouette), MITER_STEP_MISMATCH (medium — 2–30px vertical step mismatches at shared architectural/furniture corner edges; skips natural/organic layers, rounded cards, and elements/ancestors with `rotate(...)` transforms such as clock hands), and SLOPED_SURFACE_FLAT_SHADOW (medium — horizontal shadow ellipses crossing sloped planes). Pass `includeLayoutPrecision: true` to optionally attach the full `layoutPrecision` report in one call.',
     {
       ...OptionalTabIdField,
       layerId: z
@@ -1802,6 +1823,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .min(1)
         .optional()
         .describe('Optional semantic group ID to inspect exclusively (omit to audit the entire target scene).'),
+      includeLayoutPrecision: z
+        .boolean()
+        .optional()
+        .describe('When true (default false), also attaches the deterministic `layoutPrecision` audit report (overflow, rounded corner bleed, flush underflow, center/grid drift, opt-in symmetry).'),
     },
     async (args) =>
       formatToolResult(
@@ -1809,6 +1834,9 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           {
             type: 'audit_seams',
             ...(args?.layerId ? { layerId: args.layerId } : {}),
+            ...(args?.includeLayoutPrecision !== undefined
+              ? { includeLayoutPrecision: args.includeLayoutPrecision }
+              : {}),
           },
           args?.tabId
         )
@@ -4268,7 +4296,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 7. Visual Inspection Shots to Disk (for clients without inline MCP image display, e.g. Gemini Web)
   studioServer.tool(
     'request_visual_inspection',
-    'Capture up to 10 auto-cropped, clearly labeled high-res JPEG inspection shots (full canvas, specific layer close-ups, or exact coordinate rects) rendered offscreen directly from the target tab SVG state (never affected by which tab the user is browsing) and save them flat directly into `inspection-shots/` (`01_<label>.jpg` ... `10_<label>.jpg`), notifying the Studio UI with an "Open Folder" banner. AUTO-CLEANED FLAT WORKFLOW: `clearFolder` defaults to `true` (automatically wipes all previous files and any leftover subdirectories inside `inspection-shots/` before saving the new batch); pass `clearFolder: false` only when intentionally preserving shots across multiple tabs in one session (automatically prefixes filenames as `<TabName>_01_<label>.jpg`). Supports non-destructive per-shot layer isolation (`isolate: true` or `isolateLayerIds: [...]`) with selectable `isolateBackground` (any `#RRGGBB` solid hex color or `"checkerboard"`, defaulting to clean solid light neutral `#F1F5F9`; pass `"#0F172A"` for bright/light-colored 100% opaque clouds, ripples, or highlights) and `[ISOLATED]` in the shot banner so subtle/cluttered objects can be inspected cleanly without background clutter. Does NOT modify the SVG document. WORKFLOW REQUIREMENT: (1) After completing the first full pass of an illustration, ALWAYS use the full 10-shot budget (`1 full` + `9 tight layer/rect close-ups` covering curves, seams, shadows, joints, and fine details, using `isolate: true` on 1–3 key overlapping/detailed assets). (2) After applying fixes from Pass 1, run a second verification inspection (up to 10 shots: every repaired region, isolated re-checks as needed, and a `full` shot) instead of assuming fixes worked blindly. Pause after calling this tool and wait for the user to paste the saved screenshots from `inspection-shots/` into chat.',
+    'Capture up to 10 auto-cropped, clearly labeled high-res JPEG inspection shots (full canvas, specific layer close-ups, or exact coordinate rects) rendered offscreen directly from the target tab SVG state (never affected by which tab the user is browsing) and save them flat directly into `inspection-shots/` (`01_<label>.jpg` ... `10_<label>.jpg`), notifying the Studio UI with an "Open Folder" banner. Non-occluding high-contrast artboard-pixel coordinate rulers (`showRulers: true` by default on ALL shots, overridable globally or per-shot) and optional dashed bounding-box coordinate labels (`showBboxLabels: true`) are drawn strictly on the offscreen preview canvas and NEVER modify the SVG document. AUTO-CLEANED FLAT WORKFLOW: `clearFolder` defaults to `true` (automatically wipes all previous files and any leftover subdirectories inside `inspection-shots/` before saving the new batch); pass `clearFolder: false` only when intentionally preserving shots across multiple tabs in one session (automatically prefixes filenames as `<TabName>_01_<label>.jpg`). Supports non-destructive per-shot layer isolation (`isolate: true` or `isolateLayerIds: [...]`) with selectable `isolateBackground` (any `#RRGGBB` solid hex color or `"checkerboard"`, defaulting to clean solid light neutral `#F1F5F9`; pass `"#0F172A"` for bright/light-colored 100% opaque clouds, ripples, or highlights) and `[ISOLATED]` in the shot banner so subtle/cluttered objects can be inspected cleanly without background clutter. WORKFLOW REQUIREMENT: (1) After completing the first full pass of an illustration, ALWAYS use the full 10-shot budget (`1 full` + `9 tight layer/rect close-ups` covering curves, seams, shadows, joints, and fine details, using `isolate: true` on 1–3 key overlapping/detailed assets). (2) After applying fixes from Pass 1, run a second verification inspection (up to 10 shots: every repaired region, isolated re-checks as needed, and a `full` shot) instead of assuming fixes worked blindly. Pause after calling this tool and wait for the user to paste the saved screenshots from `inspection-shots/` into chat.',
     {
       ...OptionalTabIdField,
       clearFolder: z
@@ -4276,6 +4304,18 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .optional()
         .describe(
           'When true (default), wipes all existing files and subdirectories in `inspection-shots/` before saving. Pass false only to preserve shots across tabs (automatically prefixes filenames with the tab name).'
+        ),
+      showRulers: z
+        .boolean()
+        .optional()
+        .describe(
+          'Default artboard-pixel coordinate rulers & subtle dashed gridlines for every shot in this call (defaults to true so exact artboard coordinates are readable even on downscaled screenshots; pass false for clean unannotated previews).'
+        ),
+      showBboxLabels: z
+        .boolean()
+        .optional()
+        .describe(
+          'Default bounding-box outlines & `id [x,y w×h]` coordinate tags for every shot in this call (defaults to false; enable per-call or per-shot when auditing alignment/spacing).'
         ),
       shots: z
         .array(
@@ -4324,6 +4364,14 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
                 .regex(/^(checkerboard|#[0-9a-fA-F]{6})$/i)
                 .optional()
                 .describe('Optional per-shot backdrop when isolated: any `#RRGGBB` solid hex (default `"#F1F5F9"`; use `"#0F172A"` for bright/light-colored 100% opaque shapes, clouds, ripples, or highlights) or `"checkerboard"`.'),
+              showRulers: z
+                .boolean()
+                .optional()
+                .describe('Per-shot override for artboard coordinate rulers (inherits top-level `showRulers`, which defaults to true).'),
+              showBboxLabels: z
+                .boolean()
+                .optional()
+                .describe('Per-shot override for bounding-box coordinate labels (inherits top-level `showBboxLabels`, which defaults to false).'),
             })
             .refine(
               (s) => (s.mode === 'layer' ? Boolean(s.layerId) : s.mode === 'rect' ? Boolean(s.rect) : true),
@@ -4351,6 +4399,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         }>(
           {
             type: 'capture_inspection_shots',
+            showRulers: args.showRulers ?? true,
+            showBboxLabels: args.showBboxLabels ?? false,
             shots: args.shots,
           },
           targetTabId,
@@ -4535,7 +4585,9 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             {
               type: 'capture_inspection_shots',
               tabId: tab.id,
-              shots: [{ label: tab.name, mode: 'full' }],
+              showRulers: false,
+              showBboxLabels: false,
+              shots: [{ label: tab.name, mode: 'full', showRulers: false, showBboxLabels: false }],
             },
             45_000
           );
@@ -5295,7 +5347,9 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             }>(
               {
                 type: 'capture_inspection_shots',
-                shots: [{ label: 'overview', mode: 'full' }],
+                showRulers: false,
+                showBboxLabels: false,
+                shots: [{ label: 'overview', mode: 'full', showRulers: false, showBboxLabels: false }],
               },
               tabId,
               90_000,
@@ -5514,6 +5568,300 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           errorCount: results.filter((r) => r.status === 'error').length,
           results,
         },
+      });
+    }
+  );
+
+  studioServer.tool(
+    'audit_layout_precision',
+    'Deterministic 0ms hybrid layout precision auditor running directly in Node.js (zero external APIs, zero browser audit timeouts). Catches 6 exact geometric alignment & containment defects across both managed sub-layers AND direct child primitives inside single `<g>` containers: `CONTAINMENT_OVERFLOW` (inner shapes spilling outside parent container), `ROUNDED_CORNER_BLEED` (sharp child corners poking outside rounded `<rect rx>` / curved arc parent corners — clip-aware), `FLUSH_EDGE_UNDERFLOW` (2–45px unintended gap short of a flush edge), `CENTER_ALIGNMENT_DRIFT` (3–35px off-center drift inside badges/circles/cards), `GRID_ALIGNMENT_DRIFT` (misaligned baselines or uneven inter-item gaps in multi-card/icon rows/columns), and opt-in `BILATERAL_ASYMMETRY` (left/right or top/bottom mirror drift on layers tagged `data-vm-symmetric="x|y"` or passed via `symmetryLayerIds`, with optional explicit `axisCoord`). Honors strict `data-vm-inside`, `data-vm-flush`, `data-vm-symmetric`, and `data-vm-grid` authoring tags plus conservative auto-detection on untagged containers.',
+    {
+      ...OptionalTabIdField,
+      layerId: z
+        .string()
+        .min(1)
+        .max(120)
+        .optional()
+        .describe('Optional semantic group ID to audit exclusively (omit to audit the entire target document).'),
+      checks: z
+        .array(z.enum(['containment', 'flush', 'alignment', 'symmetry']))
+        .min(1)
+        .optional()
+        .describe('Optional subset of check categories to run: containment (overflow + rounded corner bleed), flush (edge underflow), alignment (center + grid drift), symmetry (opt-in bilateral symmetry). Omit to run all enabled checks.'),
+      symmetryLayerIds: z
+        .array(z.string().min(1).max(120))
+        .min(1)
+        .optional()
+        .describe('Optional list of layer IDs to run bilateral symmetry verification on (in addition to any layers tagged `data-vm-symmetric="x|y"`).'),
+      symmetryAxis: z
+        .enum(['x', 'y'])
+        .optional()
+        .describe('Mirror axis for `symmetryLayerIds` (`"x"` mirrors left/right across a vertical axis, `"y"` mirrors top/bottom across a horizontal axis; defaults to `"x"`).'),
+      axisCoord: z
+        .number()
+        .finite()
+        .optional()
+        .describe('Optional explicit mirror axis coordinate in artboard pixels (X coordinate when `symmetryAxis === "x"`, Y coordinate when `"y"`). Defaults to each tested layer bbox center; pass explicit center X/Y when testing icons with one-sided protrusions.'),
+      tolerancePx: z
+        .number()
+        .min(0.5)
+        .max(20)
+        .optional()
+        .describe('Base geometric tolerance in artboard pixels (default 2.0).'),
+      maxDefects: z
+        .number()
+        .int()
+        .min(1)
+        .max(100)
+        .optional()
+        .describe('Maximum number of defects returned, sorted by severity and pixel magnitude (default 30).'),
+    },
+    async (args) => {
+      try {
+        const targetTabId = resolveTargetTabId(args.tabId);
+        const docRes = await executeForTab<{
+          svg?: string;
+          artboard?: { width?: number; height?: number };
+        }>(
+          { type: 'get_document_svg' },
+          targetTabId,
+          90_000,
+          { suppressActivityEvent: true }
+        );
+        if (!docRes.ok || !docRes.data?.svg) {
+          return formatToolResult({
+            ok: false,
+            error: docRes.error || 'Failed to fetch live document SVG for layout precision audit.',
+          });
+        }
+
+        const report = analyzeLayoutPrecisionInNode({
+          svgString: docRes.data.svg,
+          width: docRes.data.artboard?.width,
+          height: docRes.data.artboard?.height,
+          options: {
+            ...(args.layerId ? { layerId: args.layerId } : {}),
+            ...(args.checks ? { checks: args.checks } : {}),
+            ...(args.symmetryLayerIds ? { symmetryLayerIds: args.symmetryLayerIds } : {}),
+            ...(args.symmetryAxis ? { symmetryAxis: args.symmetryAxis } : {}),
+            ...(args.axisCoord !== undefined ? { axisCoord: args.axisCoord } : {}),
+            ...(args.tolerancePx !== undefined ? { tolerancePx: args.tolerancePx } : {}),
+            ...(args.maxDefects !== undefined ? { maxDefects: args.maxDefects } : {}),
+          },
+        });
+
+        return formatToolResult({
+          ok: true,
+          data: report,
+        });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+  );
+
+  studioServer.tool(
+    'fit_or_align_to_target',
+    'Deterministic 0ms pure-JS preventive placement, alignment, fitting, and single-level EPS-10 clipping helper. Centers, edge-aligns, flush-fits, or fits-inside any existing layer (`layerId`) or raw `innerSvg` against a `targetLayerId` or `targetRect` (including rounded `rx`/`ry` rects). Correctly transforms deltas and generated `<clipPath>` geometry into the destination `parentId` local coordinate space (via inverse parent matrix), anchors `flush*`/`fitInside` scaling to the target edge/center (never `(0,0)`), optionally insets for target stroke width (`insetForTargetStroke: true`), optionally emits a single-level EPS-10 `<clipPath>` matching the target silhouette (`clipToTarget: true`), and optionally applies `data-vm-inside`/`data-vm-flush` tags (`tagConstraints: true`, automatically stripped on `export_clean_svg`).',
+    {
+      ...OptionalTabIdField,
+      layerId: z
+        .string()
+        .min(1)
+        .max(120)
+        .optional()
+        .describe('Existing Studio layer ID to align/fit (mutually exclusive with `innerSvg`).'),
+      innerSvg: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Raw SVG fragment to align/fit before inserting (provide when aligning newly authored markup instead of an existing `layerId`).'),
+      defsSvg: z
+        .string()
+        .optional()
+        .describe('Optional `<defs>` markup needed by `innerSvg` (hoisted alongside any generated `<clipPath>`).'),
+      sourceBBox: z
+        .object({
+          x: z.number(),
+          y: z.number(),
+          width: z.number().positive(),
+          height: z.number().positive(),
+        })
+        .optional()
+        .describe('Optional explicit source bounding box override (auto-computed from geometry when omitted).'),
+      targetLayerId: z
+        .string()
+        .min(1)
+        .max(120)
+        .optional()
+        .describe('Existing Studio layer ID whose geometry defines the target bounds and optional clip silhouette (mutually exclusive with `targetRect`).'),
+      targetRect: z
+        .object({
+          x: z.number(),
+          y: z.number(),
+          width: z.number().positive(),
+          height: z.number().positive(),
+          rx: z.number().min(0).optional(),
+          ry: z.number().min(0).optional(),
+        })
+        .optional()
+        .describe('Explicit target rectangle in artboard coordinates (optionally rounded with `rx`/`ry` for rounded `<clipPath>` generation).'),
+      mode: z
+        .enum([
+          'center',
+          'centerX',
+          'centerY',
+          'alignTop',
+          'alignBottom',
+          'alignLeft',
+          'alignRight',
+          'flushTop',
+          'flushBottom',
+          'flushLeft',
+          'flushRight',
+          'fitInside',
+        ])
+        .describe('Placement mode: center/centerX/centerY, alignTop/Bottom/Left/Right (translation only), flushTop/Bottom/Left/Right (snaps edge + spans parallel axis cleanly), or fitInside (scales & centers inside target minus paddingPx).'),
+      paddingPx: z
+        .number()
+        .min(0)
+        .max(1000)
+        .optional()
+        .describe('Optional inner inset padding in artboard pixels (default 0).'),
+      preserveAspectRatio: z
+        .boolean()
+        .optional()
+        .describe('Preserve aspect ratio when scaling in `fitInside` or `flush*` modes (default true for `fitInside`, false for `flush*`).'),
+      insetForTargetStroke: z
+        .boolean()
+        .optional()
+        .describe('When true (default false) and `targetLayerId` has a stroke, insets the effective target rect by half the target stroke width so inner fills do not cover borders.'),
+      clipToTarget: z
+        .boolean()
+        .optional()
+        .describe('When true (default false), hoists a single-level EPS-10 `<clipPath>` matching the target container silhouette (or rounded `targetRect`) to `<defs>` and wraps the aligned artwork in it.'),
+      tagConstraints: z
+        .boolean()
+        .optional()
+        .describe('When true (default true when `targetLayerId` is provided), tags the output wrapper with `data-vm-inside` and/or `data-vm-flush` for deterministic auditing (auto-stripped on export).'),
+      outputLayerId: z
+        .string()
+        .min(1)
+        .max(120)
+        .optional()
+        .describe('Destination layer ID to upsert on canvas (defaults to `layerId` when modifying an existing layer).'),
+      outputName: z
+        .string()
+        .min(1)
+        .max(120)
+        .optional()
+        .describe('Optional display name for the upserted layer.'),
+      parentId: z
+        .string()
+        .min(1)
+        .max(120)
+        .optional()
+        .describe('Optional destination parent group ID (inherits existing parent when modifying `layerId` without specifying `parentId`).'),
+      applyToCanvas: z
+        .boolean()
+        .optional()
+        .describe('When true (default true whenever `outputLayerId` or `layerId` is provided), immediately upserts the aligned layer and any generated `<clipPath>` `<defs>` onto the canvas.'),
+    },
+    async (args) => {
+      if (!args.layerId && !args.innerSvg) {
+        return formatToolResult({
+          ok: false,
+          error: 'fit_or_align_to_target requires either `layerId` or `innerSvg`.',
+        });
+      }
+      if (!args.targetLayerId && !args.targetRect) {
+        return formatToolResult({
+          ok: false,
+          error: 'fit_or_align_to_target requires either `targetLayerId` or `targetRect`.',
+        });
+      }
+
+      const targetTabId = resolveTargetTabId(args.tabId);
+
+      return runSerialized(targetTabId, async () => {
+        try {
+          const docRes = await executeForTab<{ svg?: string }>(
+            { type: 'get_document_svg' },
+            targetTabId,
+            90_000,
+            { suppressActivityEvent: true }
+          );
+          if (!docRes.ok || !docRes.data?.svg) {
+            return formatToolResult({
+              ok: false,
+              error: docRes.error || 'Failed to fetch live document SVG for fit_or_align_to_target.',
+            });
+          }
+
+          const computed = computeFitOrAlignToTarget({
+            documentSvg: docRes.data.svg,
+            layerId: args.layerId,
+            innerSvg: args.innerSvg,
+            defsSvg: args.defsSvg,
+            sourceBBox: args.sourceBBox,
+            targetLayerId: args.targetLayerId,
+            targetRect: args.targetRect,
+            mode: args.mode,
+            paddingPx: args.paddingPx,
+            preserveAspectRatio: args.preserveAspectRatio,
+            insetForTargetStroke: args.insetForTargetStroke,
+            clipToTarget: args.clipToTarget,
+            tagConstraints: args.tagConstraints,
+            outputLayerId: args.outputLayerId,
+            parentId: args.parentId,
+          });
+
+          const shouldApply =
+            args.applyToCanvas !== false && Boolean(args.outputLayerId || args.layerId);
+          let appliedToCanvas = false;
+
+          if (shouldApply) {
+            const upsertRes = await executeForTab(
+              {
+                type: 'batch_upsert_layers',
+                ...(computed.defsSvg ? { defsSvg: computed.defsSvg } : {}),
+                layers: [
+                  {
+                    id: computed.outputLayerId,
+                    ...(args.outputName ? { name: args.outputName } : {}),
+                    ...(computed.parentId ? { parentId: computed.parentId } : {}),
+                    innerSvg: computed.innerSvg,
+                  },
+                ],
+              },
+              targetTabId,
+              90_000
+            );
+            if (!upsertRes.ok) {
+              return formatToolResult({
+                ok: false,
+                error: upsertRes.error || 'Failed to apply aligned layer onto canvas.',
+              });
+            }
+            appliedToCanvas = true;
+          }
+
+          return formatToolResult({
+            ok: true,
+            data: {
+              ...computed,
+              appliedToCanvas,
+            },
+          });
+        } catch (err) {
+          return formatToolResult({
+            ok: false,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
       });
     }
   );

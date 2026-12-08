@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { runLayoutPrecisionAudit } from '../audit/layoutPrecisionAudit';
 import { runSeamAudit } from '../audit/seamAudit';
 import {
   computeClipAwareElementWorldBBox,
@@ -462,6 +463,8 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
       .string()
       .regex(/^(checkerboard|#[0-9a-fA-F]{6})$/i)
       .optional(),
+    showRulers: z.boolean().optional(),
+    showBboxLabels: z.boolean().optional(),
     region: z
       .object({
         layerId: z.string().min(1).optional(),
@@ -477,6 +480,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     type: z.literal('audit_seams'),
     ...OptionalTabIdField,
     layerId: z.string().min(1).optional(),
+    includeLayoutPrecision: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('run_stock_audit'),
@@ -570,6 +574,8 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('capture_inspection_shots'),
     ...OptionalTabIdField,
+    showRulers: z.boolean().optional(),
+    showBboxLabels: z.boolean().optional(),
     shots: z
       .array(
         z.object({
@@ -583,6 +589,8 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
             .string()
             .regex(/^(checkerboard|#[0-9a-fA-F]{6})$/i)
             .optional(),
+          showRulers: z.boolean().optional(),
+          showBboxLabels: z.boolean().optional(),
           rect: z
             .object({
               x: z.number(),
@@ -2454,10 +2462,20 @@ export class StudioCommandBus {
       case 'audit_seams': {
         const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
         const boundingBoxes = this.deps.scene.measureBoundingBoxes(doc);
-        return runSeamAudit(doc.svgString, doc.artboard, layers, boundingBoxes, cmd.layerId, {
+        const report = runSeamAudit(doc.svgString, doc.artboard, layers, boundingBoxes, cmd.layerId, {
           documentName: doc.name,
           isPattern: this.resolveDocIsPattern(doc),
         });
+        if (cmd.includeLayoutPrecision) {
+          report.layoutPrecision = runLayoutPrecisionAudit(
+            doc.svgString,
+            doc.artboard,
+            layers,
+            boundingBoxes,
+            { layerId: cmd.layerId }
+          );
+        }
+        return report;
       }
 
       case 'inspect_scene': {
@@ -2579,11 +2597,16 @@ export class StudioCommandBus {
         };
 
         const shouldIncludeImage = cmd.includeImage !== false;
+        const showRulers = cmd.showRulers ?? Boolean(crop);
+        const showBboxLabels = Boolean(cmd.showBboxLabels);
         const snapshotBase64 = shouldIncludeImage
           ? await this.deps.scene.captureSnapshotBase64(doc, crop, {
               format: cmd.format ?? 'jpeg',
               quality: 0.88,
               maxDim: 960,
+              drawCoordinateRuler: showRulers,
+              showBboxLabels,
+              ...(showBboxLabels ? { overlayBoundingBoxes: boundingBoxes } : {}),
               ...(effectiveIsolateIds
                 ? {
                     isolateLayerIds: effectiveIsolateIds,
@@ -2770,11 +2793,17 @@ export class StudioCommandBus {
                 ? { backdropMode: 'solid', backdropColor: spec.isolateBackground.trim().toUpperCase() }
                 : { backdropMode: 'solid', backdropColor: '#F1F5F9' };
 
+          const shotShowRulers = spec.showRulers ?? cmd.showRulers ?? false;
+          const shotShowBboxLabels = spec.showBboxLabels ?? cmd.showBboxLabels ?? false;
+
           const dataUrl = await this.deps.scene.captureSnapshotBase64(doc, crop, {
             format: 'jpeg',
             quality: 0.92,
             maxDim: spec.mode === 'full' ? 1600 : 1400,
             headerBannerText: bannerText,
+            drawCoordinateRuler: shotShowRulers,
+            showBboxLabels: shotShowBboxLabels,
+            ...(shotShowBboxLabels ? { overlayBoundingBoxes: boundingBoxes } : {}),
             ...(effectiveIsolateIds
               ? {
                   isolateLayerIds: effectiveIsolateIds,

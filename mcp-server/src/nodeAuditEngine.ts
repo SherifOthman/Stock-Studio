@@ -1,4 +1,8 @@
 import { createRequire } from 'node:module';
+import {
+  runLayoutPrecisionAudit,
+  type LayoutPrecisionAuditOptions,
+} from '../../src/core/audit/layoutPrecisionAudit.js';
 import { runSeamAudit } from '../../src/core/audit/seamAudit.js';
 import {
   computeClipAwareElementWorldBBox,
@@ -15,6 +19,7 @@ import type {
   AuditReport,
   LayerBoundingBox,
   LayerSemanticRole,
+  LayoutPrecisionReport,
   SeamAuditReport,
   SeamDefect,
   VectorLayerMeta,
@@ -1018,3 +1023,33 @@ export function bakeLayersOpaqueInSvg(
     missingLayerIds,
   };
 }
+
+/**
+ * Runs the Single-Source-of-Truth `runLayoutPrecisionAudit` purely in Node.js (0ms, zero browser timeouts)
+ * using pure-SVG-geometry clip-aware bounding boxes.
+ */
+export function analyzeLayoutPrecisionInNode(params: {
+  svgString: string;
+  width?: number;
+  height?: number;
+  options?: LayoutPrecisionAuditOptions;
+}): LayoutPrecisionReport {
+  ensureNodeSvgDom();
+  const parsed = new DOMParser().parseFromString(params.svgString, 'image/svg+xml');
+  const svg = parsed.documentElement;
+  if (!svg || svg.tagName.toLowerCase() !== 'svg' || parsed.querySelector('parsererror')) {
+    throw new Error('Failed to parse SVG document for layout precision audit.');
+  }
+  const dims = getViewBoxDims(svg, params.width ?? 1920, params.height ?? 1080);
+  const width = params.width ?? dims.width;
+  const height = params.height ?? dims.height;
+  const { layers, boundingBoxes } = extractNodeLayersAndBBoxes(svg, width, height);
+  return runLayoutPrecisionAudit(
+    params.svgString,
+    { width, height },
+    layers,
+    boundingBoxes,
+    params.options
+  );
+}
+

@@ -2,7 +2,7 @@ import { LayerBoundingBox, SeamAuditReport, SeamDefect, VectorLayerMeta } from '
 import { parseSvgPathCommands } from '../document/svgPathTokens.js';
 import { isPatternSvgDocument, resolveClipAwareLayerBox } from './stockAudit.js';
 
-function isBackdropLayer(meta: VectorLayerMeta, area: number, artboardArea: number): boolean {
+export function isBackdropLayer(meta: VectorLayerMeta, area: number, artboardArea: number): boolean {
   if (meta.role === 'backdrop') return true;
   return (
     /^(?:(?:Layer|Asset)(?:_\d+)?_+)?(?:\d+_)?(?:BG|Background)(?:_|\s|$)/i.test(meta.id) ||
@@ -11,7 +11,7 @@ function isBackdropLayer(meta: VectorLayerMeta, area: number, artboardArea: numb
   );
 }
 
-function isLightingOrShadowLayer(meta: VectorLayerMeta): boolean {
+export function isLightingOrShadowLayer(meta: VectorLayerMeta): boolean {
   if (meta.role === 'lighting') return true;
   return (
     /(?:^|[_\s-])(?:Light|Lighting|Glow|Bloom|Shadow|Shadows|Atmosphere|Sunbeam|LightBeam|Cone|Reflection|Reflections|Refl|Mirror|Caustic|Shimmer|Highlight|Glare)(?:$|[_\s-])/i.test(
@@ -23,7 +23,7 @@ function isLightingOrShadowLayer(meta: VectorLayerMeta): boolean {
   );
 }
 
-function hasExcludedNonStructuralAncestor(
+export function hasExcludedNonStructuralAncestor(
   meta: VectorLayerMeta | undefined,
   layerById: Map<string, VectorLayerMeta>,
   boxById: Map<string, LayerBoundingBox>,
@@ -55,7 +55,7 @@ function matchesNaturalOrganicPattern(text: string | undefined): boolean {
   return normalized.length > 0 && NATURAL_ORGANIC_TOKEN_RE.test(normalized);
 }
 
-function isNaturalOrganicLayerOrAncestor(
+export function isNaturalOrganicLayerOrAncestor(
   layerId: string,
   layerById: Map<string, VectorLayerMeta>
 ): boolean {
@@ -71,7 +71,7 @@ function isNaturalOrganicLayerOrAncestor(
   return false;
 }
 
-function hasExcludedDomRoleAncestor(el: Element): boolean {
+export function hasExcludedDomRoleAncestor(el: Element): boolean {
   let curr: Element | null = el;
   while (curr && curr.tagName.toLowerCase() !== 'svg') {
     const vmRole = (curr.getAttribute('data-vm-role') ?? '').trim().toLowerCase();
@@ -206,17 +206,17 @@ function measurePathCommandBounds(d: string): PathBounds {
   return { minX, minY, maxX, maxY, hasGeometry };
 }
 
-interface Point2D {
+export interface Point2D {
   x: number;
   y: number;
 }
 
 // 2D affine matrix [a, b, c, d, e, f]: x' = a*x + c*y + e, y' = b*x + d*y + f
-type Matrix2D = [number, number, number, number, number, number];
+export type Matrix2D = [number, number, number, number, number, number];
 
-const IDENTITY_MATRIX: Matrix2D = [1, 0, 0, 1, 0, 0];
+export const IDENTITY_MATRIX: Matrix2D = [1, 0, 0, 1, 0, 0];
 
-function mulMatrix(m1: Matrix2D, m2: Matrix2D): Matrix2D {
+export function mulMatrix(m1: Matrix2D, m2: Matrix2D): Matrix2D {
   return [
     m1[0] * m2[0] + m1[2] * m2[1],
     m1[1] * m2[0] + m1[3] * m2[1],
@@ -227,14 +227,29 @@ function mulMatrix(m1: Matrix2D, m2: Matrix2D): Matrix2D {
   ];
 }
 
-function applyMatrix(m: Matrix2D, x: number, y: number): Point2D {
+export function invertMatrix(m: Matrix2D): Matrix2D {
+  const det = m[0] * m[3] - m[1] * m[2];
+  if (!Number.isFinite(det) || Math.abs(det) < 1e-10) {
+    return IDENTITY_MATRIX;
+  }
+  return [
+    m[3] / det,
+    -m[1] / det,
+    -m[2] / det,
+    m[0] / det,
+    (m[2] * m[5] - m[3] * m[4]) / det,
+    (m[1] * m[4] - m[0] * m[5]) / det,
+  ];
+}
+
+export function applyMatrix(m: Matrix2D, x: number, y: number): Point2D {
   return {
     x: m[0] * x + m[2] * y + m[4],
     y: m[1] * x + m[3] * y + m[5],
   };
 }
 
-function parseTransformAttr(attr: string | null): Matrix2D {
+export function parseTransformAttr(attr: string | null): Matrix2D {
   if (!attr || !attr.trim()) return IDENTITY_MATRIX;
   let mat: Matrix2D = IDENTITY_MATRIX;
   const fnRegex = /([a-zA-Z]+)\s*\(([^)]*)\)/g;
@@ -279,7 +294,7 @@ function parseTransformAttr(attr: string | null): Matrix2D {
   return mat;
 }
 
-function getWorldMatrix(el: Element): Matrix2D {
+export function getWorldMatrix(el: Element): Matrix2D {
   const chain: Matrix2D[] = [];
   let curr: Element | null = el;
   while (curr && curr.tagName.toLowerCase() !== 'svg') {
@@ -309,10 +324,94 @@ interface PathSampleResult {
 }
 
 /**
- * Samples a `<path d="...">` into world-space point rings (subdividing curves)
+ * SVG 1.1 F.6.5 endpoint-to-center elliptical arc sampler (emits zero straightSegments).
+ */
+function sampleEllipticalArcLocal(
+  x1: number,
+  y1: number,
+  rawRx: number,
+  rawRy: number,
+  xAxisRotationDeg: number,
+  largeArcFlag: number,
+  sweepFlag: number,
+  x2: number,
+  y2: number,
+  steps = 10
+): Point2D[] {
+  if (Math.hypot(x2 - x1, y2 - y1) < 1e-6) return [{ x: x2, y: y2 }];
+  let rx = Math.abs(rawRx);
+  let ry = Math.abs(rawRy);
+  if (rx < 1e-6 || ry < 1e-6) return [{ x: x2, y: y2 }];
+
+  const phi = (xAxisRotationDeg * Math.PI) / 180;
+  const cosPhi = Math.cos(phi);
+  const sinPhi = Math.sin(phi);
+
+  const dx2 = (x1 - x2) / 2;
+  const dy2 = (y1 - y2) / 2;
+  const x1p = cosPhi * dx2 + sinPhi * dy2;
+  const y1p = -sinPhi * dx2 + cosPhi * dy2;
+
+  const rxSq = rx * rx;
+  const rySq = ry * ry;
+  const x1pSq = x1p * x1p;
+  const y1pSq = y1p * y1p;
+
+  const lambda = x1pSq / rxSq + y1pSq / rySq;
+  if (lambda > 1) {
+    const s = Math.sqrt(lambda);
+    rx *= s;
+    ry *= s;
+  }
+
+  const rx2 = rx * rx;
+  const ry2 = ry * ry;
+  const num = Math.max(0, rx2 * ry2 - rx2 * y1pSq - ry2 * x1pSq);
+  const den = rx2 * y1pSq + ry2 * x1pSq;
+  const coef = (largeArcFlag === sweepFlag ? -1 : 1) * (den > 1e-12 ? Math.sqrt(num / den) : 0);
+  const cxp = coef * ((rx * y1p) / ry);
+  const cyp = coef * (-(ry * x1p) / rx);
+
+  const cx = cosPhi * cxp - sinPhi * cyp + (x1 + x2) / 2;
+  const cy = sinPhi * cxp + cosPhi * cyp + (y1 + y2) / 2;
+
+  const vecAngle = (ux: number, uy: number, vx: number, vy: number): number => {
+    const dot = ux * vx + uy * vy;
+    const len = Math.hypot(ux, uy) * Math.hypot(vx, vy);
+    const cosA = len > 1e-12 ? Math.max(-1, Math.min(1, dot / len)) : 1;
+    const sign = ux * vy - uy * vx < 0 ? -1 : 1;
+    return sign * Math.acos(cosA);
+  };
+
+  const ux = (x1p - cxp) / rx;
+  const uy = (y1p - cyp) / ry;
+  const vx = (-x1p - cxp) / rx;
+  const vy = (-y1p - cyp) / ry;
+
+  const theta1 = vecAngle(1, 0, ux, uy);
+  let dTheta = vecAngle(ux, uy, vx, vy);
+  if (!sweepFlag && dTheta > 0) dTheta -= Math.PI * 2;
+  else if (sweepFlag && dTheta < 0) dTheta += Math.PI * 2;
+
+  const out: Point2D[] = [];
+  const count = Math.max(4, Math.min(24, Math.ceil((Math.abs(dTheta) / (Math.PI / 2)) * Math.max(4, steps / 2))));
+  for (let i = 1; i <= count; i++) {
+    const t = theta1 + (dTheta * i) / count;
+    const ct = Math.cos(t);
+    const st = Math.sin(t);
+    out.push({
+      x: cx + cosPhi * rx * ct - sinPhi * ry * st,
+      y: cy + sinPhi * rx * ct + cosPhi * ry * st,
+    });
+  }
+  return out;
+}
+
+/**
+ * Samples a `<path d="...">` into world-space point rings (subdividing cubic/quadratic/arc curves)
  * AND collects strictly straight `L`/`H`/`V`/`Z` segments for architectural miter checks.
  */
-function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
+export function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
   const commands = parseSvgPathCommands(d);
 
   let cx = 0;
@@ -470,11 +569,13 @@ function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
       cy = ny;
       prevCmd = upper;
     } else if (upper === 'A') {
-      const [, , , , , x, y] = args;
+      const [arx, ary, rotDeg, largeArc, sweep, x, y] = args;
       const nx = isRel ? cx + x : x;
       const ny = isRel ? cy + y : y;
-      pushPt((cx + nx) / 2, (cy + ny) / 2);
-      pushPt(nx, ny);
+      const arcPts = sampleEllipticalArcLocal(cx, cy, arx, ary, rotDeg, largeArc, sweep, nx, ny, 10);
+      for (const pt of arcPts) {
+        pushPt(pt.x, pt.y);
+      }
       cx = nx;
       cy = ny;
       prevCmd = 'A';
@@ -499,7 +600,7 @@ function parsePointsAttr(pointsAttr: string): Point2D[] {
   return pts;
 }
 
-function sampleShapePolygons(el: Element): Point2D[][] {
+export function sampleShapePolygons(el: Element): Point2D[][] {
   const tag = el.tagName.toLowerCase();
   const mat = getWorldMatrix(el);
 
@@ -509,14 +610,42 @@ function sampleShapePolygons(el: Element): Point2D[][] {
     const w = parseFloat(el.getAttribute('width') ?? '0');
     const h = parseFloat(el.getAttribute('height') ?? '0');
     if (!(w > 0 && h > 0)) return [];
-    return [
-      [
-        applyMatrix(mat, x, y),
-        applyMatrix(mat, x + w, y),
-        applyMatrix(mat, x + w, y + h),
-        applyMatrix(mat, x, y + h),
-      ],
+    const rxRaw = el.getAttribute('rx');
+    const ryRaw = el.getAttribute('ry');
+    let rx = rxRaw !== null ? parseFloat(rxRaw) : ryRaw !== null ? parseFloat(ryRaw) : 0;
+    let ry = ryRaw !== null ? parseFloat(ryRaw) : rxRaw !== null ? parseFloat(rxRaw) : 0;
+    if (!Number.isFinite(rx) || rx < 0) rx = 0;
+    if (!Number.isFinite(ry) || ry < 0) ry = 0;
+    rx = Math.min(rx, w / 2);
+    ry = Math.min(ry, h / 2);
+
+    if (rx <= 0.5 && ry <= 0.5) {
+      return [
+        [
+          applyMatrix(mat, x, y),
+          applyMatrix(mat, x + w, y),
+          applyMatrix(mat, x + w, y + h),
+          applyMatrix(mat, x, y + h),
+        ],
+      ];
+    }
+
+    // Sample rounded rectangle corners cleanly (6 steps per corner arc)
+    const ring: Point2D[] = [];
+    const STEPS = 6;
+    const corners: Array<{ cx: number; cy: number; startA: number; endA: number }> = [
+      { cx: x + w - rx, cy: y + ry, startA: -Math.PI / 2, endA: 0 }, // top-right
+      { cx: x + w - rx, cy: y + h - ry, startA: 0, endA: Math.PI / 2 }, // bottom-right
+      { cx: x + rx, cy: y + h - ry, startA: Math.PI / 2, endA: Math.PI }, // bottom-left
+      { cx: x + rx, cy: y + ry, startA: Math.PI, endA: (Math.PI * 3) / 2 }, // top-left
     ];
+    for (const c of corners) {
+      for (let s = 0; s <= STEPS; s++) {
+        const a = c.startA + ((c.endA - c.startA) * s) / STEPS;
+        ring.push(applyMatrix(mat, c.cx + Math.cos(a) * rx, c.cy + Math.sin(a) * ry));
+      }
+    }
+    return [ring];
   }
 
   if (tag === 'polygon' || tag === 'polyline') {
@@ -538,7 +667,7 @@ function sampleShapePolygons(el: Element): Point2D[][] {
         : parseFloat(el.getAttribute('ry') ?? '0');
     if (!(rx > 0 && ry > 0)) return [];
     const ring: Point2D[] = [];
-    const N = 24;
+    const N = 32;
     for (let k = 0; k < N; k++) {
       const a = (k / N) * Math.PI * 2;
       ring.push(applyMatrix(mat, cx + Math.cos(a) * rx, cy + Math.sin(a) * ry));
@@ -564,7 +693,7 @@ function pointToSegmentDist(p: Point2D, a: Point2D, b: Point2D): number {
   return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 
-function isPointInRing(pt: Point2D, ring: Point2D[]): boolean {
+export function isPointInRing(pt: Point2D, ring: Point2D[]): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const xi = ring[i].x;
@@ -579,7 +708,7 @@ function isPointInRing(pt: Point2D, ring: Point2D[]): boolean {
   return inside;
 }
 
-function distanceOutsidePolygons(pt: Point2D, polygons: Point2D[][], edgeTol = 2.5): number {
+export function distanceOutsidePolygons(pt: Point2D, polygons: Point2D[][], edgeTol = 2.5): number {
   let minEdgeDist = Infinity;
   for (const ring of polygons) {
     if (ring.length < 3) continue;
@@ -595,6 +724,97 @@ function distanceOutsidePolygons(pt: Point2D, polygons: Point2D[][], edgeTol = 2
   return minEdgeDist;
 }
 
+/**
+ * Resolves all active `<clipPath>` world polygons applied to `el` or any ancestor up to `<svg>`.
+ * Returns an array of clip-region polygon sets (one per active clip-path on the ancestor chain).
+ */
+export function resolveElementClipPolygons(
+  svg: Element,
+  el: Element,
+  stopAtAncestor?: Element | null
+): Point2D[][][] {
+  const clipSets: Point2D[][][] = [];
+  const SHAPE_SEL = 'path, rect, polygon, polyline, circle, ellipse';
+  const clipUrlRx = /url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/i;
+
+  let curr: Element | null = el;
+  while (curr && curr.tagName.toLowerCase() !== 'svg') {
+    const attrClip = curr.getAttribute('clip-path') ?? '';
+    const styleClip = curr.getAttribute('style') ?? '';
+    const rawClip =
+      attrClip ||
+      (styleClip.match(/clip-path\s*:\s*([^;]+)/i)?.[1] ?? '');
+    const m = rawClip.match(clipUrlRx);
+    if (m && m[1]) {
+      const clipId = m[1].trim();
+      let clipEl: Element | null = null;
+      for (const candidate of Array.from(svg.querySelectorAll('clipPath[id]'))) {
+        if (candidate.getAttribute('id') === clipId) {
+          clipEl = candidate;
+          break;
+        }
+      }
+      if (clipEl) {
+        const holderWorldMat = getWorldMatrix(curr);
+        const clipSelfMat = parseTransformAttr(clipEl.getAttribute('transform'));
+        const baseMat = mulMatrix(holderWorldMat, clipSelfMat);
+        const shapes = Array.from(clipEl.querySelectorAll(SHAPE_SEL));
+        const polys: Point2D[][] = [];
+        for (const s of shapes) {
+          // Sample shape in clipPath-local coords then transform by holder world matrix
+          const localRings = sampleShapePolygons(s);
+          // Note: sampleShapePolygons includes clipEl/s own transforms relative to svg (clipPath is inside <defs>),
+          // so compute relative to clipEl by applying holderWorldMat on top of clip-local coordinates.
+          const sMat = mulMatrix(baseMat, parseTransformAttr(s.getAttribute('transform')));
+          const tag = s.tagName.toLowerCase();
+          if (tag === 'rect' || tag === 'circle' || tag === 'ellipse' || tag === 'polygon' || tag === 'polyline' || tag === 'path') {
+            // Re-sample using sMat (holderWorldMat * clipSelfMat * sTransform)
+            const invSelf = invertMatrix(getWorldMatrix(s));
+            const deltaMat = mulMatrix(sMat, invSelf);
+            for (const ring of localRings) {
+              polys.push(ring.map((pt) => applyMatrix(deltaMat, pt.x, pt.y)));
+            }
+          }
+        }
+        if (polys.length > 0) {
+          clipSets.push(polys);
+        }
+      }
+    }
+    if (stopAtAncestor && curr === stopAtAncestor) break;
+    curr = curr.parentElement;
+  }
+  return clipSets;
+}
+
+/**
+ * Returns true if `el` (or an ancestor) has an active `<clipPath>` whose entire boundary lies
+ * inside `containerPolygons` within `tolPx` — preventing false overflow warnings on clipped shapes.
+ */
+export function isElementClippedWithinPolygons(
+  svg: Element,
+  el: Element,
+  containerPolygons: Point2D[][],
+  tolPx = 2.5
+): boolean {
+  const clipSets = resolveElementClipPolygons(svg, el);
+  if (clipSets.length === 0) return false;
+  for (const clipPolys of clipSets) {
+    let allInside = true;
+    for (const ring of clipPolys) {
+      for (const pt of ring) {
+        if (distanceOutsidePolygons(pt, containerPolygons, tolPx) > tolPx) {
+          allInside = false;
+          break;
+        }
+      }
+      if (!allInside) break;
+    }
+    if (allInside) return true;
+  }
+  return false;
+}
+
 interface StructuralEdge {
   ownerId: string;
   isBackdropOrLighting: boolean;
@@ -607,7 +827,7 @@ interface StructuralEdge {
   slopeDeg: number;
 }
 
-function hasRotateTransformOnSelfOrAncestor(el: Element): boolean {
+export function hasRotateTransformOnSelfOrAncestor(el: Element): boolean {
   let cur: Element | null = el;
   while (cur && cur.tagName.toLowerCase() !== 'svg') {
     const transformAttr = cur.getAttribute('transform') ?? '';
@@ -1104,6 +1324,11 @@ export function runSeamAudit(
       }
       if (parentPolygons.length === 0) continue;
 
+      // Skip if childEl (or an ancestor) is already clipped within the parent silhouette
+      if (isElementClippedWithinPolygons(svg, childEl, parentPolygons, 2.5)) {
+        continue;
+      }
+
       // Collect sample points from childEl
       const childShapes = childEl.matches(SHAPE_SELECTOR)
         ? [childEl]
@@ -1111,6 +1336,9 @@ export function runSeamAudit(
 
       const childPoints: Point2D[] = [];
       for (const cs of childShapes) {
+        if (cs !== childEl && isElementClippedWithinPolygons(svg, cs, parentPolygons, 2.5)) {
+          continue;
+        }
         const rings = sampleShapePolygons(cs);
         for (const r of rings) childPoints.push(...r);
       }
@@ -1209,7 +1437,10 @@ export function runSeamAudit(
         const y = parseFloat(el.getAttribute('y') ?? '0');
         const w = parseFloat(el.getAttribute('width') ?? '0');
         const h = parseFloat(el.getAttribute('height') ?? '0');
-        if (w >= MIN_STRUCTURAL_EDGE_PX && h > 0) {
+        const rx = parseFloat(el.getAttribute('rx') ?? '0') || 0;
+        const ry = parseFloat(el.getAttribute('ry') ?? '0') || 0;
+        // Skip rounded cards/badges (rx > 2 or ry > 2) so curved card corners never trigger false MITER_STEP_MISMATCH
+        if (w >= MIN_STRUCTURAL_EDGE_PX && h > 0 && rx <= 2 && ry <= 2) {
           const topE = makeStructuralEdge(
             ownerId,
             isBgOrLight,
