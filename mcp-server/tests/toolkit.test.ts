@@ -8,6 +8,7 @@ import {
   runProjectShadow,
   runRoundAndOffset,
 } from '../src/geometryEngine.js';
+import { runCreateWaterReflection } from '../src/vectorToolsEngine.js';
 import {
   checkNgrokTunnelOnce,
   parseNgrokTunnelsResponse,
@@ -470,3 +471,216 @@ test('healthMonitor: parses active HTTPS ngrok tunnel for port 4110 and handles 
   });
   assert.deepEqual(offline, { tunnelActive: false, tunnelUrl: null });
 });
+
+// =========================================================================
+// Part E: Opaque EPS-10 Craft Helpers (preserveTexture & shadowZones)
+// =========================================================================
+
+test('project_shadow preserveTexture: geometrically clips texture coords to shadow bbox ± 2px, skips >=90% base slabs, darkens solids + cloned gradients, and stays 100% opaque', () => {
+  const prop = { svg: '<rect x="1000" y="600" width="120" height="200" fill="#64748B" />' };
+  const textureLayerSvg = `
+    <g id="Deck_Seams">
+      <!-- Accidental full-floor base slab covering 100% of shadow bbox: MUST be skipped -->
+      <rect x="0" y="750" width="5000" height="600" fill="#D8C2A4" />
+      <!-- Full-canvas-width plank seam line crossing shadow: MUST be kept & geometrically trimmed -->
+      <line x1="0" y1="840" x2="5000" y2="840" stroke="#A08060" stroke-width="3" opacity="0.6" style="mix-blend-mode: multiply" />
+      <!-- Thin deck grout rect crossing shadow: MUST be kept & trimmed (thin height, <<90% coverage) -->
+      <rect x="0" y="865" width="5000" height="3" fill="#886644" />
+      <!-- Gradient-stroked straight path seam crossing shadow: MUST be kept, trimmed, and cloned with darkened opaque stops -->
+      <path d="M 0 885 L 5000 885" fill="none" stroke="url(#seam_grad)" stroke-width="2" />
+      <!-- Far off-shadow seam: MUST be excluded -->
+      <line x1="0" y1="2000" x2="5000" y2="2000" stroke="#A08060" stroke-width="3" />
+    </g>
+  `;
+  const textureReferencedDefsSvg = `
+    <linearGradient id="seam_grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#C0A080" stop-opacity="0.5" />
+      <stop offset="100%" stop-color="#806040" />
+    </linearGradient>
+  `;
+
+  // Default behavior (omitted preserveTexture) emits zero shadow-texture markup
+  const baseline = runProjectShadow({
+    source: prop,
+    baselineY: 800,
+    lightAngleDeg: 25,
+    stretch: 0.5,
+    surfaceColor: '#D8C2A4',
+    gradientIdPrefix: 'shd_chair',
+  });
+  assert.equal(baseline.svg.includes('data-vm-role="shadow-texture"'), false);
+  assert.equal((baseline.defsSvg || '').includes('_tex_clip'), false);
+
+  // Enabled preserveTexture: true
+  const withTex = runProjectShadow({
+    source: prop,
+    baselineY: 800,
+    lightAngleDeg: 25,
+    stretch: 0.5,
+    surfaceColor: '#D8C2A4',
+    gradientIdPrefix: 'shd_chair',
+    preserveTexture: true,
+    textureLayerSvg,
+    textureReferencedDefsSvg,
+    textureDarkenFactor: 0.3,
+  });
+
+  assert.equal(withTex.preservedTextureCount, 3, 'Should keep exactly 3 seams (line, thin rect, gradient path) and exclude full slab + off-shadow line');
+  assert.equal(withTex.textureClipPathId, 'shd_chair_tex_clip');
+  assert.match(withTex.defsSvg || '', /<clipPath id="shd_chair_tex_clip">/);
+  assert.match(withTex.svg, /<g clip-path="url\(#shd_chair_tex_clip\)" data-vm-role="shadow-texture">/);
+
+  // Zero transparency / blend modes anywhere
+  assert.equal(/mix-blend-mode/i.test(withTex.svg), false);
+  assert.equal(/\bopacity=/i.test(withTex.svg), false);
+  assert.equal(/stop-opacity/i.test(withTex.defsSvg || ''), false);
+
+  // Base slab color (#D8C2A4 darkened 30% -> #978873) must NOT appear inside shadow-texture group
+  const texGroupMatch = withTex.svg.match(/<g[^>]*data-vm-role="shadow-texture"[^>]*>([\s\S]*?)<\/g>/);
+  assert.ok(texGroupMatch, 'Expected shadow-texture group');
+  const texBody = texGroupMatch[1];
+  assert.equal(texBody.includes('#978873'), false, 'Full base slab must be excluded by >=90% coverage guard');
+
+  // Geometric coordinate trimming: no 0 or 5000 off-shadow endpoints remain on cloned line / rect / path
+  const lineMatch = texBody.match(/<line[^>]*x1="([^"]+)"[^>]*x2="([^"]+)"/);
+  assert.ok(lineMatch, 'Expected clipped <line>');
+  const lx1 = Number(lineMatch[1]);
+  const lx2 = Number(lineMatch[2]);
+  assert.ok(lx1 >= withTex.bbox.x - 2.1 && lx1 <= withTex.bbox.x + withTex.bbox.width + 2.1, `Clipped line x1=${lx1} must lie within shadow bbox ± 2px`);
+  assert.ok(lx2 >= withTex.bbox.x - 2.1 && lx2 <= withTex.bbox.x + withTex.bbox.width + 2.1, `Clipped line x2=${lx2} must lie within shadow bbox ± 2px`);
+  assert.ok(lx1 > 500 && lx2 < 2000, 'Full-canvas x=0..5000 endpoints must be geometrically trimmed');
+
+  const rectMatch = texBody.match(/<rect[^>]*x="([^"]+)"[^>]*width="([^"]+)"/);
+  assert.ok(rectMatch, 'Expected clipped thin seam <rect>');
+  assert.ok(Number(rectMatch[1]) > 500 && Number(rectMatch[2]) < 500, 'Thin seam rect must be trimmed to shadow width');
+
+  // Darkened solid color (#A08060 * 0.7 = #705A43) and cloned darkened gradient stops (#C0A080*0.7=#86705A)
+  assert.match(texBody, /stroke="#705A43"/i);
+  assert.match(texBody, /stroke="url\(#shd_chair_tex_g0\)"/);
+  assert.match(withTex.defsSvg || '', /id="shd_chair_tex_g0"/);
+  assert.match(withTex.defsSvg || '', /stop-color="#86705A"/i);
+});
+
+test('create_water_reflection shadowZones: Sutherland-Hodgman clips polygons to y>=waterlineY & artboard, emits sibling single-level clipPaths (zero nesting), and darkens solids + cloned gradients', () => {
+  const sourceSvg = `
+    <g id="Villa_Facade">
+      <rect x="400" y="600" width="300" height="400" fill="#D0A070" />
+      <rect x="700" y="650" width="300" height="350" fill="url(#facade_grad)" />
+    </g>
+  `;
+  const referencedDefsSvg = `
+    <linearGradient id="facade_grad" gradientUnits="userSpaceOnUse" x1="700" y1="650" x2="700" y2="1000">
+      <stop offset="0%" stop-color="#FFE0A0" />
+      <stop offset="100%" stop-color="#B07840" />
+    </linearGradient>
+  `;
+
+  // Default behavior (no shadowZones) emits single waterline-clipped group
+  const baseline = runCreateWaterReflection({
+    sources: [
+      {
+        layerId: 'Villa_Facade',
+        outerSvg: sourceSvg,
+        referencedDefsSvg,
+        bbox: { x: 400, y: 600, width: 600, height: 400 },
+      },
+    ],
+    waterlineY: 1000,
+    verticalScale: 0.6,
+    opacity: 0.55,
+    fadeColor: '#1E3A5F',
+    opaqueBake: true,
+    artboard: { width: 2000, height: 1400 },
+    idPrefix: 'lake_refl',
+  });
+  assert.equal(baseline.shadowZoneCount, undefined);
+  assert.equal(baseline.svg.includes('reflection-shadow-zone'), false);
+
+  // Shadow zone intentionally straddles waterlineY (y=920..1180) and exceeds x<0
+  const withZones = runCreateWaterReflection({
+    sources: [
+      {
+        layerId: 'Villa_Facade',
+        outerSvg: sourceSvg,
+        referencedDefsSvg,
+        bbox: { x: 400, y: 600, width: 600, height: 400 },
+      },
+    ],
+    waterlineY: 1000,
+    verticalScale: 0.6,
+    opacity: 0.55,
+    fadeColor: '#1E3A5F',
+    opaqueBake: true,
+    shadowZones: [
+      { points: '-50,920 1200,920 1200,1180 -50,1180' }, // default darkenFactor = 0.30
+    ],
+    artboard: { width: 2000, height: 1400 },
+    idPrefix: 'lake_refl',
+  });
+
+  assert.equal(withZones.shadowZoneCount, 1);
+  assert.equal(/stop-opacity/i.test(withZones.defsSvg), false, 'Shadow zone gradients must have zero stop-opacity');
+  assert.equal(/mix-blend-mode/i.test(withZones.svg), false, 'Shadow zone must emit zero mix-blend-mode');
+  assert.equal(/\bopacity=/i.test(withZones.svg), false, 'Shadow zone must emit zero opacity attributes');
+
+  // Verify single-level clipPath (sibling <g>, ZERO nested clip-path inside any clipped <g>)
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(
+    `<svg xmlns="http://www.w3.org/2000/svg"><defs>${withZones.defsSvg}</defs>${withZones.svg}</svg>`,
+    'image/svg+xml'
+  );
+  const rootReflection = doc.querySelector('g[data-vm-role="reflection"]');
+  assert.ok(rootReflection, 'Expected outer reflection group');
+  assert.equal(rootReflection.getAttribute('clip-path'), null, 'Outer wrapper must not clip when sibling shadow zones exist');
+
+  const directChildren = Array.from(rootReflection.children).filter((el) => el.tagName.toLowerCase() === 'g');
+  assert.equal(directChildren.length, 2, 'Expected main waterline group + 1 sibling shadow-zone group');
+  assert.equal(directChildren[0].getAttribute('clip-path'), 'url(#lake_refl_waterline_clip)');
+  assert.equal(directChildren[1].getAttribute('clip-path'), 'url(#lake_refl_shadow_zone_0)');
+  assert.equal(directChildren[1].getAttribute('data-vm-role'), 'reflection-shadow-zone');
+  assert.equal(
+    directChildren[0].querySelector('[clip-path]'),
+    null,
+    'Main waterline group must NOT contain nested clip-path descendants'
+  );
+  assert.equal(
+    directChildren[1].querySelector('[clip-path]'),
+    null,
+    'Shadow-zone group must NOT contain nested clip-path descendants'
+  );
+
+  // Verify Sutherland-Hodgman polygon vertices are strictly clipped to y >= 1000 and x >= 0
+  const zonePoly = doc.querySelector('#lake_refl_shadow_zone_0 polygon');
+  assert.ok(zonePoly, 'Expected shadow zone clipPath polygon');
+  const nums = (zonePoly.getAttribute('points') || '')
+    .match(/[-+]?(?:\d+\.?\d*|\.\d+)/g)!
+    .map(Number);
+  assert.ok(nums.length >= 6, 'Clipped polygon must have at least 3 vertices');
+  for (let i = 0; i < nums.length; i += 2) {
+    const px = nums[i];
+    const py = nums[i + 1];
+    assert.ok(px >= 0 && px <= 2000, `Clipped vertex x=${px} must stay inside [0, 2000]`);
+    assert.ok(py >= 1000 && py <= 1400, `Clipped vertex y=${py} must stay strictly >= waterlineY=1000`);
+  }
+
+  // Verify both solid fills AND cloned gradient stops are darkened (with unique _sz0 gradient ID)
+  const mainPaths = Array.from(directChildren[0].querySelectorAll('path'));
+  const zonePaths = Array.from(directChildren[1].querySelectorAll('path'));
+  assert.equal(zonePaths.length, mainPaths.length, 'Both overlapping reflected shapes should appear in shadow zone');
+
+  const mainSolidFill = mainPaths[0].getAttribute('fill') || '';
+  const zoneSolidFill = zonePaths[0].getAttribute('fill') || '';
+  assert.notEqual(zoneSolidFill, mainSolidFill, 'Shadow zone solid fill must be darkened compared to main reflection');
+
+  const mainGradRef = mainPaths[1].getAttribute('fill') || '';
+  const zoneGradRef = zonePaths[1].getAttribute('fill') || '';
+  assert.match(zoneGradRef, /^url\(#.+_sz0\)$/, 'Shadow zone gradient must reference collision-free _sz0 clone');
+  assert.notEqual(zoneGradRef, mainGradRef);
+
+  const mainGradId = mainGradRef.slice(5, -1);
+  const zoneGradId = zoneGradRef.slice(5, -1);
+  const mainStop0 = doc.querySelector(`#${mainGradId} stop`)?.getAttribute('stop-color') || '';
+  const zoneStop0 = doc.querySelector(`#${zoneGradId} stop`)?.getAttribute('stop-color') || '';
+  assert.ok(mainStop0 && zoneStop0 && mainStop0 !== zoneStop0, 'Cloned shadow-zone gradient stop-color must be darkened');
+});
+

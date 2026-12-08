@@ -820,28 +820,104 @@
       return result;
     }
 
-    // Gate 1: Zero Embedded Rasters (Live DOM + PostScript page stream only)
+    // Gate 1: Zero Embedded Rasters (Live DOM + PostScript page drawing stream only)
     var liveTotalRasters =
       (liveAudit ? ((liveAudit.liveRasterCount || 0) + (liveAudit.livePlacedCount || 0)) : 0);
 
-    var pageStartIdx = psText.indexOf('%%EndPageSetup');
-    if (pageStartIdx === -1) {
-      pageStartIdx = psText.indexOf('%%EndSetup');
-    }
-    var pageEndIdx = psText.lastIndexOf('%%Trailer');
+    var stripBlockByMarkers = function (src, startToken, endToken, stopAfterToken) {
+      var out = src;
+      var guard = 0;
+      while (guard < 64) {
+        guard++;
+        var sIdx = out.indexOf(startToken);
+        if (sIdx === -1) break;
+        var eIdx = out.indexOf(endToken, sIdx + startToken.length);
+        if (eIdx === -1) break;
+        var cutEnd = eIdx + endToken.length;
+        if (stopAfterToken) {
+          var closeIdx = out.indexOf(stopAfterToken, cutEnd);
+          if (closeIdx !== -1) {
+            cutEnd = closeIdx + stopAfterToken.length;
+          }
+        } else {
+          // Advance past the end of the endToken line (\r\n, \n, or \r)
+          while (cutEnd < out.length) {
+            var ch = out.charAt(cutEnd);
+            if (ch === '\r') {
+              cutEnd++;
+              if (cutEnd < out.length && out.charAt(cutEnd) === '\n') cutEnd++;
+              break;
+            }
+            if (ch === '\n') {
+              cutEnd++;
+              break;
+            }
+            cutEnd++;
+          }
+        }
+        out = out.slice(0, sIdx) + out.slice(cutEnd);
+      }
+      return out;
+    };
+
+    var findEarliestEndMarker = function (src, fromIdx) {
+      var endMarkers = ['%%PageTrailer', '%%Trailer', '%%EOF'];
+      var earliest = -1;
+      for (var em = 0; em < endMarkers.length; em++) {
+        var found = src.indexOf(endMarkers[em], fromIdx);
+        if (found !== -1 && (earliest === -1 || found < earliest)) {
+          earliest = found;
+        }
+      }
+      return earliest;
+    };
+
     var pageStream = '';
+    var endPageSetupToken = '%%EndPageSetup';
+    var pageStartIdx = psText.indexOf(endPageSetupToken);
     if (pageStartIdx !== -1) {
-      pageStream = (pageEndIdx > pageStartIdx)
-        ? psText.slice(pageStartIdx, pageEndIdx)
-        : psText.slice(pageStartIdx);
+      // Fast O(n) path: XMP, Prolog, Setup, and PageSetup all precede %%EndPageSetup
+      var contentStart = pageStartIdx + endPageSetupToken.length;
+      while (contentStart < psText.length) {
+        var c = psText.charAt(contentStart);
+        if (c === '\r') {
+          contentStart++;
+          if (contentStart < psText.length && psText.charAt(contentStart) === '\n') contentStart++;
+          break;
+        }
+        if (c === '\n') {
+          contentStart++;
+          break;
+        }
+        contentStart++;
+      }
+      var pageEndIdx = findEarliestEndMarker(psText, contentStart);
+      pageStream = (pageEndIdx !== -1)
+        ? psText.slice(contentStart, pageEndIdx)
+        : psText.slice(contentStart);
     } else {
-      pageStream = psText;
+      // Fallback for non-standard EPS without %%EndPageSetup: strip XMP/Prolog/Setup via fast indexOf
+      var stripped = psText;
+      stripped = stripBlockByMarkers(stripped, '<?xpacket', '<?xpacket end', '?>');
+      stripped = stripBlockByMarkers(stripped, '%%BeginProlog', '%%EndProlog', null);
+      stripped = stripBlockByMarkers(stripped, '%%BeginSetup', '%%EndSetup', null);
+      stripped = stripBlockByMarkers(stripped, '%%BeginPageSetup', '%%EndPageSetup', null);
+      var fallbackEndIdx = findEarliestEndMarker(stripped, 0);
+      pageStream = (fallbackEndIdx !== -1) ? stripped.slice(0, fallbackEndIdx) : stripped;
     }
 
     var rasterHits = 0;
-    var rasterMarkers = ['Adobe_AGM_Image', '%%BeginBinary', '%AI5_BeginRaster', '/ImageType 1'];
-    for (var m = 0; m < rasterMarkers.length; m++) {
-      if (pageStream.indexOf(rasterMarkers[m]) !== -1) {
+    var rasterPatterns = [
+      /\/ImageType\b/,
+      /\bcolorimage\b/,
+      /\bimagemask\b/,
+      /\bAGMIMG_[A-Za-z0-9_]+/,
+      /%AI5_BeginRaster\b|\bBeginRaster\b/,
+      /%%BeginBinary\b/,
+      /(?:>>[ \t\r\n]*|\bcurrentdict[ \t\r\n]+|\bdict[ \t\r\n]+)img\b|(?:^|[\r\n])[ \t]*img[ \t]*(?:$|[\r\n])/
+    ];
+    for (var m = 0; m < rasterPatterns.length; m++) {
+      if (rasterPatterns[m].test(pageStream)) {
         rasterHits++;
       }
     }

@@ -728,7 +728,7 @@ test('Task 3 (Illustrator JSX): native COLORTIFF EPS-10 options, artboard normal
   assert.equal(cleanAudit.sizePass, true);
   assert.equal(cleanAudit.allPass, true);
 
-  // (d) Tight BoundingBox check: 5335 on a 5334 artboard + True transparency + embedded raster MUST FAIL
+  // (d) Tight BoundingBox check: 5335 on a 5334 artboard + True transparency + real embedded raster MUST FAIL
   const badPs = [
     '%!PS-Adobe-3.1 EPSF-3.0',
     '%%BoundingBox: 0 0 5335 3000',
@@ -736,7 +736,7 @@ test('Task 3 (Illustrator JSX): native COLORTIFF EPS-10 options, artboard normal
     '%%EndComments',
     '<xmpTPg:HasVisibleTransparency>True</xmpTPg:HasVisibleTransparency>',
     '%%EndPageSetup',
-    'Adobe_AGM_Image',
+    '<< /ImageType 1 /Width 200 /Height 200 >> img',
     '%%Trailer',
     '%%EOF',
   ].join('\n');
@@ -1176,5 +1176,189 @@ test('Fix #2: scan_gallery_issues catches stroke-width/2 OOB, SEMI_TRANSPARENT_O
   assert.equal(limitedPayload.projects.length, 1);
   assert.equal(limitedPayload.projects[0].projectId, 'proj-stroke-oob');
 });
+
+// =========================================================================
+// EPS-10 Post-%%EndPageSetup Raster Scanner (Zero False Positives + Multi-MB Fast Path)
+// =========================================================================
+
+test('EPS-10 raster scanner: ignores Adobe_AGM_Image in Prolog/PageSetup/PageTrailer on >4MB EPS, catches real post-EndPageSetup raster ops, and uses zero lazy wildcard regexes', () => {
+  const jsxPath = path.join(REPO_ROOT, 'scripts', 'illustrator-svg-to-eps10.jsx');
+  const jsxSource = fs.readFileSync(jsxPath, 'utf8');
+
+  // Verify verifyExportedEps uses zero catastrophic lazy wildcard regexes ([\s\S]*?)
+  const verifyStart = jsxSource.indexOf('function readUint32LE(');
+  const verifyEnd = jsxSource.indexOf('function readJpegDimensions(');
+  assert.ok(verifyStart > 0 && verifyEnd > verifyStart);
+  const verifySection = jsxSource.slice(verifyStart, verifyEnd);
+  assert.equal(verifySection.includes('[\\s\\S]*?'), false, 'verifyExportedEps must NOT use lazy [\\s\\S]*? wildcard regex');
+  assert.equal(verifySection.includes("'Adobe_AGM_Image'"), false, 'verifyExportedEps must NOT match bare Adobe_AGM_Image');
+
+  const mockFiles = new Map<string, string>();
+  function MockFile(this: Record<string, unknown>, fsName: string) {
+    const content = mockFiles.get(fsName) ?? '';
+    let offset = 0;
+    this.fsName = fsName;
+    this.exists = mockFiles.has(fsName);
+    this.length = content.length;
+    this.encoding = '';
+    Object.defineProperty(this, 'eof', { get: () => offset >= content.length });
+    this.open = () => true;
+    this.close = () => true;
+    this.seek = (pos: number) => {
+      offset = pos;
+      return true;
+    };
+    this.read = (n?: number) => {
+      const len = n === undefined ? content.length - offset : Math.min(n, content.length - offset);
+      const chunk = content.slice(offset, offset + len);
+      offset += len;
+      return chunk;
+    };
+  }
+
+  const sandbox: Record<string, unknown> = {
+    File: MockFile,
+    BLEED_TOLERANCE_PT: 0.05,
+    MIN_EPS_STOCK_BYTES: 512000,
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(verifySection, sandbox);
+  const verifyExportedEps = sandbox.verifyExportedEps as (
+    f: { fsName: string },
+    artboard: { width: number; height: number },
+    live: Record<string, number>
+  ) => {
+    rasterPass: boolean;
+    embeddedRasterHits: number;
+    transparencyPass: boolean;
+    bboxPass: boolean;
+    sizePass: boolean;
+    allPass: boolean;
+    warnings: string[];
+  };
+
+  const u32 = (n: number) =>
+    String.fromCharCode(n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff);
+  const makeDosEps = (psBody: string, tiffPayload: string) => {
+    const psOffset = 30;
+    const psLen = psBody.length;
+    const tiffOffset = psOffset + psLen;
+    return (
+      String.fromCharCode(0xc5, 0xd0, 0xd3, 0xc6) +
+      u32(psOffset) +
+      u32(psLen) +
+      u32(0) +
+      u32(0) +
+      u32(tiffOffset) +
+      u32(tiffPayload.length) +
+      String.fromCharCode(0xff, 0xff) +
+      psBody +
+      tiffPayload
+    );
+  };
+
+  const cleanLive = {
+    liveRasterCount: 0,
+    livePlacedCount: 0,
+    opacityItemCount: 0,
+    blendModeItemCount: 0,
+    transparentGradientStopCount: 0,
+  };
+
+  // (1) Realistic >4 MB Illustrator 10 clean pure-vector EPS with Adobe_AGM_Image in Prolog, PageSetup & PageTrailer
+  const largeVectorStream = '100 200 m 300 400 l 500 200 l f\n'.repeat(130000); // ~4.16 MB
+  const realisticCleanPs = [
+    '%!PS-Adobe-3.1 EPSF-3.0',
+    '%%BoundingBox: 0 0 5334 3000',
+    '%%HiResBoundingBox: 0.0 0.0 5334.0 3000.0',
+    '%%EndComments',
+    '%%BeginProlog',
+    '%%BeginResource: procset Adobe_AGM_Image 1.0 0',
+    '/Adobe_AGM_Image 75 dict dup begin',
+    '/img { /ImageType 1 colorimage imagemask AGMIMG_draw } def',
+    'end def',
+    '%%EndResource',
+    '%%EndProlog',
+    '%%BeginSetup',
+    'Adobe_AGM_Image/initialize get exec',
+    '<?xpacket begin="" id="W5M0MpCehiHzreSzNTczkc9d"?>',
+    '<xmpTPg:HasVisibleTransparency>False</xmpTPg:HasVisibleTransparency>',
+    '<?xpacket end="w"?>',
+    '%%EndSetup',
+    '%%BeginPageSetup',
+    'Adobe_AGM_Image/ps gx',
+    '%%EndPageSetup',
+    largeVectorStream,
+    '%%PageTrailer',
+    'Adobe_AGM_Image/page_trailer get exec',
+    '%%Trailer',
+    '%%EOF',
+  ].join('\n');
+
+  mockFiles.set('/tmp/nordic-clean-4mb.eps', makeDosEps(realisticCleanPs, 'II*\0/ImageType 1 colorimage' + 'T'.repeat(600000)));
+  const t0 = Date.now();
+  const cleanRes = verifyExportedEps({ fsName: '/tmp/nordic-clean-4mb.eps' }, { width: 5334, height: 3000 }, cleanLive);
+  const elapsedMs = Date.now() - t0;
+
+  assert.equal(cleanRes.embeddedRasterHits, 0, 'Standard Illustrator Adobe_AGM_Image Prolog/PageSetup/PageTrailer must yield 0 markers');
+  assert.equal(cleanRes.rasterPass, true);
+  assert.equal(cleanRes.allPass, true);
+  assert.ok(elapsedMs < 1500, `Multi-MB fast indexOf slicing must finish quickly, took ${elapsedMs}ms`);
+
+  // (2) Fallback path (non-standard EPS missing %%EndPageSetup) strips XMP/Prolog/Setup via fast indexOf loop
+  const fallbackCleanPs = [
+    '%!PS-Adobe-3.0 EPSF-3.0',
+    '%%BoundingBox: 0 0 1000 1000',
+    '%%BeginProlog',
+    '/Adobe_AGM_Image { /ImageType 1 colorimage } def',
+    '%%EndProlog',
+    '%%BeginSetup',
+    '<?xpacket begin="" id="x"?><xmpTPg:HasVisibleTransparency>False</xmpTPg:HasVisibleTransparency><?xpacket end="w"?>',
+    'Adobe_AGM_Image/ps gx',
+    '%%EndSetup',
+    '0 0 m 1000 1000 l f',
+    '%%PageTrailer',
+    'Adobe_AGM_Image/page_trailer get exec',
+    '%%EOF',
+  ].join('\n');
+  mockFiles.set('/tmp/fallback-clean.eps', makeDosEps(fallbackCleanPs, 'X'.repeat(550000)));
+  const fallbackRes = verifyExportedEps({ fsName: '/tmp/fallback-clean.eps' }, { width: 1000, height: 1000 }, cleanLive);
+  assert.equal(fallbackRes.embeddedRasterHits, 0);
+  assert.equal(fallbackRes.rasterPass, true);
+
+  // (3) Real raster operators strictly AFTER %%EndPageSetup must ALWAYS be caught
+  const realRasterPayloads = [
+    '<< /ImageType 1 /Width 64 /Height 64 >>',
+    '64 64 8 [64 0 0 -64 0 64] { currentfile } false 3 colorimage',
+    '64 64 true [64 0 0 -64 0 64] { <ff00> } imagemask',
+    'AGMIMG_init_image_dict',
+    '%AI5_BeginRaster',
+    '%%BeginBinary: 128',
+    '<< /Width 32 /Height 32 >> img',
+  ];
+  for (let i = 0; i < realRasterPayloads.length; i++) {
+    const legacyPs = [
+      '%!PS-Adobe-3.1 EPSF-3.0',
+      '%%BoundingBox: 0 0 1000 1000',
+      '%%EndComments',
+      '<xmpTPg:HasVisibleTransparency>False</xmpTPg:HasVisibleTransparency>',
+      '%%EndPageSetup',
+      realRasterPayloads[i],
+      '%%PageTrailer',
+      '%%Trailer',
+      '%%EOF',
+    ].join('\n');
+    const pathKey = `/tmp/legacy-raster-${i}.eps`;
+    mockFiles.set(pathKey, makeDosEps(legacyPs, 'X'.repeat(550000)));
+    const legacyRes = verifyExportedEps({ fsName: pathKey }, { width: 1000, height: 1000 }, cleanLive);
+    assert.equal(legacyRes.rasterPass, false, `Real raster payload "${realRasterPayloads[i]}" must trigger rasterPass=false`);
+    assert.ok(legacyRes.embeddedRasterHits >= 1, `Real raster payload "${realRasterPayloads[i]}" must record >= 1 marker`);
+    assert.ok(
+      legacyRes.warnings.some((w) => w.includes('Raster detected (Live: 0, EPS stream markers:')),
+      'Warning message format must stay unchanged'
+    );
+  }
+});
+
 
 

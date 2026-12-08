@@ -598,6 +598,8 @@ export interface ProjectShadowResult {
   clippedOut?: boolean;
   opaqueBaked: boolean;
   surfaceColor?: string;
+  preservedTextureCount?: number;
+  textureClipPathId?: string;
 }
 
 function parseShadowHexRgb(hex?: string): { r: number; g: number; b: number } | null {
@@ -651,6 +653,786 @@ function blendHexOverSurface(fgHex: string, alpha: number, surfaceHex: string): 
   );
 }
 
+type TextureMat2D = [number, number, number, number, number, number];
+interface TextureRectBounds {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+interface TexturePoint2D {
+  x: number;
+  y: number;
+}
+
+function mulTextureMat2D(m1: TextureMat2D, m2: TextureMat2D): TextureMat2D {
+  return [
+    m1[0] * m2[0] + m1[2] * m2[1],
+    m1[1] * m2[0] + m1[3] * m2[1],
+    m1[0] * m2[2] + m1[2] * m2[3],
+    m1[1] * m2[2] + m1[3] * m2[3],
+    m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
+    m1[1] * m2[4] + m1[3] * m2[5] + m1[5],
+  ];
+}
+
+function applyTextureMat2D(m: TextureMat2D, x: number, y: number): TexturePoint2D {
+  return {
+    x: m[0] * x + m[2] * y + m[4],
+    y: m[1] * x + m[3] * y + m[5],
+  };
+}
+
+function parseTextureTransformMat2D(transformAttr?: string | null): TextureMat2D {
+  let mat: TextureMat2D = [1, 0, 0, 1, 0, 0];
+  if (!transformAttr) return mat;
+  const fnRe = /([a-zA-Z]+)\s*\(([^)]*)\)/g;
+  let match: RegExpExecArray | null;
+  while ((match = fnRe.exec(transformAttr)) !== null) {
+    const fn = match[1].toLowerCase();
+    const nums = (match[2].match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) || [])
+      .map(Number)
+      .filter(Number.isFinite);
+    let step: TextureMat2D = [1, 0, 0, 1, 0, 0];
+    if (fn === 'translate' && nums.length >= 1) {
+      step = [1, 0, 0, 1, nums[0], nums[1] ?? 0];
+    } else if (fn === 'scale' && nums.length >= 1) {
+      step = [nums[0], 0, 0, nums[1] ?? nums[0], 0, 0];
+    } else if (fn === 'rotate' && nums.length >= 1) {
+      const rad = (nums[0] * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      if (nums.length >= 3) {
+        const cx = nums[1];
+        const cy = nums[2];
+        step = mulTextureMat2D(
+          mulTextureMat2D([1, 0, 0, 1, cx, cy], [cos, sin, -sin, cos, 0, 0]),
+          [1, 0, 0, 1, -cx, -cy]
+        );
+      } else {
+        step = [cos, sin, -sin, cos, 0, 0];
+      }
+    } else if (fn === 'skewx' && nums.length >= 1) {
+      step = [1, 0, Math.tan((nums[0] * Math.PI) / 180), 1, 0, 0];
+    } else if (fn === 'skewy' && nums.length >= 1) {
+      step = [1, Math.tan((nums[0] * Math.PI) / 180), 0, 1, 0, 0];
+    } else if (fn === 'matrix' && nums.length >= 6) {
+      step = [nums[0], nums[1], nums[2], nums[3], nums[4], nums[5]];
+    }
+    mat = mulTextureMat2D(mat, step);
+  }
+  return mat;
+}
+
+function parseTextureColorRgb(raw?: string | null): { r: number; g: number; b: number } | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.toLowerCase() === 'none' || trimmed.toLowerCase() === 'transparent') {
+    return null;
+  }
+  const hex = parseShadowHexRgb(trimmed);
+  if (hex) return hex;
+  const rgbMatch = trimmed.match(
+    /^rgba?\(\s*([0-9.]+%?)\s*,\s*([0-9.]+%?)\s*,\s*([0-9.]+%?)(?:\s*,\s*[0-9.]+)?\s*\)$/i
+  );
+  if (rgbMatch) {
+    const parseCh = (tok: string): number =>
+      tok.endsWith('%') ? (parseFloat(tok) / 100) * 255 : parseFloat(tok);
+    return {
+      r: Math.max(0, Math.min(255, Math.round(parseCh(rgbMatch[1])))),
+      g: Math.max(0, Math.min(255, Math.round(parseCh(rgbMatch[2])))),
+      b: Math.max(0, Math.min(255, Math.round(parseCh(rgbMatch[3])))),
+    };
+  }
+  return null;
+}
+
+function darkenTextureColorHex(raw: string, darkenFactor: number): string | null {
+  const rgb = parseTextureColorRgb(raw);
+  if (!rgb) return null;
+  const f = Math.max(0.05, Math.min(0.85, darkenFactor));
+  const scale = 1 - f;
+  const r = Math.max(0, Math.min(255, Math.round(rgb.r * scale)));
+  const g = Math.max(0, Math.min(255, Math.round(rgb.g * scale)));
+  const b = Math.max(0, Math.min(255, Math.round(rgb.b * scale)));
+  return (
+    '#' +
+    [r, g, b]
+      .map((n) => n.toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase()
+  );
+}
+
+function parseTextureInlineStyle(styleAttr?: string | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!styleAttr) return out;
+  for (const part of styleAttr.split(';')) {
+    const colonIdx = part.indexOf(':');
+    if (colonIdx === -1) continue;
+    const key = part.slice(0, colonIdx).trim().toLowerCase();
+    const val = part.slice(colonIdx + 1).trim();
+    if (key && val) out[key] = val;
+  }
+  return out;
+}
+
+function getTextureAttrOrStyle(el: Element, name: string, styleMap: Record<string, string>): string | null {
+  const key = name.toLowerCase();
+  if (styleMap[key] !== undefined) return styleMap[key];
+  const attr = el.getAttribute(name);
+  return attr !== null ? attr.trim() : null;
+}
+
+function rectsOverlap(a: TextureRectBounds, b: TextureRectBounds): boolean {
+  return a.maxX >= b.minX && a.minX <= b.maxX && a.maxY >= b.minY && a.minY <= b.maxY;
+}
+
+function pointsToRectBounds(pts: TexturePoint2D[]): TextureRectBounds | null {
+  if (pts.length === 0) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const p of pts) {
+    if (p.x < minX) minX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y > maxY) maxY = p.y;
+  }
+  if (!Number.isFinite(minX)) return null;
+  return { minX, minY, maxX, maxY };
+}
+
+function parseSvgPointsList(pointsStr?: string | null): TexturePoint2D[] {
+  if (!pointsStr) return [];
+  const nums = (pointsStr.match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) || [])
+    .map(Number)
+    .filter(Number.isFinite);
+  const pts: TexturePoint2D[] = [];
+  for (let i = 0; i + 1 < nums.length; i += 2) {
+    pts.push({ x: nums[i], y: nums[i + 1] });
+  }
+  return pts;
+}
+
+/**
+ * Liang-Barsky parametric segment clipping against an axis-aligned rectangle.
+ * Returns clipped [x1, y1, x2, y2] strictly inside `rect`, or null if disjoint.
+ */
+function clipLineSegmentToRect(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  rect: TextureRectBounds
+): [number, number, number, number] | null {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  let t0 = 0;
+  let t1 = 1;
+  const checks: Array<[number, number]> = [
+    [-dx, x1 - rect.minX],
+    [dx, rect.maxX - x1],
+    [-dy, y1 - rect.minY],
+    [dy, rect.maxY - y1],
+  ];
+  for (const [p, q] of checks) {
+    if (Math.abs(p) < 1e-10) {
+      if (q < 0) return null;
+    } else {
+      const t = q / p;
+      if (p < 0) {
+        if (t > t1) return null;
+        if (t > t0) t0 = t;
+      } else {
+        if (t < t0) return null;
+        if (t < t1) t1 = t;
+      }
+    }
+  }
+  return [
+    roundCoord(x1 + t0 * dx),
+    roundCoord(y1 + t0 * dy),
+    roundCoord(x1 + t1 * dx),
+    roundCoord(y1 + t1 * dy),
+  ];
+}
+
+/**
+ * Sutherland-Hodgman polygon clipping against an axis-aligned rectangle.
+ */
+function clipPolygonToRect(pts: TexturePoint2D[], rect: TextureRectBounds): TexturePoint2D[] {
+  if (pts.length < 3) return [];
+  const edges: Array<{
+    inside: (p: TexturePoint2D) => boolean;
+    intersect: (a: TexturePoint2D, b: TexturePoint2D) => TexturePoint2D;
+  }> = [
+    {
+      inside: (p) => p.x >= rect.minX,
+      intersect: (a, b) => {
+        const t = (rect.minX - a.x) / (b.x - a.x || 1e-12);
+        return { x: rect.minX, y: a.y + t * (b.y - a.y) };
+      },
+    },
+    {
+      inside: (p) => p.x <= rect.maxX,
+      intersect: (a, b) => {
+        const t = (rect.maxX - a.x) / (b.x - a.x || 1e-12);
+        return { x: rect.maxX, y: a.y + t * (b.y - a.y) };
+      },
+    },
+    {
+      inside: (p) => p.y >= rect.minY,
+      intersect: (a, b) => {
+        const t = (rect.minY - a.y) / (b.y - a.y || 1e-12);
+        return { x: a.x + t * (b.x - a.x), y: rect.minY };
+      },
+    },
+    {
+      inside: (p) => p.y <= rect.maxY,
+      intersect: (a, b) => {
+        const t = (rect.maxY - a.y) / (b.y - a.y || 1e-12);
+        return { x: a.x + t * (b.x - a.x), y: rect.maxY };
+      },
+    },
+  ];
+
+  let output = pts.slice();
+  for (const edge of edges) {
+    const input = output;
+    output = [];
+    if (input.length === 0) break;
+    let s = input[input.length - 1];
+    for (const e of input) {
+      const eIn = edge.inside(e);
+      const sIn = edge.inside(s);
+      if (eIn) {
+        if (!sIn) output.push(edge.intersect(s, e));
+        output.push(e);
+      } else if (sIn) {
+        output.push(edge.intersect(s, e));
+      }
+      s = e;
+    }
+  }
+  return output.map((p) => ({ x: roundCoord(p.x), y: roundCoord(p.y) }));
+}
+
+function parseStraightSubpaths(
+  dAttr: string,
+  worldMat: TextureMat2D
+): Array<{ points: TexturePoint2D[]; closed: boolean }> | null {
+  if (/[CcSsQqTtAa]/.test(dAttr)) return null;
+  const tokens = dAttr.match(/[MmLlHhVvZz]|[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/g);
+  if (!tokens || tokens.length === 0) return [];
+  const subpaths: Array<{ points: TexturePoint2D[]; closed: boolean }> = [];
+  let idx = 0;
+  let cmd = '';
+  let curX = 0;
+  let curY = 0;
+  let startX = 0;
+  let startY = 0;
+  let currentPts: TexturePoint2D[] = [];
+
+  const flushSubpath = (closed: boolean) => {
+    if (currentPts.length >= 2) {
+      subpaths.push({ points: currentPts, closed });
+    }
+    currentPts = [];
+  };
+
+  while (idx < tokens.length) {
+    const tok = tokens[idx];
+    if (/^[MmLlHhVvZz]$/.test(tok)) {
+      cmd = tok;
+      idx++;
+      if (cmd === 'Z' || cmd === 'z') {
+        curX = startX;
+        curY = startY;
+        flushSubpath(true);
+        continue;
+      }
+    }
+    if (cmd === 'M' || cmd === 'm') {
+      if (idx + 1 >= tokens.length) break;
+      const nx = Number(tokens[idx++]);
+      const ny = Number(tokens[idx++]);
+      if (!Number.isFinite(nx) || !Number.isFinite(ny)) break;
+      flushSubpath(false);
+      curX = cmd === 'm' ? curX + nx : nx;
+      curY = cmd === 'm' ? curY + ny : ny;
+      startX = curX;
+      startY = curY;
+      currentPts = [applyTextureMat2D(worldMat, curX, curY)];
+      cmd = cmd === 'm' ? 'l' : 'L';
+    } else if (cmd === 'L' || cmd === 'l') {
+      if (idx + 1 >= tokens.length) break;
+      const nx = Number(tokens[idx++]);
+      const ny = Number(tokens[idx++]);
+      if (!Number.isFinite(nx) || !Number.isFinite(ny)) break;
+      curX = cmd === 'l' ? curX + nx : nx;
+      curY = cmd === 'l' ? curY + ny : ny;
+      currentPts.push(applyTextureMat2D(worldMat, curX, curY));
+    } else if (cmd === 'H' || cmd === 'h') {
+      const nx = Number(tokens[idx++]);
+      if (!Number.isFinite(nx)) break;
+      curX = cmd === 'h' ? curX + nx : nx;
+      currentPts.push(applyTextureMat2D(worldMat, curX, curY));
+    } else if (cmd === 'V' || cmd === 'v') {
+      const ny = Number(tokens[idx++]);
+      if (!Number.isFinite(ny)) break;
+      curY = cmd === 'v' ? curY + ny : ny;
+      currentPts.push(applyTextureMat2D(worldMat, curX, curY));
+    } else {
+      idx++;
+    }
+  }
+  flushSubpath(false);
+  return subpaths;
+}
+
+function clipPolylinePointsToPathD(pts: TexturePoint2D[], closed: boolean, rect: TextureRectBounds): string {
+  const segCount = closed ? pts.length : pts.length - 1;
+  const cmds: string[] = [];
+  let lastX = NaN;
+  let lastY = NaN;
+  for (let i = 0; i < segCount; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    const clipped = clipLineSegmentToRect(a.x, a.y, b.x, b.y, rect);
+    if (!clipped) continue;
+    const [x1, y1, x2, y2] = clipped;
+    if (Math.hypot(x2 - x1, y2 - y1) < 1e-4) continue;
+    if (Math.hypot(x1 - lastX, y1 - lastY) < 0.05) {
+      cmds.push(`L ${x2} ${y2}`);
+    } else {
+      cmds.push(`M ${x1} ${y1} L ${x2} ${y2}`);
+    }
+    lastX = x2;
+    lastY = y2;
+  }
+  return cmds.join(' ');
+}
+
+function buildPreservedShadowTextureMarkup(params: {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  scope: any;
+  shadowD: string;
+  shadowIsCompound: boolean;
+  shadowBBox: GeometryBBox;
+  prefixBase: string;
+  textureLayerSvg: string;
+  textureReferencedDefsSvg?: string;
+  darkenFactor: number;
+}): { groupSvg: string; defsParts: string[]; count: number; clipPathId?: string } {
+  const { DOMParser } = getHeadlessDomConstructors();
+  if (!DOMParser || !params.textureLayerSvg.trim()) {
+    return { groupSvg: '', defsParts: [], count: 0 };
+  }
+
+  const shadowRect: TextureRectBounds = {
+    minX: params.shadowBBox.x,
+    minY: params.shadowBBox.y,
+    maxX: params.shadowBBox.x + params.shadowBBox.width,
+    maxY: params.shadowBBox.y + params.shadowBBox.height,
+  };
+  const margin = 2;
+  const trimRect: TextureRectBounds = {
+    minX: roundCoord(shadowRect.minX - margin),
+    minY: roundCoord(shadowRect.minY - margin),
+    maxX: roundCoord(shadowRect.maxX + margin),
+    maxY: roundCoord(shadowRect.maxY + margin),
+  };
+  const shadowArea = Math.max(1e-6, params.shadowBBox.width * params.shadowBBox.height);
+
+  const parser = new DOMParser();
+  const defsSourceMarkup = params.textureReferencedDefsSvg?.trim() || '';
+  const wrappedSvg = `<svg xmlns="http://www.w3.org/2000/svg"><defs>${defsSourceMarkup}</defs>${params.textureLayerSvg}</svg>`;
+  const doc = parser.parseFromString(wrappedSvg, 'image/svg+xml');
+  const rootSvg = doc?.documentElement;
+  if (!rootSvg || rootSvg.tagName.toLowerCase() === 'parsererror') {
+    return { groupSvg: '', defsParts: [], count: 0 };
+  }
+
+  // Index all available gradients from referencedDefsSvg and inline <defs>
+  const sourceGradById = new Map<string, Element>();
+  for (const gradEl of Array.from(rootSvg.querySelectorAll('linearGradient, radialGradient'))) {
+    const gid = gradEl.getAttribute('id')?.trim();
+    if (gid && !sourceGradById.has(gid)) {
+      sourceGradById.set(gid, gradEl);
+    }
+  }
+
+  const clonedGradIdMap = new Map<string, string>();
+  const defsParts: string[] = [];
+  let gradSeq = 0;
+
+  const cloneDarkenedGradient = (rawGradId: string): string | null => {
+    const existing = clonedGradIdMap.get(rawGradId);
+    if (existing) return existing;
+    const srcEl = sourceGradById.get(rawGradId);
+    if (!srcEl) return null;
+    const newId = `${params.prefixBase}_tex_g${gradSeq++}`;
+    const tagOut = srcEl.tagName.toLowerCase() === 'radialgradient' ? 'radialGradient' : 'linearGradient';
+    const attrs: string[] = [`id="${escapeXmlAttr(newId)}"`];
+    for (const a of Array.from(srcEl.attributes)) {
+      if (a.name === 'id' || a.name === 'xmlns') continue;
+      attrs.push(`${a.name}="${escapeXmlAttr(a.value)}"`);
+    }
+    const stopParts: string[] = [];
+    for (const child of Array.from(srcEl.children)) {
+      if (child.tagName.toLowerCase() !== 'stop') continue;
+      const sMap = parseTextureInlineStyle(child.getAttribute('style'));
+      const offset = child.getAttribute('offset') ?? '0%';
+      const rawStopColor = getTextureAttrOrStyle(child, 'stop-color', sMap) ?? '#000000';
+      const darkHex = darkenTextureColorHex(rawStopColor, params.darkenFactor) ?? rawStopColor;
+      stopParts.push(`<stop offset="${escapeXmlAttr(offset)}" stop-color="${escapeXmlAttr(darkHex)}" />`);
+    }
+    defsParts.push(`<${tagOut} ${attrs.join(' ')}>${stopParts.join('')}</${tagOut}>`);
+    clonedGradIdMap.set(rawGradId, newId);
+    return newId;
+  };
+
+  const darkenPaintToken = (rawVal: string | null): string | null => {
+    if (!rawVal) return null;
+    const trimmed = rawVal.trim();
+    if (!trimmed) return null;
+    const lower = trimmed.toLowerCase();
+    if (lower === 'none' || lower === 'transparent') return 'none';
+    const urlMatch = trimmed.match(/^url\(\s*['"]?#([^)'"]+)['"]?\s*\)$/i);
+    if (urlMatch) {
+      const clonedId = cloneDarkenedGradient(urlMatch[1]);
+      return clonedId ? `url(#${clonedId})` : trimmed;
+    }
+    return darkenTextureColorHex(trimmed, params.darkenFactor) ?? trimmed;
+  };
+
+  const isBaseSlabToSkip = (elBounds: TextureRectBounds, hasVisibleFill: boolean): boolean => {
+    if (!hasVisibleFill) return false;
+    const interW = Math.max(0, Math.min(elBounds.maxX, shadowRect.maxX) - Math.max(elBounds.minX, shadowRect.minX));
+    const interH = Math.max(0, Math.min(elBounds.maxY, shadowRect.maxY) - Math.max(elBounds.minY, shadowRect.minY));
+    const coverageRatio = (interW * interH) / shadowArea;
+    const elW = elBounds.maxX - elBounds.minX;
+    const elH = elBounds.maxY - elBounds.minY;
+    return coverageRatio >= 0.9 && elW > params.shadowBBox.width * 0.25 && elH > params.shadowBBox.height * 0.25;
+  };
+
+  const buildPresentationAttrs = (
+    el: Element,
+    inherited: { fill?: string; stroke?: string; strokeWidth?: string }
+  ): { attrs: string[]; hasVisibleFill: boolean; hasVisibleStroke: boolean } => {
+    const styleMap = parseTextureInlineStyle(el.getAttribute('style'));
+    const rawFill = getTextureAttrOrStyle(el, 'fill', styleMap) ?? inherited.fill ?? null;
+    const rawStroke = getTextureAttrOrStyle(el, 'stroke', styleMap) ?? inherited.stroke ?? null;
+    const tag = el.tagName.toLowerCase();
+    // SVG default fill is black for shapes except <line> which has no interior
+    const effectiveRawFill = rawFill ?? (tag === 'line' || tag === 'polyline' ? 'none' : '#000000');
+    const darkFill = darkenPaintToken(effectiveRawFill) ?? 'none';
+    const darkStroke = darkenPaintToken(rawStroke);
+
+    const hasVisibleFill = darkFill !== 'none';
+    const hasVisibleStroke = Boolean(darkStroke && darkStroke !== 'none');
+
+    const attrs: string[] = [`fill="${escapeXmlAttr(darkFill)}"`];
+    const fillRule = getTextureAttrOrStyle(el, 'fill-rule', styleMap);
+    if (fillRule && fillRule !== 'nonzero') {
+      attrs.push(`fill-rule="${escapeXmlAttr(fillRule)}"`);
+    }
+    if (hasVisibleStroke && darkStroke) {
+      attrs.push(`stroke="${escapeXmlAttr(darkStroke)}"`);
+      const sw = getTextureAttrOrStyle(el, 'stroke-width', styleMap) ?? inherited.strokeWidth;
+      if (sw) attrs.push(`stroke-width="${escapeXmlAttr(sw)}"`);
+      const cap = getTextureAttrOrStyle(el, 'stroke-linecap', styleMap);
+      if (cap) attrs.push(`stroke-linecap="${escapeXmlAttr(cap)}"`);
+      const join = getTextureAttrOrStyle(el, 'stroke-linejoin', styleMap);
+      if (join) attrs.push(`stroke-linejoin="${escapeXmlAttr(join)}"`);
+      const dash = getTextureAttrOrStyle(el, 'stroke-dasharray', styleMap);
+      if (dash) attrs.push(`stroke-dasharray="${escapeXmlAttr(dash)}"`);
+    }
+    return { attrs, hasVisibleFill, hasVisibleStroke };
+  };
+
+  const clonedElements: string[] = [];
+  const SKIP_TAGS = new Set(['defs', 'clippath', 'mask', 'filter', 'style', 'title', 'desc', 'metadata']);
+
+  const walkNode = (
+    el: Element,
+    parentMat: TextureMat2D,
+    inherited: { fill?: string; stroke?: string; strokeWidth?: string }
+  ) => {
+    const tag = el.tagName.toLowerCase();
+    if (SKIP_TAGS.has(tag)) return;
+    const styleMap = parseTextureInlineStyle(el.getAttribute('style'));
+    if (
+      (getTextureAttrOrStyle(el, 'display', styleMap) || '').toLowerCase() === 'none' ||
+      (getTextureAttrOrStyle(el, 'visibility', styleMap) || '').toLowerCase() === 'hidden'
+    ) {
+      return;
+    }
+
+    const worldMat = mulTextureMat2D(parentMat, parseTextureTransformMat2D(el.getAttribute('transform')));
+    const nextInherited = {
+      fill: getTextureAttrOrStyle(el, 'fill', styleMap) ?? inherited.fill,
+      stroke: getTextureAttrOrStyle(el, 'stroke', styleMap) ?? inherited.stroke,
+      strokeWidth: getTextureAttrOrStyle(el, 'stroke-width', styleMap) ?? inherited.strokeWidth,
+    };
+
+    if (tag === 'svg' || tag === 'g') {
+      for (const child of Array.from(el.children)) {
+        walkNode(child, worldMat, nextInherited);
+      }
+      return;
+    }
+
+    if (tag === 'line') {
+      const p1 = applyTextureMat2D(
+        worldMat,
+        parseFloat(el.getAttribute('x1') ?? '0'),
+        parseFloat(el.getAttribute('y1') ?? '0')
+      );
+      const p2 = applyTextureMat2D(
+        worldMat,
+        parseFloat(el.getAttribute('x2') ?? '0'),
+        parseFloat(el.getAttribute('y2') ?? '0')
+      );
+      const b = pointsToRectBounds([p1, p2]);
+      if (!b || !rectsOverlap(b, shadowRect)) return;
+      const clipped = clipLineSegmentToRect(p1.x, p1.y, p2.x, p2.y, trimRect);
+      if (!clipped) return;
+      const pres = buildPresentationAttrs(el, inherited);
+      if (!pres.hasVisibleStroke && !pres.hasVisibleFill) return;
+      clonedElements.push(
+        `<line x1="${clipped[0]}" y1="${clipped[1]}" x2="${clipped[2]}" y2="${clipped[3]}" ${pres.attrs.join(' ')} />`
+      );
+      return;
+    }
+
+    if (tag === 'rect') {
+      const rx = parseFloat(el.getAttribute('x') ?? '0');
+      const ry = parseFloat(el.getAttribute('y') ?? '0');
+      const rw = parseFloat(el.getAttribute('width') ?? '0');
+      const rh = parseFloat(el.getAttribute('height') ?? '0');
+      if (!(rw > 0 && rh > 0)) return;
+      const corners = [
+        applyTextureMat2D(worldMat, rx, ry),
+        applyTextureMat2D(worldMat, rx + rw, ry),
+        applyTextureMat2D(worldMat, rx + rw, ry + rh),
+        applyTextureMat2D(worldMat, rx, ry + rh),
+      ];
+      const b = pointsToRectBounds(corners);
+      if (!b || !rectsOverlap(b, shadowRect)) return;
+      const pres = buildPresentationAttrs(el, inherited);
+      if (!pres.hasVisibleFill && !pres.hasVisibleStroke) return;
+      if (isBaseSlabToSkip(b, pres.hasVisibleFill)) return;
+
+      const isAxisAligned = Math.abs(worldMat[1]) < 1e-6 && Math.abs(worldMat[2]) < 1e-6;
+      if (isAxisAligned) {
+        const cx1 = roundCoord(Math.max(b.minX, trimRect.minX));
+        const cy1 = roundCoord(Math.max(b.minY, trimRect.minY));
+        const cx2 = roundCoord(Math.min(b.maxX, trimRect.maxX));
+        const cy2 = roundCoord(Math.min(b.maxY, trimRect.maxY));
+        const cw = roundCoord(cx2 - cx1);
+        const ch = roundCoord(cy2 - cy1);
+        if (cw <= 0.01 || ch <= 0.01) return;
+        clonedElements.push(`<rect x="${cx1}" y="${cy1}" width="${cw}" height="${ch}" ${pres.attrs.join(' ')} />`);
+      } else {
+        const clippedPoly = clipPolygonToRect(corners, trimRect);
+        if (clippedPoly.length < 3) return;
+        const ptsAttr = clippedPoly.map((p) => `${p.x},${p.y}`).join(' ');
+        clonedElements.push(`<polygon points="${ptsAttr}" ${pres.attrs.join(' ')} />`);
+      }
+      return;
+    }
+
+    if (tag === 'polygon') {
+      const rawPts = parseSvgPointsList(el.getAttribute('points')).map((p) =>
+        applyTextureMat2D(worldMat, p.x, p.y)
+      );
+      if (rawPts.length < 3) return;
+      const b = pointsToRectBounds(rawPts);
+      if (!b || !rectsOverlap(b, shadowRect)) return;
+      const pres = buildPresentationAttrs(el, inherited);
+      if (!pres.hasVisibleFill && !pres.hasVisibleStroke) return;
+      if (isBaseSlabToSkip(b, pres.hasVisibleFill)) return;
+      const clippedPoly = clipPolygonToRect(rawPts, trimRect);
+      if (clippedPoly.length < 3) return;
+      const ptsAttr = clippedPoly.map((p) => `${p.x},${p.y}`).join(' ');
+      clonedElements.push(`<polygon points="${ptsAttr}" ${pres.attrs.join(' ')} />`);
+      return;
+    }
+
+    if (tag === 'polyline') {
+      const rawPts = parseSvgPointsList(el.getAttribute('points')).map((p) =>
+        applyTextureMat2D(worldMat, p.x, p.y)
+      );
+      if (rawPts.length < 2) return;
+      const b = pointsToRectBounds(rawPts);
+      if (!b || !rectsOverlap(b, shadowRect)) return;
+      const pres = buildPresentationAttrs(el, inherited);
+      if (!pres.hasVisibleStroke && !pres.hasVisibleFill) return;
+      if (isBaseSlabToSkip(b, pres.hasVisibleFill)) return;
+      const clippedD = clipPolylinePointsToPathD(rawPts, false, trimRect);
+      if (!clippedD) return;
+      clonedElements.push(`<path d="${escapeXmlAttr(clippedD)}" ${pres.attrs.join(' ')} />`);
+      return;
+    }
+
+    if (tag === 'path') {
+      const rawD = (el.getAttribute('d') || '').trim();
+      if (!rawD) return;
+      const pres = buildPresentationAttrs(el, inherited);
+      if (!pres.hasVisibleFill && !pres.hasVisibleStroke) return;
+
+      const straightSubs = parseStraightSubpaths(rawD, worldMat);
+      if (straightSubs !== null) {
+        const allPts: TexturePoint2D[] = [];
+        for (const sub of straightSubs) allPts.push(...sub.points);
+        const b = pointsToRectBounds(allPts);
+        if (!b || !rectsOverlap(b, shadowRect)) return;
+        if (isBaseSlabToSkip(b, pres.hasVisibleFill)) return;
+
+        const outChunks: string[] = [];
+        for (const sub of straightSubs) {
+          if (sub.closed && pres.hasVisibleFill && sub.points.length >= 3) {
+            const clippedPoly = clipPolygonToRect(sub.points, trimRect);
+            if (clippedPoly.length >= 3) {
+              outChunks.push(
+                `M ${clippedPoly[0].x} ${clippedPoly[0].y} ` +
+                  clippedPoly
+                    .slice(1)
+                    .map((p) => `L ${p.x} ${p.y}`)
+                    .join(' ') +
+                  ' Z'
+              );
+            }
+          } else {
+            const segD = clipPolylinePointsToPathD(sub.points, sub.closed, trimRect);
+            if (segD) outChunks.push(segD);
+          }
+        }
+        const finalD = outChunks.join(' ').trim();
+        if (!finalD) return;
+        clonedElements.push(`<path d="${escapeXmlAttr(finalD)}" ${pres.attrs.join(' ')} />`);
+        return;
+      }
+
+      // Curved path: import into Paper.js scope, transform to world space, check bounds/slab, and clip geometrically
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let paperItem: any = null;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let trimRectPath: any = null;
+      try {
+        paperItem = params.scope.CompoundPath.prototype
+          ? new params.scope.CompoundPath({ pathData: rawD, insert: false })
+          : new params.scope.Path({ pathData: rawD, insert: false });
+        if (paperItem.children && paperItem.children.length === 1) {
+          const single = paperItem.children[0].clone({ insert: false });
+          paperItem.remove();
+          paperItem = single;
+        }
+        paperItem.transform(
+          new params.scope.Matrix(
+            worldMat[0],
+            worldMat[1],
+            worldMat[2],
+            worldMat[3],
+            worldMat[4],
+            worldMat[5]
+          )
+        );
+        const pb = paperItem.bounds;
+        if (!pb || !Number.isFinite(pb.x)) return;
+        const b: TextureRectBounds = {
+          minX: pb.left,
+          minY: pb.top,
+          maxX: pb.right,
+          maxY: pb.bottom,
+        };
+        if (!rectsOverlap(b, shadowRect)) return;
+        if (isBaseSlabToSkip(b, pres.hasVisibleFill)) return;
+
+        trimRectPath = new params.scope.Path.Rectangle({
+          from: new params.scope.Point(trimRect.minX, trimRect.minY),
+          to: new params.scope.Point(trimRect.maxX, trimRect.maxY),
+          insert: false,
+        });
+
+        let clippedD = '';
+        if (pres.hasVisibleFill && paperItem.closed) {
+          const intersected = paperItem.intersect(trimRectPath, { insert: false });
+          clippedD = (intersected.pathData || '').trim();
+          intersected.remove();
+        } else {
+          // Open curved path: keep curves intersecting trimRect, splitting at trimRect boundary
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const subPaths: any[] =
+            paperItem.className === 'CompoundPath' && paperItem.children
+              ? paperItem.children.map((c: { clone: (opts: { insert: boolean }) => unknown }) =>
+                  c.clone({ insert: false })
+                )
+              : [paperItem.clone({ insert: false })];
+          const keptParts: string[] = [];
+          for (const sp of subPaths) {
+            const intersections = sp.getIntersections(trimRectPath);
+            // Sort by offset descending so splits preserve earlier offsets
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const splitOffsets: number[] = intersections
+              .map((ix: { offset: number }) => ix.offset)
+              .filter((o: number) => Number.isFinite(o) && o > 1e-4 && o < sp.length - 1e-4)
+              .sort((a: number, b: number) => b - a);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const pieces: any[] = [sp];
+            for (const off of splitOffsets) {
+              const loc = sp.getLocationAt(off);
+              if (loc) {
+                const tail = sp.splitAt(loc);
+                if (tail) pieces.push(tail);
+              }
+            }
+            for (const piece of pieces) {
+              const midPt = piece.getPointAt(piece.length * 0.5);
+              if (
+                midPt &&
+                midPt.x >= trimRect.minX - 0.5 &&
+                midPt.x <= trimRect.maxX + 0.5 &&
+                midPt.y >= trimRect.minY - 0.5 &&
+                midPt.y <= trimRect.maxY + 0.5
+              ) {
+                const pd = (piece.pathData || '').trim();
+                if (pd) keptParts.push(pd);
+              }
+              piece.remove();
+            }
+          }
+          clippedD = keptParts.join(' ').trim();
+        }
+        if (clippedD) {
+          clonedElements.push(`<path d="${escapeXmlAttr(clippedD)}" ${pres.attrs.join(' ')} />`);
+        }
+      } finally {
+        if (paperItem && typeof paperItem.remove === 'function') paperItem.remove();
+        if (trimRectPath && typeof trimRectPath.remove === 'function') trimRectPath.remove();
+      }
+    }
+  };
+
+  walkNode(rootSvg, [1, 0, 0, 1, 0, 0], {});
+
+  if (clonedElements.length === 0) {
+    return { groupSvg: '', defsParts: [], count: 0 };
+  }
+
+  const clipPathId = `${params.prefixBase}_tex_clip`;
+  const clipPathAttr = params.shadowIsCompound ? ' clip-rule="evenodd"' : '';
+  defsParts.push(
+    `<clipPath id="${escapeXmlAttr(clipPathId)}"><path d="${escapeXmlAttr(params.shadowD)}"${clipPathAttr} /></clipPath>`
+  );
+
+  const groupSvg = `<g clip-path="url(#${escapeXmlAttr(clipPathId)})" data-vm-role="shadow-texture">\n${clonedElements.join('\n')}\n</g>`;
+  return { groupSvg, defsParts, count: clonedElements.length, clipPathId };
+}
+
 export function runProjectShadow(params: {
   source: GeometryPathInput;
   mode?: 'cast' | 'reflection';
@@ -668,6 +1450,10 @@ export function runProjectShadow(params: {
   gradientIdPrefix?: string;
   clipPolygon?: Array<{ x: number; y: number }>;
   clipInput?: GeometryPathInput;
+  preserveTexture?: boolean;
+  textureLayerSvg?: string;
+  textureReferencedDefsSvg?: string;
+  textureDarkenFactor?: number;
 }): ProjectShadowResult {
   const mode = params.mode ?? 'cast';
   const lightAngleDeg = Math.max(-80, Math.min(80, params.lightAngleDeg ?? 30));
@@ -845,6 +1631,21 @@ export function runProjectShadow(params: {
       .replace(/[^a-zA-Z0-9_-]+/g, '_')
       .replace(/^_+|_+$/g, '') || 'shd';
 
+    const textureDarkenFactor = Math.max(0.05, Math.min(0.85, params.textureDarkenFactor ?? 0.28));
+    const preservedTexture =
+      params.preserveTexture && params.textureLayerSvg
+        ? buildPreservedShadowTextureMarkup({
+            scope,
+            shadowD: d,
+            shadowIsCompound: isCompound,
+            shadowBBox: bbox,
+            prefixBase,
+            textureLayerSvg: params.textureLayerSvg,
+            textureReferencedDefsSvg: params.textureReferencedDefsSvg,
+            darkenFactor: textureDarkenFactor,
+          })
+        : null;
+
     if (!softFalloff) {
       if (contactCore && typeof contactCore.remove === 'function') contactCore.remove();
       const resolvedStyle: GeometryStyleOptions = {
@@ -854,10 +1655,19 @@ export function runProjectShadow(params: {
       const extraAttrs: Record<string, string> = {
         'data-vm-role': mode === 'reflection' ? 'reflection' : 'shadow',
       };
-      const svg = buildPathElement(d, resolvedStyle, extraAttrs);
+      const basePathSvg = buildPathElement(d, resolvedStyle, extraAttrs);
+      const svg =
+        preservedTexture && preservedTexture.groupSvg
+          ? `${basePathSvg}\n${preservedTexture.groupSvg}`
+          : basePathSvg;
+      const defsSvg =
+        preservedTexture && preservedTexture.defsParts.length > 0
+          ? preservedTexture.defsParts.join('\n')
+          : undefined;
       return {
         d,
         svg,
+        ...(defsSvg ? { defsSvg } : {}),
         bbox,
         baselineY: resolvedBaselineY,
         mode,
@@ -866,6 +1676,12 @@ export function runProjectShadow(params: {
         clipped,
         opaqueBaked: canOpaqueBake,
         surfaceColor: validSurfaceHex,
+        ...(preservedTexture
+          ? {
+              preservedTextureCount: preservedTexture.count,
+              ...(preservedTexture.clipPathId ? { textureClipPathId: preservedTexture.clipPathId } : {}),
+            }
+          : {}),
       };
     }
 
@@ -939,6 +1755,11 @@ export function runProjectShadow(params: {
       contactCore.remove();
     }
 
+    if (preservedTexture && preservedTexture.groupSvg) {
+      defsParts.push(...preservedTexture.defsParts);
+      svgParts.push(preservedTexture.groupSvg);
+    }
+
     return {
       d,
       svg: svgParts.join('\n'),
@@ -951,6 +1772,12 @@ export function runProjectShadow(params: {
       clipped,
       opaqueBaked: canOpaqueBake,
       ...(validSurfaceHex ? { surfaceColor: validSurfaceHex } : {}),
+      ...(preservedTexture
+        ? {
+            preservedTextureCount: preservedTexture.count,
+            ...(preservedTexture.clipPathId ? { textureClipPathId: preservedTexture.clipPathId } : {}),
+          }
+        : {}),
     };
   });
 }

@@ -1722,6 +1722,11 @@ export interface WaterReflectionSource {
   bbox: GeometryBBox;
 }
 
+export interface WaterReflectionShadowZone {
+  points: string;
+  darkenFactor?: number;
+}
+
 export interface CreateWaterReflectionResult {
   svg: string;
   defsSvg: string;
@@ -1736,6 +1741,7 @@ export interface CreateWaterReflectionResult {
   skippedTranslucentOverlayCount: number;
   preservedScreenCount: number;
   preservedMultiplyCount: number;
+  shadowZoneCount?: number;
 }
 
 type ReflectionBlendMode = 'normal' | 'screen' | 'multiply';
@@ -2010,6 +2016,7 @@ export function runCreateWaterReflection(params: {
   waveAmplitudePx?: number;
   fadeColor?: string;
   opaqueBake?: boolean;
+  shadowZones?: WaterReflectionShadowZone[];
   artboard?: { width: number; height: number };
   idPrefix?: string;
 }): CreateWaterReflectionResult {
@@ -2571,6 +2578,7 @@ export function runCreateWaterReflection(params: {
   let skippedTranslucentOverlayCount = 0;
   let preservedScreenCount = 0;
   let preservedMultiplyCount = 0;
+  let shadowZoneCountOut = 0;
 
   if (opaqueBake) {
     // EPS-10 Zero-Raster Opaque Bake Mode (DEFAULT):
@@ -2780,6 +2788,14 @@ export function runCreateWaterReflection(params: {
 
     const waterlineClipId = `${prefix}_waterline_clip`;
     let pendingNormalPaths: string[] = [];
+    const emittedOpaqueRecords: Array<{
+      d: string;
+      paint: ReflectionPaintAttrs;
+      minX: number;
+      maxX: number;
+      minY: number;
+      maxY: number;
+    }> = [];
     const flushNormalChunk = () => {
       if (pendingNormalPaths.length === 0) return;
       outputGroups.push(
@@ -2857,11 +2873,240 @@ export function runCreateWaterReflection(params: {
         opacity: 1,
       };
       pendingNormalPaths.push(buildWarpedPathElement(rec.d, opaquePaint, true));
+      emittedOpaqueRecords.push({
+        d: rec.d,
+        paint: opaquePaint,
+        minX: rec.minX,
+        maxX: rec.maxX,
+        minY: rec.minY,
+        maxY: rec.maxY,
+      });
     }
 
     flushNormalChunk();
     if (outputGroups.length === 0) {
       outputGroups.push(`<g clip-path="url(#${escapeXmlAttr(waterlineClipId)})"></g>`);
+    }
+
+    // Optional single-level clipped shadowZones (no nested <clipPath>):
+    // Mathematically clips each zone polygon against y >= waterlineY and artboard bounds
+    // using Sutherland-Hodgman before emitting a sibling <g clip-path="url(#...shadow_zone_i)">.
+    let appliedShadowZoneCount = 0;
+    if (params.shadowZones && params.shadowZones.length > 0 && emittedOpaqueRecords.length > 0) {
+      const zoneClipMinX = clipLeftX;
+      const zoneClipMaxX = roundCoord(clipLeftX + clipWidth);
+      const zoneClipMinY = roundCoord(Math.max(waterlineY, clipTopY));
+      const zoneClipMaxY = roundCoord(clipTopY + clipHeight);
+
+      const parseZonePoints = (ptsStr: string): Array<{ x: number; y: number }> => {
+        const nums = (ptsStr.match(/[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) || [])
+          .map(Number)
+          .filter(Number.isFinite);
+        const pts: Array<{ x: number; y: number }> = [];
+        for (let i = 0; i + 1 < nums.length; i += 2) {
+          pts.push({ x: nums[i], y: nums[i + 1] });
+        }
+        return pts;
+      };
+
+      const clipZonePolygonSH = (
+        pts: Array<{ x: number; y: number }>
+      ): Array<{ x: number; y: number }> => {
+        if (pts.length < 3) return [];
+        const edges: Array<{
+          inside: (p: { x: number; y: number }) => boolean;
+          intersect: (
+            a: { x: number; y: number },
+            b: { x: number; y: number }
+          ) => { x: number; y: number };
+        }> = [
+          {
+            inside: (p) => p.x >= zoneClipMinX,
+            intersect: (a, b) => {
+              const t = (zoneClipMinX - a.x) / (b.x - a.x || 1e-12);
+              return { x: zoneClipMinX, y: a.y + t * (b.y - a.y) };
+            },
+          },
+          {
+            inside: (p) => p.x <= zoneClipMaxX,
+            intersect: (a, b) => {
+              const t = (zoneClipMaxX - a.x) / (b.x - a.x || 1e-12);
+              return { x: zoneClipMaxX, y: a.y + t * (b.y - a.y) };
+            },
+          },
+          {
+            inside: (p) => p.y >= zoneClipMinY,
+            intersect: (a, b) => {
+              const t = (zoneClipMinY - a.y) / (b.y - a.y || 1e-12);
+              return { x: a.x + t * (b.x - a.x), y: zoneClipMinY };
+            },
+          },
+          {
+            inside: (p) => p.y <= zoneClipMaxY,
+            intersect: (a, b) => {
+              const t = (zoneClipMaxY - a.y) / (b.y - a.y || 1e-12);
+              return { x: a.x + t * (b.x - a.x), y: zoneClipMaxY };
+            },
+          },
+        ];
+        let output = pts.slice();
+        for (const edge of edges) {
+          const input = output;
+          output = [];
+          if (input.length === 0) break;
+          let s = input[input.length - 1];
+          for (const e of input) {
+            const eIn = edge.inside(e);
+            const sIn = edge.inside(s);
+            if (eIn) {
+              if (!sIn) output.push(edge.intersect(s, e));
+              output.push(e);
+            } else if (sIn) {
+              output.push(edge.intersect(s, e));
+            }
+            s = e;
+          }
+        }
+        return output.map((p) => ({ x: roundCoord(p.x), y: roundCoord(p.y) }));
+      };
+
+      const darkenOpaqueColor = (rawColor: string, factor: number): string => {
+        const parsed = parseCssColorWithAlpha(rawColor);
+        if (!parsed) return rawColor;
+        const scale = 1 - factor;
+        return rgbToHex(
+          Math.round(parsed.r * scale),
+          Math.round(parsed.g * scale),
+          Math.round(parsed.b * scale)
+        );
+      };
+
+      // Index baked gradient definitions by id so shadow zones can clone & darken gradient stops
+      const bakedDefMarkupById = new Map<string, string>();
+      for (const defMarkup of bakedDefsList) {
+        const idMatch = defMarkup.match(/\bid\s*=\s*["']([^"']+)["']/i);
+        if (idMatch) {
+          bakedDefMarkupById.set(idMatch[1], defMarkup);
+        }
+      }
+      const darkenedGradCache = new Map<string, string>();
+      const usedZoneGradIds = new Set<string>(bakedDefMarkupById.keys());
+
+      const cloneDarkenedZoneGradient = (baseGradId: string, factor: number, zoneIdx: number): string | null => {
+        const cacheKey = `${baseGradId}|${zoneIdx}`;
+        const cached = darkenedGradCache.get(cacheKey);
+        if (cached) return cached;
+        const baseMarkup = bakedDefMarkupById.get(baseGradId);
+        if (!baseMarkup) return null;
+
+        let newId = `${baseGradId}_sz${zoneIdx}`;
+        let collisionCounter = 1;
+        while (usedZoneGradIds.has(newId)) {
+          newId = `${baseGradId}_sz${zoneIdx}_${collisionCounter++}`;
+        }
+        usedZoneGradIds.add(newId);
+
+        let cloned = baseMarkup.replace(
+          /\bid\s*=\s*["'][^"']+["']/i,
+          `id="${escapeXmlAttr(newId)}"`
+        );
+        // Darken stop-color attributes AND inline style stop-color declarations, stripping stop-opacity
+        cloned = cloned.replace(
+          /stop-color\s*=\s*["']([^"']+)["']/gi,
+          (_m, colorVal: string) => `stop-color="${escapeXmlAttr(darkenOpaqueColor(colorVal, factor))}"`
+        );
+        cloned = cloned.replace(
+          /style\s*=\s*["']([^"']*)["']/gi,
+          (_m, styleVal: string) => {
+            const rewritten = styleVal
+              .replace(/stop-color\s*:\s*([^;]+)/gi, (_sm, cv: string) => `stop-color: ${darkenOpaqueColor(cv.trim(), factor)}`)
+              .replace(/stop-opacity\s*:\s*[^;]+;?/gi, '')
+              .trim();
+            return rewritten ? `style="${escapeXmlAttr(rewritten)}"` : '';
+          }
+        );
+        cloned = cloned.replace(/\s+stop-opacity\s*=\s*["'][^"']*["']/gi, '');
+        bakedDefsList.push(cloned);
+        darkenedGradCache.set(cacheKey, newId);
+        return newId;
+      };
+
+      const darkenZonePaint = (rawPaint: string, factor: number, zoneIdx: number): string => {
+        const trimmed = rawPaint.trim();
+        if (!trimmed || trimmed.toLowerCase() === 'none') return 'none';
+        const urlMatch = trimmed.match(/^url\(\s*['"]?#([^)'"]+)['"]?\s*\)$/i);
+        if (urlMatch) {
+          const darkGradId = cloneDarkenedZoneGradient(urlMatch[1], factor, zoneIdx);
+          return darkGradId ? `url(#${darkGradId})` : trimmed;
+        }
+        if (/url\(\s*['"]?#[^)'"]+['"]?\s*\)/i.test(trimmed)) {
+          return trimmed.replace(
+            /url\(\s*['"]?#([^)'"]+)['"]?\s*\)/gi,
+            (_m, gid: string) => {
+              const darkGradId = cloneDarkenedZoneGradient(gid, factor, zoneIdx);
+              return darkGradId ? `url(#${darkGradId})` : _m;
+            }
+          );
+        }
+        return darkenOpaqueColor(trimmed, factor);
+      };
+
+      for (let zIdx = 0; zIdx < params.shadowZones.length; zIdx++) {
+        const zone = params.shadowZones[zIdx];
+        if (!zone || typeof zone.points !== 'string') continue;
+        const rawPts = parseZonePoints(zone.points);
+        const clippedPts = clipZonePolygonSH(rawPts);
+        if (clippedPts.length < 3) continue;
+
+        let zMinX = Infinity;
+        let zMaxX = -Infinity;
+        let zMinY = Infinity;
+        let zMaxY = -Infinity;
+        for (const p of clippedPts) {
+          if (p.x < zMinX) zMinX = p.x;
+          if (p.x > zMaxX) zMaxX = p.x;
+          if (p.y < zMinY) zMinY = p.y;
+          if (p.y > zMaxY) zMaxY = p.y;
+        }
+        if (zMaxX - zMinX < 0.5 || zMaxY - zMinY < 0.5) continue;
+
+        const factor = Math.max(0.05, Math.min(0.85, zone.darkenFactor ?? 0.3));
+        const zonePaths: string[] = [];
+
+        for (const rec of emittedOpaqueRecords) {
+          if (
+            rec.maxX < zMinX - 1 ||
+            rec.minX > zMaxX + 1 ||
+            rec.maxY < zMinY - 1 ||
+            rec.minY > zMaxY + 1
+          ) {
+            continue;
+          }
+          const darkPaint: ReflectionPaintAttrs = {
+            ...rec.paint,
+            fill: darkenZonePaint(rec.paint.fill, factor, zIdx),
+            stroke:
+              rec.paint.stroke && rec.paint.stroke.toLowerCase() !== 'none'
+                ? darkenZonePaint(rec.paint.stroke, factor, zIdx)
+                : undefined,
+            opacity: 1,
+          };
+          zonePaths.push(buildWarpedPathElement(rec.d, darkPaint, true));
+        }
+
+        if (zonePaths.length === 0) continue;
+
+        const zoneClipId = `${prefix}_shadow_zone_${zIdx}`;
+        const ptsAttr = clippedPts.map((p) => `${p.x},${p.y}`).join(' ');
+        defsEntries.push(
+          `<clipPath id="${escapeXmlAttr(zoneClipId)}"><polygon points="${escapeXmlAttr(ptsAttr)}" /></clipPath>`
+        );
+        // Sibling group at single-level clipPath (never nested inside waterlineClipId)
+        outputGroups.push(
+          `<g clip-path="url(#${escapeXmlAttr(zoneClipId)})" data-vm-role="reflection-shadow-zone">\n${zonePaths.join('\n')}\n</g>`
+        );
+        appliedShadowZoneCount++;
+      }
     }
 
     for (const nonGradId of usedNonGradIds) {
@@ -2877,6 +3122,10 @@ export function runCreateWaterReflection(params: {
     );
 
     emittedSliceCount = 1;
+    if (appliedShadowZoneCount > 0) {
+      // Track shadowZoneCount on return object via outer variable
+      shadowZoneCountOut = appliedShadowZoneCount;
+    }
   } else {
     // Legacy opt-in translucent alpha mode (strictly clamped to artboard bounds)
     defsEntries.push(...flippedSourceDefsChunks);
@@ -3012,6 +3261,7 @@ export function runCreateWaterReflection(params: {
     skippedTranslucentOverlayCount,
     preservedScreenCount,
     preservedMultiplyCount,
+    ...(shadowZoneCountOut > 0 ? { shadowZoneCount: shadowZoneCountOut } : {}),
   };
 }
 
