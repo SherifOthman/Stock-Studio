@@ -50,48 +50,46 @@ const KIT_DIR = path.join(REPO_ROOT, 'workspace', 'my-kit');
 /**
  * Official MCP Server Instructions — VectorMotion Studio v1.0 (Freedom-First + Strict EPS-10).
  */
-export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MCP Server v1.0 for commercial Adobe Illustrator SVG / .AI / EPS-10 production (Pro Microstock Workflow — Screen / Multiply Blending + Solid-Color Opacity — ZERO Opacity Masks).
+export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MCP Server v1.0 for commercial Adobe Illustrator SVG / .AI / EPS-10 production (Strict 100% Opaque EPS-10 Pure Vector Standard — ZERO live opacity, ZERO mix-blend-mode, ZERO SVG filters).
 
 ## 1. Full Creative Freedom, Buyer-Ready Layering & Shading Restraint
-- No forced flat-2D or template style. Draw freely with \`batch_upsert_layers\` / \`upsert_layer\` using smooth cubic/quadratic Bézier curves (\`C\`/\`Q\`), rich multi-stop gradients, organic forms, and fine detail appropriate to the user's request.
+- No forced flat-2D or template style. Draw freely with \`batch_upsert_layers\` / \`upsert_layer\` using smooth cubic/quadratic Bézier curves (\`C\`/\`Q\`), rich multi-stop opaque gradients, organic forms, and fine detail appropriate to the user's request.
 - **LOGICAL BUYER-READY LAYER HIERARCHY & MANDATORY SEMANTIC TOP-LEVEL GROUPING:**
   - Organize artwork into clean, intuitive top-level semantic groups (e.g., \`BG_Sky\`, \`BG_Environment\`, \`Hero_*\`, \`Prop_*\`, \`Midground_*\`, \`FG_*\`), keeping each complete standalone asset together with its cast shadows and sub-parts inside ONE parent \`<g id="...">\` via \`parentId\` or \`group_layers\` so microstock buyers can easily edit or animate individual objects.
-  - NEVER randomly merge unrelated objects, NEVER create bloated or chaotically nested layer trees, and NEVER leave loose root-level \`Shadow_*\` layers or split prop fragments at root level.
-  - Keep flat single-shape layers flat (NO redundant single-child wrapper \`<g>\` without transform/clip/blend).
-  - Name every layer strictly matching its actual visual contents.
-  - NEVER end stroked paths directly on artboard boundary edges — keep strokes at least 1px inside \`[1, width-1] × [1, height-1]\` or closed-clipped so Illustrator's EPS \`HiResBoundingBox\` never exceeds artboard width/height by sub-pixel stroke caps.
-- **PROPORTIONAL SHADING & EFFECT RESTRAINT:** Apply gradients, \`*_Multiply\` cast shadows, \`*_Screen\` glows, and 3D helpers strictly in proportion to the scene's lighting, scale, and visual style. Do NOT over-render, exaggerate shadows/glows, or cram unnecessary effects onto surfaces where clean minimal shading reads better.
-- Check open tabs (\`list_document_tabs\` / \`inspect_scene\`) and the saved Project Gallery (\`list_gallery_projects\` / \`inspect_gallery_project\`) before starting a new illustration so you never duplicate an existing concept or overwrite live work; open a fresh tab with \`create_document_tab\` for brand-new ideas, or call \`open_gallery_project\` to reopen a saved/accidentally closed tab and resume editing seamlessly. Gallery access is strictly read / inspect / reopen-only (deleting saved gallery projects is permanently disabled). MCP tracks \`mcpActiveTabId\` independently of human UI tab browsing (default artboard \`5334×3000\`, \`16:9-4k\`).
+  - NEVER leave generic names like \`Group_2\`, \`Layer_1\`, or \`Asset_*\`, NEVER randomly merge unrelated objects, NEVER create bloated or chaotically nested layer trees, and NEVER leave loose root-level \`Shadow_*\` layers or split prop fragments at root level.
+  - Keep flat single-shape layers flat (NO redundant single-child wrapper \`<g>\` without transform/clip).
+  - NEVER end stroked paths directly on artboard boundary edges — keep strokes at least 1px inside \`[1, width-1] × [1, height-1]\` or closed-clipped so Illustrator's EPS \`%%BoundingBox\` lands strictly on exact artboard dimensions (e.g. \`5334×3000\`).
+- **PROPORTIONAL SHADING & EFFECT RESTRAINT:** Apply opaque gradients, surface-blended shadows, opaque glows, and 3D helpers strictly in proportion to the scene's lighting, scale, and visual style. Do NOT over-render or cram unnecessary effects onto surfaces where clean minimal shading reads better.
+- **LEGACY SAFETY BACKUP:** Always call \`backup_gallery_project\` BEFORE modifying any existing/legacy gallery project so a timestamped JSON copy is safely preserved in \`workspace/backups/\`.
+- Check open tabs (\`list_document_tabs\` / \`inspect_scene\`) and the saved Project Gallery (\`list_gallery_projects\` / \`inspect_gallery_project\`) before starting a new illustration so you never duplicate an existing concept or overwrite live work; open a fresh tab with \`create_document_tab\` for brand-new ideas, or call \`open_gallery_project\` to reopen a saved/accidentally closed tab and resume editing seamlessly. Gallery access is strictly read / inspect / backup / reopen-only (deleting saved gallery projects is permanently disabled). MCP tracks \`mcpActiveTabId\` independently of human UI tab browsing (default artboard \`5334×3000\`, \`16:9-4k\`).
 
-## 2. Mandatory Microstock & Adobe Illustrator SVG-to-EPS-10 Engineering Rules (Non-Negotiable)
-- NEVER use \`<filter>\`, \`<feGaussianBlur>\`, \`<image>\`, \`<text>\`/\`<tspan>\`, or \`<mask>\`.
-- **RADIAL GRADIENTS — ZERO FOCAL OFFSET:** NEVER set \`fx\` different from \`cx\` or \`fy\` different from \`cy\` on any \`<radialGradient>\` (Illustrator inverts \`fy - cy\` on SVG import and displaces glows off-canvas). Always omit \`fx\`/\`fy\` (or keep \`fx===cx\`, \`fy===cy\`) and center \`cx\`/\`cy\`/\`r\` directly on the light source.
-- **GRADIENT STROKES — FORBIDDEN:** NEVER apply \`stroke="url(#...)"\` to open or stroked paths (Illustrator's Expand Stroke breaks gradient matrices on stroked paths). Use closed tapered filled \`<path>\` shapes (via \`spline_path(..., expandToFilledShape: true)\`) or solid \`#RRGGBB\` strokes instead.
-- **LARGE GLOWS / ATMOSPHERIC HAZE — NO GIANT BLEND OVERLAYS:** NEVER place large full-sky or full-canvas \`mix-blend-mode: screen\` or \`multiply\` overlays (> 25% of artboard area — causes massive EPS 10 transparency flattener tiling & file bloat). Bake large sun/sky atmospheric glows directly into opaque sky \`<radialGradient>\` / \`<linearGradient>\` fills.
-- **PRO MICROSTOCK BLENDING & OPACITY (ZERO OPACITY MASKS / ZERO 300 DPI BITMAPS):**
-  - NEVER use \`stop-opacity < 1\` on any gradient stop.
-  - NEVER wrap gradient-filled shapes inside a translucent \`<g opacity="<1">\` or \`<path opacity="<1">\`.
-  - NEVER duplicate \`mix-blend-mode\` on both a parent \`<g>\` and its child element.
-  1. **Base Geometry / Sky / Mountains / Buildings / Wood / Foliage:** 100% opaque gradients (\`stop-opacity="1"\` / omitted; use \`gradientUnits="userSpaceOnUse"\` for directional sky/glow spans).
-  2. **Localized Light Glows / Lamp Halos / Downlight Cones / Water Sparkles (\`*_Screen\`):** 100% opaque gradient fading from glow color to pure black \`#000000\`, with \`style="mix-blend-mode: screen"\` AND ID ending in \`_Screen\` (or containing \`_Screen_\`, e.g. \`Lantern_Glow_Screen\`). Keep strictly localized (≤ 25% artboard area).
-  3. **Localized Cast Shadows on Textured Wood/Stone/Water (\`*_Multiply\`):** 100% opaque gradient fading from shadow tint to pure white \`#FFFFFF\`, with \`style="mix-blend-mode: multiply"\` AND ID ending in \`_Multiply\` (or containing \`_Multiply_\`, e.g. \`Table_Shadow_Multiply\`), or call \`project_shadow\` in default \`blendMode: "multiply"\`.
-  4. **Flat Glass Glare / Subtle Solid Tints:** Solid \`#RRGGBB\` fill with simple \`opacity\` (e.g. \`fill="#FFFFFF" opacity="0.22"\`, NO \`stop-opacity < 1\`).
-  5. **NEVER paint opaque colored circles/patches over textured wood, water, or glass to fake glows or shadows.**
+## 2. Mandatory 100% Opaque EPS-10 Rules & Lighting Guide (Hard-Blocked on Export)
+- **STRICTLY BANNED (Audit = FAIL, Export = HARD-BLOCKED):**
+  - NO live transparency of any kind: \`opacity < 1\`, \`fill-opacity < 1\`, \`stroke-opacity < 1\`, \`stop-opacity < 1\`, \`rgba()\`, \`#RGBA\`, \`#RRGGBBAA\`, or \`transparent\`.
+  - NO CSS \`mix-blend-mode\` (\`screen\`, \`multiply\`, \`overlay\`, etc.) and NO legacy \`*_Screen\` / \`*_Multiply\` blend naming conventions.
+  - NO \`<filter>\`, \`<fe*>\` blurs/drop-shadows, \`<mask>\`, \`<image>\`, or live \`<text>\`/\`<tspan>\`.
+- **RADIAL GRADIENTS — ZERO FOCAL OFFSET:** NEVER set \`fx\` different from \`cx\` or \`fy\` different from \`cy\` on any \`<radialGradient>\` (Illustrator inverts \`fy - cy\` on SVG import and displaces glows off-canvas). Always omit \`fx\`/\`fy\` and center \`cx\`/\`cy\`/\`r\` directly on the light source.
+- **GRADIENT STROKES — FORBIDDEN:** NEVER apply \`stroke="url(#...)"\` to open or stroked paths (Illustrator's Expand Stroke breaks gradient matrices). Use closed tapered filled \`<path>\` shapes (via \`spline_path(..., expandToFilledShape: true)\`) or solid \`#RRGGBB\` strokes instead.
+- **100% OPAQUE EPS-10 LIGHTING GUIDE (Visual Parity with Zero Transparency Flattening):**
+  1. **Cast & Contact Shadows:** Pre-blend the shadow hue against the exact receiving surface color (\`surfaceColor\`) into a **100% opaque \`#RRGGBB\` solid** or a **100% opaque \`<linearGradient>\`** fading from \`preBlendedShadowHex\` (near contact edge) to \`surfaceColor\` (outer edge). Always pass \`surfaceColor\` to \`project_shadow\`. Across two contrasting surfaces (e.g., floor + rug), clip/split cleanly per surface into two opaque shadow shapes inside the prop group.
+  2. **Soft Glows & Halos (Lamps, Candles, Sun, Windows):** Use a **100% opaque \`<radialGradient>\`** centered strictly on the light source (\`cx\`/\`cy\`/\`r\`, zero \`fx\`/\`fy\` offset) whose outer \`100%\` stop matches the exact solid backdrop color behind it — producing a silky, seamless falloff with zero seam and zero transparency. Bake atmospheric sky/sun warmth directly into the background gradient stops.
+  3. **Glass, Water & Specular Highlights:** Use crisp layered opaque vector geometry — pre-tinted opaque glass-pane gradients (blended against what sits behind the glass), bright opaque bevel/rim strips, and faceted opaque specular bands.
+  4. **Cross-Object Lighting & Sunbeams:** NEVER drape a semi-transparent wash or blend-mode beam across contrasting walls, arches, and furniture. Instead, paint the sunlit zone directly onto each receiving surface (a pre-brightened opaque color or clipped sunlit polygon per surface) for crisp editorial lighting and 100% clean Illustrator layers.
 - NEVER let \`<clipPath>\`, \`<rect>\`, or glow shapes bleed outside \`[0, artboard.width] × [0, artboard.height]\`.
 - Close filled \`<path>\` geometry cleanly with \`Z\` (or set \`fill="none"\` for open strokes), and ensure every \`url(#id)\` reference exists in \`<defs>\`.
 
-## 3. Accurate Tool Expectations (Use Math Tools Surgically)
-- \`revolve_profile\`: Use for 3D turned/cylindrical vessels (pots, vases, glasses, bottles, lanterns), nesting vessel + sub-parts inside ONE semantic top-level prop \`<g>\` via \`parentId\`. Any attached cap/base must match the vessel's elliptical \`pitchDeg\` curvature (never flat 2D rectangles), and any plant/stem inside a pot must sit ABOVE the pot layer originating from the inner dark cavity. For glass glare/tints, prefer solid \`#RRGGBB\` fill + \`opacity\` or \`*_Screen\` specular highlights (to \`#000000\`) rather than \`stop-opacity < 1\` gradients.
+## 3. Accurate Tool Expectations (All 100% Opaque Pure Vector)
+- \`revolve_profile\`: Use for 3D turned/cylindrical vessels (pots, vases, glasses, bottles, lanterns), nesting vessel + sub-parts inside ONE semantic top-level prop \`<g>\` via \`parentId\`. Emits 100% opaque body, rim, cavity, crease, and specular gradients (pass \`backdropColor\` for \`material: "glass"\`). Always use the \`rimSandwich\` Z-order for open vessels holding stems/tools.
 - \`wrap_to_cylinder\`: Use for wrapping facades, labels, or patterns onto curved cylinders/towers (use \`bottomPitchDeg: 0\` with negative top \`pitchDeg\` for tall towers on a flat ground line).
-- \`create_water_reflection\`: Always use for waterfront reflections instead of hand-drawing flat mirrored rectangles; defaults to \`opaqueBake: true\` (100% opaque EPS-10 zero-raster baked gradients/fills clamped strictly inside artboard bounds, preserving \`*_Screen\`/\`*_Multiply\` accents cleanly) — always pass \`fadeColor\` matching the deep water tone. Add water sparkles on top using localized \`*_Screen\` opaque gradients fading to \`#000000\`. **NO MANUAL REWRITES OF GENERATED REFLECTIONS:** Never manually rewrite or re-upsert massive Bézier markup produced by \`create_water_reflection\`; leave it intact or re-invoke \`create_water_reflection\` if parameters need adjustment.
+- \`create_water_reflection\`: Always use for waterfront reflections instead of hand-drawing flat mirrored rectangles; always bakes 100% opaque EPS-10 zero-raster fills and gradients smoothly toward \`fadeColor\` clamped strictly inside artboard bounds (zero opacity, zero blend modes). **NO MANUAL REWRITES OF GENERATED REFLECTIONS:** Never manually rewrite heavy Bézier markup produced by \`create_water_reflection\`; leave it intact or re-invoke it if parameters need adjustment.
 - \`project_to_quad\`: Use to map detailed flat artwork/facades onto angled 2-point walls.
-- \`spline_path\`: Use for smooth tapered organic strokes (trunks, branches, cables, ribbons) — pass \`expandToFilledShape: true\` whenever applying a gradient fill (never use \`stroke="url(#...)"\`).
-- \`project_shadow\`: Solid flat-base objects only (\`softFalloff: true\` directional gradient by default, \`contactBoost: false\` default for a single clean shadow path). Defaults to \`blendMode: "multiply"\` when \`surfaceColor\` is omitted — emitting a 100% opaque gradient fading to \`#FFFFFF\` with \`style="mix-blend-mode: multiply"\` and a \`*_Multiply\` ID so wood grain & stone textures stay visible and Illustrator restores \`BlendModes.MULTIPLY\` with ZERO Opacity Masks! Always pass \`parentId\` to keep the shadow nested inside its parent prop group (never loose root \`Shadow_*\`). NEVER use on multi-legged furniture (chairs, tables, benches) — draw one unified \`*_Multiply\` opaque gradient shadow polygon (fading to \`#FFFFFF\`) anchored to the feet inside the furniture group instead.
+- \`spline_path\`: Use for smooth tapered organic strokes (trunks, branches, cables, ribbons) — pass \`expandToFilledShape: true\` whenever applying a gradient fill.
+- \`project_shadow\`: Solid flat-base objects only (\`softFalloff: true\` 100% opaque directional gradient by default, \`contactBoost: false\` default). ALWAYS pass \`surfaceColor: "#RRGGBB"\` matching the floor/table surface so the shadow fades seamlessly into the surface with ZERO opacity and ZERO blend modes, and pass \`parentId\` to keep the shadow nested inside its parent prop group. For multi-legged furniture (chairs, tables, benches), draw one unified 100% opaque surface-blended gradient shadow polygon anchored to the feet inside the furniture group.
 - Keep roof soffits (\`bottom\` overhang faces) behind upper-floor walls so they never slice across upper windows.
-- Structural box/mount/extrude helpers (\`create_perspective_box\`, \`create_2pt_perspective_box\`, \`mount_on_plane\`, \`extrude_path\`, with optional \`autoGradient: true\`) are strictly OPTIONAL and never mandatory. When you choose to use perspective boxes on connected structures, keep a Unified Perspective System (never mix 1-point and 2-point boxes on the same connected building) and Ground Everything First with a continuous land/floor plane.
+- Structural box/mount/extrude helpers (\`create_perspective_box\`, \`create_2pt_perspective_box\`, \`mount_on_plane\`, \`extrude_path\`, with optional \`autoGradient: true\`) are strictly OPTIONAL and never mandatory. When you choose to use perspective boxes on connected structures, keep a Unified Perspective System and Ground Everything First.
 
-## 4. Mandatory Post-Edit Visual Verification
-- After finishing Pass 1 OR applying visual fixes to any scene (new or existing), ALWAYS run \`run_stock_audit\` (must have \`0 FAIL\` AND resolve all \`EPS10_RASTER_RISK\`, \`RADIAL_GRADIENT_FOCAL_OFFSET\`, \`GRADIENT_STROKE_ON_PATH\`, \`GIANT_BLEND_OVERLAY\`, \`DUPLICATE_NESTED_BLEND_MODE\`, \`BLEND_MODE_ISOLATED_CONTEXT\`, \`REDUNDANT_WRAPPER_OR_LOOSE_SHADOW\`, \`ARTBOARD_BLEED_CLIP_OR_RECT\`, and \`LOOSE_ROOT_FRAGMENT\` warnings — Pro Microstock localized \`*_Screen\`, \`*_Multiply\`, and solid-color \`opacity\` pass cleanly with 0 warnings!) + \`audit_seams\` AND call \`request_visual_inspection\` (use up to the 10-shot budget: \`1 full\` overview + tight close-ups of every edited area, joint, shadow, and detail + isolated solid-hex \`isolateBackground\` checks where helpful, e.g. \`"#0F172A"\` for bright/translucent layers or default \`"#F1F5F9"\`). ALWAYS pause for the user to paste the screenshots and run Pass 2 verification after fixes before declaring the artwork finished.`;
+## 4. Mandatory Post-Edit Visual Verification & Strict Export Gate
+- After finishing Pass 1 OR applying visual fixes to any scene (new or existing), ALWAYS run \`run_stock_audit\` (must return \`status: "PASS"\` with \`0 FAIL\` — zero live opacity, zero \`stop-opacity < 1\`, zero \`mix-blend-mode\`, zero \`<filter>\`, zero \`<mask>\`, and zero warnings) + \`audit_seams\` AND call \`request_visual_inspection\` (up to the 10-shot budget: \`1 full\` overview + tight close-ups of every edited area, joint, shadow, and detail). \`export_clean_svg\` hard-blocks export whenever any live transparency, blend mode, mask, or filter remains. ALWAYS pause for the user to paste screenshots and run Pass 2 verification before declaring the artwork finished.`;
 
 const NonZeroScaleSchema = z
   .number()
@@ -407,7 +405,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'create_document_tab',
-    'Create and target a brand-new blank document tab (recommended before starting a new illustration when the active tab already has artwork). Updates `mcpActiveTabId` and emits `ai:tab_activity` (follows live only when Follow AI is ON; works silently in background when OFF). Defaults strictly to 16:9-4k (5334×3000, 16 MP universal stock-safe artboard). Set `isPattern: true` for seamless edge-bleeding pattern tiles so motifs may cross artboard edges without false out-of-bounds audit warnings and clip cleanly to `[0, 0, width, height]` on export. MICROSTOCK ENGINEERING RULES FOR ALL SUBSEQUENT LAYERS: (1) Buyer-ready semantic hierarchy: organize top-level groups (`BG_Sky`, `BG_Environment`, `Hero_*`, `Prop_*`, `Midground_*`, `FG_*`), keeping each standalone asset + its cast shadow and sub-parts in ONE parent `<g>` (never randomly merge unrelated objects, create bloated/chaotic nesting, or leave loose root shadows/fragments), keep single-shape layers flat, name layers accurately, and keep stroked path endpoints ≥1px inside artboard edges. (2) 100% opaque gradients (`stop-opacity="1"`) for base geometry; proportional shading restraint (apply gradients, localized `*_Screen` to `#000000`, localized `*_Multiply` to `#FFFFFF`, and 3D helpers strictly in proportion to scene lighting/scale — never over-render or cram effects where clean minimal shading reads better); solid `#RRGGBB` + `opacity` for glass tints; bake large sky/sun glows directly into opaque sky gradients. (3) NEVER set radialGradient `fx`/`fy` offset from `cx`/`cy`, NEVER use `stroke="url(#...)"`, NEVER use `stop-opacity < 1` or `<g opacity < 1>` over gradients, NEVER duplicate `mix-blend-mode` on parent + child, and NEVER manually rewrite heavy Bézier markup generated by `create_water_reflection` (re-invoke it if adjustments are needed). (4) Structural geometry: HOLLOW VESSEL RIM-SANDWICH — clip emerging stems/brushes/utensils with `rimSandwich.openingClipPathD` and place `rimSandwich.frontRimLipSvg` ON TOP (never behind a 360° rim or overlapping the front lip); 3D FURNITURE LEGS & SHADOWS — planar front/side face shading on square legs (never cylindrical gradients), symmetric inner receding faces + mortised stretchers in 1-point perspective, foot-matched contact shadows strictly UNDER legs (no ellipses over square feet), and ONE unified directional `*_Multiply` cast shadow polygon; BOTANICALS & TOOLS — smoothly tapered pointed branches/stems with physically connected leaf/fruit bases (zero floating foliage), and sculpted tapered tool/paintbrush handles, ferrules, and tips. (5) Mandatory post-edit verification: after finishing any pass or visual fix, ALWAYS run `run_stock_audit` + `audit_seams` AND `request_visual_inspection` (up to 10 shots: 1 full view + tight close-ups of every edited area, joint, shadow, and detail) and pause for the user to paste screenshots before declaring the artwork finished.',
+    'Create and target a brand-new blank document tab (recommended before starting a new illustration when the active tab already has artwork). Updates `mcpActiveTabId` and emits `ai:tab_activity` (follows live only when Follow AI is ON; works silently in background when OFF). Defaults strictly to 16:9-4k (5334×3000, 16 MP universal stock-safe artboard). Set `isPattern: true` for seamless edge-bleeding pattern tiles so motifs may cross artboard edges without false out-of-bounds audit warnings and clip cleanly per-layer to `[0, 0, width, height]` on export. STRICT 100% OPAQUE EPS-10 RULES FOR ALL SUBSEQUENT LAYERS: (1) Buyer-ready semantic hierarchy: organize top-level groups (`BG_Sky`, `BG_Environment`, `Hero_*`, `Prop_*`, `Midground_*`, `FG_*`), keeping each standalone asset + its cast shadow and sub-parts in ONE parent `<g>`, never leave generic names (`Group_2`, `Layer_1`), keep single-shape layers flat, and keep stroked endpoints ≥1px inside artboard edges. (2) ZERO live transparency (`opacity < 1`, `fill-opacity < 1`, `stroke-opacity < 1`, `stop-opacity < 1`, `rgba()`), ZERO `mix-blend-mode` (`screen`, `multiply`, etc., and no `*_Screen`/`*_Multiply` IDs), ZERO `<filter>` / `<mask>`. Use the 100% Opaque EPS-10 Lighting Guide: pre-blended opaque `#RRGGBB` solids & surface-matched opaque gradients for shadows/glows, crisp layered opaque highlights for glass, and surface-painted sunlit zones instead of cross-object translucent overlays. (3) NEVER offset radialGradient `fx`/`fy` from `cx`/`cy`, NEVER use `stroke="url(#...)"`, and NEVER manually rewrite heavy Bézier markup generated by `create_water_reflection`. (4) Mandatory post-edit verification: ALWAYS run `run_stock_audit` (`0 FAIL`) + `audit_seams` + `request_visual_inspection` and pause for screenshots before finishing.',
     {
       name: z.string().min(1).max(120).optional(),
       preset: ArtboardPresetSchema.optional().describe('Defaults to "16:9-4k" (5334×3000, 16 MP) when preset, width, and height are omitted.'),
@@ -755,7 +753,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'scan_gallery_issues',
-    'Fast, 100% read-only Gallery QA scanner (0–few ms per project, zero rendering/rasterization) that inspects all saved Project Gallery artworks in one call and returns ONLY projects with issues: out-of-bounds layers/paths (factoring in `stroke-width / 2` world padding so edge-hugging strokes are caught), `stockAudit` FAIL/WARN or `SEMI_TRANSPARENT_OPACITY` count > 0, or `seamAudit` defects > 0. Returns a compact list `{ projectId, name, isPattern, isOpenInTab, outOfBoundsCount, outOfBoundsLayers, opacityCount, auditStatus, seamDefectCount }` sorted by most issues first. Strictly read-only — never mutates projects or switches tabs.',
+    'Fast, 100% read-only Gallery QA & EPS-10 triage scanner (0–few ms per project, zero rendering/rasterization) that inspects all saved Project Gallery artworks in one call and returns ONLY projects with issues: out-of-bounds layers/paths, live transparency (`opacityCount`), `stop-opacity < 1` / masks (`transparentStopCount`), `mix-blend-mode` / `*_Screen`/`*_Multiply` (`blendModeCount`), `<filter>` (`filterCount`), `cleanupTier` (`"tier-a-easy"` vs `"tier-b-complex"`), `auditStatus`, and `seamDefectCount`, sorted by most issues first. Strictly read-only — never mutates projects or switches tabs.',
     {
       search: z
         .string()
@@ -782,6 +780,96 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         { suppressActivityEvent: true }
       );
       return formatToolResult(res);
+    }
+  );
+
+  studioServer.tool(
+    'backup_gallery_project',
+    'Create a timestamped safety JSON backup of a saved Project Gallery artwork in `workspace/backups/<slug>-<YYYYMMDD-HHMMSS>.json` BEFORE making any cleanup or legacy edits. Strictly read-only on the gallery — never modifies or deletes projects.',
+    {
+      projectId: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Exact Gallery project ID (from `list_gallery_projects`). Provide `projectId` or `name`.'),
+      name: z
+        .string()
+        .min(1)
+        .max(120)
+        .optional()
+        .describe('Case-insensitive project name lookup when `projectId` is omitted.'),
+    },
+    async (args) => {
+      if (!args?.projectId && !args?.name) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: 'text' as const,
+              text: 'backup_gallery_project requires either `projectId` or `name`.',
+            },
+          ],
+        };
+      }
+      const res = await executeForTab<Record<string, unknown>>(
+        {
+          type: 'inspect_gallery_project',
+          ...(args.projectId ? { projectId: args.projectId } : {}),
+          ...(args.name ? { name: args.name } : {}),
+          includeImage: false,
+          includeSvgCode: true,
+          maxSvgChars: 500000,
+          includeLayerTree: true,
+          includeAudit: true,
+        },
+        undefined,
+        90_000,
+        { suppressActivityEvent: true }
+      );
+      if (!res.ok || !res.data) {
+        return formatToolResult(res);
+      }
+
+      try {
+        const backupsDir = path.join(REPO_ROOT, 'workspace', 'backups');
+        fs.mkdirSync(backupsDir, { recursive: true });
+        const rawName = String(
+          (res.data.project as { name?: string } | undefined)?.name ??
+            args.name ??
+            args.projectId ??
+            'gallery-project'
+        );
+        const slug =
+          rawName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '') || 'gallery-project';
+        const now = new Date();
+        const pad2 = (n: number) => String(n).padStart(2, '0');
+        const stamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
+        const backupFileName = `${slug}-${stamp}.json`;
+        const backupFilePath = path.join(backupsDir, backupFileName);
+        const payload = {
+          version: 1,
+          backedUpAt: now.toISOString(),
+          ...res.data,
+        };
+        fs.writeFileSync(backupFilePath, JSON.stringify(payload, null, 2), 'utf8');
+        return formatToolResult({
+          ok: true,
+          data: {
+            backupPath: backupFilePath,
+            backupFileName,
+            bytes: Buffer.byteLength(JSON.stringify(payload, null, 2), 'utf8'),
+            project: res.data.project,
+          },
+        });
+      } catch (err) {
+        return formatToolResult({
+          ok: false,
+          error: `Failed to write gallery backup JSON: ${err instanceof Error ? err.message : String(err)}`,
+        });
+      }
     }
   );
 
@@ -1034,7 +1122,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 2. Illustrator Layer & Nested Hierarchy Authoring
   studioServer.tool(
     'upsert_layer',
-    'Create or update an Illustrator `<g>` layer or sub-layer with clean EPS-10 pure vector SVG geometry (NO `<image>`, `<filter>`, `<text>`, `<mask>`, or `Layer_`/`Asset_` prefixes). MANDATORY MICROSTOCK RULES: (1) Radial gradients: NEVER set `fx`/`fy` different from `cx`/`cy` (Illustrator inverts `fy - cy` and displaces glows off-canvas; center `cx`/`cy`/`r` directly on light source). (2) Gradient strokes: NEVER apply `stroke="url(#...)"` on stroked paths (use closed tapered filled `<path>` via `spline_path(..., expandToFilledShape: true)` or solid strokes). (3) Large glows/haze: NEVER place full-sky/canvas `screen`/`multiply` overlays (>25% artboard area) — bake sun/sky glow into opaque sky gradients. (4) Blending, opacity & proportional shading restraint: 100% opaque gradients (`stop-opacity="1"`) for base geometry; localized `*_Screen` (fading to `#000000`, `style="mix-blend-mode: screen"`) for glows/sparks; localized `*_Multiply` (fading to `#FFFFFF`, `style="mix-blend-mode: multiply"`) for cast shadows; solid `#RRGGBB` + `opacity` for glass glare/tints. Apply shading, glows, shadows, and 3D helpers strictly in proportion to scene lighting/scale — NEVER over-render or cram effects where clean minimal shading reads better. NEVER use `stop-opacity < 1`, `<g opacity < 1>` over gradients, or duplicate `mix-blend-mode` on parent `<g>` + child. (5) Buyer-ready hierarchy & reflection guard: organize top-level semantic groups (`BG_Sky`, `BG_Environment`, `Hero_*`, `Prop_*`), nest each standalone asset + cast shadow + sub-parts inside ONE parent `<g>` via `parentId` (NEVER merge unrelated objects, create bloated/chaotic nesting, or leave loose root shadows/fragments), keep single-shape layers flat, keep stroked endpoints ≥1px inside artboard edges, and NEVER manually rewrite/re-upsert heavy Bézier markup from `create_water_reflection` (re-invoke `create_water_reflection` instead). (6) STRUCTURAL GEOMETRY: HOLLOW VESSEL RIM-SANDWICH — clip emerging stems/brushes/utensils with `rimSandwich.openingClipPathD` and place `rimSandwich.frontRimLipSvg` ON TOP (never behind a 360° rim or overlapping the front lip); 3D FURNITURE LEGS & SHADOWS — planar front/side face shading on square legs (NEVER cylindrical gradients), symmetric inner receding faces + mortised stretchers in 1-point perspective, foot-matched contact shadows strictly UNDER legs (no ellipses over square feet), and ONE unified directional `*_Multiply` cast shadow polygon; ORGANIC BOTANICALS & FINE TOOLS — smoothly tapered pointed branches/stems with physically connected leaf/fruit bases (zero floating foliage), and sculpted tapered handles, ferrules, and tips. (7) Post-edit verification: after any pass or visual fix, ALWAYS run `run_stock_audit` + `audit_seams` + `request_visual_inspection` (up to 10 shots: 1 full + tight close-ups) and pause for user screenshots before finishing.',
+    'Create or update an Illustrator `<g>` layer or sub-layer with 100% OPAQUE EPS-10 pure vector SVG geometry (NO `opacity < 1`, NO `fill-opacity`/`stroke-opacity`/`stop-opacity < 1`, NO `rgba()`, NO `mix-blend-mode`, NO `*_Screen`/`*_Multiply` blend markers, NO `<image>`, `<filter>`, `<text>`, `<mask>`, or `Layer_`/`Asset_`/`Group_2` prefixes). MANDATORY 100% OPAQUE EPS-10 RULES: (1) Radial gradients: NEVER set `fx`/`fy` different from `cx`/`cy`; center `cx`/`cy`/`r` directly on light source with outer 100% stop matching the exact backdrop color. (2) Gradient strokes: NEVER apply `stroke="url(#...)"` (use closed tapered filled `<path>` or solid strokes). (3) Opaque Lighting Guide: pre-blend cast/contact shadows into opaque `#RRGGBB` solids or surface-matched opaque gradients; use crisp layered opaque bevels/highlights for glass; paint cross-object sunlit zones directly per receiving surface instead of translucent overlays. (4) Buyer-ready hierarchy: organize top-level semantic groups (`BG_Sky`, `BG_Environment`, `Hero_*`, `Prop_*`), nest each standalone asset + cast shadow + sub-parts inside ONE parent `<g>` via `parentId`, keep single-shape layers flat, keep stroked endpoints ≥1px inside artboard edges, and NEVER manually rewrite heavy Bézier markup from `create_water_reflection`. (5) Post-edit verification: ALWAYS check inline `auditStatus`/`auditIssues`, then run `run_stock_audit` (`0 FAIL`) + `audit_seams` + `request_visual_inspection` before finishing.',
     {
       ...OptionalTabIdField,
       ...UpsertLayerShape,
@@ -1045,7 +1133,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'batch_upsert_layers',
-    'Create or update multiple Illustrator `<g>` layers/sub-layers in a single tool call (automatically chunked safely for heavy multi-layer payloads to prevent timeouts/502s; returns per-layer bboxes). MANDATORY MICROSTOCK RULES: (1) NEVER set `<radialGradient>` `fx`/`fy` different from `cx`/`cy` (center `cx`/`cy`/`r` directly on light source). (2) NEVER use `stroke="url(#...)"` on stroked paths (use closed tapered filled `<path>` or solid strokes). (3) NEVER create large (>25% artboard area) `screen`/`multiply` sky/haze overlays — bake atmospheric sky/sun glow into opaque sky gradients. (4) Blending, opacity & proportional shading restraint: 100% opaque gradients (`stop-opacity="1"`) for base geometry; localized `*_Screen` (opaque gradient to `#000000` + `mix-blend-mode: screen`) for glows/sparks; localized `*_Multiply` (opaque gradient to `#FFFFFF` + `mix-blend-mode: multiply`) for cast shadows; solid `#RRGGBB` + `opacity` for glass tints. Apply gradients, shadows, glows, and 3D helpers strictly in proportion to scene lighting/scale — NEVER over-render where clean minimal shading reads better. NEVER use `stop-opacity < 1`, `<g opacity < 1>` over gradients, or duplicate `mix-blend-mode` on parent + child. (5) Buyer-ready hierarchy & reflection guard: organize intuitive top-level semantic groups (`BG_Sky`, `BG_Environment`, `Hero_*`, `Prop_*`), keep each standalone asset + cast shadow + sub-parts inside ONE parent `<g>` via `parentId` (NEVER randomly merge unrelated objects, create bloated/chaotic nesting, or leave loose root shadows/fragments), keep single-shape layers flat, avoid ending stroked paths on artboard edges, and NEVER manually rewrite/re-upsert heavy Bézier markup from `create_water_reflection` (re-invoke it if needed). (6) STRUCTURAL GEOMETRY: HOLLOW VESSEL RIM-SANDWICH — clip emerging stems/brushes/utensils with `rimSandwich.openingClipPathD` and place `rimSandwich.frontRimLipSvg` ON TOP (never behind a 360° rim or overlapping the front lip); 3D FURNITURE LEGS & SHADOWS — planar face shading on square legs (NEVER cylindrical gradients), symmetric inner receding faces + mortised stretchers in 1-point perspective, foot-matched contact shadows strictly UNDER legs, and ONE unified directional `*_Multiply` cast shadow polygon; ORGANIC BOTANICALS & FINE TOOLS — smoothly tapered pointed branches/stems with physically connected leaf/fruit bases (zero floating foliage), and sculpted tapered handles, ferrules, and tips. (7) Post-edit verification: after any pass or visual fix, ALWAYS run `run_stock_audit` + `audit_seams` + `request_visual_inspection` (up to 10 shots: 1 full + tight close-ups) and pause for user screenshots before finishing.',
+    'Create or update multiple Illustrator `<g>` layers/sub-layers in a single tool call (automatically chunked safely for heavy multi-layer payloads; returns per-layer bboxes and inline `auditStatus`/`auditIssues`). MANDATORY 100% OPAQUE EPS-10 RULES: (1) STRICTLY ZERO `opacity < 1`, `fill-opacity < 1`, `stroke-opacity < 1`, `stop-opacity < 1`, `rgba()`, `mix-blend-mode`, `*_Screen`/`*_Multiply`, `<filter>`, or `<mask>`. (2) NEVER set `<radialGradient>` `fx`/`fy` different from `cx`/`cy`. (3) NEVER use `stroke="url(#...)"` on stroked paths. (4) Opaque Lighting Guide: use pre-blended opaque `#RRGGBB` colors and surface-matched opaque gradients for shadows/glows, crisp layered opaque strips for glass/speculars, and per-surface lit polygons instead of cross-object translucent overlays. (5) Buyer-ready hierarchy: clean semantic top-level groups (`BG_Sky`, `BG_Environment`, `Hero_*`, `Prop_*`), no generic `Group_2`/`Layer_1` names, keep each asset + shadow inside ONE parent `<g>`, keep stroked endpoints ≥1px inside artboard edges, and NEVER manually rewrite `create_water_reflection` markup. (6) Post-edit verification: ALWAYS run `run_stock_audit` (`0 FAIL`) + `audit_seams` + `request_visual_inspection` before finishing.',
     {
       ...OptionalTabIdField,
       layers: z.array(z.object(UpsertLayerShape)).min(1),
@@ -1629,7 +1717,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'run_stock_audit',
-    'Run the commercial stock, EPS-10 zero-raster compliance, Illustrator SVG-to-EPS trap guardrails, artboard bleed, semantic grouping, and spatial overlap/occlusion audit. Deterministically flags: `EPS10_RASTER_RISK` (`stop-opacity < 1` gradients or translucent `<g opacity < 1>` over gradients), `RADIAL_GRADIENT_FOCAL_OFFSET` (`<radialGradient>` where `fx !== cx` or `fy !== cy` — Illustrator inverts `fy - cy` on import), `GRADIENT_STROKE_ON_PATH` (`stroke="url(#...)"` — Illustrator Expand Stroke breaks gradient matrices; use closed tapered filled paths instead), `GIANT_BLEND_OVERLAY` (`screen`/`multiply` overlay covering >25% of artboard — bake large sky/sun glows into opaque sky gradients), `DUPLICATE_NESTED_BLEND_MODE` (parent `<g>` + child sharing identical `mix-blend-mode`), `BLEND_MODE_ISOLATED_CONTEXT` (`mix-blend-mode: screen`/`multiply` trapped inside an ancestor `<g>` with `clip-path`, `mask`, `filter`, `opacity < 1`, or `isolation: isolate`, turning outer `#000000`/`#FFFFFF` stops into opaque shapes), `REDUNDANT_WRAPPER_OR_LOOSE_SHADOW` (redundant single-child `<g>` wrappers or loose root-level `Shadow_*` layers), `ARTBOARD_BLEED_CLIP_OR_RECT`, and `LOOSE_ROOT_FRAGMENT`. Resolve all FAILs and warnings before exporting.',
+    'Run the commercial stock and strict 100% Opaque EPS-10 compliance audit. Deterministically flags as blocking FAIL: `SEMI_TRANSPARENT_OPACITY` (ANY `opacity < 1`, `fill-opacity < 1`, `stroke-opacity < 1`, `rgba()`/`transparent`), `BLEND_MODE_EFFECT` (ANY `mix-blend-mode` including `screen`/`multiply`, plus legacy `*_Screen`/`*_Multiply` IDs), `EPS10_RASTER_RISK` (`stop-opacity < 1`, translucent gradient groups, `<mask>`), `SVG_FILTER_EFFECT`, `EMBEDDED_RASTER_IMAGE`, `LIVE_TEXT_ELEMENT`, `OPEN_FILLED_PATH`, `BROKEN_URL_REF`. Also flags warnings: `RADIAL_GRADIENT_FOCAL_OFFSET`, `GRADIENT_STROKE_ON_PATH`, `REDUNDANT_WRAPPER_OR_LOOSE_SHADOW`, `ARTBOARD_BLEED_CLIP_OR_RECT`, and `LOOSE_ROOT_FRAGMENT`. Resolve all FAILs and warnings before calling `export_clean_svg`.',
     {
       ...OptionalTabIdField,
     },
@@ -1639,7 +1727,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'flatten_for_illustrator',
-    'Bake semi-transparent fills/strokes, `stop-opacity < 1` gradient stops, AND translucent `<g opacity < 1>` groups wrapping gradient fills/strokes into 100% opaque `#RRGGBB` colors against `canvasBgHex`, strip SVG filters, and report `remainingRasterTriggers` for guaranteed zero-raster Illustrator EPS-10 export.',
+    'Bake legacy semi-transparent fills/strokes, `stop-opacity < 1` gradient stops, and translucent `<g opacity < 1>` groups into 100% opaque `#RRGGBB` colors against `canvasBgHex`, strip ALL `mix-blend-mode` attributes and SVG filters, and report `remainingRasterTriggers`. Note: for multi-colored scenes, prefer manual per-layer opaque pre-blending against each local backdrop color rather than global single-color flattening.',
     {
       ...OptionalTabIdField,
       canvasBgHex: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
@@ -1651,23 +1739,27 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'export_clean_svg',
-    'Export the target Vector document as a 1-click commercial Adobe Illustrator SVG preserving its canvas background (`backgroundMode: "solid"` default), exact nested semantic group IDs, pure transforms, native `*_Screen`/`*_Multiply` blend modes, and solid-color opacity (`flattenOpacity: false` default so glass glare/tints are never destroyed). Automatically clips strictly to `[0, 0, width, height]` (`clipToArtboard: true` default for zero bleed), strips duplicate nested `mix-blend-mode`, prunes empty/redundant single-child wrapper `<g>` groups and unused `<defs>`, and removes redundant nested `xmlns` / internal `data-vm-*` metadata. Ensure `run_stock_audit` passes with 0 blockers/warnings first (no offset `fx`/`fy` radial gradients, no `stroke="url(#...)"`, no >25% blend overlays, no loose root `Shadow_*`, no stroke endpoints on artboard edges).',
+    'Export the target Vector document as a 100% opaque commercial Adobe Illustrator SVG (`backgroundMode: "solid"` default, exact nested semantic top-level group IDs, pure transforms, per-layer `[0, 0, width, height]` artboard clipping with zero bleed, pruned orphan `<defs>`, and stripped internal `data-vm-*` metadata). HARD-BLOCKED BY DEFAULT: refuses export (`isError: true`) if ANY live transparency (`opacity < 1`, `stop-opacity < 1`, `rgba()`), `mix-blend-mode`, `*_Screen`/`*_Multiply` marker, `<mask>`, or `<filter>` remains, unless `allowLegacyUnsafe: true` is explicitly passed for inspecting/archiving uncleaned legacy files.',
     {
       ...OptionalTabIdField,
       backgroundMode: z.enum(['solid', 'transparent']).optional(),
       microstockEps10Safe: z
         .boolean()
         .optional()
-        .describe('Legacy optional switch: when true, bakes all opacity/alpha stops opaque in addition to artboard clipping (leave false/omitted to preserve solid-color glass tints and native blend modes).'),
+        .describe('Legacy optional switch: when true, bakes all opacity/alpha stops opaque against canvas backgroundColor in addition to artboard clipping.'),
       flattenOpacity: z
         .boolean()
         .optional()
-        .describe('Optional: bake semi-transparent fills/stops opaque against the artboard background (defaults strictly to false so glass glare/tints stay intact).'),
+        .describe('Optional: bake semi-transparent fills/stops opaque against the artboard background (defaults to false; author scenes 100% opaque instead).'),
       includeHiddenLayers: z.boolean().optional(),
       clipToArtboard: z
         .boolean()
         .optional()
-        .describe('Optional: wrap overflowing artwork in an exact `[0, width] x [0, height]` artboard clipPath to guarantee zero bleed (defaults strictly to true).'),
+        .describe('Optional: clip overflowing top-level groups per-layer to exact `[0, width] x [0, height]` bounds (defaults strictly to true).'),
+      allowLegacyUnsafe: z
+        .boolean()
+        .optional()
+        .describe('Explicit override (default false): set true ONLY when intentionally exporting an uncleaned legacy file that still contains opacity < 1, mix-blend-mode, or filters.'),
     },
     async ({ tabId, ...args }) =>
       formatToolResult(
@@ -1679,6 +1771,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             microstockEps10Safe: args.microstockEps10Safe ?? false,
             flattenOpacity: args.flattenOpacity ?? Boolean(args.microstockEps10Safe),
             clipToArtboard: args.clipToArtboard ?? true,
+            allowLegacyUnsafe: args.allowLegacyUnsafe ?? false,
           },
           tabId
         )
@@ -2450,10 +2543,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
-  // 5.3 project_shadow (Always Non-Destructive + Pro Microstock Multiply Default + Clipping + Opaque Baking + Semantic Grouping)
+  // 5.3 project_shadow (Always Non-Destructive + 100% Opaque Surface-Blended EPS-10 Standard)
   studioServer.tool(
     'project_shadow',
-    'Project a solid flat-base layer/path union silhouette into ONE clean directional cast shadow anchored flush to a flat or sloped baseline, with optional surface clipping via `clipToLayerId` or `clipPolygon` so shadows never spill off tabletops or ledges. PRO MICROSTOCK BLENDING (ZERO OPACITY MASKS): defaults to `blendMode: "multiply"` whenever `softFalloff: true` and `surfaceColor` is not set — emitting a 100% opaque `<linearGradient>` (`stop-opacity="1"`) fading from soft tinted shadow to pure `#FFFFFF` with `style="mix-blend-mode: multiply"` and a `*_Multiply` ID so underlying wood grain / stone / water textures stay 100% visible and Illustrator restores `BlendModes.MULTIPLY` cleanly! Alternatively pass `surfaceColor: "#RRGGBB"` (or `blendMode: "opaque"` + `clipToLayerId`) for a surface-baked opaque gradient. Supports opt-in `contactBoost` (defaults to `false` for one clean shadow path without double-shadow artifacts) and auto-hoists `<defs>` on upsert. SEMANTIC GROUPING: pass `parentId` (or nest inside the parent prop `<g>`) so the shadow lives inside the prop group — NEVER leave loose root-level `Shadow_*` layers. ALWAYS non-destructive. WHEN TO USE: solid, flat-base grounded objects whose bottom rests on one plane (planters, bottles, pillars, boxes, solid lanterns). WHEN NOT TO USE: multi-legged 3D furniture (chairs, tables, benches) where feet touch the floor at different Y depths — draw one unified `*_Multiply` opaque gradient shadow polygon (fading to `#FFFFFF` with `style="mix-blend-mode: multiply"`) anchored to the feet inside the furniture group instead; also do not use for multi-colored water reflections (use `create_water_reflection`).',
+    'Project a solid flat-base layer/path union silhouette into ONE clean 100% OPAQUE directional cast shadow anchored flush to a flat or sloped baseline, with optional surface clipping via `clipToLayerId` or `clipPolygon` so shadows never spill off tabletops or ledges. STRICT 100% OPAQUE EPS-10 OUTPUT (ZERO OPACITY, ZERO MIX-BLEND-MODE): always pre-blends the shadow tint against `surfaceColor` (ALWAYS pass `surfaceColor: "#RRGGBB"` matching the exact floor/table surface hex!) into a 100% opaque `#RRGGBB` solid or 100% opaque `<linearGradient>` fading cleanly to `surfaceColor` with ZERO `stop-opacity < 1` and ZERO `mix-blend-mode`. Supports opt-in `contactBoost` (defaults to `false`) and auto-hoists `<defs>` on upsert. SEMANTIC GROUPING: pass `parentId` so the shadow lives inside its parent prop group — NEVER leave loose root-level `Shadow_*` layers. WHEN TO USE: solid, flat-base grounded objects whose bottom rests on one plane. WHEN NOT TO USE: multi-legged 3D furniture (draw one unified 100% opaque surface-blended gradient shadow polygon anchored to the feet inside the furniture group instead) or multi-colored water reflections (use `create_water_reflection`).',
     {
       ...OptionalTabIdField,
       source: PathInputSchema,
@@ -3474,7 +3567,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.3 revolve_profile
   studioServer.tool(
     'revolve_profile',
-    '3D Revolve generator for cylindrical, lathe-turned, and domed objects. Given axis `cx`, `baseY`, camera `pitchDeg`, and radial `profile: [{ y, r, crease? }]` (`y` = height upward above `baseY`), emits pure closed EPS-10 `<path>` silhouettes with monotonic overshoot-free side profiles, curved elliptical bases (`ry = r * sin(pitchDeg)`), opt-in crease rim rings (only where `crease: true` or `emitRimRings: true`), mathematically clamped internal specular highlights, and self-contained `<defs>` cylindrical gradients derived cleanly from `baseColor`. MULTI-MATERIAL BANDS: pass optional `materialBands: [{ yStart, yEnd, material?, baseColor, seamShadow? }]` (same upward height coordinate system above `baseY`) for banded ceramic vases, espresso group heads, metal-ferrule tools, or copper-trim kettles — clips curved perspective-accurate bands (`ry = r(y) * sin(pitchDeg)`) inside the single continuous `revolve-body` `<clipPath>` with subtle dark 3D seam creases (`seamShadow` default true) strictly UNDER the unified `*_Highlight_Screen` specular strip (ZERO floating ellipses, 100% EPS-10 pure vector). HOLLOW VESSEL RIM-SANDWICH (ZERO OVERLAP ARTIFACTS): whenever the top station is open (`r > 0` and `pitchDeg > 0`), returns read-only `rimSandwich: { openingClipPathD, frontRimLipD, frontRimLipSvg }` matched to exact `revolve-top-cap` & `revolve-cavity` coordinates. Whenever contents (stems, plants, brushes, utensils, straws) emerge from an open vessel, NEVER draw them behind a full 360° rim ellipse or let blunt stem ends overlap the front rim lip — ALWAYS sandwich in strict Z-order: (1) vessel body + full rim + dark cavity -> (2) interior contents extending into the cavity, clipped with `<clipPath>` using `rimSandwich.openingClipPathD` -> (3) `rimSandwich.frontRimLipSvg` drawn ON TOP. ZERO-OPACITY-MASK PRO MICROSTOCK OUTPUT: ALL 4 materials (`ceramic`, `brass`, `wood`, AND `glass`) emit ZERO `stop-opacity < 1` gradients (`*_Highlight_Screen` opaque `#RRGGBB -> #000000` gradients; `glass` uses solid translucent fills + opaque `*_Screen` Fresnel rim sheen). SEMANTIC GROUPING: pass `parentId` so vessel, clipped contents, front rim lip, and cast shadow all live inside ONE semantic top-level prop `<g>`. Auto-upserts with `<defs>` when `targetLayerId` is passed. WHEN TO USE: vases, bottles, mugs, crocks, pitchers, planters, espresso group heads, kettles, lampshades, jars, chalices, pillars, domes. WHEN NOT TO USE: rectangular boxes/furniture legs (use planar front/side face shading, NEVER horizontal cylindrical gradients) or asymmetric organic props (taper botanical stems smoothly to pointed tips with connected leaves; give brushes/tools tapered handles, ferrules, and sculpted tips).',
+    '3D Revolve generator for cylindrical, lathe-turned, and domed objects. Given axis `cx`, `baseY`, camera `pitchDeg`, and radial `profile: [{ y, r, crease? }]` (`y` = height upward above `baseY`), emits pure closed 100% OPAQUE EPS-10 `<path>` silhouettes with monotonic overshoot-free side profiles, curved elliptical bases (`ry = r * sin(pitchDeg)`), opt-in crease rim rings, mathematically clamped internal specular highlights, and self-contained `<defs>` cylindrical gradients derived cleanly from `baseColor`. MULTI-MATERIAL BANDS: pass optional `materialBands: [{ yStart, yEnd, material?, baseColor, seamShadow? }]` to clip curved perspective-accurate bands inside `revolve-body` with 100% opaque seam creases. HOLLOW VESSEL RIM-SANDWICH: whenever top station is open (`r > 0` and `pitchDeg > 0`), returns `rimSandwich: { openingClipPathD, frontRimLipD, frontRimLipSvg }` for clean Z-ordering of emerging stems/tools. STRICT 100% OPAQUE OUTPUT: ALL 4 materials (`ceramic`, `brass`, `wood`, AND `glass` — pass `backdropColor` for glass pre-blending) emit ZERO `opacity < 1`, ZERO `stop-opacity < 1`, and ZERO `mix-blend-mode`. SEMANTIC GROUPING: pass `parentId` so vessel, clipped contents, front rim lip, and cast shadow all live inside ONE semantic top-level prop `<g>`.',
     {
       ...OptionalTabIdField,
       cx: z.number(),
@@ -3513,6 +3606,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .string()
         .optional()
         .describe('Optional #RRGGBB tint color to derive body, rim, cavity, and crease colors mathematically.'),
+      backdropColor: z
+        .string()
+        .optional()
+        .describe('Optional #RRGGBB backdrop color used to pre-blend 100% opaque glass tones (defaults to #E8EEF5).'),
       materialBands: z
         .array(
           z.object({
@@ -3548,6 +3645,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           lightSide: args.lightSide,
           highlightInsetRatio: args.highlightInsetRatio,
           baseColor: args.baseColor,
+          backdropColor: args.backdropColor,
           materialBands: args.materialBands,
           gradientIdPrefix: args.targetLayerId ? `rev_${args.targetLayerId}` : undefined,
         });
@@ -3849,10 +3947,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
-  // 6.8 create_water_reflection (Pure EPS-10 Zero-Raster Continuous Wave-Warped Water Reflection)
+  // 6.8 create_water_reflection (Pure 100% Opaque EPS-10 Continuous Wave-Warped Water Reflection)
   studioServer.tool(
     'create_water_reflection',
-    'Pure EPS-10 Zero-Raster true-color continuous wave-warped water reflection generator. Reflects one or more live Studio canvas layers (`sourceLayerId` or `sourceLayerIds`) vertically below `waterlineY`, preserving all original colors, strokes, nested group transforms, and optically flipped referenced `<defs>` gradients (namespaced cleanly with ZERO duplicate element IDs). Converts source primitives into cubic Béziers and applies adaptive continuous sinusoidal S-wave warping (ZERO blocky stair-stepping and ZERO horizontal overlap seam lines). Strictly clamps the `waterline_clip` `<rect>` inside `[0, artboard.width] × [0, artboard.height]` so wave padding NEVER causes EPS-10 artboard bleed. Defaults to `opaqueBake: true` (EPS-10 commercial safety): mathematically pre-blends normal reflected fills, strokes, and gradient stops toward `fadeColor` (or deep water `#1E3A5F`) based on vertical distance below `waterlineY`; PRESERVES `*_Screen` lamp glows/downlight cones (`style="mix-blend-mode: screen"` + unique `*_Screen` ID, attenuating opaque RGB stops toward `#000000` so outer edges vanish seamlessly over reflected walls, windows, and water) and `*_Multiply` shadows (`style="mix-blend-mode: multiply"` + unique `*_Multiply` ID, attenuating opaque RGB stops toward `#FFFFFF`); automatically skips non-blend translucent glare/tint blocker overlays (`opacity < 0.6` or gradient max `stop-opacity < 0.7`) so warm interiors remain crisp; and emits ZERO `<g opacity < 1>`, ZERO `stop-opacity < 1`, and ZERO Opacity Masks. Emits a single clean clipped `<g data-vm-role="reflection" clip-path="url(#..._waterline_clip)">` (zero redundant wrapper `<g>` warnings) and defaults `role` to `"backdrop"` on auto-upsert. NEVER manually rewrite or re-upsert heavy Bézier markup generated by this tool — leave it intact or re-invoke `create_water_reflection` if parameters need adjustment. WHEN TO USE: reflecting skylines, towers, trees, boats, sunsets, or waterfront architecture in lakes, rivers, puddles, or wet plazas. WHEN NOT TO USE: dark monochrome cast shadows on dry floors/tables (use `project_shadow`).',
+    'Pure 100% OPAQUE EPS-10 Zero-Raster continuous wave-warped water reflection generator. Reflects one or more live Studio canvas layers (`sourceLayerId` or `sourceLayerIds`) vertically below `waterlineY`, preserving all original colors, strokes, nested group transforms, and optically flipped referenced `<defs>` gradients (namespaced cleanly with ZERO duplicate element IDs). Converts source primitives into cubic Béziers and applies adaptive continuous sinusoidal S-wave warping. Strictly clamps the `waterline_clip` `<rect>` inside `[0, artboard.width] × [0, artboard.height]` so wave padding NEVER causes EPS-10 artboard bleed. ALWAYS bakes 100% opaque fills, strokes, and gradient stops smoothly toward `fadeColor` (or deep water `#1E3A5F`) based on vertical distance below `waterlineY` — emitting ZERO `opacity < 1`, ZERO `stop-opacity < 1`, and ZERO `mix-blend-mode`. NEVER manually rewrite heavy Bézier markup generated by this tool — leave it intact or re-invoke `create_water_reflection` if parameters need adjustment.',
     {
       ...OptionalTabIdField,
       sourceLayerId: z

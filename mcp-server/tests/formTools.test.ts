@@ -396,8 +396,17 @@ test('revolve_profile: generates valid 3D cylindrical vessels across all 4 mater
       false,
       `${material}: revolve_profile must emit ZERO stop-opacity attributes for EPS-10 safety`
     );
-    assert.match(res.svg, /_Highlight_Screen"/);
-    assert.match(res.svg, /style="mix-blend-mode:\s*screen"/i);
+    assert.equal(
+      /\bopacity\s*=/i.test(res.svg),
+      false,
+      `${material}: revolve_profile must emit ZERO live opacity attributes for EPS-10 safety`
+    );
+    assert.equal(
+      /mix-blend-mode|_Screen"/i.test(res.svg),
+      false,
+      `${material}: revolve_profile must emit ZERO mix-blend-mode or *_Screen suffixes`
+    );
+    assert.match(res.svg, /_Highlight"/);
 
     // Check elliptical bottom/top pitch math: height = 330 + (rTop + rBot) * sin(16 deg)
     const sinP = Math.sin((pitchDeg * Math.PI) / 180);
@@ -474,7 +483,7 @@ test('revolve_profile: opt-in creases, zero-opacity-mask glass with *_Screen Fre
     );
   }
 
-  // 3. Zero-opacity-mask glass: flat solid translucent body + rim + 100% opaque *_Screen Fresnel & specular gradients
+  // 3. 100% Opaque pre-blended glass: zero opacity < 1, zero mix-blend-mode, pre-blended body/Fresnel/specular against backdropColor
   const glassRes = runRevolveProfile({
     cx: 500,
     baseY: 800,
@@ -486,23 +495,22 @@ test('revolve_profile: opt-in creases, zero-opacity-mask glass with *_Screen Fre
     ],
     material: 'glass',
     baseColor: '#10B981',
+    backdropColor: '#E2E8F0',
     emitRimRings: true,
   });
   assert.ok(glassRes.rimRingCount >= 1, 'emitRimRings: true should opt in to inflection rim rings');
   assert.equal(/\bstop-opacity\s*=/i.test(glassRes.defsSvg), false, 'Glass defs must emit ZERO stop-opacity attributes');
+  assert.equal(/\bopacity\s*=/i.test(glassRes.svg), false, 'Glass SVG must emit ZERO live opacity attributes');
+  assert.equal(/mix-blend-mode|_Screen/i.test(glassRes.svg), false, 'Glass SVG must emit ZERO mix-blend-mode or *_Screen IDs');
   const parser = new DOMParser();
   const glassDoc = parser.parseFromString(wrapInArtboardSvg(glassRes.svg, glassRes.defsSvg), 'image/svg+xml');
   const glassBody = glassDoc.querySelector('path[data-vm-part="revolve-body"]');
   assert.ok(glassBody, 'glass body path must exist');
-  assert.match(glassBody.getAttribute('fill') || '', /^#[0-9A-Fa-f]{6}$/, 'glass body must use flat solid hex fill (no opacity-mask gradient)');
-  const glassBodyOp = parseFloat(glassBody.getAttribute('opacity') || '1');
-  assert.ok(glassBodyOp >= 0.15 && glassBodyOp <= 0.45, `Expected translucent solid glass opacity, got ${glassBodyOp}`);
+  assert.match(glassBody.getAttribute('fill') || '', /^url\(#.+_body_grad\)$/, 'glass body must use 100% opaque pre-blended body gradient');
+  assert.equal(glassBody.getAttribute('opacity'), null, 'glass body must have NO opacity attribute');
   const specGrad = glassDoc.getElementById(glassRes.gradientIds.specular);
-  assert.ok(specGrad, 'glass specular Screen gradient must exist in <defs>');
-  const specStops = Array.from(specGrad.querySelectorAll('stop'));
-  assert.equal(specStops[0]?.getAttribute('stop-color'), '#000000', 'Screen specular outer stop must fade to #000000');
-  assert.equal(specStops[specStops.length - 1]?.getAttribute('stop-color'), '#000000', 'Screen specular end stop must fade to #000000');
-  assert.ok(glassRes.svg.includes('_FresnelLit_Screen') && glassRes.svg.includes('_FresnelRim_Screen'), 'Glass must include *_Screen Fresnel rim sheen strips');
+  assert.ok(specGrad, 'glass opaque specular gradient must exist in <defs>');
+  assert.ok(glassRes.svg.includes('_FresnelLit') && glassRes.svg.includes('_FresnelRim'), 'Glass must include opaque Fresnel rim sheen strips');
   const glassAudit = runStockAudit(wrapInArtboardSvg(glassRes.svg, glassRes.defsSvg), { width: 2000, height: 1500 });
   assert.equal(glassAudit.hazardCount.fail, 0);
   assert.equal(glassAudit.issues.filter((i) => i.code === 'EPS10_RASTER_RISK').length, 0);

@@ -1427,22 +1427,37 @@ export function runStockAudit(
       });
     }
 
-    // 3b. CSS mix-blend-mode: Pro Microstock Workflow allows `screen` (opaque gradient to #000000, *_Screen)
-    // and `multiply` (opaque gradient to #FFFFFF, *_Multiply), which Illustrator restores cleanly with ZERO Opacity Masks.
-    // Only flag other unsupported CSS blend modes (overlay, color-dodge, difference, etc.).
+    // 3b. CSS mix-blend-mode & legacy *_Screen/*_Multiply blend markers (STRICTLY BANNED for 100% Opaque EPS-10)
     const blendMode = (styleMap.get('mix-blend-mode') ?? el.getAttribute('mix-blend-mode') ?? '')
       .trim()
       .toLowerCase();
-    if (blendMode && blendMode !== 'normal' && blendMode !== 'screen' && blendMode !== 'multiply') {
+    const rawElId = (el.getAttribute('id') || '').trim();
+    const hasLegacyBlendSuffix =
+      !el.closest('defs') &&
+      Boolean(rawElId) &&
+      (/(?:^|_)Screen(?:$|_)/i.test(rawElId) || /(?:^|_)Multiply(?:$|_)/i.test(rawElId));
+
+    if (!el.closest('defs') && isElementVisible(el) && blendMode && blendMode !== 'normal') {
       issues.push({
         id: nextId(),
         code: 'BLEND_MODE_EFFECT',
-        severity: 'WARN',
+        severity: 'FAIL',
         layerId,
         elementTag: tag,
         ...indexProp,
-        message: `Blend mode "${blendMode}" on <${tag}>${layerId ? ` in ${layerId}` : ''}. Use Pro Microstock "screen" (*_Screen to #000000), "multiply" (*_Multiply to #FFFFFF), or solid-color opacity instead.`,
+        message: `Banned mix-blend-mode="${blendMode}" on <${tag}>${layerId ? ` in ${layerId}` : ''}. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.`,
         autoFixable: true,
+      });
+    } else if (hasLegacyBlendSuffix && isElementVisible(el)) {
+      issues.push({
+        id: nextId(),
+        code: 'BLEND_MODE_EFFECT',
+        severity: 'FAIL',
+        layerId: layerId ?? rawElId,
+        elementTag: tag,
+        ...indexProp,
+        message: `Legacy blend marker ID "${rawElId}" on <${tag}>. Remove *_Screen/*_Multiply blend naming and convert lighting/shadows to 100% opaque EPS-10 colors or gradients.`,
+        autoFixable: false,
       });
     }
 
@@ -1495,7 +1510,7 @@ export function runStockAudit(
           layerId,
           elementTag: tag,
           ...indexProp,
-          message: `Duplicate nested mix-blend-mode="${blendMode}" on <${tag}>${layerId ? ` in ${layerId}` : ''} inside ancestor "${duplicateParentId}" which already applies "${blendMode}". Remove the duplicate child blend mode.`,
+          message: `Duplicate nested mix-blend-mode="${blendMode}" on <${tag}>${layerId ? ` in ${layerId}` : ''} inside ancestor "${duplicateParentId}" which already applies "${blendMode}". Remove all mix-blend-mode attributes and bake opaque colors.`,
           autoFixable: true,
         });
       }
@@ -1510,7 +1525,7 @@ export function runStockAudit(
           layerId: layerId ?? (elId || undefined),
           elementTag: tag,
           ...indexProp,
-          message: `Isolated stacking context blocks mix-blend-mode="${blendMode}" on <${tag}>${elId ? ` "${elId}"` : ''}${layerId && layerId !== elId ? ` in "${layerId}"` : ''}: ancestor <${isolatingAncestor.tag}>${isolatingAncestor.id ? ` "${isolatingAncestor.id}"` : ''} has ${isolatingAncestor.reasons.join(', ')}, trapping ${outerStopLabel} outer gradient stops as opaque shapes. Remove the wrapper <g clip-path>/isolating attribute or size the glow inside bounds, or move clip-path directly onto the blended element itself if safe.`,
+          message: `Isolated stacking context blocks mix-blend-mode="${blendMode}" on <${tag}>${elId ? ` "${elId}"` : ''}${layerId && layerId !== elId ? ` in "${layerId}"` : ''}: ancestor <${isolatingAncestor.tag}>${isolatingAncestor.id ? ` "${isolatingAncestor.id}"` : ''} has ${isolatingAncestor.reasons.join(', ')}, trapping ${outerStopLabel} outer gradient stops as opaque shapes. Replace with 100% opaque pre-blended fills/gradients.`,
           autoFixable: false,
         });
       }
@@ -1534,7 +1549,7 @@ export function runStockAudit(
               layerId: layerId ?? el.getAttribute('id')?.trim(),
               elementTag: tag,
               ...indexProp,
-              message: `Giant mix-blend-mode="${blendMode}" overlay on <${tag}> "${elLabel}" covers ${coveragePct}% of the artboard (> 25% limit). Large blend overlays cause massive EPS 10 transparency flattener tiling & file bloat — bake large sky/sun glows into opaque sky gradients instead.`,
+              message: `Giant mix-blend-mode="${blendMode}" overlay on <${tag}> "${elLabel}" covers ${coveragePct}% of the artboard (> 25% limit). Bake large sky/sun glows directly into opaque gradients instead.`,
               autoFixable: false,
             });
           }
@@ -1542,40 +1557,58 @@ export function runStockAudit(
       }
     }
 
-    // 4. Semi-Transparent Opacity (Non-Blocking Info Note — preserved for Illustrator native EPS-10 flattener)
+    // 4. Live Transparency (STRICTLY BANNED — Blocking FAIL for 100% Opaque EPS-10)
+    // Gradient <stop> alpha inside <defs> is reported per referenced gradient in step 6d as FAIL.
     const op = getNumericAttr(el, 'opacity', styleMap);
     const fillOp = getNumericAttr(el, 'fill-opacity', styleMap);
     const strokeOp = getNumericAttr(el, 'stroke-opacity', styleMap);
-    const stopOp = getNumericAttr(el, 'stop-opacity', styleMap);
 
     const fillColor = parseColorToRgba(styleMap.get('fill') ?? el.getAttribute('fill'));
     const strokeColor = parseColorToRgba(styleMap.get('stroke') ?? el.getAttribute('stroke'));
-    const stopColor = parseColorToRgba(styleMap.get('stop-color') ?? el.getAttribute('stop-color'));
 
-    const hasOpacityNote =
-      (op !== null && op < 0.999) ||
-      (fillOp !== null && fillOp < 0.999) ||
-      (strokeOp !== null && strokeOp < 0.999) ||
-      (stopOp !== null && stopOp < 0.999) ||
-      (fillColor !== null && fillColor.a < 0.999) ||
-      (strokeColor !== null && strokeColor.a < 0.999) ||
-      (stopColor !== null && stopColor.a < 0.999);
+    if (!el.closest('defs') && isElementVisible(el)) {
+      const opacityReasons: string[] = [];
+      if (op !== null && op < 0.999) opacityReasons.push(`opacity="${op}"`);
+      if (fillOp !== null && fillOp < 0.999) opacityReasons.push(`fill-opacity="${fillOp}"`);
+      if (strokeOp !== null && strokeOp < 0.999) opacityReasons.push(`stroke-opacity="${strokeOp}"`);
+      if (fillColor !== null && fillColor.a < 0.999) opacityReasons.push(`translucent fill alpha=${Math.round(fillColor.a * 100) / 100}`);
+      if (strokeColor !== null && strokeColor.a < 0.999) opacityReasons.push(`translucent stroke alpha=${Math.round(strokeColor.a * 100) / 100}`);
 
-    if (hasOpacityNote) {
-      recordInfo('SEMI_TRANSPARENT_OPACITY');
+      if (opacityReasons.length > 0) {
+        issues.push({
+          id: nextId(),
+          code: 'SEMI_TRANSPARENT_OPACITY',
+          severity: 'FAIL',
+          layerId,
+          elementTag: tag,
+          ...indexProp,
+          message: `Banned live transparency (${opacityReasons.join(', ')}) on <${tag}>${layerId ? ` in ${layerId}` : ''}. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.`,
+          autoFixable: true,
+        });
+      }
     }
 
-    // 5. Mask / ClipPath (Non-Blocking Info Note — aggregated in infoSummary)
+    // 5. SVG <mask> (STRICTLY BANNED — FAIL) vs pure vector <clipPath> (Non-Blocking Info Note)
     const clipPathVal = (styleMap.get('clip-path') ?? el.getAttribute('clip-path') ?? '').trim();
     const maskVal = (styleMap.get('mask') ?? el.getAttribute('mask') ?? '').trim();
     const isArtboardClip =
       (tag === 'clippath' && el.getAttribute('id') === 'Artboard_Clip') ||
       clipPathVal === 'url(#Artboard_Clip)';
 
-    if (
-      tag === 'mask' ||
-      (maskVal !== '' && maskVal.toLowerCase() !== 'none') ||
-      (!isArtboardClip && (tag === 'clippath' || (clipPathVal !== '' && clipPathVal.toLowerCase() !== 'none')))
+    if (tag === 'mask' || (!el.closest('defs') && isElementVisible(el) && maskVal !== '' && maskVal.toLowerCase() !== 'none')) {
+      issues.push({
+        id: nextId(),
+        code: 'EPS10_RASTER_RISK',
+        severity: 'FAIL',
+        layerId,
+        elementTag: tag,
+        ...indexProp,
+        message: `Banned SVG <mask> / mask="${maskVal || 'mask'}" on <${tag}>${layerId ? ` in ${layerId}` : ''}. Opacity masks rasterize in Illustrator EPS-10 — use pure vector <clipPath> or pre-blended opaque geometry instead.`,
+        autoFixable: false,
+      });
+    } else if (
+      !isArtboardClip &&
+      (tag === 'clippath' || (clipPathVal !== '' && clipPathVal.toLowerCase() !== 'none'))
     ) {
       recordInfo('CLIP_OR_MASK_COMPLEXITY');
     }
@@ -1802,10 +1835,10 @@ export function runStockAudit(
       issues.push({
         id: nextId(),
         code: 'EPS10_RASTER_RISK',
-        severity: 'WARN',
+        severity: 'FAIL',
         layerId: primaryLayerId,
         elementTag: gradEl.tagName.toLowerCase(),
-        message: `EPS-10 rasterization risk: <${gradEl.tagName} id="${gradId}"> has ${alphaStopCount} semi-transparent stop(s) (stop-opacity < 1)${layerList.length > 0 ? ` used by ${elCount} element(s) in layer(s): ${layerList.join(', ')}` : ''}. Illustrator EPS-10 rasterizes alpha gradients into 300 DPI bitmaps; bake opaque solid stops instead.`,
+        message: `EPS-10 rasterization blocker: <${gradEl.tagName} id="${gradId}"> has ${alphaStopCount} semi-transparent stop(s) (stop-opacity < 1)${layerList.length > 0 ? ` used by ${elCount} element(s) in layer(s): ${layerList.join(', ')}` : ''}. Illustrator EPS-10 rasterizes alpha gradients — bake 100% opaque stops matched to the backdrop instead.`,
         autoFixable: true,
       });
     }
@@ -1847,10 +1880,10 @@ export function runStockAudit(
     issues.push({
       id: nextId(),
       code: 'EPS10_RASTER_RISK',
-      severity: 'WARN',
+      severity: 'FAIL',
       layerId: stat.layerId,
       elementTag: 'g',
-      message: `EPS-10 rasterization risk: layer "${stat.layerId}" applies opacity=${stat.opacity} over ${stat.elementCount} gradient-filled element(s). Illustrator EPS-10 rasterizes translucent gradient groups into 300 DPI bitmaps; bake colors into 100% opaque gradients instead.`,
+      message: `EPS-10 rasterization blocker: layer "${stat.layerId}" applies opacity=${stat.opacity} over ${stat.elementCount} gradient-filled element(s). Illustrator EPS-10 rasterizes translucent gradient groups — bake colors into 100% opaque gradients instead.`,
       autoFixable: true,
     });
   }
@@ -2117,6 +2150,7 @@ export function runStockAudit(
 export interface RemainingEps10RasterTriggers {
   transparentGradientStops: number;
   translucentGradientGroups: number;
+  liveOpacityElements: number;
   filters: number;
   blendModes: number;
   masks: number;
@@ -2124,7 +2158,7 @@ export interface RemainingEps10RasterTriggers {
 }
 
 /**
- * Counts any remaining EPS-10 rasterization triggers in an SVG DOM element or SVG markup string.
+ * Counts any remaining EPS-10 rasterization / transparency triggers in an SVG DOM element or SVG markup string.
  */
 export function scanRemainingEps10RasterTriggers(
   svgInput: Element | string
@@ -2132,6 +2166,7 @@ export function scanRemainingEps10RasterTriggers(
   const empty: RemainingEps10RasterTriggers = {
     transparentGradientStops: 0,
     translucentGradientGroups: 0,
+    liveOpacityElements: 0,
     filters: 0,
     blendModes: 0,
     masks: 0,
@@ -2149,6 +2184,7 @@ export function scanRemainingEps10RasterTriggers(
 
   let transparentGradientStops = 0;
   let translucentGradientGroups = 0;
+  let liveOpacityElements = 0;
   let filters = 0;
   let blendModes = 0;
   let masks = 0;
@@ -2186,11 +2222,27 @@ export function scanRemainingEps10RasterTriggers(
       if (!inDefs) filters++;
     }
     const bm = (sm.get('mix-blend-mode') ?? el.getAttribute('mix-blend-mode') ?? '').trim().toLowerCase();
-    if (!inDefs && bm && bm !== 'normal' && bm !== 'screen' && bm !== 'multiply') {
+    if (!inDefs && bm && bm !== 'normal') {
       blendModes++;
     }
-    if (!inDefs && el.hasAttribute('mask') && el.getAttribute('mask') !== 'none') {
+    if (!inDefs && (tag === 'mask' || (el.hasAttribute('mask') && el.getAttribute('mask') !== 'none'))) {
       masks++;
+    }
+    if (!inDefs) {
+      const ownOp = getNumericAttr(el, 'opacity', sm);
+      const ownFillOp = getNumericAttr(el, 'fill-opacity', sm);
+      const ownStrokeOp = getNumericAttr(el, 'stroke-opacity', sm);
+      const fCol = parseColorToRgba(sm.get('fill') ?? el.getAttribute('fill'));
+      const sCol = parseColorToRgba(sm.get('stroke') ?? el.getAttribute('stroke'));
+      if (
+        (ownOp !== null && ownOp < 0.999) ||
+        (ownFillOp !== null && ownFillOp < 0.999) ||
+        (ownStrokeOp !== null && ownStrokeOp < 0.999) ||
+        (fCol !== null && fCol.a < 0.999) ||
+        (sCol !== null && sCol.a < 0.999)
+      ) {
+        liveOpacityElements++;
+      }
     }
     if (!inDefs && DRAWABLE_TAGS.has(tag)) {
       const f = (sm.get('fill') ?? el.getAttribute('fill') ?? '').trim();
@@ -2254,10 +2306,17 @@ export function scanRemainingEps10RasterTriggers(
   return {
     transparentGradientStops,
     translucentGradientGroups,
+    liveOpacityElements,
     filters,
     blendModes,
     masks,
-    total: transparentGradientStops + translucentGradientGroups + filters + blendModes + masks,
+    total:
+      transparentGradientStops +
+      translucentGradientGroups +
+      liveOpacityElements +
+      filters +
+      blendModes +
+      masks,
   };
 }
 
@@ -2290,6 +2349,7 @@ export function flattenSvgForIllustrator(
       remainingRasterTriggers: {
         transparentGradientStops: 0,
         translucentGradientGroups: 0,
+        liveOpacityElements: 0,
         filters: 0,
         blendModes: 0,
         masks: 0,
@@ -2418,12 +2478,7 @@ export function flattenSvgForIllustrator(
     const existingBlend = (styleMap.get('mix-blend-mode') ?? el.getAttribute('mix-blend-mode') ?? '')
       .trim()
       .toLowerCase();
-    if (
-      existingBlend &&
-      existingBlend !== 'normal' &&
-      existingBlend !== 'screen' &&
-      existingBlend !== 'multiply'
-    ) {
+    if (existingBlend && existingBlend !== 'normal') {
       el.removeAttribute('mix-blend-mode');
       styleMap.delete('mix-blend-mode');
       flattenedCount++;

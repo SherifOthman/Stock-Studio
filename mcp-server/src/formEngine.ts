@@ -1431,6 +1431,7 @@ export function runRevolveProfile(params: {
   lightSide?: 'left' | 'right';
   highlightInsetRatio?: number;
   baseColor?: string;
+  backdropColor?: string;
   emitRimRings?: boolean;
   gradientIdPrefix?: string;
   materialBands?: RevolveMaterialBand[];
@@ -1536,16 +1537,17 @@ export function runRevolveProfile(params: {
           .map((s) => ({ ...s, offset: 100 - s.offset }))
           .sort((a, b) => a.offset - b.offset);
 
-  const scaleHexTowardBlack = (hex: string, factor: number): string => {
-    const rgb = parseHexColor(hex);
-    if (!rgb) return '#000000';
-    const k = Math.max(0, Math.min(1, factor));
+  const blendOpaqueHex = (fgHex: string, alpha: number, bgHex: string): string => {
+    const fg = parseHexColor(fgHex);
+    const bg = parseHexColor(bgHex);
+    if (!fg || !bg) return fgHex;
+    const a = Math.max(0, Math.min(1, alpha));
     const ch = (v: number) =>
-      Math.max(0, Math.min(255, Math.round(v * k)))
+      Math.max(0, Math.min(255, Math.round(v)))
         .toString(16)
         .padStart(2, '0')
         .toUpperCase();
-    return `#${ch(rgb.r)}${ch(rgb.g)}${ch(rgb.b)}`;
+    return `#${ch(fg.r * a + bg.r * (1 - a))}${ch(fg.g * a + bg.g * (1 - a))}${ch(fg.b * a + bg.b * (1 - a))}`;
   };
 
   const serializeStops = (stops: MaterialGradientStop[]) =>
@@ -1557,19 +1559,48 @@ export function runRevolveProfile(params: {
       .join('');
 
   const isGlass = material === 'glass';
-  const glassBodyFillHex = spec.bodyStops[1]?.color ?? spec.bodyStops[0]?.color ?? '#E2E8F0';
-  const glassRimFillHex = spec.rimStops[spec.rimStops.length - 1]?.color ?? '#F8FAFC';
+  const backdropHex =
+    params.backdropColor && parseHexColor(params.backdropColor)
+      ? params.backdropColor
+      : '#E8EEF5';
+  const glassBodyRawHex = spec.bodyStops[1]?.color ?? spec.bodyStops[0]?.color ?? '#E2E8F0';
+  const glassRimRawHex = spec.rimStops[spec.rimStops.length - 1]?.color ?? '#F8FAFC';
+  // 100% Opaque EPS-10 glass tones pre-blended cleanly over backdropHex
+  const glassBodyFillHex = blendOpaqueHex(glassBodyRawHex, 0.34, backdropHex);
+  const glassBodyEdgeHex = blendOpaqueHex(glassBodyRawHex, 0.54, backdropHex);
+  const glassRimFillHex = blendOpaqueHex(glassRimRawHex, 0.56, backdropHex);
 
-  // Pro Microstock *_Screen primary specular gradient: 100% opaque stops fading to pure #000000
-  // so ZERO Illustrator Opacity Masks and ZERO EPS-10 rasterization ever occur on any material.
-  const specPeakHex = scaleHexTowardBlack(spec.specularColor, spec.specularOpacity);
-  const specMidHex = scaleHexTowardBlack(spec.specularColor, spec.specularOpacity * 0.72);
+  const surfaceRefHex = isGlass
+    ? glassBodyFillHex
+    : (spec.bodyStops[1]?.color ?? spec.bodyStops[0]?.color ?? '#94A3B8');
+  const rimRefHex = isGlass
+    ? glassRimFillHex
+    : (spec.rimStops[Math.floor(spec.rimStops.length / 2)]?.color ?? surfaceRefHex);
+
+  // 100% Opaque EPS-10 specular & Fresnel gradients blended cleanly into the vessel body tone
+  const specPeakHex = blendOpaqueHex(spec.specularColor, Math.min(0.95, spec.specularOpacity), surfaceRefHex);
+  const specMidHex = blendOpaqueHex(spec.specularColor, Math.min(0.85, spec.specularOpacity * 0.65), surfaceRefHex);
+  const specEdgeHex = blendOpaqueHex(spec.specularColor, Math.min(0.3, spec.specularOpacity * 0.2), surfaceRefHex);
   const fresnelGradId = `${basePrefix}_fresnel_grad`;
-  const fresnelPeakHex = scaleHexTowardBlack(spec.specularColor, 0.48);
-  const fresnelMidHex = scaleHexTowardBlack(spec.specularColor, 0.32);
+  const fresnelPeakHex = blendOpaqueHex(spec.specularColor, 0.68, glassBodyEdgeHex);
+  const fresnelMidHex = blendOpaqueHex(spec.specularColor, 0.45, glassBodyEdgeHex);
 
   const defsParts: string[] = [];
-  if (!isGlass) {
+  if (isGlass) {
+    defsParts.push(
+      `<linearGradient id="${bodyGradId}" x1="0%" y1="0%" x2="100%" y2="0%">` +
+        `<stop offset="0%" stop-color="${glassBodyEdgeHex}" />` +
+        `<stop offset="28%" stop-color="${glassBodyFillHex}" />` +
+        `<stop offset="72%" stop-color="${glassBodyFillHex}" />` +
+        `<stop offset="100%" stop-color="${glassBodyEdgeHex}" />` +
+        `</linearGradient>`,
+      `<linearGradient id="${rimGradId}" x1="0%" y1="0%" x2="100%" y2="0%">` +
+        `<stop offset="0%" stop-color="${glassRimFillHex}" />` +
+        `<stop offset="50%" stop-color="${blendOpaqueHex('#FFFFFF', 0.68, backdropHex)}" />` +
+        `<stop offset="100%" stop-color="${glassRimFillHex}" />` +
+        `</linearGradient>`
+    );
+  } else {
     defsParts.push(
       `<linearGradient id="${bodyGradId}" x1="0%" y1="0%" x2="100%" y2="0%">${serializeStops(orientedBodyStops)}</linearGradient>`,
       `<linearGradient id="${rimGradId}" x1="0%" y1="0%" x2="100%" y2="0%">${serializeStops(orientedRimStops)}</linearGradient>`
@@ -1577,31 +1608,24 @@ export function runRevolveProfile(params: {
   }
   defsParts.push(
     `<linearGradient id="${specGradId}" x1="0%" y1="0%" x2="0%" y2="100%">` +
-      `<stop offset="0%" stop-color="#000000" />` +
+      `<stop offset="0%" stop-color="${specEdgeHex}" />` +
       `<stop offset="28%" stop-color="${specPeakHex}" />` +
       `<stop offset="76%" stop-color="${specMidHex}" />` +
-      `<stop offset="100%" stop-color="#000000" />` +
+      `<stop offset="100%" stop-color="${specEdgeHex}" />` +
       `</linearGradient>`
   );
   if (isGlass) {
     defsParts.push(
       `<linearGradient id="${fresnelGradId}" x1="0%" y1="0%" x2="0%" y2="100%">` +
-        `<stop offset="0%" stop-color="#000000" />` +
+        `<stop offset="0%" stop-color="${glassBodyEdgeHex}" />` +
         `<stop offset="22%" stop-color="${fresnelPeakHex}" />` +
         `<stop offset="78%" stop-color="${fresnelMidHex}" />` +
-        `<stop offset="100%" stop-color="#000000" />` +
+        `<stop offset="100%" stop-color="${glassBodyEdgeHex}" />` +
         `</linearGradient>`
     );
   }
   const svgParts: string[] = [];
-  if (isGlass) {
-    // Pure EPS-10 translucent glass body: flat solid color + simple element opacity (ZERO opacity masks)
-    svgParts.push(
-      `<path d="${bodyD}" fill="${escapeXmlAttr(glassBodyFillHex)}" opacity="0.26" data-vm-part="revolve-body" />`
-    );
-  } else {
-    svgParts.push(`<path d="${bodyD}" fill="url(#${bodyGradId})" data-vm-part="revolve-body" />`);
-  }
+  svgParts.push(`<path d="${bodyD}" fill="url(#${bodyGradId})" data-vm-part="revolve-body" />`);
 
   const totalHeight = Math.max(1, botSt.screenY - topSt.screenY);
 
@@ -1726,20 +1750,22 @@ export function runRevolveProfile(params: {
       );
 
       if (band.seamShadow !== false) {
-        const seamDarkHex =
+        const bandMidHex = bandSpec.bodyStops[1]?.color ?? bandSpec.bodyStops[0]?.color ?? surfaceRefHex;
+        const seamDarkRawHex =
           band.baseColor && parseHexColor(band.baseColor)
             ? tintHex(band.baseColor, -0.72)
             : '#181412';
+        const seamOpaqueHex = blendOpaqueHex(seamDarkRawHex, 0.35, bandMidHex);
         if (!reachesTop && topBandY > topSt.screenY + 0.5 && topBandY < botSt.screenY - 0.5) {
           const topSeamD = buildBandSeamCreaseD(topBandY, rTop, ryTop);
           bandElements.push(
-            `<path d="${topSeamD}" fill="${escapeXmlAttr(seamDarkHex)}" fill-opacity="0.35" data-vm-part="revolve-band-seam" />`
+            `<path d="${topSeamD}" fill="${escapeXmlAttr(seamOpaqueHex)}" data-vm-part="revolve-band-seam" />`
           );
         }
         if (!reachesBottom && botBandY > topSt.screenY + 0.5 && botBandY < botSt.screenY - 0.5) {
           const botSeamD = buildBandSeamCreaseD(botBandY, rBot, ryBot);
           bandElements.push(
-            `<path d="${botSeamD}" fill="${escapeXmlAttr(seamDarkHex)}" fill-opacity="0.35" data-vm-part="revolve-band-seam" />`
+            `<path d="${botSeamD}" fill="${escapeXmlAttr(seamOpaqueHex)}" data-vm-part="revolve-band-seam" />`
           );
         }
       }
@@ -1778,8 +1804,9 @@ export function runRevolveProfile(params: {
       ...buildFrontHalfEllipseArcCmds(cx, curr.screenY + bandHalfH * 0.6, ringRx, ringRy, false),
       'Z',
     ].join(' ');
+    const opaqueRimRingHex = blendOpaqueHex(spec.rimRingColor, spec.rimRingOpacity, surfaceRefHex);
     svgParts.push(
-      `<path d="${ringD}" fill="${escapeXmlAttr(spec.rimRingColor)}" opacity="${roundCoord(spec.rimRingOpacity)}" data-vm-part="revolve-rim-ring" />`
+      `<path d="${ringD}" fill="${escapeXmlAttr(opaqueRimRingHex)}" data-vm-part="revolve-rim-ring" />`
     );
     rimRingCount++;
   }
@@ -1842,11 +1869,11 @@ export function runRevolveProfile(params: {
 
   let highlightCount = 0;
   if (isGlass) {
-    // Crisp Fresnel rim sheen along both glass edges using 100% opaque *_Screen gradient
+    // Crisp 100% opaque Fresnel rim sheen along both glass edges (zero blend modes, zero opacity)
     const fresnelLitD = buildClampedHighlightStrip(0.76, 0.96, lightSide);
     if (fresnelLitD) {
       svgParts.push(
-        `<path id="${basePrefix}_FresnelLit_Screen" d="${fresnelLitD}" fill="url(#${fresnelGradId})" style="mix-blend-mode: screen" data-vm-part="revolve-rim-highlight" />`
+        `<path id="${basePrefix}_FresnelLit" d="${fresnelLitD}" fill="url(#${fresnelGradId})" data-vm-part="revolve-rim-highlight" />`
       );
       highlightCount++;
     }
@@ -1854,7 +1881,7 @@ export function runRevolveProfile(params: {
     const fresnelCounterD = buildClampedHighlightStrip(0.78, 0.96, counterSide);
     if (fresnelCounterD) {
       svgParts.push(
-        `<path id="${basePrefix}_FresnelRim_Screen" d="${fresnelCounterD}" fill="url(#${fresnelGradId})" style="mix-blend-mode: screen" data-vm-part="revolve-rim-highlight" />`
+        `<path id="${basePrefix}_FresnelRim" d="${fresnelCounterD}" fill="url(#${fresnelGradId})" data-vm-part="revolve-rim-highlight" />`
       );
       highlightCount++;
     }
@@ -1863,7 +1890,7 @@ export function runRevolveProfile(params: {
   const primarySpecD = buildClampedHighlightStrip(0.28, 0.56);
   if (primarySpecD) {
     svgParts.push(
-      `<path id="${basePrefix}_Highlight_Screen" d="${primarySpecD}" fill="url(#${specGradId})" style="mix-blend-mode: screen" data-vm-part="revolve-highlight" />`
+      `<path id="${basePrefix}_Highlight" d="${primarySpecD}" fill="url(#${specGradId})" data-vm-part="revolve-highlight" />`
     );
     highlightCount++;
   }
@@ -1871,8 +1898,13 @@ export function runRevolveProfile(params: {
   if (spec.secondarySpecularOpacity > 0) {
     const secondarySpecD = buildClampedHighlightStrip(0.62, 0.74);
     if (secondarySpecD) {
+      const secondaryOpaqueHex = blendOpaqueHex(
+        spec.specularColor,
+        spec.secondarySpecularOpacity,
+        surfaceRefHex
+      );
       svgParts.push(
-        `<path d="${secondarySpecD}" fill="${escapeXmlAttr(spec.specularColor)}" opacity="${roundCoord(spec.secondarySpecularOpacity)}" data-vm-part="revolve-rim-highlight" />`
+        `<path d="${secondarySpecD}" fill="${escapeXmlAttr(secondaryOpaqueHex)}" data-vm-part="revolve-rim-highlight" />`
       );
       highlightCount++;
     }
@@ -1881,22 +1913,17 @@ export function runRevolveProfile(params: {
   // Top opening / cap ellipse (rendered on top when top radius > 1.5px)
   if (topSt.r > 1.5 && topRy > 0.5) {
     const outerRimD = buildClosedEllipseD(cx, topSt.screenY, topSt.r, topRy);
-    if (isGlass) {
-      svgParts.push(
-        `<path d="${outerRimD}" fill="${escapeXmlAttr(glassRimFillHex)}" opacity="0.44" data-vm-part="revolve-top-cap" />`
-      );
-    } else {
-      svgParts.push(
-        `<path d="${outerRimD}" fill="url(#${rimGradId})" data-vm-part="revolve-top-cap" />`
-      );
-    }
-    // Subtle inner cavity rim derived cleanly from baseColor / material spec
+    svgParts.push(
+      `<path d="${outerRimD}" fill="url(#${rimGradId})" data-vm-part="revolve-top-cap" />`
+    );
+    // Subtle inner cavity rim derived cleanly from baseColor / material spec (100% opaque)
     const innerLipRx = topSt.r * 0.88;
     const innerLipRy = topRy * 0.84;
     if (innerLipRx > 2 && innerLipRy > 1) {
       const innerRimD = buildClosedEllipseD(cx, topSt.screenY + topRy * 0.04, innerLipRx, innerLipRy);
+      const opaqueCavityHex = blendOpaqueHex(spec.cavityColor, spec.cavityOpacity, rimRefHex);
       svgParts.push(
-        `<path d="${innerRimD}" fill="${escapeXmlAttr(spec.cavityColor)}" opacity="${roundCoord(spec.cavityOpacity)}" data-vm-part="revolve-cavity" />`
+        `<path d="${innerRimD}" fill="${escapeXmlAttr(opaqueCavityHex)}" data-vm-part="revolve-cavity" />`
       );
     }
   }
@@ -1921,9 +1948,7 @@ export function runRevolveProfile(params: {
       'Z',
     ].join(' ');
 
-    const frontRimLipSvg = isGlass
-      ? `<path d="${frontRimLipD}" fill="${escapeXmlAttr(glassRimFillHex)}" opacity="0.44" data-vm-part="revolve-front-rim-lip" />`
-      : `<path d="${frontRimLipD}" fill="url(#${rimGradId})" data-vm-part="revolve-front-rim-lip" />`;
+    const frontRimLipSvg = `<path d="${frontRimLipD}" fill="url(#${rimGradId})" data-vm-part="revolve-front-rim-lip" />`;
 
     // 2. Opening clip path: covers vertical space above the rim down to and bounded by the inner-front cavity arc,
     //    widening cleanly above the rim plane so splayed stems/foliage/brushes aren't chopped laterally
@@ -2281,7 +2306,6 @@ export function runExtrudePath(params: {
                       facetD,
                       {
                         fill: facetFill,
-                        opacity: 0.78,
                       },
                       { 'data-vm-part': 'extrude-bevel' }
                     )

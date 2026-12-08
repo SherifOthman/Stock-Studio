@@ -4,10 +4,10 @@ import { ArtboardBackgroundMode } from '../types';
 export interface CleanSvgExportOptions {
   backgroundMode?: ArtboardBackgroundMode;
   backgroundColor: string;
-  /** Defaults strictly to false so solid-color opacity (e.g. glass glare/tints) and native blend modes stay intact */
+  /** Optional: mathematically flatten legacy live opacity/stops against backgroundColor (default false; scenes should be authored 100% opaque). */
   flattenOpacity?: boolean;
   includeHiddenLayers?: boolean;
-  /** Defaults strictly to true so exported artwork is clipped to [0, 0, width, height] with zero bleed */
+  /** Defaults strictly to true so exported artwork is clipped per-layer to [0, 0, width, height] with zero bleed. */
   clipToArtboard?: boolean;
   /** Legacy switch: when true, bakes alpha opacity/stops to opaque RGB and clips to artboard. */
   microstockEps10Safe?: boolean;

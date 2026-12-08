@@ -1356,28 +1356,30 @@ export function runGenerateOrganicAsset(params: {
       rawCrownCrescent.remove();
       upperCrownBand.remove();
 
-      // Pure EPS-10 feathered vertical <linearGradient> definitions (sunlit top -> midtone body -> softly fading lower base)
+      // Pure 100% Opaque EPS-10 vertical <linearGradient> definitions (zero stop-opacity, zero opacity)
       const shadowGradId = `${gradPrefix}_cloud_shadow`;
       const midGradId = `${gradPrefix}_cloud_mid`;
       const rimGradId = `${gradPrefix}_cloud_rim`;
       const shadowTopHex = lerpHexColor(palette.midtone, palette.shadow, 0.35);
       const midTopHex = lerpHexColor(palette.highlight, palette.midtone, 0.22);
+      const shadowSoftBaseHex = lerpHexColor(palette.shadow, palette.midtone, 0.45);
+      const rimSoftBaseHex = lerpHexColor(palette.highlight, palette.midtone, 0.65);
 
       defsEntries.push(
         `<linearGradient id="${escapeXmlAttr(shadowGradId)}" x1="0%" y1="0%" x2="0%" y2="100%">` +
-          `<stop offset="0%" stop-color="${shadowTopHex}" stop-opacity="0.95" />` +
-          `<stop offset="68%" stop-color="${escapeXmlAttr(palette.shadow)}" stop-opacity="0.78" />` +
-          `<stop offset="100%" stop-color="${escapeXmlAttr(palette.shadow)}" stop-opacity="0.14" />` +
+          `<stop offset="0%" stop-color="${shadowTopHex}" />` +
+          `<stop offset="68%" stop-color="${escapeXmlAttr(palette.shadow)}" />` +
+          `<stop offset="100%" stop-color="${shadowSoftBaseHex}" />` +
           `</linearGradient>`,
         `<linearGradient id="${escapeXmlAttr(midGradId)}" x1="0%" y1="0%" x2="0%" y2="100%">` +
-          `<stop offset="0%" stop-color="${midTopHex}" stop-opacity="0.96" />` +
-          `<stop offset="62%" stop-color="${escapeXmlAttr(palette.midtone)}" stop-opacity="0.82" />` +
-          `<stop offset="100%" stop-color="${escapeXmlAttr(palette.midtone)}" stop-opacity="0.06" />` +
+          `<stop offset="0%" stop-color="${midTopHex}" />` +
+          `<stop offset="62%" stop-color="${escapeXmlAttr(palette.midtone)}" />` +
+          `<stop offset="100%" stop-color="${shadowTopHex}" />` +
           `</linearGradient>`,
         `<linearGradient id="${escapeXmlAttr(rimGradId)}" x1="${roundCoord(50 - lx * 18)}%" y1="0%" x2="${roundCoord(50 + lx * 18)}%" y2="100%">` +
-          `<stop offset="0%" stop-color="${escapeXmlAttr(palette.highlight)}" stop-opacity="0.92" />` +
-          `<stop offset="55%" stop-color="${escapeXmlAttr(palette.highlight)}" stop-opacity="0.42" />` +
-          `<stop offset="100%" stop-color="${escapeXmlAttr(palette.highlight)}" stop-opacity="0" />` +
+          `<stop offset="0%" stop-color="${escapeXmlAttr(palette.highlight)}" />` +
+          `<stop offset="55%" stop-color="${midTopHex}" />` +
+          `<stop offset="100%" stop-color="${rimSoftBaseHex}" />` +
           `</linearGradient>`
       );
 
@@ -1386,7 +1388,7 @@ export function runGenerateOrganicAsset(params: {
       const rimD = extractOrganicD(crownClipped, false);
       if (shadowD) shadowPaths.push({ d: shadowD, fill: `url(#${shadowGradId})` });
       if (midD) midtonePaths.push({ d: midD, fill: `url(#${midGradId})` });
-      if (rimD) highlightPaths.push({ d: rimD, fill: `url(#${rimGradId})`, opacity: 0.8 });
+      if (rimD) highlightPaths.push({ d: rimD, fill: `url(#${rimGradId})` });
     } else if (kind === 'foliage_cluster') {
       // v3 Multi-Crown Botanical Foliage — NO giant flat horizontal saucer base!
       // Builds 3–6 overlapping multi-scale botanical domes with varied heights, scalloped leaf tufts,
@@ -1517,13 +1519,13 @@ export function runGenerateOrganicAsset(params: {
           `<stop offset="100%" stop-color="${shadedMidHex}" />` +
           `</linearGradient>`,
         `<radialGradient id="${escapeXmlAttr(pocketGradId)}" cx="50%" cy="55%" r="55%">` +
-          `<stop offset="0%" stop-color="${deepShadowHex}" stop-opacity="0.55" />` +
-          `<stop offset="100%" stop-color="${escapeXmlAttr(palette.shadow)}" stop-opacity="0" />` +
+          `<stop offset="0%" stop-color="${lerpHexColor(palette.midtone, deepShadowHex, 0.55)}" />` +
+          `<stop offset="100%" stop-color="${escapeXmlAttr(palette.midtone)}" />` +
           `</radialGradient>`,
         `<linearGradient id="${escapeXmlAttr(rimGradId)}" x1="${roundCoord(50 + lx * 30)}%" y1="0%" x2="${roundCoord(50 - lx * 30)}%" y2="100%">` +
-          `<stop offset="0%" stop-color="${escapeXmlAttr(palette.highlight)}" stop-opacity="0.92" />` +
-          `<stop offset="72%" stop-color="${litMidHex}" stop-opacity="0.32" />` +
-          `<stop offset="100%" stop-color="${escapeXmlAttr(palette.midtone)}" stop-opacity="0" />` +
+          `<stop offset="0%" stop-color="${lerpHexColor(litMidHex, palette.highlight, 0.85)}" />` +
+          `<stop offset="72%" stop-color="${litMidHex}" />` +
+          `<stop offset="100%" stop-color="${escapeXmlAttr(palette.midtone)}" />` +
           `</linearGradient>`
       );
 
@@ -1534,29 +1536,28 @@ export function runGenerateOrganicAsset(params: {
       if (midD) midtonePaths.push({ d: midD, fill: `url(#${midGradId})` });
       for (const pocket of pocketItems) {
         const pd = extractOrganicD(pocket, false);
-        if (pd) midtonePaths.push({ d: pd, fill: `url(#${pocketGradId})`, opacity: 0.72 });
+        if (pd) midtonePaths.push({ d: pd, fill: `url(#${pocketGradId})` });
       }
-      if (hiD) highlightPaths.push({ d: hiD, fill: `url(#${rimGradId})`, opacity: 0.85 });
+      if (hiD) highlightPaths.push({ d: hiD, fill: `url(#${rimGradId})` });
     } else {
-      // v3 water_ripples — thin, delicate perspective-foreshortened horizontal shimmer strokes
-      // with horizontally feathered <linearGradient> fills (0% -> 25% peak -> 75% peak -> 100% 0)
+      // v3 water_ripples — 100% opaque tapered horizontal shimmer strokes blended cleanly into water midtone
       const totalRipples = 12 + density * 4;
       const sunAxisX = innerX + innerW * (0.5 + lx * 0.18);
 
       const shadowRippleGrad = `${gradPrefix}_ripple_shadow`;
       const midRippleGrad = `${gradPrefix}_ripple_mid`;
       const hiRippleGrad = `${gradPrefix}_ripple_hi`;
-      const makeFeatherGrad = (id: string, color: string) =>
+      const makeOpaqueRippleGrad = (id: string, color: string, edgeColor: string) =>
         `<linearGradient id="${escapeXmlAttr(id)}" x1="0%" y1="0%" x2="100%" y2="0%">` +
-        `<stop offset="0%" stop-color="${escapeXmlAttr(color)}" stop-opacity="0" />` +
-        `<stop offset="24%" stop-color="${escapeXmlAttr(color)}" stop-opacity="1" />` +
-        `<stop offset="76%" stop-color="${escapeXmlAttr(color)}" stop-opacity="1" />` +
-        `<stop offset="100%" stop-color="${escapeXmlAttr(color)}" stop-opacity="0" />` +
+        `<stop offset="0%" stop-color="${escapeXmlAttr(edgeColor)}" />` +
+        `<stop offset="24%" stop-color="${escapeXmlAttr(color)}" />` +
+        `<stop offset="76%" stop-color="${escapeXmlAttr(color)}" />` +
+        `<stop offset="100%" stop-color="${escapeXmlAttr(edgeColor)}" />` +
         `</linearGradient>`;
       defsEntries.push(
-        makeFeatherGrad(shadowRippleGrad, palette.shadow),
-        makeFeatherGrad(midRippleGrad, palette.midtone),
-        makeFeatherGrad(hiRippleGrad, palette.highlight)
+        makeOpaqueRippleGrad(shadowRippleGrad, palette.shadow, palette.midtone),
+        makeOpaqueRippleGrad(midRippleGrad, palette.midtone, lerpHexColor(palette.shadow, palette.midtone, 0.5)),
+        makeOpaqueRippleGrad(hiRippleGrad, palette.highlight, palette.midtone)
       );
 
       const buildShimmerStroke = (cx: number, cy: number, halfW: number, halfH: number) => {
@@ -2019,7 +2020,8 @@ export function runCreateWaterReflection(params: {
     throw new Error('waterlineY must be a finite number.');
   }
 
-  const opaqueBake = params.opaqueBake ?? true;
+  // Strictly 100% Opaque EPS-10 Standard: always bake reflected fills/gradients opaque toward fadeColor
+  const opaqueBake = true;
   const waterlineY = roundCoord(params.waterlineY);
   const verticalScale = Math.max(0.15, Math.min(1.0, params.verticalScale ?? 0.55));
   const peakOpacity = Math.max(0.05, Math.min(1.0, params.opacity ?? 0.38));
@@ -2787,8 +2789,7 @@ export function runCreateWaterReflection(params: {
     };
 
     for (const rec of visibleWarpedRecords) {
-      const recBlendMode: ReflectionBlendMode = rec.paint.blendMode ?? 'normal';
-      const isBlendPreserved = recBlendMode === 'screen' || recBlendMode === 'multiply';
+      const recBlendMode: ReflectionBlendMode = 'normal';
       const baseOp = Number.isFinite(rec.paint.opacity) ? rec.paint.opacity : 1;
 
       if (baseOp <= 0.01) {
@@ -2796,9 +2797,9 @@ export function runCreateWaterReflection(params: {
         continue;
       }
 
-      // For normal (non-blend) layers, skip low-opacity translucent overlays (glass tints/glare)
-      // so they never turn into solid water-colored slabs blocking warm interiors underneath.
-      if (!isBlendPreserved && baseOp < 0.6) {
+      // Skip low-opacity legacy translucent overlays (glass tints/glare) so they never turn into
+      // solid water-colored slabs blocking warm interiors underneath.
+      if (baseOp < 0.6) {
         skippedTranslucentOverlayCount++;
         continue;
       }
@@ -2809,10 +2810,8 @@ export function runCreateWaterReflection(params: {
       const hasFill = rec.paint.fill.trim().toLowerCase() !== 'none';
       const hasStroke = Boolean(rec.paint.stroke && rec.paint.stroke.trim().toLowerCase() !== 'none');
 
-      const skipFill =
-        !isBlendPreserved && hasFill && isTranslucentOverlayPaint(rec.paint.fill, fillAlpha);
-      const skipStroke =
-        !isBlendPreserved && hasStroke && isTranslucentOverlayPaint(rec.paint.stroke!, strokeAlpha);
+      const skipFill = hasFill && isTranslucentOverlayPaint(rec.paint.fill, fillAlpha);
+      const skipStroke = hasStroke && isTranslucentOverlayPaint(rec.paint.stroke!, strokeAlpha);
 
       const effectiveFill = skipFill ? 'none' : rec.paint.fill;
       const effectiveStroke = skipStroke ? undefined : rec.paint.stroke;
@@ -2848,41 +2847,16 @@ export function runCreateWaterReflection(params: {
             )
           : undefined;
 
-      if (isBlendPreserved) {
-        // Emit Screen / Multiply paths directly as clipped sibling paths (NOT inside a `<g clip-path>`
-        // container) so browser SVG compositors never isolate them from the lake water layer behind,
-        // while preserving exact Z-order relative to reflected architecture and strict artboard clipping.
-        flushNormalChunk();
-        const emittedId =
-          recBlendMode === 'screen'
-            ? `${prefix}_glow_${preservedScreenCount++}_Screen`
-            : `${prefix}_shadow_${preservedMultiplyCount++}_Multiply`;
-
-        const blendedPaint: ReflectionPaintAttrs = {
-          fill: bakedFill,
-          stroke: bakedStroke,
-          strokeWidth: rec.paint.strokeWidth,
-          strokeLinecap: rec.paint.strokeLinecap,
-          strokeLinejoin: rec.paint.strokeLinejoin,
-          fillRule: rec.paint.fillRule,
-          opacity: 1,
-          blendMode: recBlendMode,
-          emittedId,
-          clipPathRef: waterlineClipId,
-        };
-        outputGroups.push(buildWarpedPathElement(rec.d, blendedPaint, true));
-      } else {
-        const opaquePaint: ReflectionPaintAttrs = {
-          fill: bakedFill,
-          stroke: bakedStroke,
-          strokeWidth: rec.paint.strokeWidth,
-          strokeLinecap: rec.paint.strokeLinecap,
-          strokeLinejoin: rec.paint.strokeLinejoin,
-          fillRule: rec.paint.fillRule,
-          opacity: 1,
-        };
-        pendingNormalPaths.push(buildWarpedPathElement(rec.d, opaquePaint, true));
-      }
+      const opaquePaint: ReflectionPaintAttrs = {
+        fill: bakedFill,
+        stroke: bakedStroke,
+        strokeWidth: rec.paint.strokeWidth,
+        strokeLinecap: rec.paint.strokeLinecap,
+        strokeLinejoin: rec.paint.strokeLinejoin,
+        fillRule: rec.paint.fillRule,
+        opacity: 1,
+      };
+      pendingNormalPaths.push(buildWarpedPathElement(rec.d, opaquePaint, true));
     }
 
     flushNormalChunk();

@@ -334,7 +334,7 @@ test('E2E MCP Session: exercises all 8 geometry/perspective tools, shared <defs>
           name: 'Sunbeam Lighting',
           role: 'lighting',
           innerSvg: `
-            <polygon points="1000,400 2200,900 2200,1450 1000,1000" fill="#FDE68A" opacity="0.14" />
+            <polygon points="1000,400 2200,900 2200,1450 1000,1000" fill="#3B3A32" />
           `,
         },
       ],
@@ -510,7 +510,7 @@ test('E2E MCP Session: exercises all 8 geometry/perspective tools, shared <defs>
       id: 'Floor_Contact_Shadow',
       name: 'Floor Contact Shadow',
       role: 'lighting',
-      innerSvg: '<ellipse cx="1510" cy="1160" rx="110" ry="18" fill="#0B1220" opacity="0.25" data-vm-role="shadow" />',
+      innerSvg: '<ellipse cx="1510" cy="1160" rx="110" ry="18" fill="#162030" data-vm-role="shadow" />',
     });
     assert.equal(floorShadowRes.ok, true);
 

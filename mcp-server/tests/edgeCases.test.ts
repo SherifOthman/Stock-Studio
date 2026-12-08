@@ -1005,27 +1005,29 @@ test('INTEGRATION MCP: empty boolean preserves sources, expand_stroke/project_sh
     const shadowWithStyle = await callTool<{ svg: string; defsSvg?: string; blendMode?: string; orderedBelowSource?: boolean }>(client, 'project_shadow', {
       source: { layerId: 'Box_Left' },
       baselineY: 220,
+      surfaceColor: '#FFFFFF',
       style: { fill: '#1E1B4B', opacity: 0.35 },
       targetLayerId: 'Box_Left_Shadow',
     });
     assert.equal(shadowWithStyle.ok, true);
-    assert.equal(shadowWithStyle.data?.blendMode, 'multiply');
+    assert.equal(shadowWithStyle.data?.blendMode, 'opaque');
     assert.equal(shadowWithStyle.data?.orderedBelowSource, true);
     assert.match(shadowWithStyle.data!.svg, /fill="url\(#shd_Box_Left_Shadow_falloff\)"/);
-    assert.match(shadowWithStyle.data!.svg, /style="mix-blend-mode:\s*multiply"/i);
+    assert.equal(/mix-blend-mode/i.test(shadowWithStyle.data!.svg), false, 'Opaque shadow must emit zero mix-blend-mode');
+    assert.equal(/stop-opacity/i.test(shadowWithStyle.data!.defsSvg || ''), false, 'Opaque shadow must emit zero stop-opacity');
     assert.match(shadowWithStyle.data!.defsSvg || '', /stop-color="#B0AFC0"/i);
     assert.match(shadowWithStyle.data!.defsSvg || '', /stop-color="#FFFFFF"/i);
 
-    const alphaShadowWithStyle = await callTool<{ svg: string; defsSvg?: string; blendMode?: string }>(client, 'project_shadow', {
+    const surfaceShadow = await callTool<{ svg: string; defsSvg?: string; blendMode?: string }>(client, 'project_shadow', {
       source: { layerId: 'Box_Left' },
       baselineY: 220,
-      blendMode: 'alpha',
+      surfaceColor: '#E2E8F0',
       style: { fill: '#1E1B4B', opacity: 0.35 },
     });
-    assert.equal(alphaShadowWithStyle.ok, true);
-    assert.equal(alphaShadowWithStyle.data?.blendMode, 'alpha');
-    assert.match(alphaShadowWithStyle.data!.defsSvg || '', /stop-color="#1E1B4B"/);
-    assert.match(alphaShadowWithStyle.data!.defsSvg || '', /stop-opacity="0\.35"/);
+    assert.equal(surfaceShadow.ok, true);
+    assert.equal(surfaceShadow.data?.blendMode, 'opaque');
+    assert.equal(/stop-opacity/i.test(surfaceShadow.data!.defsSvg || ''), false, 'Opaque shadow must emit zero stop-opacity');
+    assert.match(surfaceShadow.data!.defsSvg || '', /stop-color="#E2E8F0"/i);
     // Source layer must NEVER be deleted by project_shadow
     assert.equal((await callTool(client, 'get_layer_svg', { layerId: 'Box_Left' })).ok, true);
 
@@ -1304,7 +1306,7 @@ test('E2E STRESS: full multi-room architectural scene with nested groups, shared
         {
           id: 'Ambient_Light_Beam',
           role: 'lighting',
-          innerSvg: '<polygon points="400,200 2400,900 2400,1500 400,800" fill="#FEF3C7" opacity="0.12" />',
+          innerSvg: '<polygon points="400,200 2400,900 2400,1500 400,800" fill="#2B343D" />',
         },
         {
           id: 'Wall_Display_Group',

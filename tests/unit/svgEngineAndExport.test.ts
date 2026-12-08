@@ -252,16 +252,20 @@ test('proceduralRegistry: all 6 generators are deterministic, handle extreme den
 // 4. Adobe Illustrator ExtendScript (.jsx) Contract Verification
 // =========================================================================
 
-test('illustrator-svg-to-eps10.jsx: preserves critical ExtendScript fixes (EPSPreview.None, try/finally tmp cleanup, RGB Level 2, stroke expand order)', () => {
+test('illustrator-svg-to-eps10.jsx: preserves native EPS-10 ExtendScript contract (EPSPreview.COLORTIFF, thumbnails, binary-safe verifier, try/finally tmp cleanup, RGB Level 2, stroke expand order)', () => {
   const jsxPath = path.resolve(process.cwd(), 'scripts/illustrator-svg-to-eps10.jsx');
   const src = fs.readFileSync(jsxPath, 'utf8');
 
-  // Regression guard: EPSPreview.NONE (uppercase) throws "Invalid enumeration value" in Illustrator!
+  // Regression guard: EPSPreview.NONE / TIFF8BIT throw "Invalid enumeration value" in Illustrator!
   assert.equal(src.includes('EPSPreview.NONE'), false, 'Must NEVER use uppercase EPSPreview.NONE');
-  assert.ok(src.includes('EPSPreview.None'), 'Must use PascalCase EPSPreview.None');
+  assert.equal(src.includes('EPSPreview.TIFF8BIT'), false, 'Must NEVER use non-existent EPSPreview.TIFF8BIT');
+  assert.ok(src.includes('EPSPreview.COLORTIFF'), 'Must use native Illustrator enum EPSPreview.COLORTIFF');
+  assert.ok(src.includes('opts.includeDocumentThumbnails = true'), 'Must enable document thumbnails for native EPS-10 parity');
   assert.ok(src.includes('opts.cmykPostScript = false'), 'Must enforce RGB PostScript');
   assert.ok(src.includes('EPSPostScriptLevelEnum.LEVEL2'), 'Must enforce PostScript Level 2');
   assert.ok(src.includes('OutputFlattening.PRESERVEPATHS'), 'Must preserve vector paths');
+  assert.ok(src.includes('opts.saveMultipleArtboards = false'), 'Shutterstock requires saveMultipleArtboards = false');
+  assert.ok(src.includes("fresh.encoding = 'BINARY'"), 'verifyExportedEps must explicitly read DOS EPS header in BINARY mode');
 
   // Verify Live Outline Stroke runs BEFORE expandStyle
   const idxOutline = src.indexOf("executeMenuCommand('Live Outline Stroke')");

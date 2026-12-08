@@ -758,11 +758,35 @@ export function computePlaneMount(input: PlaneMountInput): PlaneMountComputation
       const ry = r2(Math.max(2, (input.contactShadow.heightPx ?? Math.max(8, box.width * 0.08)) / 2));
       const fill = input.contactShadow.fill ?? '#0B1220';
       const opacity = r2(Math.max(0.05, Math.min(1, input.contactShadow.opacity ?? 0.28)));
+      const surfaceHex = (input.contactShadow as { surfaceColor?: string }).surfaceColor ?? '#CBD5E1';
+      const parseHex = (h: string) => {
+        const raw = h.trim().replace(/^#/, '');
+        if (!/^[0-9a-fA-F]{6}$/.test(raw)) return null;
+        return {
+          r: parseInt(raw.slice(0, 2), 16),
+          g: parseInt(raw.slice(2, 4), 16),
+          b: parseInt(raw.slice(4, 6), 16),
+        };
+      };
+      const fgRgb = parseHex(fill);
+      const bgRgb = parseHex(surfaceHex);
+      const opaqueFill =
+        fgRgb && bgRgb
+          ? '#' +
+            [
+              Math.round(fgRgb.r * opacity + bgRgb.r * (1 - opacity)),
+              Math.round(fgRgb.g * opacity + bgRgb.g * (1 - opacity)),
+              Math.round(fgRgb.b * opacity + bgRgb.b * (1 - opacity)),
+            ]
+              .map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0'))
+              .join('')
+              .toUpperCase()
+          : fill;
       const rotAttr =
         Math.abs(skewDeg) > 0.05
           ? ` transform="rotate(${r2(skewDeg)} ${r2(targetX)} ${r2(targetY)})"`
           : '';
-      contactShadowSvg = `<ellipse cx="${r2(targetX)}" cy="${r2(targetY)}" rx="${rx}" ry="${ry}" fill="${fill}" opacity="${opacity}" data-vm-role="shadow"${rotAttr} />`;
+      contactShadowSvg = `<ellipse cx="${r2(targetX)}" cy="${r2(targetY)}" rx="${rx}" ry="${ry}" fill="${opaqueFill}" data-vm-role="shadow"${rotAttr} />`;
     }
   }
 

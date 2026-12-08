@@ -709,13 +709,13 @@ test('LIVE WEBSOCKET BRIDGE: real TCP/WS handshake, FIFO serialization, MCP tool
 });
 
 // =========================================================================
-// 4. Meta-Audit: Enforce 66/66 Registered MCP Tool Test Coverage
+// 4. Meta-Audit: Enforce 67/67 Registered MCP Tool Test Coverage
 // =========================================================================
 
-test('META-AUDIT: 100% of all 66 registered MCP tools in tools.ts are actively tested across mcp-server/tests/', () => {
+test('META-AUDIT: 100% of all 67 registered MCP tools in tools.ts are actively tested across mcp-server/tests/', () => {
   const toolsSrc = fs.readFileSync(path.resolve(__dirname, '../src/tools.ts'), 'utf8');
   const registered = [...toolsSrc.matchAll(/studioServer\.tool\(\s*'([^']+)'/g)].map((m) => m[1]);
-  assert.equal(registered.length, 66, `Expected 66 registered tools in tools.ts, found ${registered.length}`);
+  assert.equal(registered.length, 67, `Expected 67 registered tools in tools.ts, found ${registered.length}`);
   assert.equal(registered.includes('blend_shapes'), false, 'blend_shapes must not be registered');
   assert.equal(registered.includes('generate_organic_asset'), false, 'generate_organic_asset must be unregistered in v1.0');
   assert.equal(registered.includes('delete_gallery_project'), false, 'delete_gallery_project must NEVER be registered');
@@ -735,6 +735,7 @@ test('META-AUDIT: 100% of all 66 registered MCP tools in tools.ts are actively t
     'scan_gallery_issues',
     'inspect_gallery_project',
     'open_gallery_project',
+    'backup_gallery_project',
     'capture_tabs_overview',
     'clip_layer_to_artboard',
     'sample_path_points',

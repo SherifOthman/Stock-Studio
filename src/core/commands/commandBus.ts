@@ -475,6 +475,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     includeHiddenLayers: z.boolean().optional(),
     clipToArtboard: z.boolean().optional(),
     microstockEps10Safe: z.boolean().optional(),
+    allowLegacyUnsafe: z.boolean().optional(),
   }),
   z.object({
     type: z.literal('create_document_tab'),
@@ -1185,6 +1186,10 @@ export class StudioCommandBus {
           outOfBoundsCount: number;
           outOfBoundsLayers: string[];
           opacityCount: number;
+          transparentStopCount: number;
+          blendModeCount: number;
+          filterCount: number;
+          cleanupTier: 'clean' | 'tier-a-easy' | 'tier-b-complex';
           auditStatus: 'PASS' | 'WARN' | 'FAIL';
           seamDefectCount: number;
           _score: number;
@@ -1247,6 +1252,15 @@ export class StudioCommandBus {
           const opacityCount =
             (audit.infoSummary?.SEMI_TRANSPARENT_OPACITY ?? 0) +
             audit.issues.filter((i) => i.code === 'SEMI_TRANSPARENT_OPACITY').length;
+          const transparentStopCount = audit.issues.filter(
+            (i) => i.code === 'EPS10_RASTER_RISK'
+          ).length;
+          const blendModeCount = audit.issues.filter(
+            (i) => i.code === 'BLEND_MODE_EFFECT' || i.code === 'GIANT_BLEND_OVERLAY'
+          ).length;
+          const filterCount = audit.issues.filter(
+            (i) => i.code === 'SVG_FILTER_EFFECT'
+          ).length;
           const failWarnCount = audit.issues.filter(
             (i) => i.severity === 'FAIL' || i.severity === 'WARN'
           ).length;
@@ -1257,9 +1271,17 @@ export class StudioCommandBus {
             audit.status === 'FAIL' ||
             audit.status === 'WARN' ||
             opacityCount > 0 ||
+            transparentStopCount > 0 ||
+            blendModeCount > 0 ||
+            filterCount > 0 ||
             seamDefectCount > 0;
 
           if (!hasIssue) continue;
+
+          const cleanupTier: 'clean' | 'tier-a-easy' | 'tier-b-complex' =
+            blendModeCount > 0 || filterCount > 0 || transparentStopCount > 0 || opacityCount >= 12
+              ? 'tier-b-complex'
+              : 'tier-a-easy';
 
           issueEntries.push({
             projectId: proj.id,
@@ -1269,9 +1291,20 @@ export class StudioCommandBus {
             outOfBoundsCount: oob.outOfBoundsCount,
             outOfBoundsLayers: oob.outOfBoundsLayers,
             opacityCount,
+            transparentStopCount,
+            blendModeCount,
+            filterCount,
+            cleanupTier,
             auditStatus: audit.status,
             seamDefectCount,
-            _score: oob.outOfBoundsCount + failWarnCount + opacityCount + seamDefectCount,
+            _score:
+              oob.outOfBoundsCount +
+              failWarnCount +
+              opacityCount +
+              transparentStopCount +
+              blendModeCount +
+              filterCount +
+              seamDefectCount,
             _failBoost: audit.status === 'FAIL' ? 2 : audit.status === 'WARN' ? 1 : 0,
             _updatedAt: proj.updatedAt || 0,
           });
@@ -1292,6 +1325,10 @@ export class StudioCommandBus {
           outOfBoundsCount: entry.outOfBoundsCount,
           outOfBoundsLayers: entry.outOfBoundsLayers,
           opacityCount: entry.opacityCount,
+          transparentStopCount: entry.transparentStopCount,
+          blendModeCount: entry.blendModeCount,
+          filterCount: entry.filterCount,
+          cleanupTier: entry.cleanupTier,
           auditStatus: entry.auditStatus,
           seamDefectCount: entry.seamDefectCount,
         }));
@@ -2302,10 +2339,44 @@ export class StudioCommandBus {
 
       case 'export_clean_svg': {
         const safeMode = cmd.microstockEps10Safe === true;
+        const flattenOpacity = cmd.flattenOpacity ?? safeMode;
+        const allowLegacyUnsafe = cmd.allowLegacyUnsafe === true;
+
+        // Hard-block EPS-10 export if live transparency, blend modes, masks, or SVG filters remain
+        // unless caller explicitly passes `allowLegacyUnsafe: true` or `flattenOpacity: true`.
+        if (!allowLegacyUnsafe && !flattenOpacity) {
+          const preAudit = auditDoc(doc);
+          const eps10Blockers = preAudit.issues.filter(
+            (i) =>
+              i.severity === 'FAIL' &&
+              (i.code === 'SEMI_TRANSPARENT_OPACITY' ||
+                i.code === 'BLEND_MODE_EFFECT' ||
+                i.code === 'EPS10_RASTER_RISK' ||
+                i.code === 'SVG_FILTER_EFFECT')
+          );
+          if (eps10Blockers.length > 0) {
+            const byLayer = new Map<string, string[]>();
+            for (const b of eps10Blockers) {
+              const key = b.layerId || 'root';
+              const list = byLayer.get(key) ?? [];
+              list.push(`${b.code} (<${b.elementTag ?? 'el'}>)`);
+              byLayer.set(key, list);
+            }
+            const previewLines = Array.from(byLayer.entries())
+              .slice(0, 10)
+              .map(([lid, items]) => `- ${lid}: ${items.slice(0, 4).join(', ')}${items.length > 4 ? ` (+${items.length - 4} more)` : ''}`);
+            throw new Error(
+              `EXPORT BLOCKED (100% Opaque EPS-10 Gate): Found ${eps10Blockers.length} banned transparency, blend mode, mask, or filter blocker(s) across ${byLayer.size} layer(s):\n` +
+                previewLines.join('\n') +
+                `\nReplace all opacity < 1, stop-opacity < 1, mix-blend-mode, and <filter> with 100% opaque pre-blended colors/gradients (see the 100% Opaque EPS-10 Lighting Guide), OR pass allowLegacyUnsafe: true only when intentionally exporting an uncleaned legacy file.`
+            );
+          }
+        }
+
         const svg = exportCleanSvg(doc.svgString, {
           backgroundMode: cmd.backgroundMode ?? 'solid',
           backgroundColor: doc.artboard.backgroundColor,
-          flattenOpacity: cmd.flattenOpacity ?? safeMode,
+          flattenOpacity,
           includeHiddenLayers: cmd.includeHiddenLayers ?? false,
           clipToArtboard: cmd.clipToArtboard ?? true,
           microstockEps10Safe: safeMode,
@@ -2314,6 +2385,7 @@ export class StudioCommandBus {
           name: doc.name,
           artboard: doc.artboard,
           microstockEps10Safe: safeMode,
+          ...(allowLegacyUnsafe ? { legacyUnsafeOverride: true } : {}),
           svg,
         };
       }

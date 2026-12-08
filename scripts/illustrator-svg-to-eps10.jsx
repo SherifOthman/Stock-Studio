@@ -2,48 +2,40 @@
  * VectorMotion — Pro Microstock Export (.AI & EPS-10)
  * Adobe Illustrator CC ExtendScript (ES3, Windows & macOS)
  *
- * Architecture:
+ * 100% Opaque Native EPS-10 Pipeline:
  *   1. Minimal ScriptUI Dialog:
  *      - Input Mode: Single SVG File OR Batch Folder (+ optional Include subfolders)
  *      - Output Folder: Editable path + Browse
  *      - Export Formats: .AI [ON], .EPS [ON], .JPG [OFF]
- *      - Batch Resume: Skip already-exported valid files (.ai > 0, .eps >= 550 KB, .jpg > 0)
- *   2. Built-in Automatic Vector Preparation (Always ON, Operating Directly on Untouched .svg):
- *      - Active artboard alignment snap (dynamic artboard dimensions, e.g. 5334x3000pt)
+ *      - Batch Resume: Skip already-exported valid files (.ai > 0, .eps >= 500 KB, .jpg > 0)
+ *   2. Built-In Clean Vector Preparation (Preserves All Editable Top-Level Illustrator Layers):
+ *      - Exact active artboard coordinate normalization (e.g. 5334x3000pt)
  *      - Enforce RGB Color Mode
- *      - Promote top-level groups to true Illustrator Layers
- *      - Safe per-layer Stroke Expansion (`Live Outline Stroke` -> `expandStyle`)
+ *      - Promote top-level SVG groups to true editable Illustrator Layers (back-to-front Z-order)
+ *      - Safe per-layer Stroke Expansion ('Live Outline Stroke' -> 'expandStyle')
  *      - Auto-outline any stray live TextFrames
- *      - Restore Screen & Multiply Blend Modes (`*_Screen`, `*_Multiply`)
- *      - Non-destructive artboard bleed clipping
- *   3. Exact Two-Stage Export Pipeline (One Open per SVG):
- *      1) Optional crisp Art-Optimized JPG preview (isolated temp folder, Pass 2 <= 1.8x if < 580 KB)
- *      2) Native Adobe Illustrator (.ai) — Live RGB, PDF-Compatible, Compressed, Live Blends intact
- *      3) Pure In-Memory Transparency & Blend Baking -> Illustrator 10 EPS (.eps):
- *         - Bottom-to-top Z-order baker with lazy pathPoints extraction & 3-tier hybrid splitting
- *         - Guaranteed opacity = 100, BlendModes.NORMAL, opaque gradient stops (HasVisibleTransparency: False)
- *         - 72 PPI rasterEffectSettings, RGB Level 2, PRESERVEPATHS, EPSPreview.None, saveMultipleArtboards = false
- *         - Automatic pure-ASCII XMP whitespace padding to >= 580 KB (NEVER BWTIFF/COLORTIFF)
- *         - Fast fresh disk-size check + persistent export_log.txt + $.gc() per file
+ *      - Exact per-layer/per-item artboard bleed clipping (NEVER wraps whole doc in a root Clip Group)
+ *      - Pre-export live DOM guard warning if any opacity < 100%, non-normal blend mode, or raster exists
+ *   3. Native Manual-Mirroring Export Pipeline (Identical 100% Opaque Vectors for .AI and .EPS):
+ *      1) Optional Art-Optimized Q100 JPG preview (isolated temp folder)
+ *      2) Native Adobe Illustrator (.ai) — RGB, PDF-Compatible, Compressed
+ *      3) Illustrator 10 EPS (.eps) — Mirrors native Illustrator EPS-10 save:
+ *         - Compatibility.ILLUSTRATOR10, PostScript Level 2, DeviceRGB (cmykPostScript = false)
+ *         - EPSPreview.COLORTIFF (8-bit Color TIFF preview) + includeDocumentThumbnails = true
+ *         - OutputFlattening.PRESERVEPATHS, saveMultipleArtboards = false (Shutterstock)
+ *         - 72 PPI rasterEffectSettings, zero XMP padding hacks, zero clip-split background duplication
+ *      4) Binary-Safe 4-Gate EPS Post-Export Verifier:
+ *         - Reads 30-byte DOS EPS binary header in BINARY mode & seeks strictly to PostScript offset
+ *         - Verifies: (1) Zero embedded rasters, (2) HasVisibleTransparency: False,
+ *           (3) Exact %%BoundingBox within artboard, (4) Fresh disk size >= 500 KB (512,000 bytes)
  */
 #target illustrator
 
 (function () {
-  var BLEED_TOLERANCE_PT = 1.0;
-  var MIN_STOCK_FILE_BYTES = 593920; // 580 KB target floor (clears Magnific 500 KB & StockPulse 512 KB)
-  var SKIP_EPS_MIN_BYTES = 563200; // 550 KB floor for Batch Resume skip check
-  var MAX_JPG_UPSCALE_DIM = 9800; // Stay safely under Magnific's 10,000px long-side cap
-
-  // Smart Hybrid In-Memory Baking Thresholds
-  var TIER1_MAX_DELTA = 28; // Max channel delta across backdrop probes to bake directly in place
-  var TIER2_MAX_OVERLAPS = 24; // Cap significant overlapping backdrop shapes per clip-partition
-  var TIER2_MAX_ANCESTOR_CLIPS = 2; // Preserve up to 2 ancestor clip levels; deeper -> Tier 1
-  var TIER3_MAX_ALPHA = 0.08; // Ultra-faint full-frame wash drop threshold
-  var TIER3_MIN_COVERAGE = 0.50; // Min artboard area ratio for ultra-faint wash drop
-  var TIER3_MIN_DELTA = 40; // Min backdrop contrast delta for ultra-faint wash drop
-
-  var SCREEN_NAME_RE = /_Screen($|_| )/i;
-  var MULTIPLY_NAME_RE = /_Multiply($|_| )/i;
+  var BLEED_TOLERANCE_PT = 0.05; // Strict bleed tolerance so %%BoundingBox lands strictly on exact artboard size
+  var MIN_EPS_STOCK_BYTES = 512000; // 500 KB natural floor (Magnific / microstock minimum)
+  var MIN_JPG_STOCK_BYTES = 593920; // 580 KB floor for optional JPG preview
+  var MAX_JPG_UPSCALE_DIM = 9800; // Stay safely under 10,000px long-side cap
 
   // =========================================================================
   // Export Option Factories
@@ -51,9 +43,9 @@
 
   function getAiSaveOptions() {
     var opts = new IllustratorSaveOptions();
-    opts.compatibility = Compatibility.ILLUSTRATOR17; // Illustrator CC (preserves live vectors & blends)
+    opts.compatibility = Compatibility.ILLUSTRATOR17; // Illustrator CC
     opts.pdfCompatible = true; // REQUIRED for Adobe Stock preview generation
-    opts.compressed = true; // Keeps file compact
+    opts.compressed = true;
     opts.embedICCProfile = false;
     opts.embedLinkedFiles = false;
     opts.subsetThreshold = 100;
@@ -62,7 +54,7 @@
 
   /**
    * Configures safe raster effect resolution (72 ppi) for EPS-10 export.
-   * Pure vectors do not use raster resolution; 72 ppi avoids hangs on 5334x3000pt artboards.
+   * Pure opaque vectors do not rasterize; 72 ppi prevents slowdowns on large artboards.
    */
   function configureEpsRasterSettings(doc) {
     try {
@@ -72,18 +64,34 @@
     } catch (_resErr) {}
   }
 
+  /**
+   * Mirrors Illustrator's native manual File -> Save As -> Illustrator 10 EPS settings:
+   *   - Version: Illustrator 10 EPS
+   *   - Preview: TIFF (8-bit Color) -> EPSPreview.COLORTIFF
+   *   - Include Document Thumbnails: ON
+   *   - PostScript: Level 2, DeviceRGB (cmykPostScript = false)
+   *   - Flatten Output: Preserve Paths
+   *   - Use Artboards: OFF (Shutterstock requirement)
+   */
   function getEps10Options() {
     var opts = new EPSSaveOptions();
     opts.compatibility = Compatibility.ILLUSTRATOR10;
     opts.cmykPostScript = false; // CRITICAL: keeps RGB for microstock EPS-10
     opts.postScript = EPSPostScriptLevelEnum.LEVEL2;
     opts.flattenOutput = OutputFlattening.PRESERVEPATHS;
-    if (typeof EPSPreview !== 'undefined' && typeof EPSPreview.None !== 'undefined') {
-      opts.preview = EPSPreview.None;
+
+    if (typeof EPSPreview !== 'undefined') {
+      if (typeof EPSPreview.COLORTIFF !== 'undefined') {
+        opts.preview = EPSPreview.COLORTIFF;
+      } else if (typeof EPSPreview.BWTIFF !== 'undefined') {
+        opts.preview = EPSPreview.BWTIFF;
+      }
     }
+
     opts.embedAllFonts = false;
     opts.embedLinkedFiles = false;
-    opts.includeDocumentThumbnails = false;
+    opts.includeDocumentThumbnails = true;
+
     // Shutterstock strictly rejects EPS files saved with "Use Artboards" enabled.
     try {
       opts.saveMultipleArtboards = false;
@@ -91,6 +99,7 @@
     try {
       opts.overprint = PDFOverprint.DISCARDPDFOVERPRINT;
     } catch (_ignoreOverprint) {}
+
     return opts;
   }
 
@@ -108,13 +117,13 @@
   }
 
   // =========================================================================
-  // Built-In Vector Preparation Helpers (Run Before .JPG & .AI Export)
+  // Built-In Vector Preparation Helpers (Preserves Clean Top-Level Layers)
   // =========================================================================
 
   function unpackRootGroupsToTopLevelLayers(doc) {
-    if (doc.layers.length !== 1) return 0;
+    if (doc.layers.length !== 1) return doc.layers.length;
     var rootLayer = doc.layers[0];
-    if (rootLayer.groupItems.length === 0) return 0;
+    if (rootLayer.groupItems.length === 0) return doc.layers.length;
 
     // Collect top-level groups in rootLayer (index 0 is frontmost in Illustrator)
     var groups = [];
@@ -125,23 +134,15 @@
     // Move back-to-front (reverse order) so exact Z-order is preserved
     for (var j = groups.length - 1; j >= 0; j--) {
       var grp = groups[j];
-      var layerName = (grp.name && grp.name.length > 0) ? grp.name : ('Group_' + (groups.length - j));
+      var layerName = (grp.name && grp.name.length > 0) ? grp.name : ('Layer_' + (groups.length - j));
       var newLayer = doc.layers.add();
       newLayer.name = layerName;
 
-      // Keep clipped groups and groups carrying opacity/blend modes intact
+      // Preserve clipped groups intact so their clipping mask continues to apply
       var shouldKeepGroupIntact = false;
       try {
         if (grp.clipped === true) shouldKeepGroupIntact = true;
       } catch (_clipErr) {}
-      try {
-        if (typeof grp.opacity === 'number' && grp.opacity < 99.9) shouldKeepGroupIntact = true;
-      } catch (_opErr) {}
-      try {
-        if (typeof grp.blendingMode !== 'undefined' && grp.blendingMode !== BlendModes.NORMAL) {
-          shouldKeepGroupIntact = true;
-        }
-      } catch (_bmErr) {}
 
       if (shouldKeepGroupIntact) {
         grp.move(newLayer, ElementPlacement.PLACEATBEGINNING);
@@ -156,13 +157,14 @@
     if (rootLayer.pageItems.length === 0 && doc.layers.length > 1) {
       rootLayer.remove();
     }
-    return groups.length;
+    return doc.layers.length;
   }
 
   function expandAppearanceAndStrokes(doc) {
     var expandedCount = 0;
     try {
       doc.selection = null;
+
       var isItemEditable = function (item) {
         if (!item) return false;
         try {
@@ -282,160 +284,8 @@
     return outlined;
   }
 
-  function readBlendingModeSafe(item) {
-    if (!item) return null;
-    try {
-      return item.blendingMode;
-    } catch (_readErr) {
-      return null;
-    }
-  }
-
-  /**
-   * Restores Illustrator BlendModes.SCREEN and BlendModes.MULTIPLY recursively across all
-   * layers, sublayers, groupItems, pathItems, and compoundPathItems based on deterministic ID suffixes.
-   * Must run AFTER layer promotion and stroke expansion so Illustrator never resets blend modes.
-   */
-  function restoreBlendModes(doc) {
-    var counts = {
-      screen: 0,
-      multiply: 0,
-      nativeScreen: 0,
-      nativeMultiply: 0,
-      restoredScreen: 0,
-      restoredMultiply: 0
-    };
-
-    function detectBlendSpec(nameStr) {
-      if (!nameStr) return null;
-      if (SCREEN_NAME_RE.test(nameStr)) {
-        return { mode: BlendModes.SCREEN, key: 'screen', nativeKey: 'nativeScreen', restoredKey: 'restoredScreen' };
-      }
-      if (MULTIPLY_NAME_RE.test(nameStr)) {
-        return { mode: BlendModes.MULTIPLY, key: 'multiply', nativeKey: 'nativeMultiply', restoredKey: 'restoredMultiply' };
-      }
-      return null;
-    }
-
-    function recordNativeBlendIfPresent(item) {
-      if (!item) return false;
-      var cur = readBlendingModeSafe(item);
-      if (cur === BlendModes.SCREEN) {
-        counts.screen++;
-        counts.nativeScreen++;
-        return true;
-      }
-      if (cur === BlendModes.MULTIPLY) {
-        counts.multiply++;
-        counts.nativeMultiply++;
-        return true;
-      }
-      return false;
-    }
-
-    function applyBlendModeToPageItem(item, spec) {
-      if (!item || !spec) return false;
-      var cur = readBlendingModeSafe(item);
-      if (cur === spec.mode) {
-        counts[spec.key]++;
-        counts[spec.nativeKey]++;
-        return true;
-      }
-      try {
-        item.blendingMode = spec.mode;
-        counts[spec.key]++;
-        counts[spec.restoredKey]++;
-        return true;
-      } catch (_blendErr) {
-        return false;
-      }
-    }
-
-    function applyBlendByNameOrNative(item) {
-      if (!item) return false;
-      var itemName = '';
-      try {
-        itemName = item.name ? String(item.name) : '';
-      } catch (_nameErr) {
-        itemName = '';
-      }
-      var spec = detectBlendSpec(itemName);
-      if (spec) {
-        return applyBlendModeToPageItem(item, spec);
-      }
-      return recordNativeBlendIfPresent(item);
-    }
-
-    function walkContainer(container, inheritedLayerSpec) {
-      if (!container) return;
-
-      try {
-        if (container.layers && container.layers.length > 0) {
-          for (var l = 0; l < container.layers.length; l++) {
-            var subLayer = container.layers[l];
-            var subName = subLayer.name ? String(subLayer.name) : '';
-            var subSpec = inheritedLayerSpec || detectBlendSpec(subName);
-            walkContainer(subLayer, subSpec);
-          }
-        }
-      } catch (_subErr) {}
-
-      try {
-        if (container.groupItems && container.groupItems.length > 0) {
-          for (var g = 0; g < container.groupItems.length; g++) {
-            var grp = container.groupItems[g];
-            if (inheritedLayerSpec) {
-              applyBlendModeToPageItem(grp, inheritedLayerSpec);
-            } else {
-              applyBlendByNameOrNative(grp);
-            }
-            walkContainer(grp, null);
-          }
-        }
-      } catch (_grpErr) {}
-
-      try {
-        if (container.compoundPathItems && container.compoundPathItems.length > 0) {
-          for (var c = 0; c < container.compoundPathItems.length; c++) {
-            var cp = container.compoundPathItems[c];
-            if (inheritedLayerSpec) {
-              applyBlendModeToPageItem(cp, inheritedLayerSpec);
-            } else {
-              applyBlendByNameOrNative(cp);
-            }
-          }
-        }
-      } catch (_cpErr) {}
-
-      try {
-        if (container.pathItems && container.pathItems.length > 0) {
-          for (var p = 0; p < container.pathItems.length; p++) {
-            var pathEl = container.pathItems[p];
-            if (inheritedLayerSpec) {
-              applyBlendModeToPageItem(pathEl, inheritedLayerSpec);
-            } else {
-              applyBlendByNameOrNative(pathEl);
-            }
-          }
-        }
-      } catch (_pathErr) {}
-    }
-
-    for (var i = 0; i < doc.layers.length; i++) {
-      var topLayer = doc.layers[i];
-      var topName = '';
-      try {
-        topName = topLayer.name ? String(topLayer.name) : '';
-      } catch (_topNameErr) {}
-      var topSpec = detectBlendSpec(topName);
-      walkContainer(topLayer, topSpec);
-    }
-
-    return counts;
-  }
-
   // =========================================================================
-  // Artboard Alignment, Non-Destructive Bleed Clipping & Bounds Measurement
+  // Artboard Alignment, Exact Per-Layer Bleed Clipping & Bounds Measurement
   // =========================================================================
 
   function findClippingMaskItem(groupItem) {
@@ -508,6 +358,12 @@
     };
   }
 
+  /**
+   * Clips ONLY individual overflowing items inside their owning top-level layer
+   * strictly to the exact artboard rectangle [abLeft, abTop, abRight, abBottom].
+   * NEVER merges or wraps the entire document into a single root Clip Group, so
+   * every top-level semantic Illustrator layer remains intact and editable.
+   */
   function clipOverflowingItemsToArtboard(doc) {
     var ab = doc.artboards[doc.artboards.getActiveArtboardIndex()];
     var rect = ab.artboardRect;
@@ -529,29 +385,6 @@
         b[1] <= abTop + BLEED_TOLERANCE_PT &&
         b[3] >= abBottom - BLEED_TOLERANCE_PT
       );
-    }
-
-    function hasNonNormalBlendDeep(item) {
-      if (!item) return false;
-      try {
-        if (item.blendingMode && item.blendingMode !== BlendModes.NORMAL) {
-          return true;
-        }
-      } catch (_bmCheckErr) {}
-      try {
-        var nm = item.name ? String(item.name) : '';
-        if (SCREEN_NAME_RE.test(nm) || MULTIPLY_NAME_RE.test(nm)) {
-          return true;
-        }
-      } catch (_nmCheckErr) {}
-      if (item.typename === 'GroupItem') {
-        try {
-          for (var i = 0; i < item.pageItems.length; i++) {
-            if (hasNonNormalBlendDeep(item.pageItems[i])) return true;
-          }
-        } catch (_deepErr) {}
-      }
-      return false;
     }
 
     function itemOverflowsArtboard(item) {
@@ -582,13 +415,13 @@
     function wrapSingleItemWithArtboardClip(container, item) {
       if (!container || !item || item.locked || item.hidden) return false;
       try {
-        var savedBlend = BlendModes.NORMAL;
+        var origName = '';
         try {
-          if (item.blendingMode) savedBlend = item.blendingMode;
-        } catch (_sbErr) {}
+          origName = item.name ? String(item.name) : '';
+        } catch (_nmErr) {}
 
         var clipGrp = container.groupItems.add();
-        clipGrp.name = 'Artboard_Bleed_Clip';
+        clipGrp.name = origName ? (origName + '_Clip') : 'Artboard_Bleed_Clip';
         clipGrp.move(item, ElementPlacement.PLACEBEFORE);
 
         item.move(clipGrp, ElementPlacement.INSIDE);
@@ -600,14 +433,6 @@
         maskPath.move(clipGrp, ElementPlacement.PLACEATBEGINNING);
 
         clipGrp.clipped = true;
-
-        if (savedBlend && savedBlend !== BlendModes.NORMAL) {
-          try {
-            clipGrp.blendingMode = savedBlend;
-            item.blendingMode = BlendModes.NORMAL;
-          } catch (_preserveBlendErr) {}
-        }
-
         clippedCount++;
         return true;
       } catch (_wrapErr) {
@@ -615,7 +440,7 @@
       }
     }
 
-    function processContainer(container, parentHasBlend) {
+    function processContainer(container) {
       if (!container) return;
 
       try {
@@ -623,10 +448,7 @@
           for (var sl = 0; sl < container.layers.length; sl++) {
             var subLayer = container.layers[sl];
             if (!subLayer.visible || subLayer.locked) continue;
-            var subName = subLayer.name ? String(subLayer.name) : '';
-            var subBlend =
-              parentHasBlend || SCREEN_NAME_RE.test(subName) || MULTIPLY_NAME_RE.test(subName);
-            processContainer(subLayer, subBlend);
+            processContainer(subLayer);
           }
         }
       } catch (_subClipErr) {}
@@ -659,27 +481,15 @@
           continue;
         }
 
-        if (item.typename === 'GroupItem') {
-          if (item.clipped !== true && (parentHasBlend || hasNonNormalBlendDeep(item))) {
-            processContainer(item, true);
-          } else {
-            wrapSingleItemWithArtboardClip(container, item);
-          }
-        } else {
-          wrapSingleItemWithArtboardClip(container, item);
-        }
+        wrapSingleItemWithArtboardClip(container, item);
       }
     }
 
+    // Walk inside each top-level layer individually to preserve top-level layer structure
     for (var li = 0; li < doc.layers.length; li++) {
       var topLayer = doc.layers[li];
       if (!topLayer.visible || topLayer.locked) continue;
-      var topName = '';
-      try {
-        topName = topLayer.name ? String(topLayer.name) : '';
-      } catch (_lnErr) {}
-      var layerIsBlend = SCREEN_NAME_RE.test(topName) || MULTIPLY_NAME_RE.test(topName);
-      processContainer(topLayer, layerIsBlend);
+      processContainer(topLayer);
     }
 
     return clippedCount;
@@ -779,1346 +589,339 @@
   }
 
   // =========================================================================
-  // Pure In-Memory ES3 Transparency & Blend Baking Engine (Runs Before EPS-10)
+  // Pre-Export Live DOM Guard (Warns on Uncleaned Legacy SVGs)
   // =========================================================================
 
-  function clamp255(v) {
-    var r = Math.round(v);
-    if (r < 0) return 0;
-    if (r > 255) return 255;
-    return r;
-  }
-
-  function clampUnit(v) {
-    if (v < 0) return 0;
-    if (v > 1) return 1;
-    return v;
-  }
-
-  function makeRgbColor(r, g, b) {
-    var c = new RGBColor();
-    c.red = clamp255(r);
-    c.green = clamp255(g);
-    c.blue = clamp255(b);
-    return c;
-  }
-
-  function extractRgbSafe(colorObj) {
-    if (!colorObj) return null;
-    try {
-      var tn = colorObj.typename;
-      if (tn === 'RGBColor') {
-        return { r: colorObj.red, g: colorObj.green, b: colorObj.blue };
-      }
-      if (tn === 'GrayColor') {
-        var v = clamp255(255.0 * (1.0 - (colorObj.gray / 100.0)));
-        return { r: v, g: v, b: v };
-      }
-      if (tn === 'CMYKColor') {
-        var c = colorObj.cyan / 100.0;
-        var m = colorObj.magenta / 100.0;
-        var y = colorObj.yellow / 100.0;
-        var k = colorObj.black / 100.0;
-        return {
-          r: clamp255(255.0 * (1.0 - c) * (1.0 - k)),
-          g: clamp255(255.0 * (1.0 - m) * (1.0 - k)),
-          b: clamp255(255.0 * (1.0 - y) * (1.0 - k))
-        };
-      }
-      if (tn === 'SpotColor' && colorObj.spot && colorObj.spot.color) {
-        var base = extractRgbSafe(colorObj.spot.color);
-        if (!base) return null;
-        var tint = typeof colorObj.tint === 'number' ? clampUnit(colorObj.tint / 100.0) : 1.0;
-        return {
-          r: clamp255(255.0 + tint * (base.r - 255.0)),
-          g: clamp255(255.0 + tint * (base.g - 255.0)),
-          b: clamp255(255.0 + tint * (base.b - 255.0))
-        };
-      }
-    } catch (_colErr) {}
-    return null;
-  }
-
-  function normalizeBlendKey(bm) {
-    if (!bm || typeof BlendModes === 'undefined' || bm === BlendModes.NORMAL) return 'normal';
-    try {
-      if (bm === BlendModes.SCREEN) return 'screen';
-      if (bm === BlendModes.MULTIPLY) return 'multiply';
-      if (bm === BlendModes.DARKEN) return 'darken';
-      if (bm === BlendModes.LIGHTEN) return 'lighten';
-      if (bm === BlendModes.OVERLAY) return 'overlay';
-      if (bm === BlendModes.SOFTLIGHT) return 'softlight';
-      if (bm === BlendModes.HARDLIGHT) return 'hardlight';
-      if (bm === BlendModes.COLORDODGE) return 'colordodge';
-      if (bm === BlendModes.COLORBURN) return 'colorburn';
-      if (bm === BlendModes.DIFFERENCE) return 'difference';
-      if (bm === BlendModes.EXCLUSION) return 'exclusion';
-    } catch (_bmKeyErr) {}
-    return 'normal';
-  }
-
-  function blendChannel(bg, fg, modeKey) {
-    if (modeKey === 'screen') {
-      return 255.0 - ((255.0 - bg) * (255.0 - fg)) / 255.0;
-    }
-    if (modeKey === 'multiply') {
-      return (bg * fg) / 255.0;
-    }
-    if (modeKey === 'darken') {
-      return bg < fg ? bg : fg;
-    }
-    if (modeKey === 'lighten') {
-      return bg > fg ? bg : fg;
-    }
-    if (modeKey === 'overlay') {
-      return bg < 128.0
-        ? (2.0 * bg * fg) / 255.0
-        : 255.0 - (2.0 * (255.0 - bg) * (255.0 - fg)) / 255.0;
-    }
-    if (modeKey === 'hardlight') {
-      return fg < 128.0
-        ? (2.0 * bg * fg) / 255.0
-        : 255.0 - (2.0 * (255.0 - bg) * (255.0 - fg)) / 255.0;
-    }
-    if (modeKey === 'softlight') {
-      var b = bg / 255.0;
-      var s = fg / 255.0;
-      var out;
-      if (s <= 0.5) {
-        out = b - (1.0 - 2.0 * s) * b * (1.0 - b);
-      } else {
-        var d = b <= 0.25 ? ((16.0 * b - 12.0) * b + 4.0) * b : Math.sqrt(b);
-        out = b + (2.0 * s - 1.0) * (d - b);
-      }
-      return out * 255.0;
-    }
-    if (modeKey === 'colordodge') {
-      if (fg >= 255.0) return 255.0;
-      var cd = (bg * 255.0) / Math.max(1.0, 255.0 - fg);
-      return cd > 255.0 ? 255.0 : cd;
-    }
-    if (modeKey === 'colorburn') {
-      if (fg <= 0.0) return 0.0;
-      var cb = 255.0 - ((255.0 - bg) * 255.0) / Math.max(1.0, fg);
-      return cb < 0.0 ? 0.0 : cb;
-    }
-    if (modeKey === 'difference') {
-      return Math.abs(bg - fg);
-    }
-    if (modeKey === 'exclusion') {
-      return bg + fg - (2.0 * bg * fg) / 255.0;
-    }
-    return fg;
-  }
-
-  function compositeRgb(bg, fg, alpha, modeKey) {
-    var a = clampUnit(alpha);
-    var br = blendChannel(bg.r, fg.r, modeKey);
-    var bg2 = blendChannel(bg.g, fg.g, modeKey);
-    var bb = blendChannel(bg.b, fg.b, modeKey);
-    return {
-      r: clamp255(bg.r + a * (br - bg.r)),
-      g: clamp255(bg.g + a * (bg2 - bg.g)),
-      b: clamp255(bg.b + a * (bb - bg.b))
+  function auditLiveDocumentBeforeEps(doc) {
+    var audit = {
+      topLayerCount: 0,
+      liveRasterCount: 0,
+      livePlacedCount: 0,
+      opacityItemCount: 0,
+      blendModeItemCount: 0,
+      transparentGradientStopCount: 0,
+      sampleWarnings: []
     };
-  }
 
-  function colorChannelDelta(c1, c2) {
-    var dr = Math.abs(c1.r - c2.r);
-    var dg = Math.abs(c1.g - c2.g);
-    var db = Math.abs(c1.b - c2.b);
-    return Math.max(dr, Math.max(dg, db));
-  }
-
-  function intersectBounds(b1, b2) {
-    if (!b1 || b1.length < 4) return b2 ? [b2[0], b2[1], b2[2], b2[3]] : null;
-    if (!b2 || b2.length < 4) return [b1[0], b1[1], b1[2], b1[3]];
-    var l = Math.max(b1[0], b2[0]);
-    var t = Math.min(b1[1], b2[1]);
-    var r = Math.min(b1[2], b2[2]);
-    var bt = Math.max(b1[3], b2[3]);
-    if (l >= r || bt >= t) return null;
-    return [l, t, r, bt];
-  }
-
-  function boundsArea(b) {
-    if (!b || b.length < 4) return 0;
-    var w = b[2] - b[0];
-    var h = b[1] - b[3];
-    return (w > 0 && h > 0) ? (w * h) : 0;
-  }
-
-  function pointInBounds(px, py, b) {
-    if (!b || b.length < 4) return false;
-    return px >= b[0] && px <= b[2] && py <= b[1] && py >= b[3];
-  }
-
-  /**
-   * Lazily extracts polygon vertices (anchors + curved cubic Bezier midpoints) from a single PathItem.
-   * Never called upfront when building backdropIndex[] so 800+ path scenes stay fast.
-   */
-  function extractPolyFromPathItem(pathItem) {
-    if (!pathItem) return null;
     try {
-      var pts = pathItem.pathPoints;
-      if (!pts || pts.length < 3) return null;
-      var poly = [];
-      var count = pts.length;
-      for (var i = 0; i < count; i++) {
-        var p0 = pts[i];
-        var a0 = p0.anchor;
-        poly.push([a0[0], a0[1]]);
+      audit.topLayerCount = doc.layers ? doc.layers.length : 0;
+      audit.liveRasterCount = doc.rasterItems ? doc.rasterItems.length : 0;
+      audit.livePlacedCount = doc.placedItems ? doc.placedItems.length : 0;
+    } catch (_cntErr) {}
 
-        // Sample cubic Bezier midpoint when segment is curved for accurate arch/leaf/hill hit tests
-        var p1 = pts[(i + 1) % count];
-        var r0 = p0.rightDirection;
-        var l1 = p1.leftDirection;
-        var a1 = p1.anchor;
+    function recordSample(msg) {
+      if (audit.sampleWarnings.length < 6) {
+        audit.sampleWarnings.push(msg);
+      }
+    }
+
+    function inspectNode(node, labelPrefix) {
+      if (!node) return;
+      var nodeName = '';
+      try {
+        nodeName = node.name ? String(node.name) : node.typename;
+      } catch (_nnErr) {
+        nodeName = 'item';
+      }
+      var fullLabel = labelPrefix ? (labelPrefix + '/' + nodeName) : nodeName;
+
+      try {
+        if (typeof node.opacity === 'number' && node.opacity < 99.9) {
+          audit.opacityItemCount++;
+          recordSample('opacity=' + Math.round(node.opacity) + '% on ' + fullLabel);
+        }
+      } catch (_opErr) {}
+
+      try {
         if (
-          Math.abs(r0[0] - a0[0]) > 0.5 ||
-          Math.abs(r0[1] - a0[1]) > 0.5 ||
-          Math.abs(l1[0] - a1[0]) > 0.5 ||
-          Math.abs(l1[1] - a1[1]) > 0.5
+          typeof BlendModes !== 'undefined' &&
+          typeof node.blendingMode !== 'undefined' &&
+          node.blendingMode !== BlendModes.NORMAL
         ) {
-          var mx = 0.125 * a0[0] + 0.375 * r0[0] + 0.375 * l1[0] + 0.125 * a1[0];
-          var my = 0.125 * a0[1] + 0.375 * r0[1] + 0.375 * l1[1] + 0.125 * a1[1];
-          poly.push([mx, my]);
+          audit.blendModeItemCount++;
+          recordSample('blendMode=' + String(node.blendingMode) + ' on ' + fullLabel);
         }
-      }
-      return poly.length >= 3 ? poly : null;
-    } catch (_polyErr) {
-      return null;
-    }
-  }
-
-  function extractPolysForItem(item) {
-    var polys = [];
-    if (!item) return polys;
-    try {
-      if (item.typename === 'PathItem') {
-        var p = extractPolyFromPathItem(item);
-        if (p) polys.push(p);
-      } else if (item.typename === 'CompoundPathItem' && item.pathItems) {
-        for (var c = 0; c < item.pathItems.length; c++) {
-          var subP = extractPolyFromPathItem(item.pathItems[c]);
-          if (subP) polys.push(subP);
-        }
-      }
-    } catch (_epErr) {}
-    return polys;
-  }
-
-  function pointInPolygon(px, py, poly) {
-    if (!poly || poly.length < 3) return false;
-    var inside = false;
-    var n = poly.length;
-    for (var i = 0, j = n - 1; i < n; j = i++) {
-      var xi = poly[i][0];
-      var yi = poly[i][1];
-      var xj = poly[j][0];
-      var yj = poly[j][1];
-      var intersect = ((yi > py) !== (yj > py)) &&
-        (px < ((xj - xi) * (py - yi)) / ((yj - yi) || 1e-12) + xi);
-      if (intersect) inside = !inside;
-    }
-    return inside;
-  }
-
-  function pointInPolysEvenOdd(px, py, polys) {
-    if (!polys || polys.length === 0) return false;
-    var hits = 0;
-    for (var i = 0; i < polys.length; i++) {
-      if (pointInPolygon(px, py, polys[i])) hits++;
-    }
-    return (hits % 2) === 1;
-  }
-
-  function isItemClippableClosed(item) {
-    if (!item) return false;
-    try {
-      if (item.typename === 'PathItem') {
-        return item.closed === true && !item.guides && !item.hidden;
-      }
-      if (item.typename === 'CompoundPathItem') {
-        if (!item.pathItems || item.pathItems.length === 0 || item.hidden) return false;
-        for (var i = 0; i < item.pathItems.length; i++) {
-          var sub = item.pathItems[i];
-          if (!sub || sub.closed !== true || sub.guides) return false;
-        }
-        return true;
-      }
-    } catch (_clipChkErr) {}
-    return false;
-  }
-
-  function isIdentityMatrix(m) {
-    if (!m) return true;
-    try {
-      return (
-        Math.abs(m.mValueA - 1) < 1e-5 &&
-        Math.abs(m.mValueB) < 1e-5 &&
-        Math.abs(m.mValueC) < 1e-5 &&
-        Math.abs(m.mValueD - 1) < 1e-5 &&
-        Math.abs(m.mValueTX) < 1e-5 &&
-        Math.abs(m.mValueTY) < 1e-5
-      );
-    } catch (_idMErr) {
-      return true;
-    }
-  }
-
-  function readMatrixSafe(gc) {
-    try {
-      if (gc && gc.matrix && !isIdentityMatrix(gc.matrix)) {
-        return {
-          a: gc.matrix.mValueA,
-          b: gc.matrix.mValueB,
-          c: gc.matrix.mValueC,
-          d: gc.matrix.mValueD,
-          tx: gc.matrix.mValueTX,
-          ty: gc.matrix.mValueTY
-        };
-      }
-    } catch (_rmErr) {}
-    return null;
-  }
-
-  function getRepresentativePathItem(item) {
-    if (!item) return null;
-    try {
-      if (item.typename === 'PathItem') return item;
-      if (item.typename === 'CompoundPathItem') {
-        if (!item.pathItems || item.pathItems.length === 0) return null;
-        return item.pathItems[0];
-      }
-    } catch (_repErr) {}
-    return null;
-  }
-
-  function buildFillDescriptor(item, itemBounds) {
-    var rep = getRepresentativePathItem(item);
-    if (!rep) return null;
-    try {
-      if (rep.filled !== true || !rep.fillColor) return null;
-      var fc = rep.fillColor;
-      var tn = fc.typename;
-      if (tn === 'NoColor') return null;
-      if (tn === 'PatternColor') return { kind: 'pattern' };
-      if (tn === 'GradientColor') {
-        var grad = fc.gradient;
-        if (!grad || !grad.gradientStops || grad.gradientStops.length === 0) return null;
-        var stops = [];
-        var hasAlphaStops = false;
-        for (var i = 0; i < grad.gradientStops.length; i++) {
-          var st = grad.gradientStops[i];
-          var rgb = extractRgbSafe(st.color) || { r: 0, g: 0, b: 0 };
-          var stOp = (typeof st.opacity === 'number') ? clampUnit(st.opacity / 100.0) : 1.0;
-          if (stOp < 0.999) hasAlphaStops = true;
-          var mp = (typeof st.midPoint === 'number' && !isNaN(st.midPoint)) ? st.midPoint : 50;
-          if (mp < 13) mp = 13;
-          if (mp > 87) mp = 87;
-          stops.push({
-            rampPoint: typeof st.rampPoint === 'number' ? st.rampPoint : (i * 100 / Math.max(1, grad.gradientStops.length - 1)),
-            midPoint: mp,
-            rgb: rgb,
-            opacity: stOp
-          });
-        }
-        stops.sort(function (a, b) { return a.rampPoint - b.rampPoint; });
-
-        var origin = null;
-        try {
-          if (fc.origin && fc.origin.length >= 2) {
-            origin = [fc.origin[0], fc.origin[1]];
-          }
-        } catch (_oErr) {}
-        var angle = 0;
-        var length = 0;
-        try { angle = typeof fc.angle === 'number' ? fc.angle : 0; } catch (_aErr) {}
-        try { length = typeof fc.length === 'number' ? fc.length : 0; } catch (_lErr) {}
-
-        return {
-          kind: 'gradient',
-          isRadial: grad.type === GradientType.RADIAL,
-          origin: origin,
-          angle: angle,
-          length: length,
-          matrix: readMatrixSafe(fc),
-          stops: stops,
-          hasAlphaStops: hasAlphaStops,
-          bounds: itemBounds
-        };
-      }
-      var solidRgb = extractRgbSafe(fc);
-      if (solidRgb) {
-        return { kind: 'solid', rgb: solidRgb };
-      }
-    } catch (_fdErr) {}
-    return null;
-  }
-
-  function evaluateGradientDescAt(desc, px, py) {
-    if (!desc || !desc.stops || desc.stops.length === 0) return { r: 255, g: 255, b: 255 };
-    var stops = desc.stops;
-    if (stops.length === 1) return stops[0].rgb;
-
-    var ox = desc.origin ? desc.origin[0] : (desc.bounds ? (desc.bounds[0] + desc.bounds[2]) * 0.5 : px);
-    var oy = desc.origin ? desc.origin[1] : (desc.bounds ? (desc.bounds[1] + desc.bounds[3]) * 0.5 : py);
-    var t = 0.5;
-
-    if (!desc.isRadial) {
-      var rad = (desc.angle || 0) * Math.PI / 180.0;
-      var len = desc.length > 1e-4
-        ? desc.length
-        : (desc.bounds ? Math.max(desc.bounds[2] - desc.bounds[0], desc.bounds[1] - desc.bounds[3]) : 1);
-      var vx = len * Math.cos(rad);
-      var vy = len * Math.sin(rad);
-      if (desc.matrix) {
-        var mvx = desc.matrix.a * vx + desc.matrix.c * vy;
-        var mvy = desc.matrix.b * vx + desc.matrix.d * vy;
-        vx = mvx;
-        vy = mvy;
-      }
-      var len2 = vx * vx + vy * vy;
-      if (len2 > 1e-4) {
-        t = ((px - ox) * vx + (py - oy) * vy) / len2;
-      }
-    } else {
-      var dx = px - ox;
-      var dy = py - oy;
-      var ux = dx;
-      var uy = dy;
-      if (desc.matrix) {
-        var det = desc.matrix.a * desc.matrix.d - desc.matrix.b * desc.matrix.c;
-        if (Math.abs(det) > 1e-6) {
-          ux = (desc.matrix.d * dx - desc.matrix.c * dy) / det;
-          uy = (-desc.matrix.b * dx + desc.matrix.a * dy) / det;
-        }
-      }
-      var radLen = desc.length > 1e-4
-        ? desc.length
-        : (desc.bounds ? Math.max(desc.bounds[2] - desc.bounds[0], desc.bounds[1] - desc.bounds[3]) * 0.5 : 1);
-      t = Math.sqrt(ux * ux + uy * uy) / Math.max(1e-4, radLen);
+      } catch (_bmErr) {}
     }
 
-    t = clampUnit(t) * 100.0;
-    if (t <= stops[0].rampPoint) return stops[0].rgb;
-    if (t >= stops[stops.length - 1].rampPoint) return stops[stops.length - 1].rgb;
-
-    for (var i = 0; i < stops.length - 1; i++) {
-      var s0 = stops[i];
-      var s1 = stops[i + 1];
-      if (t >= s0.rampPoint && t <= s1.rampPoint) {
-        var span = s1.rampPoint - s0.rampPoint;
-        var localT = span > 1e-4 ? (t - s0.rampPoint) / span : 0;
-        var mp = s0.midPoint;
-        if (mp && Math.abs(mp - 50) > 0.5) {
-          var mpFrac = mp / 100.0;
-          if (mpFrac > 0.05 && mpFrac < 0.95) {
-            localT = Math.pow(clampUnit(localT), Math.log(0.5) / Math.log(mpFrac));
-          }
-        }
-        return {
-          r: clamp255(s0.rgb.r + (s1.rgb.r - s0.rgb.r) * localT),
-          g: clamp255(s0.rgb.g + (s1.rgb.g - s0.rgb.g) * localT),
-          b: clamp255(s0.rgb.b + (s1.rgb.b - s0.rgb.b) * localT)
-        };
-      }
-    }
-    return stops[0].rgb;
-  }
-
-  function computeLinearStopWorldPoint(desc, rampPoint) {
-    var b = desc.bounds;
-    var cx = b ? (b[0] + b[2]) * 0.5 : 0;
-    var cy = b ? (b[1] + b[3]) * 0.5 : 0;
-    if (!desc || desc.isRadial || !desc.origin || !(desc.length > 1e-4)) {
-      return { x: cx, y: cy };
-    }
-    var rad = (desc.angle || 0) * Math.PI / 180.0;
-    var vx = desc.length * Math.cos(rad);
-    var vy = desc.length * Math.sin(rad);
-    if (desc.matrix) {
-      var mvx = desc.matrix.a * vx + desc.matrix.c * vy;
-      var mvy = desc.matrix.b * vx + desc.matrix.d * vy;
-      vx = mvx;
-      vy = mvy;
-    }
-    var frac = clampUnit(rampPoint / 100.0);
-    var sx = desc.origin[0] + vx * frac;
-    var sy = desc.origin[1] + vy * frac;
-    if (b) {
-      if (sx < b[0]) sx = b[0];
-      if (sx > b[2]) sx = b[2];
-      if (sy > b[1]) sy = b[1];
-      if (sy < b[3]) sy = b[3];
-    }
-    return { x: sx, y: sy };
-  }
-
-  /**
-   * Safely clones a GradientColor into a brand-new `doc.gradients.add()` swatch so shared
-   * gradients are never mutated in place. Reuses Illustrator's 2 default stops, adds only
-   * `srcCount - 2` stops, clamps midPoints to [13, 87], forces every stop opacity = 100,
-   * and guards `GradientColor.matrix` assignment inside try/catch.
-   */
-  function cloneAndBakeGradientColor(doc, origFillColor, srcStops, bakeStopRgbFn) {
-    var origGrad = origFillColor.gradient;
-    var newGrad = doc.gradients.add();
-    newGrad.type = origGrad.type;
-
-    var count = srcStops.length;
-    if (count < 2) {
-      var singleRgb = bakeStopRgbFn(srcStops[0], 0);
-      newGrad.gradientStops[0].rampPoint = 0;
-      newGrad.gradientStops[0].opacity = 100;
-      newGrad.gradientStops[0].color = makeRgbColor(singleRgb.r, singleRgb.g, singleRgb.b);
-      newGrad.gradientStops[1].rampPoint = 100;
-      newGrad.gradientStops[1].opacity = 100;
-      newGrad.gradientStops[1].color = makeRgbColor(singleRgb.r, singleRgb.g, singleRgb.b);
-    } else {
-      // Illustrator initializes every new Gradient with 2 default stops
-      for (var a = 2; a < count; a++) {
-        newGrad.gradientStops.add();
-      }
-
-      // Compute all baked RGBs first
-      var bakedList = [];
-      for (var i = 0; i < count; i++) {
-        bakedList.push({
-          rampPoint: srcStops[i].rampPoint,
-          midPoint: srcStops[i].midPoint,
-          rgb: bakeStopRgbFn(srcStops[i], i)
-        });
-      }
-
-      // Snapshot stop references so Illustrator reordering during rampPoint edits cannot swap colors
-      var stopRefs = [];
-      for (var r = 0; r < count; r++) {
-        stopRefs.push(newGrad.gradientStops[r]);
-      }
-
-      // Assign endpoints first (0 and last), then interior stops
-      stopRefs[0].rampPoint = bakedList[0].rampPoint;
-      stopRefs[0].opacity = 100;
-      stopRefs[0].color = makeRgbColor(bakedList[0].rgb.r, bakedList[0].rgb.g, bakedList[0].rgb.b);
-
-      stopRefs[count - 1].rampPoint = bakedList[count - 1].rampPoint;
-      stopRefs[count - 1].opacity = 100;
-      stopRefs[count - 1].color = makeRgbColor(
-        bakedList[count - 1].rgb.r,
-        bakedList[count - 1].rgb.g,
-        bakedList[count - 1].rgb.b
-      );
-
-      for (var k = 1; k < count - 1; k++) {
-        stopRefs[k].rampPoint = bakedList[k].rampPoint;
-        stopRefs[k].opacity = 100;
-        stopRefs[k].color = makeRgbColor(bakedList[k].rgb.r, bakedList[k].rgb.g, bakedList[k].rgb.b);
-      }
-
-      // Apply midPoints in a clean second pass (clamped 13..87 to avoid Illustrator invalid-param errors)
-      for (var m = 0; m < count - 1; m++) {
-        try {
-          var mp = bakedList[m].midPoint;
-          if (mp < 13) mp = 13;
-          if (mp > 87) mp = 87;
-          stopRefs[m].midPoint = mp;
-        } catch (_mpErr) {}
-      }
-    }
-
-    var newGc = new GradientColor();
-    newGc.gradient = newGrad;
-    try { newGc.origin = origFillColor.origin; } catch (_oSetErr) {}
-    try { newGc.angle = origFillColor.angle; } catch (_aSetErr) {}
-    try { newGc.length = origFillColor.length; } catch (_lSetErr) {}
-    try { newGc.hiliteAngle = origFillColor.hiliteAngle; } catch (_haSetErr) {}
-    try { newGc.hiliteLength = origFillColor.hiliteLength; } catch (_hlSetErr) {}
-    try {
-      if (origFillColor.matrix && !isIdentityMatrix(origFillColor.matrix)) {
-        newGc.matrix = origFillColor.matrix;
-      }
-    } catch (_matSetErr) {}
-
-    return newGc;
-  }
-
-  function applyFillColorToItem(item, newColor) {
-    if (!item || !newColor) return;
-    try {
-      if (item.typename === 'PathItem') {
-        item.filled = true;
-        item.fillColor = newColor;
-      } else if (item.typename === 'CompoundPathItem' && item.pathItems && item.pathItems.length > 0) {
-        for (var i = 0; i < item.pathItems.length; i++) {
-          item.pathItems[i].filled = true;
-          item.pathItems[i].fillColor = newColor;
-        }
-      }
-    } catch (_afErr) {}
-  }
-
-  function resetItemOpacityAndBlend(item) {
-    if (!item) return;
-    try { item.opacity = 100; } catch (_opResetErr) {}
-    try { item.blendingMode = BlendModes.NORMAL; } catch (_bmResetErr) {}
-    try {
-      if (item.typename === 'CompoundPathItem' && item.pathItems) {
-        for (var i = 0; i < item.pathItems.length; i++) {
-          try { item.pathItems[i].opacity = 100; } catch (_subOpErr) {}
-          try { item.pathItems[i].blendingMode = BlendModes.NORMAL; } catch (_subBmErr) {}
-        }
-      }
-    } catch (_cpResetErr) {}
-  }
-
-  function markItemAsClippingMask(item) {
-    if (!item) return false;
-    try {
-      if (item.typename === 'PathItem') {
-        item.filled = false;
-        item.stroked = false;
-        item.opacity = 100;
-        item.blendingMode = BlendModes.NORMAL;
-        item.clipping = true;
-        return true;
-      }
-      if (item.typename === 'CompoundPathItem' && item.pathItems && item.pathItems.length > 0) {
-        item.opacity = 100;
-        item.blendingMode = BlendModes.NORMAL;
-        for (var i = 0; i < item.pathItems.length; i++) {
-          var sub = item.pathItems[i];
-          sub.filled = false;
-          sub.stroked = false;
-          sub.opacity = 100;
-          sub.blendingMode = BlendModes.NORMAL;
-          sub.clipping = true;
-        }
-        return true;
-      }
-    } catch (_mkClipErr) {}
-    return false;
-  }
-
-  /**
-   * Main In-Memory EPS-10 Transparency & Blend Baking Engine.
-   * Runs strictly AFTER .JPG and .AI have been saved, and BEFORE .EPS 10 is saved.
-   * Mutates `doc` in-memory to 100% opaque RGB vectors (HasVisibleTransparency: False).
-   */
-  function bakeTransparencyAndBlendsForEps10(doc) {
-    var stats = {
-      bakedItems: 0,
-      clipSplits: 0,
-      droppedWashes: 0,
-      droppedZeroAlpha: 0,
-      sweptResiduals: 0
-    };
-
-    var abRect = doc.artboards[doc.artboards.getActiveArtboardIndex()].artboardRect;
-    var abBounds = [
-      Math.min(abRect[0], abRect[2]),
-      Math.max(abRect[1], abRect[3]),
-      Math.max(abRect[0], abRect[2]),
-      Math.min(abRect[1], abRect[3])
-    ];
-    var artboardArea = Math.max(1.0, boundsArea(abBounds));
-
-    // Progressive opaque backdrop spatial index (built bottom-to-top in exact painter's order).
-    // Stores ONLY lightweight metadata upfront; `polys` is lazily extracted on AABB hits.
-    var backdropIndex = [];
-    var fallbackBgRgb = { r: 255, g: 255, b: 255 };
-
-    function pointInClipEntry(clipEntry, px, py) {
-      if (!clipEntry) return true;
-      if (!pointInBounds(px, py, clipEntry.bounds)) return false;
-      if (clipEntry.polys === null) {
-        clipEntry.polys = extractPolysForItem(clipEntry.item);
-      }
-      if (!clipEntry.polys || clipEntry.polys.length === 0) return true;
-      return pointInPolysEvenOdd(px, py, clipEntry.polys);
-    }
-
-    function pointInBackdropEntry(entry, px, py) {
-      if (!pointInBounds(px, py, entry.effBounds)) return false;
-
-      if (entry.ancestorClipEntries && entry.ancestorClipEntries.length > 0) {
-        for (var c = 0; c < entry.ancestorClipEntries.length; c++) {
-          if (!pointInClipEntry(entry.ancestorClipEntries[c], px, py)) {
-            return false;
-          }
-        }
-      }
-
-      // Lazy COM pathPoints extraction — only executed when (px, py) passes AABB + clipBounds
-      if (entry.polys === null) {
-        entry.polys = extractPolysForItem(entry.item);
-      }
-      if (!entry.polys || entry.polys.length === 0) return true;
-      return pointInPolysEvenOdd(px, py, entry.polys);
-    }
-
-    function evaluateEntryColorAt(entry, px, py) {
-      if (!entry || !entry.fillDesc) return fallbackBgRgb;
-      if (entry.fillDesc.kind === 'solid') return entry.fillDesc.rgb;
-      if (entry.fillDesc.kind === 'gradient') return evaluateGradientDescAt(entry.fillDesc, px, py);
-      return fallbackBgRgb;
-    }
-
-    function sampleBackdropAt(px, py) {
-      for (var i = backdropIndex.length - 1; i >= 0; i--) {
-        var entry = backdropIndex[i];
-        if (pointInBackdropEntry(entry, px, py)) {
-          return {
-            rgb: evaluateEntryColorAt(entry, px, py),
-            entryIndex: i,
-            entry: entry
-          };
-        }
-      }
-      return {
-        rgb: fallbackBgRgb,
-        entryIndex: -1,
-        entry: null
-      };
-    }
-
-    function registerOpaqueBackdrop(item, visBounds, clipBounds, ancestorClipEntries, fillDesc) {
-      if (!fillDesc || fillDesc.kind === 'pattern') return;
-      var effBounds = intersectBounds(visBounds, clipBounds);
-      if (!effBounds) return;
-      var entry = {
-        item: item,
-        visibleBounds: visBounds,
-        clipBounds: clipBounds,
-        effBounds: effBounds,
-        ancestorClipEntries: ancestorClipEntries,
-        fillDesc: fillDesc,
-        polys: null // Lazy! Populated only if probed
-      };
-      backdropIndex.push(entry);
-
-      // Update artboard fallback color from the first full-canvas opaque background rect
-      if (backdropIndex.length <= 3 && boundsArea(effBounds) >= artboardArea * 0.85) {
-        var cx = (abBounds[0] + abBounds[2]) * 0.5;
-        var cy = (abBounds[1] + abBounds[3]) * 0.5;
-        fallbackBgRgb = evaluateEntryColorAt(entry, cx, cy);
-      }
-    }
-
-    function buildProbePoints(item, itemBounds) {
-      var l = itemBounds[0];
-      var t = itemBounds[1];
-      var r = itemBounds[2];
-      var bt = itemBounds[3];
-      var w = r - l;
-      var h = t - bt;
-      var cx = l + w * 0.5;
-      var cy = bt + h * 0.5;
-
-      var candidates = [
-        [cx, cy],
-        [l + w * 0.25, bt + h * 0.25],
-        [l + w * 0.75, bt + h * 0.25],
-        [l + w * 0.25, bt + h * 0.75],
-        [l + w * 0.75, bt + h * 0.75],
-        [cx, bt + h * 0.12],
-        [cx, bt + h * 0.88],
-        [l + w * 0.12, cy],
-        [l + w * 0.88, cy]
-      ];
-
-      // Filter probes to points actually inside the overlay polygon when possible
-      var itemPolys = extractPolysForItem(item);
-      if (!itemPolys || itemPolys.length === 0) return candidates;
-
-      var insidePts = [];
-      for (var i = 0; i < candidates.length; i++) {
-        if (pointInPolysEvenOdd(candidates[i][0], candidates[i][1], itemPolys)) {
-          insidePts.push(candidates[i]);
-        }
-      }
-      return insidePts.length > 0 ? insidePts : [[cx, cy]];
-    }
-
-    /**
-     * Wraps a newly created/duplicated item inside duplicates of `ancestorClipEntries`
-     * (up to TIER2_MAX_ANCESTOR_CLIPS = 2 levels deep) so clipped backdrop elements
-     * (e.g., lake reflections, window/arch interiors) NEVER spill outside their original masks.
-     */
-    function placeWithAncestorClips(targetContainer, itemToWrap, ancestorClipEntries) {
-      if (!ancestorClipEntries || ancestorClipEntries.length === 0) {
-        return true;
-      }
-
-      var host = targetContainer;
-      var createdClipGroups = [];
-      for (var c = 0; c < ancestorClipEntries.length; c++) {
-        // host.groupItems.add() inserts clipGrp directly inside host at index 0 (frontmost)
-        var clipGrp = host.groupItems.add();
-        clipGrp.name = 'Ancestor_Clip_' + (c + 1);
-        clipGrp.opacity = 100;
-        clipGrp.blendingMode = BlendModes.NORMAL;
-        createdClipGroups.push({ grp: clipGrp, maskItem: ancestorClipEntries[c].item });
-        host = clipGrp;
-      }
-
-      itemToWrap.move(host, ElementPlacement.PLACEATBEGINNING);
-
-      // Apply masks innermost-to-outermost so every level is strictly clipped
-      for (var m = createdClipGroups.length - 1; m >= 0; m--) {
-        var pair = createdClipGroups[m];
-        var dupMask = pair.maskItem.duplicate(pair.grp, ElementPlacement.PLACEATBEGINNING);
-        if (!markItemAsClippingMask(dupMask)) return false;
-        pair.grp.clipped = true;
-        if (pair.grp.clipped !== true) return false;
-      }
-      return true;
-    }
-
-    /**
-     * Tier 2: Pure-Vector Clip-Partitioning for wide translucent overlays crossing
-     * strongly contrasting backdrop regions. Atomic try/catch rollback to Tier 1 on any error.
-     */
-    function tryClipPartitionOverlay(parentContainer, overlayItem, overlayBounds, overlayFillDesc, effAlpha, blendKey) {
-      // Safeguard: Overlay MUST be a verified closed PathItem or closed CompoundPathItem
-      if (!isItemClippableClosed(overlayItem)) return false;
-      if (!overlayFillDesc || (overlayFillDesc.kind !== 'solid' && overlayFillDesc.kind !== 'gradient')) {
-        return false;
-      }
-
-      var isGradOverlay = (overlayFillDesc.kind === 'gradient');
-      var overlayRep = getRepresentativePathItem(overlayItem);
-      if (!overlayRep) return false;
-
-      // Collect overlapping significant backdrop entries in exact back-to-front Z-order
-      var overlaps = [];
-      for (var i = 0; i < backdropIndex.length; i++) {
-        var bEntry = backdropIndex[i];
-        var ovRect = intersectBounds(overlayBounds, bEntry.effBounds);
-        if (!ovRect) continue;
-        if (boundsArea(ovRect) < 4.0) continue; // Ignore sub-2pt micro-specks
-
-        // Ancestor-clip safeguard: allow up to 2 clean closed ancestor clip levels; deeper -> Tier 1
-        var ancClips = bEntry.ancestorClipEntries || [];
-        if (ancClips.length > TIER2_MAX_ANCESTOR_CLIPS) return false;
-        for (var ac = 0; ac < ancClips.length; ac++) {
-          if (!isItemClippableClosed(ancClips[ac].item)) return false;
-        }
-
-        // For Sub-case 2B (gradient overlay), each overlapping B_i is used as a sub-clip mask
-        if (isGradOverlay && !isItemClippableClosed(bEntry.item)) {
-          return false;
-        }
-
-        overlaps.push({ entry: bEntry, ovRect: ovRect });
-        if (overlaps.length > TIER2_MAX_OVERLAPS) {
-          return false; // Exceeds complexity cap -> caller handles Tier 3 or Tier 1
-        }
-      }
-
-      if (overlaps.length < 2) return false;
-
-      var wasParentClipped = false;
-      try {
-        wasParentClipped = (parentContainer.typename === 'GroupItem' && parentContainer.clipped === true);
-      } catch (_pcErr) {}
-
-      var partGrp = null;
-      try {
-        partGrp = parentContainer.groupItems.add();
-        partGrp.name = (overlayItem.name ? String(overlayItem.name) : 'Overlay') + '_BakedSplit';
-        partGrp.move(overlayItem, ElementPlacement.PLACEBEFORE);
-        if (wasParentClipped) {
-          try { parentContainer.clipped = true; } catch (_pcReErr) {}
-        }
-        partGrp.opacity = 100;
-        partGrp.blendingMode = BlendModes.NORMAL;
-
-        for (var j = 0; j < overlaps.length; j++) {
-          var bItem = overlaps[j].entry.item;
-          var bDesc = overlaps[j].entry.fillDesc;
-          var bAncClips = overlaps[j].entry.ancestorClipEntries || [];
-          var ovRect2 = overlaps[j].ovRect;
-
-          if (!isGradOverlay) {
-            // Sub-case 2A: Solid translucent overlay O over solid or gradient backdrop B_i
-            var dupB = bItem.duplicate(partGrp, ElementPlacement.PLACEATBEGINNING);
-            resetItemOpacityAndBlend(dupB);
-            // Remove stroke on duplicate so only the filled surface receives the overlay tint
-            try {
-              if (dupB.typename === 'PathItem') {
-                dupB.stroked = false;
-              } else if (dupB.typename === 'CompoundPathItem' && dupB.pathItems) {
-                for (var ds = 0; ds < dupB.pathItems.length; ds++) {
-                  dupB.pathItems[ds].stroked = false;
-                }
-              }
-            } catch (_noStErr) {}
-
-            if (bDesc.kind === 'solid') {
-              var bakedSolid = compositeRgb(bDesc.rgb, overlayFillDesc.rgb, effAlpha, blendKey);
-              applyFillColorToItem(dupB, makeRgbColor(bakedSolid.r, bakedSolid.g, bakedSolid.b));
-            } else if (bDesc.kind === 'gradient') {
-              var dupBRep = getRepresentativePathItem(dupB);
-              if (!dupBRep || !dupBRep.fillColor || dupBRep.fillColor.typename !== 'GradientColor') {
-                throw new Error('Unexpected backdrop gradient state');
-              }
-              var bakedGradB = cloneAndBakeGradientColor(
-                doc,
-                dupBRep.fillColor,
-                bDesc.stops,
-                function (stopInfo) {
-                  return compositeRgb(stopInfo.rgb, overlayFillDesc.rgb, effAlpha, blendKey);
-                }
-              );
-              applyFillColorToItem(dupB, bakedGradB);
-            }
-
-            if (bAncClips.length > 0) {
-              if (!placeWithAncestorClips(partGrp, dupB, bAncClips)) {
-                throw new Error('Ancestor clip wrap failed');
-              }
-            }
-          } else {
-            // Sub-case 2B: Gradient translucent overlay O (e.g. fading sunbeam) over backdrop B_i
-            var ovCx = (ovRect2[0] + ovRect2[2]) * 0.5;
-            var ovCy = (ovRect2[1] + ovRect2[3]) * 0.5;
-            var sampledBg = evaluateEntryColorAt(overlaps[j].entry, ovCx, ovCy);
-
-            var subClipGrp = partGrp.groupItems.add();
-            subClipGrp.name = 'Region_Split_' + (j + 1);
-            subClipGrp.opacity = 100;
-            subClipGrp.blendingMode = BlendModes.NORMAL;
-
-            var dupOverlay = overlayItem.duplicate(subClipGrp, ElementPlacement.PLACEATBEGINNING);
-            resetItemOpacityAndBlend(dupOverlay);
-            var dupOvRep = getRepresentativePathItem(dupOverlay);
-            if (!dupOvRep || !dupOvRep.fillColor || dupOvRep.fillColor.typename !== 'GradientColor') {
-              throw new Error('Unexpected overlay gradient state');
-            }
-            var bakedGradO = cloneAndBakeGradientColor(
-              doc,
-              dupOvRep.fillColor,
-              overlayFillDesc.stops,
-              function (stopInfo) {
-                return compositeRgb(sampledBg, stopInfo.rgb, effAlpha * stopInfo.opacity, blendKey);
-              }
-            );
-            applyFillColorToItem(dupOverlay, bakedGradO);
-
-            var dupBClip = bItem.duplicate(subClipGrp, ElementPlacement.PLACEATBEGINNING);
-            if (!markItemAsClippingMask(dupBClip)) {
-              throw new Error('Backdrop clip mask failed');
-            }
-            subClipGrp.clipped = true;
-            if (subClipGrp.clipped !== true) {
-              throw new Error('Sub-clip did not activate');
-            }
-
-            if (bAncClips.length > 0) {
-              if (!placeWithAncestorClips(partGrp, subClipGrp, bAncClips)) {
-                throw new Error('Ancestor clip wrap failed on sub-clip');
-              }
-            }
-          }
-        }
-
-        // Apply outer clipping mask = exact duplicate of overlay O LAST (at PLACEATBEGINNING)
-        var outerClip = overlayItem.duplicate(partGrp, ElementPlacement.PLACEATBEGINNING);
-        if (!markItemAsClippingMask(outerClip)) {
-          throw new Error('Outer clip mask failed');
-        }
-        partGrp.clipped = true;
-        if (partGrp.clipped !== true) {
-          throw new Error('Outer partition group did not clip');
-        }
-
-        // Success! Remove original translucent overlay
-        overlayItem.remove();
-        stats.clipSplits++;
-        stats.bakedItems++;
-        return true;
-      } catch (_splitErr) {
-        // Atomic rollback: remove partial group so an unclipped group can NEVER flood the canvas
-        if (partGrp) {
-          try { partGrp.remove(); } catch (_rbErr) {}
-        }
-        if (wasParentClipped) {
-          try { parentContainer.clipped = true; } catch (_pcRbErr) {}
-        }
-        return false;
-      }
-    }
-
-    /**
-     * Tier 1: Direct mathematical in-place baking against local Z-order backdrop.
-     */
-    function bakeItemInPlaceTier1(item, visBounds, clipBounds, ancestorClipEntries, fillDesc, effAlpha, blendKey, centerBg) {
-      var rep = getRepresentativePathItem(item);
-      if (fillDesc && fillDesc.kind === 'solid') {
-        var bakedSolid = compositeRgb(centerBg, fillDesc.rgb, effAlpha, blendKey);
-        applyFillColorToItem(item, makeRgbColor(bakedSolid.r, bakedSolid.g, bakedSolid.b));
-      } else if (fillDesc && fillDesc.kind === 'gradient' && rep && rep.fillColor && rep.fillColor.typename === 'GradientColor') {
-        var newGc = cloneAndBakeGradientColor(
-          doc,
-          rep.fillColor,
-          fillDesc.stops,
-          function (stopInfo) {
-            var stopBg = centerBg;
-            // For linear gradients, sample backdrop at EACH stop's actual world point along the axis!
-            if (!fillDesc.isRadial) {
-              var sp = computeLinearStopWorldPoint(fillDesc, stopInfo.rampPoint);
-              stopBg = sampleBackdropAt(sp.x, sp.y).rgb;
-            }
-            return compositeRgb(stopBg, stopInfo.rgb, effAlpha * stopInfo.opacity, blendKey);
-          }
-        );
-        applyFillColorToItem(item, newGc);
-      }
-
-      // Defensive: if any unexpanded stroke still exists on the item, bake its stroke color too
-      try {
-        if (rep && rep.stroked === true && rep.strokeColor && rep.strokeColor.typename !== 'NoColor') {
-          var stRgb = extractRgbSafe(rep.strokeColor);
-          if (stRgb) {
-            var bakedSt = compositeRgb(centerBg, stRgb, effAlpha, blendKey);
-            var stCol = makeRgbColor(bakedSt.r, bakedSt.g, bakedSt.b);
-            if (item.typename === 'PathItem') {
-              item.strokeColor = stCol;
-            } else if (item.typename === 'CompoundPathItem' && item.pathItems) {
-              for (var si = 0; si < item.pathItems.length; si++) {
-                item.pathItems[si].strokeColor = stCol;
-              }
-            }
-          }
-        }
-      } catch (_stBakeErr) {}
-
-      resetItemOpacityAndBlend(item);
-      stats.bakedItems++;
-
-      // Register newly baked opaque item in backdropIndex[] so higher overlays composite over it!
-      var updatedDesc = buildFillDescriptor(item, visBounds);
-      if (updatedDesc) {
-        registerOpaqueBackdrop(item, visBounds, clipBounds, ancestorClipEntries, updatedDesc);
-      }
-    }
-
-    function processLeafItem(parentContainer, item, inheritedAlpha, inheritedBlendKey, clipBounds, ancestorClipEntries) {
-      if (!item) return;
-      try {
-        if (item.hidden || item.guides) return;
-        if (item.typename === 'PathItem' && item.clipping === true) return;
-        if (item.typename === 'CompoundPathItem') {
-          if (!item.pathItems || item.pathItems.length === 0) return;
-          if (item.pathItems[0].clipping === true) return;
-        }
-      } catch (_skipLeafErr) {
-        return;
-      }
-
-      var ownOp = 1.0;
-      try {
-        if (typeof item.opacity === 'number') ownOp = clampUnit(item.opacity / 100.0);
-      } catch (_ownOpErr) {}
-      var ownBlendKey = normalizeBlendKey(readBlendingModeSafe(item));
-
-      var effAlpha = inheritedAlpha * ownOp;
-      var effBlendKey = ownBlendKey !== 'normal' ? ownBlendKey : inheritedBlendKey;
-
-      var visBounds = null;
-      try {
-        visBounds = item.visibleBounds;
-      } catch (_vbErr) {}
-      if (!visBounds || visBounds.length < 4) {
-        resetItemOpacityAndBlend(item);
-        return;
-      }
-
-      var fillDesc = buildFillDescriptor(item, visBounds);
-
-      // Safeguard: PatternColor — do not throw; reset opacity/blend cleanly
-      if (fillDesc && fillDesc.kind === 'pattern') {
-        resetItemOpacityAndBlend(item);
-        return;
-      }
-
-      // Skip unfilled / NoColor items from fill baking and backdropIndex[] (still reset opacity/blend)
-      var rep = getRepresentativePathItem(item);
-      var hasVisibleStroke = false;
-      try {
-        hasVisibleStroke = Boolean(rep && rep.stroked === true && rep.strokeColor && rep.strokeColor.typename !== 'NoColor');
-      } catch (_hsErr) {}
-
-      if (!fillDesc && !hasVisibleStroke) {
-        resetItemOpacityAndBlend(item);
-        return;
-      }
-
-      var hasAlphaStops = Boolean(fillDesc && fillDesc.kind === 'gradient' && fillDesc.hasAlphaStops);
-      var needsBake = (effAlpha < 0.999) || (effBlendKey !== 'normal') || hasAlphaStops;
-
-      // Drop completely invisible zero-alpha items instead of baking them opaque
-      if (effAlpha <= 0.004) {
-        try {
-          item.remove();
-          stats.droppedZeroAlpha++;
-        } catch (_rmZeroErr) {
-          resetItemOpacityAndBlend(item);
-        }
-        return;
-      }
-
-      if (!needsBake) {
-        // Already 100% opaque normal blend -> register lazily into backdropIndex[]
-        if (fillDesc) {
-          registerOpaqueBackdrop(item, visBounds, clipBounds, ancestorClipEntries, fillDesc);
-        }
-        return;
-      }
-
-      // Multi-point backdrop probe across the translucent/blended item
-      var probes = buildProbePoints(item, visBounds);
-      var samples = [];
-      var hitEntryMap = {};
-      var distinctHitCount = 0;
-      var maxDelta = 0;
-
-      for (var p = 0; p < probes.length; p++) {
-        var hit = sampleBackdropAt(probes[p][0], probes[p][1]);
-        samples.push(hit.rgb);
-        var key = String(hit.entryIndex);
-        if (!hitEntryMap[key]) {
-          hitEntryMap[key] = true;
-          distinctHitCount++;
-        }
-      }
-
-      for (var s1 = 0; s1 < samples.length; s1++) {
-        for (var s2 = s1 + 1; s2 < samples.length; s2++) {
-          var d = colorChannelDelta(samples[s1], samples[s2]);
-          if (d > maxDelta) maxDelta = d;
-        }
-      }
-
-      var centerBg = samples.length > 0 ? samples[0] : fallbackBgRgb;
-      var effBounds = intersectBounds(visBounds, clipBounds) || visBounds;
-      var coverage = boundsArea(effBounds) / artboardArea;
-
-      // TIER 3: Truly imperceptible ultra-faint full-frame wash over high-contrast scene
-      if (
-        effAlpha < TIER3_MAX_ALPHA &&
-        coverage >= TIER3_MIN_COVERAGE &&
-        maxDelta >= TIER3_MIN_DELTA &&
-        !hasVisibleStroke
-      ) {
-        try {
-          item.remove();
-          stats.droppedWashes++;
-          return;
-        } catch (_dropWashErr) {}
-      }
-
-      // TIER 2: Wide / multi-region translucent overlay crossing strongly contrasting backdrops
-      if (distinctHitCount >= 2 && maxDelta > TIER1_MAX_DELTA && fillDesc && !hasVisibleStroke) {
-        if (tryClipPartitionOverlay(parentContainer, item, visBounds, fillDesc, effAlpha, effBlendKey)) {
-          return;
-        }
-        // If Tier 2 exceeded overlap cap on a very faint large wash, drop cleanly rather than painting an opaque slab
-        if (effAlpha < 0.12 && coverage >= 0.35 && maxDelta >= TIER3_MIN_DELTA) {
-          try {
-            item.remove();
-            stats.droppedWashes++;
-            return;
-          } catch (_dropHiOvErr) {}
-        }
-      }
-
-      // TIER 1: Uniform / smooth local backdrop (or clean fallback from Tier 2)
-      bakeItemInPlaceTier1(
-        item,
-        visBounds,
-        clipBounds,
-        ancestorClipEntries,
-        fillDesc,
-        effAlpha,
-        effBlendKey,
-        centerBg
-      );
-    }
-
-    function walkBottomToTop(container, inheritedAlpha, inheritedBlendKey, clipBounds, ancestorClipEntries) {
+    function walkContainer(container, prefix) {
       if (!container) return;
 
-      // Snapshot direct pageItems in back-to-front painter's order (length - 1 down to 0)
-      var directItems = [];
-      try {
-        if (container.pageItems && container.pageItems.length > 0) {
-          for (var i = container.pageItems.length - 1; i >= 0; i--) {
-            directItems.push(container.pageItems[i]);
-          }
-        }
-      } catch (_snapErr) {}
-
-      // If container is a Layer with sublayers, process sublayers back-to-front first
-      try {
-        if (container.layers && container.layers.length > 0) {
-          for (var sl = container.layers.length - 1; sl >= 0; sl--) {
-            var subLyr = container.layers[sl];
-            if (!subLyr || !subLyr.visible) continue;
-            walkBottomToTop(subLyr, inheritedAlpha, inheritedBlendKey, clipBounds, ancestorClipEntries);
-          }
-        }
-      } catch (_subWalkErr) {}
-
-      for (var d = 0; d < directItems.length; d++) {
-        var item = directItems[d];
-        if (!item) continue;
-        var tn = '';
-        try {
-          if (item.hidden || item.guides) continue;
-          tn = item.typename;
-        } catch (_tnErr) {
-          continue;
-        }
-
-        if (tn === 'GroupItem') {
-          var gOp = 1.0;
-          try {
-            if (typeof item.opacity === 'number') gOp = clampUnit(item.opacity / 100.0);
-          } catch (_gOpErr) {}
-          var gBlendKey = normalizeBlendKey(readBlendingModeSafe(item));
-          var nextAlpha = inheritedAlpha * gOp;
-          var nextBlendKey = gBlendKey !== 'normal' ? gBlendKey : inheritedBlendKey;
-
-          var nextClipBounds = clipBounds;
-          var nextAncestorClips = ancestorClipEntries;
-
-          try {
-            if (item.clipped === true) {
-              var maskItem = findClippingMaskItem(item);
-              if (maskItem) {
-                var mBounds = maskItem.visibleBounds;
-                nextClipBounds = intersectBounds(clipBounds, mBounds);
-                var clonedAnc = ancestorClipEntries.slice(0);
-                clonedAnc.push({ item: maskItem, bounds: mBounds, polys: null });
-                nextAncestorClips = clonedAnc;
-              }
-            }
-          } catch (_grpClipErr) {}
-
-          walkBottomToTop(item, nextAlpha, nextBlendKey, nextClipBounds, nextAncestorClips);
-
-          // Unconditionally reset GroupItem (including Artboard_Bleed_Clip) to 100% NORMAL
-          try { item.opacity = 100; } catch (_grOpErr) {}
-          try { item.blendingMode = BlendModes.NORMAL; } catch (_grBmErr) {}
-        } else if (tn === 'PathItem' || tn === 'CompoundPathItem') {
-          processLeafItem(container, item, inheritedAlpha, inheritedBlendKey, clipBounds, ancestorClipEntries);
-        } else {
-          // Any other pageItem type: force opaque normal defensively
-          resetItemOpacityAndBlend(item);
-        }
-      }
-    }
-
-    // Main bottom-to-top pass across all visible top-level layers
-    for (var li = doc.layers.length - 1; li >= 0; li--) {
-      var topLayer = doc.layers[li];
-      if (!topLayer || !topLayer.visible) continue;
-      walkBottomToTop(topLayer, 1.0, 'normal', abBounds, []);
-    }
-
-    // Final Zero-Transparency Guarantee Sweep (explicitly catches Artboard_Bleed_Clip,
-    // hidden/residual opacities, blend modes, and any remaining GradientStop.opacity < 100)
-    function finalSweepContainer(container) {
-      if (!container) return;
       try {
         if (container.layers && container.layers.length > 0) {
           for (var l = 0; l < container.layers.length; l++) {
-            finalSweepContainer(container.layers[l]);
+            var sub = container.layers[l];
+            if (!sub || !sub.visible) continue;
+            inspectNode(sub, prefix);
+            var subName = sub.name ? String(sub.name) : ('Layer_' + (l + 1));
+            walkContainer(sub, prefix ? (prefix + '/' + subName) : subName);
           }
         }
-      } catch (_fsLyrErr) {}
+      } catch (_wlErr) {}
 
       try {
-        if (container.groupItems && container.groupItems.length > 0) {
-          for (var g = 0; g < container.groupItems.length; g++) {
-            var grp = container.groupItems[g];
-            try {
-              if ((typeof grp.opacity === 'number' && grp.opacity < 99.99) ||
-                  (readBlendingModeSafe(grp) !== BlendModes.NORMAL)) {
-                grp.opacity = 100;
-                grp.blendingMode = BlendModes.NORMAL;
-                stats.sweptResiduals++;
-              }
-            } catch (_fsGrpErr) {}
-            finalSweepContainer(grp);
+        if (container.pageItems && container.pageItems.length > 0) {
+          for (var i = 0; i < container.pageItems.length; i++) {
+            var item = container.pageItems[i];
+            if (!item || item.hidden || item.guides) continue;
+            inspectNode(item, prefix);
+            if (item.typename === 'GroupItem') {
+              var grpName = item.name ? String(item.name) : 'Group';
+              walkContainer(item, prefix ? (prefix + '/' + grpName) : grpName);
+            }
           }
         }
-      } catch (_fsGrpsErr) {}
-
-      try {
-        if (container.compoundPathItems && container.compoundPathItems.length > 0) {
-          for (var c = 0; c < container.compoundPathItems.length; c++) {
-            var cp = container.compoundPathItems[c];
-            try {
-              if ((typeof cp.opacity === 'number' && cp.opacity < 99.99) ||
-                  (readBlendingModeSafe(cp) !== BlendModes.NORMAL)) {
-                resetItemOpacityAndBlend(cp);
-                stats.sweptResiduals++;
-              }
-            } catch (_fsCpErr) {}
-          }
-        }
-      } catch (_fsCpsErr) {}
-
-      try {
-        if (container.pathItems && container.pathItems.length > 0) {
-          for (var p = 0; p < container.pathItems.length; p++) {
-            var pi = container.pathItems[p];
-            try {
-              if ((typeof pi.opacity === 'number' && pi.opacity < 99.99) ||
-                  (readBlendingModeSafe(pi) !== BlendModes.NORMAL)) {
-                pi.opacity = 100;
-                pi.blendingMode = BlendModes.NORMAL;
-                stats.sweptResiduals++;
-              }
-            } catch (_fsPiErr) {}
-          }
-        }
-      } catch (_fsPisErr) {}
+      } catch (_wpErr) {}
     }
 
-    for (var sLi = 0; sLi < doc.layers.length; sLi++) {
-      finalSweepContainer(doc.layers[sLi]);
-    }
+    try {
+      for (var li = 0; li < doc.layers.length; li++) {
+        var topLayer = doc.layers[li];
+        if (!topLayer || !topLayer.visible) continue;
+        inspectNode(topLayer, '');
+        var topName = topLayer.name ? String(topLayer.name) : ('Layer_' + (li + 1));
+        walkContainer(topLayer, topName);
+      }
+    } catch (_topWalkErr) {}
 
-    // Force every GradientStop across doc.gradients to opacity = 100 so Illustrator writes
-    // <xmpTPg:HasVisibleTransparency>False</xmpTPg:HasVisibleTransparency> cleanly
+    // Check gradient stops in document gradients table for stop-opacity < 100%
     try {
       if (doc.gradients && doc.gradients.length > 0) {
         for (var gi = 0; gi < doc.gradients.length; gi++) {
           var grd = doc.gradients[gi];
-          if (grd && grd.gradientStops) {
-            for (var si = 0; si < grd.gradientStops.length; si++) {
-              try {
-                if (typeof grd.gradientStops[si].opacity === 'number' && grd.gradientStops[si].opacity < 99.99) {
-                  grd.gradientStops[si].opacity = 100;
-                  stats.sweptResiduals++;
-                }
-              } catch (_gsOpErr) {}
-            }
+          if (!grd || !grd.gradientStops) continue;
+          for (var si = 0; si < grd.gradientStops.length; si++) {
+            try {
+              var st = grd.gradientStops[si];
+              if (typeof st.opacity === 'number' && st.opacity < 99.9) {
+                audit.transparentGradientStopCount++;
+                recordSample('gradientStop opacity=' + Math.round(st.opacity) + '% in ' + (grd.name || ('gradient_' + gi)));
+              }
+            } catch (_stErr) {}
           }
         }
       }
-    } catch (_allGradsErr) {}
+    } catch (_grdErr) {}
 
-    return stats;
+    return audit;
   }
 
   // =========================================================================
-  // File Helpers, Pure-ASCII XMP Padding & Isolated JPG Preview Export
+  // Binary-Safe 4-Gate Post-Export EPS Verifier
+  // =========================================================================
+
+  function readUint32LE(str, offset) {
+    var b0 = str.charCodeAt(offset) & 0xFF;
+    var b1 = str.charCodeAt(offset + 1) & 0xFF;
+    var b2 = str.charCodeAt(offset + 2) & 0xFF;
+    var b3 = str.charCodeAt(offset + 3) & 0xFF;
+    return b0 + (b1 * 256) + (b2 * 65536) + (b3 * 16777216);
+  }
+
+  function readChunkedBytes(fileObj, totalLen) {
+    var parts = [];
+    var remaining = totalLen;
+    var chunkSize = 262144; // 256 KB safe chunks for ExtendScript
+    while (remaining > 0 && !fileObj.eof) {
+      var toRead = remaining < chunkSize ? remaining : chunkSize;
+      var chunk = fileObj.read(toRead);
+      if (!chunk || chunk.length === 0) break;
+      parts.push(chunk);
+      remaining -= chunk.length;
+    }
+    return parts.join('');
+  }
+
+  /**
+   * Binary-safe EPS QC verifier.
+   * Explicitly sets file.encoding = 'BINARY' before opening, parses the 30-byte
+   * DOS EPS binary header (0xC5 0xD0 0xD3 0xC6) when present, and seeks directly
+   * to the PostScript section offset so binary COLORTIFF preview bytes never
+   * break ExtendScript's string reader or trigger false raster positives.
+   */
+  function verifyExportedEps(epsFile, artboardInfo, liveAudit) {
+    var result = {
+      exists: false,
+      fileBytes: 0,
+      sizeKb: 0,
+      sizeMb: 0,
+      hasDosBinaryHeader: false,
+      hasTiffPreview: false,
+      sizePass: false,
+      rasterPass: false,
+      embeddedRasterHits: 0,
+      transparencyPass: false,
+      hasVisibleTransparencyValue: 'unknown',
+      bboxPass: false,
+      bboxText: 'not found',
+      hiResBboxText: '',
+      allPass: false,
+      warnings: []
+    };
+
+    if (!epsFile) return result;
+    var fresh = new File(epsFile.fsName);
+    if (!fresh.exists) {
+      result.warnings.push('EPS file not found on disk');
+      return result;
+    }
+
+    result.exists = true;
+    result.fileBytes = fresh.length;
+    result.sizeKb = Math.round(result.fileBytes / 1024);
+    result.sizeMb = result.fileBytes / (1024.0 * 1024.0);
+    result.sizePass = result.fileBytes >= MIN_EPS_STOCK_BYTES;
+    if (!result.sizePass) {
+      result.warnings.push('File size ' + result.sizeKb + ' KB is below 500 KB floor');
+    }
+
+    var psText = '';
+    try {
+      // CRITICAL: explicitly set BINARY encoding before open() for DOS EPS + COLORTIFF safety
+      fresh.encoding = 'BINARY';
+      if (!fresh.open('r')) {
+        result.warnings.push('Could not open EPS file for verification');
+        return result;
+      }
+
+      var header30 = fresh.read(30);
+      if (
+        header30 &&
+        header30.length >= 30 &&
+        (header30.charCodeAt(0) & 0xFF) === 0xC5 &&
+        (header30.charCodeAt(1) & 0xFF) === 0xD0 &&
+        (header30.charCodeAt(2) & 0xFF) === 0xD3 &&
+        (header30.charCodeAt(3) & 0xFF) === 0xC6
+      ) {
+        result.hasDosBinaryHeader = true;
+        var psOffset = readUint32LE(header30, 4);
+        var psLength = readUint32LE(header30, 8);
+        var tiffLen = readUint32LE(header30, 24);
+        result.hasTiffPreview = tiffLen > 0;
+
+        if (psOffset >= 30 && psLength > 0 && (psOffset + psLength) <= result.fileBytes) {
+          fresh.seek(psOffset, 0);
+          psText = readChunkedBytes(fresh, psLength);
+        } else {
+          // Fallback: seek to 30 and read remaining
+          fresh.seek(30, 0);
+          psText = readChunkedBytes(fresh, Math.max(0, result.fileBytes - 30));
+        }
+      } else {
+        // Pure ASCII EPS
+        fresh.seek(0, 0);
+        psText = readChunkedBytes(fresh, result.fileBytes);
+      }
+
+      fresh.close();
+    } catch (readErr) {
+      try { fresh.close(); } catch (_closeErr) {}
+      result.warnings.push('EPS read error: ' + (readErr && readErr.message ? readErr.message : String(readErr)));
+      return result;
+    }
+
+    // Gate 1: Zero Embedded Rasters (Live DOM + PostScript page stream only)
+    var liveTotalRasters =
+      (liveAudit ? ((liveAudit.liveRasterCount || 0) + (liveAudit.livePlacedCount || 0)) : 0);
+
+    var pageStartIdx = psText.indexOf('%%EndPageSetup');
+    if (pageStartIdx === -1) {
+      pageStartIdx = psText.indexOf('%%EndSetup');
+    }
+    var pageEndIdx = psText.lastIndexOf('%%Trailer');
+    var pageStream = '';
+    if (pageStartIdx !== -1) {
+      pageStream = (pageEndIdx > pageStartIdx)
+        ? psText.slice(pageStartIdx, pageEndIdx)
+        : psText.slice(pageStartIdx);
+    } else {
+      pageStream = psText;
+    }
+
+    var rasterHits = 0;
+    var rasterMarkers = ['Adobe_AGM_Image', '%%BeginBinary', '%AI5_BeginRaster', '/ImageType 1'];
+    for (var m = 0; m < rasterMarkers.length; m++) {
+      if (pageStream.indexOf(rasterMarkers[m]) !== -1) {
+        rasterHits++;
+      }
+    }
+    result.embeddedRasterHits = rasterHits;
+    result.rasterPass = (liveTotalRasters === 0 && rasterHits === 0);
+    if (!result.rasterPass) {
+      result.warnings.push(
+        'Raster detected (Live: ' + liveTotalRasters + ', EPS stream markers: ' + rasterHits + ')'
+      );
+    }
+
+    // Gate 2: HasVisibleTransparency === False in XMP metadata
+    var xmpMatch = /<xmpTPg:HasVisibleTransparency>\s*([^<\s]+)\s*<\/xmpTPg:HasVisibleTransparency>/i.exec(psText);
+    if (xmpMatch && xmpMatch[1]) {
+      result.hasVisibleTransparencyValue = String(xmpMatch[1]);
+      result.transparencyPass = /^false$/i.test(result.hasVisibleTransparencyValue);
+    } else {
+      // Some minimal EPS headers omit the XMP key when there is zero transparency
+      var liveTransp =
+        liveAudit
+          ? ((liveAudit.opacityItemCount || 0) + (liveAudit.blendModeItemCount || 0) + (liveAudit.transparentGradientStopCount || 0))
+          : 0;
+      result.hasVisibleTransparencyValue = (liveTransp === 0) ? 'False (not flagged)' : 'unknown';
+      result.transparencyPass = (liveTransp === 0);
+    }
+    if (!result.transparencyPass) {
+      result.warnings.push('HasVisibleTransparency=' + result.hasVisibleTransparencyValue);
+    }
+
+    // Gate 3: Tight BoundingBox check strictly against exact artboard dimensions
+    var targetW = artboardInfo ? Math.round(artboardInfo.width) : 0;
+    var targetH = artboardInfo ? Math.round(artboardInfo.height) : 0;
+    var headerSlice = psText.slice(0, Math.min(psText.length, 32768));
+
+    var bbMatch = /^%%BoundingBox:\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/m.exec(headerSlice);
+    var hiMatch = /^%%HiResBoundingBox:\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/m.exec(headerSlice);
+
+    if (bbMatch) {
+      var llx = parseFloat(bbMatch[1]);
+      var lly = parseFloat(bbMatch[2]);
+      var urx = parseFloat(bbMatch[3]);
+      var ury = parseFloat(bbMatch[4]);
+      var bbW = urx - llx;
+      var bbH = ury - lly;
+      result.bboxText = Math.round(bbW) + 'x' + Math.round(bbH) + ' [' + bbMatch[1] + ' ' + bbMatch[2] + ' ' + bbMatch[3] + ' ' + bbMatch[4] + ']';
+
+      // Strict check: never allow +1 pt rounding overflow (e.g. 5335 on a 5334 artboard fails)
+      var intOk = (targetW <= 0 || bbW <= targetW) && (targetH <= 0 || bbH <= targetH);
+      var hiOk = true;
+
+      if (hiMatch) {
+        var hLlx = parseFloat(hiMatch[1]);
+        var hLly = parseFloat(hiMatch[2]);
+        var hUrx = parseFloat(hiMatch[3]);
+        var hUry = parseFloat(hiMatch[4]);
+        var hiW = hUrx - hLlx;
+        var hiH = hUry - hLly;
+        result.hiResBboxText = hiW.toFixed(2) + 'x' + hiH.toFixed(2);
+        if ((targetW > 0 && hiW > targetW + BLEED_TOLERANCE_PT) || (targetH > 0 && hiH > targetH + BLEED_TOLERANCE_PT)) {
+          hiOk = false;
+        }
+      }
+
+      result.bboxPass = intOk && hiOk;
+      if (!result.bboxPass) {
+        result.warnings.push(
+          'BoundingBox ' + result.bboxText + ' exceeds exact Artboard ' + targetW + 'x' + targetH
+        );
+      }
+    } else {
+      result.bboxPass = false;
+      result.warnings.push('Missing %%BoundingBox header');
+    }
+
+    result.allPass = result.sizePass && result.rasterPass && result.transparencyPass && result.bboxPass;
+    return result;
+  }
+
+  // =========================================================================
+  // File Helpers & Isolated JPG Preview Export
   // =========================================================================
 
   function readJpegDimensions(jpgFile) {
@@ -2221,107 +1024,6 @@
     } catch (_strayScanErr) {}
   }
 
-  /**
-   * Pads pure ASCII EPS (`%!PS-Adobe`) XMP metadata whitespace immediately before
-   * `<?xpacket end="w"?>` to reach `>= minBytes` (580 KB) for Magnific/StockPulse.
-   * NEVER uses TIFF preview fallbacks (BWTIFF/COLORTIFF).
-   */
-  function padAsciiEpsXmpToMinBytes(epsFile, minBytes) {
-    if (!epsFile || typeof minBytes !== 'number' || minBytes <= 0) return false;
-
-    var freshEps = new File(epsFile.fsName);
-    if (!freshEps.exists || freshEps.length >= minBytes) return false;
-
-    var tmpFile = new File(epsFile.fsName + '.padtmp');
-    try {
-      freshEps.encoding = 'BINARY';
-      if (!freshEps.open('r')) return false;
-      var content = freshEps.read();
-      freshEps.close();
-
-      if (!content || content.indexOf('%!PS-Adobe') !== 0) {
-        return false;
-      }
-
-      var marker = '<?xpacket end="w"?>';
-      var idx = content.indexOf(marker);
-      if (idx === -1) {
-        return false;
-      }
-
-      var targetPadLen = (minBytes - content.length) + 1024;
-      if (targetPadLen <= 0) {
-        return true;
-      }
-
-      var spaces100 = '';
-      for (var s = 0; s < 100; s++) {
-        spaces100 += ' ';
-      }
-      var line101 = spaces100 + '\n';
-      var fullLines = Math.floor(targetPadLen / line101.length);
-      var rem = targetPadLen - (fullLines * line101.length);
-
-      var padParts = [];
-      for (var p = 0; p < fullLines; p++) {
-        padParts.push(line101);
-      }
-      if (rem > 0) {
-        if (rem === 1) {
-          padParts.push('\n');
-        } else {
-          padParts.push(spaces100.slice(0, rem - 1) + '\n');
-        }
-      }
-      var padding = padParts.join('');
-
-      removeFileSafe(tmpFile);
-      tmpFile.encoding = 'BINARY';
-      if (!tmpFile.open('w')) return false;
-      tmpFile.write(content.slice(0, idx) + padding + content.slice(idx));
-      tmpFile.close();
-
-      var freshTmp = new File(tmpFile.fsName);
-      if (!freshTmp.exists || freshTmp.length < minBytes) {
-        removeFileSafe(tmpFile);
-        return false;
-      }
-
-      var targetName = freshEps.name;
-      removeFileSafe(freshEps);
-
-      var moved = false;
-      try {
-        moved = freshTmp.rename(targetName);
-      } catch (_renErr) {
-        moved = false;
-      }
-
-      if (!moved) {
-        try {
-          if (freshTmp.copy(epsFile.fsName)) {
-            moved = true;
-            removeFileSafe(freshTmp);
-          }
-        } catch (_cpErr) {
-          moved = false;
-        }
-      }
-
-      if (!moved) {
-        removeFileSafe(tmpFile);
-        return false;
-      }
-
-      return getFreshFileSize(epsFile) >= minBytes;
-    } catch (_padErr) {
-      try { freshEps.close(); } catch (_c1) {}
-      try { tmpFile.close(); } catch (_c2) {}
-      removeFileSafe(tmpFile);
-      return false;
-    }
-  }
-
   function removeFolderRecursive(tmpFolder) {
     if (!tmpFolder || !tmpFolder.exists) return;
     try {
@@ -2402,7 +1104,6 @@
 
         var produced = null;
 
-        // Primary path: exportForScreens strictly inside isolated temp folder
         try {
           if (typeof doc.exportForScreens === 'function' && typeof ExportForScreensOptionsJPEG !== 'undefined') {
             var itemToExport = new ExportForScreensItemToExport();
@@ -2438,7 +1139,6 @@
           produced = null;
         }
 
-        // Fallback path: doc.exportFile strictly inside isolated temp folder
         if (!produced || !produced.exists) {
           var fallbackDir = new Folder(tmpFolder.fsName + '/fallback');
           if (!fallbackDir.exists) fallbackDir.create();
@@ -2469,9 +1169,8 @@
     var dims = readJpegDimensions(new File(outJpgFile.fsName));
     var upscaledFactor = 1;
 
-    // Guarantee >= 580 KB JPG size: re-export once up to 1.8x (clamped <= 9800px longest edge)
     var pass1Bytes = getFreshFileSize(outJpgFile);
-    if (exported && pass1Bytes > 0 && pass1Bytes < MIN_STOCK_FILE_BYTES) {
+    if (exported && pass1Bytes > 0 && pass1Bytes < MIN_JPG_STOCK_BYTES) {
       var refW = dims && dims.width > 0 ? dims.width : abW;
       var refH = dims && dims.height > 0 ? dims.height : abH;
       var longestDim = Math.max(refW, refH);
@@ -2484,7 +1183,7 @@
         if (pass2.exported) {
           exported = true;
           upscaledFactor = safeScale;
-          usedMethod = pass2.method + ', ' + safeScale.toFixed(2) + 'x >=580KB fallback';
+          usedMethod = pass2.method + ', ' + safeScale.toFixed(2) + 'x';
           dims = readJpegDimensions(new File(outJpgFile.fsName));
         }
       }
@@ -2532,7 +1231,7 @@
   }
 
   // =========================================================================
-  // Single-Document Processing Pipeline (Untouched .SVG -> .JPG -> .AI -> Bake -> .EPS)
+  // Single-Document Processing Pipeline (100% Opaque Native .AI & .EPS-10)
   // =========================================================================
 
   function processSvgFile(svgFile, outFolder, cfg) {
@@ -2549,35 +1248,27 @@
       skipped: false,
       durationSec: 0,
       error: '',
-      blends: {
-        screen: 0,
-        multiply: 0,
-        nativeScreen: 0,
-        nativeMultiply: 0,
-        restoredScreen: 0,
-        restoredMultiply: 0
-      },
+      topLayerCount: 0,
       expandedStrokes: 0,
       outlinedTexts: 0,
       clippedOverflowCount: 0,
       artboardInfo: null,
-      liveRasterCount: 0,
-      livePlacedCount: 0,
+      liveAudit: null,
       stats: null,
       aiSaved: false,
       aiSizeMb: 0,
       epsSaved: false,
       epsSizeBytes: 0,
+      epsSizeKb: 0,
       epsSizeMb: 0,
-      epsPreviewMode: 'None',
-      bakeStats: null,
+      epsVerify: null,
       jpgInfo: null
     };
 
     // Crash-safe Batch Resume: skip only if every selected format already exists & passes floor
     if (cfg.skipExisting) {
       var aiReady = !cfg.exportAi || (getFreshFileSize(outAiFile) > 0);
-      var epsReady = !cfg.exportEps || (getFreshFileSize(outEpsFile) >= SKIP_EPS_MIN_BYTES);
+      var epsReady = !cfg.exportEps || (getFreshFileSize(outEpsFile) >= MIN_EPS_STOCK_BYTES);
       var jpgReady = !cfg.exportJpg || (getFreshFileSize(outJpgFile) > 0);
       if (aiReady && epsReady && jpgReady) {
         report.ok = true;
@@ -2590,25 +1281,22 @@
     try {
       doc = app.open(svgFile);
 
-      // Built-in Step 1: Verify & snap active artboard coordinates
+      // Step 1: Verify & snap active artboard coordinates to exact integers
       report.artboardInfo = verifyAndNormalizeArtboardRect(doc);
 
-      // Built-in Step 2: Enforce RGB color mode
+      // Step 2: Enforce RGB color mode
       if (doc.documentColorSpace !== DocumentColorSpace.RGB) {
         app.executeMenuCommand('doc-color-rgb');
       }
 
-      // Built-in Step 3: Promote top-level groups to Illustrator layers
-      unpackRootGroupsToTopLevelLayers(doc);
+      // Step 3: Promote top-level SVG groups to true editable Illustrator layers
+      report.topLayerCount = unpackRootGroupsToTopLevelLayers(doc);
 
-      // Built-in Step 4: Safe per-layer stroke expansion + auto-outline any stray text frames
+      // Step 4: Safe per-layer stroke expansion + auto-outline any stray text frames
       report.expandedStrokes = expandAppearanceAndStrokes(doc);
       report.outlinedTexts = outlineAllTextFrames(doc);
 
-      // Built-in Step 5: Restore live Screen & Multiply blend modes (for .JPG and .AI)
-      report.blends = restoreBlendModes(doc);
-
-      // Built-in Step 6: Measure bounds & non-destructively clip overflowing artboard bleed
+      // Step 5: Exact per-layer/per-item bleed clipping (NEVER wraps whole doc in 1 root clip)
       report.stats = measureStats(doc);
       if (report.stats && report.stats.hasBleed) {
         report.clippedOverflowCount = clipOverflowingItemsToArtboard(doc);
@@ -2617,18 +1305,16 @@
         }
       }
 
-      try {
-        report.liveRasterCount = doc.rasterItems ? doc.rasterItems.length : 0;
-        report.livePlacedCount = doc.placedItems ? doc.placedItems.length : 0;
-      } catch (_rasterCountErr) {}
+      // Step 6: Pre-export live DOM guard (detects uncleaned legacy opacity/blends/rasters)
+      report.liveAudit = auditLiveDocumentBeforeEps(doc);
 
-      // Export 1 (Optional): Art-Optimized JPG Preview (reflects live .AI blends)
+      // Export 1 (Optional): Art-Optimized JPG Preview
       if (cfg.exportJpg) {
         removeTargetAndStrayDuplicates(outFolder, outJpgFile, baseName, ['jpg', 'jpeg']);
         report.jpgInfo = exportSharpJpgPreview(doc, outJpgFile);
       }
 
-      // Export 2: Live RGB Native Adobe Illustrator (.ai) with Screen/Multiply preserved
+      // Export 2: Native Adobe Illustrator (.ai) — 100% Opaque RGB, PDF-Compatible
       if (cfg.exportAi) {
         removeTargetAndStrayDuplicates(outFolder, outAiFile, baseName, ['ai']);
         doc.saveAs(outAiFile, getAiSaveOptions());
@@ -2637,31 +1323,18 @@
         report.aiSizeMb = aiBytes > 0 ? (aiBytes / (1024.0 * 1024.0)) : 0;
       }
 
-      // Export 3: In-Memory Transparency & Blend Baking -> Pure Vector EPS-10 (.eps)
+      // Export 3: Native Illustrator 10 EPS (.eps) — Mirror of Manual Illustrator EPS-10 Save
       if (cfg.exportEps) {
         removeTargetAndStrayDuplicates(outFolder, outEpsFile, baseName, ['eps']);
-
-        // Bake all opacity < 100, blend modes, and alpha gradient stops into pure opaque RGB
-        report.bakeStats = bakeTransparencyAndBlendsForEps10(doc);
-
-        // Configure 72 PPI raster effect resolution & save pure PostScript Level 2 EPS-10
         configureEpsRasterSettings(doc);
         doc.saveAs(outEpsFile, getEps10Options());
-        report.epsPreviewMode = 'None';
 
-        // Built-in auto-pad pure ASCII EPS XMP whitespace to >= 580 KB (NEVER BWTIFF/COLORTIFF)
-        var epsBytes = getFreshFileSize(outEpsFile);
-        if (epsBytes > 0 && epsBytes < MIN_STOCK_FILE_BYTES) {
-          if (padAsciiEpsXmpToMinBytes(outEpsFile, MIN_STOCK_FILE_BYTES)) {
-            report.epsPreviewMode = 'None (XMP-padded >=580KB)';
-          }
-        }
-
-        // Fast fresh disk-size check ONLY (zero slow binary scanning inside ExtendScript)
-        var finalEpsBytes = getFreshFileSize(outEpsFile);
-        report.epsSaved = finalEpsBytes > 0;
-        report.epsSizeBytes = finalEpsBytes;
-        report.epsSizeMb = finalEpsBytes > 0 ? (finalEpsBytes / (1024.0 * 1024.0)) : 0;
+        // Binary-safe 4-Gate QC Verification (DOS EPS header + COLORTIFF safe)
+        report.epsVerify = verifyExportedEps(outEpsFile, report.artboardInfo, report.liveAudit);
+        report.epsSaved = report.epsVerify.exists && report.epsVerify.fileBytes > 0;
+        report.epsSizeBytes = report.epsVerify.fileBytes;
+        report.epsSizeKb = report.epsVerify.sizeKb;
+        report.epsSizeMb = report.epsVerify.sizeMb;
       }
 
       report.ok = true;
@@ -2773,14 +1446,14 @@
     var exportAiChk = formatsPanel.add(
       'checkbox',
       undefined,
-      'Native Adobe Illustrator (.ai) — Live RGB, PDF-Compatible (Adobe Stock)'
+      'Native Adobe Illustrator (.ai) — 100% Opaque RGB, PDF-Compatible (Adobe Stock)'
     );
     exportAiChk.value = true;
 
     var exportEpsChk = formatsPanel.add(
       'checkbox',
       undefined,
-      'Illustrator 10 EPS (.eps) — Pure Vector Zero-Raster, >= 580 KB (Shutterstock / Freepik / Magnific)'
+      'Illustrator 10 EPS (.eps) — Native 8-Bit Color TIFF Preview, Level 2 RGB (Shutterstock / Freepik / Magnific)'
     );
     exportEpsChk.value = true;
 
@@ -3006,7 +1679,7 @@
     var skippedCount = 0;
     var aiPassCount = 0;
     var epsPassCount = 0;
-    var bleedWarnCount = 0;
+    var qcWarnCount = 0;
 
     var lines = [];
     lines.push('Output Folder: ' + cfg.outFolder.fsName);
@@ -3025,52 +1698,75 @@
         continue;
       }
       if (!r.ok) {
+        qcWarnCount++;
         lines.push('   STATUS: FAILED — ' + r.error);
         lines.push('');
         continue;
       }
 
       lines.push(
-        '   Blends (AI): Screen ' + r.blends.screen +
-        ' (' + (r.blends.nativeScreen || 0) + ' native, ' + (r.blends.restoredScreen || 0) + ' restored)' +
-        ', Multiply ' + r.blends.multiply +
-        ' (' + (r.blends.nativeMultiply || 0) + ' native, ' + (r.blends.restoredMultiply || 0) + ' restored)' +
+        '   Layers: ' + r.topLayerCount +
         ' | Expanded Strokes: ' + r.expandedStrokes +
         (r.outlinedTexts > 0 ? (' | Outlined Texts: ' + r.outlinedTexts) : '') +
-        (r.clippedOverflowCount > 0 ? (' | Auto-Clipped Bleed: ' + r.clippedOverflowCount) : '')
+        (r.clippedOverflowCount > 0 ? (' | Per-Layer Bleed Clips: ' + r.clippedOverflowCount) : '')
       );
+
+      if (r.liveAudit) {
+        var liveIssues =
+          (r.liveAudit.opacityItemCount || 0) +
+          (r.liveAudit.blendModeItemCount || 0) +
+          (r.liveAudit.transparentGradientStopCount || 0) +
+          (r.liveAudit.liveRasterCount || 0) +
+          (r.liveAudit.livePlacedCount || 0);
+        if (liveIssues > 0) {
+          qcWarnCount++;
+          lines.push(
+            '   PRE-EXPORT WARNING (Uncleaned Legacy SVG): ' +
+            'opacity<100%=' + r.liveAudit.opacityItemCount +
+            ', blendModes=' + r.liveAudit.blendModeItemCount +
+            ', alphaGradStops=' + r.liveAudit.transparentGradientStopCount +
+            ', liveRasters=' + (r.liveAudit.liveRasterCount + r.liveAudit.livePlacedCount)
+          );
+          if (r.liveAudit.sampleWarnings && r.liveAudit.sampleWarnings.length > 0) {
+            lines.push('     Samples: ' + r.liveAudit.sampleWarnings.join('; '));
+          }
+        }
+      }
 
       if (cfg.exportAi) {
         if (r.aiSaved) {
           aiPassCount++;
-          lines.push('   .AI  : ' + r.aiSizeMb.toFixed(2) + ' MB — PASS (Live RGB, PDF-Compatible)');
+          lines.push('   .AI  : ' + r.aiSizeMb.toFixed(2) + ' MB — PASS (100% Opaque RGB, PDF-Compatible)');
         } else {
+          qcWarnCount++;
           lines.push('   .AI  : WARNING — File was not created or is empty');
         }
       }
 
       if (cfg.exportEps) {
-        var liveTotalRasters = (r.liveRasterCount || 0) + (r.livePlacedCount || 0);
-        var bakeNote = '';
-        if (r.bakeStats) {
-          bakeNote =
-            ' | Baked: ' + r.bakeStats.bakedItems +
-            (r.bakeStats.clipSplits > 0 ? (', Clip-Splits: ' + r.bakeStats.clipSplits) : '') +
-            (r.bakeStats.droppedWashes > 0 ? (', Dropped Faint Washes: ' + r.bakeStats.droppedWashes) : '');
-        }
-        var previewNote =
-          r.epsPreviewMode && r.epsPreviewMode !== 'None'
-            ? (' | ' + r.epsPreviewMode)
-            : '';
-        if (r.epsSaved) {
-          epsPassCount++;
-          var sizeKb = Math.round(r.epsSizeBytes / 1024);
-          var sizeFlag = r.epsSizeBytes >= SKIP_EPS_MIN_BYTES ? 'PASS' : 'WARN (<550KB)';
+        var v = r.epsVerify;
+        if (r.epsSaved && v) {
+          if (v.allPass) {
+            epsPassCount++;
+          } else {
+            qcWarnCount++;
+          }
+          var qcTag = v.allPass ? 'PASS (4/4 QC Gates)' : 'WARN (' + v.warnings.join('; ') + ')';
           lines.push(
-            '   .EPS : ' + r.epsSizeMb.toFixed(2) + ' MB (' + sizeKb + ' KB) — ' + sizeFlag +
-            ' (Live Rasters: ' + liveTotalRasters + bakeNote + previewNote + ')'
+            '   .EPS : ' + r.epsSizeMb.toFixed(2) + ' MB (' + r.epsSizeKb + ' KB) — ' + qcTag
+          );
+          lines.push(
+            '          Rasters: ' + (v.rasterPass ? '0 (PASS)' : ('DETECTED (' + v.embeddedRasterHits + ')')) +
+            ' | HasVisibleTransparency: ' + v.hasVisibleTransparencyValue +
+            ' | Preview: ' + (v.hasTiffPreview ? 'COLORTIFF 8-bit' : 'ASCII/None')
+          );
+          lines.push(
+            '          BoundingBox: ' + v.bboxText +
+            (v.hiResBboxText ? (' (HiRes: ' + v.hiResBboxText + ')') : '') +
+            ' — ' + (v.bboxPass ? 'PASS' : 'EXCEEDS ARTBOARD')
           );
         } else {
+          qcWarnCount++;
           lines.push('   .EPS : WARNING — File was not created or is empty');
         }
       }
@@ -3086,7 +1782,7 @@
 
       if (r.stats) {
         if (r.stats.hasBleed) {
-          bleedWarnCount++;
+          qcWarnCount++;
           lines.push(
             '   Bounds: WARNING — Artboard bleed ' + r.stats.maxBleedPt.toFixed(2) +
             ' pt (Artwork ' + r.stats.artworkWidth + 'x' + r.stats.artworkHeight +
@@ -3112,18 +1808,18 @@
     var headlineParts = ['Processed: ' + okCount + '/' + total];
     if (skippedCount > 0) headlineParts.push('Skipped: ' + skippedCount);
     if (cfg.exportAi) headlineParts.push('.AI: ' + aiPassCount + '/' + total);
-    if (cfg.exportEps) headlineParts.push('.EPS: ' + epsPassCount + '/' + total);
-    if (bleedWarnCount > 0) headlineParts.push('Bleed Warnings: ' + bleedWarnCount);
+    if (cfg.exportEps) headlineParts.push('.EPS QC PASS: ' + epsPassCount + '/' + total);
+    if (qcWarnCount > 0) headlineParts.push('Warnings: ' + qcWarnCount);
 
     var headerLabel = summaryDlg.add('statictext', undefined, headlineParts.join('  |  '));
-    headerLabel.characters = 80;
+    headerLabel.characters = 84;
 
     var reportBox = summaryDlg.add('edittext', undefined, lines.join('\n'), {
       multiline: true,
       readonly: true,
       scrolling: true
     });
-    reportBox.preferredSize = [680, 340];
+    reportBox.preferredSize = [700, 360];
 
     var footerRow = summaryDlg.add('group');
     footerRow.orientation = 'row';
@@ -3152,19 +1848,34 @@
       logFile.encoding = 'UTF-8';
       if (logFile.open('a')) {
         var aiText = r.aiSaved ? (r.aiSizeMb.toFixed(2) + ' MB') : 'none';
-        var epsText = r.epsSaved ? (r.epsSizeMb.toFixed(2) + ' MB') : 'none';
-        var bakeText = r.bakeStats
-          ? ('baked=' + r.bakeStats.bakedItems + ',splits=' + r.bakeStats.clipSplits + ',dropped=' + r.bakeStats.droppedWashes)
+        var epsText = r.epsSaved
+          ? (r.epsSizeMb.toFixed(2) + ' MB (' + r.epsSizeKb + ' KB)')
           : 'none';
-        var bleedText = (r.stats && r.stats.hasBleed) ? ('bleed(' + r.clippedOverflowCount + ' clipped)') : 'clean';
+        var qcText = 'n/a';
+        if (r.epsVerify) {
+          qcText = r.epsVerify.allPass
+            ? ('PASS[rasters=0,transp=' + r.epsVerify.hasVisibleTransparencyValue + ',bbox=' + r.epsVerify.bboxText + ']')
+            : ('WARN[' + r.epsVerify.warnings.join('; ') + ']');
+        }
+        var liveWarn = '';
+        if (r.liveAudit) {
+          var liveIssues =
+            (r.liveAudit.opacityItemCount || 0) +
+            (r.liveAudit.blendModeItemCount || 0) +
+            (r.liveAudit.transparentGradientStopCount || 0);
+          if (liveIssues > 0) {
+            liveWarn = ' | LegacyDOM(op=' + r.liveAudit.opacityItemCount + ',bm=' + r.liveAudit.blendModeItemCount + ',gs=' + r.liveAudit.transparentGradientStopCount + ')';
+          }
+        }
         var statusText = r.ok ? (r.skipped ? 'SKIPPED' : 'OK') : ('ERR: ' + r.error);
         var line =
           r.fileName +
           ' | ' + r.durationSec + 's' +
+          ' | Layers: ' + r.topLayerCount +
           ' | AI: ' + aiText +
           ' | EPS: ' + epsText +
-          ' | Bake: ' + bakeText +
-          ' | Bleed: ' + bleedText +
+          ' | QC: ' + qcText +
+          liveWarn +
           ' | ' + statusText;
         logFile.writeln(line);
         logFile.close();

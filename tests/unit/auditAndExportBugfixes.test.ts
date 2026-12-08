@@ -36,7 +36,7 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..');
 // Bug #1 & #2: Illustrator .jsx backup, root-layer unpacking & EPS-10 audit
 // =========================================================================
 
-test('Bug #1 & #2: Illustrator .jsx backup exists, unpacks plain groups while preserving clipped/translucent/blended groups, and fails EPS verdict on embedded rasters', () => {
+test('Bug #1 & #2: Illustrator .jsx backup exists, unpacks plain groups while preserving clipped groups, and fails EPS QC on embedded rasters', () => {
   const jsxPath = path.join(REPO_ROOT, 'scripts', 'illustrator-svg-to-eps10.jsx');
   const bakPath = path.join(REPO_ROOT, 'scripts', 'illustrator-svg-to-eps10.jsx.bak');
   assert.equal(fs.existsSync(bakPath), true, 'Expected .jsx.bak backup file to exist');
@@ -56,8 +56,6 @@ test('Bug #1 & #2: Illustrator .jsx backup exists, unpacks plain groups while pr
     name: string;
     typename: string;
     clipped?: boolean;
-    opacity?: number;
-    blendingMode?: string;
     pageItems: MockItem[];
     movedTo: string[];
     removed?: boolean;
@@ -71,8 +69,6 @@ test('Bug #1 & #2: Illustrator .jsx backup exists, unpacks plain groups while pr
       name: opts.name,
       typename: opts.typename,
       clipped: opts.clipped ?? false,
-      opacity: opts.opacity ?? 100,
-      blendingMode: opts.blendingMode ?? 'NORMAL',
       pageItems: opts.pageItems ?? [],
       movedTo: [],
       removed: false,
@@ -102,8 +98,6 @@ test('Bug #1 & #2: Illustrator .jsx backup exists, unpacks plain groups while pr
     name: 'BG_Sky',
     typename: 'GroupItem',
     clipped: false,
-    opacity: 100,
-    blendingMode: 'NORMAL',
     pageItems: [plainChild],
   });
 
@@ -112,32 +106,10 @@ test('Bug #1 & #2: Illustrator .jsx backup exists, unpacks plain groups while pr
     name: 'Water_Reflection',
     typename: 'GroupItem',
     clipped: true,
-    opacity: 100,
-    blendingMode: 'NORMAL',
     pageItems: [clippedChild],
   });
 
-  const translucentChild = makeMockItem({ name: 'GlassPane', typename: 'PathItem' });
-  const translucentGroup = makeMockItem({
-    name: 'Glass_Tint',
-    typename: 'GroupItem',
-    clipped: false,
-    opacity: 45,
-    blendingMode: 'NORMAL',
-    pageItems: [translucentChild],
-  });
-
-  const screenChild = makeMockItem({ name: 'GlowCircle', typename: 'PathItem' });
-  const screenGroup = makeMockItem({
-    name: 'Sun_Glow_Screen',
-    typename: 'GroupItem',
-    clipped: false,
-    opacity: 100,
-    blendingMode: 'SCREEN',
-    pageItems: [screenChild],
-  });
-
-  const rootItems = [plainGroup, clippedGroup, translucentGroup, screenGroup];
+  const rootItems = [plainGroup, clippedGroup];
   for (const g of rootItems) g.parentArr = rootItems;
 
   const rootLayer = {
@@ -149,6 +121,8 @@ test('Bug #1 & #2: Illustrator .jsx backup exists, unpacks plain groups while pr
     removed: false,
     remove() {
       this.removed = true;
+      const idx = layersList.indexOf(this);
+      if (idx >= 0) layersList.splice(idx, 1);
     },
   };
 
@@ -164,35 +138,25 @@ test('Bug #1 & #2: Illustrator .jsx backup exists, unpacks plain groups while pr
   };
 
   const sandbox = {
-    BlendModes: { NORMAL: 'NORMAL', SCREEN: 'SCREEN', MULTIPLY: 'MULTIPLY' },
     ElementPlacement: { PLACEATEND: 'PLACEATEND', PLACEATBEGINNING: 'PLACEATBEGINNING' },
     mockDoc,
     resultCount: 0,
   };
   vm.runInNewContext(`${unpackFnSource}\nresultCount = unpackRootGroupsToTopLevelLayers(mockDoc);`, sandbox);
 
-  assert.equal(sandbox.resultCount, 4);
+  assert.equal(sandbox.resultCount, 2);
   // Plain group was unpacked (child moved, empty shell removed)
   assert.deepEqual(plainChild.movedTo, ['BG_Sky:PLACEATBEGINNING']);
   assert.equal(plainGroup.removed, true);
-  // Clipped, translucent, and blended groups were moved intact into their promoted Layer
+  // Clipped group was moved intact into its promoted top-level Layer
   assert.deepEqual(clippedGroup.movedTo, ['Water_Reflection:PLACEATBEGINNING']);
   assert.equal(clippedGroup.removed, false);
   assert.deepEqual(clippedChild.movedTo, []);
 
-  assert.deepEqual(translucentGroup.movedTo, ['Glass_Tint:PLACEATBEGINNING']);
-  assert.equal(translucentGroup.removed, false);
-
-  assert.deepEqual(screenGroup.movedTo, ['Sun_Glow_Screen:PLACEATBEGINNING']);
-  assert.equal(screenGroup.removed, false);
-
-  // Bug #2: Verify EPS-10 completion verdict gates pass count on embeddedRasterCount === 0
-  assert.match(jsxSource, /var\s+embeddedRasters\s*=\s*r\.epsAudit\.embeddedRasterCount/);
-  assert.match(
-    jsxSource,
-    /r\.epsAudit\.exists\s*&&\s*liveTotalRasters\s*===\s*0\s*&&\s*embeddedRasters\s*===\s*0/
-  );
-  assert.match(jsxSource, /FAIL\s*—\s*Rasterization Detected/);
+  // Bug #2: Verify binary-safe 4-gate EPS verifier gates rasterPass on liveTotalRasters === 0 && rasterHits === 0
+  assert.match(jsxSource, /fresh\.encoding\s*=\s*'BINARY'/);
+  assert.match(jsxSource, /result\.rasterPass\s*=\s*\(liveTotalRasters\s*===\s*0\s*&&\s*rasterHits\s*===\s*0\)/);
+  assert.match(jsxSource, /result\.allPass\s*=\s*result\.sizePass\s*&&\s*result\.rasterPass\s*&&\s*result\.transparencyPass\s*&&\s*result\.bboxPass/);
 });
 
 // =========================================================================
@@ -609,46 +573,76 @@ test('Task 3 (SVG export): prepareExportSvg clips edge-hugging stroked paths who
   );
 });
 
-test('Task 3 (Illustrator JSX): artboard normalization, safe post-expansion bleed clip, artboard-scoped EPS export without -01 hardcoding, and PostScript BoundingBox verification', () => {
+test('Task 3 (Illustrator JSX): native COLORTIFF EPS-10 options, artboard normalization, per-layer exact bleed clip, and binary-safe 4-gate DOS EPS verification', () => {
   const jsxPath = path.join(REPO_ROOT, 'scripts', 'illustrator-svg-to-eps10.jsx');
   const jsxSource = fs.readFileSync(jsxPath, 'utf8');
   const jsxCodeOnly = jsxSource
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\/\/[^\n]*/g, '');
 
-  // 1. Static safety checks on executable code: no Pathfinder Crop, no hardcoded -01.eps assumption, saveMultipleArtboards enabled
+  // 1. Static safety checks on executable code: native manual EPS-10 mirror, zero legacy baking/clip-split/XMP-padding hacks
   assert.equal(/pathfinder.*crop|Live Pathfinder Crop/i.test(jsxCodeOnly), false, 'Must never use Pathfinder Crop');
-  assert.equal(jsxCodeOnly.includes('opts.saveMultipleArtboards = true'), true);
-  assert.equal(jsxCodeOnly.includes('opts.artboardRange = String('), true);
-  assert.equal(jsxCodeOnly.includes('-01.eps'), false, 'Must not hardcode -01.eps filename suffix');
+  assert.equal(jsxCodeOnly.includes('opts.saveMultipleArtboards = false'), true, 'Shutterstock requires saveMultipleArtboards = false');
+  assert.equal(jsxCodeOnly.includes('opts.preview = EPSPreview.COLORTIFF'), true, 'Must use native 8-bit Color TIFF preview');
+  assert.equal(jsxCodeOnly.includes('opts.includeDocumentThumbnails = true'), true, 'Must enable document thumbnails');
+  assert.equal(jsxCodeOnly.includes('bakeTransparencyAndBlendsForEps10'), false, 'Legacy transparency baker must be removed');
+  assert.equal(jsxCodeOnly.includes('padAsciiEpsXmpToMinBytes'), false, 'Legacy XMP padding hack must be removed');
+  assert.equal(jsxCodeOnly.includes('restoreBlendModes'), false, 'Legacy blend restoration must be removed');
 
   // 2. Execute extracted ES3 helpers in a mock Illustrator environment via vm
   const epsOptsStart = jsxSource.indexOf('function getEps10Options(');
   const epsOptsEnd = jsxSource.indexOf('function getJpgOptions(');
   const helpersStart = jsxSource.indexOf('function findClippingMaskItem(');
   const helpersEnd = jsxSource.indexOf('function measureStats(');
-  const verifyStart = jsxSource.indexOf('function verifyExportedEps(');
-  const verifyEnd = jsxSource.indexOf('function collectSvgFiles(');
+  const verifyHelpersStart = jsxSource.indexOf('function readUint32LE(');
+  const verifyHelpersEnd = jsxSource.indexOf('function readJpegDimensions(');
   assert.ok(epsOptsStart > 0 && epsOptsEnd > epsOptsStart);
   assert.ok(helpersStart > 0 && helpersEnd > helpersStart);
-  assert.ok(verifyStart > 0 && verifyEnd > verifyStart);
+  assert.ok(verifyHelpersStart > 0 && verifyHelpersEnd > verifyHelpersStart);
 
   const combinedEs3 = [
-    'var BLEED_TOLERANCE_PT = 1.0;',
-    'var SCREEN_NAME_RE = /_Screen($|_| )/i;',
-    'var MULTIPLY_NAME_RE = /_Multiply($|_| )/i;',
+    'var BLEED_TOLERANCE_PT = 0.05;',
+    'var MIN_EPS_STOCK_BYTES = 512000;',
     jsxSource.slice(epsOptsStart, epsOptsEnd),
     jsxSource.slice(helpersStart, helpersEnd),
-    jsxSource.slice(verifyStart, verifyEnd),
+    jsxSource.slice(verifyHelpersStart, verifyHelpersEnd),
   ].join('\n');
 
+  const mockFiles = new Map<string, string>();
+  function MockFile(this: Record<string, unknown>, fsName: string) {
+    const content = mockFiles.get(fsName) ?? '';
+    let offset = 0;
+    this.fsName = fsName;
+    this.exists = mockFiles.has(fsName);
+    this.length = content.length;
+    this.encoding = '';
+    Object.defineProperty(this, 'eof', {
+      get: () => offset >= content.length,
+    });
+    this.open = () => {
+      offset = 0;
+      return true;
+    };
+    this.seek = (pos: number) => {
+      offset = pos;
+      return true;
+    };
+    this.read = (n: number) => {
+      const slice = content.slice(offset, offset + n);
+      offset += slice.length;
+      return slice;
+    };
+    this.close = () => {};
+  }
+
   const sandbox: Record<string, unknown> = {
+    File: MockFile,
     EPSSaveOptions: function EPSSaveOptions(this: Record<string, unknown>) {},
     Compatibility: { ILLUSTRATOR10: 'ILLUSTRATOR10' },
     EPSPostScriptLevelEnum: { LEVEL2: 'LEVEL2' },
     OutputFlattening: { PRESERVEPATHS: 'PRESERVEPATHS' },
-    EPSPreview: { None: 'None' },
-    BlendModes: { NORMAL: 'NORMAL', SCREEN: 'SCREEN', MULTIPLY: 'MULTIPLY' },
+    EPSPreview: { COLORTIFF: 'COLORTIFF', BWTIFF: 'BWTIFF' },
+    PDFOverprint: { DISCARDPDFOVERPRINT: 'DISCARDPDFOVERPRINT' },
     ElementPlacement: {
       PLACEBEFORE: 'PLACEBEFORE',
       INSIDE: 'INSIDE',
@@ -658,81 +652,107 @@ test('Task 3 (Illustrator JSX): artboard normalization, safe post-expansion blee
   vm.createContext(sandbox);
   vm.runInContext(combinedEs3, sandbox);
 
-  const getEps10Options = sandbox.getEps10Options as (doc: unknown, scope?: boolean) => Record<string, unknown>;
+  const getEps10Options = sandbox.getEps10Options as () => Record<string, unknown>;
   const verifyAndNormalizeArtboardRect = sandbox.verifyAndNormalizeArtboardRect as (doc: unknown) => Record<string, unknown>;
-  const verifyExportedEps = sandbox.verifyExportedEps as (file: unknown, w: number, h: number) => Record<string, unknown>;
+  const verifyExportedEps = sandbox.verifyExportedEps as (
+    file: unknown,
+    abInfo: { width: number; height: number },
+    liveAudit: Record<string, number>
+  ) => Record<string, unknown>;
   const clipOverflowingItemsToArtboard = sandbox.clipOverflowingItemsToArtboard as (doc: unknown) => number;
 
-  // (a) getEps10Options sets saveMultipleArtboards & 1-based active artboard range
-  const mockDocForOpts = { artboards: { getActiveArtboardIndex: () => 0 } };
-  const epsOpts = getEps10Options(mockDocForOpts, true);
-  assert.equal(epsOpts.saveMultipleArtboards, true);
-  assert.equal(epsOpts.artboardRange, '1');
+  // (a) getEps10Options mirrors native manual Illustrator EPS-10 save
+  const epsOpts = getEps10Options();
+  assert.equal(epsOpts.compatibility, 'ILLUSTRATOR10');
+  assert.equal(epsOpts.cmykPostScript, false);
+  assert.equal(epsOpts.postScript, 'LEVEL2');
+  assert.equal(epsOpts.preview, 'COLORTIFF');
+  assert.equal(epsOpts.includeDocumentThumbnails, true);
+  assert.equal(epsOpts.saveMultipleArtboards, false);
 
   // (b) verifyAndNormalizeArtboardRect snaps sub-pixel drift to integer bounds
-  const abObj = { artboardRect: [0.2, 1200.15, 2000.25, -0.1] };
+  const abObj = { artboardRect: [0.2, 3000.15, 5334.25, -0.1] };
   const abInfo = verifyAndNormalizeArtboardRect({
     artboards: Object.assign([abObj], { getActiveArtboardIndex: () => 0 }),
   });
   assert.equal(abInfo.snapped, true);
-  assert.deepEqual(Array.from(abObj.artboardRect), [0, 1200, 2000, 0]);
-  assert.equal(abInfo.width, 2000);
-  assert.equal(abInfo.height, 1200);
+  assert.deepEqual(Array.from(abObj.artboardRect), [0, 3000, 5334, 0]);
+  assert.equal(abInfo.width, 5334);
+  assert.equal(abInfo.height, 3000);
 
-  // (c) verifyExportedEps parses %%BoundingBox & %%HiResBoundingBox (including `(atend)` trailer)
-  const makeMockBinaryFile = (content: string) => {
-    let offset = 0;
-    return {
-      exists: true,
-      length: content.length,
-      encoding: '',
-      get eof() {
-        return offset >= content.length;
-      },
-      open() {
-        offset = 0;
-        return true;
-      },
-      read(n: number) {
-        const slice = content.slice(offset, offset + n);
-        offset += slice.length;
-        return slice;
-      },
-      close() {},
-    };
+  // Helper to construct a real 30-byte DOS EPS binary header + PS payload + binary TIFF preview
+  const makeDosEpsBytes = (psBody: string, tiffPayload: string): string => {
+    const u32 = (v: number) =>
+      String.fromCharCode(v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff);
+    const psOffset = 30;
+    const psLen = psBody.length;
+    const tiffOffset = psOffset + psLen;
+    const tiffLen = tiffPayload.length;
+    const header =
+      String.fromCharCode(0xc5, 0xd0, 0xd3, 0xc6) +
+      u32(psOffset) +
+      u32(psLen) +
+      u32(0) +
+      u32(0) +
+      u32(tiffOffset) +
+      u32(tiffLen) +
+      String.fromCharCode(0xff, 0xff);
+    return header + psBody + tiffPayload;
   };
 
-  const goodEps = [
+  // (c) Clean DOS EPS with binary COLORTIFF preview (even containing fake raster marker text inside TIFF bytes!) passes all 4 gates
+  const cleanPs = [
     '%!PS-Adobe-3.1 EPSF-3.0',
-    '%%BoundingBox: 0 0 2000 1200',
-    '%%HiResBoundingBox: 0.0 0.0 2000.0 1200.0',
+    '%%BoundingBox: 0 0 5334 3000',
+    '%%HiResBoundingBox: 0.0 0.0 5334.0 3000.0',
     '%%EndComments',
-    '0 0 m 2000 1200 l f',
-    '%%EOF',
-  ].join('\n');
-  const goodAudit = verifyExportedEps(makeMockBinaryFile(goodEps), 2000, 1200);
-  assert.equal(goodAudit.scanned, true);
-  assert.equal(goodAudit.bboxMatchesArtboard, true);
-  assert.equal(goodAudit.bboxDeltaW, 0);
-  assert.equal(goodAudit.bboxDeltaH, 0);
-
-  const shiftedEpsWithAtEnd = [
-    '%!PS-Adobe-3.1 EPSF-3.0',
-    '%%BoundingBox: (atend)',
-    '%%HiResBoundingBox: (atend)',
-    '%%EndComments',
-    '0 0 m 2040 1230 l f',
+    '<xmpTPg:HasVisibleTransparency>False</xmpTPg:HasVisibleTransparency>',
+    '%%EndPageSetup',
+    '0 0 m 5334 3000 l f',
     '%%Trailer',
-    '%%BoundingBox: -10 -15 2030 1215',
-    '%%HiResBoundingBox: -10.5 -15.0 2029.5 1215.0',
     '%%EOF',
   ].join('\n');
-  const badAudit = verifyExportedEps(makeMockBinaryFile(shiftedEpsWithAtEnd), 2000, 1200);
-  assert.equal(badAudit.bboxMatchesArtboard, false);
-  assert.equal(badAudit.bboxDeltaW, 40);
-  assert.equal(badAudit.bboxDeltaH, 30);
+  const fakeBinaryTiff = 'II*\0Adobe_AGM_Image%%BeginBinary' + 'X'.repeat(520000);
+  mockFiles.set('/tmp/clean.eps', makeDosEpsBytes(cleanPs, fakeBinaryTiff));
 
-  // (d) clipOverflowingItemsToArtboard skips already artboard-clipped groups & keeps Screen blend un-isolated
+  const cleanAudit = verifyExportedEps(
+    { fsName: '/tmp/clean.eps' },
+    { width: 5334, height: 3000 },
+    { liveRasterCount: 0, livePlacedCount: 0, opacityItemCount: 0, blendModeItemCount: 0, transparentGradientStopCount: 0 }
+  );
+  assert.equal(cleanAudit.hasDosBinaryHeader, true);
+  assert.equal(cleanAudit.hasTiffPreview, true);
+  assert.equal(cleanAudit.rasterPass, true, 'Binary TIFF bytes must NOT trigger false raster positives');
+  assert.equal(cleanAudit.transparencyPass, true);
+  assert.equal(cleanAudit.bboxPass, true);
+  assert.equal(cleanAudit.sizePass, true);
+  assert.equal(cleanAudit.allPass, true);
+
+  // (d) Tight BoundingBox check: 5335 on a 5334 artboard + True transparency + embedded raster MUST FAIL
+  const badPs = [
+    '%!PS-Adobe-3.1 EPSF-3.0',
+    '%%BoundingBox: 0 0 5335 3000',
+    '%%HiResBoundingBox: 0.0 0.0 5334.4 3000.0',
+    '%%EndComments',
+    '<xmpTPg:HasVisibleTransparency>True</xmpTPg:HasVisibleTransparency>',
+    '%%EndPageSetup',
+    'Adobe_AGM_Image',
+    '%%Trailer',
+    '%%EOF',
+  ].join('\n');
+  mockFiles.set('/tmp/bad.eps', makeDosEpsBytes(badPs, 'T'.repeat(100)));
+  const badAudit = verifyExportedEps(
+    { fsName: '/tmp/bad.eps' },
+    { width: 5334, height: 3000 },
+    { liveRasterCount: 0, livePlacedCount: 0, opacityItemCount: 0, blendModeItemCount: 0, transparentGradientStopCount: 0 }
+  );
+  assert.equal(badAudit.bboxPass, false, '5335 BoundingBox on 5334 artboard must fail strict check');
+  assert.equal(badAudit.transparencyPass, false);
+  assert.equal(badAudit.rasterPass, false);
+  assert.equal(badAudit.sizePass, false);
+  assert.equal(badAudit.allPass, false);
+
+  // (e) clipOverflowingItemsToArtboard clips ONLY overflowing items inside their owning top-level layer (preserves top-level layers)
   interface MockClipNode {
     name: string;
     typename: string;
@@ -744,7 +764,6 @@ test('Task 3 (Illustrator JSX): artboard normalization, safe post-expansion blee
     clipping?: boolean;
     filled?: boolean;
     stroked?: boolean;
-    blendingMode?: string;
     visibleBounds?: number[];
     pageItems: MockClipNode[];
     pathItems: MockClipNode[];
@@ -762,7 +781,6 @@ test('Task 3 (Illustrator JSX): artboard normalization, safe post-expansion blee
       locked: false,
       guides: false,
       clipped: false,
-      blendingMode: 'NORMAL',
       pageItems: [],
       pathItems: Object.assign([] as MockClipNode[], {
         rectangle: () => {
@@ -786,7 +804,6 @@ test('Task 3 (Illustrator JSX): artboard normalization, safe post-expansion blee
     return node;
   };
 
-  // Already clipped pattern group inside artboard -> must NOT be double-clipped
   const existingMask = makeContainer('PatternMask', 'PathItem', {
     clipping: true,
     visibleBounds: [0, 1000, 1000, 0],
@@ -796,13 +813,12 @@ test('Task 3 (Illustrator JSX): artboard normalization, safe post-expansion blee
   });
   alreadyClippedGroup.pathItems.push(existingMask);
 
-  // Unclipped overflowing Screen glow leaf inside Glow_Screen layer -> must wrap leaf & move SCREEN blend onto clip group
-  const overflowingGlowLeaf = makeContainer('Sun_Halo', 'PathItem', {
-    blendingMode: 'SCREEN',
-    visibleBounds: [-20, 1020, 400, 600],
+  // Slightly overflowing leaf (0.3 pt beyond artboard -> caught by 0.05 pt tolerance!)
+  const overflowingLeaf = makeContainer('Wall_Trim', 'PathItem', {
+    visibleBounds: [0, 1000, 1000.3, 0],
   });
-  const glowLayer = makeContainer('Glow_Screen', 'Layer');
-  glowLayer.pageItems.push(overflowingGlowLeaf);
+  const wallLayer = makeContainer('Architecture_Walls', 'Layer');
+  wallLayer.pageItems.push(overflowingLeaf);
 
   const patternLayer = makeContainer('Pattern_Layer', 'Layer');
   patternLayer.pageItems.push(alreadyClippedGroup);
@@ -811,25 +827,98 @@ test('Task 3 (Illustrator JSX): artboard normalization, safe post-expansion blee
     artboards: Object.assign([{ artboardRect: [0, 1000, 1000, 0] }], {
       getActiveArtboardIndex: () => 0,
     }),
-    layers: [patternLayer, glowLayer],
+    layers: [patternLayer, wallLayer],
   };
 
   const clippedCount = clipOverflowingItemsToArtboard(mockClipDoc);
-  assert.equal(clippedCount, 1, 'Only the overflowing unclipped leaf should be clipped; already-clipped pattern group skipped');
-  const createdClipGroup = glowLayer.pageItems.find((it) => it.name === 'Artboard_Bleed_Clip');
-  assert.ok(createdClipGroup, 'Expected Artboard_Bleed_Clip group in Glow_Screen layer');
+  assert.equal(clippedCount, 1, 'Only the overflowing unclipped item should be clipped; already-clipped group skipped');
+  assert.equal(mockClipDoc.layers.length, 2, 'Top-level semantic layers must remain completely intact');
+  const createdClipGroup = wallLayer.pageItems.find((it) => it.name === 'Wall_Trim_Clip');
+  assert.ok(createdClipGroup, 'Expected per-item clip group inside owning top-level layer');
   assert.equal(createdClipGroup.clipped, true);
   assert.equal(
-    createdClipGroup.blendingMode,
-    'SCREEN',
-    'Blend mode must move onto the 1-item clipped group so Screen blending stays un-isolated'
-  );
-  assert.equal(overflowingGlowLeaf.blendingMode, 'NORMAL');
-  assert.equal(
-    patternLayer.pageItems.some((it) => it.name === 'Artboard_Bleed_Clip'),
+    patternLayer.pageItems.some((it) => it.clipped && it.name !== 'Pattern_Tiles'),
     false,
     'Already artboard-clipped group must NOT be double-clipped'
   );
+});
+
+test('100% Opaque EPS-10 Gate: export_clean_svg hard-blocks opacity/blend/mask/filter unless allowLegacyUnsafe:true, and scan_gallery_issues returns cleanupTier', async () => {
+  const opaqueSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+    <g id="BG_Backdrop"><rect x="0" y="0" width="1000" height="1000" fill="#102030" /></g>
+    <g id="Hero_Glow"><circle cx="500" cy="500" r="120" fill="#FDE047" opacity="0.4" /></g>
+  </svg>`;
+  const doc: StudioDocument = {
+    id: 'doc_gate_test',
+    name: 'Gate Test',
+    svgString: opaqueSvg,
+    artboard: { preset: '1:1-3k', width: 1000, height: 1000, backgroundMode: 'solid', backgroundColor: '#102030', isPattern: false },
+    motions: {},
+    lockedLayers: {},
+    updatedAt: Date.now(),
+  };
+  const galleryDocs: StudioDocument[] = [
+    doc,
+    {
+      ...doc,
+      id: 'doc_clean',
+      name: 'Clean Opaque',
+      svgString: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000"><g id="BG_Backdrop"><rect x="0" y="0" width="1000" height="1000" fill="#102030" /></g></svg>`,
+    },
+    {
+      ...doc,
+      id: 'doc_complex',
+      name: 'Complex Legacy',
+      svgString: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000"><g id="Glow_Screen" style="mix-blend-mode: screen"><rect x="10" y="10" width="200" height="200" fill="#FFFFFF" /></g></svg>`,
+    },
+  ];
+  const bus = new StudioCommandBus({
+    getDocument: () => doc,
+    commitDocument: () => {},
+    setSelectedLayerIds: () => {},
+    refreshLibrary: async () => {},
+    setAuditReport: () => {},
+    storage: {
+      listAssets: async () => [],
+      saveAsset: async () => {},
+    },
+    scene: {
+      measureBoundingBoxes: () => [],
+      captureSnapshotBase64: async () => '',
+    },
+    gallery: {
+      listProjects: async () => galleryDocs,
+      getProject: async (id: string) => galleryDocs.find((d) => d.id === id) ?? null,
+      openProjectInTab: async () => {
+        throw new Error('not needed');
+      },
+    },
+  });
+
+  // Hard-block by default
+  const blocked = await bus.execute({ type: 'export_clean_svg' });
+  assert.equal(blocked.ok, false, 'export_clean_svg must hard-block when opacity < 1 exists');
+  assert.match(blocked.error || '', /100% Opaque EPS-10 Standard|allowLegacyUnsafe/i);
+
+  // Explicit legacy override succeeds
+  const overridden = await bus.execute({ type: 'export_clean_svg', allowLegacyUnsafe: true });
+  assert.equal(overridden.ok, true, 'export_clean_svg must succeed when allowLegacyUnsafe: true');
+  assert.equal((overridden.data as { legacyUnsafeOverride?: boolean })?.legacyUnsafeOverride, true);
+
+  // scan_gallery_issues returns cleanProjectCount, opacityCount, blendModeCount, cleanupTier
+  const scanRes = await bus.execute({ type: 'scan_gallery_issues' });
+  assert.equal(scanRes.ok, true);
+  const scanPayload = scanRes.data as {
+    cleanProjectCount: number;
+    projects: Array<{ projectId: string; opacityCount: number; blendModeCount: number; cleanupTier: string }>;
+  };
+  assert.equal(scanPayload.cleanProjectCount, 1);
+  const easyItem = scanPayload.projects.find((x) => x.projectId === 'doc_gate_test');
+  const complexItem = scanPayload.projects.find((x) => x.projectId === 'doc_complex');
+  assert.equal(easyItem?.cleanupTier, 'tier-a-easy');
+  assert.equal(easyItem?.opacityCount, 1);
+  assert.equal(complexItem?.cleanupTier, 'tier-b-complex');
+  assert.equal(complexItem?.blendModeCount, 1);
 });
 
 // =========================================================================

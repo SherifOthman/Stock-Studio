@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import test from 'node:test';
@@ -313,6 +314,66 @@ test('MCP Gallery tools: open_gallery_project updates mcpActiveTabId, broadcasts
     assert.ok(lastUpsert);
     assert.equal(lastUpsert.tabId, 'proj_lantern', 'Follow-up edits must target reopened gallery project automatically');
   } finally {
+    await env.cleanup();
+  }
+});
+
+test('MCP Gallery tools: backup_gallery_project writes a timestamped safety JSON snapshot to disk before legacy edits', async () => {
+  const sampleSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5334 3000"><g id="BG_Backdrop"><rect x="0" y="0" width="5334" height="3000" fill="#F8F4EE" /></g></svg>';
+
+  const env = await startTestMcpEnv((cmd) => {
+    if (cmd.type === 'inspect_gallery_project') {
+      return {
+        ok: true,
+        data: {
+          project: {
+            id: 'proj_spa',
+            name: 'Organic Botanical Wellness Spa Flat',
+            isOpenInTab: false,
+            isActiveUiTab: false,
+          },
+          artboard: { width: 5334, height: 3000 },
+          layerCount: 1,
+          layers: [{ id: 'BG_Backdrop', name: 'BG Backdrop', parentId: null }],
+          svgCode: sampleSvg,
+          totalSvgChars: sampleSvg.length,
+          svgTruncated: false,
+        },
+      };
+    }
+    return { ok: true, data: {} };
+  });
+
+  let createdBackupPath: string | null = null;
+  try {
+    const res = await env.client.callTool({
+      name: 'backup_gallery_project',
+      arguments: { name: 'organic-botanical-wellness-spa-flat' },
+    });
+    assert.notEqual(res.isError, true, 'backup_gallery_project must succeed');
+    const content = res.content as Array<{ type: string; text?: string }>;
+    const parsed = JSON.parse(content[0]?.text ?? '{}') as {
+      backupPath: string;
+      backupFileName: string;
+      bytes: number;
+      project: { id: string; name: string };
+    };
+    assert.ok(parsed.backupPath && parsed.bytes > 50);
+    assert.match(parsed.backupPath, /organic-botanical-wellness-spa-flat-\d{8}-\d{6}\.json$/);
+    createdBackupPath = parsed.backupPath;
+
+    assert.equal(fs.existsSync(createdBackupPath), true, 'Timestamped backup JSON file must exist on disk');
+    const snapshot = JSON.parse(fs.readFileSync(createdBackupPath, 'utf8')) as {
+      svgCode: string;
+      project: { id: string };
+    };
+    assert.equal(snapshot.svgCode, sampleSvg);
+    assert.equal(snapshot.project.id, 'proj_spa');
+  } finally {
+    if (createdBackupPath && fs.existsSync(createdBackupPath)) {
+      fs.unlinkSync(createdBackupPath);
+    }
     await env.cleanup();
   }
 });
