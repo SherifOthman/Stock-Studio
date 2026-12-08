@@ -251,7 +251,7 @@ export const StudioHeader: React.FC = () => {
     bridgeState === 'live'
       ? `Bridge Live · ${bridgeHealth.tunnelUrl ?? 'Public HTTPS tunnel active'} · Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)}`
       : bridgeState === 'local-only'
-        ? `Local WebSocket connected (ws://localhost:4110), but ngrok public tunnel is down — remote MCP cannot reach Studio until tunnel restarts. Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)}`
+        ? `Local MCP Connected (ws://localhost:4110) · Remote tunnel inactive · Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)}`
         : bridgeState === 'connecting'
           ? 'Connecting to ws://localhost:4110...'
           : `${bridgeDetail || 'Local MCP companion offline'} · ws://localhost:4110 (click to reconnect)`;
