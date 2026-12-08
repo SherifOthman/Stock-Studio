@@ -8,7 +8,7 @@ import {
   SpatialLayerBox,
   SpatialOcclusionWarning,
   SpatialOverlapWarning,
-} from '../types';
+} from '../types.js';
 import {
   getElementWorldMatrix2D,
   type Matrix2D,
@@ -16,7 +16,7 @@ import {
   parseSvgPathCommands,
   parseSvgTransformToMatrix2D,
   transformLocalBoundsByMatrix2D,
-} from '../document/svgPathTokens';
+} from '../document/svgPathTokens.js';
 
 export interface RgbColor {
   r: number;

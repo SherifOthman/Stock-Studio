@@ -9,13 +9,14 @@ import { StudioWebSocketBridge } from './bridge.js';
 import { loadMcpServerEnv } from './envLoader.js';
 import { startNgrokTunnelMonitor } from './healthMonitor.js';
 import { openInspectionFolderInOS } from './inspectionManager.js';
+import { resolveRepoRoot } from './repoRoot.js';
 import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from './tools.js';
 
 loadMcpServerEnv();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const REPO_ROOT = resolveRepoRoot(__dirname);
 const ENV_MCP_PATH = path.join(REPO_ROOT, '.env.mcp');
 const TOKENS_PATH = path.join(REPO_ROOT, '.mcp-tokens.json');
 

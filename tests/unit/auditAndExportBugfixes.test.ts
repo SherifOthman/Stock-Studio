@@ -14,6 +14,7 @@ import {
 import { StudioCommandBus } from '../../src/core/commands/commandBus';
 import type { StudioDocument } from '../../src/core/types';
 import {
+  extractLayers,
   parseSvgRoot,
   pasteLayerMarkupSvg,
   prepareExportSvg,
@@ -1796,7 +1797,172 @@ test('Phase 2 (Onboarding Sync): STUDIO_MCP_INSTRUCTIONS and SKILL.md document P
     assert.match(src, /backup_gallery_project/i, `${label} must document backup_gallery_project in Legacy workflow`);
     assert.match(src, /New Commercial Stock Illustration/i, `${label} must document New Commercial Stock Illustration workflow`);
     assert.match(src, /Legacy File Cleanup/i, `${label} must document Legacy File Cleanup workflow`);
+    assert.match(src, /batch_gallery_prep/i, `${label} must document batch_gallery_prep`);
+    assert.match(src, /batch_patch_documents/i, `${label} must document batch_patch_documents`);
+    assert.match(src, /bake_layer_opaque/i, `${label} must document bake_layer_opaque`);
+    assert.match(src, /batch_finalize_tabs/i, `${label} must document batch_finalize_tabs`);
+    assert.match(src, /batch_update_tabs/i, `${label} must document batch_update_tabs`);
   }
+});
+
+test('Part 1 Gate: export_clean_svg hard-blocks ALL stock audit FAIL codes (SVG_USE_OR_SYMBOL, SVG_PATTERN_PAINT, LIVE_TEXT_ELEMENT, BROKEN_URL_REF)', async () => {
+  const cases: Array<{ label: string; svg: string; expectedCode: string }> = [
+    {
+      label: '<use>/<symbol>',
+      expectedCode: 'SVG_USE_OR_SYMBOL',
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><defs><symbol id="star"><path d="M0,0 L20,0 L10,20 Z" fill="#F59E0B"/></symbol></defs><g id="BG_Sky"><rect x="0" y="0" width="800" height="600" fill="#1E293B"/></g><g id="Prop_Star"><use href="#star" x="100" y="100"/></g></svg>`,
+    },
+    {
+      label: '<pattern> paint',
+      expectedCode: 'SVG_PATTERN_PAINT',
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><defs><pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="4" fill="#FFFFFF"/></pattern></defs><g id="BG_Wall"><rect x="0" y="0" width="800" height="600" fill="url(#dots)"/></g></svg>`,
+    },
+    {
+      label: 'live <text>',
+      expectedCode: 'LIVE_TEXT_ELEMENT',
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><g id="BG_Wall"><rect x="0" y="0" width="800" height="600" fill="#FFFFFF"/></g><g id="Label_Title"><text x="100" y="100" fill="#0F172A">HELLO</text></g></svg>`,
+    },
+    {
+      label: 'broken url(#...)',
+      expectedCode: 'BROKEN_URL_REF',
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600"><g id="BG_Wall"><rect x="0" y="0" width="800" height="600" fill="url(#missing_grad)"/></g></svg>`,
+    },
+  ];
+
+  for (const tc of cases) {
+    let doc: StudioDocument = {
+      id: `doc_${tc.expectedCode}`,
+      name: tc.label,
+      artboard: { width: 800, height: 600, backgroundColor: '#FFFFFF', backgroundMode: 'solid', preset: '16:9-4k' },
+      svgString: tc.svg,
+      motions: {},
+      lockedLayers: {},
+      updatedAt: Date.now(),
+    };
+    const bus = new StudioCommandBus({
+      getDocument: () => doc,
+      commitDocument: (next) => { doc = next; },
+      setSelectedLayerIds: () => {},
+      setAuditReport: () => {},
+      refreshLibrary: async () => {},
+      storage: {
+        listAssets: async () => [],
+        saveAsset: async () => {},
+      },
+      scene: {
+        measureBoundingBoxes: () => [],
+        captureSnapshotBase64: async () => '',
+      },
+    });
+    const blocked = await bus.execute({ type: 'export_clean_svg' });
+    assert.equal(blocked.ok, false, `export_clean_svg must hard-block ${tc.label}`);
+    assert.match(blocked.error || '', new RegExp(tc.expectedCode), `error must mention ${tc.expectedCode}`);
+
+    const overridden = await bus.execute({ type: 'export_clean_svg', allowLegacyUnsafe: true });
+    assert.equal(overridden.ok, true, `allowLegacyUnsafe: true must still allow inspecting ${tc.label}`);
+  }
+});
+
+test('Part 1 Surgical Patch: batch_upsert_layers supports defsSvg, removeDefIds, deleteLayerIds, pruneUnusedDefs, and stripWrapperOpacityAndBlend', async () => {
+  let doc: StudioDocument = {
+    id: 'doc_patch',
+    name: 'Patch Test',
+    artboard: { width: 800, height: 600, backgroundColor: '#FFFFFF', backgroundMode: 'solid', preset: '16:9-4k' },
+    svgString: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+      <defs>
+        <linearGradient id="Glow_Screen"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.5"/><stop offset="100%" stop-color="#000000" stop-opacity="0"/></linearGradient>
+        <linearGradient id="Orphan_Multiply"><stop offset="0%" stop-color="#000000"/></linearGradient>
+      </defs>
+      <g id="BG_Sky"><rect x="0" y="0" width="800" height="600" fill="#1E293B"/></g>
+      <g id="Hero_Glow" opacity="0.5" style="mix-blend-mode: screen"><rect x="50" y="50" width="200" height="200" fill="url(#Glow_Screen)"/></g>
+      <g id="Temp_Junk"><rect x="10" y="10" width="10" height="10" fill="#FF0000"/></g>
+    </svg>`,
+    motions: {},
+    lockedLayers: {},
+    updatedAt: Date.now(),
+  };
+
+  const bus = new StudioCommandBus({
+    getDocument: () => doc,
+    commitDocument: (next) => { doc = next; },
+    setSelectedLayerIds: () => {},
+    setAuditReport: () => {},
+    refreshLibrary: async () => {},
+    storage: {
+      listAssets: async () => [],
+      saveAsset: async () => {},
+    },
+    scene: {
+      measureBoundingBoxes: () => [],
+      captureSnapshotBase64: async () => '',
+    },
+  });
+
+  const res = await bus.execute({
+    type: 'batch_upsert_layers',
+    defsSvg: '<linearGradient id="Hero_Opaque"><stop offset="0%" stop-color="#FEF3C7"/><stop offset="100%" stop-color="#1E293B"/></linearGradient>',
+    layers: [
+      {
+        id: 'Hero_Glow',
+        innerSvg: '<rect x="50" y="50" width="200" height="200" fill="url(#Hero_Opaque)"/>',
+        stripWrapperOpacityAndBlend: true,
+      },
+    ],
+    deleteLayerIds: ['Temp_Junk'],
+    removeDefIds: ['Glow_Screen'],
+    pruneUnusedDefs: true,
+  });
+
+  assert.equal(res.ok, true, `batch_upsert_layers patch failed: ${res.error}`);
+  assert.ok(!doc.svgString.includes('Glow_Screen'), 'Explicitly removed def Glow_Screen must be deleted');
+  assert.ok(!doc.svgString.includes('Orphan_Multiply'), 'Orphaned def Orphan_Multiply must be pruned automatically');
+  assert.ok(!doc.svgString.includes('Temp_Junk'), 'Deleted layer Temp_Junk must be removed');
+  assert.ok(!doc.svgString.includes('mix-blend-mode'), 'Outer wrapper mix-blend-mode must be stripped');
+  assert.ok(!doc.svgString.includes('opacity="0.5"'), 'Outer wrapper opacity must be stripped');
+  assert.ok(doc.svgString.includes('Hero_Opaque'), 'New opaque def must be preserved');
+
+  const docRes = await bus.execute({ type: 'get_document_svg' });
+  assert.equal(docRes.ok, true);
+  assert.equal((docRes.data as { svg: string }).svg, doc.svgString);
+});
+
+test('Part 1 Seam Audit Fix: MITER_STEP_MISMATCH exempts elements and ancestor groups with rotate(...) transforms (e.g., clock hands)', () => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+    <g id="Clock_Hand_Hour" transform="rotate(15 500 500)">
+      <rect x="350" y="490" width="150" height="16" fill="#0F172A"/>
+    </g>
+    <g id="Clock_Hand_Minute">
+      <rect x="500" y="500" width="180" height="10" fill="#1E293B" transform="rotate(-10 500 500)"/>
+    </g>
+    <g id="Wall_Left">
+      <rect x="100" y="200" width="200" height="80" fill="#CBD5E1"/>
+    </g>
+    <g id="Wall_Right">
+      <rect x="300" y="212" width="200" height="80" fill="#94A3B8"/>
+    </g>
+  </svg>`;
+
+  const layers = extractLayers(svg, {}, {});
+  const boxes = [
+    { layerId: 'Clock_Hand_Hour', name: 'Clock Hand Hour', x: 350, y: 470, width: 150, height: 60, outOfBounds: false },
+    { layerId: 'Clock_Hand_Minute', name: 'Clock Hand Minute', x: 500, y: 470, width: 180, height: 60, outOfBounds: false },
+    { layerId: 'Wall_Left', name: 'Wall Left', x: 100, y: 200, width: 200, height: 80, outOfBounds: false },
+    { layerId: 'Wall_Right', name: 'Wall Right', x: 300, y: 212, width: 200, height: 80, outOfBounds: false },
+  ];
+
+  const report = runSeamAudit(svg, { width: 1000, height: 1000 }, layers, boxes);
+  const miterDefects = report.defects.filter((d) => d.type === 'MITER_STEP_MISMATCH');
+
+  assert.equal(
+    miterDefects.some((d) => d.layerId.startsWith('Clock_Hand') || d.relatedLayerId?.startsWith('Clock_Hand')),
+    false,
+    'Rotated clock hands must be exempt from MITER_STEP_MISMATCH'
+  );
+  assert.equal(
+    miterDefects.some((d) => d.layerId === 'Wall_Left' || d.layerId === 'Wall_Right'),
+    true,
+    'Non-rotated architectural walls with a 12px corner step must still trigger MITER_STEP_MISMATCH'
+  );
 });
 
 

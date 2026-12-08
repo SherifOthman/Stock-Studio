@@ -1,6 +1,6 @@
-import { LayerBoundingBox, SeamAuditReport, SeamDefect, VectorLayerMeta } from '../types';
-import { parseSvgPathCommands } from '../document/svgPathTokens';
-import { isPatternSvgDocument, resolveClipAwareLayerBox } from './stockAudit';
+import { LayerBoundingBox, SeamAuditReport, SeamDefect, VectorLayerMeta } from '../types.js';
+import { parseSvgPathCommands } from '../document/svgPathTokens.js';
+import { isPatternSvgDocument, resolveClipAwareLayerBox } from './stockAudit.js';
 
 function isBackdropLayer(meta: VectorLayerMeta, area: number, artboardArea: number): boolean {
   if (meta.role === 'backdrop') return true;
@@ -598,6 +598,7 @@ function distanceOutsidePolygons(pt: Point2D, polygons: Point2D[][], edgeTol = 2
 interface StructuralEdge {
   ownerId: string;
   isBackdropOrLighting: boolean;
+  hasRotateTransform: boolean;
   x1: number;
   y1: number;
   x2: number;
@@ -606,9 +607,23 @@ interface StructuralEdge {
   slopeDeg: number;
 }
 
+function hasRotateTransformOnSelfOrAncestor(el: Element): boolean {
+  let cur: Element | null = el;
+  while (cur && cur.tagName.toLowerCase() !== 'svg') {
+    const transformAttr = cur.getAttribute('transform') ?? '';
+    const styleAttr = cur.getAttribute('style') ?? '';
+    if (/\brotate\s*\(/i.test(transformAttr) || /\brotate\s*\(/i.test(styleAttr)) {
+      return true;
+    }
+    cur = cur.parentElement;
+  }
+  return false;
+}
+
 function makeStructuralEdge(
   ownerId: string,
   isBackdropOrLighting: boolean,
+  hasRotateTransform: boolean,
   a: Point2D,
   b: Point2D,
   minLength: number
@@ -624,6 +639,7 @@ function makeStructuralEdge(
   return {
     ownerId,
     isBackdropOrLighting,
+    hasRotateTransform,
     x1: p1.x,
     y1: p1.y,
     x2: p2.x,
@@ -1167,6 +1183,7 @@ export function runSeamAudit(
       const isBgOrLight =
         hasExcludedNonStructuralAncestor(ownerMeta, layerById, boxById, artboardArea) ||
         hasExcludedDomRoleAncestor(el);
+      const isRotated = hasRotateTransformOnSelfOrAncestor(el);
 
       const mat = getWorldMatrix(el);
       const tag = el.tagName.toLowerCase();
@@ -1178,6 +1195,7 @@ export function runSeamAudit(
           const edge = makeStructuralEdge(
             ownerId,
             isBgOrLight,
+            isRotated,
             applyMatrix(mat, nums[0], nums[1]),
             applyMatrix(mat, nums[2], nums[3]),
             MIN_STRUCTURAL_EDGE_PX
@@ -1195,6 +1213,7 @@ export function runSeamAudit(
           const topE = makeStructuralEdge(
             ownerId,
             isBgOrLight,
+            isRotated,
             applyMatrix(mat, x, y),
             applyMatrix(mat, x + w, y),
             MIN_STRUCTURAL_EDGE_PX
@@ -1202,6 +1221,7 @@ export function runSeamAudit(
           const botE = makeStructuralEdge(
             ownerId,
             isBgOrLight,
+            isRotated,
             applyMatrix(mat, x, y + h),
             applyMatrix(mat, x + w, y + h),
             MIN_STRUCTURAL_EDGE_PX
@@ -1217,6 +1237,7 @@ export function runSeamAudit(
           const edge = makeStructuralEdge(
             ownerId,
             isBgOrLight,
+            isRotated,
             pts[k],
             pts[(k + 1) % pts.length],
             MIN_STRUCTURAL_EDGE_PX
@@ -1231,6 +1252,7 @@ export function runSeamAudit(
             const edge = makeStructuralEdge(
               ownerId,
               isBgOrLight,
+              isRotated,
               seg.a,
               seg.b,
               MIN_STRUCTURAL_EDGE_PX
@@ -1244,9 +1266,11 @@ export function runSeamAudit(
     // 5. Structural Miter/Step Mismatch Check (`MITER_STEP_MISMATCH`, severity: 'medium')
     // Flags 2–30px vertical step mismatches where two structural edges from different non-backdrop,
     // non-organic architectural/furniture layers meet end-to-end horizontally within <= 4px at a shared corner X.
+    // Exempts elements/ancestors with `rotate(...)` transforms (e.g., clock hands, angled needles).
     const miterEdges = structuralEdges.filter(
       (e) =>
         !e.isBackdropOrLighting &&
+        !e.hasRotateTransform &&
         !isNaturalOrganicLayerOrAncestor(e.ownerId, layerById) &&
         (!scopedIds || scopedIds.has(e.ownerId))
     );

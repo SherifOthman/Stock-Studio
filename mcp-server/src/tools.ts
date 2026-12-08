@@ -41,10 +41,15 @@ import {
   saveInspectionShotsToDisk,
   saveTabOverviewShotsToDisk,
 } from './inspectionManager.js';
+import {
+  analyzeProjectSvgInNode,
+  bakeLayersOpaqueInSvg,
+} from './nodeAuditEngine.js';
+import { resolveRepoRoot } from './repoRoot.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const REPO_ROOT = resolveRepoRoot(__dirname);
 const KIT_DIR = path.join(REPO_ROOT, 'workspace', 'my-kit');
 
 /**
@@ -64,11 +69,11 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MC
   - ALWAYS close filled shapes cleanly: end every filled \`<path>\` with \`Z\` (blocking \`FAIL\`), and use closed \`<polygon>\` instead of filled open \`<polyline>\` (Shutterstock \`WARN\`). Set \`fill="none"\` for open strokes.
   - NEVER end stroked paths directly on artboard boundary edges — keep strokes and geometry cleanly inside \`[0..width, 0..height]\` so Illustrator's EPS \`%%BoundingBox\` lands strictly on exact artboard dimensions (e.g. \`5334×3000\`).
 - **PROPORTIONAL SHADING & EFFECT RESTRAINT:** Apply opaque gradients, surface-blended shadows, opaque glows, and 3D helpers strictly in proportion to the scene's lighting, scale, and visual style.
-- **LEGACY SAFETY BACKUP:** Always call \`backup_gallery_project\` BEFORE modifying any existing/legacy gallery project so a timestamped JSON copy is safely preserved in \`workspace/backups/\`.
-- Check open tabs (\`list_document_tabs\` / \`inspect_scene\`) and the saved Project Gallery (\`list_gallery_projects\` / \`inspect_gallery_project\`) before starting a new illustration; open a fresh tab with \`create_document_tab\` for brand-new ideas, or call \`open_gallery_project\` to reopen a saved tab. Gallery access is strictly read / inspect / backup / reopen-only (default artboard \`5334×3000\`, \`16:9-4k\`).
+- **LEGACY SAFETY BACKUP:** Always call \`batch_gallery_prep\` (which creates backups automatically) or \`backup_gallery_project\` BEFORE modifying any existing/legacy gallery project so a timestamped JSON copy is safely preserved in \`workspace/backups/\`.
+- Check open tabs (\`list_document_tabs\` / \`inspect_scene\`) and the saved Project Gallery (\`list_gallery_projects\` / \`inspect_gallery_project\`) before starting a new illustration; open a fresh tab with \`create_document_tab\` for brand-new ideas, or call \`open_gallery_project\` / \`batch_gallery_prep\` to reopen saved projects. Gallery access is strictly read / inspect / backup / reopen-only (default artboard \`5334×3000\`, \`16:9-4k\`).
 
 ## 2. Mandatory 100% Opaque EPS-10 Rules & Lighting Craft (Phase 1 + Hard Bans)
-- **HARD BANS (Audit = \`FAIL\`, Export = HARD-BLOCKED):**
+- **HARD BANS (Audit = \`FAIL\`, Export = HARD-BLOCKED across ALL FAIL codes):**
   - NO live transparency of any kind: \`opacity < 1\`, \`fill-opacity < 1\`, \`stroke-opacity < 1\`, \`stop-opacity < 1\`, \`rgba()\`, \`#RGBA\`, \`#RRGGBBAA\`, or \`transparent\`.
   - NO CSS \`mix-blend-mode\` (\`screen\`, \`multiply\`, \`overlay\`, etc.) and NO legacy \`*_Screen\` / \`*_Multiply\` blend naming conventions.
   - NO \`<filter>\`, \`<fe*>\` blurs/drop-shadows, \`<mask>\`, \`<image>\`, or live \`<text>\`/\`<tspan>\`.
@@ -84,24 +89,31 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MC
   5. **Glass & Cross-Object Sunlight:** Use crisp layered opaque vector geometry (pre-tinted opaque glass gradients, bright opaque bevel/rim strips) and paint cross-object sunlit zones directly onto each receiving surface instead of draping translucent washes across contrasting walls/furniture.
 
 ## 3. Exact Tool Usage Expectations (All 100% Opaque Pure Vector)
-- \`project_shadow\`: Solid flat-base objects only (\`softFalloff: true\` 100% opaque directional gradient by default, \`contactBoost: false\` default). ALWAYS pass \`surfaceColor: "#RRGGBB"\` matching the floor/table surface, pass \`preserveTexture: true\` + \`textureLinesLayerId: "<seams-only-layer>"\` (pass the seams/plank-lines layer, NOT the full base floor slab) whenever crossing textured floors/decks, and pass \`parentId\` so the shadow stays nested inside its parent prop \`<g>\`.
-- \`create_water_reflection\`: Always use for waterfront reflections (\`opaqueBake: true\` default — zero opacity, zero blend modes, clamped strictly inside artboard bounds). Pass \`shadowZones: [{ polygon: [...], darkenFactor: 0.30 }]\` to shade reflections under overhangs/piers via single-level sibling clipPaths (zero nested clipping masks). **NO MANUAL REWRITES:** Never manually rewrite heavy Bézier markup produced by \`create_water_reflection\`; leave it intact or re-invoke it.
+- \`project_shadow\`: Solid flat-base objects only (\`blendMode: "opaque"\` always default even when \`surfaceColor\` is omitted, \`softFalloff: true\` 100% opaque directional gradient by default, \`contactBoost: false\` default). ALWAYS pass \`surfaceColor: "#RRGGBB"\` matching the floor/table surface, pass \`preserveTexture: true\` + \`textureLinesLayerId: "<seams-only-layer>"\` (pass the seams/plank-lines layer, NOT the full base floor slab) whenever crossing textured floors/decks, and pass \`parentId\` so the shadow stays nested inside its parent prop \`<g>\`.
+- \`create_water_reflection\`: Always use for waterfront reflections (\`opaqueBake: true\` default — zero opacity, zero blend modes, clamped strictly inside artboard bounds). Pass \`shadowZones: [{ points: "...", darkenFactor: 0.30 }]\` to shade reflections under overhangs/piers via single-level sibling clipPaths (zero nested clipping masks). **NO MANUAL REWRITES:** Never manually rewrite heavy Bézier markup produced by \`create_water_reflection\`; leave it intact or re-invoke it.
+- \`bake_layer_opaque\`: Use to surgically pre-blend legacy \`opacity < 1\`, \`fill-opacity\`, \`stroke-opacity\`, \`rgba()\`, \`stop-opacity < 1\`, and \`mix-blend-mode\` (\`multiply\` / \`screen\`) on specific layers against each layer's exact local \`targetBgHex\` without flattening the whole canvas to one color.
+- \`batch_patch_documents\` / \`batch_upsert_layers\`: Prefer surgical layer & \`<defs>\` patching (with \`removeDefIds\` and \`pruneUnusedDefs: true\`) over \`set_document_svg\` so existing layer trees stay intact (zero \`*_Part_1\` splits) and leftover legacy \`*_Screen\`/\`*_Multiply\` gradients in \`<defs>\` are automatically cleaned.
 - \`revolve_profile\`: Use for 3D turned/cylindrical vessels (pots, vases, glasses, bottles, lanterns), nesting vessel + sub-parts inside ONE semantic top-level prop \`<g>\` via \`parentId\`. Pass \`backdropColor\` for \`material: "glass"\`, and use \`rimSandwich\` Z-order for open vessels holding stems/tools.
 - \`wrap_to_cylinder\`, \`project_to_quad\`, \`spline_path\`: Use \`bottomPitchDeg: 0\` with negative top \`pitchDeg\` for tall towers on a flat ground line; pass \`expandToFilledShape: true\` to \`spline_path\` whenever applying gradient fills.
 - Structural box/mount/extrude helpers (\`create_perspective_box\`, \`create_2pt_perspective_box\`, \`mount_on_plane\`, \`extrude_path\`) are strictly OPTIONAL. Keep roof soffits behind upper-floor walls so they never slice across upper windows.
 
 ## 4. Standard Commercial Stock Workflows & Mandatory Verification Gate
-- **(a) New Commercial Stock Illustration:**
+- **(a) High-Throughput Batch Cleanup Workflow (Recommended: 3–5 projects/tabs per batch, max 10):**
+  1. Call \`batch_gallery_prep({ projectIds })\` — sequentially backs up each project to \`workspace/backups/\`, opens tabs, runs shared stock + seam audits in Node, and returns compact \`defsSvg\`, \`backdropColors\`, and **ONLY** \`dirtyLayers\` (clean layer markup omitted).
+  2. Fix dirty layers surgically: use \`bake_layer_opaque\` for local-hex opacity & \`multiply\`/\`screen\` baking, \`batch_patch_documents\` (auto-pruning orphaned legacy \`<defs>\` without splitting groups) for multi-tab layer/defs fixes, plus \`project_shadow\` / \`create_water_reflection(opaqueBake: true, shadowZones: [...])\` where appropriate.
+  3. Call \`batch_finalize_tabs({ tabIds })\` — runs BOTH stock + seam audits sequentially per tab in Node, strictly blocks on \`failCount > 0\` (and \`warnCount > 0\` if \`strictWarnings: true\`; never bypasses with \`allowLegacyUnsafe\`), validates clean SVG export in memory (keeping Gallery Auto-Save intact without writing disk \`.svg\` files), and auto-captures 1 lightweight full-scene overview shot per passing tab to \`inspection-shots/\` whenever \`failCount === 0 && highSeamDefectCount === 0\`.
+  4. Call \`batch_update_tabs({ updates })\` to set tab statuses (\`'none' | 'in_progress' | 'ready' | 'needs_attention'\`), reorder (\`moveToFront\` / \`moveToBack\` / \`toIndex\`), or rename tabs cleanly in one call.
+- **(b) New Commercial Stock Illustration:**
   1. Confirm tab/artboard (\`16:9-4k\` = \`5334×3000\` default unless requested otherwise) and palette.
   2. Build semantic, self-contained top-level prop \`<g id="...">\` layers (prop + its opaque cast shadow grouped via \`parentId\`; never \`Layer_N\`/\`Group_N\`).
   3. Apply 100% opaque craft: Baked Surface Glow, \`project_shadow(preserveTexture: true, textureLinesLayerId: "<seams-only-layer>")\`, \`create_water_reflection(opaqueBake: true, shadowZones: [...])\`, and geometric \`[0..width, 0..height]\` bounds trimming.
   4. Run \`run_stock_audit\` (MUST return \`status: "PASS"\`, \`0 FAIL\`, \`0 WARN\`) + \`audit_seams\` + \`request_visual_inspection\` (1 full overview + close-ups up to 10-shot budget). Pause for screenshots and Pass 2 verification before finishing.
-  5. Export via \`export_clean_svg\` (strict opaque gate, no \`allowLegacyUnsafe\`).
-- **(b) Legacy File Cleanup Workflow:**
-  1. Call \`backup_gallery_project\` FIRST (timestamped JSON snapshot in \`workspace/backups/\`).
-  2. Replace translucent/floating glows with **Baked Surface Glow**, replace translucent/flat shadows with **Clipped Texture Darkening** (\`project_shadow\` with \`preserveTexture: true\`), and regenerate water reflections with \`create_water_reflection(opaqueBake: true, shadowZones: [...])\`.
-  3. Fix commercial hygiene: rename generic \`Layer_N\`/\`Group_N\` IDs, group loose shadows with props, remove hidden/stray/zero-area/ghost items, expand any \`<use>\`/\`<symbol>\`/\`<pattern>\`, close all filled paths with \`Z\`, and trim geometry inside \`[0..width, 0..height]\`.
-  4. Verify \`run_stock_audit\` returns \`0 FAIL / 0 WARN\` + visual inspection, then export strictly via \`export_clean_svg\` (without \`allowLegacyUnsafe\`).`;
+  5. Export via \`export_clean_svg\` (strict all-FAIL opaque gate, no \`allowLegacyUnsafe\`).
+- **(c) Single-File Legacy File Cleanup Workflow:**
+  1. Call \`backup_gallery_project\` FIRST (or \`batch_gallery_prep\` for 2+ files).
+  2. Replace translucent/floating glows with **Baked Surface Glow**, bake local translucent/multiply/screen layers with \`bake_layer_opaque\`, replace translucent/flat shadows with **Clipped Texture Darkening** (\`project_shadow\` with \`preserveTexture: true\`), and regenerate water reflections with \`create_water_reflection(opaqueBake: true, shadowZones: [...])\`.
+  3. Fix commercial hygiene: rename generic \`Layer_N\`/\`Group_N\` IDs, group loose shadows with props, remove hidden/stray/zero-area/ghost items, expand any \`<use>\`/\`<symbol>\`/\`<pattern>\`, close all filled paths with \`Z\`, prune unused legacy \`<defs>\`, and trim geometry inside \`[0..width, 0..height]\`.
+  4. Verify \`run_stock_audit\` returns \`0 FAIL / 0 WARN\` + \`audit_seams\` + visual inspection, then export strictly via \`export_clean_svg\` (without \`allowLegacyUnsafe\`).`;
 
 const NonZeroScaleSchema = z
   .number()
@@ -152,6 +164,10 @@ const UpsertLayerShape = {
   defsSvg: z.string().optional(),
   transform: LayerTransformPartialSchema.optional(),
   insertIndex: z.number().int().min(0).optional(),
+  stripWrapperOpacityAndBlend: z
+    .boolean()
+    .optional()
+    .describe('Optional: when true, removes any leftover opacity, fill-opacity, stroke-opacity, or mix-blend-mode attributes/styles on the existing outer `<g>` wrapper.'),
 };
 
 function ensureKitDir(): void {
@@ -417,7 +433,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'create_document_tab',
-    'Create and target a brand-new blank document tab (recommended before starting a new illustration when the active tab already has artwork). Updates `mcpActiveTabId` and emits `ai:tab_activity` (follows live only when Follow AI is ON; works silently in background when OFF). Defaults strictly to 16:9-4k (5334×3000, 16 MP universal stock-safe artboard). Set `isPattern: true` for seamless edge-bleeding pattern tiles so motifs may cross artboard edges without false out-of-bounds audit warnings and clip cleanly per-layer to `[0, 0, width, height]` on export. STRICT 100% OPAQUE EPS-10 & CRAFT RULES FOR ALL SUBSEQUENT LAYERS: (1) Buyer-ready semantic hierarchy: organize top-level groups (`BG_Sky`, `BG_Environment`, `Hero_*`, `Prop_*`, `Midground_*`, `FG_*`), keeping each standalone asset + its cast shadow and sub-parts in ONE parent `<g>`, never leave generic names (`Group_2`, `Layer_1`), keep single-shape layers flat. (2) ZERO live transparency (`opacity < 1`, `fill-opacity < 1`, `stroke-opacity < 1`, `stop-opacity < 1`, `rgba()`), ZERO `mix-blend-mode` (`screen`, `multiply`, etc., and no `*_Screen`/`*_Multiply` IDs), ZERO `<filter>` / `<mask>`. (3) Opaque EPS-10 Lighting & Shadow Craft Rules: [a] No Floating Glow Discs — bake light directly into the receiving surface\'s own `userSpaceOnUse` radialGradient (split multi-pane windows along mullions; bake soffit lights into the upper shadow/concrete band); [b] Clipped Texture Darkening Under Opaque Shadows — match outer shadow stop to local surface hex and re-draw intersecting deck/plank/tile seams darkened ~25-30% inside a shadow `<clipPath>` (or use `project_shadow` with `preserveTexture: true`); [c] No Flat Slab Shadows Over Water Reflections — use tight beam contact shadows or `create_water_reflection(..., opaqueBake: true, shadowZones: [...])`; [d] Legacy File Cleanup Workflow — `backup_gallery_project` first, then Baked Surface Glow, Clipped Texture Darkening, `opaqueBake: true` reflections, `run_stock_audit` 0 FAIL/0 WARN, export without `allowLegacyUnsafe`; [e] Strict Artboard Bounds — mathematically trim vertices, strokes, and Bézier control points inside `[0..width, 0..height]` instead of relying solely on `Artboard_Clip`. (4) NEVER offset radialGradient `fx`/`fy` from `cx`/`cy`, NEVER use `stroke="url(#...)"`, and NEVER manually rewrite heavy Bézier markup generated by `create_water_reflection`. (5) ALWAYS run `run_stock_audit` (`0 FAIL`) + `audit_seams` + `request_visual_inspection` and pause for screenshots before finishing.',
+    'Create and target a brand-new blank document tab (recommended before starting a new illustration when the active tab already has artwork; for cleaning up multiple existing gallery files, use `batch_gallery_prep` -> `bake_layer_opaque` / `batch_patch_documents` -> `batch_finalize_tabs`). Updates `mcpActiveTabId` and emits `ai:tab_activity` (follows live only when Follow AI is ON; works silently in background when OFF). Defaults strictly to 16:9-4k (5334×3000, 16 MP universal stock-safe artboard). Set `isPattern: true` for seamless edge-bleeding pattern tiles so motifs may cross artboard edges without false out-of-bounds audit warnings and clip cleanly per-layer to `[0, 0, width, height]` on export. STRICT 100% OPAQUE EPS-10 & COMMERCIAL HYGIENE RULES: (1) Buyer-ready semantic hierarchy: organize top-level groups (`BG_Sky`, `BG_Environment`, `Hero_*`, `Prop_*`, `Midground_*`, `FG_*`), keeping each standalone asset + its cast shadow and sub-parts in ONE parent `<g>`, never leave generic names (`Group_2`, `Layer_1`), keep single-shape layers flat. (2) ZERO live transparency (`opacity < 1`, `fill-opacity < 1`, `stroke-opacity < 1`, `stop-opacity < 1`, `rgba()`), ZERO `mix-blend-mode` (`screen`, `multiply`, etc., and no `*_Screen`/`*_Multiply` IDs), ZERO `<filter>` / `<mask>`, ZERO `<use>` / `<symbol>` / `<pattern>` paint servers, ZERO live `<text>` / `<image>`, ZERO hidden/stray/zero-area/unpainted ghost shapes, and ALWAYS close filled `<path>` with `Z` (use `<polygon>` instead of filled open `<polyline>`). (3) Opaque EPS-10 Lighting & Shadow Craft Rules: [a] No Floating Glow Discs — bake light directly into the receiving surface\'s own `userSpaceOnUse` radialGradient (split multi-pane windows along mullions; bake soffit lights into the upper shadow/concrete band); [b] Clipped Texture Darkening Under Opaque Shadows — match outer shadow stop to local surface hex and re-draw intersecting deck/plank/tile seams darkened ~25-30% inside a shadow `<clipPath>` via `project_shadow` (`preserveTexture: true`, passing the seams-only `textureLinesLayerId`, never a full floor slab); [c] No Flat Slab Shadows Over Water Reflections — use tight beam contact shadows or `create_water_reflection(..., opaqueBake: true, shadowZones: [...])`; [d] Legacy Cleanup Workflow — `batch_gallery_prep` or `backup_gallery_project` first, then `bake_layer_opaque` / `batch_patch_documents` (auto-pruning unused `<defs>`), `run_stock_audit` 0 FAIL/0 WARN, export without `allowLegacyUnsafe`; [e] Strict Artboard Bounds — mathematically trim vertices, strokes, and Bézier control points inside `[0..width, 0..height]`. (4) NEVER offset radialGradient `fx`/`fy` from `cx`/`cy`, NEVER use `stroke="url(#...)"`, and NEVER manually rewrite heavy Bézier markup generated by `create_water_reflection`. (5) ALWAYS run `run_stock_audit` (`0 FAIL`) + `audit_seams` + `request_visual_inspection` and pause for screenshots before finishing.',
     {
       name: z.string().min(1).max(120).optional(),
       preset: ArtboardPresetSchema.optional().describe('Defaults to "16:9-4k" (5334×3000, 16 MP) when preset, width, and height are omitted.'),
@@ -530,7 +546,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     'reorder_tabs',
     'Reorder open Studio document tabs in the top tab bar (and optionally apply a subtle visual status accent) without switching the user\'s active tab or mutating any artwork. ' +
       'WHEN TO USE: When many tabs are open and you have finished one or more deliverables (scenes, patterns, icons), call `reorder_tabs({ moveToFront: [readyTabIds...], status: "ready" })` at completion so every finished, export-ready tab moves to the very front (leftmost positions) WITH a subtle emerald Ready accent — letting the user spot and export completed work instantly (the green accent clears automatically once exported). Also useful to push blank/draft/older tabs to the end (`moveToBack`), place a specific tab at a 0-based slot (`tabId` + `toIndex`), or specify an explicit sequence (`tabIds`). Any omitted open tabs remain intact in their existing relative order. ' +
-      'WHEN NOT TO USE: Do not call repeatedly mid-edit while still building a single artwork.',
+      'WHEN NOT TO USE: Do not call repeatedly mid-edit while still building a single artwork; for mixed per-tab status/order/rename updates across multiple tabs, prefer `batch_update_tabs`.',
     {
       moveToFront: z
         .array(z.string().min(1))
@@ -580,7 +596,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   studioServer.tool(
     'set_tab_status',
     'Set a subtle, non-distracting semantic color accent on one or more open document tabs (thin 2px top highlight + status dot + whisper tint) without switching tabs or editing artwork. ' +
-      'WHEN TO USE: Mark completed, audit-passing deliverables as `"ready"` (emerald green — automatically clears once the user exports the tab) so finished work stands out clearly from drafts; mark actively worked tabs as `"in_progress"` (sky) when juggling multiple open tabs; mark tabs that have a visual caveat or await user feedback as `"needs_attention"` (amber); or use `"none"` to clear. Pair with `reorder_tabs({ moveToFront: [...], status: "ready" })` when finishing multi-tab batches. ' +
+      'WHEN TO USE: Mark completed, audit-passing deliverables as `"ready"` (emerald green — automatically clears once the user exports the tab) so finished work stands out clearly from drafts; mark actively worked tabs as `"in_progress"` (sky) when juggling multiple open tabs; mark tabs that have a visual caveat or await user feedback as `"needs_attention"` (amber); or use `"none"` to clear. For multi-tab batches with mixed statuses, moves, or renames, prefer `batch_update_tabs` or `batch_finalize_tabs`. ' +
       'WHEN NOT TO USE: Do not spam status flips between minor intermediate layer edits.',
     {
       tabId: z
@@ -1145,12 +1161,42 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'batch_upsert_layers',
-    'Create or update multiple Illustrator `<g>` layers/sub-layers in a single tool call (automatically chunked safely for heavy multi-layer payloads; returns per-layer bboxes and inline `auditStatus`/`auditIssues`). HARD BANS: ZERO `opacity < 1`, `stop-opacity < 1`, `rgba()`, `mix-blend-mode`, `*_Screen`/`*_Multiply`, `<filter>`, `<mask>`, `<use>`, `<symbol>`, `<pattern>` paint servers, `<text>`, `stroke="url(#...)"`, radialGradient `fx`/`fy` offsets, or unclosed filled `<path>`. HYGIENE: unique descriptive top-level IDs (never `Layer_N`/`Group_N`), self-contained prop groups (`parentId`), zero hidden/stray/zero-area/unpainted ghost shapes. OPAQUE CRAFT: Baked Surface Glow, Clipped Texture Darkening (`project_shadow` with `preserveTexture: true` on seams-only layer), `create_water_reflection(opaqueBake: true, shadowZones: [...])`, and geometric `[0..width, 0..height]` trimming.',
+    'Create or update multiple Illustrator `<g>` layers/sub-layers, merge `<defs>`, delete targeted layers, remove explicit `<defs>` IDs (`removeDefIds`), and optionally prune unreferenced legacy `<defs>` (`pruneUnusedDefs`) in a single call (automatically chunked safely for heavy payloads; returns per-layer bboxes and inline `auditStatus`/`auditIssues`). For patching multiple tabs in one call, use `batch_patch_documents`. HARD BANS: ZERO `opacity < 1`, `stop-opacity < 1`, `rgba()`, `mix-blend-mode`, `*_Screen`/`*_Multiply`, `<filter>`, `<mask>`, `<use>`, `<symbol>`, `<pattern>` paint servers, `<text>`, `stroke="url(#...)"`, radialGradient `fx`/`fy` offsets, or unclosed filled `<path>`. HYGIENE: unique descriptive top-level IDs (never `Layer_N`/`Group_N`), self-contained prop groups (`parentId`), zero hidden/stray/zero-area/unpainted ghost shapes. OPAQUE CRAFT: Baked Surface Glow, Clipped Texture Darkening (`project_shadow` with `preserveTexture: true` on seams-only layer), `create_water_reflection(opaqueBake: true, shadowZones: [...])`, and geometric `[0..width, 0..height]` trimming.',
     {
       ...OptionalTabIdField,
-      layers: z.array(z.object(UpsertLayerShape)).min(1),
+      layers: z.array(z.object(UpsertLayerShape)).optional().default([]),
+      defsSvg: z
+        .string()
+        .optional()
+        .describe('Optional `<defs>` child elements to merge into document `<defs>` (replaces matching IDs).'),
+      removeDefIds: z
+        .array(z.string().min(1))
+        .optional()
+        .describe('Optional list of `<defs>` IDs to remove explicitly (e.g., leftover `*_Screen` / `*_Multiply` gradients).'),
+      deleteLayerIds: z
+        .array(z.string().min(1))
+        .optional()
+        .describe('Optional list of layer IDs to delete in the same atomic patch.'),
+      pruneUnusedDefs: z
+        .boolean()
+        .optional()
+        .describe('Optional: when true, removes all transitively unreferenced `<defs>` definitions after applying layer/def edits.'),
     },
-    async ({ tabId, layers }) => {
+    async ({ tabId, layers = [], defsSvg, removeDefIds, deleteLayerIds, pruneUnusedDefs }) => {
+      if (
+        layers.length === 0 &&
+        !(defsSvg && defsSvg.trim().length > 0) &&
+        !(removeDefIds && removeDefIds.length > 0) &&
+        !(deleteLayerIds && deleteLayerIds.length > 0) &&
+        pruneUnusedDefs !== true
+      ) {
+        return formatToolResult({
+          ok: false,
+          error:
+            'batch_upsert_layers requires at least one of layers, defsSvg, removeDefIds, deleteLayerIds, or pruneUnusedDefs: true.',
+        });
+      }
+
       const targetTabId = resolveTargetTabId(tabId);
       const MAX_LAYERS_PER_CHUNK = 3;
       const MAX_CHUNK_BYTES = 180 * 1024;
@@ -1181,7 +1227,18 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
       if (chunks.length <= 1) {
         return formatToolResult(
-          await executeForTab({ type: 'batch_upsert_layers', layers }, targetTabId, 90_000)
+          await executeForTab(
+            {
+              type: 'batch_upsert_layers',
+              layers,
+              ...(defsSvg ? { defsSvg } : {}),
+              ...(removeDefIds && removeDefIds.length > 0 ? { removeDefIds } : {}),
+              ...(deleteLayerIds && deleteLayerIds.length > 0 ? { deleteLayerIds } : {}),
+              ...(pruneUnusedDefs === true ? { pruneUnusedDefs: true } : {}),
+            },
+            targetTabId,
+            90_000
+          )
         );
       }
 
@@ -1190,17 +1247,34 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         const outOfBoundsByLayerId = new Map<string, Record<string, unknown>>();
         let finalAuditStatus: unknown = undefined;
         let finalAuditIssues: unknown = undefined;
+        let finalDeletedLayerIds: string[] | undefined;
+        let finalRemovedDefIds: string[] | undefined;
+        let finalPrunedDefsCount: number | undefined;
 
         for (let i = 0; i < chunks.length; i++) {
           const chunk = chunks[i];
+          const isFirst = i === 0;
+          const isLast = i === chunks.length - 1;
           try {
             const res = await executeForTab<{
               results?: Array<Record<string, unknown>>;
+              deletedLayerIds?: string[];
+              removedDefIds?: string[];
+              prunedDefsCount?: number;
               auditStatus?: unknown;
               auditIssues?: unknown;
               outOfBoundsLayers?: Array<Record<string, unknown>>;
             }>(
-              { type: 'batch_upsert_layers', layers: chunk },
+              {
+                type: 'batch_upsert_layers',
+                layers: chunk,
+                ...(isFirst && defsSvg ? { defsSvg } : {}),
+                ...(isLast && deleteLayerIds && deleteLayerIds.length > 0
+                  ? { deleteLayerIds }
+                  : {}),
+                ...(isLast && removeDefIds && removeDefIds.length > 0 ? { removeDefIds } : {}),
+                ...(isLast && pruneUnusedDefs === true ? { pruneUnusedDefs: true } : {}),
+              },
               targetTabId,
               90_000,
               { suppressActivityEvent: true }
@@ -1222,6 +1296,11 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
                   outOfBoundsByLayerId.set(lid, entry);
                 }
               }
+            }
+            if (isLast) {
+              finalDeletedLayerIds = res.data?.deletedLayerIds;
+              finalRemovedDefIds = res.data?.removedDefIds;
+              finalPrunedDefsCount = res.data?.prunedDefsCount;
             }
             finalAuditStatus = res.data?.auditStatus;
             finalAuditIssues = res.data?.auditIssues;
@@ -1245,6 +1324,15 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           data: {
             results: aggregatedResults,
             chunksExecuted: chunks.length,
+            ...(finalDeletedLayerIds && finalDeletedLayerIds.length > 0
+              ? { deletedLayerIds: finalDeletedLayerIds }
+              : {}),
+            ...(finalRemovedDefIds && finalRemovedDefIds.length > 0
+              ? { removedDefIds: finalRemovedDefIds }
+              : {}),
+            ...(typeof finalPrunedDefsCount === 'number' && finalPrunedDefsCount > 0
+              ? { prunedDefsCount: finalPrunedDefsCount }
+              : {}),
             ...(finalAuditStatus !== undefined ? { auditStatus: finalAuditStatus } : {}),
             ...(finalAuditIssues !== undefined ? { auditIssues: finalAuditIssues } : {}),
             ...(aggregatedOutOfBounds.length > 0
@@ -1590,7 +1678,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'inspect_scene',
-    'Fast, deterministic live Vector canvas inspection (<1s, zero external API calls). Always renders directly offscreen from the resolved target tab SVG state (even when the user is viewing another tab). Supports non-destructive isolated/solo inspection (`isolate: true` with `region.layerId`, or `isolateLayerIds: [...]`) with selectable `isolateBackground` (any `#RRGGBB` hex color or `"checkerboard"`, defaulting to clean solid light neutral `#F1F5F9`; pass `"#0F172A"` for bright/translucent clouds, ripples, or glints) without mutating any document visibility flags (preserving ancestor `<g>` wrappers and explicitly isolated `BG_*` layers). Returns a crisp JPEG/PNG snapshot, layer tree, bounding boxes, `spatialDiagnostics`, `audit` (stock audit), and `seamAudit`.',
+    'Fast, deterministic live Vector canvas inspection (<1s, zero external API calls). Always renders directly offscreen from the resolved target tab SVG state (even when the user is viewing another tab). Supports non-destructive isolated/solo inspection (`isolate: true` with `region.layerId`, or `isolateLayerIds: [...]`) with selectable `isolateBackground` (any `#RRGGBB` hex color or `"checkerboard"`, defaulting to clean solid light neutral `#F1F5F9`; pass `"#0F172A"` for bright/pale clouds, ripples, or highlights) without mutating any document visibility flags (preserving ancestor `<g>` wrappers and explicitly isolated `BG_*` layers). Returns a crisp JPEG/PNG snapshot, layer tree, bounding boxes, `spatialDiagnostics`, `audit` (stock audit), and `seamAudit`.',
     {
       ...OptionalTabIdField,
       includeLayerTree: z.boolean().optional(),
@@ -1609,7 +1697,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .string()
         .regex(/^(checkerboard|#[0-9a-fA-F]{6})$/i)
         .optional()
-        .describe('Backdrop for isolated rendering: any `#RRGGBB` solid hex color (default `"#F1F5F9"`, or `"#0F172A"` for bright/translucent clouds, ripples, glints) or `"checkerboard"`.'),
+        .describe('Backdrop for isolated rendering: any `#RRGGBB` solid hex color (default `"#F1F5F9"`, or `"#0F172A"` for bright/light-colored 100% opaque shapes, clouds, ripples, or highlights) or `"checkerboard"`.'),
       region: z
         .object({
           layerId: z.string().min(1).optional(),
@@ -1706,7 +1794,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'audit_seams',
-    'Zero-cost deterministic mathematical SVG geometry & Z-order auditor (0ms, no external APIs). Reports 6 objective defect checks: OUT_OF_BOUNDS, STRAY_OR_EMPTY_PATH, INTRA_GROUP_OCCLUSION, CONTAINMENT_VIOLATION (high — elements tagged data-vm-inside="parentId" spilling outside parent silhouette), MITER_STEP_MISMATCH (medium — 2–30px vertical step mismatches at shared architectural/furniture corner edges; skips natural/organic layers), and SLOPED_SURFACE_FLAT_SHADOW (medium — horizontal shadow ellipses crossing sloped planes).',
+    'Zero-cost deterministic mathematical SVG geometry & Z-order auditor (0ms, no external APIs). Reports 6 objective defect checks: OUT_OF_BOUNDS, STRAY_OR_EMPTY_PATH, INTRA_GROUP_OCCLUSION, CONTAINMENT_VIOLATION (high — elements tagged data-vm-inside="parentId" spilling outside parent silhouette), MITER_STEP_MISMATCH (medium — 2–30px vertical step mismatches at shared architectural/furniture corner edges; skips natural/organic layers and elements/ancestors with `rotate(...)` transforms such as clock hands), and SLOPED_SURFACE_FLAT_SHADOW (medium — horizontal shadow ellipses crossing sloped planes).',
     {
       ...OptionalTabIdField,
       layerId: z
@@ -1729,7 +1817,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'run_stock_audit',
-    'Run the commercial stock (Adobe Stock, Freepik & Shutterstock) and strict 100% Opaque EPS-10 compliance audit. Deterministically flags as blocking FAIL: `SEMI_TRANSPARENT_OPACITY` (ANY `opacity < 1`, `fill-opacity < 1`, `stroke-opacity < 1`, `rgba()`/`transparent`), `BLEND_MODE_EFFECT` (ANY `mix-blend-mode` + legacy `*_Screen`/`*_Multiply` IDs), `EPS10_RASTER_RISK` (`stop-opacity < 1`, translucent gradient groups, `<mask>`), `SVG_FILTER_EFFECT`, `SVG_USE_OR_SYMBOL` (`<use>`/`<symbol>`), `SVG_PATTERN_PAINT` (`<pattern>` paint servers), `EMBEDDED_RASTER_IMAGE`, `LIVE_TEXT_ELEMENT`, `OPEN_FILLED_PATH`, `EMPTY_PATH_GEOMETRY`, `BROKEN_URL_REF`. Flags commercial hygiene warnings (`WARN`): `GENERIC_LAYER_NAME` (`Layer_N`/`Group_N`, unnamed top-level `<g>`, duplicate `<g id>`), `STRAY_OR_ZERO_AREA_SHAPE` (1-point paths, `width=0`/`r=0`/zero-length lines), `UNPAINTED_GHOST_SHAPE` (no fill & no stroke), `OPEN_FILLED_POLYLINE` (Shutterstock open filled polyline), `RADIAL_GRADIENT_FOCAL_OFFSET`, `GRADIENT_STROKE_ON_PATH`, `REDUNDANT_WRAPPER_OR_LOOSE_SHADOW`, `ARTBOARD_BLEED_CLIP_OR_RECT`, `OUT_OF_BOUNDS_GEOMETRY`, and `LOOSE_ROOT_FRAGMENT`. Resolve all FAILs and warnings (0 FAIL / 0 WARN) before calling `export_clean_svg`.',
+    'Run the commercial stock (Adobe Stock, Freepik & Shutterstock) and strict 100% Opaque EPS-10 compliance audit. Deterministically flags as blocking FAIL: `SEMI_TRANSPARENT_OPACITY` (ANY `opacity < 1`, `fill-opacity < 1`, `stroke-opacity < 1`, `rgba()`/`transparent`), `BLEND_MODE_EFFECT` (ANY `mix-blend-mode` + legacy `*_Screen`/`*_Multiply` IDs), `EPS10_RASTER_RISK` (`stop-opacity < 1`, translucent gradient groups, `<mask>`), `SVG_FILTER_EFFECT`, `SVG_USE_OR_SYMBOL` (`<use>`/`<symbol>`), `SVG_PATTERN_PAINT` (`<pattern>` paint servers), `EMBEDDED_RASTER_IMAGE`, `LIVE_TEXT_ELEMENT`, `OPEN_FILLED_PATH`, `EMPTY_PATH_GEOMETRY`, `BROKEN_URL_REF`. Flags commercial hygiene warnings (`WARN`): `GENERIC_LAYER_NAME` (`Layer_N`/`Group_N`, unnamed top-level `<g>`, duplicate `<g id>`), `STRAY_OR_ZERO_AREA_SHAPE` (1-point paths, `width=0`/`r=0`/zero-length lines), `UNPAINTED_GHOST_SHAPE` (no fill & no stroke), `OPEN_FILLED_POLYLINE` (Shutterstock open filled polyline), `RADIAL_GRADIENT_FOCAL_OFFSET`, `GRADIENT_STROKE_ON_PATH`, `REDUNDANT_WRAPPER_OR_LOOSE_SHADOW`, `ARTBOARD_BLEED_CLIP_OR_RECT`, `OUT_OF_BOUNDS_GEOMETRY`, and `LOOSE_ROOT_FRAGMENT`. Resolve all FAILs and warnings (0 FAIL / 0 WARN) before calling `export_clean_svg` or `batch_finalize_tabs`.',
     {
       ...OptionalTabIdField,
     },
@@ -1739,7 +1827,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'flatten_for_illustrator',
-    'Bake legacy semi-transparent fills/strokes, `stop-opacity < 1` gradient stops, and translucent `<g opacity < 1>` groups into 100% opaque `#RRGGBB` colors against `canvasBgHex`, strip ALL `mix-blend-mode` attributes and SVG filters, and report `remainingRasterTriggers`. Note: for multi-colored scenes, prefer manual per-layer opaque pre-blending against each local backdrop color rather than global single-color flattening.',
+    'LEGACY-MIGRATION UTILITY ONLY (new illustrations must be authored 100% opaque from the start): bake legacy semi-transparent fills/strokes, `stop-opacity < 1` gradient stops, and translucent `<g opacity < 1>` groups into 100% opaque `#RRGGBB` colors against a single global `canvasBgHex`, strip ALL `mix-blend-mode` attributes and SVG filters, and report `remainingRasterTriggers`. For multi-colored scenes, prefer `bake_layer_opaque` to pre-blend each layer against its exact local `targetBgHex` rather than flattening the whole canvas to one color.',
     {
       ...OptionalTabIdField,
       canvasBgHex: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
@@ -1751,7 +1839,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'export_clean_svg',
-    'Export the target Vector document as a 100% opaque commercial Adobe Illustrator SVG (`backgroundMode: "solid"` default, exact nested semantic top-level group IDs, pure transforms, per-layer `[0, 0, width, height]` artboard clipping with zero bleed, polygon/path clipPath recognition, full hidden-element pruning including hidden leaves and inline CSS, pruned orphan `<defs>`, and stripped internal `data-vm-*` metadata). HARD-BLOCKED BY DEFAULT: refuses export (`isError: true`) if ANY live transparency (`opacity < 1`, `stop-opacity < 1`, `rgba()`), `mix-blend-mode`, `*_Screen`/`*_Multiply` marker, `<mask>`, or `<filter>` remains, unless `allowLegacyUnsafe: true` is explicitly passed for inspecting/archiving uncleaned legacy files.',
+    'Export the target Vector document as a 100% opaque commercial Adobe Illustrator SVG (`backgroundMode: "solid"` default, exact nested semantic top-level group IDs, pure transforms, per-layer `[0, 0, width, height]` artboard clipping with zero bleed, polygon/path clipPath recognition, full hidden-element pruning including hidden leaves and inline CSS, pruned orphan `<defs>`, and stripped internal `data-vm-*` metadata). HARD-BLOCKED BY DEFAULT: refuses export (`isError: true`) if ANY stock audit `FAIL` remains (live transparency `opacity < 1`/`stop-opacity < 1`/`rgba()`, `mix-blend-mode`, `*_Screen`/`*_Multiply`, `<mask>`, `<filter>`, `<use>`/`<symbol>`, `<pattern>` paint servers, live `<text>`, embedded rasters, unclosed filled `<path>`, empty geometry, or broken `url(#...)`), unless `allowLegacyUnsafe: true` is explicitly passed for inspecting/archiving uncleaned legacy files. For multi-tab batches, prefer `batch_finalize_tabs`.',
     {
       ...OptionalTabIdField,
       backgroundMode: z.enum(['solid', 'transparent']).optional(),
@@ -1762,7 +1850,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       flattenOpacity: z
         .boolean()
         .optional()
-        .describe('Optional: bake semi-transparent fills/stops opaque against the artboard background (defaults to false; author scenes 100% opaque instead).'),
+        .describe('Legacy optional switch: bake semi-transparent fills/stops opaque against the artboard background (defaults to false; author scenes 100% opaque or use `bake_layer_opaque` instead).'),
       includeHiddenLayers: z.boolean().optional(),
       clipToArtboard: z
         .boolean()
@@ -1771,7 +1859,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       allowLegacyUnsafe: z
         .boolean()
         .optional()
-        .describe('Explicit override (default false): set true ONLY when intentionally exporting an uncleaned legacy file that still contains opacity < 1, mix-blend-mode, or filters.'),
+        .describe('Explicit override (default false): set true ONLY when intentionally exporting an uncleaned legacy file that still contains stock audit FAIL blockers.'),
     },
     async ({ tabId, ...args }) =>
       formatToolResult(
@@ -2058,7 +2146,12 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       fill: z.string().optional(),
       stroke: z.string().optional(),
       strokeWidth: z.number().min(0).optional(),
-      opacity: z.number().min(0).max(1).optional(),
+      opacity: z
+        .number()
+        .min(0)
+        .max(1)
+        .optional()
+        .describe('Legacy optional field: omit or keep 1 for 100% opaque EPS-10 compliance (opacity < 1 triggers blocking stock audit FAIL).'),
     })
     .optional();
 
@@ -2590,11 +2683,11 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .describe('Vertical squash/stretch factor along the receiving plane (default 0.45).'),
       direction: z.enum(['down', 'up']).optional(),
       fill: z.string().optional().describe('Shadow fill color (default #0B1220).'),
-      opacity: z.number().min(0.02).max(1).optional().describe('Peak shadow strength near the contact base (default 0.28).'),
+      opacity: z.number().min(0.02).max(1).optional().describe('Peak shadow baking strength near the contact base (default 0.28; pre-blended into 100% opaque hex stops, never emitted as live alpha).'),
       blendMode: z
         .enum(['multiply', 'opaque', 'alpha'])
         .optional()
-        .describe('Legacy optional compatibility parameter. All outputs are baked in strict 100% opaque EPS-10 mode against `surfaceColor` with ZERO `mix-blend-mode` and ZERO `opacity < 1`.'),
+        .describe('Legacy optional compatibility parameter (always defaults to `"opaque"` even when `surfaceColor` is omitted). All outputs are baked in strict 100% opaque EPS-10 mode with ZERO `mix-blend-mode` and ZERO `opacity < 1`.'),
       surfaceColor: z
         .string()
         .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/)
@@ -2690,7 +2783,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             fill: args.fill ?? args.style?.fill,
             opacity: args.opacity ?? args.style?.opacity,
             surfaceColor: resolvedSurfaceColor,
-            blendMode: args.blendMode,
+            blendMode: args.blendMode ?? 'opaque',
             softFalloff: args.softFalloff,
             contactBoost: args.contactBoost,
             gradientIdPrefix: args.targetLayerId ? `shd_${args.targetLayerId}` : undefined,
@@ -2862,7 +2955,12 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       join: z.enum(['round', 'miter', 'bevel']).optional(),
       miterLimit: z.number().min(1).max(100).optional(),
       fill: z.string().optional(),
-      opacity: z.number().min(0).max(1).optional(),
+      opacity: z
+        .number()
+        .min(0)
+        .max(1)
+        .optional()
+        .describe('Legacy optional field: omit or keep 1 for 100% opaque EPS-10 compliance (opacity < 1 triggers blocking stock audit FAIL).'),
       style: StyleOptionsSchema,
       targetLayerId: z.string().min(1).max(80).optional(),
       targetName: z.string().min(1).max(80).optional(),
@@ -3208,7 +3306,12 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           widthRatio: z.number().min(0.2).max(2).optional(),
           heightPx: z.number().min(2).max(200).optional(),
           fill: z.string().optional(),
-          opacity: z.number().min(0.02).max(1).optional(),
+          opacity: z
+            .number()
+            .min(0.02)
+            .max(1)
+            .optional()
+            .describe('Legacy optional field: omit or keep 1 for 100% opaque EPS-10 compliance (opacity < 1 triggers blocking stock audit FAIL).'),
         })
         .optional(),
       targetLayerId: z
@@ -3556,7 +3659,12 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       join: z.enum(['round', 'miter', 'bevel']).optional(),
       fill: z.string().optional(),
       stroke: z.string().optional(),
-      opacity: z.number().min(0).max(1).optional(),
+      opacity: z
+        .number()
+        .min(0)
+        .max(1)
+        .optional()
+        .describe('Legacy optional field: omit or keep 1 for 100% opaque EPS-10 compliance (opacity < 1 triggers blocking stock audit FAIL).'),
       targetLayerId: z.string().min(1).max(80).optional(),
       targetName: z.string().min(1).max(80).optional(),
       parentId: z.string().min(1).max(80).optional(),
@@ -3860,7 +3968,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.6 wrap_to_cylinder (Phase 3 + Variable Bottom Pitch for Tall Towers)
   studioServer.tool(
     'wrap_to_cylinder',
-    'Cylindrical UV label and artwork wrapper. Maps flat 2D vector artwork inside `sourceRect` cleanly onto the front surface of a tilted cylinder (`cx`, `radius`, `topY`, `bottomY`, `pitchDeg`, optional `bottomPitchDeg`, `angleStartDeg` -90..90, `angleEndDeg` -90..90) with exact 2×2 Jacobian tangents and adaptive Bézier subdivision within `subdivideTolerancePx`. Set `bottomPitchDeg: 0` alongside negative `pitchDeg` (e.g. `-8°`) on tall curved towers/skyscrapers so the roof arches upward while the base sits completely flush along a flat ground/horizon line with zero arch gap (omitting `bottomPitchDeg` defaults to `pitchDeg` for bottles/cups). Returns `silhouetteD` — the exact matching closed EPS-10 cylinder body outline (`±90°`) so wrapped floor lines meet the silhouette edges with zero gap and vertical mullions align flush with the top/bottom curves. Emits 100% pure EPS-10 `<path>` markup preserving per-element fills, strokes, and ancestor `<g opacity>`. Optionally auto-upserts via `targetLayerId`. WHEN TO USE: curved glass towers, wine/bottle labels, coffee cup sleeves, stripes/emblems wrapped around `revolve_profile` vessels or pillars. WHEN NOT TO USE: flat planar walls (use `project_to_quad`).',
+    'Cylindrical UV label and artwork wrapper. Maps flat 2D vector artwork inside `sourceRect` cleanly onto the front surface of a tilted cylinder (`cx`, `radius`, `topY`, `bottomY`, `pitchDeg`, optional `bottomPitchDeg`, `angleStartDeg` -90..90, `angleEndDeg` -90..90) with exact 2×2 Jacobian tangents and adaptive Bézier subdivision within `subdivideTolerancePx`. Set `bottomPitchDeg: 0` alongside negative `pitchDeg` (e.g. `-8°`) on tall curved towers/skyscrapers so the roof arches upward while the base sits completely flush along a flat ground/horizon line with zero arch gap (omitting `bottomPitchDeg` defaults to `pitchDeg` for bottles/cups). Returns `silhouetteD` — the exact matching closed EPS-10 cylinder body outline (`±90°`) so wrapped floor lines meet the silhouette edges with zero gap and vertical mullions align flush with the top/bottom curves. Emits 100% pure opaque EPS-10 `<path>` markup preserving per-element fills and strokes. Optionally auto-upserts via `targetLayerId`. WHEN TO USE: curved glass towers, wine/bottle labels, coffee cup sleeves, stripes/emblems wrapped around `revolve_profile` vessels or pillars. WHEN NOT TO USE: flat planar walls (use `project_to_quad`).',
     {
       ...OptionalTabIdField,
       input: PathInputSchema,
@@ -3926,7 +4034,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.7 blend_paths (Phase 3)
   studioServer.tool(
     'blend_paths',
-    'Illustrator Object -> Blend shape & color morphing between `pathA` and `pathB` across `steps` (`2..32`) with optional `easing` (`linear | easeIn | easeOut | easeInOut`), smooth winding/vertex alignment (zero twisting), and RGB hex color + opacity interpolation. Emits pure EPS-10 `<path>` elements (closed filled or open stroked). Optionally auto-upserts via `targetLayerId`. WHEN TO USE: topographic contours, stepped architectural ribs, ribbon wave blends, stylized geometric transitions. WHEN NOT TO USE: smooth continuous shading gradients (use native `<linearGradient>` / `<radialGradient>` instead).',
+    'Illustrator Object -> Blend shape & 100% opaque RGB hex color morphing between `pathA` and `pathB` across `steps` (`2..32`) with optional `easing` (`linear | easeIn | easeOut | easeInOut`) and smooth winding/vertex alignment (zero twisting). Emits pure EPS-10 `<path>` elements (closed filled or open stroked). Optionally auto-upserts via `targetLayerId`. WHEN TO USE: topographic contours, stepped architectural ribs, ribbon wave blends, stylized geometric transitions. WHEN NOT TO USE: smooth continuous shading gradients (use native `<linearGradient>` / `<radialGradient>` instead).',
     {
       ...OptionalTabIdField,
       pathA: PathInputSchema,
@@ -3935,8 +4043,18 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       easing: z.enum(['linear', 'easeIn', 'easeOut', 'easeInOut']).optional(),
       colorA: z.string().optional(),
       colorB: z.string().optional(),
-      opacityA: z.number().min(0.05).max(1).optional(),
-      opacityB: z.number().min(0.05).max(1).optional(),
+      opacityA: z
+        .number()
+        .min(0.05)
+        .max(1)
+        .optional()
+        .describe('Legacy optional field: omit or keep 1 for 100% opaque EPS-10 compliance (values < 1 trigger blocking stock audit FAIL).'),
+      opacityB: z
+        .number()
+        .min(0.05)
+        .max(1)
+        .optional()
+        .describe('Legacy optional field: omit or keep 1 for 100% opaque EPS-10 compliance (values < 1 trigger blocking stock audit FAIL).'),
       strokeWidth: z.number().positive().max(200).optional(),
       targetLayerId: z.string().min(1).max(80).optional(),
       targetName: z.string().min(1).max(80).optional(),
@@ -4030,7 +4148,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .min(0)
         .max(32)
         .optional()
-        .describe('Scales continuous sinusoidal wave cycles (default 14; 0 = mirror-calm glass water with zero wave) and controls flush opacity bands if `opaqueBake: false`.'),
+        .describe('Scales continuous sinusoidal wave cycles (default 14; 0 = mirror-calm glass water with zero wave).'),
       waveAmplitudePx: z
         .number()
         .min(0)
@@ -4044,7 +4162,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       opaqueBake: z
         .boolean()
         .optional()
-        .describe('Defaults to `true` for commercial EPS-10 Zero-Raster safety: pre-blends all reflected fills, strokes, and gradient stops into 100% opaque `#RRGGBB` vectors with zero alpha transparency or Illustrator 300 DPI rasterization. Pass `false` for legacy alpha mode.'),
+        .describe('Defaults to `true` (MANDATORY for commercial EPS-10 Zero-Raster safety): pre-blends all reflected fills, strokes, and gradient stops into 100% opaque `#RRGGBB` vectors with zero alpha transparency or Illustrator 300 DPI rasterization. Legacy `false` emits alpha transparency that triggers blocking stock audit FAILs and hard-blocks export.'),
       shadowZones: z
         .array(
           z.object({
@@ -4150,7 +4268,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 7. Visual Inspection Shots to Disk (for clients without inline MCP image display, e.g. Gemini Web)
   studioServer.tool(
     'request_visual_inspection',
-    'Capture up to 10 auto-cropped, clearly labeled high-res JPEG inspection shots (full canvas, specific layer close-ups, or exact coordinate rects) rendered offscreen directly from the target tab SVG state (never affected by which tab the user is browsing) and save them flat directly into `inspection-shots/` (`01_<label>.jpg` ... `10_<label>.jpg`), notifying the Studio UI with an "Open Folder" banner. AUTO-CLEANED FLAT WORKFLOW: `clearFolder` defaults to `true` (automatically wipes all previous files and any leftover subdirectories inside `inspection-shots/` before saving the new batch); pass `clearFolder: false` only when intentionally preserving shots across multiple tabs in one session (automatically prefixes filenames as `<TabName>_01_<label>.jpg`). Supports non-destructive per-shot layer isolation (`isolate: true` or `isolateLayerIds: [...]`) with selectable `isolateBackground` (any `#RRGGBB` solid hex color or `"checkerboard"`, defaulting to clean solid light neutral `#F1F5F9`; pass `"#0F172A"` for bright/translucent clouds, ripples, or glints) and `[ISOLATED]` in the shot banner so translucent/subtle/cluttered objects can be inspected cleanly without background clutter. Does NOT modify the SVG document. WORKFLOW REQUIREMENT: (1) After completing the first full pass of an illustration, ALWAYS use the full 10-shot budget (`1 full` + `9 tight layer/rect close-ups` covering curves, seams, shadows, joints, and fine details, using `isolate: true` on 1–3 key translucent/overlapping assets). (2) After applying fixes from Pass 1, run a second verification inspection (up to 10 shots: every repaired region, isolated re-checks as needed, and a `full` shot) instead of assuming fixes worked blindly. Pause after calling this tool and wait for the user to paste the saved screenshots from `inspection-shots/` into chat.',
+    'Capture up to 10 auto-cropped, clearly labeled high-res JPEG inspection shots (full canvas, specific layer close-ups, or exact coordinate rects) rendered offscreen directly from the target tab SVG state (never affected by which tab the user is browsing) and save them flat directly into `inspection-shots/` (`01_<label>.jpg` ... `10_<label>.jpg`), notifying the Studio UI with an "Open Folder" banner. AUTO-CLEANED FLAT WORKFLOW: `clearFolder` defaults to `true` (automatically wipes all previous files and any leftover subdirectories inside `inspection-shots/` before saving the new batch); pass `clearFolder: false` only when intentionally preserving shots across multiple tabs in one session (automatically prefixes filenames as `<TabName>_01_<label>.jpg`). Supports non-destructive per-shot layer isolation (`isolate: true` or `isolateLayerIds: [...]`) with selectable `isolateBackground` (any `#RRGGBB` solid hex color or `"checkerboard"`, defaulting to clean solid light neutral `#F1F5F9`; pass `"#0F172A"` for bright/light-colored 100% opaque clouds, ripples, or highlights) and `[ISOLATED]` in the shot banner so subtle/cluttered objects can be inspected cleanly without background clutter. Does NOT modify the SVG document. WORKFLOW REQUIREMENT: (1) After completing the first full pass of an illustration, ALWAYS use the full 10-shot budget (`1 full` + `9 tight layer/rect close-ups` covering curves, seams, shadows, joints, and fine details, using `isolate: true` on 1–3 key overlapping/detailed assets). (2) After applying fixes from Pass 1, run a second verification inspection (up to 10 shots: every repaired region, isolated re-checks as needed, and a `full` shot) instead of assuming fixes worked blindly. Pause after calling this tool and wait for the user to paste the saved screenshots from `inspection-shots/` into chat.',
     {
       ...OptionalTabIdField,
       clearFolder: z
@@ -4170,7 +4288,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
                 .describe('Short descriptive shot label shown in the top label bar and filename (e.g. "full_scene", "vase_rim_detail").'),
               mode: z
                 .enum(['full', 'layer', 'rect'])
-                .describe('"full" captures the entire artboard; "layer" zooms tightly around `layerId` + `paddingPx`; "rect" crops an exact artboard rectangle.'),
+                .describe('"full" captures the entire artboard; "layer" zooms tightly around `layerId` + `paddingPx`; "rect" crops an exact artboard crop region.'),
               layerId: z
                 .string()
                 .min(1)
@@ -4205,7 +4323,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
                 .string()
                 .regex(/^(checkerboard|#[0-9a-fA-F]{6})$/i)
                 .optional()
-                .describe('Optional per-shot backdrop when isolated: any `#RRGGBB` solid hex (default `"#F1F5F9"`; use `"#0F172A"` for bright/translucent clouds, ripples, glints) or `"checkerboard"`.'),
+                .describe('Optional per-shot backdrop when isolated: any `#RRGGBB` solid hex (default `"#F1F5F9"`; use `"#0F172A"` for bright/light-colored 100% opaque shapes, clouds, ripples, or highlights) or `"checkerboard"`.'),
             })
             .refine(
               (s) => (s.mode === 'layer' ? Boolean(s.layerId) : s.mode === 'rect' ? Boolean(s.rect) : true),
@@ -4487,6 +4605,916 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           error: err instanceof Error ? err.message : String(err),
         });
       }
+    }
+  );
+
+  // 8. Safe Sequential Batch Workflow & Opaque Baking Tools (Recommended: 3–5 per batch, max 10)
+  studioServer.tool(
+    'batch_gallery_prep',
+    'Sequentially prepare up to 10 saved Project Gallery artworks (recommended 3–5 per batch for browser stability) with per-project error isolation: (1) fetch SVG once, (2) write timestamped JSON backup to `workspace/backups/` (default `createBackup: true`), (3) open in Studio tab (default `openTabs: true`), and (4) run Single-Source-of-Truth stock + seam audits and pure-SVG-geometry bbox extraction in Node (zero browser audit lag). Returns compact per-project payload containing `projectId`, `tabId`, `name`, `width`, `height`, `backgroundColor`, `isPattern`, `defsSvg`, `backdropColors`, and ONLY `dirtyLayers` (`[{ layerId, parentId, name, bbox, innerSvg, issues }]`) — clean layer markup is omitted to save ~75% context.',
+    {
+      projectIds: z
+        .array(z.string().min(1).max(120))
+        .min(1)
+        .max(10)
+        .describe('Up to 10 Gallery project IDs to prep sequentially (recommended: 3–5 per batch).'),
+      createBackup: z
+        .boolean()
+        .optional()
+        .describe('When true (default), saves a timestamped JSON safety backup to `workspace/backups/` before any edits.'),
+      openTabs: z
+        .boolean()
+        .optional()
+        .describe('When true (default), opens each gallery project into a Studio tab and returns its `tabId`.'),
+    },
+    async (args) => {
+      const createBackup = args.createBackup !== false;
+      const openTabs = args.openTabs !== false;
+      const results: Array<Record<string, unknown>> = [];
+
+      const backupsDir = path.join(REPO_ROOT, 'workspace', 'backups');
+      if (createBackup) {
+        fs.mkdirSync(backupsDir, { recursive: true });
+      }
+
+      for (let idx = 0; idx < args.projectIds.length; idx++) {
+        const projectId = args.projectIds[idx];
+        try {
+          const inspectRes = await executeForTab<Record<string, unknown>>(
+            {
+              type: 'inspect_gallery_project',
+              projectId,
+              includeImage: false,
+              includeSvgCode: true,
+              maxSvgChars: 10_000_000,
+              includeLayerTree: false,
+              includeAudit: false,
+            },
+            undefined,
+            90_000,
+            { suppressActivityEvent: true }
+          );
+          if (!inspectRes.ok || !inspectRes.data) {
+            results.push({
+              projectId,
+              status: 'error',
+              error: inspectRes.error || 'Failed to inspect gallery project.',
+            });
+            continue;
+          }
+
+          const projMeta = inspectRes.data.project as
+            | {
+                id?: string;
+                name?: string;
+                width?: number;
+                height?: number;
+                backgroundColor?: string;
+                svgString?: string;
+              }
+            | undefined;
+          const artboard = inspectRes.data.artboard as
+            | { width?: number; height?: number; backgroundColor?: string }
+            | undefined;
+
+          const name = String(projMeta?.name ?? projectId);
+          const svgString = String(
+            inspectRes.data.svgCode ?? inspectRes.data.svg ?? projMeta?.svgString ?? ''
+          );
+          if (!svgString.trim()) {
+            results.push({
+              projectId,
+              name,
+              status: 'error',
+              error: 'Gallery project returned empty SVG content.',
+            });
+            continue;
+          }
+
+          let backupPath: string | undefined;
+          if (createBackup) {
+            const slug =
+              name
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '') || 'gallery-project';
+            const now = new Date();
+            const pad2 = (n: number) => String(n).padStart(2, '0');
+            const stamp = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}-${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
+            let candidate = path.join(backupsDir, `${slug}-${stamp}.json`);
+            if (fs.existsSync(candidate)) {
+              candidate = path.join(backupsDir, `${slug}-${stamp}-${idx + 1}.json`);
+            }
+            const backupPayload = {
+              version: 1,
+              backedUpAt: now.toISOString(),
+              ...inspectRes.data,
+            };
+            fs.writeFileSync(candidate, JSON.stringify(backupPayload, null, 2), 'utf8');
+            backupPath = candidate;
+          }
+
+          let tabId: string | undefined;
+          if (openTabs) {
+            const openRes = await executeForTab<{
+              tab?: { id?: string; tabId?: string; name?: string };
+              tabId?: string;
+            }>(
+              { type: 'open_gallery_project', projectId },
+              undefined,
+              90_000,
+              { suppressActivityEvent: true }
+            );
+            if (!openRes.ok) {
+              results.push({
+                projectId,
+                name,
+                status: 'error',
+                ...(backupPath ? { backupPath } : {}),
+                error: openRes.error || 'Failed to open gallery project in Studio tab.',
+              });
+              continue;
+            }
+            tabId = openRes.data?.tab?.id ?? openRes.data?.tab?.tabId ?? openRes.data?.tabId;
+            if (tabId) {
+              cacheBridgeTabName(tabId, openRes.data?.tab?.name ?? name);
+            }
+          }
+
+          const analysis = analyzeProjectSvgInNode({
+            svgString,
+            documentName: name,
+            width: artboard?.width ?? projMeta?.width,
+            height: artboard?.height ?? projMeta?.height,
+            backgroundColor: artboard?.backgroundColor ?? projMeta?.backgroundColor,
+          });
+
+          const status =
+            analysis.failCount === 0 &&
+            analysis.warnCount === 0 &&
+            analysis.highSeamDefectCount === 0
+              ? 'clean'
+              : 'needs_fix';
+
+          results.push({
+            projectId,
+            ...(tabId ? { tabId } : {}),
+            name,
+            status,
+            ...(backupPath ? { backupPath } : {}),
+            width: analysis.width,
+            height: analysis.height,
+            backgroundColor: analysis.backgroundColor,
+            isPattern: analysis.isPattern,
+            failCount: analysis.failCount,
+            warnCount: analysis.warnCount,
+            seamDefectCount: analysis.seamDefectCount,
+            highSeamDefectCount: analysis.highSeamDefectCount,
+            outOfBoundsCount: analysis.outOfBoundsCount,
+            backdropColors: analysis.backdropColors,
+            defsSvg: analysis.defsSvg,
+            dirtyLayers: analysis.dirtyLayers,
+            ...(analysis.rootOrDefsIssues.length > 0
+              ? { rootOrDefsIssues: analysis.rootOrDefsIssues }
+              : {}),
+          });
+        } catch (err) {
+          results.push({
+            projectId,
+            status: 'error',
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+
+      return formatToolResult({
+        ok: true,
+        data: {
+          count: results.length,
+          cleanCount: results.filter((r) => r.status === 'clean').length,
+          needsFixCount: results.filter((r) => r.status === 'needs_fix').length,
+          errorCount: results.filter((r) => r.status === 'error').length,
+          projects: results,
+        },
+      });
+    }
+  );
+
+  studioServer.tool(
+    'batch_patch_documents',
+    'Surgically patch targeted layers and `<defs>` across up to 10 open document tabs sequentially with per-tab error isolation. Preserves each document\'s original layer hierarchy (avoiding `set_document_svg` splitting unnamed `<g>` groups into `*_Part_1`, `*_Part_2`) and defaults `pruneUnusedDefs: true` so leftover `*_Screen` / `*_Multiply` gradients in `<defs>` are removed automatically without breaking Gallery Auto-Save.',
+    {
+      patches: z
+        .array(
+          z.object({
+            tabId: z.string().min(1).max(80).describe('Target open Studio tab ID.'),
+            defsSvg: z
+              .string()
+              .optional()
+              .describe('Optional `<defs>` elements to merge (replaces matching IDs).'),
+            removeDefIds: z
+              .array(z.string().min(1))
+              .optional()
+              .describe('Optional explicit `<defs>` IDs to delete (e.g., legacy `*_Screen`/`*_Multiply` gradients).'),
+            pruneUnusedDefs: z
+              .boolean()
+              .optional()
+              .describe('When true (default for `batch_patch_documents`), prunes all transitively unreferenced `<defs>` after applying layer/def updates.'),
+            upsertLayers: z
+              .array(z.object(UpsertLayerShape))
+              .optional()
+              .describe('Optional layers to create or update surgically in this tab.'),
+            deleteLayerIds: z
+              .array(z.string().min(1))
+              .optional()
+              .describe('Optional layer IDs to delete from this tab.'),
+          })
+        )
+        .min(1)
+        .max(10),
+    },
+    async (args) => {
+      const results: Array<Record<string, unknown>> = [];
+
+      for (const patch of args.patches) {
+        const layersToUpsert = (patch.upsertLayers ?? []).map((item) => ({
+          ...item,
+          stripWrapperOpacityAndBlend: item.stripWrapperOpacityAndBlend ?? true,
+        }));
+        const pruneUnusedDefs = patch.pruneUnusedDefs !== false;
+
+        if (
+          layersToUpsert.length === 0 &&
+          !(patch.defsSvg && patch.defsSvg.trim().length > 0) &&
+          !(patch.removeDefIds && patch.removeDefIds.length > 0) &&
+          !(patch.deleteLayerIds && patch.deleteLayerIds.length > 0) &&
+          !pruneUnusedDefs
+        ) {
+          results.push({
+            tabId: patch.tabId,
+            status: 'error',
+            error: 'Patch must include at least one of upsertLayers, defsSvg, removeDefIds, deleteLayerIds, or pruneUnusedDefs.',
+          });
+          continue;
+        }
+
+        try {
+          const res = await runSerialized(patch.tabId, async () => {
+            const MAX_LAYERS_PER_CHUNK = 3;
+            const MAX_CHUNK_BYTES = 180 * 1024;
+            type PatchLayerItem = (typeof layersToUpsert)[number];
+            const chunks: PatchLayerItem[][] = [];
+            let cur: PatchLayerItem[] = [];
+            let bytes = 0;
+
+            for (const layer of layersToUpsert) {
+              const approxBytes = Buffer.byteLength(JSON.stringify(layer), 'utf8');
+              if (
+                cur.length > 0 &&
+                (cur.length >= MAX_LAYERS_PER_CHUNK || bytes + approxBytes > MAX_CHUNK_BYTES)
+              ) {
+                chunks.push(cur);
+                cur = [];
+                bytes = 0;
+              }
+              cur.push(layer);
+              bytes += approxBytes;
+            }
+            if (cur.length > 0) chunks.push(cur);
+            if (chunks.length === 0) chunks.push([]);
+
+            let upsertedCount = 0;
+            let deletedLayerIds: string[] | undefined;
+            let removedDefIds: string[] | undefined;
+            let prunedDefsCount: number | undefined;
+            let auditStatus: unknown;
+            let auditIssues: unknown;
+
+            for (let i = 0; i < chunks.length; i++) {
+              const isFirst = i === 0;
+              const isLast = i === chunks.length - 1;
+              const chunkRes = await executeForTab<{
+                results?: Array<Record<string, unknown>>;
+                deletedLayerIds?: string[];
+                removedDefIds?: string[];
+                prunedDefsCount?: number;
+                auditStatus?: unknown;
+                auditIssues?: unknown;
+              }>(
+                {
+                  type: 'batch_upsert_layers',
+                  layers: chunks[i],
+                  ...(isFirst && patch.defsSvg ? { defsSvg: patch.defsSvg } : {}),
+                  ...(isLast && patch.deleteLayerIds && patch.deleteLayerIds.length > 0
+                    ? { deleteLayerIds: patch.deleteLayerIds }
+                    : {}),
+                  ...(isLast && patch.removeDefIds && patch.removeDefIds.length > 0
+                    ? { removeDefIds: patch.removeDefIds }
+                    : {}),
+                  ...(isLast && pruneUnusedDefs ? { pruneUnusedDefs: true } : {}),
+                },
+                patch.tabId,
+                90_000,
+                { suppressActivityEvent: true }
+              );
+              if (!chunkRes.ok) {
+                return {
+                  ok: false as const,
+                  error: chunkRes.error || `Patch failed on chunk ${i + 1}/${chunks.length}`,
+                };
+              }
+              upsertedCount += Array.isArray(chunkRes.data?.results)
+                ? chunkRes.data!.results.length
+                : 0;
+              if (isLast) {
+                deletedLayerIds = chunkRes.data?.deletedLayerIds;
+                removedDefIds = chunkRes.data?.removedDefIds;
+                prunedDefsCount = chunkRes.data?.prunedDefsCount;
+              }
+              auditStatus = chunkRes.data?.auditStatus;
+              auditIssues = chunkRes.data?.auditIssues;
+            }
+
+            emitBridgeTabActivity(patch.tabId, 'batch_patch_documents');
+            return {
+              ok: true as const,
+              upsertedCount,
+              deletedLayerIds,
+              removedDefIds,
+              prunedDefsCount,
+              auditStatus,
+              auditIssues,
+            };
+          });
+
+          if (!res.ok) {
+            results.push({
+              tabId: patch.tabId,
+              status: 'error',
+              error: res.error,
+            });
+          } else {
+            results.push({
+              tabId: patch.tabId,
+              status: 'patched',
+              upsertedCount: res.upsertedCount,
+              ...(res.deletedLayerIds && res.deletedLayerIds.length > 0
+                ? { deletedLayerIds: res.deletedLayerIds }
+                : {}),
+              ...(res.removedDefIds && res.removedDefIds.length > 0
+                ? { removedDefIds: res.removedDefIds }
+                : {}),
+              ...(typeof res.prunedDefsCount === 'number' && res.prunedDefsCount > 0
+                ? { prunedDefsCount: res.prunedDefsCount }
+                : {}),
+              ...(res.auditStatus !== undefined ? { auditStatus: res.auditStatus } : {}),
+              ...(res.auditIssues !== undefined ? { auditIssues: res.auditIssues } : {}),
+            });
+          }
+        } catch (err) {
+          results.push({
+            tabId: patch.tabId,
+            status: 'error',
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+
+      return formatToolResult({
+        ok: true,
+        data: {
+          count: results.length,
+          patchedCount: results.filter((r) => r.status === 'patched').length,
+          errorCount: results.filter((r) => r.status === 'error').length,
+          results,
+        },
+      });
+    }
+  );
+
+  studioServer.tool(
+    'bake_layer_opaque',
+    'Surgically pre-blend `opacity < 1`, `fill-opacity`, `stroke-opacity`, `rgba()`, gradient `stop-opacity < 1`, AND `mix-blend-mode` (`multiply` and `screen`) on specific target layer(s) against each layer\'s exact local `targetBgHex` without flattening the entire canvas to a single color. Strips `mix-blend-mode` attributes/styles, clones any referenced gradients under unique opaque IDs so sibling layers sharing those gradients stay untouched, patches ONLY the targeted layers, and prunes orphaned legacy `<defs>` automatically.',
+    {
+      ...OptionalTabIdField,
+      layerId: z
+        .string()
+        .min(1)
+        .max(80)
+        .optional()
+        .describe('Single-layer shorthand: existing layer ID to bake opaque (pair with `targetBgHex`).'),
+      targetBgHex: z
+        .string()
+        .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/)
+        .optional()
+        .describe('Single-layer shorthand: local `#RRGGBB` background hex behind `layerId`.'),
+      layers: z
+        .array(
+          z.object({
+            layerId: z.string().min(1).max(80),
+            targetBgHex: z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/),
+          })
+        )
+        .min(1)
+        .max(30)
+        .optional()
+        .describe('Multi-layer array of `{ layerId, targetBgHex }` entries to bake sequentially in one pass.'),
+      pruneUnusedDefs: z
+        .boolean()
+        .optional()
+        .describe('When true (default), removes orphaned legacy translucent/`*_Screen`/`*_Multiply` gradients after baking.'),
+    },
+    async (args) => {
+      const targets =
+        args.layers && args.layers.length > 0
+          ? args.layers
+          : args.layerId && args.targetBgHex
+            ? [{ layerId: args.layerId, targetBgHex: args.targetBgHex }]
+            : [];
+
+      if (targets.length === 0) {
+        return formatToolResult({
+          ok: false,
+          error:
+            'bake_layer_opaque requires either `layers: [{ layerId, targetBgHex }]` or single-layer `{ layerId, targetBgHex }`.',
+        });
+      }
+
+      const targetTabId = resolveTargetTabId(args.tabId);
+      const pruneUnusedDefs = args.pruneUnusedDefs !== false;
+
+      return runSerialized(targetTabId, async () => {
+        try {
+          const docRes = await executeForTab<{
+            id?: string;
+            name?: string;
+            svg?: string;
+          }>(
+            { type: 'get_document_svg' },
+            targetTabId,
+            90_000,
+            { suppressActivityEvent: true }
+          );
+          if (!docRes.ok || !docRes.data?.svg) {
+            return formatToolResult({
+              ok: false,
+              error: docRes.error || 'Failed to fetch live document SVG for opaque layer baking.',
+            });
+          }
+
+          const baked = bakeLayersOpaqueInSvg(docRes.data.svg, targets);
+          if (baked.upserts.length === 0) {
+            return formatToolResult({
+              ok: false,
+              error: `None of the requested layer IDs were found: ${baked.missingLayerIds.join(', ')}`,
+            });
+          }
+
+          const patchRes = await executeForTab<{
+            results?: Array<Record<string, unknown>>;
+            prunedDefsCount?: number;
+            auditStatus?: unknown;
+            auditIssues?: unknown;
+          }>(
+            {
+              type: 'batch_upsert_layers',
+              layers: baked.upserts.map((u) => ({
+                id: u.id,
+                innerSvg: u.innerSvg,
+                stripWrapperOpacityAndBlend: true,
+              })),
+              ...(baked.defsSvg ? { defsSvg: baked.defsSvg } : {}),
+              pruneUnusedDefs,
+            },
+            targetTabId,
+            90_000
+          );
+
+          if (!patchRes.ok) {
+            return formatToolResult({
+              ok: false,
+              error: patchRes.error || 'Failed to apply baked opaque layers to Studio document.',
+            });
+          }
+
+          return formatToolResult({
+            ok: true,
+            data: {
+              ...(targetTabId ? { tabId: targetTabId } : {}),
+              bakedLayers: baked.bakedLayers,
+              ...(baked.missingLayerIds.length > 0
+                ? { missingLayerIds: baked.missingLayerIds }
+                : {}),
+              ...(typeof patchRes.data?.prunedDefsCount === 'number'
+                ? { prunedDefsCount: patchRes.data.prunedDefsCount }
+                : {}),
+              auditStatus: patchRes.data?.auditStatus,
+              ...(patchRes.data?.auditIssues !== undefined
+                ? { auditIssues: patchRes.data.auditIssues }
+                : {}),
+            },
+          });
+        } catch (err) {
+          return formatToolResult({
+            ok: false,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      });
+    }
+  );
+
+  studioServer.tool(
+    'batch_finalize_tabs',
+    'Sequentially verify and finalize up to 10 open Studio tabs with strict per-tab safety gating and error isolation. Runs BOTH shared core `run_stock_audit` AND `audit_seams` in Node (zero browser audit timeout), blocks finalization whenever `failCount > 0` (and `warnCount > 0` when `strictWarnings: true`; NEVER bypasses with `allowLegacyUnsafe`), validates clean EPS-10 SVG export in memory without writing `.svg` files to `workspace/exports`, preserves Gallery Auto-Save (`saveToGallery: true` default), optionally marks tabs `"ready"` / moves to front, and defaults `captureOverview: true` ONLY when `failCount === 0 && highSeamDefectCount === 0` (capturing 1 lightweight full-scene overview JPEG per passing tab into `inspection-shots/`).',
+    {
+      tabIds: z
+        .array(z.string().min(1).max(80))
+        .min(1)
+        .max(10)
+        .describe('Up to 10 open Studio tab IDs to finalize sequentially (recommended: 3–5 per batch).'),
+      exportSvg: z
+        .boolean()
+        .optional()
+        .describe('When true (default), runs strict validation-only `export_clean_svg` in memory (no `.svg` files written to `workspace/exports`).'),
+      saveToGallery: z
+        .boolean()
+        .optional()
+        .describe('Defaults to `true` (preserves automatic Project Gallery persistence on every tab mutation).'),
+      strictWarnings: z
+        .boolean()
+        .optional()
+        .describe('Defaults to `false`. When true, also blocks finalization if `warnCount > 0`.'),
+      markReady: z
+        .boolean()
+        .optional()
+        .describe('When true (default false), sets passing tabs to status `"ready"`.'),
+      moveToFront: z
+        .boolean()
+        .optional()
+        .describe('When true (default false), moves passing tabs to the front of the tab bar.'),
+      captureOverview: z
+        .boolean()
+        .optional()
+        .describe('Optional override for saving 1 full-scene overview JPEG per passing tab to `inspection-shots/`. When omitted, defaults to `true` ONLY when `failCount === 0 && highSeamDefectCount === 0`.'),
+      includeVisualInspection: z
+        .boolean()
+        .optional()
+        .describe('Alias for `captureOverview`.'),
+      clearInspectionFolder: z
+        .boolean()
+        .optional()
+        .describe('When true (default), clears `inspection-shots/` once before saving this batch\'s overview JPEGs.'),
+    },
+    async (args) => {
+      const exportSvg = args.exportSvg !== false;
+      const saveToGallery = args.saveToGallery !== false;
+      const strictWarnings = args.strictWarnings === true;
+      const markReady = args.markReady === true;
+      const moveToFront = args.moveToFront === true;
+      const explicitOverview = args.captureOverview ?? args.includeVisualInspection;
+      const clearInspectionFolder = args.clearInspectionFolder !== false;
+
+      const results: Array<Record<string, unknown>> = [];
+      const overviewCaptures: Array<{
+        resultIndex: number;
+        tabName: string;
+        dataUrl: string;
+      }> = [];
+
+      for (const tabId of args.tabIds) {
+        try {
+          const docRes = await executeForTab<{
+            id?: string;
+            name?: string;
+            artboard?: { width?: number; height?: number; backgroundColor?: string };
+            svg?: string;
+          }>(
+            { type: 'get_document_svg' },
+            tabId,
+            90_000,
+            { suppressActivityEvent: true }
+          );
+
+          if (!docRes.ok || !docRes.data?.svg) {
+            results.push({
+              tabId,
+              status: 'error',
+              error: docRes.error || 'Failed to read document SVG from tab.',
+            });
+            continue;
+          }
+
+          const title = String(docRes.data.name ?? getCachedBridgeTabName(tabId) ?? tabId);
+          cacheBridgeTabName(tabId, title);
+
+          const analysis = analyzeProjectSvgInNode({
+            svgString: docRes.data.svg,
+            documentName: title,
+            width: docRes.data.artboard?.width,
+            height: docRes.data.artboard?.height,
+            backgroundColor: docRes.data.artboard?.backgroundColor,
+          });
+
+          const blockedByFail = analysis.failCount > 0;
+          const blockedByWarn = strictWarnings && analysis.warnCount > 0;
+
+          if (blockedByFail || blockedByWarn) {
+            const blockingIssues = analysis.stockReport.issues
+              .filter((i) => i.severity === 'FAIL' || (strictWarnings && i.severity === 'WARN'))
+              .slice(0, 20)
+              .map((i) => ({
+                severity: i.severity,
+                code: i.code,
+                layerId: i.layerId,
+                message: i.message,
+              }));
+
+            results.push({
+              tabId,
+              title,
+              status: 'needs_fix',
+              failCount: analysis.failCount,
+              warnCount: analysis.warnCount,
+              seamDefectCount: analysis.seamDefectCount,
+              highSeamDefectCount: analysis.highSeamDefectCount,
+              exportValidated: false,
+              galleryAutoSaved: saveToGallery,
+              blockingIssues,
+            });
+            continue;
+          }
+
+          let exportValidated = false;
+          let svgBytes: number | undefined;
+          if (exportSvg) {
+            const expRes = await executeForTab<{ svg?: string }>(
+              {
+                type: 'export_clean_svg',
+                backgroundMode: 'solid',
+                clipToArtboard: true,
+                allowLegacyUnsafe: false,
+                microstockEps10Safe: false,
+                flattenOpacity: false,
+              },
+              tabId,
+              90_000,
+              { suppressActivityEvent: true }
+            );
+            if (!expRes.ok) {
+              results.push({
+                tabId,
+                title,
+                status: 'needs_fix',
+                failCount: analysis.failCount,
+                warnCount: analysis.warnCount,
+                seamDefectCount: analysis.seamDefectCount,
+                highSeamDefectCount: analysis.highSeamDefectCount,
+                exportValidated: false,
+                galleryAutoSaved: saveToGallery,
+                error: expRes.error || 'Clean SVG export validation failed.',
+              });
+              continue;
+            }
+            exportValidated = true;
+            if (typeof expRes.data?.svg === 'string') {
+              svgBytes = Buffer.byteLength(expRes.data.svg, 'utf8');
+            }
+          }
+
+          const shouldCaptureOverview =
+            explicitOverview !== undefined
+              ? explicitOverview
+              : analysis.failCount === 0 && analysis.highSeamDefectCount === 0;
+
+          let overviewCaptureError: string | undefined;
+          let capturedDataUrl: string | undefined;
+          if (shouldCaptureOverview) {
+            const capRes = await executeForTab<{
+              shots?: Array<{ label: string; dataUrl: string }>;
+            }>(
+              {
+                type: 'capture_inspection_shots',
+                shots: [{ label: 'overview', mode: 'full' }],
+              },
+              tabId,
+              90_000,
+              { suppressActivityEvent: true }
+            );
+            if (capRes.ok && capRes.data?.shots?.[0]?.dataUrl) {
+              capturedDataUrl = capRes.data.shots[0].dataUrl;
+            } else {
+              overviewCaptureError =
+                capRes.error || 'Overview inspection shot returned no image.';
+            }
+          }
+
+          let markedReady = false;
+          if (markReady) {
+            const statusRes = await bridge.executeCommand({
+              type: 'set_tab_status',
+              tabId,
+              status: 'ready',
+            });
+            markedReady = statusRes.ok;
+          }
+
+          let movedToFront = false;
+          if (moveToFront) {
+            const moveRes = await bridge.executeCommand({
+              type: 'reorder_tabs',
+              moveToFront: [tabId],
+            });
+            movedToFront = moveRes.ok;
+          }
+
+          const entry: Record<string, unknown> = {
+            tabId,
+            title,
+            status: 'finalized',
+            failCount: analysis.failCount,
+            warnCount: analysis.warnCount,
+            seamDefectCount: analysis.seamDefectCount,
+            highSeamDefectCount: analysis.highSeamDefectCount,
+            exportValidated,
+            ...(svgBytes !== undefined ? { svgBytes } : {}),
+            galleryAutoSaved: saveToGallery,
+            ...(markedReady ? { markedReady: true } : {}),
+            ...(movedToFront ? { movedToFront: true } : {}),
+            ...(overviewCaptureError ? { overviewCaptureError } : {}),
+          };
+          const resultIndex = results.push(entry) - 1;
+          if (capturedDataUrl) {
+            overviewCaptures.push({
+              resultIndex,
+              tabName: title,
+              dataUrl: capturedDataUrl,
+            });
+          }
+        } catch (err) {
+          results.push({
+            tabId,
+            status: 'error',
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+
+      let inspectionFolderPath: string | undefined;
+      if (overviewCaptures.length > 0) {
+        const saved = saveTabOverviewShotsToDisk(
+          overviewCaptures.map((c) => ({ tabName: c.tabName, dataUrl: c.dataUrl })),
+          { clearFolder: clearInspectionFolder }
+        );
+        inspectionFolderPath = saved.folderPath;
+        for (let i = 0; i < overviewCaptures.length; i++) {
+          const cap = overviewCaptures[i];
+          if (saved.files[i]) {
+            results[cap.resultIndex].overviewShot = saved.files[i];
+          }
+        }
+        if (typeof bridge.broadcast === 'function') {
+          bridge.broadcast({
+            kind: 'inspection_shots_ready',
+            count: saved.files.length,
+            folderPath: saved.folderPath,
+            files: saved.files,
+          });
+        }
+      }
+
+      return formatToolResult({
+        ok: true,
+        data: {
+          count: results.length,
+          finalizedCount: results.filter((r) => r.status === 'finalized').length,
+          needsFixCount: results.filter((r) => r.status === 'needs_fix').length,
+          errorCount: results.filter((r) => r.status === 'error').length,
+          ...(inspectionFolderPath ? { inspectionFolderPath } : {}),
+          tabs: results,
+        },
+      });
+    }
+  );
+
+  studioServer.tool(
+    'batch_update_tabs',
+    'Sequentially update tab status (`"none" | "in_progress" | "ready" | "needs_attention"`), ordering (`moveToFront`, `moveToBack`, `toIndex`), and/or title (`newName`) across multiple open Studio tabs in one call with per-tab error isolation.',
+    {
+      updates: z
+        .array(
+          z.object({
+            tabId: z.string().min(1).max(80),
+            status: TabStatusZod.optional(),
+            moveToFront: z.boolean().optional(),
+            moveToBack: z.boolean().optional(),
+            toIndex: z.number().int().min(0).optional(),
+            newName: z.string().min(1).max(120).optional(),
+          })
+        )
+        .min(1)
+        .max(20),
+    },
+    async (args) => {
+      const results: Array<Record<string, unknown>> = [];
+
+      for (const update of args.updates) {
+        const applied: string[] = [];
+        try {
+          if (
+            update.status === undefined &&
+            update.moveToFront !== true &&
+            update.moveToBack !== true &&
+            typeof update.toIndex !== 'number' &&
+            !update.newName
+          ) {
+            results.push({
+              tabId: update.tabId,
+              status: 'error',
+              error: 'No update field provided (pass status, moveToFront, moveToBack, toIndex, or newName).',
+            });
+            continue;
+          }
+
+          if (update.newName) {
+            const renameRes = await bridge.executeCommand({
+              type: 'rename_tab',
+              tabId: update.tabId,
+              newName: update.newName,
+            });
+            if (!renameRes.ok) {
+              throw new Error(renameRes.error || 'rename_tab failed');
+            }
+            cacheBridgeTabName(update.tabId, update.newName);
+            applied.push(`rename:${update.newName}`);
+          }
+
+          if (update.status !== undefined) {
+            const statusRes = await bridge.executeCommand({
+              type: 'set_tab_status',
+              tabId: update.tabId,
+              status: update.status,
+            });
+            if (!statusRes.ok) {
+              throw new Error(statusRes.error || 'set_tab_status failed');
+            }
+            applied.push(`status:${update.status}`);
+          }
+
+          if (update.moveToFront === true) {
+            const moveRes = await bridge.executeCommand({
+              type: 'reorder_tabs',
+              moveToFront: [update.tabId],
+            });
+            if (!moveRes.ok) {
+              throw new Error(moveRes.error || 'reorder_tabs(moveToFront) failed');
+            }
+            applied.push('moveToFront');
+          } else if (update.moveToBack === true) {
+            const moveRes = await bridge.executeCommand({
+              type: 'reorder_tabs',
+              moveToBack: [update.tabId],
+            });
+            if (!moveRes.ok) {
+              throw new Error(moveRes.error || 'reorder_tabs(moveToBack) failed');
+            }
+            applied.push('moveToBack');
+          } else if (typeof update.toIndex === 'number') {
+            const moveRes = await bridge.executeCommand({
+              type: 'reorder_tabs',
+              tabId: update.tabId,
+              toIndex: update.toIndex,
+            });
+            if (!moveRes.ok) {
+              throw new Error(moveRes.error || 'reorder_tabs(toIndex) failed');
+            }
+            applied.push(`toIndex:${update.toIndex}`);
+          }
+
+          results.push({
+            tabId: update.tabId,
+            status: 'updated',
+            applied,
+          });
+        } catch (err) {
+          results.push({
+            tabId: update.tabId,
+            status: 'error',
+            applied,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+
+      return formatToolResult({
+        ok: true,
+        data: {
+          count: results.length,
+          updatedCount: results.filter((r) => r.status === 'updated').length,
+          errorCount: results.filter((r) => r.status === 'error').length,
+          results,
+        },
+      });
     }
   );
 }

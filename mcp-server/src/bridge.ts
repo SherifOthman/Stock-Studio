@@ -38,6 +38,7 @@ export class StudioWebSocketBridge {
   private mcpActiveTabId: string | null = null;
   private tabNameCache = new Map<string, string>();
   private docQueues = new Map<string, Promise<void>>();
+  private browserDispatchQueue: Promise<void> = Promise.resolve();
   private heldTabLocks = new AsyncLocalStorage<Set<string>>();
   private healthState: BridgeHealthStatusPayload = {
     wsConnected: false,
@@ -324,6 +325,16 @@ export class StudioWebSocketBridge {
     return resultPromise;
   }
 
+  private enqueueBrowserDispatch<T>(task: () => Promise<T>): Promise<T> {
+    const prev = this.browserDispatchQueue;
+    const resultPromise = prev.then(task, task);
+    this.browserDispatchQueue = resultPromise.then(
+      () => undefined,
+      () => undefined
+    );
+    return resultPromise;
+  }
+
   private static readonly HEAVY_COMMANDS = new Set([
     'request_visual_inspection',
     'capture_inspection_shots',
@@ -332,6 +343,13 @@ export class StudioWebSocketBridge {
     'list_gallery_projects',
     'scan_gallery_issues',
     'inspect_gallery_project',
+    'open_gallery_project',
+    'get_document_svg',
+    'set_document_svg',
+    'batch_get_layers',
+    'run_stock_audit',
+    'audit_seams',
+    'flatten_for_illustrator',
     'create_water_reflection',
     'batch_upsert_layers',
     'export_clean_svg',
@@ -349,7 +367,9 @@ export class StudioWebSocketBridge {
         ? command.tabId
         : undefined;
     return this.runSerializedForTab(explicitTabId, () =>
-      this.executeCommandDirect<T>(command, effectiveTimeoutMs)
+      this.enqueueBrowserDispatch(() =>
+        this.executeCommandDirect<T>(command, effectiveTimeoutMs)
+      )
     );
   }
 

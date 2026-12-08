@@ -24,6 +24,7 @@ import {
   insertAssetAsLayer,
   moveLayerInTreeSvg,
   parseSvgRoot,
+  patchSvgDefs,
   recolorLayerSvg,
   renameLayerSvg,
   reorderLayersSvgDetailed,
@@ -134,6 +135,7 @@ const UpsertLayerItemSchema = z.object({
   transform: LayerTransformPartialSchema.optional(),
   insertIndex: z.number().int().min(0).optional(),
   role: LayerSemanticRoleSchema.optional(),
+  stripWrapperOpacityAndBlend: z.boolean().optional(),
 });
 
 function toCompactBBox(box?: LayerBoundingBox): {
@@ -180,6 +182,10 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     name: z.string().min(1).max(120).optional(),
   }),
   z.object({
+    type: z.literal('get_document_svg'),
+    ...OptionalTabIdField,
+  }),
+  z.object({
     type: z.literal('clear_canvas'),
     ...OptionalTabIdField,
     preset: ArtboardPresetSchema.optional(),
@@ -195,8 +201,23 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('batch_upsert_layers'),
     ...OptionalTabIdField,
-    layers: z.array(UpsertLayerItemSchema).min(1),
-  }),
+    layers: z.array(UpsertLayerItemSchema).optional().default([]),
+    defsSvg: z.string().optional(),
+    removeDefIds: z.array(z.string().min(1)).optional(),
+    deleteLayerIds: z.array(z.string().min(1)).optional(),
+    pruneUnusedDefs: z.boolean().optional(),
+  }).refine(
+    (v) =>
+      (v.layers?.length ?? 0) > 0 ||
+      Boolean(v.defsSvg && v.defsSvg.trim().length > 0) ||
+      (v.removeDefIds?.length ?? 0) > 0 ||
+      (v.deleteLayerIds?.length ?? 0) > 0 ||
+      v.pruneUnusedDefs === true,
+    {
+      message:
+        'batch_upsert_layers requires at least one of layers, defsSvg, removeDefIds, deleteLayerIds, or pruneUnusedDefs: true.',
+    }
+  ),
   z.object({
     type: z.literal('get_layer_svg'),
     ...OptionalTabIdField,
@@ -537,7 +558,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     includeImage: z.boolean().optional(),
     format: z.enum(['jpeg', 'png']).optional(),
     includeSvgCode: z.boolean().optional(),
-    maxSvgChars: z.number().int().min(1000).max(500000).optional(),
+    maxSvgChars: z.number().int().min(1000).max(10_000_000).optional(),
     includeLayerTree: z.boolean().optional(),
     includeAudit: z.boolean().optional(),
   }),
@@ -1552,6 +1573,16 @@ export class StudioCommandBus {
         return { layerCount: layers.length, layers: layers.map((l) => l.id), audit };
       }
 
+      case 'get_document_svg': {
+        return {
+          id: doc.id,
+          name: doc.name,
+          artboard: doc.artboard,
+          isPattern: this.resolveDocIsPattern(doc),
+          svg: doc.svgString,
+        };
+      }
+
       case 'clear_canvas': {
         const presetId: ArtboardPresetId = cmd.preset ?? doc.artboard.preset;
         const presetObj = ARTBOARD_PRESETS[presetId];
@@ -1621,8 +1652,13 @@ export class StudioCommandBus {
 
       case 'batch_upsert_layers': {
         let workingSvg = doc.svgString;
+        if (cmd.defsSvg && cmd.defsSvg.trim().length > 0) {
+          const merged = patchSvgDefs(workingSvg, { defsSvg: cmd.defsSvg });
+          workingSvg = merged.svgString;
+        }
+
         const upserted: Array<{ layerId: string; parentId: string | null }> = [];
-        for (const item of cmd.layers) {
+        for (const item of cmd.layers ?? []) {
           const res = upsertLayerSvg(workingSvg, {
             id: item.id,
             name: item.name,
@@ -1632,9 +1668,36 @@ export class StudioCommandBus {
             transform: item.transform,
             insertIndex: item.insertIndex,
             role: item.role,
+            stripWrapperOpacityAndBlend: item.stripWrapperOpacityAndBlend,
           });
           workingSvg = res.svgString;
           upserted.push({ layerId: res.layerId, parentId: res.parentId });
+        }
+
+        const deletedLayerIds: string[] = [];
+        if (cmd.deleteLayerIds && cmd.deleteLayerIds.length > 0) {
+          for (const rawDelId of cmd.deleteLayerIds) {
+            const nextSvg = deleteLayerSvg(workingSvg, rawDelId);
+            if (nextSvg !== workingSvg) {
+              workingSvg = nextSvg;
+              deletedLayerIds.push(rawDelId);
+            }
+          }
+        }
+
+        let removedDefIds: string[] = [];
+        let prunedDefsCount = 0;
+        if (
+          (cmd.removeDefIds && cmd.removeDefIds.length > 0) ||
+          cmd.pruneUnusedDefs === true
+        ) {
+          const defCleanup = patchSvgDefs(workingSvg, {
+            removeDefIds: cmd.removeDefIds,
+            pruneUnusedDefs: cmd.pruneUnusedDefs === true,
+          });
+          workingSvg = defCleanup.svgString;
+          removedDefIds = defCleanup.removedDefIds;
+          prunedDefsCount = defCleanup.prunedDefsCount;
         }
 
         const nextDoc: StudioDocument = {
@@ -1662,6 +1725,9 @@ export class StudioCommandBus {
             parentId: entry.parentId,
             bbox: toCompactBBox(boxById.get(entry.layerId)),
           })),
+          ...(deletedLayerIds.length > 0 ? { deletedLayerIds } : {}),
+          ...(removedDefIds.length > 0 ? { removedDefIds } : {}),
+          ...(prunedDefsCount > 0 ? { prunedDefsCount } : {}),
           auditStatus: audit.status,
           ...(auditIssues ? { auditIssues } : {}),
           ...(outOfBoundsLayers.length > 0 ? { outOfBoundsLayers } : {}),
@@ -2342,21 +2408,16 @@ export class StudioCommandBus {
         const flattenOpacity = cmd.flattenOpacity ?? safeMode;
         const allowLegacyUnsafe = cmd.allowLegacyUnsafe === true;
 
-        // Hard-block EPS-10 export if live transparency, blend modes, masks, or SVG filters remain
+        // Hard-block EPS-10 export if ANY blocking stock audit FAIL remains
+        // (live transparency, blend modes, masks, filters, <use>/<symbol>, <pattern> paints,
+        // live <text>, embedded rasters, open filled paths, empty geometry, or broken url(#...))
         // unless caller explicitly passes `allowLegacyUnsafe: true` or `flattenOpacity: true`.
         if (!allowLegacyUnsafe && !flattenOpacity) {
           const preAudit = auditDoc(doc);
-          const eps10Blockers = preAudit.issues.filter(
-            (i) =>
-              i.severity === 'FAIL' &&
-              (i.code === 'SEMI_TRANSPARENT_OPACITY' ||
-                i.code === 'BLEND_MODE_EFFECT' ||
-                i.code === 'EPS10_RASTER_RISK' ||
-                i.code === 'SVG_FILTER_EFFECT')
-          );
-          if (eps10Blockers.length > 0) {
+          const blockingFails = preAudit.issues.filter((i) => i.severity === 'FAIL');
+          if (blockingFails.length > 0) {
             const byLayer = new Map<string, string[]>();
-            for (const b of eps10Blockers) {
+            for (const b of blockingFails) {
               const key = b.layerId || 'root';
               const list = byLayer.get(key) ?? [];
               list.push(`${b.code} (<${b.elementTag ?? 'el'}>)`);
@@ -2366,9 +2427,9 @@ export class StudioCommandBus {
               .slice(0, 10)
               .map(([lid, items]) => `- ${lid}: ${items.slice(0, 4).join(', ')}${items.length > 4 ? ` (+${items.length - 4} more)` : ''}`);
             throw new Error(
-              `EXPORT BLOCKED (100% Opaque EPS-10 Gate): Found ${eps10Blockers.length} banned transparency, blend mode, mask, or filter blocker(s) across ${byLayer.size} layer(s):\n` +
+              `EXPORT BLOCKED (100% Opaque EPS-10 Standard Gate): Found ${blockingFails.length} blocking FAIL issue(s) across ${byLayer.size} layer(s):\n` +
                 previewLines.join('\n') +
-                `\nReplace all opacity < 1, stop-opacity < 1, mix-blend-mode, and <filter> with 100% opaque pre-blended colors/gradients (see the 100% Opaque EPS-10 Lighting Guide), OR pass allowLegacyUnsafe: true only when intentionally exporting an uncleaned legacy file.`
+                `\nResolve all stock audit FAIL issues (opacity < 1, stop-opacity < 1, mix-blend-mode, <filter>, <mask>, <use>/<symbol>, <pattern>, live <text>, embedded rasters, broken url(#...)) before export, OR pass allowLegacyUnsafe: true only when intentionally exporting an uncleaned legacy file.`
             );
           }
         }

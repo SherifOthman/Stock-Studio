@@ -3,10 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { resolveRepoRoot } from './repoRoot.js';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 // Works cleanly from both mcp-server/src/ (tsx) and mcp-server/dist/ (compiled js)
-const REPO_ROOT = path.resolve(__dirname, '..', '..');
+const REPO_ROOT = resolveRepoRoot(__dirname);
 const DEFAULT_INSPECTION_DIR = path.join(REPO_ROOT, 'inspection-shots');
 
 export interface InspectionShotImageInput {

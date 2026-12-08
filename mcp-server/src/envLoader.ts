@@ -2,9 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { resolveMcpServerDir } from './repoRoot.js';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const MCP_SERVER_DIR = path.resolve(__dirname, '..');
+const MCP_SERVER_DIR = resolveMcpServerDir(__dirname);
 const MCP_ENV_PATH = path.join(MCP_SERVER_DIR, '.env');
 
 let loaded = false;

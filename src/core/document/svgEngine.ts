@@ -969,6 +969,93 @@ export function pruneOrphanedDefs(svg: Element): number {
   return removed;
 }
 
+/**
+ * Surgically merges new `<defs>` children (replacing matching IDs), deletes explicit
+ * `removeDefIds`, and optionally prunes all transitively unreferenced `<defs>` entries.
+ */
+export function patchSvgDefs(
+  svgString: string,
+  options: {
+    defsSvg?: string;
+    removeDefIds?: string[];
+    pruneUnusedDefs?: boolean;
+  }
+): { svgString: string; removedDefIds: string[]; prunedDefsCount: number } {
+  const hasDefsSvg = Boolean(options.defsSvg && options.defsSvg.trim().length > 0);
+  const removeIds = Array.from(
+    new Set((options.removeDefIds ?? []).map((id) => id.trim()).filter(Boolean))
+  );
+  const shouldPrune = options.pruneUnusedDefs === true;
+
+  if (!hasDefsSvg && removeIds.length === 0 && !shouldPrune) {
+    return { svgString, removedDefIds: [], prunedDefsCount: 0 };
+  }
+
+  const { doc, svg } = parseSvgRoot(svgString);
+
+  if (hasDefsSvg && options.defsSvg) {
+    const defs = getOrCreateDefs(doc, svg);
+    const rawDefsWrap = `<svg xmlns="${SVG_NS}">${options.defsSvg}</svg>`;
+    const probeDefs = new DOMParser().parseFromString(rawDefsWrap, 'image/svg+xml');
+    const defsErr = probeDefs.querySelector('parsererror');
+    if (
+      defsErr ||
+      !probeDefs.documentElement ||
+      probeDefs.documentElement.tagName.toLowerCase() !== 'svg'
+    ) {
+      const detail = defsErr?.textContent?.trim().slice(0, 140) || 'Malformed XML';
+      throw new Error(`Invalid defsSvg XML markup: ${detail}`);
+    }
+    const tempWrap = sanitizeSvgMarkup(rawDefsWrap);
+    const tempDoc = new DOMParser().parseFromString(tempWrap, 'image/svg+xml');
+    // Unwrap if caller passed `<defs>...</defs>` inside defsSvg
+    const childrenToMerge: Element[] = [];
+    for (const child of Array.from(tempDoc.documentElement.children)) {
+      if (child.tagName.toLowerCase() === 'defs') {
+        childrenToMerge.push(...Array.from(child.children));
+      } else {
+        childrenToMerge.push(child);
+      }
+    }
+    for (const defChild of childrenToMerge) {
+      const defId = defChild.getAttribute('id');
+      if (defId) {
+        for (const existing of Array.from(defs.querySelectorAll('[id]'))) {
+          if (existing.getAttribute('id') === defId) {
+            existing.remove();
+          }
+        }
+      }
+      defs.appendChild(doc.importNode(defChild, true));
+    }
+  }
+
+  const removedDefIds: string[] = [];
+  if (removeIds.length > 0) {
+    const removeSet = new Set(removeIds);
+    const defsList = Array.from(svg.querySelectorAll('defs'));
+    for (const defs of defsList) {
+      for (const el of Array.from(defs.querySelectorAll('[id]'))) {
+        const id = el.getAttribute('id');
+        if (id && removeSet.has(id)) {
+          el.remove();
+          if (!removedDefIds.includes(id)) {
+            removedDefIds.push(id);
+          }
+        }
+      }
+    }
+  }
+
+  const prunedDefsCount = shouldPrune ? pruneOrphanedDefs(svg) : 0;
+
+  return {
+    svgString: serializeSvgRoot(svg),
+    removedDefIds,
+    prunedDefsCount,
+  };
+}
+
 /* ============================================================================
  * PARAMETRIC SHAPE GEOMETRY BUILDERS (100% Solid EPS-10 Compliant)
  * ========================================================================== */
@@ -1809,6 +1896,7 @@ export function upsertLayerSvg(
     transform?: Partial<LayerTransform>;
     insertIndex?: number;
     role?: LayerSemanticRole;
+    stripWrapperOpacityAndBlend?: boolean;
   }
 ): { svgString: string; layerId: string; parentId: string | null } {
   const { doc, svg } = parseSvgRoot(svgString);
@@ -1860,6 +1948,33 @@ export function upsertLayerSvg(
   );
   if (input.role) {
     g.setAttribute('data-vm-role', input.role);
+  }
+  if (input.stripWrapperOpacityAndBlend) {
+    g.removeAttribute('opacity');
+    g.removeAttribute('fill-opacity');
+    g.removeAttribute('stroke-opacity');
+    g.removeAttribute('mix-blend-mode');
+    const rawStyle = g.getAttribute('style');
+    if (rawStyle) {
+      const cleanedDecls = rawStyle
+        .split(';')
+        .map((d) => d.trim())
+        .filter((d) => {
+          if (!d) return false;
+          const prop = d.split(':')[0]?.trim().toLowerCase() ?? '';
+          return (
+            prop !== 'opacity' &&
+            prop !== 'fill-opacity' &&
+            prop !== 'stroke-opacity' &&
+            prop !== 'mix-blend-mode'
+          );
+        });
+      if (cleanedDecls.length > 0) {
+        g.setAttribute('style', cleanedDecls.join('; '));
+      } else {
+        g.removeAttribute('style');
+      }
+    }
   }
 
   while (g.firstChild) g.removeChild(g.firstChild);
