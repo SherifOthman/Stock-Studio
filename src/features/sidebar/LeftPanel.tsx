@@ -85,16 +85,75 @@ export const LeftPanel: React.FC = () => {
   );
 };
 
+const THUMB_DEF_PREFIX = '__vm_th_';
+
+/**
+ * Namespaces all <defs> IDs once into a single shared hidden SVG so sidebar thumbnails
+ * NEVER clone full <defs> per row and NEVER collide with CanvasStage's live DOM IDs.
+ */
+function namespaceSharedThumbnailDefs(rawDefsMarkup: string): {
+  sharedDefsSvg: string;
+  defIds: Set<string>;
+} {
+  const defIds = new Set<string>();
+  if (!rawDefsMarkup || !rawDefsMarkup.trim()) {
+    return { sharedDefsSvg: '', defIds };
+  }
+  const idScan = /\bid\s*=\s*["']([^"']+)["']/gi;
+  let m: RegExpExecArray | null;
+  while ((m = idScan.exec(rawDefsMarkup)) !== null) {
+    if (m[1]) defIds.add(m[1]);
+  }
+  if (defIds.size === 0) {
+    return { sharedDefsSvg: rawDefsMarkup, defIds };
+  }
+  let out = rawDefsMarkup.replace(
+    /\bid\s*=\s*(["'])([^"']+)\1/gi,
+    (_full, q: string, id: string) => `id=${q}${THUMB_DEF_PREFIX}${id}${q}`
+  );
+  out = out.replace(
+    /url\(\s*(['"]?)#([^)'"\s]+)\1\s*\)/gi,
+    (full, q: string, id: string) => (defIds.has(id) ? `url(${q}#${THUMB_DEF_PREFIX}${id}${q})` : full)
+  );
+  out = out.replace(
+    /\b(xlink:href|href)\s*=\s*(["'])#([^"']+)\2/gi,
+    (full, attr: string, q: string, id: string) =>
+      defIds.has(id) ? `${attr}=${q}#${THUMB_DEF_PREFIX}${id}${q}` : full
+  );
+  return { sharedDefsSvg: out, defIds };
+}
+
+/**
+ * Strips element IDs from a single layer's thumbnail markup (preventing global DOM id collisions
+ * with CanvasStage) and points its `url(#...)` / `href="#..."` references to the shared namespaced defs.
+ */
+function prepareIsolatedThumbnailMarkup(rawLayerMarkup: string, defIds: Set<string>): string {
+  if (!rawLayerMarkup) return '';
+  let out = rawLayerMarkup.replace(/\s+id\s*=\s*["'][^"']*["']/gi, '');
+  if (defIds.size > 0) {
+    out = out.replace(
+      /url\(\s*(['"]?)#([^)'"\s]+)\1\s*\)/gi,
+      (full, q: string, id: string) => (defIds.has(id) ? `url(${q}#${THUMB_DEF_PREFIX}${id}${q})` : full)
+    );
+    out = out.replace(
+      /\b(xlink:href|href)\s*=\s*(["'])#([^"']+)\2/gi,
+      (full, attr: string, q: string, id: string) =>
+        defIds.has(id) ? `${attr}=${q}#${THUMB_DEF_PREFIX}${id}${q}` : full
+    );
+  }
+  return out;
+}
+
 /* ============================================================================
  * LIVE 28×28px LAYER THUMBNAIL (Auto-framed to measured live SVG bounding box)
  * ========================================================================== */
 const LayerThumbnail: React.FC<{
   layer: VectorLayerMeta;
-  defsMarkup: string;
+  thumbDefIds: Set<string>;
   artboardWidth: number;
   artboardHeight: number;
   bbox?: { x: number; y: number; width: number; height: number };
-}> = React.memo(({ layer, defsMarkup, artboardWidth, artboardHeight, bbox }) => {
+}> = React.memo(({ layer, thumbDefIds, artboardWidth, artboardHeight, bbox }) => {
   const viewBox = useMemo(() => {
     if (bbox && bbox.width > 1 && bbox.height > 1 && !layer.id.startsWith('BG_')) {
       const side = Math.max(bbox.width, bbox.height);
@@ -108,8 +167,8 @@ const LayerThumbnail: React.FC<{
   }, [bbox, layer.id, artboardWidth, artboardHeight]);
 
   const svgHtml = useMemo(
-    () => `${defsMarkup}${layer.thumbnailMarkup}`,
-    [defsMarkup, layer.thumbnailMarkup]
+    () => prepareIsolatedThumbnailMarkup(layer.thumbnailMarkup, thumbDefIds),
+    [layer.thumbnailMarkup, thumbDefIds]
   );
 
   return (
@@ -161,6 +220,10 @@ export const LayersTab: React.FC<{ hideHeader?: boolean }> = ({ hideHeader = fal
   } | null>(null);
 
   const defsMarkup = useMemo(() => extractDefsMarkup(svgString), [svgString]);
+  const { sharedDefsSvg, defIds: thumbDefIds } = useMemo(
+    () => namespaceSharedThumbnailDefs(defsMarkup),
+    [defsMarkup]
+  );
 
   // Build hierarchical top-to-bottom visual tree (Photoshop/Illustrator stacking order:
   // top-most SVG painted sibling is listed FIRST, with nested children directly below their parent group)
@@ -327,6 +390,17 @@ export const LayersTab: React.FC<{ hideHeader?: boolean }> = ({ hideHeader = fal
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
+      {/* Single shared namespaced <defs> host for all 28x28 thumbnails — zero per-row cloning & zero CanvasStage DOM ID collisions */}
+      {sharedDefsSvg ? (
+        <svg
+          aria-hidden="true"
+          width="0"
+          height="0"
+          data-vm-thumb-defs="true"
+          className="absolute pointer-events-none overflow-hidden"
+          dangerouslySetInnerHTML={{ __html: sharedDefsSvg }}
+        />
+      ) : null}
       {/* Compact Header Bar */}
       {!hideHeader && (
         <div className="h-8 px-3 border-b border-[#1E2434] flex items-center justify-between shrink-0">
@@ -508,7 +582,7 @@ export const LayersTab: React.FC<{ hideHeader?: boolean }> = ({ hideHeader = fal
               ) : (
                 <LayerThumbnail
                   layer={layer}
-                  defsMarkup={defsMarkup}
+                  thumbDefIds={thumbDefIds}
                   artboardWidth={artboard.width}
                   artboardHeight={artboard.height}
                   bbox={layerBBoxes[layer.id]}

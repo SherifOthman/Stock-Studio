@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { StudioWebSocketBridge } from './bridge.js';
 import {
   clipSvgLayerToArtboard,
+  clipSvgMarkupToBoundarySvg,
   extractPrimarySvgStyle,
   GeometryPathInput,
   GeometryStyleOptions,
@@ -78,16 +79,16 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MC
 - **HARD BANS (Audit = \`FAIL\`, Export = HARD-BLOCKED across ALL FAIL codes):**
   - NO live transparency of any kind: \`opacity < 1\`, \`fill-opacity < 1\`, \`stroke-opacity < 1\`, \`stop-opacity < 1\`, \`rgba()\`, \`#RGBA\`, \`#RRGGBBAA\`, or \`transparent\`.
   - NO CSS \`mix-blend-mode\` (\`screen\`, \`multiply\`, \`overlay\`, etc.) and NO legacy \`*_Screen\` / \`*_Multiply\` blend naming conventions.
-  - NO \`<filter>\`, \`<fe*>\` blurs/drop-shadows, \`<mask>\`, \`<image>\`, or live \`<text>\`/\`<tspan>\`.
+  - NO \`<clipPath>\` / \`clip-path\`, NO \`<filter>\`, \`<fe*>\` blurs/drop-shadows, \`<mask>\`, \`<image>\`, or live \`<text>\`/\`<tspan>\`.
   - NO \`<use>\`, \`<symbol>\`, or \`<pattern>\` paint servers (expand all repeated motifs into plain inline vector paths — note \`data-vm-pattern="true"\` seamless-pattern document metadata is allowed and distinct from SVG \`<pattern>\` fills).
   - NO unclosed filled \`<path>\` (must end with \`Z\`), NO empty \`<path d="">\`, and NO broken \`url(#id)\` references.
 - **RADIAL GRADIENTS — ZERO FOCAL OFFSET:** NEVER set \`fx\` different from \`cx\` or \`fy\` different from \`cy\` on any \`<radialGradient>\` (Illustrator inverts \`fy - cy\` on SVG import and displaces glows off-canvas). Always omit \`fx\`/\`fy\` and center \`cx\`/\`cy\`/\`r\` directly on the light source.
 - **GRADIENT STROKES — FORBIDDEN:** NEVER apply \`stroke="url(#...)"\` to open or stroked paths (Illustrator's Expand Stroke breaks gradient matrices). Use closed tapered filled \`<path>\` shapes (\`spline_path(..., expandToFilledShape: true)\`) or solid \`#RRGGBB\` strokes instead.
 - **5 OPAQUE EPS-10 LIGHTING & SHADOW CRAFT RULES (Mandatory):**
   1. **No Floating Glow Discs (Baked Surface Glow):** NEVER place standalone \`<circle>\`/\`<ellipse>\` radial glows over gradient walls, skies, floors, or water (an opaque single-hex edge clashes against varying gradients). Bake warm/cool light directly into the receiving surface's own \`<radialGradient gradientUnits="userSpaceOnUse">\` centered on the light source (\`cx\`/\`cy\`/\`r\`, zero \`fx\`/\`fy\` offset). Split multi-pane windows along mullions so each pane carries its own baked radial gradient; bake soffit/recessed downlights into the upper shadow/concrete band.
-  2. **Clipped Texture Darkening Under Opaque Shadows:** Match the outer stop of opaque shadow gradients to the exact local surface hex so edges dissolve cleanly. When an opaque shadow crosses surface seams or textures (wood planks, deck slats, concrete joints, floor tiles), call \`project_shadow(..., preserveTexture: true, textureLinesLayerId: "<seams-only-layer>")\` — ALWAYS pass a seams/texture-lines layer rather than a full floor/deck base slab (base slabs covering >=90% are auto-skipped, but passing the seams layer keeps output crisp, trimmed to shadow bounds, and darkened ~28% inside a single-level \`<clipPath>\`).
-  3. **No Flat Slab Shadows Over Water Reflections:** NEVER place a wide solid opaque dark polygon over \`Lake_*Reflection\` layers (it erases ripples and reflections). Use tight contact shadows strictly under overhanging beams/aprons, OR darken reflections directly inside the reflection pass via \`create_water_reflection(..., opaqueBake: true, shadowZones: [...])\` (emits single-level Sutherland-Hodgman clipped shadow zones with ZERO nested \`<clipPath>\`).
-  4. **Strict Artboard Bounds (Geometric Trimming):** NEVER leave path vertices, strokes, or Bézier control points extending outside \`[0..width, 0..height]\`; mathematically trim/clip geometry to artboard bounds (\`clip_layer_to_artboard\`) instead of relying solely on \`Artboard_Clip\`.
+  2. **Geometric Texture Darkening Under Opaque Shadows (ZERO \`<clipPath>\`):** Match the outer stop of opaque shadow gradients to the exact local surface hex so edges dissolve cleanly. When an opaque shadow crosses surface seams or textures (wood planks, deck slats, concrete joints, floor tiles), call \`project_shadow(..., preserveTexture: true, textureLinesLayerId: "<seams-only-layer>")\` — ALWAYS pass a seams/texture-lines layer rather than a full floor/deck base slab (intersecting lines are mathematically trimmed/intersected against the shadow polygon via Paper.js and darkened ~28% with ZERO \`<clipPath>\`).
+  3. **No Flat Slab Shadows Over Water Reflections (ZERO \`<clipPath>\`):** NEVER place a wide solid opaque dark polygon over \`Lake_*Reflection\` layers (it erases ripples and reflections). Use tight contact shadows strictly under overhanging beams/aprons, OR darken reflections directly inside the reflection pass via \`create_water_reflection(..., opaqueBake: true, shadowZones: [...])\` (mathematically clipped pure vector paths with ZERO \`<clipPath>\`).
+  4. **Strict Artboard Bounds (Geometric Trimming):** NEVER leave path vertices, strokes, or Bézier control points extending outside \`[0..width, 0..height]\`; mathematically trim/clip geometry to artboard bounds (\`clip_layer_to_artboard\`, pure Paper.js boolean intersection — NEVER \`<clipPath>\` / \`Artboard_Clip\`).
   5. **Glass & Cross-Object Sunlight:** Use crisp layered opaque vector geometry (pre-tinted opaque glass gradients, bright opaque bevel/rim strips) and paint cross-object sunlit zones directly onto each receiving surface instead of draping translucent washes across contrasting walls/furniture.
 
 ## 3. Exact Tool Usage Expectations (All 100% Opaque Pure Vector)
@@ -100,7 +101,7 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MC
 - Structural box/mount/extrude helpers (\`create_perspective_box\`, \`create_2pt_perspective_box\`, \`mount_on_plane\`, \`extrude_path\`) are strictly OPTIONAL. Keep roof soffits behind upper-floor walls so they never slice across upper windows.
 
 - **PRECISION PLACEMENT & LAYOUT ACCURACY (0ms, 100% EPS-10 Safe):**
-  - Use \`fit_or_align_to_target\` to mathematically center, flush-align, fit inside padding, or single-level \`<clipPath>\`-clip inner artwork against any target layer or rect (including rounded \`targetRect\` with \`rx\`/\`ry\` and transformed \`parentId\` containers) instead of hand-guessing coordinates.
+  - Use \`fit_or_align_to_target\` to mathematically center, flush-align, fit inside padding, or geometrically intersect (\`clipToTarget: true\` via Paper.js, ZERO \`<clipPath>\`) inner artwork against any target layer or rect (including rounded \`targetRect\` with \`rx\`/\`ry\` and transformed \`parentId\` containers) instead of hand-guessing coordinates.
   - Run \`audit_layout_precision\` (or \`audit_seams({ includeLayoutPrecision: true })\`) for 0ms deterministic detection of \`CONTAINMENT_OVERFLOW\`, \`ROUNDED_CORNER_BLEED\`, \`FLUSH_EDGE_UNDERFLOW\`, \`CENTER_ALIGNMENT_DRIFT\`, \`GRID_ALIGNMENT_DRIFT\`, and opt-in \`BILATERAL_ASYMMETRY\`. Use optional authoring tags \`data-vm-inside="parentId"\`, \`data-vm-flush="top|bottom|left|right|all"\`, \`data-vm-symmetric="x|y"\`, and \`data-vm-grid="groupName"\` for strict verification — \`export_clean_svg\` strips all \`data-vm-*\` attributes automatically.
   - \`request_visual_inspection\` renders high-contrast non-occluding artboard-pixel rulers by default (\`showRulers: true\` on every shot; pass \`showBboxLabels: true\` when diagnosing crowded layouts) so visual coordinates can be read directly from screenshots without guesswork.
 
@@ -997,6 +998,30 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       const data = res.data ?? {};
       const { snapshotBase64, ...rawMeta } = data;
       const cleanMeta = stripMotionFromSceneData(rawMeta);
+      // Compact verbose identity transform & shapeMeta noise on layer trees to save ~60% context
+      if (Array.isArray(cleanMeta.layers)) {
+        cleanMeta.layers = cleanMeta.layers.map((layer: unknown) => {
+          if (!layer || typeof layer !== 'object') return layer;
+          const rec = { ...(layer as Record<string, unknown>) };
+          if (rec.locked === false) delete rec.locked;
+          if (Array.isArray(rec.childIds) && rec.childIds.length === 0) delete rec.childIds;
+          const tx = rec.transform as
+            | { x?: number; y?: number; scaleX?: number; scaleY?: number; rotation?: number }
+            | undefined;
+          if (
+            tx &&
+            Math.abs(tx.x ?? 0) < 1e-4 &&
+            Math.abs(tx.y ?? 0) < 1e-4 &&
+            Math.abs((tx.scaleX ?? 1) - 1) < 1e-4 &&
+            Math.abs((tx.scaleY ?? 1) - 1) < 1e-4 &&
+            Math.abs(tx.rotation ?? 0) < 1e-4
+          ) {
+            delete rec.transform;
+          }
+          delete rec.shapeMeta;
+          return rec;
+        });
+      }
       const mcpTarget = getBridgeMcpTabId();
       if (cleanMeta.project && typeof cleanMeta.project === 'object') {
         const projObj = cleanMeta.project as Record<string, unknown>;
@@ -1205,8 +1230,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       }
 
       const targetTabId = resolveTargetTabId(tabId);
-      const MAX_LAYERS_PER_CHUNK = 3;
-      const MAX_CHUNK_BYTES = 180 * 1024;
+      const MAX_LAYERS_PER_CHUNK = 15;
+      const MAX_CHUNK_BYTES = 250 * 1024;
 
       // Partition heavy multi-layer batches into safe sequential chunks so large SVG payloads
       // never stall the browser main thread, WebSocket frame, or reverse-proxy tunnel.
@@ -1281,6 +1306,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
                   : {}),
                 ...(isLast && removeDefIds && removeDefIds.length > 0 ? { removeDefIds } : {}),
                 ...(isLast && pruneUnusedDefs === true ? { pruneUnusedDefs: true } : {}),
+                ...(!isLast ? { skipAudit: true } : {}),
               },
               targetTabId,
               90_000,
@@ -1775,6 +1801,30 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       const data = res.data ?? {};
       const { snapshotBase64, ...rawMeta } = data;
       const cleanMeta = stripMotionFromSceneData(rawMeta);
+      // Compact verbose identity transform & shapeMeta noise on layer trees to save ~60% context
+      if (Array.isArray(cleanMeta.layers)) {
+        cleanMeta.layers = cleanMeta.layers.map((layer: unknown) => {
+          if (!layer || typeof layer !== 'object') return layer;
+          const rec = { ...(layer as Record<string, unknown>) };
+          if (rec.locked === false) delete rec.locked;
+          if (Array.isArray(rec.childIds) && rec.childIds.length === 0) delete rec.childIds;
+          const tx = rec.transform as
+            | { x?: number; y?: number; scaleX?: number; scaleY?: number; rotation?: number }
+            | undefined;
+          if (
+            tx &&
+            Math.abs(tx.x ?? 0) < 1e-4 &&
+            Math.abs(tx.y ?? 0) < 1e-4 &&
+            Math.abs((tx.scaleX ?? 1) - 1) < 1e-4 &&
+            Math.abs((tx.scaleY ?? 1) - 1) < 1e-4 &&
+            Math.abs(tx.rotation ?? 0) < 1e-4
+          ) {
+            delete rec.transform;
+          }
+          delete rec.shapeMeta;
+          return rec;
+        });
+      }
 
       const content: Array<
         | { type: 'image'; data: string; mimeType: string }
@@ -1828,8 +1878,44 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .optional()
         .describe('When true (default false), also attaches the deterministic `layoutPrecision` audit report (overflow, rounded corner bleed, flush underflow, center/grid drift, opt-in symmetry).'),
     },
-    async (args) =>
-      formatToolResult(
+    async (args) => {
+      const targetTabId = resolveTargetTabId(args?.tabId);
+      // Node-first execution: fetch SVG once and run Single-Source-of-Truth runSeamAudit directly in Node (~5ms)
+      try {
+        const docRes = await executeForTab<{
+          svg?: string;
+          name?: string;
+          artboard?: { width?: number; height?: number; backgroundColor?: string };
+        }>(
+          { type: 'get_document_svg' },
+          targetTabId,
+          90_000,
+          { suppressActivityEvent: true }
+        );
+        if (docRes.ok && typeof docRes.data?.svg === 'string' && docRes.data.svg.includes('<svg')) {
+          const analysis = analyzeProjectSvgInNode({
+            svgString: docRes.data.svg,
+            documentName: docRes.data.name,
+            width: docRes.data.artboard?.width,
+            height: docRes.data.artboard?.height,
+            backgroundColor: docRes.data.artboard?.backgroundColor,
+            seamLayerId: args?.layerId,
+          });
+          const report: Record<string, unknown> = { ...analysis.seamReport };
+          if (args?.includeLayoutPrecision === true) {
+            report.layoutPrecision = analyzeLayoutPrecisionInNode({
+              svgString: docRes.data.svg,
+              width: analysis.width,
+              height: analysis.height,
+              options: args?.layerId ? { layerId: args.layerId } : undefined,
+            });
+          }
+          return formatToolResult({ ok: true, data: report });
+        }
+      } catch {
+        // Fallback smoothly to browser execution (e.g. mock test bridges without get_document_svg)
+      }
+      return formatToolResult(
         await executeForTab(
           {
             type: 'audit_seams',
@@ -1838,19 +1924,47 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
               ? { includeLayoutPrecision: args.includeLayoutPrecision }
               : {}),
           },
-          args?.tabId
+          targetTabId
         )
-      )
+      );
+    }
   );
 
   studioServer.tool(
     'run_stock_audit',
-    'Run the commercial stock (Adobe Stock, Freepik & Shutterstock) and strict 100% Opaque EPS-10 compliance audit. Deterministically flags as blocking FAIL: `SEMI_TRANSPARENT_OPACITY` (ANY `opacity < 1`, `fill-opacity < 1`, `stroke-opacity < 1`, `rgba()`/`transparent`), `BLEND_MODE_EFFECT` (ANY `mix-blend-mode` + legacy `*_Screen`/`*_Multiply` IDs), `EPS10_RASTER_RISK` (`stop-opacity < 1`, translucent gradient groups, `<mask>`), `SVG_FILTER_EFFECT`, `SVG_USE_OR_SYMBOL` (`<use>`/`<symbol>`), `SVG_PATTERN_PAINT` (`<pattern>` paint servers), `EMBEDDED_RASTER_IMAGE`, `LIVE_TEXT_ELEMENT`, `OPEN_FILLED_PATH`, `EMPTY_PATH_GEOMETRY`, `BROKEN_URL_REF`. Flags commercial hygiene warnings (`WARN`): `GENERIC_LAYER_NAME` (`Layer_N`/`Group_N`, unnamed top-level `<g>`, duplicate `<g id>`), `STRAY_OR_ZERO_AREA_SHAPE` (1-point paths, `width=0`/`r=0`/zero-length lines), `UNPAINTED_GHOST_SHAPE` (no fill & no stroke), `OPEN_FILLED_POLYLINE` (Shutterstock open filled polyline), `RADIAL_GRADIENT_FOCAL_OFFSET`, `GRADIENT_STROKE_ON_PATH`, `REDUNDANT_WRAPPER_OR_LOOSE_SHADOW`, `ARTBOARD_BLEED_CLIP_OR_RECT`, `OUT_OF_BOUNDS_GEOMETRY`, and `LOOSE_ROOT_FRAGMENT`. Resolve all FAILs and warnings (0 FAIL / 0 WARN) before calling `export_clean_svg` or `batch_finalize_tabs`.',
+    'Run the commercial stock (Adobe Stock, Freepik & Shutterstock) and strict 100% Opaque Zero-<clipPath> EPS-10 compliance audit (Node-first ~5ms). Deterministically flags as blocking FAIL: `SEMI_TRANSPARENT_OPACITY` (ANY `opacity < 1`, `fill-opacity < 1`, `stroke-opacity < 1`, `rgba()`/`transparent`), `BLEND_MODE_EFFECT` (ANY `mix-blend-mode` + legacy `*_Screen`/`*_Multiply` IDs), `CLIP_OR_MASK_COMPLEXITY` (ANY `<clipPath>` or `clip-path`), `EPS10_RASTER_RISK` (`stop-opacity < 1`, translucent gradient groups, `<mask>`), `SVG_FILTER_EFFECT`, `SVG_USE_OR_SYMBOL` (`<use>`/`<symbol>`), `SVG_PATTERN_PAINT` (`<pattern>` paint servers), `EMBEDDED_RASTER_IMAGE`, `LIVE_TEXT_ELEMENT`, `OPEN_FILLED_PATH`, `EMPTY_PATH_GEOMETRY`, `BROKEN_URL_REF`. Flags commercial hygiene warnings (`WARN`): `GENERIC_LAYER_NAME` (`Layer_N`/`Group_N`, unnamed top-level `<g>`, duplicate `<g id>`), `STRAY_OR_ZERO_AREA_SHAPE` (1-point paths, `width=0`/`r=0`/zero-length lines), `UNPAINTED_GHOST_SHAPE` (no fill & no stroke), `OPEN_FILLED_POLYLINE` (Shutterstock open filled polyline), `RADIAL_GRADIENT_FOCAL_OFFSET`, `GRADIENT_STROKE_ON_PATH`, `REDUNDANT_WRAPPER_OR_LOOSE_SHADOW`, `ARTBOARD_BLEED_CLIP_OR_RECT`, `OUT_OF_BOUNDS_GEOMETRY`, and `LOOSE_ROOT_FRAGMENT`. Resolve all FAILs and warnings (0 FAIL / 0 WARN) before calling `export_clean_svg` or `batch_finalize_tabs`.',
     {
       ...OptionalTabIdField,
     },
-    async ({ tabId }) =>
-      formatToolResult(await executeForTab({ type: 'run_stock_audit' }, tabId))
+    async ({ tabId }) => {
+      const targetTabId = resolveTargetTabId(tabId);
+      // Node-first execution: fetch SVG once and run Single-Source-of-Truth runStockAudit directly in Node (~5ms)
+      try {
+        const docRes = await executeForTab<{
+          svg?: string;
+          name?: string;
+          artboard?: { width?: number; height?: number; backgroundColor?: string };
+        }>(
+          { type: 'get_document_svg' },
+          targetTabId,
+          90_000,
+          { suppressActivityEvent: true }
+        );
+        if (docRes.ok && typeof docRes.data?.svg === 'string' && docRes.data.svg.includes('<svg')) {
+          const analysis = analyzeProjectSvgInNode({
+            svgString: docRes.data.svg,
+            documentName: docRes.data.name,
+            width: docRes.data.artboard?.width,
+            height: docRes.data.artboard?.height,
+            backgroundColor: docRes.data.artboard?.backgroundColor,
+          });
+          return formatToolResult({ ok: true, data: analysis.stockReport });
+        }
+      } catch {
+        // Fallback smoothly to browser execution if bridge does not support get_document_svg
+      }
+      return formatToolResult(await executeForTab({ type: 'run_stock_audit' }, targetTabId));
+    }
   );
 
   studioServer.tool(
@@ -2799,6 +2913,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           }
 
           const resolvedSurfaceColor = args.surfaceColor ?? sampledClipSurfaceHex;
+          const artboardBounds = await resolveTabArtboardSize(targetTabId);
 
           const result = runProjectShadow({
             source: resolved,
@@ -2821,6 +2936,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             textureLayerSvg,
             textureReferencedDefsSvg,
             textureDarkenFactor: args.textureDarkenFactor,
+            artboard: artboardBounds,
           });
 
           if (!result.d) {
@@ -3422,8 +3538,11 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             const transformedBody = combinedTransform
               ? `<g transform="${combinedTransform}">${baseMarkup}</g>`
               : baseMarkup;
-            const clippedBody = mount.clipPathId
-              ? `<g clip-path="url(#${mount.clipPathId})">${transformedBody}</g>`
+            const clippedBody = mount.clipBoundarySvg
+              ? clipSvgMarkupToBoundarySvg({
+                  contentSvg: transformedBody,
+                  boundarySvg: mount.clipBoundarySvg,
+                }).innerSvg
               : transformedBody;
             wrappedInnerSvg = mount.contactShadowSvg
               ? `${mount.contactShadowSvg}\n${clippedBody}`
@@ -3502,8 +3621,11 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
                       const transformed = combinedTransform
                         ? `<g transform="${combinedTransform}">${innerWithOwnTx}</g>`
                         : innerWithOwnTx;
-                      const clipped = mount.clipPathId
-                        ? `<g clip-path="url(#${mount.clipPathId})">${transformed}</g>`
+                      const clipped = mount.clipBoundarySvg
+                        ? clipSvgMarkupToBoundarySvg({
+                            contentSvg: transformed,
+                            boundarySvg: mount.clipBoundarySvg,
+                          }).innerSvg
                         : transformed;
                       return mount.contactShadowSvg
                         ? `${mount.contactShadowSvg}\n${clipped}`
@@ -4282,7 +4404,30 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             return formatToolResult({ ok: false, error: canvasSync.upsertError });
           }
 
-          return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
+          // Auto-position newly upserted water reflection directly BELOW its primary source layer
+          // so reflections never paint on top of foreground props/terraces.
+          let orderedBelowSource = false;
+          if (args.targetLayerId && !args.parentId && requestedIds[0] && requestedIds[0] !== args.targetLayerId) {
+            const moveRes = await executeForTab(
+              {
+                type: 'move_layer_in_tree',
+                sourceLayerId: args.targetLayerId,
+                targetLayerId: requestedIds[0],
+                position: 'before',
+              },
+              targetTabId
+            );
+            orderedBelowSource = moveRes.ok;
+          }
+
+          return formatToolResult({
+            ok: true,
+            data: {
+              ...result,
+              ...canvasSync,
+              ...(orderedBelowSource ? { orderedBelowSource: true } : {}),
+            },
+          });
         } catch (err) {
           return formatToolResult({
             ok: false,

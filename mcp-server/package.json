@@ -8,7 +8,8 @@
     "dev:http": "tsx src/httpServer.ts",
     "start": "tsx src/stdio.ts",
     "start:http": "tsx src/httpServer.ts",
-    "build": "tsc --noEmit && tsc",
+    "build": "node scripts/build-dist.mjs",
+    "check:dist": "node --input-type=module -e \"import path from 'node:path'; import { checkDistFreshness } from './dist/mcp-server/src/distFreshness.js'; const r = checkDistFreshness(path.resolve('dist/mcp-server/src')); if (!r.isFresh) { console.error(r.reason); process.exit(1); } console.log('[vectormotion-mcp] dist/ is fresh');\"",
     "lint": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts"
   },

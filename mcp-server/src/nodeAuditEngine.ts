@@ -387,6 +387,7 @@ export function analyzeProjectSvgInNode(params: {
   width?: number;
   height?: number;
   backgroundColor?: string;
+  seamLayerId?: string;
 }): NodeProjectAnalysis {
   ensureNodeSvgDom();
 
@@ -433,7 +434,7 @@ export function analyzeProjectSvgInNode(params: {
     artboard,
     layers,
     boundingBoxes,
-    undefined,
+    params.seamLayerId,
     {
       documentName: params.documentName,
       isPattern,

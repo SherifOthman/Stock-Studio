@@ -102,19 +102,18 @@ test('stockAudit: detects BLEND_MODE_ISOLATED_CONTEXT, RADIAL_GRADIENT_FOCAL_OFF
 });
 
 test('stockAudit: 100% opaque Pro Microstock artwork passes with 0 FAIL & 0 WARN, while opacity/blend-mode/rgba/mask/stop-opacity trigger FAIL blockers', () => {
-  // 1) Clean 100% opaque artwork with pre-blended radial glow + pre-blended shadow + direct leaf clip-path
+  // 1) Clean 100% opaque zero-clipPath artwork with pre-blended radial glow + pre-blended shadow
   let cleanSvg = createBlankStudioSvg(ARTBOARD.width, ARTBOARD.height);
   cleanSvg = upsertLayerSvg(cleanSvg, {
     id: 'Hero_Lamp',
     defsSvg: [
-      '<clipPath id="direct_clip"><rect x="0" y="0" width="2000" height="1200" /></clipPath>',
       '<radialGradient id="lamp_glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#FDE047"/><stop offset="100%" stop-color="#0F172A"/></radialGradient>',
       '<linearGradient id="lamp_shadow"><stop offset="0%" stop-color="#64748B"/><stop offset="100%" stop-color="#CBD5E1"/></linearGradient>',
     ].join(''),
     innerSvg: [
       '<path d="M 850 700 L 1150 700 L 1120 760 L 880 760 Z" fill="#1E293B" />',
       '<ellipse id="Lamp_Shadow" cx="1000" cy="765" rx="180" ry="30" fill="url(#lamp_shadow)" />',
-      '<circle id="Lamp_Halo" cx="1000" cy="520" r="140" fill="url(#lamp_glow)" clip-path="url(#direct_clip)" />',
+      '<circle id="Lamp_Halo" cx="1000" cy="520" r="140" fill="url(#lamp_glow)" />',
       '<rect x="960" y="480" width="80" height="80" fill="#E2E8F0" />',
     ].join(''),
   }).svgString;
@@ -128,11 +127,12 @@ test('stockAudit: 100% opaque Pro Microstock artwork passes with 0 FAIL & 0 WARN
   );
   assert.equal(cleanReport.status, 'PASS');
 
-  // 2) Legacy transparency / blend modes / rgba / stop-opacity / mask MUST all return blocking FAIL
+  // 2) Legacy transparency / blend modes / rgba / stop-opacity / mask / <clipPath> MUST all return blocking FAIL
   let unsafeSvg = createBlankStudioSvg(ARTBOARD.width, ARTBOARD.height);
   unsafeSvg = upsertLayerSvg(unsafeSvg, {
     id: 'Legacy_Unsafe',
     defsSvg: [
+      '<clipPath id="cp_banned"><rect x="0" y="0" width="200" height="200" /></clipPath>',
       '<mask id="m_fade"><rect x="0" y="0" width="200" height="200" fill="#FFFFFF" /></mask>',
       '<linearGradient id="g_transp"><stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.5"/><stop offset="100%" stop-color="#000000" stop-opacity="0"/></linearGradient>',
     ].join(''),
@@ -142,6 +142,7 @@ test('stockAudit: 100% opaque Pro Microstock artwork passes with 0 FAIL & 0 WARN
       '<rect x="100" y="100" width="80" height="80" fill="#FFFFFF" opacity="0.22" />',
       '<rect x="200" y="100" width="80" height="80" fill="rgba(255,255,255,0.4)" />',
       '<rect x="300" y="100" width="80" height="80" fill="url(#g_transp)" mask="url(#m_fade)" />',
+      '<rect x="400" y="100" width="80" height="80" fill="#2563EB" clip-path="url(#cp_banned)" />',
     ].join(''),
   }).svgString;
 
@@ -151,6 +152,7 @@ test('stockAudit: 100% opaque Pro Microstock artwork passes with 0 FAIL & 0 WARN
   assert.ok(failCodes.has('BLEND_MODE_EFFECT'), 'screen/multiply blend modes must be blocking FAIL');
   assert.ok(failCodes.has('SEMI_TRANSPARENT_OPACITY'), 'opacity < 1 and rgba() must be blocking FAIL');
   assert.ok(failCodes.has('EPS10_RASTER_RISK'), 'stop-opacity < 1 and <mask> must be blocking FAIL');
+  assert.ok(failCodes.has('CLIP_OR_MASK_COMPLEXITY'), '<clipPath> and clip-path must be blocking FAIL under strict EPS-10');
 });
 
 test('stockAudit & seamAudit: spatial diagnostics, pattern document detection, and seam containment check', () => {

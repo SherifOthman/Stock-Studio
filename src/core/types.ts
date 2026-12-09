@@ -473,6 +473,8 @@ export interface SnapshotRenderOptions {
   backdropMode?: 'document' | 'checkerboard' | 'solid';
   /** Solid #RRGGBB background color used when backdropMode === 'solid' (defaults to '#F1F5F9') */
   backdropColor?: string;
+  /** Optional pre-prepared export SVG string reused across multi-shot inspection batches to avoid redundant DOM parses */
+  precomputedExportSvg?: string;
 }
 
 export interface InspectionBannerState {

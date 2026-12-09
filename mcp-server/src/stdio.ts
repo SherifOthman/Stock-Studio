@@ -1,13 +1,20 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StudioWebSocketBridge } from './bridge.js';
+import { warnIfDistStale } from './distFreshness.js';
 import { loadMcpServerEnv } from './envLoader.js';
 import { startNgrokTunnelMonitor } from './healthMonitor.js';
 import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from './tools.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 loadMcpServerEnv();
 
 export async function startStdioServer(): Promise<void> {
+  warnIfDistStale(__dirname);
   const bridgePort = Number(process.env.STUDIO_BRIDGE_PORT || 4110);
   const bridge = new StudioWebSocketBridge(bridgePort);
   bridge.start();

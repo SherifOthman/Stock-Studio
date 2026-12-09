@@ -821,6 +821,8 @@ export class BrowserRenderAdapter implements StudioRenderAdapter {
       // Non-destructively isolate only the requested layer(s) + ancestor wrappers + <defs>.
       // Do NOT run applyBackgroundOverride so an explicitly isolated BG_* layer is preserved.
       preparedSvg = filterSvgToIsolatedLayers(doc.svgString, isolateIds);
+    } else if (options?.precomputedExportSvg) {
+      preparedSvg = options.precomputedExportSvg;
     } else {
       preparedSvg = prepareExportSvg(doc.svgString, {
         backgroundMode: effectiveBgMode,

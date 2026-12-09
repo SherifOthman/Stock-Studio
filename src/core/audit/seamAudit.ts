@@ -1509,6 +1509,28 @@ export function runSeamAudit(
     const CORNER_X_TOL = 4;
     const MIN_STEP_Y = 2;
     const MAX_STEP_Y = 30;
+    const FLUSH_Y_TOL = 1.5;
+
+    // Pre-scan exact flush joints (<= 1.5px vertical delta at the same corner X) between layer pairs.
+    // If two layers (e.g. a 2-point wall box and its projected cornice/facade overlay) already meet
+    // cleanly flush at corner X, do not flag secondary trim/cornice edges at that same X as a miter step defect.
+    const flushJointBuckets = new Set<string>();
+    for (let i = 0; i < miterEdges.length; i++) {
+      const a = miterEdges[i];
+      for (let j = i + 1; j < miterEdges.length; j++) {
+        const b = miterEdges[j];
+        if (a.ownerId === b.ownerId) continue;
+        if (Math.abs(a.x2 - b.x1) <= CORNER_X_TOL && Math.abs(a.y2 - b.y1) <= FLUSH_Y_TOL) {
+          const pk = [a.ownerId, b.ownerId].sort().join('::');
+          const jx = (a.x2 + b.x1) / 2;
+          flushJointBuckets.add(`${pk}:${Math.round(jx / 10)}`);
+        } else if (Math.abs(b.x2 - a.x1) <= CORNER_X_TOL && Math.abs(b.y2 - a.y1) <= FLUSH_Y_TOL) {
+          const pk = [a.ownerId, b.ownerId].sort().join('::');
+          const jx = (b.x2 + a.x1) / 2;
+          flushJointBuckets.add(`${pk}:${Math.round(jx / 10)}`);
+        }
+      }
+    }
 
     for (let i = 0; i < miterEdges.length; i++) {
       const a = miterEdges[i];
@@ -1540,6 +1562,7 @@ export function runSeamAudit(
         if (matched) {
           const pairKey = [a.ownerId, b.ownerId].sort().join('::');
           const cornerBucket = Math.round(jointX / 10);
+          if (flushJointBuckets.has(`${pairKey}:${cornerBucket}`)) continue;
           const ownerMeta = layerById.get(a.ownerId);
           const jointY =
             Math.abs(a.x2 - b.x1) <= CORNER_X_TOL ? (a.y2 + b.y1) / 2 : (b.y2 + a.y1) / 2;

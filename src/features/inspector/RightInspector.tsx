@@ -31,16 +31,67 @@ import { extractDefsMarkup } from '../../core/document/svgEngine';
 import { CommandLogEntry, VectorLayerMeta } from '../../core/types';
 import { RightDockTab, useStudioStore } from '../../store/useStudioStore';
 
+const THUMB_DEF_PREFIX = '__vm_th_';
+
+function namespaceSharedThumbnailDefs(rawDefsMarkup: string): {
+  sharedDefsSvg: string;
+  defIds: Set<string>;
+} {
+  const defIds = new Set<string>();
+  if (!rawDefsMarkup || !rawDefsMarkup.trim()) {
+    return { sharedDefsSvg: '', defIds };
+  }
+  const idScan = /\bid=(["'])([^"']+)\1/gi;
+  let m: RegExpExecArray | null;
+  while ((m = idScan.exec(rawDefsMarkup)) !== null) {
+    if (m[2]) defIds.add(m[2]);
+  }
+  if (defIds.size === 0) {
+    return { sharedDefsSvg: rawDefsMarkup, defIds };
+  }
+  let out = rawDefsMarkup.replace(
+    /\bid=(["'])([^"']+)\1/gi,
+    (_full, q: string, id: string) => `id=${q}${THUMB_DEF_PREFIX}${id}${q}`
+  );
+  out = out.replace(
+    /url\(\s*(["']?)#([^)'"\s]+)\1\s*\)/gi,
+    (full, q: string, id: string) => (defIds.has(id) ? `url(${q}#${THUMB_DEF_PREFIX}${id}${q})` : full)
+  );
+  out = out.replace(
+    /\b(href|xlink:href)=(["'])#([^"']+)\2/gi,
+    (full, attr: string, q: string, id: string) =>
+      defIds.has(id) ? `${attr}=${q}#${THUMB_DEF_PREFIX}${id}${q}` : full
+  );
+  return { sharedDefsSvg: out, defIds };
+}
+
+function prepareIsolatedThumbnailMarkup(rawLayerMarkup: string, defIds: Set<string>): string {
+  if (!rawLayerMarkup) return '';
+  let out = rawLayerMarkup.replace(/\s+id=(["'])[^"']*\1/gi, '');
+  if (defIds.size > 0) {
+    out = out.replace(
+      /url\(\s*(["']?)#([^)'"\s]+)\1\s*\)/gi,
+      (full, q: string, id: string) => (defIds.has(id) ? `url(${q}#${THUMB_DEF_PREFIX}${id}${q})` : full)
+    );
+    out = out.replace(
+      /\b(href|xlink:href)=(["'])#([^"']+)\2/gi,
+      (full, attr: string, q: string, id: string) =>
+        defIds.has(id) ? `${attr}=${q}#${THUMB_DEF_PREFIX}${id}${q}` : full
+    );
+  }
+  return out;
+}
+
 /* ============================================================================
  * LIVE 24×24px LAYER THUMBNAIL (Auto-framed to measured live SVG bounding box)
  * ========================================================================== */
 const LayerThumbnail: React.FC<{
   layer: VectorLayerMeta;
-  defsMarkup: string;
+  thumbDefIds: Set<string>;
   artboardWidth: number;
   artboardHeight: number;
   bbox?: { x: number; y: number; width: number; height: number };
-}> = React.memo(({ layer, defsMarkup, artboardWidth, artboardHeight, bbox }) => {
+}> = React.memo(({ layer, thumbDefIds, artboardWidth, artboardHeight, bbox }) => {
   const viewBox = useMemo(() => {
     if (bbox && bbox.width > 1 && bbox.height > 1 && !layer.id.startsWith('BG_')) {
       const side = Math.max(bbox.width, bbox.height);
@@ -54,8 +105,8 @@ const LayerThumbnail: React.FC<{
   }, [bbox, layer.id, artboardWidth, artboardHeight]);
 
   const svgHtml = useMemo(
-    () => `${defsMarkup}${layer.thumbnailMarkup}`,
-    [defsMarkup, layer.thumbnailMarkup]
+    () => prepareIsolatedThumbnailMarkup(layer.thumbnailMarkup, thumbDefIds),
+    [layer.thumbnailMarkup, thumbDefIds]
   );
 
   return (
@@ -104,6 +155,10 @@ const LayersInspectorTab: React.FC = () => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const defsMarkup = useMemo(() => extractDefsMarkup(svgString), [svgString]);
+  const { sharedDefsSvg, defIds: thumbDefIds } = useMemo(
+    () => namespaceSharedThumbnailDefs(defsMarkup),
+    [defsMarkup]
+  );
 
   const visibleRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -180,6 +235,17 @@ const LayersInspectorTab: React.FC = () => {
 
   return (
     <div className="flex-1 min-h-0 flex flex-col">
+      {/* Single shared namespaced <defs> host for all 24x24 thumbnails — zero per-row cloning & zero CanvasStage DOM ID collisions */}
+      {sharedDefsSvg && (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+          focusable="false"
+          data-vm-thumb-defs="true"
+          style={{ position: 'absolute', width: 0, height: 0, overflow: 'hidden', pointerEvents: 'none' }}
+          dangerouslySetInnerHTML={{ __html: sharedDefsSvg }}
+        />
+      )}
       {/* Search + Isolated Indicator */}
       <div className="p-2 border-b border-[#1D2333] flex flex-col gap-1.5 shrink-0">
         <div className="relative">
@@ -284,7 +350,7 @@ const LayersInspectorTab: React.FC = () => {
                 ) : (
                   <LayerThumbnail
                     layer={layer}
-                    defsMarkup={defsMarkup}
+                    thumbDefIds={thumbDefIds}
                     artboardWidth={artboard.width}
                     artboardHeight={artboard.height}
                     bbox={layerBBoxes[layer.id]}

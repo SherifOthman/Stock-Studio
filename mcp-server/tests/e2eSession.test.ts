@@ -466,12 +466,12 @@ test('E2E MCP Session: exercises all 8 geometry/perspective tools, shared <defs>
     );
     assert.equal(mountRes.ok, true, `mount_on_plane failed: ${mountRes.error}`);
     assert.equal(mountRes.data?.appliedToCanvas, true);
-    assert.equal(mountRes.data?.clipPathId, 'clip-mount-Mounted_Ceramic_Vase');
+    assert.equal(mountRes.data?.clipPathId, undefined, 'Strict EPS-10: mount_on_plane must not emit clipPathId');
 
-    // Verify BOTH ceramic_vase_grad AND clip-mount-Mounted_Ceramic_Vase exist in <defs>
+    // Verify ceramic_vase_grad exists in <defs> and ZERO <clipPath> / clip-path exists anywhere
     const svgAfterMount = getDocument().svgString;
     assert.ok(svgAfterMount.includes('id="ceramic_vase_grad"'), 'mount_on_plane defsSvg gradient must be merged into <defs>');
-    assert.ok(svgAfterMount.includes('id="clip-mount-Mounted_Ceramic_Vase"'), 'mount_on_plane clipPath must be in <defs>');
+    assert.equal(/<clipPath\b|clip-path=/i.test(svgAfterMount), false, 'Strict EPS-10: mount_on_plane must emit zero <clipPath>');
 
     // 9. TOOL 8: project_shadow — cast a flat ground shadow from a pedestal onto the floor plane
     const pedestalRes = await callJsonTool(client, 'upsert_layer', {
@@ -553,7 +553,7 @@ test('E2E MCP Session: exercises all 8 geometry/perspective tools, shared <defs>
     assert.ok(exportedSvg.includes('id="shared_wood_grad"'), 'Active shared_wood_grad must survive export');
     assert.ok(exportedSvg.includes('id="shared_brass_grad"'), 'Active shared_brass_grad must survive export');
     assert.ok(exportedSvg.includes('id="ceramic_vase_grad"'), 'Active ceramic_vase_grad must survive export');
-    assert.ok(exportedSvg.includes('id="clip-mount-Mounted_Ceramic_Vase"'), 'Active clipPath must survive export');
+    assert.equal(/<clipPath\b|clip-path=/i.test(exportedSvg), false, 'Strict EPS-10: exported SVG must contain zero <clipPath>');
     assert.equal(exportedSvg.includes('id="unused_temp_grad"'), false, 'Unused gradient should be pruned at export time');
     assert.equal(/\b(NaN|Infinity)\b/.test(exportedSvg), false, 'Exported SVG must not contain NaN or Infinity');
 

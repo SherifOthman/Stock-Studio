@@ -347,7 +347,8 @@ test('E2E Pillar 2 & 3: audit_layout_precision runs in Node, and fit_or_align_to
     });
     assert.equal(flushRes.ok, true, `fit_or_align_to_target(flushTop) failed: ${flushRes.error}`);
     assert.equal(flushRes.data?.appliedToCanvas, true);
-    assert.ok(flushRes.data?.clipPathId, 'clipToTarget=true must generate a single-level <clipPath> ID');
+    assert.equal(flushRes.data?.clipPathId, undefined, 'Strict EPS-10: clipToTarget=true must use geometric clipping with zero clipPathId');
+    assert.equal(/<clipPath\b|clip-path=/i.test(getDocument().svgString), false, 'Strict EPS-10: zero <clipPath> in document after flushTop clipToTarget');
     // Promo_Card has stroke-width="8", so half-stroke inset = 4px => effective x = 104, y = 104, width = 432
     assert.ok(Math.abs(flushRes.data!.placedBBox.x - 104) <= 1, `Expected stroke-inset x=104, got ${flushRes.data!.placedBBox.x}`);
     assert.ok(Math.abs(flushRes.data!.placedBBox.y - 104) <= 1, `Expected stroke-inset y=104, got ${flushRes.data!.placedBBox.y}`);
@@ -391,7 +392,9 @@ test('E2E Pillar 2 & 3: audit_layout_precision runs in Node, and fit_or_align_to
     });
     assert.equal(fitRes.ok, true, `fit_or_align_to_target(fitInside) failed: ${fitRes.error}`);
     assert.equal(fitRes.data?.appliedToCanvas, true);
-    assert.ok(fitRes.data?.defsSvg.includes('rx="24"'), 'Rounded targetRect clipPath must preserve rx="24"');
+    assert.equal(fitRes.data?.clipPathId, undefined, 'Strict EPS-10: fit_or_align_to_target must use geometric clipping with zero clipPathId');
+    assert.equal(/<clipPath\b|clip-path=/i.test(fitRes.data?.defsSvg ?? ''), false, 'Strict EPS-10: defsSvg must contain zero <clipPath>');
+    assert.equal(/<clipPath\b|clip-path=/i.test(getDocument().svgString), false, 'Strict EPS-10: document must contain zero <clipPath>');
     // Target inner box with 20px padding = 280x160; 200x100 (2:1) fits as 280x140 centered at (260, 600) => x=120, y=530
     assert.ok(Math.abs(fitRes.data!.placedBBox.width - 280) <= 1);
     assert.ok(Math.abs(fitRes.data!.placedBBox.height - 140) <= 1);

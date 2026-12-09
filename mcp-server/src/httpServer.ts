@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { StudioWebSocketBridge } from './bridge.js';
+import { warnIfDistStale } from './distFreshness.js';
 import { loadMcpServerEnv } from './envLoader.js';
 import { startNgrokTunnelMonitor } from './healthMonitor.js';
 import { openInspectionFolderInOS } from './inspectionManager.js';
@@ -807,6 +808,7 @@ export function createMcpHttpApp(options?: McpHttpAppOptions): {
 }
 
 export async function startHttpServer(): Promise<void> {
+  warnIfDistStale(__dirname);
   const { httpServer, bridge, config: cfg, stopCleanup } = createMcpHttpApp();
   bridge.start(httpServer);
   const stopTunnelMonitor = startNgrokTunnelMonitor({

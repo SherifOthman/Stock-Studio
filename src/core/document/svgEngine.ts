@@ -1885,43 +1885,67 @@ export function createBlankStudioSvg(
 </svg>`;
 }
 
-export function upsertLayerSvg(
-  svgString: string,
-  input: {
-    id: string;
-    name?: string;
-    parentId?: string;
-    innerSvg: string;
-    defsSvg?: string;
-    transform?: Partial<LayerTransform>;
-    insertIndex?: number;
-    role?: LayerSemanticRole;
-    stripWrapperOpacityAndBlend?: boolean;
+export interface UpsertLayerInput {
+  id: string;
+  name?: string;
+  parentId?: string;
+  innerSvg: string;
+  defsSvg?: string;
+  transform?: Partial<LayerTransform>;
+  insertIndex?: number;
+  role?: LayerSemanticRole;
+  stripWrapperOpacityAndBlend?: boolean;
+}
+
+function mergeDefsIntoDom(doc: Document, svg: Element, defsSvg: string): void {
+  if (!defsSvg || !defsSvg.trim()) return;
+  const defs = getOrCreateDefs(doc, svg);
+  const rawDefsWrap = `<svg xmlns="${SVG_NS}">${defsSvg}</svg>`;
+  const probeDefs = new DOMParser().parseFromString(rawDefsWrap, 'image/svg+xml');
+  const defsErr = probeDefs.querySelector('parsererror');
+  if (
+    defsErr ||
+    !probeDefs.documentElement ||
+    probeDefs.documentElement.tagName.toLowerCase() !== 'svg'
+  ) {
+    const detail = defsErr?.textContent?.trim().slice(0, 140) || 'Malformed XML';
+    throw new Error(`Invalid defsSvg XML markup: ${detail}`);
   }
-): { svgString: string; layerId: string; parentId: string | null } {
-  const { doc, svg } = parseSvgRoot(svgString);
-  const { width, height } = getViewBoxDimensions(svg);
+  const tempWrap = sanitizeSvgMarkup(rawDefsWrap);
+  const tempDoc = new DOMParser().parseFromString(tempWrap, 'image/svg+xml');
+  const childrenToMerge: Element[] = [];
+  for (const child of Array.from(tempDoc.documentElement.children)) {
+    if (child.tagName.toLowerCase() === 'defs') {
+      childrenToMerge.push(...Array.from(child.children));
+    } else {
+      childrenToMerge.push(child);
+    }
+  }
+  for (const defChild of childrenToMerge) {
+    const defId = defChild.getAttribute('id');
+    if (defId) {
+      const escapedId =
+        typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+          ? CSS.escape(defId)
+          : defId.replace(/([^\w-])/g, '\\$1');
+      const existingDef = defs.querySelector(`[id="${escapedId}"]`);
+      if (existingDef) existingDef.remove();
+    }
+    defs.appendChild(doc.importNode(defChild, true));
+  }
+}
+
+function upsertLayerInDom(
+  doc: Document,
+  svg: Element,
+  width: number,
+  height: number,
+  input: UpsertLayerInput
+): { layerId: string; parentId: string | null } {
   const layerId = sanitizeLayerId(input.id);
 
   if (input.defsSvg && input.defsSvg.trim()) {
-    const defs = getOrCreateDefs(doc, svg);
-    const rawDefsWrap = `<svg xmlns="${SVG_NS}">${input.defsSvg}</svg>`;
-    const probeDefs = new DOMParser().parseFromString(rawDefsWrap, 'image/svg+xml');
-    const defsErr = probeDefs.querySelector('parsererror');
-    if (defsErr || !probeDefs.documentElement || probeDefs.documentElement.tagName.toLowerCase() !== 'svg') {
-      const detail = defsErr?.textContent?.trim().slice(0, 140) || 'Malformed XML';
-      throw new Error(`Invalid defsSvg XML markup: ${detail}`);
-    }
-    const tempWrap = sanitizeSvgMarkup(rawDefsWrap);
-    const tempDoc = new DOMParser().parseFromString(tempWrap, 'image/svg+xml');
-    for (const defChild of Array.from(tempDoc.documentElement.children)) {
-      const defId = defChild.getAttribute('id');
-      if (defId) {
-        const existingDef = defs.querySelector(`[id="${CSS.escape(defId)}"]`);
-        if (existingDef) existingDef.remove();
-      }
-      defs.appendChild(doc.importNode(defChild, true));
-    }
+    mergeDefsIntoDom(doc, svg, input.defsSvg);
   }
 
   let targetParent: Element = svg;
@@ -1980,7 +2004,6 @@ export function upsertLayerSvg(
   while (g.firstChild) g.removeChild(g.firstChild);
   appendMarkupInto(doc, g, input.innerSvg);
 
-  // Normalize any nested managed <g id="..."> children inside upserted innerSvg
   const nestedManagedChildren = Array.from(g.querySelectorAll('g[id]')).filter(isManagedLayerGroup);
   if (nestedManagedChildren.length > 0) {
     g.setAttribute('data-vm-group', 'true');
@@ -1992,7 +2015,6 @@ export function upsertLayerSvg(
     }
   }
 
-  // Default originX/originY of newly authored layers to their own bounding-box center (fallback: artboard center)
   const needsAutoOrigin =
     input.transform?.originX === undefined && input.transform?.originY === undefined;
   const existingTransform = existing ? parseLayerTransform(g, width, height) : null;
@@ -2065,9 +2087,6 @@ export function upsertLayerSvg(
       ? actualParent.getAttribute('id') || null
       : null;
 
-  // Whenever child geometry is inserted/updated inside parent groups, refresh any identity-transformed
-  // ancestor group's originX/originY to its children's combined bounding-box center so previously empty
-  // groups do not remain pinned to the artboard center.
   let ancestor: Element | null = actualParent;
   while (ancestor && ancestor !== svg && isManagedLayerGroup(ancestor)) {
     const ancestorTransform = parseLayerTransform(ancestor, width, height);
@@ -2090,8 +2109,87 @@ export function upsertLayerSvg(
     ancestor = ancestor.parentElement;
   }
 
-  // Keep all <defs> intact during live editing (shared gradients/clipPaths may be referenced by subsequent layers).
-  return { svgString: serializeSvgRoot(svg), layerId, parentId: finalParentId };
+  return { layerId, parentId: finalParentId };
+}
+
+export function upsertLayerSvg(
+  svgString: string,
+  input: UpsertLayerInput
+): { svgString: string; layerId: string; parentId: string | null } {
+  const { doc, svg } = parseSvgRoot(svgString);
+  const { width, height } = getViewBoxDimensions(svg);
+  const { layerId, parentId } = upsertLayerInDom(doc, svg, width, height, input);
+  return { svgString: serializeSvgRoot(svg), layerId, parentId };
+}
+
+/**
+ * Single-pass O(N) batch layer & <defs> mutation: parses the SVG DOM ONCE, applies
+ * defs merges, layer upserts, layer deletions, explicit def removals, and optional
+ * unused-def pruning on the single in-memory DOM, then serializes ONCE.
+ */
+export function batchUpsertLayersSvg(
+  svgString: string,
+  options: {
+    layers?: UpsertLayerInput[];
+    defsSvg?: string;
+    deleteLayerIds?: string[];
+    removeDefIds?: string[];
+    pruneUnusedDefs?: boolean;
+  }
+): {
+  svgString: string;
+  upserted: Array<{ layerId: string; parentId: string | null }>;
+  deletedLayerIds: string[];
+  removedDefIds: string[];
+  prunedDefsCount: number;
+} {
+  const { doc, svg } = parseSvgRoot(svgString);
+  const { width, height } = getViewBoxDimensions(svg);
+
+  if (options.defsSvg && options.defsSvg.trim().length > 0) {
+    mergeDefsIntoDom(doc, svg, options.defsSvg);
+  }
+
+  const upserted: Array<{ layerId: string; parentId: string | null }> = [];
+  for (const item of options.layers ?? []) {
+    upserted.push(upsertLayerInDom(doc, svg, width, height, item));
+  }
+
+  const deletedLayerIds: string[] = [];
+  for (const rawDelId of options.deleteLayerIds ?? []) {
+    const target = findLayerGroup(svg, rawDelId);
+    if (target) {
+      target.remove();
+      deletedLayerIds.push(rawDelId);
+    }
+  }
+
+  const removedDefIds: string[] = [];
+  const removeIds = Array.from(
+    new Set((options.removeDefIds ?? []).map((id) => id.trim()).filter(Boolean))
+  );
+  if (removeIds.length > 0) {
+    const removeSet = new Set(removeIds);
+    for (const defs of Array.from(svg.querySelectorAll('defs'))) {
+      for (const el of Array.from(defs.querySelectorAll('[id]'))) {
+        const id = el.getAttribute('id');
+        if (id && removeSet.has(id)) {
+          el.remove();
+          if (!removedDefIds.includes(id)) removedDefIds.push(id);
+        }
+      }
+    }
+  }
+
+  const prunedDefsCount = options.pruneUnusedDefs === true ? pruneOrphanedDefs(svg) : 0;
+
+  return {
+    svgString: serializeSvgRoot(svg),
+    upserted,
+    deletedLayerIds,
+    removedDefIds,
+    prunedDefsCount,
+  };
 }
 
 export function updateLayerTransformSvg(
@@ -4431,101 +4529,9 @@ export function prepareExportSvg(
       return false;
     };
 
-    // 2. Clip top-level groups that overflow [0, width] x [0, height]
-    const topLevelGroups = Array.from(svg.children).filter(
-      (child) => child.tagName.toLowerCase() === 'g'
-    );
-    const overflowingIndices = measureTopLevelOverflowingGroupIndices(svg, width, height);
-    if (overflowingIndices.size > 0) {
-      const defs = getOrCreateDefs(doc, svg);
-      const existingClip = defs.querySelector('#Artboard_Clip');
-      if (existingClip) existingClip.remove();
-      const clipPath = doc.createElementNS(SVG_NS, 'clipPath');
-      clipPath.setAttribute('id', 'Artboard_Clip');
-      const clipRect = doc.createElementNS(SVG_NS, 'rect');
-      clipRect.setAttribute('x', '0');
-      clipRect.setAttribute('y', '0');
-      clipRect.setAttribute('width', String(width));
-      clipRect.setAttribute('height', String(height));
-      clipPath.appendChild(clipRect);
-      defs.appendChild(clipPath);
-
-      let localClipCounter = 0;
-      const getArtboardClipIdForElement = (el: Element): string => {
-        const mat = getElementWorldMatrix2D(el);
-        if (isIdentityMatrix2D(mat)) {
-          return 'Artboard_Clip';
-        }
-        const inv = invertMatrix2D(mat);
-        if (!inv) {
-          return 'Artboard_Clip';
-        }
-        localClipCounter += 1;
-        let clipId = `Artboard_Clip_${localClipCounter}`;
-        while (defs.querySelector(`[id="${CSS.escape(clipId)}"]`)) {
-          localClipCounter += 1;
-          clipId = `Artboard_Clip_${localClipCounter}`;
-        }
-        const c1 = applyMatrix2D(inv, 0, 0);
-        const c2 = applyMatrix2D(inv, width, 0);
-        const c3 = applyMatrix2D(inv, width, height);
-        const c4 = applyMatrix2D(inv, 0, height);
-        const localCp = doc.createElementNS(SVG_NS, 'clipPath');
-        localCp.setAttribute('id', clipId);
-        const poly = doc.createElementNS(SVG_NS, 'polygon');
-        poly.setAttribute(
-          'points',
-          `${cleanFloat(c1.x, 2)},${cleanFloat(c1.y, 2)} ${cleanFloat(c2.x, 2)},${cleanFloat(c2.y, 2)} ${cleanFloat(c3.x, 2)},${cleanFloat(c3.y, 2)} ${cleanFloat(c4.x, 2)},${cleanFloat(c4.y, 2)}`
-        );
-        localCp.appendChild(poly);
-        defs.appendChild(localCp);
-        return clipId;
-      };
-
-      const clipOverflowingLeavesSafely = (groupEl: Element) => {
-        const leaves = Array.from(
-          groupEl.querySelectorAll('path,rect,circle,ellipse,polygon,polyline,line')
-        );
-        for (const leaf of leaves) {
-          if (leaf.closest('defs')) continue;
-          // Never overwrite an existing clip-path on a leaf or re-clip leaves already inside a safe artboard clip
-          if (leaf.hasAttribute('clip-path')) continue;
-          let ancestorSafeClip = false;
-          let cur: Element | null = leaf.parentElement;
-          while (cur && cur !== svg) {
-            if (cur.hasAttribute('clip-path') && isAlreadyClippedWithinArtboard(cur)) {
-              ancestorSafeClip = true;
-              break;
-            }
-            cur = cur.parentElement;
-          }
-          if (ancestorSafeClip) continue;
-          if (!isLeafOverflowingArtboard(leaf)) continue;
-          const clipId = getArtboardClipIdForElement(leaf);
-          leaf.setAttribute('clip-path', `url(#${clipId})`);
-        }
-      };
-
-      topLevelGroups.forEach((child, idx) => {
-        if (!overflowingIndices.has(idx)) return;
-
-        // If the top-level group is ALREADY clipped strictly inside [0, width] x [0, height]
-        // (e.g. create_water_reflection's clamped waterline_clip), leave it intact with zero extra wrappers.
-        if (child.hasAttribute('clip-path') && isAlreadyClippedWithinArtboard(child)) {
-          return;
-        }
-
-        // If the overflowing group uses or contains mix-blend-mode, NEVER place clip-path on the
-        // ancestor <g> (which would create an isolated compositing context and break Screen/Multiply);
-        // apply artboard clipping safely on overflowing unclipped leaves only.
-        if (hasBlendModeInSubtree(child) || child.hasAttribute('clip-path')) {
-          clipOverflowingLeavesSafely(child);
-        } else {
-          const clipId = getArtboardClipIdForElement(child);
-          child.setAttribute('clip-path', `url(#${clipId})`);
-        }
-      });
-    }
+    // Strict EPS-10 Zero-<clipPath> Policy:
+    // Never synthesize or inject `<clipPath id="Artboard_Clip">` wrappers during export.
+    // All overflowing geometry must be trimmed mathematically via `clip_layer_to_artboard` (Paper.js boolean mode).
   }
 
   // Strip all internal editor attributes and redundant defaults

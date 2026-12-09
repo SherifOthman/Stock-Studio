@@ -626,10 +626,12 @@ export interface PlaneMountComputation {
   interceptB: number;
   /** Wrapper SVG transform attribute when skewY is enabled */
   skewTransformAttr?: string;
-  /** Deterministic unique clipPath ID (`clip-mount-${safeLayerId}`) when aboveEye is true */
+  /** Deprecated for strict EPS-10 (always undefined; geometric clipBoundarySvg is used instead) */
   clipPathId?: string;
-  /** Complete `<clipPath id="...">...</clipPath>` markup for `<defs>` when aboveEye is true */
+  /** Deprecated for strict EPS-10 (always undefined) */
   clipPathDefsSvg?: string;
+  /** Pure geometric polygon markup for Paper.js half-plane clipping when aboveEye is true (ZERO <clipPath>) */
+  clipBoundarySvg?: string;
   /** Slope-aligned contact shadow `<ellipse>` markup when contactShadow.enabled is true and aboveEye is false */
   contactShadowSvg?: string;
   /** True when contactShadow was automatically suppressed because aboveEye is true */
@@ -720,12 +722,12 @@ export function computePlaneMount(input: PlaneMountInput): PlaneMountComputation
     skewTransformAttr = `translate(${r2(targetX)} ${r2(targetY)}) skewY(${r2(clampedSkew)}) translate(${r2(-targetX)} ${r2(-targetY)})`;
   }
 
-  // Deterministic unique <clipPath> ID so multiple aboveEye mounts on the same shelf never collide
+  // Strict EPS-10 Zero-<clipPath> Policy: emit a pure geometric half-plane polygon for Paper.js intersection
+  // instead of a <clipPath> mask when `aboveEye: true`.
   let clipPathId: string | undefined;
   let clipPathDefsSvg: string | undefined;
+  let clipBoundarySvg: string | undefined;
   if (input.aboveEye) {
-    const safeId = sanitizeClipIdSegment(input.layerId);
-    clipPathId = `clip-mount-${safeId}`;
     // Half-plane polygon extending generously above the shelf front edge (x1,y1)->(x2,y2)
     const padX = Math.max(2000, box.width * 4);
     const padTop = Math.max(4000, box.height * 4);
@@ -742,7 +744,7 @@ export function computePlaneMount(input: PlaneMountInput): PlaneMountComputation
       { x: rightX, y: rightY },
       { x: leftX, y: leftY },
     ]);
-    clipPathDefsSvg = `<clipPath id="${clipPathId}"><polygon points="${clipPts}" /></clipPath>`;
+    clipBoundarySvg = `<polygon points="${clipPts}" />`;
   }
 
   let contactShadowSvg: string | undefined;
@@ -799,6 +801,7 @@ export function computePlaneMount(input: PlaneMountInput): PlaneMountComputation
     interceptB: r2(interceptB),
     ...(skewTransformAttr ? { skewTransformAttr } : {}),
     ...(clipPathId ? { clipPathId, clipPathDefsSvg } : {}),
+    ...(clipBoundarySvg ? { clipBoundarySvg } : {}),
     ...(contactShadowSvg ? { contactShadowSvg } : {}),
     ...(contactShadowSuppressed ? { contactShadowSuppressed: true } : {}),
     ...(effectiveTuckPx > 0 ? { tuckPxApplied: r2(effectiveTuckPx) } : {}),

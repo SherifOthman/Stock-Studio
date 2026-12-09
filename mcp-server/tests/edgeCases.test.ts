@@ -912,17 +912,20 @@ test('UNIT mount_on_plane & anchors edge cases: positionT 0/0.5/1, all 4 anchorP
     aboveEye: true,
   });
   assert.ok(steepMount.skewTransformAttr?.includes('skewY(82)'), `Expected clamped skewY(82), got ${steepMount.skewTransformAttr}`);
-  assertNoNaN(steepMount.clipPathDefsSvg || '', 'steepMount.clipPathDefsSvg');
+  assertNoNaN(steepMount.clipBoundarySvg || '', 'steepMount.clipBoundarySvg');
+  assert.equal(steepMount.clipPathId, undefined, 'Strict EPS-10: mount_on_plane must not emit clipPathId');
+  assert.equal(steepMount.clipPathDefsSvg, undefined, 'Strict EPS-10: mount_on_plane must not emit clipPathDefsSvg');
 
-  // 7d. Strictly vertical plane (dx = 0) with aboveEye: true produces horizontal safe clipPath with zero NaN
+  // 7d. Strictly vertical plane (dx = 0) with aboveEye: true produces horizontal safe geometric clipBoundarySvg with zero NaN & zero clipPath
   const vertMount = computePlaneMount({
     layerId: 'Vert_Mount',
     objectBBox: { x: 0, y: 0, width: 80, height: 120 },
     plane: { x1: 500, y1: 200, x2: 500, y2: 600 },
     aboveEye: true,
   });
-  assertNoNaN(vertMount.clipPathDefsSvg || '', 'vertMount.clipPathDefsSvg');
-  assert.equal(vertMount.clipPathId, 'clip-mount-Vert_Mount');
+  assertNoNaN(vertMount.clipBoundarySvg || '', 'vertMount.clipBoundarySvg');
+  assert.ok(vertMount.clipBoundarySvg && vertMount.clipBoundarySvg.includes('<polygon'), 'Expected geometric clipBoundarySvg polygon');
+  assert.equal(vertMount.clipPathId, undefined);
 
   // 7e. Special characters in layerId sanitize deterministically
   assert.equal(sanitizeClipIdSegment('  Shelf Item #1 (Top)! '), 'Shelf_Item_1_Top');
@@ -1000,7 +1003,7 @@ test('INTEGRATION MCP: empty boolean preserves sources, expand_stroke/project_sh
     });
     assert.equal(strokeWithStyle.ok, true);
     assert.match(strokeWithStyle.data!.svg, /fill="#D97706"/);
-    assert.match(strokeWithStyle.data!.svg, /opacity="0.85"/);
+    assert.equal(/\bopacity=/i.test(strokeWithStyle.data!.svg), false, 'Strict EPS-10: expand_stroke must remain 100% opaque');
 
     const shadowWithStyle = await callTool<{ svg: string; defsSvg?: string; blendMode?: string; orderedBelowSource?: boolean }>(client, 'project_shadow', {
       source: { layerId: 'Box_Left' },
@@ -1047,10 +1050,10 @@ test('INTEGRATION MCP: empty boolean preserves sources, expand_stroke/project_sh
       }
     );
     assert.equal(mountExisting.ok, true, `mount_on_plane failed: ${mountExisting.error}`);
-    assert.equal(mountExisting.data?.clipPathId, 'clip-mount-Transformed_Prop');
+    assert.equal(mountExisting.data?.clipPathId, undefined, 'Strict EPS-10: mount_on_plane must emit zero clipPathId');
     assertUniqueDomIds(getDocument().svgString, 'after mount_on_plane on transformed layer');
 
-    // Mount a SECOND aboveEye object on the SAME sloped shelf -> distinct clipPath IDs, zero collision!
+    // Mount a SECOND aboveEye object on the SAME sloped shelf -> pure geometric clipping, zero <clipPath>, zero collision!
     const mountSecond = await callTool<{ clipPathId?: string }>(client, 'mount_on_plane', {
       innerSvg: '<rect x="0" y="0" width="70" height="140" fill="url(#mount_extra_grad)" />',
       plane: { x1: 1200, y1: 700, x2: 2000, y2: 880 },
@@ -1060,9 +1063,10 @@ test('INTEGRATION MCP: empty boolean preserves sources, expand_stroke/project_sh
       targetLayerId: 'Second_Shelf_Prop',
     });
     assert.equal(mountSecond.ok, true);
-    assert.equal(mountSecond.data?.clipPathId, 'clip-mount-Second_Shelf_Prop');
-    assert.ok(getDocument().svgString.includes('id="clip-mount-Transformed_Prop"'));
-    assert.ok(getDocument().svgString.includes('id="clip-mount-Second_Shelf_Prop"'));
+    assert.equal(mountSecond.data?.clipPathId, undefined);
+    assert.equal(/<clipPath\b|clip-path=/i.test(getDocument().svgString), false, 'Strict EPS-10: zero <clipPath> allowed after aboveEye mounts');
+    assert.ok(getDocument().svgString.includes('id="Transformed_Prop"'));
+    assert.ok(getDocument().svgString.includes('id="Second_Shelf_Prop"'));
     assertUniqueDomIds(getDocument().svgString, 'after 2nd aboveEye mount');
 
     // Both rotated contact shadows on Sloped_Shelf must produce 0 SLOPED_SURFACE_FLAT_SHADOW defects
@@ -1394,7 +1398,8 @@ test('E2E STRESS: full multi-room architectural scene with nested groups, shared
     });
     assert.equal(m1.ok, true);
     assert.equal(m2.ok, true);
-    assert.notEqual(m1.data?.clipPathId, m2.data?.clipPathId);
+    assert.equal(m1.data?.clipPathId, undefined);
+    assert.equal(m2.data?.clipPathId, undefined);
 
     // 5. Rounded plaque + boolean inner cutout (replaceSource: true cleans helper)
     const outerPlaque = await callTool(client, 'round_and_offset', {
@@ -1510,8 +1515,7 @@ test('E2E STRESS: full multi-room architectural scene with nested groups, shared
     assert.ok(cleanSvg.includes('id="oak_grad"'));
     assert.ok(cleanSvg.includes('id="copper_grad"'));
     assert.ok(cleanSvg.includes('id="teal_glaze_grad"'));
-    assert.ok(cleanSvg.includes('id="clip-mount-Shelf_Amphora"'));
-    assert.ok(cleanSvg.includes('id="clip-mount-Shelf_Goblet"'));
+    assert.equal(/<clipPath\b|clip-path=/i.test(cleanSvg), false, 'Strict EPS-10: exported clean SVG must have zero <clipPath>');
     assert.equal(cleanSvg.includes('id="orphan_unused_grad"'), false, 'Orphan gradient must be pruned ONLY at export');
 
     const exportedAudit = runStockAudit(cleanSvg, getDocument().artboard);

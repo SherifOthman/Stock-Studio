@@ -13,6 +13,7 @@ import {
 import {
   arrangeLayerSvg,
   batchUpdateTransformsSvg,
+  batchUpsertLayersSvg,
   createBlankStudioSvg,
   deleteLayerSvg,
   duplicateLayerSvg,
@@ -26,6 +27,7 @@ import {
   moveLayerInTreeSvg,
   parseSvgRoot,
   patchSvgDefs,
+  prepareExportSvg,
   recolorLayerSvg,
   renameLayerSvg,
   reorderLayersSvgDetailed,
@@ -207,6 +209,7 @@ export const StudioCommandSchema = z.discriminatedUnion('type', [
     removeDefIds: z.array(z.string().min(1)).optional(),
     deleteLayerIds: z.array(z.string().min(1)).optional(),
     pruneUnusedDefs: z.boolean().optional(),
+    skipAudit: z.boolean().optional(),
   }).refine(
     (v) =>
       (v.layers?.length ?? 0) > 0 ||
@@ -1659,84 +1662,47 @@ export class StudioCommandBus {
       }
 
       case 'batch_upsert_layers': {
-        let workingSvg = doc.svgString;
-        if (cmd.defsSvg && cmd.defsSvg.trim().length > 0) {
-          const merged = patchSvgDefs(workingSvg, { defsSvg: cmd.defsSvg });
-          workingSvg = merged.svgString;
-        }
-
-        const upserted: Array<{ layerId: string; parentId: string | null }> = [];
-        for (const item of cmd.layers ?? []) {
-          const res = upsertLayerSvg(workingSvg, {
-            id: item.id,
-            name: item.name,
-            parentId: item.parentId,
-            innerSvg: item.innerSvg,
-            defsSvg: item.defsSvg,
-            transform: item.transform,
-            insertIndex: item.insertIndex,
-            role: item.role,
-            stripWrapperOpacityAndBlend: item.stripWrapperOpacityAndBlend,
-          });
-          workingSvg = res.svgString;
-          upserted.push({ layerId: res.layerId, parentId: res.parentId });
-        }
-
-        const deletedLayerIds: string[] = [];
-        if (cmd.deleteLayerIds && cmd.deleteLayerIds.length > 0) {
-          for (const rawDelId of cmd.deleteLayerIds) {
-            const nextSvg = deleteLayerSvg(workingSvg, rawDelId);
-            if (nextSvg !== workingSvg) {
-              workingSvg = nextSvg;
-              deletedLayerIds.push(rawDelId);
-            }
-          }
-        }
-
-        let removedDefIds: string[] = [];
-        let prunedDefsCount = 0;
-        if (
-          (cmd.removeDefIds && cmd.removeDefIds.length > 0) ||
-          cmd.pruneUnusedDefs === true
-        ) {
-          const defCleanup = patchSvgDefs(workingSvg, {
-            removeDefIds: cmd.removeDefIds,
-            pruneUnusedDefs: cmd.pruneUnusedDefs === true,
-          });
-          workingSvg = defCleanup.svgString;
-          removedDefIds = defCleanup.removedDefIds;
-          prunedDefsCount = defCleanup.prunedDefsCount;
-        }
+        // Single-pass O(N) DOM parse + serialize (replaces O(N^2) per-layer parse/serialize loop)
+        const batchRes = batchUpsertLayersSvg(doc.svgString, {
+          layers: cmd.layers ?? [],
+          defsSvg: cmd.defsSvg,
+          deleteLayerIds: cmd.deleteLayerIds,
+          removeDefIds: cmd.removeDefIds,
+          pruneUnusedDefs: cmd.pruneUnusedDefs === true,
+        });
 
         const nextDoc: StudioDocument = {
           ...doc,
-          svgString: workingSvg,
+          svgString: batchRes.svgString,
           updatedAt: Date.now(),
         };
         commitDoc(nextDoc, true);
-        const lastId = upserted[upserted.length - 1]?.layerId;
+        const lastId = batchRes.upserted[batchRes.upserted.length - 1]?.layerId;
         if (lastId) {
           selectLayers([lastId]);
         }
         const boxes = this.deps.scene.measureBoundingBoxes(nextDoc);
         const boxById = new Map(boxes.map((b) => [b.layerId, b]));
-        const audit = auditDoc(nextDoc);
-        const auditIssues = this.formatInlineAuditIssues(audit);
-        const outOfBoundsLayers = this.detectOutOfBoundsUpsertedLayers(
-          nextDoc,
-          upserted.map((u) => u.layerId),
-          boxes
-        );
+        const skipAudit = cmd.skipAudit === true;
+        const audit = skipAudit ? undefined : auditDoc(nextDoc);
+        const auditIssues = audit ? this.formatInlineAuditIssues(audit) : undefined;
+        const outOfBoundsLayers = skipAudit
+          ? []
+          : this.detectOutOfBoundsUpsertedLayers(
+              nextDoc,
+              batchRes.upserted.map((u) => u.layerId),
+              boxes
+            );
         return {
-          results: upserted.map((entry) => ({
+          results: batchRes.upserted.map((entry) => ({
             layerId: entry.layerId,
             parentId: entry.parentId,
             bbox: toCompactBBox(boxById.get(entry.layerId)),
           })),
-          ...(deletedLayerIds.length > 0 ? { deletedLayerIds } : {}),
-          ...(removedDefIds.length > 0 ? { removedDefIds } : {}),
-          ...(prunedDefsCount > 0 ? { prunedDefsCount } : {}),
-          auditStatus: audit.status,
+          ...(batchRes.deletedLayerIds.length > 0 ? { deletedLayerIds: batchRes.deletedLayerIds } : {}),
+          ...(batchRes.removedDefIds.length > 0 ? { removedDefIds: batchRes.removedDefIds } : {}),
+          ...(batchRes.prunedDefsCount > 0 ? { prunedDefsCount: batchRes.prunedDefsCount } : {}),
+          ...(audit ? { auditStatus: audit.status } : {}),
           ...(auditIssues ? { auditIssues } : {}),
           ...(outOfBoundsLayers.length > 0 ? { outOfBoundsLayers } : {}),
         };
@@ -2435,9 +2401,9 @@ export class StudioCommandBus {
               .slice(0, 10)
               .map(([lid, items]) => `- ${lid}: ${items.slice(0, 4).join(', ')}${items.length > 4 ? ` (+${items.length - 4} more)` : ''}`);
             throw new Error(
-              `EXPORT BLOCKED (100% Opaque EPS-10 Standard Gate): Found ${blockingFails.length} blocking FAIL issue(s) across ${byLayer.size} layer(s):\n` +
+              `EXPORT BLOCKED (100% Opaque Zero-ClipPath EPS-10 Standard Gate): Found ${blockingFails.length} blocking FAIL issue(s) across ${byLayer.size} layer(s):\n` +
                 previewLines.join('\n') +
-                `\nResolve all stock audit FAIL issues (opacity < 1, stop-opacity < 1, mix-blend-mode, <filter>, <mask>, <use>/<symbol>, <pattern>, live <text>, embedded rasters, broken url(#...)) before export, OR pass allowLegacyUnsafe: true only when intentionally exporting an uncleaned legacy file.`
+                `\nResolve all stock audit FAIL issues (opacity < 1, stop-opacity < 1, mix-blend-mode, <clipPath>, <filter>, <mask>, <use>/<symbol>, <pattern>, live <text>, embedded rasters, broken url(#...)) before export, OR pass allowLegacyUnsafe: true only when intentionally exporting an uncleaned legacy file.`
             );
           }
         }
@@ -2447,7 +2413,7 @@ export class StudioCommandBus {
           backgroundColor: doc.artboard.backgroundColor,
           flattenOpacity,
           includeHiddenLayers: cmd.includeHiddenLayers ?? false,
-          clipToArtboard: cmd.clipToArtboard ?? true,
+          clipToArtboard: cmd.clipToArtboard ?? false,
           microstockEps10Safe: safeMode,
         });
         return {
@@ -2695,6 +2661,19 @@ export class StudioCommandBus {
       case 'capture_inspection_shots': {
         const layers = extractLayers(doc.svgString, doc.motions, doc.lockedLayers);
         const boundingBoxes = this.deps.scene.measureBoundingBoxes(doc);
+        // Precompute cleaned export SVG ONCE for all non-isolated shots in this batch (avoids 10x DOM parse/serialize)
+        const hasNonIsolatedShot = cmd.shots.some(
+          (s) => !(s.isolateLayerIds && s.isolateLayerIds.length > 0) && !(s.isolate && s.layerId)
+        );
+        const precomputedExportSvg = hasNonIsolatedShot
+          ? prepareExportSvg(doc.svgString, {
+              backgroundMode:
+                doc.artboard.backgroundMode === 'transparent' ? 'solid' : doc.artboard.backgroundMode,
+              backgroundColor: doc.artboard.backgroundColor || '#0D1220',
+              flattenOpacity: false,
+              includeHiddenLayers: false,
+            })
+          : undefined;
         const renderedShots: Array<{
           index: number;
           label: string;
@@ -2809,7 +2788,9 @@ export class StudioCommandBus {
                   isolateLayerIds: effectiveIsolateIds,
                   ...isolateBackdropOpts,
                 }
-              : {}),
+              : precomputedExportSvg
+                ? { precomputedExportSvg }
+                : {}),
           });
 
           renderedShots.push({

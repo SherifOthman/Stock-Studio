@@ -1,5 +1,6 @@
 import {
   buildPathElement,
+  clipPaperItemToBoundary,
   escapeXmlAttr,
   GeometryBBox,
   GeometryPathInput,
@@ -1001,10 +1002,71 @@ export function runBlendPaths(params: {
       if (pB.clockwise === false) pB.reverse();
     }
 
+    // Topology-matched 1-to-1 segment & handle morphing:
+    // Preserves razor-sharp corners (e.g., 4-vertex quads, angular beams, architectural trapezoids)
+    // and exact cubic Bézier handles without blobby resampling or destructive simplify(0.6).
+    interface RawSegData {
+      px: number;
+      py: number;
+      hix: number;
+      hiy: number;
+      hox: number;
+      hoy: number;
+    }
+    const extractSegs = (pathObj: { segments?: Array<{ point: Vec2; handleIn: Vec2; handleOut: Vec2 }> }): RawSegData[] =>
+      (pathObj.segments ?? []).map((s) => ({
+        px: s.point.x,
+        py: s.point.y,
+        hix: s.handleIn?.x ?? 0,
+        hiy: s.handleIn?.y ?? 0,
+        hox: s.handleOut?.x ?? 0,
+        hoy: s.handleOut?.y ?? 0,
+      }));
+
+    const segsA = extractSegs(pA);
+    const segsBRaw = extractSegs(pB);
+    const canMorphDirectly =
+      segsA.length >= 2 && segsA.length === segsBRaw.length && Boolean(pA.closed) === Boolean(pB.closed);
+
+    let alignedSegsB: RawSegData[] | null = null;
+    if (canMorphDirectly) {
+      const n = segsA.length;
+      const reverseSegs = (arr: RawSegData[]): RawSegData[] =>
+        [...arr].reverse().map((s) => ({
+          px: s.px,
+          py: s.py,
+          hix: s.hox,
+          hiy: s.hoy,
+          hox: s.hix,
+          hoy: s.hiy,
+        }));
+      const candidates = [segsBRaw, reverseSegs(segsBRaw)];
+      let bestScore = Infinity;
+      let bestArr = segsBRaw;
+      for (const cand of candidates) {
+        const shiftCount = closed ? n : 1;
+        for (let shift = 0; shift < shiftCount; shift++) {
+          let score = 0;
+          for (let i = 0; i < n; i++) {
+            const a = segsA[i];
+            const b = cand[(i + shift) % n];
+            const dx = a.px - b.px;
+            const dy = a.py - b.py;
+            score += dx * dx + dy * dy;
+          }
+          if (score < bestScore) {
+            bestScore = score;
+            bestArr = Array.from({ length: n }, (_, i) => cand[(i + shift) % n]);
+          }
+        }
+      }
+      alignedSegsB = bestArr;
+    }
+
     const sampleCount = closed ? 48 : 40;
-    const ptsA = samplePathUniform(pA, sampleCount, closed);
-    const ptsBRaw = samplePathUniform(pB, sampleCount, closed);
-    const ptsB = alignPointSequence(ptsA, ptsBRaw, closed);
+    const ptsA = alignedSegsB ? [] : samplePathUniform(pA, sampleCount, closed);
+    const ptsBRaw = alignedSegsB ? [] : samplePathUniform(pB, sampleCount, closed);
+    const ptsB = alignedSegsB ? [] : alignPointSequence(ptsA, ptsBRaw, closed);
 
     pA.remove();
     pB.remove();
@@ -1020,8 +1082,7 @@ export function runBlendPaths(params: {
         ? params.inferredStyleB?.fill ?? '#F59E0B'
         : params.inferredStyleB?.stroke ?? params.inferredStyleB?.fill ?? '#F59E0B');
 
-    const opA = Math.max(0.05, Math.min(1, params.opacityA ?? params.inferredStyleA?.opacity ?? 1));
-    const opB = Math.max(0.05, Math.min(1, params.opacityB ?? params.inferredStyleB?.opacity ?? 1));
+    // Strict EPS-10 Opaque Policy: always emit 100% opaque steps (opacity = 1)
     const sw = params.strokeWidth ?? params.inferredStyleA?.strokeWidth ?? 4;
 
     const paths: string[] = [];
@@ -1033,16 +1094,57 @@ export function runBlendPaths(params: {
       const linearT = steps === 1 ? 0 : i / (steps - 1);
       const u = applyBlendEasing(linearT, easing);
       const stepColor = lerpHexColor(defaultColorA, defaultColorB, u);
-      const stepOpacity = roundCoord(opA + (opB - opA) * u);
 
       const stepPath = new scope.Path({ closed, insert: false });
-      for (let k = 0; k < sampleCount; k++) {
-        const x = ptsA[k].x + (ptsB[k].x - ptsA[k].x) * u;
-        const y = ptsA[k].y + (ptsB[k].y - ptsA[k].y) * u;
-        stepPath.add(new scope.Point(x, y));
-        allPts.push({ x, y });
+      if (alignedSegsB) {
+        for (let k = 0; k < segsA.length; k++) {
+          const a = segsA[k];
+          const b = alignedSegsB[k];
+          const px = roundCoord(a.px + (b.px - a.px) * u);
+          const py = roundCoord(a.py + (b.py - a.py) * u);
+          const hix = roundCoord(a.hix + (b.hix - a.hix) * u);
+          const hiy = roundCoord(a.hiy + (b.hiy - a.hiy) * u);
+          const hox = roundCoord(a.hox + (b.hox - a.hox) * u);
+          const hoy = roundCoord(a.hoy + (b.hoy - a.hoy) * u);
+          stepPath.add(
+            new scope.Segment(
+              new scope.Point(px, py),
+              new scope.Point(hix, hiy),
+              new scope.Point(hox, hoy)
+            )
+          );
+          allPts.push({ x: px, y: py });
+        }
+      } else {
+        for (let k = 0; k < sampleCount; k++) {
+          const x = roundCoord(ptsA[k].x + (ptsB[k].x - ptsA[k].x) * u);
+          const y = roundCoord(ptsA[k].y + (ptsB[k].y - ptsA[k].y) * u);
+          stepPath.add(new scope.Point(x, y));
+          allPts.push({ x, y });
+        }
+        // Only smooth genuinely curved interpolated chains; preserve sharp corners
+        const hasSharpCorner = (() => {
+          for (let k = 1; k < sampleCount - 1; k++) {
+            const p0 = stepPath.segments[k - 1].point;
+            const p1 = stepPath.segments[k].point;
+            const p2 = stepPath.segments[k + 1].point;
+            const v1x = p1.x - p0.x;
+            const v1y = p1.y - p0.y;
+            const v2x = p2.x - p1.x;
+            const v2y = p2.y - p1.y;
+            const m1 = Math.hypot(v1x, v1y);
+            const m2 = Math.hypot(v2x, v2y);
+            if (m1 > 1e-3 && m2 > 1e-3) {
+              const cosA = (v1x * v2x + v1y * v2y) / (m1 * m2);
+              if (cosA < 0.75) return true;
+            }
+          }
+          return false;
+        })();
+        if (!hasSharpCorner) {
+          stepPath.simplify(0.6);
+        }
       }
-      stepPath.simplify(0.6);
       if (closed) {
         stepPath.closed = true;
         if (typeof stepPath.reorient === 'function') stepPath.reorient();
@@ -1056,13 +1158,11 @@ export function runBlendPaths(params: {
       const style: GeometryStyleOptions = closed
         ? {
             fill: stepColor,
-            opacity: stepOpacity,
           }
         : {
             fill: 'none',
             stroke: stepColor,
             strokeWidth: sw,
-            opacity: stepOpacity,
           };
       svgParts.push(buildPathElement(d, style));
     }
@@ -1073,640 +1173,6 @@ export function runBlendPaths(params: {
       colors,
       stepCount: paths.length,
       bbox: computePointsBBox(allPts),
-    };
-  });
-}
-
-// =========================================================================
-// 4. generate_organic_asset — Deterministic Seeded Pure-Vector Organic Forms
-// =========================================================================
-
-export type OrganicAssetKind = 'cloud_bank' | 'foliage_cluster' | 'water_ripples';
-
-export interface OrganicAssetPalette {
-  shadow: string;
-  midtone: string;
-  highlight: string;
-}
-
-export interface GenerateOrganicAssetResult {
-  svg: string;
-  defsSvg: string;
-  kind: OrganicAssetKind;
-  seed: number;
-  pathCount: number;
-  groups: ['shadow_mass', 'midtone_body', 'sunlit_rim'];
-  bbox: GeometryBBox;
-}
-
-const DEFAULT_ORGANIC_PALETTES: Record<OrganicAssetKind, OrganicAssetPalette> = {
-  cloud_bank: {
-    shadow: '#94A3B8',
-    midtone: '#E2E8F0',
-    highlight: '#FFFFFF',
-  },
-  foliage_cluster: {
-    shadow: '#14532D',
-    midtone: '#15803D',
-    highlight: '#4ADE80',
-  },
-  water_ripples: {
-    shadow: '#0C4A6E',
-    midtone: '#0284C7',
-    highlight: '#BAE6FD',
-  },
-};
-
-export function runGenerateOrganicAsset(params: {
-  kind: OrganicAssetKind;
-  bbox: { x: number; y: number; width: number; height: number };
-  seed?: number;
-  lightAngleDeg?: number;
-  palette?: OrganicAssetPalette;
-  density?: number;
-  /** Optional deterministic prefix for generated <defs> gradient IDs (derived from targetLayerId on auto-upsert) */
-  gradientIdPrefix?: string;
-}): GenerateOrganicAssetResult {
-  const { kind, bbox } = params;
-  if (
-    !Number.isFinite(bbox.x) ||
-    !Number.isFinite(bbox.y) ||
-    !Number.isFinite(bbox.width) ||
-    !Number.isFinite(bbox.height) ||
-    bbox.width < 4 ||
-    bbox.height < 4
-  ) {
-    throw new Error('generate_organic_asset requires a finite bbox with width >= 4 and height >= 4.');
-  }
-
-  const seed = Math.round(params.seed ?? 42);
-  const rand = mulberry32(seed);
-  const density = Math.max(1, Math.min(10, Math.round(params.density ?? 5)));
-  const lightAngleDeg = params.lightAngleDeg ?? -55;
-  const lightRad = (lightAngleDeg * Math.PI) / 180;
-  const lx = Math.cos(lightRad);
-  const ly = Math.sin(lightRad);
-  const palette = params.palette ?? DEFAULT_ORGANIC_PALETTES[kind];
-  const gradScope = sanitizeIdToken(
-    params.gradientIdPrefix ||
-      `${kind}_${Math.round(bbox.x)}_${Math.round(bbox.y)}_${Math.round(bbox.width)}`,
-    kind
-  );
-  const gradPrefix = `org_${gradScope}_${seed}`;
-
-  return withPaperScope((scope) => {
-    interface StyledOrganicPath {
-      d: string;
-      fill?: string;
-      opacity?: number;
-    }
-
-    const defsEntries: string[] = [];
-    const shadowPaths: StyledOrganicPath[] = [];
-    const midtonePaths: StyledOrganicPath[] = [];
-    const highlightPaths: StyledOrganicPath[] = [];
-
-    const padX = bbox.width * 0.045;
-    const padY = bbox.height * 0.055;
-    const innerX = bbox.x + padX;
-    const innerY = bbox.y + padY;
-    const innerW = Math.max(2, bbox.width - padX * 2);
-    const innerH = Math.max(2, bbox.height - padY * 2);
-
-    // Smoothly scale/translate an item into the inset safe box if needed — NEVER hard-clip with a guillotine rectangle!
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const fitInsideBoxWithoutClip = (item: any, targetX: number, targetY: number, targetW: number, targetH: number): void => {
-      if (!item || !item.bounds || item.bounds.width <= 0.01 || item.bounds.height <= 0.01) return;
-      const b = item.bounds;
-      const sx = b.width > targetW ? targetW / b.width : 1;
-      const sy = b.height > targetH ? targetH / b.height : 1;
-      const s = Math.min(sx, sy);
-      if (s < 0.999) {
-        item.scale(s, b.center);
-      }
-      const nb = item.bounds;
-      let dx = 0;
-      let dy = 0;
-      if (nb.left < targetX) dx = targetX - nb.left;
-      else if (nb.right > targetX + targetW) dx = targetX + targetW - nb.right;
-      if (nb.top < targetY) dy = targetY - nb.top;
-      else if (nb.bottom > targetY + targetH) dy = targetY + targetH - nb.bottom;
-      if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) {
-        item.translate(new scope.Point(dx, dy));
-      }
-    };
-
-    // Keeps only the largest single connected outer component so organic canopies/clouds never emit detached islands
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const keepLargestConnectedComponent = (item: any): any => {
-      if (!item) return null;
-      if (item.className !== 'CompoundPath' || !item.children || item.children.length <= 1) {
-        return item;
-      }
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      let best: any = item.children[0];
-      let bestArea = Math.abs(best.area ?? 0);
-      for (let i = 1; i < item.children.length; i++) {
-        const ch = item.children[i];
-        const a = Math.abs(ch.area ?? 0);
-        if (a > bestArea) {
-          bestArea = a;
-          best = ch;
-        }
-      }
-      const single = best.clone({ insert: false });
-      item.remove();
-      return single;
-    };
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const extractOrganicD = (item: any, keepSingleComponent = false): string => {
-      if (!item) return '';
-      const target = keepSingleComponent ? keepLargestConnectedComponent(item) : item;
-      if (!target) return '';
-      if (typeof target.reorient === 'function') target.reorient();
-      const d = (target.pathData || '').trim();
-      const hasArea =
-        Boolean(target.bounds) &&
-        (target.bounds.width > 0.2 || target.bounds.height > 0.2);
-      target.remove();
-      return hasArea ? d : '';
-    };
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const makeEllipse = (cx: number, cy: number, rx: number, ry: number): any => {
-      const e = new scope.Path.Ellipse(
-        new scope.Rectangle(cx - rx, cy - ry, rx * 2, ry * 2)
-      );
-      e.remove();
-      return e;
-    };
-
-    const allBoundsPts: Vec2[] = [];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const recordItemBounds = (item: any) => {
-      if (!item || !item.bounds) return;
-      allBoundsPts.push(
-        { x: item.bounds.left, y: item.bounds.top },
-        { x: item.bounds.right, y: item.bounds.bottom }
-      );
-    };
-
-    if (kind === 'cloud_bank') {
-      // v3.2 Atmospheric Multi-Puff Clouds — feathered vertical <linearGradient> shading, tucked soft flanks,
-      // full-width notch-free midtone_body & sunlit_rim coverage across every puff (zero corner wedges).
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const baseLobes: any[] = [];
-      const bellyY = innerY + innerH * 0.72;
-
-      // 1. Soft cumulus base pillows tucked upward at left/right ends (zero stiff protruding flat oval wing lips!)
-      const pillowCount = 5;
-      for (let i = 0; i < pillowCount; i++) {
-        const frac = i / (pillowCount - 1); // 0..1
-        const u = 0.21 + frac * 0.58;
-        const arch = Math.sin(frac * Math.PI); // 0 at outer flanks, 1 at center
-        const isFlank = i === 0 || i === pillowCount - 1;
-        // Keep flank lobes plumper & tucked slightly higher so tails blend seamlessly into the lower contour
-        const ry = innerH * (0.145 + 0.085 * arch + rand() * 0.025);
-        const maxFlankRx = isFlank ? Math.min(innerW * 0.145, ry * 1.48) : innerW * 0.2;
-        const rawRx = innerW * (0.11 + 0.065 * arch + rand() * 0.025);
-        const rx = Math.max(innerW * 0.095, Math.min(maxFlankRx, rawRx));
-        const cx = Math.max(innerX + rx + 2, Math.min(innerX + innerW - rx - 2, innerX + innerW * u));
-        // Outer flanks tuck upward (`-0.065 * innerH`) while central belly sits softly lower
-        const flankLift = (1 - arch) * innerH * 0.065;
-        const cy = Math.min(
-          innerY + innerH - ry - 1,
-          bellyY - flankLift + innerH * (0.025 * arch + (rand() - 0.5) * 0.02)
-        );
-        baseLobes.push(makeEllipse(cx, cy, rx, ry));
-      }
-
-      // 2. Two asymmetric multi-scale billowing cumulus hero domes
-      const heroU = 0.36 + rand() * 0.28;
-      const heroRx = Math.min(innerW * 0.24, innerH * (0.42 + rand() * 0.08));
-      const heroRy = Math.min(innerH * 0.4, heroRx * (0.84 + rand() * 0.14));
-      const heroCx = innerX + innerW * heroU;
-      const heroCy = Math.max(innerY + heroRy + 1, bellyY - heroRy * 0.66);
-      baseLobes.push(makeEllipse(heroCx, heroCy, heroRx, heroRy));
-
-      const compSide = heroU > 0.5 ? -1 : 1;
-      const compRx = heroRx * (0.74 + rand() * 0.14);
-      const compRy = heroRy * (0.76 + rand() * 0.14);
-      const compCx = Math.max(
-        innerX + compRx + 2,
-        Math.min(innerX + innerW - compRx - 2, heroCx + compSide * heroRx * (0.9 + rand() * 0.25))
-      );
-      const compCy = Math.max(innerY + compRy + 2, bellyY - compRy * 0.56);
-      baseLobes.push(makeEllipse(compCx, compCy, compRx, compRy));
-
-      // Secondary shoulder billows smoothly crowning both flanks so left/right edges round off organically
-      const shoulderCount = 3 + Math.min(4, Math.ceil(density * 0.5));
-      for (let i = 0; i < shoulderCount; i++) {
-        const frac = shoulderCount === 1 ? 0.5 : i / (shoulderCount - 1);
-        const u = 0.2 + frac * 0.6 + (rand() - 0.5) * 0.035;
-        const clampedU = Math.max(0.18, Math.min(0.82, u));
-        const arch = Math.sin(clampedU * Math.PI);
-        const rx = Math.max(
-          innerW * 0.085,
-          Math.min(innerW * 0.17, heroRx * (0.46 + 0.42 * arch) * (0.88 + rand() * 0.24))
-        );
-        const ry = Math.max(innerH * 0.125, Math.min(innerH * 0.32, rx * (0.78 + rand() * 0.18)));
-        const cx = Math.max(innerX + rx + 2, Math.min(innerX + innerW - rx - 2, innerX + innerW * clampedU));
-        const cy = Math.max(
-          innerY + ry + 1,
-          Math.min(bellyY - ry * 0.28, bellyY - ry * (0.44 + 0.32 * arch))
-        );
-        baseLobes.push(makeEllipse(cx, cy, rx, ry));
-      }
-
-      const rawBody = unitePathItems(scope, baseLobes, true);
-      for (const l of baseLobes) l.remove();
-      const bodyShape = keepLargestConnectedComponent(rawBody);
-      fitInsideBoxWithoutClip(bodyShape, innerX, innerY, innerW, innerH);
-      recordItemBounds(bodyShape);
-      const bb = bodyShape.bounds;
-
-      // Build cohesive full-width notch-free midtone_body:
-      // Expand horizontally (1.08x around center) and lift purely vertically (-0.11 * bb.height)
-      // with ZERO horizontal translation so BOTH the far-left and far-right flank puffs are 100%
-      // covered cleanly without exposing a dark triangular corner wedge on either flank, while
-      // shadow_mass softly cradles the undulating lower cloud belly.
-      const midMask = bodyShape.clone({ insert: false });
-      midMask.scale(1.08, 1.0, bb.center);
-      midMask.translate(new scope.Point(0, -Math.max(4, bb.height * 0.11)));
-      const midPuffClipped = midMask.intersect(bodyShape, { insert: false });
-      midMask.remove();
-
-      // Build continuous directional sunlit upper-crown highlight spanning ALL upper billowing puffs
-      // including both far-left and far-right shoulders with ZERO diagonal corner clip notch.
-      const crownDropY = Math.max(5, bb.height * 0.22);
-      const bodyShiftedDown = bodyShape.clone({ insert: false });
-      bodyShiftedDown.translate(new scope.Point(-lx * bb.width * 0.01, crownDropY));
-      const rawCrownCrescent = bodyShape.subtract(bodyShiftedDown, { insert: false });
-      bodyShiftedDown.remove();
-
-      // Wide gentle upper canopy band covering both flank shoulders cleanly without slicing off the far-right/left puff
-      const upperCrownBand = makeEllipse(
-        bb.center.x,
-        bb.top + bb.height * 0.24,
-        bb.width * 0.68,
-        bb.height * 0.58
-      );
-      const crownClipped = rawCrownCrescent.intersect(upperCrownBand, { insert: false });
-      rawCrownCrescent.remove();
-      upperCrownBand.remove();
-
-      // Pure 100% Opaque EPS-10 vertical <linearGradient> definitions (zero stop-opacity, zero opacity)
-      const shadowGradId = `${gradPrefix}_cloud_shadow`;
-      const midGradId = `${gradPrefix}_cloud_mid`;
-      const rimGradId = `${gradPrefix}_cloud_rim`;
-      const shadowTopHex = lerpHexColor(palette.midtone, palette.shadow, 0.35);
-      const midTopHex = lerpHexColor(palette.highlight, palette.midtone, 0.22);
-      const shadowSoftBaseHex = lerpHexColor(palette.shadow, palette.midtone, 0.45);
-      const rimSoftBaseHex = lerpHexColor(palette.highlight, palette.midtone, 0.65);
-
-      defsEntries.push(
-        `<linearGradient id="${escapeXmlAttr(shadowGradId)}" x1="0%" y1="0%" x2="0%" y2="100%">` +
-          `<stop offset="0%" stop-color="${shadowTopHex}" />` +
-          `<stop offset="68%" stop-color="${escapeXmlAttr(palette.shadow)}" />` +
-          `<stop offset="100%" stop-color="${shadowSoftBaseHex}" />` +
-          `</linearGradient>`,
-        `<linearGradient id="${escapeXmlAttr(midGradId)}" x1="0%" y1="0%" x2="0%" y2="100%">` +
-          `<stop offset="0%" stop-color="${midTopHex}" />` +
-          `<stop offset="62%" stop-color="${escapeXmlAttr(palette.midtone)}" />` +
-          `<stop offset="100%" stop-color="${shadowTopHex}" />` +
-          `</linearGradient>`,
-        `<linearGradient id="${escapeXmlAttr(rimGradId)}" x1="${roundCoord(50 - lx * 18)}%" y1="0%" x2="${roundCoord(50 + lx * 18)}%" y2="100%">` +
-          `<stop offset="0%" stop-color="${escapeXmlAttr(palette.highlight)}" />` +
-          `<stop offset="55%" stop-color="${midTopHex}" />` +
-          `<stop offset="100%" stop-color="${rimSoftBaseHex}" />` +
-          `</linearGradient>`
-      );
-
-      const shadowD = extractOrganicD(bodyShape, true);
-      const midD = extractOrganicD(midPuffClipped, false);
-      const rimD = extractOrganicD(crownClipped, false);
-      if (shadowD) shadowPaths.push({ d: shadowD, fill: `url(#${shadowGradId})` });
-      if (midD) midtonePaths.push({ d: midD, fill: `url(#${midGradId})` });
-      if (rimD) highlightPaths.push({ d: rimD, fill: `url(#${rimGradId})` });
-    } else if (kind === 'foliage_cluster') {
-      // v3 Multi-Crown Botanical Foliage — NO giant flat horizontal saucer base!
-      // Builds 3–6 overlapping multi-scale botanical domes with varied heights, scalloped leaf tufts,
-      // directional gradient-shaded tiers, deeper interior shadow pockets, and soft sunlit crown accents.
-      const domeCount = Math.max(3, Math.min(6, 3 + Math.floor(density / 2)));
-      const minDim = Math.min(innerW, innerH);
-      const domes: Array<{ cx: number; cy: number; rx: number; ry: number }> = [];
-
-      // Distribute overlapping canopy domes evenly across full innerW with natural height rhythm
-      const baseFootY = innerY + innerH * 0.92;
-      for (let i = 0; i < domeCount; i++) {
-        const u = domeCount === 1 ? 0.5 : (i + 0.5) / domeCount;
-        // Arch envelope: central domes taller, outer flanks slightly more compact, with organic asymmetry
-        const arch = Math.sin(u * Math.PI);
-        const jitterX = (rand() - 0.5) * (innerW / domeCount) * 0.24;
-        // Wide enough overlap between adjacent domes so the entire bush unites cleanly without a saucer base
-        const rx = Math.max(
-          minDim * 0.16,
-          Math.min(innerW * 0.34, (innerW / domeCount) * (0.86 + 0.26 * arch + rand() * 0.14))
-        );
-        const ry = Math.max(
-          minDim * 0.18,
-          Math.min(innerH * 0.44, innerH * (0.24 + 0.19 * arch + (rand() - 0.35) * 0.08))
-        );
-        const cx = Math.max(innerX + rx * 0.92, Math.min(innerX + innerW - rx * 0.92, innerX + innerW * u + jitterX));
-        const bottomTarget = baseFootY - (1 - arch) * innerH * (0.04 + rand() * 0.04);
-        const cy = Math.max(innerY + ry + 2, bottomTarget - ry * (0.88 + rand() * 0.12));
-        domes.push({ cx, cy, rx, ry });
-      }
-
-      // Add 1–2 upper secondary crown lobes bridging dome valleys for lush layered silhouette
-      const bridgeCount = Math.max(1, Math.min(3, domeCount - 2));
-      for (let i = 0; i < bridgeCount; i++) {
-        const a = domes[i];
-        const b = domes[i + 1];
-        if (!a || !b) continue;
-        const bx = (a.cx + b.cx) / 2 + (rand() - 0.5) * innerW * 0.03;
-        const rx = Math.max(a.rx, b.rx) * (0.68 + rand() * 0.14);
-        const ry = Math.max(a.ry, b.ry) * (0.72 + rand() * 0.16);
-        const by = Math.max(innerY + ry + 2, Math.min(a.cy, b.cy) - innerH * (0.05 + rand() * 0.08));
-        domes.push({ cx: bx, cy: by, rx, ry });
-      }
-
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const crownParts: any[] = domes.map((d) => makeEllipse(d.cx, d.cy, d.rx, d.ry));
-
-      // Smooth scalloped botanical leaf-cluster tufts hugging upper/outer dome arcs (grounded bottom, zero detached blobs)
-      const scallopCount = 8 + density * 2;
-      for (let i = 0; i < scallopCount; i++) {
-        const host = domes[i % domes.length];
-        const t = -Math.PI * 0.96 + (i / Math.max(1, scallopCount - 1)) * Math.PI * 0.92 + (rand() - 0.5) * 0.18;
-        const tuftR = Math.max(4, minDim * (0.065 + rand() * 0.045));
-        const tx = host.cx + Math.cos(t) * host.rx * 0.76;
-        const ty = host.cy + Math.sin(t) * host.ry * 0.74;
-        const clampedTx = Math.max(innerX + tuftR, Math.min(innerX + innerW - tuftR, tx));
-        const clampedTy = Math.max(innerY + tuftR, Math.min(baseFootY - tuftR * 0.6, ty));
-        crownParts.push(makeEllipse(clampedTx, clampedTy, tuftR * (1.02 + rand() * 0.16), tuftR));
-      }
-
-      const rawMid = unitePathItems(scope, crownParts, true);
-      for (const p of crownParts) p.remove();
-      const midShape = keepLargestConnectedComponent(rawMid);
-      fitInsideBoxWithoutClip(midShape, innerX + innerW * 0.015, innerY, innerW * 0.97, innerH * 0.95);
-
-      // Rear / under-canopy shadow mass tucked cleanly beneath and opposite lightAngleDeg
-      const upLightY = Math.min(-0.35, ly);
-      const shadowMass = midShape.clone({ insert: false });
-      shadowMass.scale(1.015, 1.015, midShape.bounds.center);
-      shadowMass.translate(
-        new scope.Point(
-          -lx * innerW * 0.018,
-          Math.max(innerH * 0.032, -upLightY * innerH * 0.045)
-        )
-      );
-      fitInsideBoxWithoutClip(shadowMass, innerX, innerY, innerW, innerH);
-      recordItemBounds(shadowMass);
-      recordItemBounds(midShape);
-
-      // Interior shaded canopy pockets nestled between crowns for lush editorial depth
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const pocketItems: any[] = [];
-      for (let i = 0; i < Math.min(3, domes.length - 1); i++) {
-        const dA = domes[i];
-        const dB = domes[i + 1];
-        const px = (dA.cx + dB.cx) / 2 - lx * minDim * 0.05;
-        const py = Math.max(dA.cy, dB.cy) + minDim * 0.1;
-        const pEll = makeEllipse(px, py, Math.min(dA.rx, dB.rx) * 0.56, Math.min(dA.ry, dB.ry) * 0.44);
-        const clippedPocket = pEll.intersect(midShape, { insert: false });
-        pEll.remove();
-        pocketItems.push(clippedPocket);
-      }
-
-      // Sunlit top-edge crown crescents oriented strictly toward lightAngleDeg
-      const rimDepth = Math.max(4, Math.min(innerH * 0.14, 28));
-      const midShiftedAway = midShape.clone({ insert: false });
-      midShiftedAway.translate(new scope.Point(-lx * rimDepth * 0.8, -upLightY * rimDepth));
-      const rawSunCrescent = midShape.subtract(midShiftedAway, { insert: false });
-      midShiftedAway.remove();
-
-      const mb = midShape.bounds;
-      const lightHemisphere = makeEllipse(
-        mb.center.x + lx * mb.width * 0.16,
-        mb.top + mb.height * 0.24,
-        mb.width * 0.58,
-        mb.height * 0.52
-      );
-      const sunlitCrescent = rawSunCrescent.intersect(lightHemisphere, { insert: false });
-      rawSunCrescent.remove();
-      lightHemisphere.remove();
-
-      // Pure EPS-10 directional gradient defs for lush botanical shading
-      const shadowGradId = `${gradPrefix}_foliage_shadow`;
-      const midGradId = `${gradPrefix}_foliage_mid`;
-      const pocketGradId = `${gradPrefix}_foliage_pocket`;
-      const rimGradId = `${gradPrefix}_foliage_rim`;
-      const deepShadowHex = shiftHexLightness(palette.shadow, -0.07);
-      const litMidHex = shiftHexLightness(palette.midtone, 0.08);
-      const shadedMidHex = lerpHexColor(palette.midtone, palette.shadow, 0.55);
-
-      defsEntries.push(
-        `<linearGradient id="${escapeXmlAttr(shadowGradId)}" x1="${roundCoord(50 + lx * 28)}%" y1="0%" x2="${roundCoord(50 - lx * 28)}%" y2="100%">` +
-          `<stop offset="0%" stop-color="${escapeXmlAttr(palette.shadow)}" />` +
-          `<stop offset="100%" stop-color="${deepShadowHex}" />` +
-          `</linearGradient>`,
-        `<linearGradient id="${escapeXmlAttr(midGradId)}" x1="${roundCoord(50 + lx * 32)}%" y1="0%" x2="${roundCoord(50 - lx * 32)}%" y2="100%">` +
-          `<stop offset="0%" stop-color="${litMidHex}" />` +
-          `<stop offset="56%" stop-color="${escapeXmlAttr(palette.midtone)}" />` +
-          `<stop offset="100%" stop-color="${shadedMidHex}" />` +
-          `</linearGradient>`,
-        `<radialGradient id="${escapeXmlAttr(pocketGradId)}" cx="50%" cy="55%" r="55%">` +
-          `<stop offset="0%" stop-color="${lerpHexColor(palette.midtone, deepShadowHex, 0.55)}" />` +
-          `<stop offset="100%" stop-color="${escapeXmlAttr(palette.midtone)}" />` +
-          `</radialGradient>`,
-        `<linearGradient id="${escapeXmlAttr(rimGradId)}" x1="${roundCoord(50 + lx * 30)}%" y1="0%" x2="${roundCoord(50 - lx * 30)}%" y2="100%">` +
-          `<stop offset="0%" stop-color="${lerpHexColor(litMidHex, palette.highlight, 0.85)}" />` +
-          `<stop offset="72%" stop-color="${litMidHex}" />` +
-          `<stop offset="100%" stop-color="${escapeXmlAttr(palette.midtone)}" />` +
-          `</linearGradient>`
-      );
-
-      const shadowD = extractOrganicD(shadowMass, true);
-      const midD = extractOrganicD(midShape, true);
-      const hiD = extractOrganicD(sunlitCrescent, false);
-      if (shadowD) shadowPaths.push({ d: shadowD, fill: `url(#${shadowGradId})` });
-      if (midD) midtonePaths.push({ d: midD, fill: `url(#${midGradId})` });
-      for (const pocket of pocketItems) {
-        const pd = extractOrganicD(pocket, false);
-        if (pd) midtonePaths.push({ d: pd, fill: `url(#${pocketGradId})` });
-      }
-      if (hiD) highlightPaths.push({ d: hiD, fill: `url(#${rimGradId})` });
-    } else {
-      // v3 water_ripples — 100% opaque tapered horizontal shimmer strokes blended cleanly into water midtone
-      const totalRipples = 12 + density * 4;
-      const sunAxisX = innerX + innerW * (0.5 + lx * 0.18);
-
-      const shadowRippleGrad = `${gradPrefix}_ripple_shadow`;
-      const midRippleGrad = `${gradPrefix}_ripple_mid`;
-      const hiRippleGrad = `${gradPrefix}_ripple_hi`;
-      const makeOpaqueRippleGrad = (id: string, color: string, edgeColor: string) =>
-        `<linearGradient id="${escapeXmlAttr(id)}" x1="0%" y1="0%" x2="100%" y2="0%">` +
-        `<stop offset="0%" stop-color="${escapeXmlAttr(edgeColor)}" />` +
-        `<stop offset="24%" stop-color="${escapeXmlAttr(color)}" />` +
-        `<stop offset="76%" stop-color="${escapeXmlAttr(color)}" />` +
-        `<stop offset="100%" stop-color="${escapeXmlAttr(edgeColor)}" />` +
-        `</linearGradient>`;
-      defsEntries.push(
-        makeOpaqueRippleGrad(shadowRippleGrad, palette.shadow, palette.midtone),
-        makeOpaqueRippleGrad(midRippleGrad, palette.midtone, lerpHexColor(palette.shadow, palette.midtone, 0.5)),
-        makeOpaqueRippleGrad(hiRippleGrad, palette.highlight, palette.midtone)
-      );
-
-      const buildShimmerStroke = (cx: number, cy: number, halfW: number, halfH: number) => {
-        const p = new scope.Path({ closed: true, insert: false });
-        const left = new scope.Point(cx - halfW, cy);
-        const top = new scope.Point(cx, cy - halfH);
-        const right = new scope.Point(cx + halfW, cy);
-        const bottom = new scope.Point(cx, cy + halfH);
-        const hw = halfW * 0.48;
-        const tipLead = halfW * 0.22;
-        p.add(
-          new scope.Segment(
-            left,
-            new scope.Point(tipLead, halfH * 0.08),
-            new scope.Point(tipLead, -halfH * 0.08)
-          )
-        );
-        p.add(new scope.Segment(top, new scope.Point(-hw, 0), new scope.Point(hw, 0)));
-        p.add(
-          new scope.Segment(
-            right,
-            new scope.Point(-tipLead, -halfH * 0.08),
-            new scope.Point(-tipLead, halfH * 0.08)
-          )
-        );
-        p.add(new scope.Segment(bottom, new scope.Point(hw, 0), new scope.Point(-hw, 0)));
-        return p;
-      };
-
-      const emitRipple = (
-        vPersp: number,
-        forcedBand?: 'shadow' | 'midtone' | 'highlight'
-      ) => {
-        const v = Math.max(0, Math.min(1, vPersp));
-        const maxAllowedH = Math.min(11.5, bbox.height * 0.06);
-        const minHorizonH = Math.min(2.2, maxAllowedH * 0.45);
-        const horizonCapH = Math.min(3.8, maxAllowedH * 0.65);
-        const rawH =
-          (minHorizonH + (horizonCapH - minHorizonH) * rand()) * (1 - v) +
-          (Math.min(6.2, maxAllowedH * 0.72) +
-            Math.max(0.5, maxAllowedH - Math.min(6.2, maxAllowedH * 0.72)) * rand()) *
-            v;
-        const strokeH = Math.max(1.4, Math.min(v < 0.25 ? 3.9 : 11.8, rawH));
-        const halfH = strokeH / 2;
-
-        const cy = Math.max(
-          innerY + halfH,
-          Math.min(innerY + innerH - halfH, innerY + v * innerH)
-        );
-
-        const halfW = Math.max(
-          halfH * 6,
-          Math.min(
-            innerW * 0.26,
-            innerW * (0.045 + 0.11 * v) * (0.7 + rand() * 0.7)
-          )
-        );
-        const spread = innerW * (0.28 + 0.22 * v);
-        const rawCx = sunAxisX + (rand() - 0.5) * 2 * spread;
-        const cx = Math.max(
-          innerX + halfW,
-          Math.min(innerX + innerW - halfW, rawCx)
-        );
-
-        const opacity = roundCoord(
-          Math.max(
-            0.18,
-            Math.min(0.75, 0.72 - v * 0.46 + (rand() - 0.5) * 0.12)
-          )
-        );
-
-        const stroke = buildShimmerStroke(cx, cy, halfW, halfH);
-        recordItemBounds(stroke);
-        const d = extractOrganicD(stroke, false);
-        if (!d) return;
-
-        const band =
-          forcedBand ??
-          (v < 0.32
-            ? rand() < 0.72
-              ? 'highlight'
-              : 'midtone'
-            : v < 0.68
-              ? rand() < 0.55
-                ? 'midtone'
-                : rand() < 0.5
-                  ? 'highlight'
-                  : 'shadow'
-              : rand() < 0.62
-                ? 'shadow'
-                : 'midtone');
-
-        if (band === 'shadow') shadowPaths.push({ d, fill: `url(#${shadowRippleGrad})`, opacity });
-        else if (band === 'midtone') midtonePaths.push({ d, fill: `url(#${midRippleGrad})`, opacity });
-        else highlightPaths.push({ d, fill: `url(#${hiRippleGrad})`, opacity });
-      };
-
-      for (let i = 0; i < totalRipples; i++) {
-        const u = (i + 0.25 + rand() * 0.5) / totalRipples;
-        const vPersp = Math.pow(Math.max(0, Math.min(1, u)), 1.85);
-        emitRipple(vPersp);
-      }
-
-      if (highlightPaths.length === 0) emitRipple(0.08, 'highlight');
-      if (midtonePaths.length === 0) emitRipple(0.45, 'midtone');
-      if (shadowPaths.length === 0) emitRipple(0.84, 'shadow');
-    }
-
-    const buildGroup = (
-      groupRole: string,
-      items: StyledOrganicPath[],
-      defaultFill: string
-    ): string => {
-      const inner = items
-        .map((item) =>
-          buildPathElement(item.d, {
-            fill: item.fill ?? defaultFill,
-            ...(item.opacity !== undefined ? { opacity: item.opacity } : {}),
-          })
-        )
-        .join('\n  ');
-      return `<g data-vm-organic-group="${escapeXmlAttr(groupRole)}">\n  ${inner}\n</g>`;
-    };
-
-    const groupsSvg = [
-      buildGroup('shadow_mass', shadowPaths, palette.shadow),
-      buildGroup('midtone_body', midtonePaths, palette.midtone),
-      buildGroup('sunlit_rim', highlightPaths, palette.highlight),
-    ].join('\n');
-
-    const totalPaths = shadowPaths.length + midtonePaths.length + highlightPaths.length;
-    const computedBBox =
-      allBoundsPts.length > 0
-        ? computePointsBBox(allBoundsPts)
-        : {
-            x: roundCoord(bbox.x),
-            y: roundCoord(bbox.y),
-            width: roundCoord(bbox.width),
-            height: roundCoord(bbox.height),
-          };
-
-    return {
-      svg: groupsSvg,
-      defsSvg: defsEntries.join('\n'),
-      kind,
-      seed,
-      pathCount: totalPaths,
-      groups: ['shadow_mass', 'midtone_body', 'sunlit_rim'],
-      bbox: computedBBox,
     };
   });
 }
@@ -2786,7 +2252,6 @@ export function runCreateWaterReflection(params: {
       return colorAlpha * attrAlpha < 0.6;
     };
 
-    const waterlineClipId = `${prefix}_waterline_clip`;
     let pendingNormalPaths: string[] = [];
     const emittedOpaqueRecords: Array<{
       d: string;
@@ -2798,90 +2263,161 @@ export function runCreateWaterReflection(params: {
     }> = [];
     const flushNormalChunk = () => {
       if (pendingNormalPaths.length === 0) return;
-      outputGroups.push(
-        `<g clip-path="url(#${escapeXmlAttr(waterlineClipId)})">\n${pendingNormalPaths.join('\n')}\n</g>`
-      );
+      outputGroups.push(pendingNormalPaths.join('\n'));
       pendingNormalPaths = [];
     };
 
-    for (const rec of visibleWarpedRecords) {
-      const recBlendMode: ReflectionBlendMode = 'normal';
-      const baseOp = Number.isFinite(rec.paint.opacity) ? rec.paint.opacity : 1;
-
-      if (baseOp <= 0.01) {
-        skippedTranslucentOverlayCount++;
-        continue;
+    // Helper: mathematically clip any reflected path against a closed Paper.js boundary (ZERO <clipPath>)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const clipReflectedPathD = (
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      scope: any,
+      rawD: string,
+      paint: ReflectionPaintAttrs,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      boundaryItem: any
+    ): { d: string; paint: ReflectionPaintAttrs } | null => {
+      const hasFill = paint.fill.trim().toLowerCase() !== 'none';
+      const isClosedFilled = hasFill && /[Zz]\s*$/.test(rawD);
+      const swRaw = paint.strokeWidth;
+      const sw =
+        typeof swRaw === 'number'
+          ? swRaw
+          : typeof swRaw === 'string'
+            ? parseFloat(swRaw) || 0
+            : 0;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let item: any = null;
+      try {
+        item =
+          scope.CompoundPath && (rawD.match(/[Mm]/g)?.length ?? 0) > 1
+            ? new scope.CompoundPath({ pathData: rawD, insert: false })
+            : new scope.Path({ pathData: rawD, insert: false });
+        const res = clipPaperItemToBoundary(scope, item, boundaryItem, {
+          isClosedFilled,
+          strokeWidth: sw,
+        });
+        if (!res || !res.d) return null;
+        const nextPaint: ReflectionPaintAttrs = res.expandedToFill
+          ? {
+              ...paint,
+              fill: paint.stroke && paint.stroke !== 'none' ? paint.stroke : paint.fill,
+              stroke: undefined,
+              strokeWidth: undefined,
+              fillRule: res.isCompound ? 'evenodd' : paint.fillRule,
+              opacity: 1,
+            }
+          : {
+              ...paint,
+              fillRule: res.isCompound ? 'evenodd' : paint.fillRule,
+              opacity: 1,
+            };
+        return { d: res.d, paint: nextPaint };
+      } catch {
+        return { d: rawD, paint: { ...paint, opacity: 1 } };
+      } finally {
+        item?.remove?.();
       }
+    };
 
-      // Skip low-opacity legacy translucent overlays (glass tints/glare) so they never turn into
-      // solid water-colored slabs blocking warm interiors underneath.
-      if (baseOp < 0.6) {
-        skippedTranslucentOverlayCount++;
-        continue;
-      }
-
-      const fillAlpha = baseOp * parseOptionalOpacity(rec.paint.fillOpacity);
-      const strokeAlpha = baseOp * parseOptionalOpacity(rec.paint.strokeOpacity);
-
-      const hasFill = rec.paint.fill.trim().toLowerCase() !== 'none';
-      const hasStroke = Boolean(rec.paint.stroke && rec.paint.stroke.trim().toLowerCase() !== 'none');
-
-      const skipFill = hasFill && isTranslucentOverlayPaint(rec.paint.fill, fillAlpha);
-      const skipStroke = hasStroke && isTranslucentOverlayPaint(rec.paint.stroke!, strokeAlpha);
-
-      const effectiveFill = skipFill ? 'none' : rec.paint.fill;
-      const effectiveStroke = skipStroke ? undefined : rec.paint.stroke;
-
-      if (
-        effectiveFill.trim().toLowerCase() === 'none' &&
-        (!effectiveStroke || effectiveStroke.trim().toLowerCase() === 'none')
-      ) {
-        skippedTranslucentOverlayCount++;
-        continue;
-      }
-      if (skipFill || skipStroke) {
-        skippedTranslucentOverlayCount++;
-      }
-
-      const bakedFill = bakePaintValue(
-        effectiveFill,
-        rec.minY,
-        rec.maxY,
-        rec.midY,
-        fillAlpha,
-        recBlendMode
+    withPaperScope((clipScope) => {
+      const waterlineRect = new clipScope.Path.Rectangle(
+        new clipScope.Rectangle(clipLeftX, clipTopY, clipWidth, clipHeight)
       );
-      const bakedStroke =
-        effectiveStroke && effectiveStroke.toLowerCase() !== 'none'
-          ? bakePaintValue(
-              effectiveStroke,
-              rec.minY,
-              rec.maxY,
-              rec.midY,
-              strokeAlpha,
-              recBlendMode
-            )
-          : undefined;
+      waterlineRect.remove();
+      try {
+        for (const rec of visibleWarpedRecords) {
+          const recBlendMode: ReflectionBlendMode = 'normal';
+          const baseOp = Number.isFinite(rec.paint.opacity) ? rec.paint.opacity : 1;
 
-      const opaquePaint: ReflectionPaintAttrs = {
-        fill: bakedFill,
-        stroke: bakedStroke,
-        strokeWidth: rec.paint.strokeWidth,
-        strokeLinecap: rec.paint.strokeLinecap,
-        strokeLinejoin: rec.paint.strokeLinejoin,
-        fillRule: rec.paint.fillRule,
-        opacity: 1,
-      };
-      pendingNormalPaths.push(buildWarpedPathElement(rec.d, opaquePaint, true));
-      emittedOpaqueRecords.push({
-        d: rec.d,
-        paint: opaquePaint,
-        minX: rec.minX,
-        maxX: rec.maxX,
-        minY: rec.minY,
-        maxY: rec.maxY,
-      });
-    }
+          if (baseOp <= 0.01) {
+            skippedTranslucentOverlayCount++;
+            continue;
+          }
+
+          if (baseOp < 0.6) {
+            skippedTranslucentOverlayCount++;
+            continue;
+          }
+
+          const fillAlpha = baseOp * parseOptionalOpacity(rec.paint.fillOpacity);
+          const strokeAlpha = baseOp * parseOptionalOpacity(rec.paint.strokeOpacity);
+
+          const hasFill = rec.paint.fill.trim().toLowerCase() !== 'none';
+          const hasStroke = Boolean(rec.paint.stroke && rec.paint.stroke.trim().toLowerCase() !== 'none');
+
+          const skipFill = hasFill && isTranslucentOverlayPaint(rec.paint.fill, fillAlpha);
+          const skipStroke = hasStroke && isTranslucentOverlayPaint(rec.paint.stroke!, strokeAlpha);
+
+          const effectiveFill = skipFill ? 'none' : rec.paint.fill;
+          const effectiveStroke = skipStroke ? undefined : rec.paint.stroke;
+
+          if (
+            effectiveFill.trim().toLowerCase() === 'none' &&
+            (!effectiveStroke || effectiveStroke.trim().toLowerCase() === 'none')
+          ) {
+            skippedTranslucentOverlayCount++;
+            continue;
+          }
+          if (skipFill || skipStroke) {
+            skippedTranslucentOverlayCount++;
+          }
+
+          const bakedFill = bakePaintValue(
+            effectiveFill,
+            rec.minY,
+            rec.maxY,
+            rec.midY,
+            fillAlpha,
+            recBlendMode
+          );
+          const bakedStroke =
+            effectiveStroke && effectiveStroke.toLowerCase() !== 'none'
+              ? bakePaintValue(
+                  effectiveStroke,
+                  rec.minY,
+                  rec.maxY,
+                  rec.midY,
+                  strokeAlpha,
+                  recBlendMode
+                )
+              : undefined;
+
+          const opaquePaint: ReflectionPaintAttrs = {
+            fill: bakedFill,
+            stroke: bakedStroke,
+            strokeWidth: rec.paint.strokeWidth,
+            strokeLinecap: rec.paint.strokeLinecap,
+            strokeLinejoin: rec.paint.strokeLinejoin,
+            fillRule: rec.paint.fillRule,
+            opacity: 1,
+          };
+
+          const needsRectClip =
+            rec.minX < clipLeftX - 0.25 ||
+            rec.maxX > clipLeftX + clipWidth + 0.25 ||
+            rec.minY < clipTopY - 0.25 ||
+            rec.maxY > clipTopY + clipHeight + 0.25;
+
+          const clippedRec = needsRectClip
+            ? clipReflectedPathD(clipScope, rec.d, opaquePaint, waterlineRect)
+            : { d: rec.d, paint: opaquePaint };
+          if (!clippedRec) continue;
+
+          pendingNormalPaths.push(buildWarpedPathElement(clippedRec.d, clippedRec.paint, true));
+          emittedOpaqueRecords.push({
+            d: clippedRec.d,
+            paint: clippedRec.paint,
+            minX: Math.max(clipLeftX, rec.minX),
+            maxX: Math.min(clipLeftX + clipWidth, rec.maxX),
+            minY: Math.max(clipTopY, rec.minY),
+            maxY: Math.min(clipTopY + clipHeight, rec.maxY),
+          });
+        }
+      } finally {
+        waterlineRect.remove?.();
+      }
+    });
 
     flushNormalChunk();
 
@@ -3070,37 +2606,46 @@ export function runCreateWaterReflection(params: {
         const factor = Math.max(0.05, Math.min(0.85, zone.darkenFactor ?? 0.3));
         const zonePaths: string[] = [];
 
-        for (const rec of emittedOpaqueRecords) {
-          if (
-            rec.maxX < zMinX - 1 ||
-            rec.minX > zMaxX + 1 ||
-            rec.maxY < zMinY - 1 ||
-            rec.minY > zMaxY + 1
-          ) {
-            continue;
+        withPaperScope((zoneScope) => {
+          const zonePoly = new zoneScope.Path({ closed: true, insert: false });
+          for (const p of clippedPts) {
+            zonePoly.add(new zoneScope.Point(p.x, p.y));
           }
-          const darkPaint: ReflectionPaintAttrs = {
-            ...rec.paint,
-            fill: darkenZonePaint(rec.paint.fill, factor, zIdx),
-            stroke:
-              rec.paint.stroke && rec.paint.stroke.toLowerCase() !== 'none'
-                ? darkenZonePaint(rec.paint.stroke, factor, zIdx)
-                : undefined,
-            opacity: 1,
-          };
-          zonePaths.push(buildWarpedPathElement(rec.d, darkPaint, true));
-        }
+          if (typeof zonePoly.reorient === 'function') zonePoly.reorient();
+          try {
+            for (const rec of emittedOpaqueRecords) {
+              if (
+                rec.maxX < zMinX - 1 ||
+                rec.minX > zMaxX + 1 ||
+                rec.maxY < zMinY - 1 ||
+                rec.minY > zMaxY + 1
+              ) {
+                continue;
+              }
+              const darkPaint: ReflectionPaintAttrs = {
+                ...rec.paint,
+                fill: darkenZonePaint(rec.paint.fill, factor, zIdx),
+                stroke:
+                  rec.paint.stroke && rec.paint.stroke.toLowerCase() !== 'none'
+                    ? darkenZonePaint(rec.paint.stroke, factor, zIdx)
+                    : undefined,
+                opacity: 1,
+              };
+              const clippedZoneRec = clipReflectedPathD(zoneScope, rec.d, darkPaint, zonePoly);
+              if (clippedZoneRec) {
+                zonePaths.push(buildWarpedPathElement(clippedZoneRec.d, clippedZoneRec.paint, true));
+              }
+            }
+          } finally {
+            zonePoly.remove?.();
+          }
+        });
 
         if (zonePaths.length === 0) continue;
 
-        const zoneClipId = `${prefix}_shadow_zone_${zIdx}`;
-        const ptsAttr = clippedPts.map((p) => `${p.x},${p.y}`).join(' ');
-        defsEntries.push(
-          `<clipPath id="${escapeXmlAttr(zoneClipId)}"><polygon points="${escapeXmlAttr(ptsAttr)}" /></clipPath>`
-        );
-        // Sibling group at single-level clipPath (never nested inside waterlineClipId)
+        // Strictly ZERO <clipPath>: every shadowZone path is geometrically clipped via Paper.js!
         outputGroups.push(
-          `<g clip-path="url(#${escapeXmlAttr(zoneClipId)})" data-vm-role="reflection-shadow-zone">\n${zonePaths.join('\n')}\n</g>`
+          `<g data-vm-role="reflection-shadow-zone">\n${zonePaths.join('\n')}\n</g>`
         );
         appliedShadowZoneCount++;
       }
@@ -3112,116 +2657,9 @@ export function runCreateWaterReflection(params: {
     }
     defsEntries.push(...bakedDefsList);
 
-    defsEntries.push(
-      `<clipPath id="${escapeXmlAttr(waterlineClipId)}">` +
-        `<rect x="${clipLeftX}" y="${clipTopY}" width="${clipWidth}" height="${clipHeight}" />` +
-        `</clipPath>`
-    );
-
     emittedSliceCount = 1;
     if (appliedShadowZoneCount > 0) {
-      // Track shadowZoneCount on return object via outer variable
       shadowZoneCountOut = appliedShadowZoneCount;
-    }
-  } else {
-    // Legacy opt-in translucent alpha mode (strictly clamped to artboard bounds)
-    defsEntries.push(...flippedSourceDefsChunks);
-    const warpedMarkupBody = visibleWarpedRecords.map((r) => r.elementSvg).join('\n');
-    const hasFadeColor = Boolean(params.fadeColor && params.fadeColor.trim());
-
-    if (hasFadeColor) {
-      const fadeColor = params.fadeColor!.trim();
-      const waterlineClipId = `${prefix}_waterline_clip`;
-      const fadeClipId = `${prefix}_fade_clip`;
-      const fadeGradId = `${prefix}_water_fade`;
-
-      defsEntries.push(
-        `<clipPath id="${escapeXmlAttr(waterlineClipId)}">` +
-          `<rect x="${clipLeftX}" y="${clipTopY}" width="${clipWidth}" height="${clipHeight}" />` +
-          `</clipPath>`
-      );
-
-      const silhouetteClipPaths = visibleWarpedRecords
-        .filter((r) => r.isClosed && r.hasFill)
-        .map((r) => `<path d="${escapeXmlAttr(r.d)}" />`);
-
-      const useSilhouetteClip = silhouetteClipPaths.length > 0;
-      if (useSilhouetteClip) {
-        defsEntries.push(
-          `<clipPath id="${escapeXmlAttr(fadeClipId)}">\n${silhouetteClipPaths.join('\n')}\n</clipPath>`
-        );
-      }
-
-      defsEntries.push(
-        `<linearGradient id="${escapeXmlAttr(fadeGradId)}" x1="0%" y1="0%" x2="0%" y2="100%">` +
-          `<stop offset="0%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.06" />` +
-          `<stop offset="55%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.48" />` +
-          `<stop offset="100%" stop-color="${escapeXmlAttr(fadeColor)}" stop-opacity="0.9" />` +
-          `</linearGradient>`
-      );
-
-      const fadeWashRect = useSilhouetteClip
-        ? `<rect x="${clipLeftX}" y="${clipTopY}" width="${clipWidth}" height="${clipHeight}" fill="url(#${escapeXmlAttr(fadeGradId)})" clip-path="url(#${escapeXmlAttr(fadeClipId)})" />`
-        : `<rect x="${clipLeftX}" y="${clipTopY}" width="${clipWidth}" height="${clipHeight}" fill="url(#${escapeXmlAttr(fadeGradId)})" />`;
-
-      outputGroups.push(
-        `<g clip-path="url(#${escapeXmlAttr(waterlineClipId)})">` +
-          `<g opacity="${roundCoord(peakOpacity)}">\n${warpedMarkupBody}\n</g>\n` +
-          `${fadeWashRect}` +
-          `</g>`
-      );
-      emittedSliceCount = 1;
-    } else if (rippleSlices === 0) {
-      const clipId = `${prefix}_clip_full`;
-      defsEntries.push(
-        `<clipPath id="${escapeXmlAttr(clipId)}">` +
-          `<rect x="${clipLeftX}" y="${clipTopY}" width="${clipWidth}" height="${clipHeight}" />` +
-          `</clipPath>`
-      );
-      outputGroups.push(
-        `<g clip-path="url(#${escapeXmlAttr(clipId)})" opacity="${roundCoord(peakOpacity)}">\n${warpedMarkupBody}\n</g>`
-      );
-      emittedSliceCount = 1;
-    } else {
-      // Pure EPS-10 downward opacity fade across strictly flush ZERO-OVERLAP <clipPath> bands
-      // (`slice[i+1].y === slice[i].y + slice[i].height`) with ZERO horizontal translate shift!
-      const bandYs: number[] = [];
-      for (let i = 0; i <= rippleSlices; i++) {
-        if (i === 0) {
-          bandYs.push(clipTopY);
-        } else if (i === rippleSlices) {
-          bandYs.push(clipBottomY);
-        } else {
-          const t = Math.pow(i / rippleSlices, 1.32);
-          bandYs.push(roundCoord(clipTopY + t * clipHeight));
-        }
-      }
-
-      let validBandCount = 0;
-      for (let i = 0; i < rippleSlices; i++) {
-        const y0 = bandYs[i];
-        const y1 = bandYs[i + 1];
-        const bandH = roundCoord(y1 - y0);
-        if (bandH <= 0) continue;
-
-        const tMid = ((y0 + y1) / 2 - clipTopY) / Math.max(1, clipHeight);
-        const sliceOpacity = roundCoord(
-          Math.max(0.05, peakOpacity * (1 - 0.84 * Math.pow(Math.max(0, Math.min(1, tMid)), 0.92)))
-        );
-
-        const clipId = `${prefix}_slice_${validBandCount}`;
-        defsEntries.push(
-          `<clipPath id="${escapeXmlAttr(clipId)}">` +
-            `<rect x="${clipLeftX}" y="${y0}" width="${clipWidth}" height="${bandH}" />` +
-            `</clipPath>`
-        );
-
-        outputGroups.push(
-          `<g clip-path="url(#${escapeXmlAttr(clipId)})" opacity="${sliceOpacity}">\n${warpedMarkupBody}\n</g>`
-        );
-        validBandCount++;
-      }
-      emittedSliceCount = Math.max(1, validBandCount);
     }
   }
 

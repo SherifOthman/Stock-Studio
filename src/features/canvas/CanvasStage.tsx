@@ -399,19 +399,9 @@ export const CanvasStage: React.FC = () => {
     for (const l of currentLayers) {
       const gEl = svgEl.querySelector<SVGGElement>(`g[id="${CSS.escape(l.id)}"]`);
       if (!gEl) continue;
-      try {
-        const raw = gEl.getBBox();
-        if (raw.width > 0 || raw.height > 0) {
-          const svgBox = measureGroupSvgBBox(svgEl, gEl);
-          boxes[l.id] = svgBox ?? {
-            x: raw.x,
-            y: raw.y,
-            width: Math.max(10, raw.width),
-            height: Math.max(10, raw.height),
-          };
-        }
-      } catch {
-        // Hidden element fallback
+      const svgBox = measureGroupSvgBBox(svgEl, gEl);
+      if (svgBox && (svgBox.width > 0 || svgBox.height > 0)) {
+        boxes[l.id] = svgBox;
       }
     }
     setLayerBBoxes(boxes);

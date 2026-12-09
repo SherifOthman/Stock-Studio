@@ -7,6 +7,7 @@ import {
   runMirrorAndArray,
   runProjectShadow,
   runRoundAndOffset,
+  withPaperScope,
 } from '../src/geometryEngine.js';
 import { runCreateWaterReflection } from '../src/vectorToolsEngine.js';
 import {
@@ -292,12 +293,13 @@ test('get_layer_anchors & mount_on_plane: zero-floating snap, skewY, unique clip
   assert.equal(mountBelowEye.contactShadowSuppressed, undefined);
   assert.ok(mountBelowEye.contactShadowSvg?.includes('transform="rotate('));
 
-  // Unique deterministic clipPath IDs for multiple aboveEye mounts on the same shelf
-  assert.equal(mount1.clipPathId, 'clip-mount-Vase_Left');
-  assert.equal(mount2.clipPathId, 'clip-mount-Book_Right');
-  assert.notEqual(mount1.clipPathId, mount2.clipPathId);
-  assert.ok(mount1.clipPathDefsSvg?.includes('id="clip-mount-Vase_Left"'));
-  assert.ok(mount2.clipPathDefsSvg?.includes('id="clip-mount-Book_Right"'));
+  // Strict EPS-10: geometric clipBoundarySvg for aboveEye mounts on the same shelf (zero <clipPath>)
+  assert.equal(mount1.clipPathId, undefined);
+  assert.equal(mount2.clipPathId, undefined);
+  assert.equal(mount1.clipPathDefsSvg, undefined);
+  assert.equal(mount2.clipPathDefsSvg, undefined);
+  assert.ok(mount1.clipBoundarySvg?.includes('<polygon'));
+  assert.ok(mount2.clipBoundarySvg?.includes('<polygon'));
 
   // skewY matches surface slope
   assert.ok(mount1.skewTransformAttr?.includes('skewY('));
@@ -526,9 +528,10 @@ test('project_shadow preserveTexture: geometrically clips texture coords to shad
   });
 
   assert.equal(withTex.preservedTextureCount, 3, 'Should keep exactly 3 seams (line, thin rect, gradient path) and exclude full slab + off-shadow line');
-  assert.equal(withTex.textureClipPathId, 'shd_chair_tex_clip');
-  assert.match(withTex.defsSvg || '', /<clipPath id="shd_chair_tex_clip">/);
-  assert.match(withTex.svg, /<g clip-path="url\(#shd_chair_tex_clip\)" data-vm-role="shadow-texture">/);
+  assert.equal(withTex.textureClipPathId, undefined, 'Strict EPS-10: project_shadow preserveTexture must emit zero clipPath');
+  assert.equal(/<clipPath\b|clip-path=/i.test(withTex.defsSvg || ''), false);
+  assert.equal(/<clipPath\b|clip-path=/i.test(withTex.svg), false);
+  assert.match(withTex.svg, /<g[^>]*data-vm-role="shadow-texture">/);
 
   // Zero transparency / blend modes anywhere
   assert.equal(/mix-blend-mode/i.test(withTex.svg), false);
@@ -541,18 +544,24 @@ test('project_shadow preserveTexture: geometrically clips texture coords to shad
   const texBody = texGroupMatch[1];
   assert.equal(texBody.includes('#978873'), false, 'Full base slab must be excluded by >=90% coverage guard');
 
-  // Geometric coordinate trimming: no 0 or 5000 off-shadow endpoints remain on cloned line / rect / path
-  const lineMatch = texBody.match(/<line[^>]*x1="([^"]+)"[^>]*x2="([^"]+)"/);
-  assert.ok(lineMatch, 'Expected clipped <line>');
-  const lx1 = Number(lineMatch[1]);
-  const lx2 = Number(lineMatch[2]);
-  assert.ok(lx1 >= withTex.bbox.x - 2.1 && lx1 <= withTex.bbox.x + withTex.bbox.width + 2.1, `Clipped line x1=${lx1} must lie within shadow bbox ± 2px`);
-  assert.ok(lx2 >= withTex.bbox.x - 2.1 && lx2 <= withTex.bbox.x + withTex.bbox.width + 2.1, `Clipped line x2=${lx2} must lie within shadow bbox ± 2px`);
-  assert.ok(lx1 > 500 && lx2 < 2000, 'Full-canvas x=0..5000 endpoints must be geometrically trimmed');
-
-  const rectMatch = texBody.match(/<rect[^>]*x="([^"]+)"[^>]*width="([^"]+)"/);
-  assert.ok(rectMatch, 'Expected clipped thin seam <rect>');
-  assert.ok(Number(rectMatch[1]) > 500 && Number(rectMatch[2]) < 500, 'Thin seam rect must be trimmed to shadow width');
+  // Pure Paper.js geometric clipping: every clipped <path>'s exact bounds lie strictly inside shadow bbox
+  const pathDs = Array.from(texBody.matchAll(/\bd="([^"]+)"/g)).map((m) => m[1]);
+  assert.ok(pathDs.length >= 3, `Expected >= 3 geometrically clipped texture paths, got ${pathDs.length}`);
+  withPaperScope((scope) => {
+    for (const d of pathDs) {
+      const item = scope.project.importSVG(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}" fill="none" stroke="#000" /></svg>`, { insert: true });
+      const b = item.bounds;
+      assert.ok(
+        b.left >= withTex.bbox.x - 2.5 && b.right <= withTex.bbox.x + withTex.bbox.width + 2.5,
+        `Clipped texture x=[${b.left}, ${b.right}] must lie inside shadow bbox [${withTex.bbox.x}, ${withTex.bbox.x + withTex.bbox.width}]`
+      );
+      assert.ok(
+        b.top >= withTex.bbox.y - 2.5 && b.bottom <= withTex.bbox.y + withTex.bbox.height + 2.5,
+        `Clipped texture y=[${b.top}, ${b.bottom}] must lie inside shadow bbox [${withTex.bbox.y}, ${withTex.bbox.y + withTex.bbox.height}]`
+      );
+      item.remove();
+    }
+  });
 
   // Darkened solid color (#A08060 * 0.7 = #705A43) and cloned darkened gradient stops (#C0A080*0.7=#86705A)
   assert.match(texBody, /stroke="#705A43"/i);
@@ -623,7 +632,10 @@ test('create_water_reflection shadowZones: Sutherland-Hodgman clips polygons to 
   assert.equal(/mix-blend-mode/i.test(withZones.svg), false, 'Shadow zone must emit zero mix-blend-mode');
   assert.equal(/\bopacity=/i.test(withZones.svg), false, 'Shadow zone must emit zero opacity attributes');
 
-  // Verify single-level clipPath (sibling <g>, ZERO nested clip-path inside any clipped <g>)
+  // Strict EPS-10: ZERO <clipPath> or clip-path anywhere — pure Paper.js geometric clipping
+  assert.equal(/<clipPath\b|clip-path=/i.test(withZones.defsSvg), false, 'Strict EPS-10: zero <clipPath> in reflection defsSvg');
+  assert.equal(/<clipPath\b|clip-path=/i.test(withZones.svg), false, 'Strict EPS-10: zero clip-path in reflection svg');
+
   const parser = new DOMParser();
   const doc = parser.parseFromString(
     `<svg xmlns="http://www.w3.org/2000/svg"><defs>${withZones.defsSvg}</defs>${withZones.svg}</svg>`,
@@ -631,42 +643,29 @@ test('create_water_reflection shadowZones: Sutherland-Hodgman clips polygons to 
   );
   const rootReflection = doc.querySelector('g[data-vm-role="reflection"]');
   assert.ok(rootReflection, 'Expected outer reflection group');
-  assert.equal(rootReflection.getAttribute('clip-path'), null, 'Outer wrapper must not clip when sibling shadow zones exist');
+  assert.equal(rootReflection.getAttribute('clip-path'), null);
 
-  const directChildren = Array.from(rootReflection.children).filter((el) => el.tagName.toLowerCase() === 'g');
-  assert.equal(directChildren.length, 2, 'Expected main waterline group + 1 sibling shadow-zone group');
-  assert.equal(directChildren[0].getAttribute('clip-path'), 'url(#lake_refl_waterline_clip)');
-  assert.equal(directChildren[1].getAttribute('clip-path'), 'url(#lake_refl_shadow_zone_0)');
-  assert.equal(directChildren[1].getAttribute('data-vm-role'), 'reflection-shadow-zone');
-  assert.equal(
-    directChildren[0].querySelector('[clip-path]'),
-    null,
-    'Main waterline group must NOT contain nested clip-path descendants'
-  );
-  assert.equal(
-    directChildren[1].querySelector('[clip-path]'),
-    null,
-    'Shadow-zone group must NOT contain nested clip-path descendants'
-  );
+  const zoneGroup = rootReflection.querySelector('g[data-vm-role="reflection-shadow-zone"]');
+  assert.ok(zoneGroup, 'Expected sibling reflection-shadow-zone group');
+  assert.equal(zoneGroup.getAttribute('clip-path'), null);
+  assert.equal(rootReflection.querySelector('[clip-path]'), null, 'Strict EPS-10: zero clip-path anywhere in reflection');
 
-  // Verify Sutherland-Hodgman polygon vertices are strictly clipped to y >= 1000 and x >= 0
-  const zonePoly = doc.querySelector('#lake_refl_shadow_zone_0 polygon');
-  assert.ok(zonePoly, 'Expected shadow zone clipPath polygon');
-  const nums = (zonePoly.getAttribute('points') || '')
-    .match(/[-+]?(?:\d+\.?\d*|\.\d+)/g)!
-    .map(Number);
-  assert.ok(nums.length >= 6, 'Clipped polygon must have at least 3 vertices');
-  for (let i = 0; i < nums.length; i += 2) {
-    const px = nums[i];
-    const py = nums[i + 1];
-    assert.ok(px >= 0 && px <= 2000, `Clipped vertex x=${px} must stay inside [0, 2000]`);
-    assert.ok(py >= 1000 && py <= 1400, `Clipped vertex y=${py} must stay strictly >= waterlineY=1000`);
-  }
+  // Verify geometrically clipped shadow-zone path bounds stay strictly inside x in [0, 2000] and y in [1000, 1400]
+  const mainPaths = Array.from(rootReflection.children).filter((el) => el.tagName.toLowerCase() === 'path');
+  const zonePaths = Array.from(zoneGroup.querySelectorAll('path'));
+  assert.equal(zonePaths.length, mainPaths.length, 'Both overlapping reflected shapes should appear in shadow zone');
+  withPaperScope((scope) => {
+    for (const zp of zonePaths) {
+      const d = zp.getAttribute('d') || '';
+      const item = scope.project.importSVG(`<svg xmlns="http://www.w3.org/2000/svg"><path d="${d}" fill="#000" /></svg>`, { insert: true });
+      const b = item.bounds;
+      assert.ok(b.left >= -1 && b.right <= 2001, `Clipped zone x=[${b.left}, ${b.right}] must stay inside [0, 2000]`);
+      assert.ok(b.top >= 999 && b.bottom <= 1401, `Clipped zone y=[${b.top}, ${b.bottom}] must stay strictly >= waterlineY=1000`);
+      item.remove();
+    }
+  });
 
   // Verify both solid fills AND cloned gradient stops are darkened (with unique _sz0 gradient ID)
-  const mainPaths = Array.from(directChildren[0].querySelectorAll('path'));
-  const zonePaths = Array.from(directChildren[1].querySelectorAll('path'));
-  assert.equal(zonePaths.length, mainPaths.length, 'Both overlapping reflected shapes should appear in shadow zone');
 
   const mainSolidFill = mainPaths[0].getAttribute('fill') || '';
   const zoneSolidFill = zonePaths[0].getAttribute('fill') || '';

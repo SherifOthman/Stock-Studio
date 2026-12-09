@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import {
   buildPathElement,
+  clipPaperItemToBoundary,
   escapeXmlAttr,
   GeometryBBox,
   GeometryPathInput,
@@ -1772,10 +1773,44 @@ export function runRevolveProfile(params: {
     }
 
     if (bandElements.length > 0) {
-      defsParts.push(`<clipPath id="${bodyClipId}"><path d="${bodyD}" /></clipPath>`);
-      svgParts.push(
-        `<g clip-path="url(#${bodyClipId})" data-vm-part="revolve-material-bands">\n${bandElements.join('\n')}\n</g>`
-      );
+      // Strict EPS-10 Zero-<clipPath> Policy: mathematically intersect every material band and seam crease
+      // against the exact revolve-body silhouette using Paper.js so bands sit 100% flush with ZERO <clipPath>.
+      const clippedBandElements: string[] = [];
+      withPaperScope((scope) => {
+        const bodyPaper = new scope.Path({ pathData: bodyD, insert: false });
+        if (!bodyPaper.closed && bodyPaper.segments.length >= 3) bodyPaper.closed = true;
+        if (typeof bodyPaper.reorient === 'function') bodyPaper.reorient();
+        try {
+          for (const rawEl of bandElements) {
+            const dMatch = rawEl.match(/\bd="([^"]+)"/);
+            if (!dMatch) continue;
+            const rawBandD = dMatch[1];
+            const bandPaper = new scope.Path({ pathData: rawBandD, insert: false });
+            try {
+              const clipped = clipPaperItemToBoundary(scope, bandPaper, bodyPaper, {
+                isClosedFilled: true,
+              });
+              if (clipped && clipped.d) {
+                const updatedEl = rawEl.replace(
+                  /\bd="[^"]+"/,
+                  `d="${escapeXmlAttr(clipped.d)}"${clipped.isCompound ? ' fill-rule="evenodd"' : ''}`
+                );
+                clippedBandElements.push(updatedEl);
+              }
+            } finally {
+              bandPaper.remove?.();
+            }
+          }
+        } finally {
+          bodyPaper.remove?.();
+        }
+      });
+
+      if (clippedBandElements.length > 0) {
+        svgParts.push(
+          `<g data-vm-part="revolve-material-bands">\n${clippedBandElements.join('\n')}\n</g>`
+        );
+      }
     }
   }
 

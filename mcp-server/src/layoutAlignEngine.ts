@@ -9,6 +9,7 @@ import {
 } from '../../src/core/audit/seamAudit.js';
 import { computeClipAwareElementWorldBBox } from '../../src/core/audit/stockAudit.js';
 import {
+  clipSvgMarkupToBoundarySvg,
   escapeXmlAttr,
   importInputToPathItems,
   rectToBBox,
@@ -573,28 +574,21 @@ export function computeFitOrAlignToTarget(input: FitOrAlignInput): FitOrAlignRes
 
   const transformAttr = formatMatrixAttr(innerWrapMat);
 
-  // 6. Optional EPS-10 single-level `clipToTarget: true` <clipPath> hoisting (Refinement #4!)
+  // 6. Optional strict EPS-10 geometric `clipToTarget: true` (ZERO <clipPath> — Paper.js boolean/split clipping!)
   let clipPathId: string | undefined;
   let generatedDefsSvg = input.defsSvg?.trim() ?? '';
+  let clipBoundaryShapeMarkup: string | undefined;
 
   if (input.clipToTarget) {
-    if (/clip-path\s*=\s*["']url\(/i.test(baseInnerSvg)) {
-      warnings.push(
-        'Source innerSvg already contains a clip-path; wrapping with clipToTarget may create a nested clipPath (consider flattening or intersecting in Paper.js for strict EPS-10 compatibility).'
-      );
-    }
-    clipPathId = `clip-fit-${sanitizeClipIdSegment(outputLayerId)}`;
-    // Target clipPath applies on the wrapper inside outputLayerId -> convert target shape into the exact space of that wrapper's parent!
+    // Target clip applies in destination host space -> convert target silhouette into host local space
     const clipHostSpaceWorldMat =
       isInPlaceSameLayer && sourceEl ? getWorldMatrix(sourceEl) : parentWorldMat;
     const invClipHostMat = invertMatrix(clipHostSpaceWorldMat);
-    const clipShapeMarkup = buildTargetClipShapeMarkup({
+    clipBoundaryShapeMarkup = buildTargetClipShapeMarkup({
       targetEl,
       targetRect: input.targetRect,
       invParentMat: invClipHostMat,
     });
-    const clipDef = `<clipPath id="${escapeXmlAttr(clipPathId)}">${clipShapeMarkup}</clipPath>`;
-    generatedDefsSvg = generatedDefsSvg ? `${generatedDefsSvg}\n${clipDef}` : clipDef;
   }
 
   // 7. Optional constraint tags (stripped automatically on exportCleanSvg)
@@ -610,20 +604,10 @@ export function computeFitOrAlignToTarget(input: FitOrAlignInput): FitOrAlignRes
   }
 
   // 8. Assemble clean innerSvg:
-  // - When clipPathId is present, keep <g clip-path="..."> outside any transform wrapper so SVG applies clip in target space.
-  // - When no clipPathId is present, compose transform & constraint attrs directly onto each top-level child element
-  //   so we NEVER introduce a redundant single-child wrapper <g> inside nested layers.
+  // Step 8a: Compose transform directly onto each top-level child element (no redundant wrapper <g>).
   let placedInnerSvg = baseInnerSvg;
-  const extraAttr =
-    constraintPairs.length > 0
-      ? ` ${constraintPairs.map(([k, v]) => `${k}="${escapeXmlAttr(v)}"`).join(' ')}`
-      : '';
-  if (clipPathId) {
-    if (transformAttr) {
-      placedInnerSvg = `<g transform="${transformAttr}">${placedInnerSvg}</g>`;
-    }
-    placedInnerSvg = `<g clip-path="url(#${escapeXmlAttr(clipPathId)})"${extraAttr}>${placedInnerSvg}</g>`;
-  } else if (transformAttr || constraintPairs.length > 0) {
+  const serializer = new XMLSerializer();
+  if (transformAttr) {
     const fragDoc = new DOMParser().parseFromString(
       `<svg xmlns="http://www.w3.org/2000/svg"><g id="__root__">${baseInnerSvg}</g></svg>`,
       'image/svg+xml'
@@ -632,20 +616,47 @@ export function computeFitOrAlignToTarget(input: FitOrAlignInput): FitOrAlignRes
     const directEls = rootEl ? Array.from(rootEl.children) : [];
     if (rootEl && directEls.length > 0 && !fragDoc.querySelector('parsererror')) {
       for (const child of directEls) {
-        if (transformAttr) {
-          const prev = (child.getAttribute('transform') ?? '').trim();
-          child.setAttribute('transform', prev ? `${transformAttr} ${prev}` : transformAttr);
-        }
+        const prev = (child.getAttribute('transform') ?? '').trim();
+        child.setAttribute('transform', prev ? `${transformAttr} ${prev}` : transformAttr);
+      }
+      placedInnerSvg = directEls
+        .map((c) => serializer.serializeToString(c).replace(/\s+xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, ''))
+        .join('\n');
+    } else {
+      placedInnerSvg = `<g transform="${transformAttr}">${placedInnerSvg}</g>`;
+    }
+  }
+
+  // Step 8b: Strict EPS-10 geometric clipToTarget (Paper.js boolean / open-stroke split — ZERO <clipPath>).
+  if (clipBoundaryShapeMarkup) {
+    const geoClip = clipSvgMarkupToBoundarySvg({
+      contentSvg: placedInnerSvg,
+      boundarySvg: clipBoundaryShapeMarkup,
+    });
+    placedInnerSvg = geoClip.innerSvg;
+  }
+
+  // Step 8c: Attach optional constraint tags cleanly:
+  // - Single child, or containment-only (`data-vm-inside` without `data-vm-flush`): attach directly on children (zero wrapper <g>).
+  // - Multi-child with `data-vm-flush`: wrap in one multi-child <g> so flush checks evaluate the group's combined bbox.
+  if (constraintPairs.length > 0) {
+    const hasFlushConstraint = constraintPairs.some(([k]) => k === 'data-vm-flush');
+    const extraAttr = ` ${constraintPairs.map(([k, v]) => `${k}="${escapeXmlAttr(v)}"`).join(' ')}`;
+    const postDoc = new DOMParser().parseFromString(
+      `<svg xmlns="http://www.w3.org/2000/svg"><g id="__root__">${placedInnerSvg}</g></svg>`,
+      'image/svg+xml'
+    );
+    const rootEl = postDoc.querySelector('#__root__');
+    const directEls = rootEl ? Array.from(rootEl.children) : [];
+    if (rootEl && directEls.length > 0 && !postDoc.querySelector('parsererror') && (directEls.length === 1 || !hasFlushConstraint)) {
+      for (const child of directEls) {
         for (const [k, v] of constraintPairs) {
           child.setAttribute(k, v);
         }
       }
-      const serializer = new XMLSerializer();
       placedInnerSvg = directEls
         .map((c) => serializer.serializeToString(c).replace(/\s+xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, ''))
         .join('\n');
-    } else if (transformAttr) {
-      placedInnerSvg = `<g transform="${transformAttr}"${extraAttr}>${placedInnerSvg}</g>`;
     } else {
       placedInnerSvg = `<g${extraAttr}>${placedInnerSvg}</g>`;
     }

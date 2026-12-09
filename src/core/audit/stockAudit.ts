@@ -1690,12 +1690,9 @@ export function runStockAudit(
       }
     }
 
-    // 5. SVG <mask> (STRICTLY BANNED — FAIL) vs pure vector <clipPath> (Non-Blocking Info Note)
+    // 5. SVG <mask> AND <clipPath> / clip-path (STRICTLY BANNED — Blocking FAIL for 100% EPS-10 Compliance)
     const clipPathVal = (styleMap.get('clip-path') ?? el.getAttribute('clip-path') ?? '').trim();
     const maskVal = (styleMap.get('mask') ?? el.getAttribute('mask') ?? '').trim();
-    const isArtboardClip =
-      (tag === 'clippath' && el.getAttribute('id') === 'Artboard_Clip') ||
-      clipPathVal === 'url(#Artboard_Clip)';
 
     if (tag === 'mask' || (!el.closest('defs') && isElementVisible(el) && maskVal !== '' && maskVal.toLowerCase() !== 'none')) {
       issues.push({
@@ -1705,14 +1702,24 @@ export function runStockAudit(
         layerId,
         elementTag: tag,
         ...indexProp,
-        message: `Banned SVG <mask> / mask="${maskVal || 'mask'}" on <${tag}>${layerId ? ` in ${layerId}` : ''}. Opacity masks rasterize in Illustrator EPS-10 — use pure vector <clipPath> or pre-blended opaque geometry instead.`,
+        message: `Banned SVG <mask> / mask="${maskVal || 'mask'}" on <${tag}>${layerId ? ` in ${layerId}` : ''}. Opacity masks rasterize in Illustrator EPS-10 — use Paper.js geometric intersection (boolean_path) and pre-blended 100% opaque geometry instead.`,
         autoFixable: false,
       });
     } else if (
-      !isArtboardClip &&
-      (tag === 'clippath' || (clipPathVal !== '' && clipPathVal.toLowerCase() !== 'none'))
+      tag === 'clippath' ||
+      (!el.closest('defs') && isElementVisible(el) && clipPathVal !== '' && clipPathVal.toLowerCase() !== 'none')
     ) {
-      recordInfo('CLIP_OR_MASK_COMPLEXITY');
+      const clipIdLabel = tag === 'clippath' ? (el.getAttribute('id')?.trim() || 'unnamed') : clipPathVal;
+      issues.push({
+        id: nextId(),
+        code: 'CLIP_OR_MASK_COMPLEXITY',
+        severity: 'FAIL',
+        layerId,
+        elementTag: tag,
+        ...indexProp,
+        message: `Banned SVG <clipPath> / clip-path="${clipIdLabel}" on <${tag}>${layerId ? ` in ${layerId}` : ''}. Strict EPS-10 compliance forbids all clipping masks — trim or intersect geometry mathematically into pure closed paths (boolean_path / clip_layer_to_artboard) instead.`,
+        autoFixable: false,
+      });
     }
 
     // 6. Broken Empty, Stray Single-Point, Zero-Area, Unpainted Ghost & Open Filled Path Checks
@@ -2256,6 +2263,11 @@ export function runStockAudit(
     if (parent === svg) {
       // Top-level named semantic groups are valid Illustrator layers; only flag unnamed root <g> wrapping a single <g>
       if (gid || g.children[0].tagName.toLowerCase() !== 'g') return false;
+    } else if (gid && !genericLayerNameRe.test(gid)) {
+      // Named semantic sub-layers created inside a parent prop <g> (e.g. Terracotta_Amphora_Shadow, Olive_Tree_Trunk_Spline)
+      // holding a single drawable primitive are intentional editable sub-layers; only flag redundant <g><g> nesting or unnamed/generic wrappers.
+      const onlyChildTag = g.children[0].tagName.toLowerCase();
+      if (onlyChildTag !== 'g') return false;
     }
     for (const attr of Array.from(g.attributes)) {
       const lower = attr.name.toLowerCase();
@@ -2297,6 +2309,15 @@ export function runStockAudit(
 
   if (spatialDiagnostics) {
     const flaggedOverlapPairs = new Set<string>();
+    const TERRAIN_OR_ENV_RE =
+      /^(?:BG|Midground|Terrain|Ground|Landscape|Cliff|Hill|Horizon|Shore|Beach|Water|Sea|Lake|Sky|Floor|Stage|Backdrop|Environment)_/i;
+    const boxByIdForOverlap = new Map((boundingBoxes ?? []).map((b) => [b.layerId, b]));
+    const isTerrainOrWideEnvironment = (id: string): boolean => {
+      if (TERRAIN_OR_ENV_RE.test(id)) return true;
+      const b = boxByIdForOverlap.get(id);
+      if (b && artboard.width > 0 && b.width >= artboard.width * 0.42) return true;
+      return false;
+    };
     const extractPropStem = (id: string): string => {
       const cleaned = id.replace(/^(?:Prop|Obj|Item|FG|Hero)_/i, '');
       const firstPart = cleaned.split('_')[0] || '';
@@ -2304,6 +2325,7 @@ export function runStockAudit(
     };
     for (const ov of spatialDiagnostics.overlaps) {
       if (!topLevelLeafIds.has(ov.layerA) || !topLevelLeafIds.has(ov.layerB)) continue;
+      if (isTerrainOrWideEnvironment(ov.layerA) || isTerrainOrWideEnvironment(ov.layerB)) continue;
       const stemA = extractPropStem(ov.layerA);
       const stemB = extractPropStem(ov.layerB);
       const sharesStem = Boolean(stemA && stemA === stemB);

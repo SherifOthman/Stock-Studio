@@ -62,24 +62,70 @@ export function rectToBBox(bounds: any): GeometryBBox {
   };
 }
 
+// Pooled lightweight PaperScope for fast zero-allocation sequential geometry ops.
+// Falls back to an isolated temporary scope if called re-entrantly.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let pooledPaperScope: any = null;
+let pooledScopeInUse = false;
+
 /**
- * Executes a Paper.js operation inside an isolated PaperScope and tears down the project
+ * Executes a Paper.js operation inside a clean PaperScope and clears the project
  * in a `finally` block so sequential/concurrent MCP calls never leak paths or memory.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function withPaperScope<T>(fn: (scope: any) => T): T {
-  const scope = new paperModule.PaperScope();
-  scope.setup(new scope.Size(5334, 3000));
+  const canReusePool = !pooledScopeInUse;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let scope: any;
+  let usingPooled = false;
+
+  if (canReusePool) {
+    if (!pooledPaperScope) {
+      pooledPaperScope = new paperModule.PaperScope();
+      pooledPaperScope.setup(new pooledPaperScope.Size(1, 1));
+    }
+    scope = pooledPaperScope;
+    pooledScopeInUse = true;
+    usingPooled = true;
+  } else {
+    scope = new paperModule.PaperScope();
+    scope.setup(new scope.Size(1, 1));
+  }
+
   try {
+    if (scope.project) {
+      scope.project.clear();
+    }
     return fn(scope);
-  } finally {
-    try {
-      if (scope.project) {
-        scope.project.clear();
-        scope.project.remove();
+  } catch (err) {
+    if (usingPooled) {
+      // Discard pooled scope on unexpected Paper.js error so next call starts pristine
+      try {
+        pooledPaperScope?.project?.clear();
+        pooledPaperScope?.project?.remove();
+      } catch {
+        // ignore
       }
-    } catch {
-      // Ignore teardown cleanup errors
+      pooledPaperScope = null;
+    }
+    throw err;
+  } finally {
+    if (usingPooled) {
+      try {
+        if (scope.project) scope.project.clear();
+      } catch {
+        pooledPaperScope = null;
+      }
+      pooledScopeInUse = false;
+    } else {
+      try {
+        if (scope.project) {
+          scope.project.clear();
+          scope.project.remove();
+        }
+      } catch {
+        // Ignore teardown cleanup errors
+      }
     }
   }
 }
@@ -120,9 +166,7 @@ export function buildPathElement(d: string, style?: GeometryStyleOptions, extraA
       attrs.push(`stroke-width="${roundCoord(style.strokeWidth)}"`);
     }
   }
-  if (style?.opacity !== undefined && style.opacity < 0.999) {
-    attrs.push(`opacity="${roundCoord(Math.max(0, Math.min(1, style.opacity)))}"`);
-  }
+  // Strict EPS-10 Opaque Policy: never emit opacity < 1 on geometry elements.
   if (extraAttrs) {
     for (const [k, v] of Object.entries(extraAttrs)) {
       if (v !== undefined && v !== '') {
@@ -1015,9 +1059,445 @@ function clipPolylinePointsToPathD(pts: TexturePoint2D[], closed: boolean, rect:
   return cmds.join(' ');
 }
 
+export interface GeometricClipResult {
+  d: string;
+  isCompound: boolean;
+  /** True when an open stroke was expanded via PaperOffset and intersected into a closed filled path */
+  expandedToFill: boolean;
+}
+
+/**
+ * Safely clips any Paper.js Path or CompoundPath (closed filled shape OR open stroke)
+ * mathematically against a closed `boundaryItem` with ZERO `<clipPath>` emission.
+ * - Closed filled shapes: exact `intersect()` with tangent-nudge retry + centroid containment fallback.
+ * - Open strokes: splits subpaths at boundary intersections keeping interior segments, with
+ *   defensive `PaperOffset.offsetStroke()` -> `intersect()` fallback on degenerate strokes.
+ */
+export function clipPaperItemToBoundary(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  scope: any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  paperItem: any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  boundaryItem: any,
+  options: {
+    isClosedFilled: boolean;
+    strokeWidth?: number;
+    expandOpenStrokes?: boolean;
+  }
+): GeometricClipResult | null {
+  if (!paperItem || !boundaryItem) return null;
+  const ib = paperItem.bounds;
+  const bb = boundaryItem.bounds;
+  if (!ib || !bb || !Number.isFinite(ib.x) || !Number.isFinite(bb.x)) return null;
+
+  const pad = Math.max(0.5, (options.strokeWidth ?? 0) * 0.5 + 0.5);
+  if (
+    ib.right + pad < bb.left ||
+    ib.left - pad > bb.right ||
+    ib.bottom + pad < bb.top ||
+    ib.top - pad > bb.bottom
+  ) {
+    return null;
+  }
+
+  const pointInsideBoundary = (pt: { x: number; y: number } | null | undefined): boolean => {
+    if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return false;
+    try {
+      if (boundaryItem.contains(pt)) return true;
+      const nearest = boundaryItem.getNearestPoint?.(pt);
+      if (nearest && Math.hypot(nearest.x - pt.x, nearest.y - pt.y) <= 0.75) {
+        return true;
+      }
+    } catch {
+      // Fallback to bbox check if contains fails on degenerate curve
+      return pt.x >= bb.left - 0.5 && pt.x <= bb.right + 0.5 && pt.y >= bb.top - 0.5 && pt.y <= bb.bottom + 0.5;
+    }
+    return false;
+  };
+
+  if (options.isClosedFilled) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const work: any = paperItem.clone({ insert: false });
+    try {
+      if (work.className === 'Path' && !work.closed && (work.segments?.length ?? 0) >= 3) {
+        work.closed = true;
+      } else if (work.className === 'CompoundPath') {
+        for (const sub of work.children ?? []) {
+          if (!sub.closed && (sub.segments?.length ?? 0) >= 3) sub.closed = true;
+        }
+      }
+      if (typeof work.reorient === 'function') work.reorient();
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let intersected: any = null;
+      try {
+        intersected = work.intersect(boundaryItem, { insert: false });
+      } catch {
+        // Retry once with micro-nudge to resolve exact collinear/tangent Paper.js edge cases
+        const nudged = boundaryItem.clone({ insert: false });
+        try {
+          nudged.translate(new scope.Point(0.02, 0.02));
+          intersected = work.intersect(nudged, { insert: false });
+        } catch {
+          intersected = null;
+        } finally {
+          nudged.remove?.();
+        }
+      }
+
+      if (intersected) {
+        try {
+          if (typeof intersected.reorient === 'function') intersected.reorient();
+          const area = Math.abs(intersected.area ?? 0);
+          const rBounds = intersected.bounds;
+          const d = (intersected.pathData || '').trim();
+          const hasArea =
+            Boolean(d) &&
+            Boolean(rBounds) &&
+            (area >= 0.01 || (rBounds.width >= 0.25 && rBounds.height >= 0.25));
+          if (!hasArea) return null;
+          const isCompound =
+            intersected.className === 'CompoundPath' && (intersected.children?.length ?? 0) > 1;
+          return { d, isCompound, expandedToFill: false };
+        } finally {
+          intersected.remove?.();
+        }
+      }
+
+      // Defensive fallback if Paper.js threw on both attempts: preserve if centroid is inside
+      if (pointInsideBoundary(ib.center)) {
+        const d = (work.pathData || '').trim();
+        if (d) {
+          return {
+            d,
+            isCompound: work.className === 'CompoundPath' && (work.children?.length ?? 0) > 1,
+            expandedToFill: false,
+          };
+        }
+      }
+      return null;
+    } finally {
+      work.remove?.();
+    }
+  }
+
+  // Open stroke / line / polyline clipping
+  const sw = options.strokeWidth ?? 0;
+  // Optional or fallback expanded-stroke geometric intersection
+  const tryExpandAndIntersect = (): GeometricClipResult | null => {
+    if (!(sw > 0.05) || !PaperOffset || typeof PaperOffset.offsetStroke !== 'function') {
+      return null;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const subPaths: any[] =
+      paperItem.className === 'CompoundPath' && paperItem.children
+        ? paperItem.children.map((c: { clone: (opts: { insert: boolean }) => unknown }) =>
+            c.clone({ insert: false })
+          )
+        : [paperItem.clone({ insert: false })];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const expandedParts: any[] = [];
+    try {
+      for (const sp of subPaths) {
+        if (!sp || (sp.length ?? 0) < 0.05) {
+          sp?.remove?.();
+          continue;
+        }
+        try {
+          const outline = PaperOffset.offsetStroke(sp, sw / 2, {
+            join: 'round',
+            cap: 'round',
+            insert: false,
+          });
+          if (outline) {
+            if (typeof outline.reorient === 'function') outline.reorient();
+            const clippedOutline = outline.intersect(boundaryItem, { insert: false });
+            outline.remove?.();
+            if (clippedOutline) {
+              const ob = clippedOutline.bounds;
+              if (ob && (Math.abs(clippedOutline.area ?? 0) >= 0.01 || (ob.width >= 0.15 && ob.height >= 0.15))) {
+                expandedParts.push(clippedOutline);
+              } else {
+                clippedOutline.remove?.();
+              }
+            }
+          }
+        } catch {
+          // Ignore single subpath offset failure
+        } finally {
+          sp.remove?.();
+        }
+      }
+      if (expandedParts.length === 0) return null;
+      const merged =
+        expandedParts.length === 1 ? expandedParts[0] : unitePathItems(scope, expandedParts, true);
+      try {
+        if (typeof merged.reorient === 'function') merged.reorient();
+        const d = (merged.pathData || '').trim();
+        if (!d) return null;
+        return {
+          d,
+          isCompound: merged.className === 'CompoundPath' && (merged.children?.length ?? 0) > 1,
+          expandedToFill: true,
+        };
+      } finally {
+        merged.remove?.();
+      }
+    } catch {
+      for (const ep of expandedParts) ep?.remove?.();
+      return null;
+    }
+  };
+
+  if (options.expandOpenStrokes && sw > 0.05) {
+    const expanded = tryExpandAndIntersect();
+    if (expanded) return expanded;
+  }
+
+  // Primary open-stroke clipping: split along exact boundary intersections and keep interior segments
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const subPaths: any[] =
+    paperItem.className === 'CompoundPath' && paperItem.children
+      ? paperItem.children.map((c: { clone: (opts: { insert: boolean }) => unknown }) =>
+          c.clone({ insert: false })
+        )
+      : [paperItem.clone({ insert: false })];
+  const keptParts: string[] = [];
+
+  try {
+    for (const sp of subPaths) {
+      if (!sp || (sp.length ?? 0) < 0.05) {
+        sp?.remove?.();
+        continue;
+      }
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const pieces: any[] = [sp];
+      try {
+        const intersections = sp.getIntersections(boundaryItem) ?? [];
+        const rawOffsets: number[] = intersections
+          .map((ix: { offset: number }) => ix.offset)
+          .filter((o: number) => Number.isFinite(o) && o > 1e-3 && o < sp.length - 1e-3)
+          .sort((a: number, b: number) => b - a);
+
+        // Deduplicate near-identical offsets before splitting
+        const splitOffsets: number[] = [];
+        for (const off of rawOffsets) {
+          if (splitOffsets.length === 0 || Math.abs(splitOffsets[splitOffsets.length - 1] - off) > 1e-2) {
+            splitOffsets.push(off);
+          }
+        }
+
+        for (const off of splitOffsets) {
+          const loc = sp.getLocationAt(off);
+          if (loc) {
+            const tail = sp.splitAt(loc);
+            if (tail) pieces.push(tail);
+          }
+        }
+      } catch {
+        // Keep unsplit piece for midpoint test below
+      }
+
+      for (const piece of pieces) {
+        try {
+          if ((piece.length ?? 0) >= 0.05) {
+            const midPt = piece.getPointAt(piece.length * 0.5);
+            if (pointInsideBoundary(midPt)) {
+              const pd = (piece.pathData || '').trim();
+              if (pd) keptParts.push(pd);
+            }
+          }
+        } finally {
+          piece.remove?.();
+        }
+      }
+    }
+  } catch {
+    for (const sp of subPaths) sp?.remove?.();
+  }
+
+  if (keptParts.length > 0) {
+    return {
+      d: keptParts.join(' ').trim(),
+      isCompound: false,
+      expandedToFill: false,
+    };
+  }
+
+  // Fallback for open strokes touching boundary tangentially or thicker strokes near edge
+  if (sw > 0.05) {
+    return tryExpandAndIntersect();
+  }
+  return null;
+}
+
+/**
+ * Clips an arbitrary SVG markup fragment (`<path>`, `<rect>`, `<circle>`, `<ellipse>`, `<polygon>`, `<line>`, `<polyline>`, nested `<g>`)
+ * mathematically against a closed boundary SVG shape/markup using Paper.js — emitting 100% pure EPS-10 paths with ZERO `<clipPath>`.
+ */
+export function clipSvgMarkupToBoundarySvg(params: {
+  contentSvg: string;
+  boundarySvg: string;
+  /** Optional canvas reference size for Paper.js SVG import (default 5334x3000) */
+  artboard?: { width: number; height: number };
+}): { innerSvg: string; clippedCount: number; removedCount: number; preservedCount: number } {
+  const { DOMParser: HeadlessDOMParser, XMLSerializer: HeadlessXMLSerializer } =
+    getHeadlessDomConstructors();
+  if (!HeadlessDOMParser || !HeadlessXMLSerializer) {
+    return { innerSvg: params.contentSvg, clippedCount: 0, removedCount: 0, preservedCount: 0 };
+  }
+  const artW = params.artboard?.width ?? 5334;
+  const artH = params.artboard?.height ?? 3000;
+
+  const wrappedContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${artW} ${artH}"><g id="__clip_root__">${params.contentSvg}</g></svg>`;
+  const doc = new HeadlessDOMParser().parseFromString(wrappedContent, 'image/svg+xml');
+  const rootGroup = doc.querySelector('#__clip_root__');
+  if (!rootGroup) {
+    return { innerSvg: params.contentSvg, clippedCount: 0, removedCount: 0, preservedCount: 0 };
+  }
+
+  let clippedCount = 0;
+  let removedCount = 0;
+  let preservedCount = 0;
+
+  withPaperScope((scope) => {
+    const boundaryItems = importInputToPathItems(scope, { svg: params.boundarySvg });
+    if (boundaryItems.length === 0) return;
+    const boundaryItem = unitePathItems(scope, boundaryItems, true);
+    const bBounds = boundaryItem.bounds;
+
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const walk = (container: Element, containerWorldMat: any) => {
+        for (const child of Array.from(container.children)) {
+          const tag = child.tagName.toLowerCase();
+          if (tag === 'defs' || tag === 'clippath' || tag === 'mask' || tag === 'title' || tag === 'desc') {
+            continue;
+          }
+          if (tag === 'g') {
+            // Strip any stale clip-path attributes on nested groups
+            child.removeAttribute('clip-path');
+            const childMat = containerWorldMat
+              .clone()
+              .append(parseSvgTransformToPaperMatrix(scope, child.getAttribute('transform')));
+            walk(child, childMat);
+            continue;
+          }
+          if (!CLIPPABLE_SHAPE_TAGS.has(tag)) continue;
+
+          child.removeAttribute('clip-path');
+          const elWorldMat = containerWorldMat
+            .clone()
+            .append(parseSvgTransformToPaperMatrix(scope, child.getAttribute('transform')));
+          const paperItem = importSingleDomShapeToPaper(scope, child, artW, artH);
+          if (!paperItem) {
+            preservedCount++;
+            continue;
+          }
+          try {
+            paperItem.transform(elWorldMat);
+            const ib = paperItem.bounds;
+            if (!ib || !Number.isFinite(ib.x)) {
+              preservedCount++;
+              continue;
+            }
+            const sw = getEffectiveStrokeHalfWidth(child, rootGroup) * 2;
+            const effectiveFill = getEffectiveSvgPaint(child, 'fill', rootGroup);
+            const hasVisibleFill = Boolean(
+              effectiveFill && effectiveFill !== 'none' && effectiveFill !== 'transparent'
+            );
+            const isClosedFilled = hasVisibleFill && tag !== 'line' && tag !== 'polyline';
+
+            // Fast-path: completely outside boundary bbox
+            if (
+              ib.right + sw * 0.5 < bBounds.left - 0.5 ||
+              ib.left - sw * 0.5 > bBounds.right + 0.5 ||
+              ib.bottom + sw * 0.5 < bBounds.top - 0.5 ||
+              ib.top - sw * 0.5 > bBounds.bottom + 0.5
+            ) {
+              child.parentNode?.removeChild(child);
+              removedCount++;
+              continue;
+            }
+
+            const clipped = clipPaperItemToBoundary(scope, paperItem, boundaryItem, {
+              isClosedFilled,
+              strokeWidth: sw,
+            });
+
+            if (!clipped || !clipped.d) {
+              child.parentNode?.removeChild(child);
+              removedCount++;
+              continue;
+            }
+
+            // Transform clipped geometry back into element local space if elWorldMat is non-identity
+            let localD = clipped.d;
+            if (!isIdentityPaperMatrix(elWorldMat)) {
+              const inv = elWorldMat.inverted();
+              if (inv) {
+                const backItem =
+                  scope.CompoundPath && clipped.isCompound
+                    ? new scope.CompoundPath({ pathData: clipped.d, insert: false })
+                    : new scope.Path({ pathData: clipped.d, insert: false });
+                try {
+                  backItem.transform(inv);
+                  localD = (backItem.pathData || '').trim() || clipped.d;
+                } finally {
+                  backItem.remove?.();
+                }
+              }
+            }
+
+            const newPathEl = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+            for (const attr of Array.from(child.attributes)) {
+              const lower = attr.name.toLowerCase();
+              if (!GEOMETRY_ATTRS.has(lower) && lower !== 'clip-path') {
+                newPathEl.setAttribute(attr.name, attr.value);
+              }
+            }
+            newPathEl.setAttribute('d', localD);
+            if (clipped.expandedToFill) {
+              const strokePaint = getEffectiveSvgPaint(child, 'stroke', rootGroup) || '#0F172A';
+              newPathEl.setAttribute('fill', strokePaint);
+              newPathEl.removeAttribute('stroke');
+              newPathEl.removeAttribute('stroke-width');
+              newPathEl.removeAttribute('stroke-linecap');
+              newPathEl.removeAttribute('stroke-linejoin');
+            }
+            if (clipped.isCompound && !newPathEl.hasAttribute('fill-rule')) {
+              newPathEl.setAttribute('fill-rule', 'evenodd');
+            }
+            child.parentNode?.replaceChild(newPathEl, child);
+            clippedCount++;
+          } finally {
+            paperItem.remove?.();
+          }
+        }
+      };
+
+      walk(rootGroup, new scope.Matrix());
+    } finally {
+      boundaryItem.remove?.();
+    }
+  });
+
+  const serializer = new HeadlessXMLSerializer();
+  const innerSvg = Array.from(rootGroup.childNodes)
+    .map((node) =>
+      serializer.serializeToString(node).replace(/\s+xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '')
+    )
+    .join('');
+
+  return { innerSvg, clippedCount, removedCount, preservedCount };
+}
+
 function buildPreservedShadowTextureMarkup(params: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   scope: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  shadowItem: any;
   shadowD: string;
   shadowIsCompound: boolean;
   shadowBBox: GeometryBBox;
@@ -1025,7 +1505,7 @@ function buildPreservedShadowTextureMarkup(params: {
   textureLayerSvg: string;
   textureReferencedDefsSvg?: string;
   darkenFactor: number;
-}): { groupSvg: string; defsParts: string[]; count: number; clipPathId?: string } {
+}): { groupSvg: string; defsParts: string[]; count: number } {
   const { DOMParser } = getHeadlessDomConstructors();
   if (!DOMParser || !params.textureLayerSvg.trim()) {
     return { groupSvg: '', defsParts: [], count: 0 };
@@ -1185,152 +1665,15 @@ function buildPreservedShadowTextureMarkup(params: {
       return;
     }
 
-    if (tag === 'line') {
-      const p1 = applyTextureMat2D(
-        worldMat,
-        parseFloat(el.getAttribute('x1') ?? '0'),
-        parseFloat(el.getAttribute('y1') ?? '0')
-      );
-      const p2 = applyTextureMat2D(
-        worldMat,
-        parseFloat(el.getAttribute('x2') ?? '0'),
-        parseFloat(el.getAttribute('y2') ?? '0')
-      );
-      const b = pointsToRectBounds([p1, p2]);
-      if (!b || !rectsOverlap(b, shadowRect)) return;
-      const clipped = clipLineSegmentToRect(p1.x, p1.y, p2.x, p2.y, trimRect);
-      if (!clipped) return;
-      const pres = buildPresentationAttrs(el, inherited);
-      if (!pres.hasVisibleStroke && !pres.hasVisibleFill) return;
-      clonedElements.push(
-        `<line x1="${clipped[0]}" y1="${clipped[1]}" x2="${clipped[2]}" y2="${clipped[3]}" ${pres.attrs.join(' ')} />`
-      );
-      return;
-    }
-
-    if (tag === 'rect') {
-      const rx = parseFloat(el.getAttribute('x') ?? '0');
-      const ry = parseFloat(el.getAttribute('y') ?? '0');
-      const rw = parseFloat(el.getAttribute('width') ?? '0');
-      const rh = parseFloat(el.getAttribute('height') ?? '0');
-      if (!(rw > 0 && rh > 0)) return;
-      const corners = [
-        applyTextureMat2D(worldMat, rx, ry),
-        applyTextureMat2D(worldMat, rx + rw, ry),
-        applyTextureMat2D(worldMat, rx + rw, ry + rh),
-        applyTextureMat2D(worldMat, rx, ry + rh),
-      ];
-      const b = pointsToRectBounds(corners);
-      if (!b || !rectsOverlap(b, shadowRect)) return;
-      const pres = buildPresentationAttrs(el, inherited);
-      if (!pres.hasVisibleFill && !pres.hasVisibleStroke) return;
-      if (isBaseSlabToSkip(b, pres.hasVisibleFill)) return;
-
-      const isAxisAligned = Math.abs(worldMat[1]) < 1e-6 && Math.abs(worldMat[2]) < 1e-6;
-      if (isAxisAligned) {
-        const cx1 = roundCoord(Math.max(b.minX, trimRect.minX));
-        const cy1 = roundCoord(Math.max(b.minY, trimRect.minY));
-        const cx2 = roundCoord(Math.min(b.maxX, trimRect.maxX));
-        const cy2 = roundCoord(Math.min(b.maxY, trimRect.maxY));
-        const cw = roundCoord(cx2 - cx1);
-        const ch = roundCoord(cy2 - cy1);
-        if (cw <= 0.01 || ch <= 0.01) return;
-        clonedElements.push(`<rect x="${cx1}" y="${cy1}" width="${cw}" height="${ch}" ${pres.attrs.join(' ')} />`);
-      } else {
-        const clippedPoly = clipPolygonToRect(corners, trimRect);
-        if (clippedPoly.length < 3) return;
-        const ptsAttr = clippedPoly.map((p) => `${p.x},${p.y}`).join(' ');
-        clonedElements.push(`<polygon points="${ptsAttr}" ${pres.attrs.join(' ')} />`);
-      }
-      return;
-    }
-
-    if (tag === 'polygon') {
-      const rawPts = parseSvgPointsList(el.getAttribute('points')).map((p) =>
-        applyTextureMat2D(worldMat, p.x, p.y)
-      );
-      if (rawPts.length < 3) return;
-      const b = pointsToRectBounds(rawPts);
-      if (!b || !rectsOverlap(b, shadowRect)) return;
-      const pres = buildPresentationAttrs(el, inherited);
-      if (!pres.hasVisibleFill && !pres.hasVisibleStroke) return;
-      if (isBaseSlabToSkip(b, pres.hasVisibleFill)) return;
-      const clippedPoly = clipPolygonToRect(rawPts, trimRect);
-      if (clippedPoly.length < 3) return;
-      const ptsAttr = clippedPoly.map((p) => `${p.x},${p.y}`).join(' ');
-      clonedElements.push(`<polygon points="${ptsAttr}" ${pres.attrs.join(' ')} />`);
-      return;
-    }
-
-    if (tag === 'polyline') {
-      const rawPts = parseSvgPointsList(el.getAttribute('points')).map((p) =>
-        applyTextureMat2D(worldMat, p.x, p.y)
-      );
-      if (rawPts.length < 2) return;
-      const b = pointsToRectBounds(rawPts);
-      if (!b || !rectsOverlap(b, shadowRect)) return;
-      const pres = buildPresentationAttrs(el, inherited);
-      if (!pres.hasVisibleStroke && !pres.hasVisibleFill) return;
-      if (isBaseSlabToSkip(b, pres.hasVisibleFill)) return;
-      const clippedD = clipPolylinePointsToPathD(rawPts, false, trimRect);
-      if (!clippedD) return;
-      clonedElements.push(`<path d="${escapeXmlAttr(clippedD)}" ${pres.attrs.join(' ')} />`);
-      return;
-    }
-
-    if (tag === 'path') {
-      const rawD = (el.getAttribute('d') || '').trim();
-      if (!rawD) return;
+    if (tag === 'line' || tag === 'rect' || tag === 'polygon' || tag === 'polyline' || tag === 'path' || tag === 'circle' || tag === 'ellipse') {
       const pres = buildPresentationAttrs(el, inherited);
       if (!pres.hasVisibleFill && !pres.hasVisibleStroke) return;
 
-      const straightSubs = parseStraightSubpaths(rawD, worldMat);
-      if (straightSubs !== null) {
-        const allPts: TexturePoint2D[] = [];
-        for (const sub of straightSubs) allPts.push(...sub.points);
-        const b = pointsToRectBounds(allPts);
-        if (!b || !rectsOverlap(b, shadowRect)) return;
-        if (isBaseSlabToSkip(b, pres.hasVisibleFill)) return;
-
-        const outChunks: string[] = [];
-        for (const sub of straightSubs) {
-          if (sub.closed && pres.hasVisibleFill && sub.points.length >= 3) {
-            const clippedPoly = clipPolygonToRect(sub.points, trimRect);
-            if (clippedPoly.length >= 3) {
-              outChunks.push(
-                `M ${clippedPoly[0].x} ${clippedPoly[0].y} ` +
-                  clippedPoly
-                    .slice(1)
-                    .map((p) => `L ${p.x} ${p.y}`)
-                    .join(' ') +
-                  ' Z'
-              );
-            }
-          } else {
-            const segD = clipPolylinePointsToPathD(sub.points, sub.closed, trimRect);
-            if (segD) outChunks.push(segD);
-          }
-        }
-        const finalD = outChunks.join(' ').trim();
-        if (!finalD) return;
-        clonedElements.push(`<path d="${escapeXmlAttr(finalD)}" ${pres.attrs.join(' ')} />`);
-        return;
-      }
-
-      // Curved path: import into Paper.js scope, transform to world space, check bounds/slab, and clip geometrically
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let paperItem: any = null;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      let trimRectPath: any = null;
       try {
-        paperItem = params.scope.CompoundPath.prototype
-          ? new params.scope.CompoundPath({ pathData: rawD, insert: false })
-          : new params.scope.Path({ pathData: rawD, insert: false });
-        if (paperItem.children && paperItem.children.length === 1) {
-          const single = paperItem.children[0].clone({ insert: false });
-          paperItem.remove();
-          paperItem = single;
-        }
+        paperItem = importSingleDomShapeToPaper(params.scope, el, 5334, 3000);
+        if (!paperItem) return;
         paperItem.transform(
           new params.scope.Matrix(
             worldMat[0],
@@ -1352,68 +1695,46 @@ function buildPreservedShadowTextureMarkup(params: {
         if (!rectsOverlap(b, shadowRect)) return;
         if (isBaseSlabToSkip(b, pres.hasVisibleFill)) return;
 
-        trimRectPath = new params.scope.Path.Rectangle({
-          from: new params.scope.Point(trimRect.minX, trimRect.minY),
-          to: new params.scope.Point(trimRect.maxX, trimRect.maxY),
-          insert: false,
-        });
+        const isClosedFilled =
+          pres.hasVisibleFill &&
+          tag !== 'line' &&
+          tag !== 'polyline' &&
+          (tag !== 'path' || Boolean(paperItem.closed) || (paperItem.className === 'CompoundPath'));
 
-        let clippedD = '';
-        if (pres.hasVisibleFill && paperItem.closed) {
-          const intersected = paperItem.intersect(trimRectPath, { insert: false });
-          clippedD = (intersected.pathData || '').trim();
-          intersected.remove();
-        } else {
-          // Open curved path: keep curves intersecting trimRect, splitting at trimRect boundary
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const subPaths: any[] =
-            paperItem.className === 'CompoundPath' && paperItem.children
-              ? paperItem.children.map((c: { clone: (opts: { insert: boolean }) => unknown }) =>
-                  c.clone({ insert: false })
-                )
-              : [paperItem.clone({ insert: false })];
-          const keptParts: string[] = [];
-          for (const sp of subPaths) {
-            const intersections = sp.getIntersections(trimRectPath);
-            // Sort by offset descending so splits preserve earlier offsets
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const splitOffsets: number[] = intersections
-              .map((ix: { offset: number }) => ix.offset)
-              .filter((o: number) => Number.isFinite(o) && o > 1e-4 && o < sp.length - 1e-4)
-              .sort((a: number, b: number) => b - a);
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const pieces: any[] = [sp];
-            for (const off of splitOffsets) {
-              const loc = sp.getLocationAt(off);
-              if (loc) {
-                const tail = sp.splitAt(loc);
-                if (tail) pieces.push(tail);
-              }
-            }
-            for (const piece of pieces) {
-              const midPt = piece.getPointAt(piece.length * 0.5);
-              if (
-                midPt &&
-                midPt.x >= trimRect.minX - 0.5 &&
-                midPt.x <= trimRect.maxX + 0.5 &&
-                midPt.y >= trimRect.minY - 0.5 &&
-                midPt.y <= trimRect.maxY + 0.5
-              ) {
-                const pd = (piece.pathData || '').trim();
-                if (pd) keptParts.push(pd);
-              }
-              piece.remove();
-            }
-          }
-          clippedD = keptParts.join(' ').trim();
+        const swAttr = pres.attrs.find((a) => a.startsWith('stroke-width='));
+        const swMatch = swAttr?.match(/stroke-width="([^"]+)"/);
+        const swVal = swMatch ? parseFloat(swMatch[1]) : 0;
+
+        const clipped = clipPaperItemToBoundary(params.scope, paperItem, params.shadowItem, {
+          isClosedFilled,
+          strokeWidth: Number.isFinite(swVal) ? swVal : 0,
+        });
+        if (!clipped || !clipped.d) return;
+
+        let attrsOut = [...pres.attrs];
+        if (clipped.expandedToFill) {
+          const strokeAttr = attrsOut.find((a) => a.startsWith('stroke='));
+          const strokeVal = strokeAttr?.match(/stroke="([^"]+)"/)?.[1] || '#1E293B';
+          attrsOut = attrsOut.filter(
+            (a) =>
+              !a.startsWith('fill=') &&
+              !a.startsWith('stroke=') &&
+              !a.startsWith('stroke-width=') &&
+              !a.startsWith('stroke-linecap=') &&
+              !a.startsWith('stroke-linejoin=')
+          );
+          attrsOut.unshift(`fill="${escapeXmlAttr(strokeVal)}"`);
         }
-        if (clippedD) {
-          clonedElements.push(`<path d="${escapeXmlAttr(clippedD)}" ${pres.attrs.join(' ')} />`);
+        if (clipped.isCompound && !attrsOut.some((a) => a.startsWith('fill-rule='))) {
+          attrsOut.push('fill-rule="evenodd"');
         }
+        clonedElements.push(`<path d="${escapeXmlAttr(clipped.d)}" ${attrsOut.join(' ')} />`);
+      } catch {
+        // Defensive guard: never crash project_shadow on a degenerate texture shape
       } finally {
         if (paperItem && typeof paperItem.remove === 'function') paperItem.remove();
-        if (trimRectPath && typeof trimRectPath.remove === 'function') trimRectPath.remove();
       }
+      return;
     }
   };
 
@@ -1423,14 +1744,9 @@ function buildPreservedShadowTextureMarkup(params: {
     return { groupSvg: '', defsParts: [], count: 0 };
   }
 
-  const clipPathId = `${params.prefixBase}_tex_clip`;
-  const clipPathAttr = params.shadowIsCompound ? ' clip-rule="evenodd"' : '';
-  defsParts.push(
-    `<clipPath id="${escapeXmlAttr(clipPathId)}"><path d="${escapeXmlAttr(params.shadowD)}"${clipPathAttr} /></clipPath>`
-  );
-
-  const groupSvg = `<g clip-path="url(#${escapeXmlAttr(clipPathId)})" data-vm-role="shadow-texture">\n${clonedElements.join('\n')}\n</g>`;
-  return { groupSvg, defsParts, count: clonedElements.length, clipPathId };
+  // Strictly ZERO <clipPath>: every texture path is mathematically clipped to the shadow silhouette!
+  const groupSvg = `<g data-vm-role="shadow-texture">\n${clonedElements.join('\n')}\n</g>`;
+  return { groupSvg, defsParts, count: clonedElements.length };
 }
 
 export function runProjectShadow(params: {
@@ -1454,6 +1770,8 @@ export function runProjectShadow(params: {
   textureLayerSvg?: string;
   textureReferencedDefsSvg?: string;
   textureDarkenFactor?: number;
+  /** Optional artboard bounds to geometrically clamp projected shadows strictly inside [0..width, 0..height] */
+  artboard?: { width: number; height: number };
 }): ProjectShadowResult {
   const mode = params.mode ?? 'cast';
   const lightAngleDeg = Math.max(-80, Math.min(80, params.lightAngleDeg ?? 30));
@@ -1603,6 +1921,36 @@ export function runProjectShadow(params: {
       clipped = true;
     }
 
+    // Auto-clamp projected shadow strictly inside artboard bounds [0..width, 0..height] (ZERO bleed, ZERO <clipPath>)
+    if (params.artboard && params.artboard.width > 0 && params.artboard.height > 0) {
+      const sb = silhouette.bounds;
+      if (
+        sb &&
+        (sb.left < -0.5 ||
+          sb.top < -0.5 ||
+          sb.right > params.artboard.width + 0.5 ||
+          sb.bottom > params.artboard.height + 0.5)
+      ) {
+        const artRect = new scope.Path.Rectangle(
+          new scope.Rectangle(0, 0, params.artboard.width, params.artboard.height)
+        );
+        artRect.remove();
+        try {
+          const clampedSil = silhouette.intersect(artRect, { insert: false });
+          silhouette.remove();
+          silhouette = clampedSil;
+          if (contactCore) {
+            const clampedCore = contactCore.intersect(artRect, { insert: false });
+            contactCore.remove();
+            contactCore = clampedCore;
+          }
+          clipped = true;
+        } finally {
+          artRect.remove?.();
+        }
+      }
+    }
+
     if (typeof silhouette.reorient === 'function') silhouette.reorient();
 
     const d = (silhouette.pathData || '').trim();
@@ -1636,6 +1984,7 @@ export function runProjectShadow(params: {
       params.preserveTexture && params.textureLayerSvg
         ? buildPreservedShadowTextureMarkup({
             scope,
+            shadowItem: silhouette,
             shadowD: d,
             shadowIsCompound: isCompound,
             shadowBBox: bbox,
@@ -1679,7 +2028,6 @@ export function runProjectShadow(params: {
         ...(preservedTexture
           ? {
               preservedTextureCount: preservedTexture.count,
-              ...(preservedTexture.clipPathId ? { textureClipPathId: preservedTexture.clipPathId } : {}),
             }
           : {}),
       };
@@ -1775,7 +2123,6 @@ export function runProjectShadow(params: {
       ...(preservedTexture
         ? {
             preservedTextureCount: preservedTexture.count,
-            ...(preservedTexture.clipPathId ? { textureClipPathId: preservedTexture.clipPathId } : {}),
           }
         : {}),
     };
@@ -2299,7 +2646,8 @@ function buildArtboardClipPathDef(scope: any, clipId: string, elementWorldMatrix
  *   directly on overflowing leaf shapes without creating isolated wrapper `<g>` groups.
  */
 export function clipSvgLayerToArtboard(params: ClipLayerToArtboardParams): ClipLayerToArtboardResult {
-  const modeUsed: 'boolean' | 'clipPath' = params.mode ?? 'boolean';
+  // Strict EPS-10 Zero-<clipPath> Policy: always use exact geometric Paper.js boolean/split clipping.
+  const modeUsed: 'boolean' | 'clipPath' = 'boolean';
   const artW = params.artboard.width;
   const artH = params.artboard.height;
   if (!(artW > 0 && artH > 0)) {
@@ -2434,80 +2782,62 @@ export function clipSvgLayerToArtboard(params: ClipLayerToArtboardParams): ClipL
           const hasVisibleFill = Boolean(
             effectiveFill && effectiveFill !== 'none' && effectiveFill !== 'transparent'
           );
-          const canBooleanClosedFill =
-            modeUsed === 'boolean' &&
-            hasVisibleFill &&
-            tag !== 'line' &&
-            tag !== 'polyline';
+          const isClosedFilled = hasVisibleFill && tag !== 'line' && tag !== 'polyline';
+          const sw = getEffectiveStrokeHalfWidth(child, rootGroup) * 2;
 
-          if (canBooleanClosedFill) {
-            if (paperItem.className === 'Path' && !paperItem.closed && paperItem.segments.length >= 3) {
-              paperItem.closed = true;
-            } else if (paperItem.className === 'CompoundPath') {
-              for (const sub of paperItem.children ?? []) {
-                if (!sub.closed && sub.segments.length >= 3) sub.closed = true;
-              }
-            }
-            if (typeof paperItem.reorient === 'function') {
-              paperItem.reorient();
-            }
+          // Strict EPS-10 Zero-<clipPath> Policy: geometrically clip BOTH closed shapes AND open strokes via Paper.js
+          const clippedResult = clipPaperItemToBoundary(scope, paperItem, artboardRect, {
+            isClosedFilled,
+            strokeWidth: sw,
+          });
 
-            const clipped = paperItem.intersect(artboardRect, { insert: false });
-            try {
-              const clippedArea = Math.abs(clipped?.area ?? 0);
-              const clippedBounds = clipped?.bounds;
-              const isEmptyClip =
-                !clipped ||
-                !clippedBounds ||
-                (clippedArea < 0.01 && clippedBounds.width < 0.1 && clippedBounds.height < 0.1);
-
-              if (isEmptyClip) {
-                child.parentNode?.removeChild(child);
-                removedShapeCount += 1;
-                changed = true;
-                continue;
-              }
-
-              const inv = elWorldMatrix.inverted();
-              if (!inv) {
-                applyDirectClipPath(child, elWorldMatrix, true);
-                continue;
-              }
-              clipped.transform(inv);
-              const d = (clipped.pathData || '').trim();
-              if (!d) {
-                child.parentNode?.removeChild(child);
-                removedShapeCount += 1;
-                changed = true;
-                continue;
-              }
-
-              const newPathEl = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
-              for (const attr of Array.from(child.attributes)) {
-                if (!GEOMETRY_ATTRS.has(attr.name.toLowerCase())) {
-                  newPathEl.setAttribute(attr.name, attr.value);
-                }
-              }
-              newPathEl.setAttribute('d', d);
-              if (
-                clipped.className === 'CompoundPath' &&
-                (clipped.children?.length ?? 0) > 1 &&
-                !newPathEl.hasAttribute('fill-rule')
-              ) {
-                newPathEl.setAttribute('fill-rule', 'evenodd');
-              }
-
-              child.parentNode?.replaceChild(newPathEl, child);
-              clippedShapeCount += 1;
-              changed = true;
-            } finally {
-              if (clipped && typeof clipped.remove === 'function') {
-                clipped.remove();
-              }
-            }
-          } else {
-            applyDirectClipPath(child, elWorldMatrix, modeUsed === 'boolean');
+          if (!clippedResult || !clippedResult.d) {
+            child.parentNode?.removeChild(child);
+            removedShapeCount += 1;
+            changed = true;
+            continue;
           }
+
+          let localD = clippedResult.d;
+          if (!isIdentityPaperMatrix(elWorldMatrix)) {
+            const inv = elWorldMatrix.inverted();
+            if (inv) {
+              const backItem =
+                scope.CompoundPath && clippedResult.isCompound
+                  ? new scope.CompoundPath({ pathData: clippedResult.d, insert: false })
+                  : new scope.Path({ pathData: clippedResult.d, insert: false });
+              try {
+                backItem.transform(inv);
+                localD = (backItem.pathData || '').trim() || clippedResult.d;
+              } finally {
+                backItem.remove?.();
+              }
+            }
+          }
+
+          const newPathEl = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+          for (const attr of Array.from(child.attributes)) {
+            const lower = attr.name.toLowerCase();
+            if (!GEOMETRY_ATTRS.has(lower) && lower !== 'clip-path') {
+              newPathEl.setAttribute(attr.name, attr.value);
+            }
+          }
+          newPathEl.setAttribute('d', localD);
+          if (clippedResult.expandedToFill) {
+            const strokePaint = getEffectiveSvgPaint(child, 'stroke', rootGroup) || '#0F172A';
+            newPathEl.setAttribute('fill', strokePaint);
+            newPathEl.removeAttribute('stroke');
+            newPathEl.removeAttribute('stroke-width');
+            newPathEl.removeAttribute('stroke-linecap');
+            newPathEl.removeAttribute('stroke-linejoin');
+          }
+          if (clippedResult.isCompound && !newPathEl.hasAttribute('fill-rule')) {
+            newPathEl.setAttribute('fill-rule', 'evenodd');
+          }
+
+          child.parentNode?.replaceChild(newPathEl, child);
+          clippedShapeCount += 1;
+          changed = true;
         } finally {
           if (typeof paperItem.remove === 'function') {
             paperItem.remove();

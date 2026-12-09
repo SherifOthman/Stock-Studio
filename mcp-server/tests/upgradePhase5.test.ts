@@ -370,28 +370,31 @@ test('Fix 2 (engine): clipSvgLayerToArtboard trims closed shapes geometrically i
 
   assert.equal(boolRes.changed, true);
   assert.equal(boolRes.modeUsed, 'boolean');
-  assert.equal(boolRes.clippedShapeCount, 2); // r_bleed (boolean) + p_stroke (fallback clipPath)
+  assert.equal(boolRes.clippedShapeCount, 2); // r_bleed (boolean) + p_stroke (geometric open-stroke trim)
   assert.equal(boolRes.removedShapeCount, 1); // r_outside deleted
   assert.equal(boolRes.preservedShapeCount, 1); // c_inside untouched
-  assert.equal(boolRes.fallbackClipPathCount, 1); // p_stroke only
+  assert.equal(boolRes.fallbackClipPathCount, 0); // Strict EPS-10: zero clipPath fallbacks
   assert.ok(!boolRes.innerSvg.includes('r_outside'), 'Fully off-canvas shape must be removed');
   assert.ok(boolRes.innerSvg.includes('<circle id="c_inside"'), 'In-bounds circle must stay untouched');
   assert.ok(boolRes.innerSvg.includes('id="r_bleed"'), 'Clipped rect preserves id and fill');
-  assert.ok(!boolRes.innerSvg.includes('id="r_bleed" clip-path='), 'Closed filled rect must be boolean-trimmed, not clipPath-wrapped');
-  assert.ok(boolRes.innerSvg.includes('id="p_stroke"') && boolRes.innerSvg.includes('clip-path="url(#Hero_Bleed_artboard_clip)"'));
-  assert.ok((boolRes.defsSvg ?? '').includes('id="Hero_Bleed_artboard_clip"'));
+  assert.equal(/<clipPath\b|clip-path=/i.test(boolRes.innerSvg), false, 'Strict EPS-10: zero clip-path allowed in clipped layer');
+  assert.equal(/<clipPath\b|clip-path=/i.test(boolRes.defsSvg ?? ''), false, 'Strict EPS-10: zero <clipPath> allowed in defsSvg');
+  assert.ok(boolRes.innerSvg.includes('id="p_stroke"'), 'Open stroke must be geometrically trimmed and preserved');
 
-  // Test clipPath mode directly on leaf elements without wrapper <g>
+  // Legacy mode='clipPath' parameter is upgraded to pure geometric boolean clipping (zero <clipPath>)
   const clipModeRes = clipSvgLayerToArtboard({
-    layerOuterSvg: '<g id="Glow_Layer"><circle id="glow" cx="980" cy="400" r="150" fill="url(#g)" style="mix-blend-mode: screen" /></g>',
+    layerOuterSvg: '<g id="Glow_Layer"><circle id="glow" cx="980" cy="400" r="150" fill="url(#g)" /></g>',
     artboard: { width: 1000, height: 800 },
     mode: 'clipPath',
     clipIdPrefix: 'Glow_Layer',
   });
   assert.equal(clipModeRes.changed, true);
+  assert.equal(clipModeRes.modeUsed, 'boolean');
   assert.equal(clipModeRes.clippedShapeCount, 1);
-  assert.ok(!clipModeRes.innerSvg.includes('<g '), 'Must not create isolated wrapper <g> around blended glow');
-  assert.ok(clipModeRes.innerSvg.includes('clip-path="url(#Glow_Layer_artboard_clip)"'));
+  assert.equal(clipModeRes.fallbackClipPathCount, 0);
+  assert.ok(!clipModeRes.innerSvg.includes('<g '), 'Must not create isolated wrapper <g>');
+  assert.equal(/<clipPath\b|clip-path=/i.test(clipModeRes.innerSvg), false, 'Strict EPS-10: zero clip-path even when legacy mode="clipPath" is passed');
+  assert.equal(/<clipPath\b|clip-path=/i.test(clipModeRes.defsSvg ?? ''), false);
 });
 
 test('Fix 2 (MCP E2E): upsert_layer & chunked batch_upsert_layers emit outOfBoundsLayers, clip_layer_to_artboard trims cleanly, and patterns skip non-destructively', async () => {
@@ -418,18 +421,21 @@ test('Fix 2 (MCP E2E): upsert_layer & chunked batch_upsert_layers emit outOfBoun
     assert.equal(upRes.data?.outOfBoundsLayers?.[0].overflow.left, 80);
     assert.equal(upRes.data?.outOfBoundsLayers?.[0].overflow.bottom, 100);
 
-    // 2) Chunked batch_upsert_layers (>3 layers forces 2 chunks) aggregates outOfBoundsLayers across chunks
+    // 2) Chunked batch_upsert_layers (>15 layers forces 2 chunks) aggregates outOfBoundsLayers across chunks
+    const batchLayers = Array.from({ length: 15 }, (_, idx) => ({
+      id: `Safe_${idx + 1}`,
+      innerSvg: `<rect x="${100 + (idx % 5) * 140}" y="${100 + Math.floor(idx / 5) * 140}" width="100" height="100" fill="#10B981" />`,
+    }));
+    batchLayers.push({
+      id: 'Bleed_Right',
+      innerSvg: '<rect x="920" y="100" width="220" height="200" fill="#F97316" />',
+    });
     const batchRes = await callTool<{
       chunksExecuted?: number;
       outOfBoundsLayers?: Array<{ layerId: string }>;
     }>('batch_upsert_layers', {
       tabId: 'tab_scene',
-      layers: [
-        { id: 'Safe_A', innerSvg: '<rect x="100" y="100" width="100" height="100" fill="#10B981" />' },
-        { id: 'Safe_B', innerSvg: '<rect x="250" y="100" width="100" height="100" fill="#06B6D4" />' },
-        { id: 'Safe_C', innerSvg: '<rect x="400" y="100" width="100" height="100" fill="#6366F1" />' },
-        { id: 'Bleed_Right', innerSvg: '<rect x="920" y="100" width="220" height="200" fill="#F97316" />' },
-      ],
+      layers: batchLayers,
     });
     assert.equal(batchRes.ok, true);
     assert.equal(batchRes.data?.chunksExecuted, 2);

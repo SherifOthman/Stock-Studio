@@ -865,7 +865,23 @@ const initialTab: DocumentTabState = {
   status: 'none',
 };
 
-const MAX_HISTORY = 150;
+const MAX_HISTORY = 40;
+const MAX_HISTORY_BYTES = 24 * 1024 * 1024; // 24 MB per tab SVG heap cap
+
+function trimHistoryToBudget(entries: HistoryEntry[]): HistoryEntry[] {
+  const capped = entries.length > MAX_HISTORY ? entries.slice(-MAX_HISTORY) : entries;
+  let totalBytes = 0;
+  let startIdx = capped.length;
+  for (let i = capped.length - 1; i >= 0; i--) {
+    const entryBytes = (capped[i].document.svgString?.length ?? 0) * 2;
+    if (totalBytes + entryBytes > MAX_HISTORY_BYTES && i < capped.length - 1) {
+      break;
+    }
+    totalBytes += entryBytes;
+    startIdx = i;
+  }
+  return startIdx === 0 ? capped : capped.slice(startIdx);
+}
 const COALESCE_WINDOW_MS = 750;
 const DEFAULT_LIVE_REVEAL_DELAY_MS = 120;
 const LIVE_REVEAL_ENABLED_STORAGE_KEY = 'vm_live_reveal_enabled';
@@ -1270,14 +1286,14 @@ function getCommandBus(): StudioCommandBus {
           let historyPast = targetTab.historyPast;
           let historyFuture = targetTab.historyFuture;
           if (recordHistory && changed) {
-            historyPast = [
-              ...targetTab.historyPast.slice(-(MAX_HISTORY - 1)),
+            historyPast = trimHistoryToBudget([
+              ...targetTab.historyPast,
               {
                 document: targetTab.document,
                 selectedLayerIds: [...targetTab.selectedLayerIds],
                 mode: targetTab.mode,
               },
-            ];
+            ]);
             historyFuture = [];
           }
 
@@ -1348,10 +1364,7 @@ function getCommandBus(): StudioCommandBus {
             lastCoalescedHistory = { key: activeCoalesceKey!, timestamp: now };
             historyFuture = [];
           } else {
-            historyPast = [
-              ...state.historyPast.slice(-(MAX_HISTORY - 1)),
-              makeHistorySnapshot(state),
-            ];
+            historyPast = trimHistoryToBudget([...state.historyPast, makeHistorySnapshot(state)]);
             historyFuture = [];
             lastCoalescedHistory = activeCoalesceKey
               ? { key: activeCoalesceKey, timestamp: now }
@@ -1921,7 +1934,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
           } else {
             lastCoalescedHistory = key ? { key, timestamp: now } : null;
             set((state) => ({
-              historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), beforeSnapshot],
+              historyPast: trimHistoryToBudget([...state.historyPast, beforeSnapshot]),
               historyFuture: [],
             }));
           }
@@ -2008,7 +2021,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       const artboardResized =
         nextDoc.artboard.width !== state.document.artboard.width ||
         nextDoc.artboard.height !== state.document.artboard.height;
-      const nextPast = [...state.historyPast, makeHistorySnapshot(state)].slice(-MAX_HISTORY);
+      const nextPast = trimHistoryToBudget([...state.historyPast, makeHistorySnapshot(state)]);
       const nextZoom = artboardResized ? 1 : state.zoom;
       const nextPanX = artboardResized ? 0 : state.panX;
       const nextPanY = artboardResized ? 0 : state.panY;

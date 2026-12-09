@@ -246,9 +246,10 @@ test('Bug #4: clipToArtboard never isolates mix-blend-mode groups, preserves exi
     'Ancestor <g> of mix-blend-mode descendants must NOT receive clip-path'
   );
 
-  // 2. Overflowing unclipped blended leaf receives leaf-level clip-path directly
+  // 2. Strict EPS-10 Zero-<clipPath> Policy: exportCleanSvg must NEVER inject #Artboard_Clip wrappers
   const overflowLeaf = svg.querySelector('#Overflow_Sun_Screen');
-  assert.ok(overflowLeaf?.getAttribute('clip-path')?.startsWith('url(#Artboard_Clip'));
+  assert.equal(overflowLeaf?.getAttribute('clip-path'), null, 'Must never synthesize #Artboard_Clip on export');
+  assert.equal(svg.querySelector('#Artboard_Clip'), null, 'Must never inject <clipPath id="Artboard_Clip">');
 
   // 3. Strictly in-bounds leaf is untouched
   const inBoundsLeaf = svg.querySelector('#InBounds_Halo_Screen');
@@ -264,13 +265,10 @@ test('Bug #4: clipToArtboard never isolates mix-blend-mode groups, preserves exi
   assert.equal(waterGroup.parentElement, svg, 'Water_Reflection must remain a direct child of <svg>');
   assert.equal(waterGroup.getAttribute('clip-path'), 'url(#waterline_clip)');
 
-  // 6. Transformed overflowing group receives an inverse-transformed polygon clipPath
+  // 6. Strict EPS-10: transformed overflowing group is never wrapped in a synthesized #Artboard_Clip
   const rotatedCloud = svg.querySelector('#Rotated_Cloud');
-  const rotatedClipRef = rotatedCloud?.getAttribute('clip-path') || '';
-  assert.match(rotatedClipRef, /^url\(#Artboard_Clip_\d+\)$/);
-  const clipId = rotatedClipRef.slice(5, -1);
-  const clipEl = svg.querySelector(`#${clipId}`);
-  assert.ok(clipEl?.querySelector('polygon'), 'Transformed group clipPath should use inverse-transformed <polygon>');
+  assert.equal(rotatedCloud?.getAttribute('clip-path'), null);
+  assert.equal(svg.querySelector('[id^="Artboard_Clip"]'), null);
 
   // 7. Stock audit on exported SVG must report ZERO BLEND_MODE_ISOLATED_CONTEXT issues
   const audit = runStockAudit(exported, { width: 1000, height: 1000 });
@@ -564,8 +562,13 @@ test('Task 3 (SVG export): prepareExportSvg clips edge-hugging stroked paths who
 
   assert.equal(
     edgeGroup.getAttribute('clip-path'),
-    'url(#Artboard_Clip)',
-    'Edge-hugging stroked layer whose stroke-width extends past [0, 1000] must be clipped to #Artboard_Clip'
+    null,
+    'Strict EPS-10 export must never synthesize #Artboard_Clip on edge-hugging stroked paths'
+  );
+  assert.equal(
+    svg.querySelector('#Artboard_Clip'),
+    null,
+    'prepareExportSvg must never inject <clipPath id="Artboard_Clip">'
   );
   assert.equal(
     interiorGroup.getAttribute('clip-path'),

@@ -7,7 +7,7 @@ export interface CleanSvgExportOptions {
   /** Optional: mathematically flatten legacy live opacity/stops against backgroundColor (default false; scenes should be authored 100% opaque). */
   flattenOpacity?: boolean;
   includeHiddenLayers?: boolean;
-  /** Defaults strictly to true so exported artwork is clipped per-layer to [0, 0, width, height] with zero bleed. */
+  /** Deprecated for strict EPS-10 (strictly ZERO <clipPath>); defaults to false. Always clip geometry mathematically before export. */
   clipToArtboard?: boolean;
   /** Legacy switch: when true, bakes alpha opacity/stops to opaque RGB and clips to artboard. */
   microstockEps10Safe?: boolean;
@@ -93,8 +93,8 @@ function scrubExportHygiene(svgString: string): string {
 
 /**
  * Single authoritative commercial SVG export pipeline for VectorMotion Studio.
- * Preserves the canvas background (`backgroundMode: 'solid'`), clips strictly to artboard
- * (`clipToArtboard: true`), keeps solid-color opacity intact (`flattenOpacity: false`),
+ * Preserves the canvas background (`backgroundMode: 'solid'`), emits strictly ZERO `<clipPath>`
+ * wrappers (`clipToArtboard: false` default — geometry must be trimmed mathematically to artboard bounds),
  * strips duplicate nested blend modes & redundant single-child `<g>` wrappers, prunes orphan `<defs>`,
  * strips all internal `data-vm-*` attributes, and emits zero generator/AI metadata tags or comments.
  */
@@ -108,7 +108,7 @@ export function exportCleanSvg(
     backgroundColor: options.backgroundColor,
     flattenOpacity: options.flattenOpacity ?? safeMode,
     includeHiddenLayers: options.includeHiddenLayers ?? false,
-    clipToArtboard: options.clipToArtboard ?? true,
+    clipToArtboard: options.clipToArtboard ?? false,
   });
 
   return scrubExportHygiene(prepared);

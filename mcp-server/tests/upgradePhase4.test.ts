@@ -546,11 +546,11 @@ test('(c) Heavy 8-layer batch_upsert_layers executes in sequential chunks withou
     (err: unknown) => err instanceof PayloadTooLargeError && err.statusCode === 413
   );
 
-  // Run an 8-layer heavy batch_upsert_layers through live WebSocket bridge
+  // Run a 16-layer heavy batch_upsert_layers through live WebSocket bridge (exceeds MAX_LAYERS_PER_CHUNK=15 & 250KB byte guard)
   const rig = await createLiveBridgeMcpRig(true);
   try {
-    const heavyLayers = Array.from({ length: 8 }, (_, idx) => {
-      // Build realistic multi-path SVG layer (~45KB each -> ~360KB total)
+    const heavyLayers = Array.from({ length: 16 }, (_, idx) => {
+      // Build realistic multi-path SVG layer (~24KB each -> ~384KB total)
       const paths = Array.from(
         { length: 240 },
         (__, p) =>
@@ -570,21 +570,21 @@ test('(c) Heavy 8-layer batch_upsert_layers executes in sequential chunks withou
       layers: heavyLayers,
     });
     assert.equal(batchRes.ok, true, `batch_upsert_layers failed: ${batchRes.error}`);
-    assert.equal(batchRes.data?.results?.length, 8);
+    assert.equal(batchRes.data?.results?.length, 16);
     assert.ok(
-      (batchRes.data?.chunksExecuted ?? 0) >= 3,
-      `Expected >= 3 sequential chunks for 8 layers, got ${batchRes.data?.chunksExecuted}`
+      (batchRes.data?.chunksExecuted ?? 0) >= 2,
+      `Expected >= 2 sequential chunks for 16 heavy layers, got ${batchRes.data?.chunksExecuted}`
     );
 
     const batchWsCalls = rig.executedCommands.filter((c) => c.type === 'batch_upsert_layers');
-    assert.ok(batchWsCalls.length >= 3, 'WebSocket bridge must receive chunked batch calls');
+    assert.ok(batchWsCalls.length >= 2, 'WebSocket bridge must receive chunked batch calls');
     assert.ok(
-      batchWsCalls.every((c) => (c.layerCount ?? 0) <= 3),
-      'Each sequential WebSocket chunk must contain at most 3 layers'
+      batchWsCalls.every((c) => (c.layerCount ?? 0) <= 15),
+      'Each sequential WebSocket chunk must contain at most 15 layers'
     );
 
     const doc = rig.harness.tabs[0];
-    for (let i = 1; i <= 8; i++) {
+    for (let i = 1; i <= 16; i++) {
       assert.ok(
         doc.svgString.includes(`id="Batch_Heavy_Layer_${i}"`),
         `Missing committed layer Batch_Heavy_Layer_${i}`
@@ -816,29 +816,26 @@ test('(e) Pattern documents exempt edge-bleed false positives in audits while cl
     'Pattern document detected by title must be exempt from OUT_OF_BOUNDS_GEOMETRY'
   );
 
-  // Clean export with clipToArtboard: true MUST clip overflowing pattern groups (including transformed right tile) to [0,0,5334,3000]
+  // Strict EPS-10: Clean export NEVER injects #Artboard_Clip <clipPath> and strips data-vm-pattern
   const exported = prepareExportSvg(patternSvg, {
     backgroundMode: 'preserve',
     backgroundColor: '#0F172A',
     clipToArtboard: true,
   });
-  assert.ok(
-    exported.includes('id="Artboard_Clip"'),
-    'Exported pattern SVG must define #Artboard_Clip'
-  );
-  assert.ok(
-    exported.includes('width="5334"') && exported.includes('height="3000"'),
-    'Exported #Artboard_Clip rect must match [0, 0, 5334, 3000]'
+  assert.equal(
+    /<clipPath\b|clip-path=|Artboard_Clip/i.test(exported),
+    false,
+    'Strict EPS-10: Exported pattern SVG must never inject #Artboard_Clip or <clipPath>'
   );
   assert.equal(
     exported.includes('data-vm-pattern'),
     false,
     'Internal data-vm-pattern studio attribute must be stripped from commercial export'
   );
-  // Transformed edge tile must also be wrapped by the artboard clip
-  const clipIdx = exported.indexOf('clip-path="url(#Artboard_Clip)"');
-  const rightTileIdx = exported.indexOf('id="Pattern_Tile_Edge_Right"');
-  assert.ok(clipIdx !== -1 && rightTileIdx > clipIdx, 'Transformed edge-bleeding pattern tile must be inside #Artboard_Clip');
+  assert.ok(
+    exported.includes('id="Pattern_Tile_Edge_Right"'),
+    'Transformed edge-bleeding pattern tile must remain intact in exported SVG'
+  );
 });
 
 // =========================================================================

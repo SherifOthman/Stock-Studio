@@ -349,13 +349,34 @@ test('Task 1: ExportDialog surfaces FAIL on live opacity, PASS info notes on pur
     firstMount.unmount();
   }
 
-  // 2) Clean 100% opaque artwork with a pure <clipPath> info note surfaces PASS (1 info note) and saves cleanly
-  const setupRes = await useStudioStore.getState().dispatchCommand({
+  // 2) Strict EPS-10 Zero-<clipPath>: <clipPath> must also surface Stock Audit: FAIL
+  const clippedRes = await useStudioStore.getState().dispatchCommand({
     type: 'set_document_svg',
     svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
       <defs><clipPath id="card_clip"><rect x="100" y="100" width="400" height="400" /></clipPath></defs>
       <g id="BG_Backdrop"><rect x="0" y="0" width="1000" height="1000" fill="#102030" /></g>
       <g id="Opaque_Card"><rect x="100" y="100" width="400" height="400" fill="#3B82F6" clip-path="url(#card_clip)" /></g>
+    </svg>`,
+  });
+  assert.equal(clippedRes.ok, true);
+  useStudioStore.setState({ exportOpen: true, toastNotice: null });
+  const clipMount = mount(React.createElement(ExportDialog));
+  try {
+    assert.match(
+      document.body.textContent || '',
+      /Stock Audit:\s*FAIL/i,
+      'Export modal badge must flag FAIL when <clipPath> is present'
+    );
+  } finally {
+    clipMount.unmount();
+  }
+
+  // 3) Clean 100% opaque zero-clipPath artwork surfaces Stock Audit: PASS and saves cleanly
+  const setupRes = await useStudioStore.getState().dispatchCommand({
+    type: 'set_document_svg',
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+      <g id="BG_Backdrop"><rect x="0" y="0" width="1000" height="1000" fill="#102030" /></g>
+      <g id="Opaque_Card"><rect x="100" y="100" width="400" height="400" fill="#3B82F6" /></g>
     </svg>`,
   });
   assert.equal(setupRes.ok, true);
@@ -372,8 +393,8 @@ test('Task 1: ExportDialog surfaces FAIL on live opacity, PASS info notes on pur
     const dialogText = document.body.textContent || '';
     assert.match(
       dialogText,
-      /Stock Audit:\s*PASS\s*\(\d+\s*info\s*note/i,
-      'Export modal badge must surface info notes count when audit PASSes with clipPath info note'
+      /Stock Audit:\s*PASS/i,
+      'Export modal badge must surface PASS on clean 100% opaque zero-clipPath artwork'
     );
 
     const downloadBtn = Array.from(document.body.querySelectorAll('button')).find((b) =>

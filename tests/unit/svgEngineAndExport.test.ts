@@ -202,7 +202,7 @@ test('exportCleanSvg: sanitizes base names, strips metadata/comments/data-vm-*, 
   assert.ok(exported.includes('id="used_grad"'), 'Referenced defs must be preserved');
   assert.ok(!exported.includes('id="unused_orphan"'), 'Unreferenced orphan defs must be pruned');
   assert.ok(!exported.includes('Hidden_Draft'), 'Hidden layers must be excluded by default');
-  assert.ok(exported.includes('clip-path='), 'Overflowing artboard geometry must be clipped when clipToArtboard=true');
+  assert.ok(!exported.includes('<clipPath') && !exported.includes('clip-path='), 'Strict EPS-10 export must never synthesize <clipPath> / Artboard_Clip wrappers');
 
   // Including hidden layers retains Hidden_Draft
   const withHidden = exportCleanSvg(svg, {
