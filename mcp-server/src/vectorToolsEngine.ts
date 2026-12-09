@@ -12,6 +12,19 @@ import {
   unitePathItems,
   withPaperScope,
 } from './geometryEngine.js';
+import {
+  buildCylindricalShadingGradDef,
+  buildPerspectiveFaceTemperatureStops,
+  extractInlineDefsSvg,
+  extractRawElementPaintRefs,
+  LightingMoodInput,
+  mixOklabHex,
+  parseHexColorStrict,
+  resolveLightingMood,
+  rgbToHexUpper,
+  sampleOklabRamp,
+  transformGradientForWarp,
+} from './shadingAndLightingEngine.js';
 
 export interface Vec2 {
   x: number;
@@ -222,6 +235,10 @@ export interface Perspective2PtBoxInput {
   };
   /** When true, generates subtle 12–18% lightness-shifted <linearGradient> defs per visible face for atmospheric depth */
   autoGradient?: boolean;
+  /** Optional temperature-shifted lighting mood (preset string or custom key/shadow/bounce hexes) */
+  lightingMood?: LightingMoodInput;
+  /** Which vertical wall faces the primary key light when lightingMood is set (default: 'left') */
+  lightSide?: 'left' | 'right';
   /** Optional deterministic prefix for generated <linearGradient> IDs (derived from targetLayerId on auto-upsert) */
   gradientIdPrefix?: string;
 }
@@ -325,7 +342,8 @@ export function runCreate2PtPerspectiveBox(
     rightQuad.bl,
   ];
 
-  const useAutoGradient = Boolean(input.autoGradient);
+  const resolvedMood = resolveLightingMood(input.lightingMood);
+  const useAutoGradient = Boolean(input.autoGradient) || Boolean(resolvedMood);
   const gradPrefix = sanitizeIdToken(
     input.gradientIdPrefix ||
       `box2pt_${Math.round(frontEdge.x)}_${Math.round(frontEdge.topY)}_${Math.round(frontEdge.bottomY)}`,
@@ -339,7 +357,6 @@ export function runCreate2PtPerspectiveBox(
   ): string => {
     if (!useAutoGradient || !parseHexColor(baseColor)) return baseColor;
     const gradId = `${gradPrefix}_${role}_grad`;
-    // Subtle editorial depth: ~14–16% lightness shift per face
     const cfg: Record<
       typeof role,
       { x1: string; y1: string; x2: string; y2: string; topDelta: number; botDelta: number }
@@ -350,6 +367,22 @@ export function runCreate2PtPerspectiveBox(
       bottom: { x1: '50%', y1: '0%', x2: '50%', y2: '100%', topDelta: -0.03, botDelta: -0.15 },
     };
     const c = cfg[role];
+    if (resolvedMood) {
+      const stops = buildPerspectiveFaceTemperatureStops({
+        baseColor,
+        role,
+        mood: resolvedMood,
+        lightSide: input.lightSide,
+      });
+      defsEntries.push(
+        `<linearGradient id="${escapeXmlAttr(gradId)}" x1="${c.x1}" y1="${c.y1}" x2="${c.x2}" y2="${c.y2}">` +
+          `<stop offset="0%" stop-color="${stops.startHex}" />` +
+          `<stop offset="52%" stop-color="${stops.midHex}" />` +
+          `<stop offset="100%" stop-color="${stops.endHex}" />` +
+          `</linearGradient>`
+      );
+      return `url(#${gradId})`;
+    }
     const startHex = shiftHexLightness(baseColor, c.topDelta);
     const endHex = shiftHexLightness(baseColor, c.botDelta);
     defsEntries.push(
@@ -443,6 +476,12 @@ export function runCreate2PtPerspectiveBox(
 export interface CylinderSpec {
   cx: number;
   radius: number;
+  /** Optional tapered top radius (overrides radius at topY when profile is omitted) */
+  topRadius?: number;
+  /** Optional tapered bottom radius (overrides radius at bottomY when profile is omitted) */
+  bottomRadius?: number;
+  /** Optional multi-station tapered radius profile (matches revolve_profile stations or screen Y values) */
+  profile?: Array<{ y: number; r: number }>;
   topY: number;
   bottomY: number;
   pitchDeg?: number;
@@ -456,8 +495,9 @@ export interface CylinderSpec {
 
 export interface WrapToCylinderResult {
   svg: string;
+  defsSvg?: string;
   paths: string[];
-  /** Exact closed EPS-10 cylindrical body silhouette path matching cx, radius, topY, bottomY, and pitchDeg across ±90° */
+  /** Exact closed EPS-10 cylindrical body silhouette path matching cx, radius/profile, topY, bottomY, and pitchDeg across ±90° */
   silhouetteD: string;
   bbox: GeometryBBox;
   subdivisionCount: number;
@@ -613,12 +653,78 @@ function extractPaperStyle(item: any, fallbackStyle?: GeometryStyleOptions): Geo
   return out;
 }
 
+function buildTaperedCylinderSilhouetteD(
+  cx: number,
+  topY: number,
+  bottomY: number,
+  sinTopPitch: number,
+  sinBottomPitch: number,
+  sampleRadius: (v: number) => number,
+  samples = 16
+): string {
+  const KAPPA = 0.5522847498307936;
+  const rTop = Math.max(0.5, sampleRadius(0));
+  const rBot = Math.max(0.5, sampleRadius(1));
+  const ryTop = rTop * sinTopPitch;
+  const ryBot = rBot * sinBottomPitch;
+  const leftTopX = roundCoord(cx - rTop);
+  const rightTopX = roundCoord(cx + rTop);
+  const leftBotX = roundCoord(cx - rBot);
+  const rightBotX = roundCoord(cx + rBot);
+  const midX = roundCoord(cx);
+
+  const cmds: string[] = [`M ${leftTopX} ${roundCoord(topY)}`];
+  if (Math.abs(ryTop) < 0.01) {
+    cmds.push(`L ${rightTopX} ${roundCoord(topY)}`);
+  } else {
+    const kR = rTop * KAPPA;
+    const kRy = ryTop * KAPPA;
+    cmds.push(
+      `C ${leftTopX} ${roundCoord(topY + kRy)} ${roundCoord(cx - kR)} ${roundCoord(topY + ryTop)} ${midX} ${roundCoord(topY + ryTop)}`,
+      `C ${roundCoord(cx + kR)} ${roundCoord(topY + ryTop)} ${rightTopX} ${roundCoord(topY + kRy)} ${rightTopX} ${roundCoord(topY)}`
+    );
+  }
+
+  for (let i = 1; i <= samples; i++) {
+    const v = i / samples;
+    const y = topY + v * (bottomY - topY);
+    const rv = Math.max(0.5, sampleRadius(v));
+    cmds.push(`L ${roundCoord(cx + rv)} ${roundCoord(y)}`);
+  }
+
+  if (Math.abs(ryBot) < 0.01) {
+    cmds.push(`L ${leftBotX} ${roundCoord(bottomY)}`);
+  } else {
+    const kR = rBot * KAPPA;
+    const kRy = ryBot * KAPPA;
+    cmds.push(
+      `C ${rightBotX} ${roundCoord(bottomY + kRy)} ${roundCoord(cx + kR)} ${roundCoord(bottomY + ryBot)} ${midX} ${roundCoord(bottomY + ryBot)}`,
+      `C ${roundCoord(cx - kR)} ${roundCoord(bottomY + ryBot)} ${leftBotX} ${roundCoord(bottomY + kRy)} ${leftBotX} ${roundCoord(bottomY)}`
+    );
+  }
+
+  for (let i = samples - 1; i >= 0; i--) {
+    const v = i / samples;
+    const y = topY + v * (bottomY - topY);
+    const rv = Math.max(0.5, sampleRadius(v));
+    cmds.push(`L ${roundCoord(cx - rv)} ${roundCoord(y)}`);
+  }
+
+  cmds.push('Z');
+  return cmds.join(' ');
+}
+
 export function runWrapToCylinder(params: {
   input: GeometryPathInput;
   sourceRect: { x: number; y: number; width: number; height: number };
   cylinder: CylinderSpec;
   subdivideTolerancePx?: number;
   style?: GeometryStyleOptions;
+  defsSvg?: string;
+  gradientIdPrefix?: string;
+  applyCylindricalShading?: boolean;
+  lightSide?: 'left' | 'right';
+  lightingMood?: LightingMoodInput;
 }): WrapToCylinderResult {
   const { sourceRect, cylinder } = params;
   if (sourceRect.width <= 0 || sourceRect.height <= 0) {
@@ -655,8 +761,104 @@ export function runWrapToCylinder(params: {
   const spanRad = ((angleEndDeg - angleStartDeg) * Math.PI) / 180;
   const dThetaDsx = spanRad / sourceRect.width;
   const dy0Dsy = (cylinder.bottomY - cylinder.topY) / sourceRect.height;
-  const R = cylinder.radius;
   const HALF_PI = Math.PI / 2;
+
+  // Build tapered radius profile R(v) + exact derivative dR/dv for v in [0, 1] (topY -> bottomY)
+  let profileStations: Array<{ v: number; r: number }> | null = null;
+  let isTapered = false;
+
+  if (cylinder.profile && cylinder.profile.length >= 2) {
+    const valid = cylinder.profile.filter(
+      (s) => Number.isFinite(s.y) && Number.isFinite(s.r) && s.r > 0
+    );
+    if (valid.length >= 2) {
+      const ys = valid.map((s) => s.y);
+      const minY = Math.min(...ys);
+      const maxY = Math.max(...ys);
+      const spanY = Math.max(1e-4, maxY - minY);
+      const cylMinY = Math.min(cylinder.topY, cylinder.bottomY);
+      const cylMaxY = Math.max(cylinder.topY, cylinder.bottomY);
+      const isDirectScreenY = minY >= cylMinY - 5 && maxY <= cylMaxY + 5 && minY > 1;
+      const allNonPositive = valid.every((p) => p.y <= 0) && valid.some((p) => p.y < 0);
+
+      const mapped = valid
+        .map((st) => {
+          let v: number;
+          if (isDirectScreenY) {
+            v = (st.y - cylinder.topY) / (cylinder.bottomY - cylinder.topY);
+          } else if (allNonPositive) {
+            // Negative upward offsets from bottomY (e.g., y=0 at bottom, y=-200 at top)
+            v = (st.y - minY) / spanY;
+          } else {
+            // Standard revolve_profile convention: y=0 at bottom, y=H at top
+            v = (maxY - st.y) / spanY;
+          }
+          return { v: Math.max(0, Math.min(1, v)), r: st.r };
+        })
+        .sort((a, b) => a.v - b.v);
+
+      const deduped: Array<{ v: number; r: number }> = [mapped[0]];
+      for (let i = 1; i < mapped.length; i++) {
+        if (Math.abs(mapped[i].v - deduped[deduped.length - 1].v) > 1e-4) {
+          deduped.push(mapped[i]);
+        } else {
+          deduped[deduped.length - 1] = mapped[i];
+        }
+      }
+      if (deduped.length >= 2) {
+        profileStations = deduped;
+        isTapered = true;
+      }
+    }
+  } else if (
+    (cylinder.topRadius !== undefined && Number.isFinite(cylinder.topRadius) && cylinder.topRadius > 0) ||
+    (cylinder.bottomRadius !== undefined && Number.isFinite(cylinder.bottomRadius) && cylinder.bottomRadius > 0)
+  ) {
+    const rTop =
+      cylinder.topRadius !== undefined && cylinder.topRadius > 0
+        ? cylinder.topRadius
+        : cylinder.radius;
+    const rBot =
+      cylinder.bottomRadius !== undefined && cylinder.bottomRadius > 0
+        ? cylinder.bottomRadius
+        : cylinder.radius;
+    profileStations = [
+      { v: 0, r: rTop },
+      { v: 1, r: rBot },
+    ];
+    isTapered = Math.abs(rTop - rBot) > 1e-4 || Math.abs(rTop - cylinder.radius) > 1e-4;
+  }
+
+  const sampleRadiusAndSlope = (rawV: number): { r: number; drDv: number } => {
+    if (!profileStations) {
+      return { r: cylinder.radius, drDv: 0 };
+    }
+    const v = Math.max(0, Math.min(1, rawV));
+    if (v <= profileStations[0].v) {
+      const a = profileStations[0];
+      const b = profileStations[1];
+      return { r: a.r, drDv: (b.r - a.r) / Math.max(1e-4, b.v - a.v) };
+    }
+    const lastIdx = profileStations.length - 1;
+    if (v >= profileStations[lastIdx].v) {
+      const a = profileStations[lastIdx - 1];
+      const b = profileStations[lastIdx];
+      return { r: b.r, drDv: (b.r - a.r) / Math.max(1e-4, b.v - a.v) };
+    }
+    for (let i = 0; i < lastIdx; i++) {
+      const a = profileStations[i];
+      const b = profileStations[i + 1];
+      if (v >= a.v && v <= b.v) {
+        const dv = Math.max(1e-4, b.v - a.v);
+        const t = (v - a.v) / dv;
+        return {
+          r: a.r + (b.r - a.r) * t,
+          drDv: (b.r - a.r) / dv,
+        };
+      }
+    }
+    return { r: cylinder.radius, drDv: 0 };
+  };
 
   const clampTheta = (rawTheta: number): number =>
     Math.max(-HALF_PI, Math.min(HALF_PI, rawTheta));
@@ -668,10 +870,11 @@ export function runWrapToCylinder(params: {
     const cosT = Math.abs(Math.cos(theta)) < 1e-9 ? 0 : Math.cos(theta);
     const pitchRadV = topPitchRad + dPitchRadDv * v;
     const sinPitchV = Math.sin(pitchRadV);
+    const { r: rV } = sampleRadiusAndSlope(v);
     const y0 = cylinder.topY + v * (cylinder.bottomY - cylinder.topY);
     return {
-      x: cylinder.cx + R * Math.sin(theta),
-      y: y0 + R * sinPitchV * cosT,
+      x: cylinder.cx + rV * Math.sin(theta),
+      y: y0 + rV * sinPitchV * cosT,
     };
   };
 
@@ -680,18 +883,19 @@ export function runWrapToCylinder(params: {
     const v = (p.y - sourceRect.y) / sourceRect.height;
     const rawTheta = startRad + u * spanRad;
     const theta = clampTheta(rawTheta);
-    // Clamp cos(theta) cleanly at ±90° so tangent handles remain exact & bounded without grazing overshoot
     const rawCos = Math.cos(theta);
     const cosT = Math.abs(rawCos) < 1e-9 ? 0 : rawCos;
     const sinT = Math.sin(theta);
     const pitchRadV = topPitchRad + dPitchRadDv * v;
     const sinPitchV = Math.sin(pitchRadV);
     const dSinPitchDv = Math.cos(pitchRadV) * dPitchRadDv;
-    const dXdsx = R * cosT * dThetaDsx;
-    const dYdsx = -R * sinPitchV * sinT * dThetaDsx;
-    const dYdsy = dy0Dsy + (R * cosT * dSinPitchDv) / sourceRect.height;
+    const { r: rV, drDv } = sampleRadiusAndSlope(v);
+    const dXdsx = rV * cosT * dThetaDsx;
+    const dXdsy = (drDv * sinT) / sourceRect.height;
+    const dYdsx = -rV * sinPitchV * sinT * dThetaDsx;
+    const dYdsy = dy0Dsy + ((drDv * sinPitchV + rV * dSinPitchDv) * cosT) / sourceRect.height;
     return {
-      x: dXdsx * vVec.x,
+      x: dXdsx * vVec.x + dXdsy * vVec.y,
       y: dYdsx * vVec.x + dYdsy * vVec.y,
     };
   };
@@ -702,7 +906,6 @@ export function runWrapToCylinder(params: {
     out: CubicPiece2D[],
     stats: { subdivisions: number }
   ): void => {
-    // Convert straight segments to uniform 1/3–2/3 cubics so horizontal edges curve smoothly around the cylinder
     const src: CubicPiece2D = isStraightPiece(rawSrc)
       ? {
           p0: rawSrc.p0,
@@ -725,17 +928,19 @@ export function runWrapToCylinder(params: {
     const jOut = mapTangent(src.p0, hOut);
     const jIn = mapTangent(src.p3, hIn);
 
-    // Clamp tangent handle X strictly inside [cx - R, cx + R] so curves near ±90° never overshoot the silhouette
-    const minCylX = cylinder.cx - R;
-    const maxCylX = cylinder.cx + R;
+    // Clamp tangent handle X strictly inside local [cx - R(v), cx + R(v)] so tapered curves never overshoot silhouette
+    const v0 = (src.p0.y - sourceRect.y) / sourceRect.height;
+    const v3 = (src.p3.y - sourceRect.y) / sourceRect.height;
+    const r0 = sampleRadiusAndSlope(v0).r;
+    const r3 = sampleRadiusAndSlope(v3).r;
     const approx: CubicPiece2D = {
       p0: q0,
       c1: {
-        x: Math.max(minCylX, Math.min(maxCylX, q0.x + jOut.x)),
+        x: Math.max(cylinder.cx - r0, Math.min(cylinder.cx + r0, q0.x + jOut.x)),
         y: q0.y + jOut.y,
       },
       c2: {
-        x: Math.max(minCylX, Math.min(maxCylX, q3.x + jIn.x)),
+        x: Math.max(cylinder.cx - r3, Math.min(cylinder.cx + r3, q3.x + jIn.x)),
         y: q3.y + jIn.y,
       },
       p3: q3,
@@ -749,7 +954,6 @@ export function runWrapToCylinder(params: {
         const err = Math.hypot(truePt.x - approxPt.x, truePt.y - approxPt.y);
         if (err > maxErr) maxErr = err;
       }
-      // Also force a split when a single piece spans > 95° of arc so ±90° quarter-ellipses remain exact
       const spanPieceRad = Math.abs((src.p3.x - src.p0.x) * dThetaDsx);
       if (maxErr > tolerancePx || spanPieceRad > Math.PI * 0.52) {
         stats.subdivisions++;
@@ -775,14 +979,33 @@ export function runWrapToCylinder(params: {
     return cmds.join(' ');
   };
 
-  const silhouetteD = buildCylinderSilhouetteD(
-    cylinder.cx,
-    R,
-    cylinder.topY,
-    cylinder.bottomY,
-    sinTopPitch,
-    sinBottomPitch
+  const silhouetteD = isTapered
+    ? buildTaperedCylinderSilhouetteD(
+        cylinder.cx,
+        cylinder.topY,
+        cylinder.bottomY,
+        sinTopPitch,
+        sinBottomPitch,
+        (v) => sampleRadiusAndSlope(v).r
+      )
+    : buildCylinderSilhouetteD(
+        cylinder.cx,
+        cylinder.radius,
+        cylinder.topY,
+        cylinder.bottomY,
+        sinTopPitch,
+        sinBottomPitch
+      );
+
+  const rawPaintRefs = extractRawElementPaintRefs(params.input.svg);
+  const defsPoolSvg = [params.defsSvg ?? '', extractInlineDefsSvg(params.input.svg)]
+    .filter((s) => s.trim().length > 0)
+    .join('\n');
+  const gradPrefix = sanitizeIdToken(
+    params.gradientIdPrefix || `wcyl_${Math.round(cylinder.cx)}_${Math.round(cylinder.topY)}`,
+    'wcyl'
   );
+  const resolvedMood = resolveLightingMood(params.lightingMood);
 
   return withPaperScope((scope) => {
     const items = importInputToPathItems(scope, params.input);
@@ -794,6 +1017,9 @@ export function runWrapToCylinder(params: {
     const paths: string[] = [];
     const svgParts: string[] = [];
     const allPts: Vec2[] = [];
+    const defsOut: string[] = [];
+    const gradCache = new Map<string, string>();
+    const shadingCache = new Map<string, string>();
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const wrapSinglePath = (p: any): string => {
@@ -815,7 +1041,9 @@ export function runWrapToCylinder(params: {
       return serializePieces(pieces, Boolean(p.closed));
     };
 
-    for (const item of items) {
+    for (let idx = 0; idx < items.length; idx++) {
+      const item = items[idx];
+      const itemSourceBBox = rectToBBox(item.bounds);
       let d = '';
       let isCompound = false;
       if (item.className === 'CompoundPath') {
@@ -834,6 +1062,85 @@ export function runWrapToCylinder(params: {
       const itemStyle = extractPaperStyle(item, params.style);
       if (isCompound) itemStyle.fillRule = 'evenodd';
       const isClosedPath = /[Zz]\s*$/.test(d);
+
+      // 1. Preserve EPS-10-safe <linearGradient> / <radialGradient> url(#...) fills & strokes
+      const rawRef = rawPaintRefs[idx];
+      let preservedFillGrad = false;
+      if (defsPoolSvg && rawRef) {
+        if (!params.style?.fill && rawRef.fill) {
+          const fillUrl = rawRef.fill.match(/^url\(\s*['"]?#([^)'"]+)['"]?\s*\)$/i);
+          if (fillUrl?.[1]) {
+            const newGradId = transformGradientForWarp({
+              rawGradId: fillUrl[1],
+              defsPoolSvg,
+              shapeSourceBBox: itemSourceBBox,
+              mapPoint,
+              idPrefix: gradPrefix,
+              gradCache,
+              defsOut,
+            });
+            if (newGradId) {
+              itemStyle.fill = `url(#${newGradId})`;
+              preservedFillGrad = true;
+            }
+          }
+        }
+        if (!params.style?.stroke && rawRef.stroke) {
+          const strokeUrl = rawRef.stroke.match(/^url\(\s*['"]?#([^)'"]+)['"]?\s*\)$/i);
+          if (strokeUrl?.[1]) {
+            const newGradId = transformGradientForWarp({
+              rawGradId: strokeUrl[1],
+              defsPoolSvg,
+              shapeSourceBBox: itemSourceBBox,
+              mapPoint,
+              idPrefix: gradPrefix,
+              gradCache,
+              defsOut,
+            });
+            if (newGradId) itemStyle.stroke = `url(#${newGradId})`;
+          }
+        }
+      }
+
+      // 2. Optional cylindrical shading for solid-filled closed wrapped shapes (matches revolve_profile lighting)
+      if (
+        params.applyCylindricalShading &&
+        isClosedPath &&
+        !preservedFillGrad &&
+        itemStyle.fill &&
+        itemStyle.fill !== 'none' &&
+        !itemStyle.fill.startsWith('url(')
+      ) {
+        const parsed = parseHexColorStrict(itemStyle.fill);
+        if (parsed) {
+          const baseHex = rgbToHexUpper(parsed.r, parsed.g, parsed.b);
+          const vMid = Math.max(
+            0,
+            Math.min(1, (itemSourceBBox.y + itemSourceBBox.height * 0.5 - sourceRect.y) / sourceRect.height)
+          );
+          const rLocal = Math.max(1, sampleRadiusAndSlope(vMid).r);
+          const midY = cylinder.topY + vMid * (cylinder.bottomY - cylinder.topY);
+          const shadeKey = `${baseHex}|${Math.round(rLocal)}|${params.lightSide ?? 'left'}`;
+          let shadeId = shadingCache.get(shadeKey);
+          if (!shadeId) {
+            shadeId = `${gradPrefix}_sh_${shadingCache.size}`;
+            shadingCache.set(shadeKey, shadeId);
+            defsOut.push(
+              buildCylindricalShadingGradDef({
+                id: shadeId,
+                baseColor: baseHex,
+                minX: cylinder.cx - rLocal,
+                maxX: cylinder.cx + rLocal,
+                midY,
+                lightSide: params.lightSide,
+                mood: resolvedMood,
+              })
+            );
+          }
+          itemStyle.fill = `url(#${shadeId})`;
+        }
+      }
+
       if (!isClosedPath) {
         if (!itemStyle.stroke) {
           itemStyle.stroke =
@@ -852,6 +1159,7 @@ export function runWrapToCylinder(params: {
 
     return {
       svg: svgParts.join('\n'),
+      ...(defsOut.length > 0 ? { defsSvg: defsOut.join('\n') } : {}),
       paths,
       silhouetteD,
       bbox: computePointsBBox(allPts),
@@ -983,6 +1291,10 @@ export function runBlendPaths(params: {
   easing?: BlendEasing;
   colorA?: string;
   colorB?: string;
+  /** Optional multi-stop perceptual OKLab color ramp (overrides colorA/colorB when >= 2 valid colors) */
+  colorStops?: string[];
+  /** Optional stacking order: 'AtoB' (default, pathB on top) or 'BtoA' (pathA on top) */
+  order?: 'AtoB' | 'BtoA';
   opacityA?: number;
   opacityB?: number;
   strokeWidth?: number;
@@ -1090,10 +1402,15 @@ export function runBlendPaths(params: {
     const svgParts: string[] = [];
     const allPts: Vec2[] = [];
 
+    const validColorStops = (params.colorStops ?? []).filter((c) => Boolean(parseHexColorStrict(c)));
+    const useMultiStopOklab = validColorStops.length >= 2;
+
     for (let i = 0; i < steps; i++) {
       const linearT = steps === 1 ? 0 : i / (steps - 1);
       const u = applyBlendEasing(linearT, easing);
-      const stepColor = lerpHexColor(defaultColorA, defaultColorB, u);
+      const stepColor = useMultiStopOklab
+        ? sampleOklabRamp(validColorStops, u)
+        : lerpHexColor(defaultColorA, defaultColorB, u);
 
       const stepPath = new scope.Path({ closed, insert: false });
       if (alignedSegsB) {
@@ -1167,6 +1484,12 @@ export function runBlendPaths(params: {
       svgParts.push(buildPathElement(d, style));
     }
 
+    if (params.order === 'BtoA') {
+      paths.reverse();
+      colors.reverse();
+      svgParts.reverse();
+    }
+
     return {
       svg: svgParts.join('\n'),
       paths,
@@ -1191,6 +1514,14 @@ export interface WaterReflectionSource {
 export interface WaterReflectionShadowZone {
   points: string;
   darkenFactor?: number;
+}
+
+export interface WaterReflectionFadeGradient {
+  topColor: string;
+  bottomColor: string;
+  sunPathX?: number;
+  sunPathColor?: string;
+  sunPathWidthPx?: number;
 }
 
 export interface CreateWaterReflectionResult {
@@ -1481,6 +1812,7 @@ export function runCreateWaterReflection(params: {
   rippleSlices?: number;
   waveAmplitudePx?: number;
   fadeColor?: string;
+  fadeGradient?: WaterReflectionFadeGradient;
   opaqueBake?: boolean;
   shadowZones?: WaterReflectionShadowZone[];
   artboard?: { width: number; height: number };
@@ -2061,6 +2393,42 @@ export function runCreateWaterReflection(params: {
       ? rgbToHex(parsedFade.r, parsedFade.g, parsedFade.b)
       : DEFAULT_REFLECTION_WATER_HEX;
 
+    const fgTopRgb = params.fadeGradient?.topColor
+      ? parseHexColorStrict(params.fadeGradient.topColor)
+      : null;
+    const fgBotRgb = params.fadeGradient?.bottomColor
+      ? parseHexColorStrict(params.fadeGradient.bottomColor)
+      : null;
+    const fgSunRgb = params.fadeGradient?.sunPathColor
+      ? parseHexColorStrict(params.fadeGradient.sunPathColor)
+      : null;
+    const hasFadeGradient = Boolean(fgTopRgb && fgBotRgb);
+    const fgTopHex = fgTopRgb ? rgbToHexUpper(fgTopRgb.r, fgTopRgb.g, fgTopRgb.b) : bakeColor;
+    const fgBotHex = fgBotRgb ? rgbToHexUpper(fgBotRgb.r, fgBotRgb.g, fgBotRgb.b) : bakeColor;
+    const fgSunHex = fgSunRgb ? rgbToHexUpper(fgSunRgb.r, fgSunRgb.g, fgSunRgb.b) : null;
+    const fgSunX =
+      params.fadeGradient?.sunPathX !== undefined && Number.isFinite(params.fadeGradient.sunPathX)
+        ? params.fadeGradient.sunPathX
+        : null;
+    const fgSunWidth = Math.max(
+      24,
+      params.fadeGradient?.sunPathWidthPx ?? Math.max(140, (clipWidth || 800) * 0.14)
+    );
+
+    const evalLocalWaterHex = (xRefl: number, yRefl: number): string => {
+      let localHex = hasFadeGradient
+        ? mixOklabHex(fgTopHex, fgBotHex, evalNormalizedT(yRefl))
+        : bakeColor;
+      if (fgSunX !== null && fgSunHex) {
+        const dx = (xRefl - fgSunX) / fgSunWidth;
+        const influence = Math.exp(-(dx * dx)) * 0.72;
+        if (influence > 0.01) {
+          localHex = mixOklabHex(localHex, fgSunHex, influence);
+        }
+      }
+      return localHex;
+    };
+
     const evalKeepFactor = (yRefl: number): number => {
       const t = evalNormalizedT(yRefl);
       return Math.max(0, Math.min(1, peakOpacity * Math.pow(1 - t, fadeExponent)));
@@ -2106,6 +2474,9 @@ export function runCreateWaterReflection(params: {
 
     const bakeGradientForRecord = (
       rawGradId: string,
+      pathMinX: number,
+      pathMaxX: number,
+      pathMidX: number,
       pathMinY: number,
       pathMaxY: number,
       pathMidY: number,
@@ -2120,8 +2491,9 @@ export function runCreateWaterReflection(params: {
 
       const qMin = Math.round(evalNormalizedT(pathMinY) * 40);
       const qMax = Math.round(evalNormalizedT(pathMaxY) * 40);
+      const qX = fgSunX !== null ? Math.round((pathMidX - fgSunX) / 24) : 0;
       const qAlpha = Math.round(Math.max(0, Math.min(1, pathAlpha)) * 50);
-      const cacheKey = `${rawGradId}|${blendMode}|${qMin}|${qMax}|${qAlpha}`;
+      const cacheKey = `${rawGradId}|${blendMode}|${qMin}|${qMax}|${qX}|${qAlpha}`;
       const cached = bakedGradCache.get(cacheKey);
       if (cached) return cached;
 
@@ -2137,6 +2509,8 @@ export function runCreateWaterReflection(params: {
         attrParts.push(`${attr.name}="${escapeXmlAttr(attr.value)}"`);
       }
 
+      const rawX1 = srcEl.getAttribute('x1');
+      const rawX2 = srcEl.getAttribute('x2');
       const rawY1 = srcEl.getAttribute('y1');
       const rawY2 = srcEl.getAttribute('y2');
       const stops = Array.from(srcEl.children).filter(
@@ -2150,6 +2524,7 @@ export function runCreateWaterReflection(params: {
         const stopColor = getSvgAttrOrStyle(stop, 'stop-color') ?? '#000000';
         const stopOpacity = parseOptionalOpacity(getSvgAttrOrStyle(stop, 'stop-opacity'));
 
+        let stopX = pathMidX;
         let stopY = pathMidY;
         if (isLinear) {
           if (isUserSpace && rawY1 !== null && rawY2 !== null) {
@@ -2164,10 +2539,23 @@ export function runCreateWaterReflection(params: {
             const fracY = p1 + offsetFrac * (p2 - p1);
             stopY = pathMinY + fracY * (pathMaxY - pathMinY);
           }
+          if (isUserSpace && rawX1 !== null && rawX2 !== null) {
+            const x1Num = parseFloat(rawX1);
+            const x2Num = parseFloat(rawX2);
+            if (Number.isFinite(x1Num) && Number.isFinite(x2Num)) {
+              stopX = x1Num + offsetFrac * (x2Num - x1Num);
+            }
+          } else {
+            const px1 = parseUnitOrPercent(rawX1, 0);
+            const px2 = parseUnitOrPercent(rawX2, 1);
+            const fracX = px1 + offsetFrac * (px2 - px1);
+            stopX = pathMinX + fracX * (pathMaxX - pathMinX);
+          }
         }
 
         const keep = evalKeepFactor(stopY) * pathAlpha * stopOpacity;
-        const bakedStopHex = blendCssColorForReflectionMode(stopColor, keep, blendMode, bakeColor);
+        const localWater = evalLocalWaterHex(stopX, stopY);
+        const bakedStopHex = blendCssColorForReflectionMode(stopColor, keep, blendMode, localWater);
         stopMarkupParts.push(
           `<stop offset="${escapeXmlAttr(offsetAttr)}" stop-color="${bakedStopHex}" />`
         );
@@ -2183,6 +2571,9 @@ export function runCreateWaterReflection(params: {
 
     const bakePaintValue = (
       rawPaint: string,
+      pathMinX: number,
+      pathMaxX: number,
+      pathMidX: number,
       pathMinY: number,
       pathMaxY: number,
       pathMidY: number,
@@ -2195,6 +2586,9 @@ export function runCreateWaterReflection(params: {
       if (urlMatch) {
         const bakedGradId = bakeGradientForRecord(
           urlMatch[1],
+          pathMinX,
+          pathMaxX,
+          pathMidX,
           pathMinY,
           pathMaxY,
           pathMidY,
@@ -2204,7 +2598,8 @@ export function runCreateWaterReflection(params: {
         return bakedGradId ? `url(#${bakedGradId})` : trimmed;
       }
       const keep = evalKeepFactor(pathMidY) * pathAlpha;
-      return blendCssColorForReflectionMode(trimmed, keep, blendMode, bakeColor);
+      const localWater = evalLocalWaterHex(pathMidX, pathMidY);
+      return blendCssColorForReflectionMode(trimmed, keep, blendMode, localWater);
     };
 
     // Inspect gradient max stop-opacity so translucent glass tints, glares, light cones,
@@ -2314,7 +2709,8 @@ export function runCreateWaterReflection(params: {
             };
         return { d: res.d, paint: nextPaint };
       } catch {
-        return { d: rawD, paint: { ...paint, opacity: 1 } };
+        // Hardened EPS-10 boundary safety: never leak unclipped paths outside waterline/artboard
+        return null;
       } finally {
         item?.remove?.();
       }
@@ -2363,8 +2759,12 @@ export function runCreateWaterReflection(params: {
             skippedTranslucentOverlayCount++;
           }
 
+          const pathMidX = (rec.minX + rec.maxX) * 0.5;
           const bakedFill = bakePaintValue(
             effectiveFill,
+            rec.minX,
+            rec.maxX,
+            pathMidX,
             rec.minY,
             rec.maxY,
             rec.midY,
@@ -2375,6 +2775,9 @@ export function runCreateWaterReflection(params: {
             effectiveStroke && effectiveStroke.toLowerCase() !== 'none'
               ? bakePaintValue(
                   effectiveStroke,
+                  rec.minX,
+                  rec.maxX,
+                  pathMidX,
                   rec.minY,
                   rec.maxY,
                   rec.midY,

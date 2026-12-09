@@ -37,6 +37,12 @@ import {
   runCreateWaterReflection,
   runWrapToCylinder,
 } from './vectorToolsEngine.js';
+import { runCarveShadedRegion } from './shadingAndLightingEngine.js';
+import {
+  runGenerateBotanicalCluster,
+  runGenerateSurfaceDetail,
+  runGenerateTerrainStrata,
+} from './detailGeneratorsEngine.js';
 import {
   getInspectionShotsDir,
   saveInspectionShotsToDisk,
@@ -56,72 +62,58 @@ const REPO_ROOT = resolveRepoRoot(__dirname);
 const KIT_DIR = path.join(REPO_ROOT, 'workspace', 'my-kit');
 
 /**
- * Official MCP Server Instructions — VectorMotion Studio v1.0 (Freedom-First + Strict EPS-10).
+ * Official MCP Server Instructions — VectorMotion Studio v2.0 (Illustrator-Grade Craft + Strict 100% Opaque EPS-10).
  */
-export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MCP Server v1.0 for commercial Adobe Illustrator SVG / .AI / EPS-10 production (Adobe Stock, Freepik & Shutterstock Pure Vector Standard — Strict 100% Opaque EPS-10 + Designer-Grade Layer/Group Hygiene).
+export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MCP Server v2.0 for commercial Adobe Illustrator SVG / .AI / EPS-10 production (Adobe Stock, Freepik & Shutterstock Pure Vector Standard — Strict 100% Opaque EPS-10 + ZERO <clipPath> + Designer-Grade Layer Hygiene).
 
-## 1. Full Creative Freedom, Buyer-Ready Layering & Commercial Hygiene (Phase 2)
-- No forced flat-2D or template style. Draw freely with \`batch_upsert_layers\` / \`upsert_layer\` using smooth cubic/quadratic Bézier curves (\`C\`/\`Q\`), rich multi-stop opaque gradients, organic forms, and fine detail appropriate to the user's request.
-- **LOGICAL BUYER-READY LAYER HIERARCHY & SEMANTIC GROUPING (WARN if violated):**
-  - Every top-level \`<g id="...">\` MUST have a unique, descriptive English semantic ID (e.g., \`BG_Sky\`, \`BG_Environment\`, \`Hero_Cabin\`, \`Prop_Lantern\`, \`Midground_Trees\`, \`FG_Foliage\`). NEVER use generic names (\`Layer_1\`, \`Layer_6\`, \`Group_2\`, \`Asset_*\`, \`Item_1\`) or duplicate \`id\` values.
-  - Keep every standalone prop **self-contained** with its sub-parts and opaque cast shadow inside ONE semantic parent \`<g id="...">\` via \`parentId\` or \`group_layers\` so buyers can click and move one prop cleanly in Illustrator. NEVER leave loose root-level \`Shadow_*\` layers or split prop fragments at root level.
-  - Keep flat single-shape layers flat (NO redundant single-child wrapper \`<g>\` without transform/clip).
-- **CLEAN GEOMETRY HYGIENE (Adobe Stock, Freepik & Shutterstock):**
-  - ZERO hidden elements (\`display="none"\`, \`visibility="hidden"\`, \`visibility="collapse"\`, or inline style equivalents) left behind in artwork.
-  - ZERO stray single-point paths (\`d="M x y"\` with no draw segments), ZERO empty paths (\`d=""\`), ZERO zero-area primitives (\`width="0"\`, \`r="0"\`, \`rx="0"\`, zero-length \`<line>\`), and ZERO unpainted ghost shapes (\`fill="none"\` with no visible stroke).
-  - ALWAYS close filled shapes cleanly: end every filled \`<path>\` with \`Z\` (blocking \`FAIL\`), and use closed \`<polygon>\` instead of filled open \`<polyline>\` (Shutterstock \`WARN\`). Set \`fill="none"\` for open strokes.
-  - NEVER end stroked paths directly on artboard boundary edges — keep strokes and geometry cleanly inside \`[0..width, 0..height]\` so Illustrator's EPS \`%%BoundingBox\` lands strictly on exact artboard dimensions (e.g. \`5334×3000\`).
-- **PROPORTIONAL SHADING & EFFECT RESTRAINT:** Apply opaque gradients, surface-blended shadows, opaque glows, and 3D helpers strictly in proportion to the scene's lighting, scale, and visual style.
-- **LEGACY SAFETY BACKUP:** Always call \`batch_gallery_prep\` (which creates backups automatically) or \`backup_gallery_project\` BEFORE modifying any existing/legacy gallery project so a timestamped JSON copy is safely preserved in \`workspace/backups/\`.
-- Check open tabs (\`list_document_tabs\` / \`inspect_scene\`) and the saved Project Gallery (\`list_gallery_projects\` / \`inspect_gallery_project\`) before starting a new illustration; open a fresh tab with \`create_document_tab\` for brand-new ideas, or call \`open_gallery_project\` / \`batch_gallery_prep\` to reopen saved projects. Gallery access is strictly read / inspect / backup / reopen-only (default artboard \`5334×3000\`, \`16:9-4k\`).
+## 1. Full Creative Freedom, Buyer-Ready Layering & Commercial Hygiene
+- Draw freely with \`batch_upsert_layers\` / \`upsert_layer\` using smooth cubic/quadratic Bézier curves (\`C\`/\`Q\`), rich multi-stop opaque gradients, temperature-shifted lighting, and organic detail tailored to the brief. Never settle for flat stacked primitives when craft tools can sculpt realistic volume and texture.
+- **LOGICAL BUYER-READY LAYER HIERARCHY (WARN if violated):**
+  - Every top-level \`<g id="...">\` MUST have a unique, descriptive English semantic ID (\`BG_Sky\`, \`BG_Cliffs\`, \`Hero_Villa\`, \`Prop_OliveTree\`, \`FG_Terrace\`). NEVER use generic names (\`Layer_1\`, \`Group_2\`, \`Asset_*\`, \`Item_1\`) or duplicate IDs.
+  - Nest each standalone prop with its sub-parts and opaque cast shadow inside ONE semantic parent \`<g id="...">\` via \`parentId\` or \`group_layers\` so buyers can move one prop cleanly in Illustrator. Keep single-shape layers flat (no redundant single-child \`<g>\` wrappers).
+- **CLEAN GEOMETRY HYGIENE:**
+  - ZERO hidden elements (\`display="none"\`, \`visibility="hidden"\`), ZERO stray single-point/empty paths, ZERO zero-area primitives, ZERO unpainted ghost shapes.
+  - ALWAYS close filled \`<path>\` with \`Z\` (use closed \`<polygon>\` instead of filled \`<polyline>\`; set \`fill="none"\` on open strokes).
+  - Keep ALL geometry and strokes strictly inside \`[0..width, 0..height]\` (default \`5334×3000\`, \`16:9-4k\`).
+- **GALLERY SAFETY:** Check open tabs (\`list_document_tabs\` / \`inspect_scene\`) before starting new artwork; open a fresh tab with \`create_document_tab\` rather than wiping existing art. Always call \`batch_gallery_prep\` or \`backup_gallery_project\` BEFORE modifying any saved gallery project.
 
-## 2. Mandatory 100% Opaque EPS-10 Rules & Lighting Craft (Phase 1 + Hard Bans)
-- **HARD BANS (Audit = \`FAIL\`, Export = HARD-BLOCKED across ALL FAIL codes):**
-  - NO live transparency of any kind: \`opacity < 1\`, \`fill-opacity < 1\`, \`stroke-opacity < 1\`, \`stop-opacity < 1\`, \`rgba()\`, \`#RGBA\`, \`#RRGGBBAA\`, or \`transparent\`.
-  - NO CSS \`mix-blend-mode\` (\`screen\`, \`multiply\`, \`overlay\`, etc.) and NO legacy \`*_Screen\` / \`*_Multiply\` blend naming conventions.
-  - NO \`<clipPath>\` / \`clip-path\`, NO \`<filter>\`, \`<fe*>\` blurs/drop-shadows, \`<mask>\`, \`<image>\`, or live \`<text>\`/\`<tspan>\`.
-  - NO \`<use>\`, \`<symbol>\`, or \`<pattern>\` paint servers (expand all repeated motifs into plain inline vector paths — note \`data-vm-pattern="true"\` seamless-pattern document metadata is allowed and distinct from SVG \`<pattern>\` fills).
-  - NO unclosed filled \`<path>\` (must end with \`Z\`), NO empty \`<path d="">\`, and NO broken \`url(#id)\` references.
-- **RADIAL GRADIENTS — ZERO FOCAL OFFSET:** NEVER set \`fx\` different from \`cx\` or \`fy\` different from \`cy\` on any \`<radialGradient>\` (Illustrator inverts \`fy - cy\` on SVG import and displaces glows off-canvas). Always omit \`fx\`/\`fy\` and center \`cx\`/\`cy\`/\`r\` directly on the light source.
-- **GRADIENT STROKES — FORBIDDEN:** NEVER apply \`stroke="url(#...)"\` to open or stroked paths (Illustrator's Expand Stroke breaks gradient matrices). Use closed tapered filled \`<path>\` shapes (\`spline_path(..., expandToFilledShape: true)\`) or solid \`#RRGGBB\` strokes instead.
-- **5 OPAQUE EPS-10 LIGHTING & SHADOW CRAFT RULES (Mandatory):**
-  1. **No Floating Glow Discs (Baked Surface Glow):** NEVER place standalone \`<circle>\`/\`<ellipse>\` radial glows over gradient walls, skies, floors, or water (an opaque single-hex edge clashes against varying gradients). Bake warm/cool light directly into the receiving surface's own \`<radialGradient gradientUnits="userSpaceOnUse">\` centered on the light source (\`cx\`/\`cy\`/\`r\`, zero \`fx\`/\`fy\` offset). Split multi-pane windows along mullions so each pane carries its own baked radial gradient; bake soffit/recessed downlights into the upper shadow/concrete band.
-  2. **Geometric Texture Darkening Under Opaque Shadows (ZERO \`<clipPath>\`):** Match the outer stop of opaque shadow gradients to the exact local surface hex so edges dissolve cleanly. When an opaque shadow crosses surface seams or textures (wood planks, deck slats, concrete joints, floor tiles), call \`project_shadow(..., preserveTexture: true, textureLinesLayerId: "<seams-only-layer>")\` — ALWAYS pass a seams/texture-lines layer rather than a full floor/deck base slab (intersecting lines are mathematically trimmed/intersected against the shadow polygon via Paper.js and darkened ~28% with ZERO \`<clipPath>\`).
-  3. **No Flat Slab Shadows Over Water Reflections (ZERO \`<clipPath>\`):** NEVER place a wide solid opaque dark polygon over \`Lake_*Reflection\` layers (it erases ripples and reflections). Use tight contact shadows strictly under overhanging beams/aprons, OR darken reflections directly inside the reflection pass via \`create_water_reflection(..., opaqueBake: true, shadowZones: [...])\` (mathematically clipped pure vector paths with ZERO \`<clipPath>\`).
-  4. **Strict Artboard Bounds (Geometric Trimming):** NEVER leave path vertices, strokes, or Bézier control points extending outside \`[0..width, 0..height]\`; mathematically trim/clip geometry to artboard bounds (\`clip_layer_to_artboard\`, pure Paper.js boolean intersection — NEVER \`<clipPath>\` / \`Artboard_Clip\`).
-  5. **Glass & Cross-Object Sunlight:** Use crisp layered opaque vector geometry (pre-tinted opaque glass gradients, bright opaque bevel/rim strips) and paint cross-object sunlit zones directly onto each receiving surface instead of draping translucent washes across contrasting walls/furniture.
+## 2. Mandatory 100% Opaque EPS-10 Rules & Lighting Craft (Hard Bans)
+- **HARD BANS (Audit = \`FAIL\`, Export = HARD-BLOCKED):**
+  - ZERO live transparency: \`opacity < 1\`, \`fill-opacity < 1\`, \`stroke-opacity < 1\`, \`stop-opacity < 1\`, \`rgba()\`, \`#RGBA\`, \`#RRGGBBAA\`, or \`transparent\`.
+  - ZERO CSS \`mix-blend-mode\` (\`screen\`, \`multiply\`, \`overlay\`, etc.) and ZERO legacy \`*_Screen\` / \`*_Multiply\` markers.
+  - ZERO \`<clipPath>\` / \`clip-path\` (ALL clipping is pure Paper.js boolean intersection), ZERO \`<filter>\`/\`<fe*>\`, ZERO \`<mask>\`, ZERO \`<image>\`, ZERO live \`<text>\`/\`<tspan>\`.
+  - ZERO \`<use>\`, \`<symbol>\`, or \`<pattern>\` paint servers (expand repeated motifs into plain inline vector paths — \`data-vm-pattern="true"\` seamless-pattern metadata is separate and allowed).
+  - ZERO unclosed filled \`<path>\`, ZERO \`stroke="url(#...)"\`, ZERO broken \`url(#id)\` references, and NEVER offset \`<radialGradient>\` \`fx\`/\`fy\` from \`cx\`/\`cy\` (omit \`fx\`/\`fy\` completely).
+- **5 OPAQUE EPS-10 LIGHTING & SHADOW CRAFT RULES:**
+  1. **No Floating Glow Discs (Baked Surface Glow):** Bake warm/cool light directly into the receiving surface's own \`<radialGradient gradientUnits="userSpaceOnUse">\` (\`cx\`/\`cy\`/\`r\`, zero \`fx\`/\`fy\`). Split multi-pane windows along mullions so each pane carries its own baked radial gradient.
+  2. **Geometric Texture Darkening Under Shadows:** Match outer shadow gradient stops to the local surface hex. When shadows cross planks/tiles/seams, call \`project_shadow(preserveTexture: true, textureLinesLayerId: "<seams-only-layer>")\` — Paper.js trims & darkens intersecting lines with ZERO \`<clipPath>\`.
+  3. **No Flat Slab Shadows Over Water Reflections:** Darken reflections directly inside \`create_water_reflection(..., shadowZones: [...])\` (Paper.js geometric intersection, ZERO \`<clipPath>\`) instead of slapping dark opaque slabs over water.
+  4. **Strict Artboard Bounds (Geometric Trimming):** Trim any overflowing paths via \`clip_layer_to_artboard\` (pure Paper.js boolean intersection, ZERO \`<clipPath>\`).
+  5. **Warm-Key / Cool-Shadow Temperature Discipline:** Never shade by only darkening hex toward muddy grey. Use \`lightingMood\` (\`'golden-hour' | 'cool-daylight' | 'overcast' | 'studio-warm' | 'moonlight'\` or custom \`{ keyLightHex, ambientShadowHex, bounceHex }\`) and OKLab multi-stop ramps so lit faces shift warm and shadows shift cool with bounced ambient fill.
 
-## 3. Exact Tool Usage Expectations (All 100% Opaque Pure Vector)
-- \`project_shadow\`: Solid flat-base objects only (\`blendMode: "opaque"\` always default even when \`surfaceColor\` is omitted, \`softFalloff: true\` 100% opaque directional gradient by default, \`contactBoost: false\` default). ALWAYS pass \`surfaceColor: "#RRGGBB"\` matching the floor/table surface, pass \`preserveTexture: true\` + \`textureLinesLayerId: "<seams-only-layer>"\` (pass the seams/plank-lines layer, NOT the full base floor slab) whenever crossing textured floors/decks, and pass \`parentId\` so the shadow stays nested inside its parent prop \`<g>\`.
-- \`create_water_reflection\`: Always use for waterfront reflections (\`opaqueBake: true\` default — zero opacity, zero blend modes, clamped strictly inside artboard bounds). Pass \`shadowZones: [{ points: "...", darkenFactor: 0.30 }]\` to shade reflections under overhangs/piers via single-level sibling clipPaths (zero nested clipping masks). **NO MANUAL REWRITES:** Never manually rewrite heavy Bézier markup produced by \`create_water_reflection\`; leave it intact or re-invoke it.
-- \`bake_layer_opaque\`: Use to surgically pre-blend legacy \`opacity < 1\`, \`fill-opacity\`, \`stroke-opacity\`, \`rgba()\`, \`stop-opacity < 1\`, and \`mix-blend-mode\` (\`multiply\` / \`screen\`) on specific layers against each layer's exact local \`targetBgHex\` without flattening the whole canvas to one color.
-- \`batch_patch_documents\` / \`batch_upsert_layers\`: Prefer surgical layer & \`<defs>\` patching (with \`removeDefIds\` and \`pruneUnusedDefs: true\`) over \`set_document_svg\` so existing layer trees stay intact (zero \`*_Part_1\` splits) and leftover legacy \`*_Screen\`/\`*_Multiply\` gradients in \`<defs>\` are automatically cleaned.
-- \`revolve_profile\`: Use for 3D turned/cylindrical vessels (pots, vases, glasses, bottles, lanterns), nesting vessel + sub-parts inside ONE semantic top-level prop \`<g>\` via \`parentId\`. Pass \`backdropColor\` for \`material: "glass"\`, and use \`rimSandwich\` Z-order for open vessels holding stems/tools.
-- \`wrap_to_cylinder\`, \`project_to_quad\`, \`spline_path\`: Use \`bottomPitchDeg: 0\` with negative top \`pitchDeg\` for tall towers on a flat ground line; pass \`expandToFilledShape: true\` to \`spline_path\` whenever applying gradient fills.
-- Structural box/mount/extrude helpers (\`create_perspective_box\`, \`create_2pt_perspective_box\`, \`mount_on_plane\`, \`extrude_path\`) are strictly OPTIONAL. Keep roof soffits behind upper-floor walls so they never slice across upper windows.
-
-- **PRECISION PLACEMENT & LAYOUT ACCURACY (0ms, 100% EPS-10 Safe):**
-  - Use \`fit_or_align_to_target\` to mathematically center, flush-align, fit inside padding, or geometrically intersect (\`clipToTarget: true\` via Paper.js, ZERO \`<clipPath>\`) inner artwork against any target layer or rect (including rounded \`targetRect\` with \`rx\`/\`ry\` and transformed \`parentId\` containers) instead of hand-guessing coordinates.
-  - Run \`audit_layout_precision\` (or \`audit_seams({ includeLayoutPrecision: true })\`) for 0ms deterministic detection of \`CONTAINMENT_OVERFLOW\`, \`ROUNDED_CORNER_BLEED\`, \`FLUSH_EDGE_UNDERFLOW\`, \`CENTER_ALIGNMENT_DRIFT\`, \`GRID_ALIGNMENT_DRIFT\`, and opt-in \`BILATERAL_ASYMMETRY\`. Use optional authoring tags \`data-vm-inside="parentId"\`, \`data-vm-flush="top|bottom|left|right|all"\`, \`data-vm-symmetric="x|y"\`, and \`data-vm-grid="groupName"\` for strict verification — \`export_clean_svg\` strips all \`data-vm-*\` attributes automatically.
-  - \`request_visual_inspection\` renders high-contrast non-occluding artboard-pixel rulers by default (\`showRulers: true\` on every shot; pass \`showBboxLabels: true\` when diagnosing crowded layouts) so visual coordinates can be read directly from screenshots without guesswork.
+## 3. Illustrator-Grade Craft Playbook (How to Combine Phase 2 Tools)
+- **Form Sculpting & Clip-Shading (\`carve_shaded_region\`):** Instead of stacking flat shapes or hand-tracing curved seams, pass any host silhouette (\`host\`) + multiple oversized shadow, terminator, bounce-light, and rim-highlight \`overlays\` (solid \`#RRGGBB\` OR \`url(#...)\` gradients) into \`carve_shaded_region\` to geometrically intersect or subtract them flush inside the host with ZERO \`<clipPath>\` and automatic artboard clamping.
+- **Turned 3D Vessels & Architecture (\`revolve_profile\`, \`create_2pt_perspective_box\`):** Pass \`lightingMood\` (and \`lightSide\`) to automatically generate temperature-shifted warm-key / cool-shadow / reflected-bounce cylindrical and architectural gradients instead of flat monochrome tints. Nest vessel + contents + \`rimSandwich\` + shadow inside one \`parentId\` prop group.
+- **Tapered Wrapping & Gradient-Preserving Perspective (\`wrap_to_cylinder\`, \`project_to_quad\`):**
+  - \`wrap_to_cylinder\` now accepts tapered \`cylinder.profile\` (matching \`revolve_profile\` stations) or \`topRadius\`/\`bottomRadius\`, preserves source \`url(#...)\` linear/radial gradients across the wrap, and supports \`applyCylindricalShading: true\` (+ \`lightingMood\`) so wrapped labels/windows shade seamlessly with the host vessel/tower. Use \`bottomPitchDeg: 0\` with negative \`pitchDeg\` for tall towers on flat ground.
+  - \`project_to_quad\` automatically preserves and transforms source \`url(#...)\` \`<linearGradient>\` and isotropic \`<radialGradient>\` fills (zero \`fx\`/\`fy\`, zero \`gradientTransform\`) across 2-point/3-point walls and floors.
+- **Perceptual Color Blends (\`blend_paths\`):** Pass \`colorStops: ["#...", "#...", "#..."]\` for vibrant multi-stop OKLab color ramps (sunlit ridges, atmospheric ribbons, stepped architectural ribs) and \`order: "BtoA"\` to stack \`pathA\` on top when needed.
+- **Waterfront Reflections v2 (\`create_water_reflection\`):** Pass \`fadeGradient: { topColor, bottomColor, sunPathX?, sunPathColor?, sunPathWidthPx? }\` so reflected ripples blend seamlessly into vertically graded water and glow warmer across the sun reflection corridor — 100% opaque, auto-ordered below the lowest-Z source layer, ZERO \`<clipPath>\`. Never manually rewrite its generated Bézier paths.
+- **Deterministic Procedural Detail Generators (Anchor-Capped, 100% Opaque, Artboard-Clamped):**
+  - \`generate_botanical_cluster\`: Generates organic depth-layered foliage (\`olive | oak | pine | cypress | bougainvillea | palm\`) in 4 semantic groups (\`deep-core\`, \`mid-clusters\`, \`silhouette-leaves\`, \`sun-rim-leaves\`) instead of flat circle trees.
+  - \`generate_surface_detail\`: Generates perspective-projected (\`targetQuad\`) or silhouette-clipped (\`host\`) architectural textures (\`terracotta_tiles | ashlar_stone | cobble_stone | wood_planks | shutter_louvers\`) with subtle OKLab color variation and crisp mortar/shadow crevices.
+  - \`generate_terrain_strata\`: Generates chiseled rock cliffs, mountain ridges, and layered canyon strata from \`ridgePoints\` + \`baseY\` or a closed \`host\` silhouette with directional sunlit facets, shadow crevices, and rim-lit ridges.
+  - Default caps are \`maxPaths: 120, maxAnchors: 1600\` per call (compact 1–2 decimal coordinates) so SVGs stay lightweight and fast in Adobe Illustrator.
+- **Precision Placement, Shadows & Opaque Baking:** Use \`fit_or_align_to_target\` (with Paper.js geometric \`clipToTarget: true\`, ZERO \`<clipPath>\`), \`project_shadow\`, \`bake_layer_opaque\`, \`spline_path(expandToFilledShape: true)\`, \`boolean_path\`, \`round_and_offset\`, \`mirror_and_array\`, and \`expand_stroke\`.
 
 ## 4. Standard Commercial Stock Workflows & Mandatory Verification Gate
-- **(a) High-Throughput Batch Cleanup Workflow (Recommended: 3–5 projects/tabs per batch, max 10):**
-  1. Call \`batch_gallery_prep({ projectIds })\` — sequentially backs up each project to \`workspace/backups/\`, opens tabs, runs shared stock + seam audits in Node, and returns compact \`defsSvg\`, \`backdropColors\`, and **ONLY** \`dirtyLayers\` (clean layer markup omitted).
-  2. Fix dirty layers surgically: use \`bake_layer_opaque\` for local-hex opacity & \`multiply\`/\`screen\` baking, \`batch_patch_documents\` (auto-pruning orphaned legacy \`<defs>\` without splitting groups) for multi-tab layer/defs fixes, plus \`project_shadow\` / \`create_water_reflection(opaqueBake: true, shadowZones: [...])\` where appropriate.
-  3. Call \`batch_finalize_tabs({ tabIds })\` — runs BOTH stock + seam audits sequentially per tab in Node, strictly blocks on \`failCount > 0\` (and \`warnCount > 0\` if \`strictWarnings: true\`; never bypasses with \`allowLegacyUnsafe\`), validates clean SVG export in memory (keeping Gallery Auto-Save intact without writing disk \`.svg\` files), and auto-captures 1 clean full-scene overview shot per passing tab to \`inspection-shots/\` (\`showRulers: false\`) whenever \`failCount === 0 && highSeamDefectCount === 0\`.
-  4. Call \`batch_update_tabs({ updates })\` to set tab statuses (\`'none' | 'in_progress' | 'ready' | 'needs_attention'\`), reorder (\`moveToFront\` / \`moveToBack\` / \`toIndex\`), or rename tabs cleanly in one call.
+- **(a) High-Throughput Batch Cleanup (3–5 tabs/batch, max 10):** \`batch_gallery_prep\` -> \`bake_layer_opaque\` + \`batch_patch_documents\` (up to 15 layers/chunk, auto-pruning orphan \`<defs>\`) -> \`batch_finalize_tabs\` -> \`batch_update_tabs\`.
 - **(b) New Commercial Stock Illustration:**
-  1. Confirm tab/artboard (\`16:9-4k\` = \`5334×3000\` default unless requested otherwise) and palette.
-  2. Build semantic, self-contained top-level prop \`<g id="...">\` layers (prop + its opaque cast shadow grouped via \`parentId\`; never \`Layer_N\`/\`Group_N\`). Use \`fit_or_align_to_target\` for exact centering, flush edges, padding fits, and rounded container clipping.
-  3. Apply 100% opaque craft: Baked Surface Glow, \`project_shadow(preserveTexture: true, textureLinesLayerId: "<seams-only-layer>")\`, \`create_water_reflection(opaqueBake: true, shadowZones: [...])\`, and geometric \`[0..width, 0..height]\` bounds trimming.
-  4. Run \`run_stock_audit\` (MUST return \`status: "PASS"\`, \`0 FAIL\`, \`0 WARN\`) + \`audit_seams\` + \`audit_layout_precision\` + \`request_visual_inspection\` (1 full overview + close-ups up to 10-shot budget, with artboard coordinate rulers ON by default). Pause for screenshots and Pass 2 verification before finishing.
-  5. Export via \`export_clean_svg\` (strict all-FAIL opaque gate, no \`allowLegacyUnsafe\`).
-- **(c) Single-File Legacy File Cleanup Workflow:**
-  1. Call \`backup_gallery_project\` FIRST (or \`batch_gallery_prep\` for 2+ files).
-  2. Replace translucent/floating glows with **Baked Surface Glow**, bake local translucent/multiply/screen layers with \`bake_layer_opaque\`, replace translucent/flat shadows with **Clipped Texture Darkening** (\`project_shadow\` with \`preserveTexture: true\`), and regenerate water reflections with \`create_water_reflection(opaqueBake: true, shadowZones: [...])\`.
-  3. Fix commercial hygiene: rename generic \`Layer_N\`/\`Group_N\` IDs, group loose shadows with props, remove hidden/stray/zero-area/ghost items, expand any \`<use>\`/\`<symbol>\`/\`<pattern>\`, close all filled paths with \`Z\`, prune unused legacy \`<defs>\`, and trim geometry inside \`[0..width, 0..height]\`.
-  4. Verify \`run_stock_audit\` returns \`0 FAIL / 0 WARN\` + \`audit_seams\` + \`audit_layout_precision\` + visual inspection, then export strictly via \`export_clean_svg\` (without \`allowLegacyUnsafe\`).`;
+  1. Confirm fresh tab & artboard (\`5334×3000\`, \`16:9-4k\` default) and cohesive lighting mood / palette.
+  2. Build semantic self-contained prop groups (\`parentId\`), combining procedural detail generators, \`carve_shaded_region\`, temperature-shifted \`revolve_profile\`/\`create_2pt_perspective_box\`, tapered \`wrap_to_cylinder\`, \`project_to_quad\`, \`project_shadow\`, and \`create_water_reflection\`.
+  3. Run \`run_stock_audit\` (\`0 FAIL\`, \`0 WARN\`) + \`audit_seams\` + \`audit_layout_precision\` + \`request_visual_inspection\` (1 full overview + close-ups up to 10-shot budget, rulers ON by default). Pause for screenshots and Pass 2 verification before finishing.
+  4. Export via \`export_clean_svg\` (strict all-FAIL opaque gate, never pass \`allowLegacyUnsafe\`).
+- **(c) Legacy File Cleanup (Single File):** \`backup_gallery_project\` FIRST -> Baked Surface Glow + \`bake_layer_opaque\` + geometric \`project_shadow\`/\`create_water_reflection\` + hygiene fixes -> verify \`0 FAIL / 0 WARN\` + visual inspection -> \`export_clean_svg\`.`;
 
 const NonZeroScaleSchema = z
   .number()
@@ -145,6 +137,16 @@ const ArtboardPresetSchema = z.enum([
   '4:3-4k',
   '1:1-3k',
   '9:16-4k',
+]);
+
+const LightingMoodSchema = z.union([
+  z.enum(['golden-hour', 'cool-daylight', 'overcast', 'studio-warm', 'moonlight']),
+  z.object({
+    keyLightHex: z.string().describe('Primary key-light tint #RRGGBB (e.g., #FFD27D for warm sun).'),
+    ambientShadowHex: z.string().describe('Cool/ambient shadow tint #RRGGBB (e.g., #2C3E7A).'),
+    bounceHex: z.string().optional().describe('Optional reflected bounce-light tint #RRGGBB on the shadow rim.'),
+    intensity: z.number().min(0.15).max(1.0).optional().describe('Temperature-shift strength 0.15..1.0 (default 0.65).'),
+  }),
 ]);
 
 const OptionalTabIdField = {
@@ -1981,7 +1983,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'export_clean_svg',
-    'Export the target Vector document as a 100% opaque commercial Adobe Illustrator SVG (`backgroundMode: "solid"` default, exact nested semantic top-level group IDs, pure transforms, per-layer `[0, 0, width, height]` artboard clipping with zero bleed, polygon/path clipPath recognition, full hidden-element pruning including hidden leaves and inline CSS, pruned orphan `<defs>`, and stripped internal `data-vm-*` metadata). HARD-BLOCKED BY DEFAULT: refuses export (`isError: true`) if ANY stock audit `FAIL` remains (live transparency `opacity < 1`/`stop-opacity < 1`/`rgba()`, `mix-blend-mode`, `*_Screen`/`*_Multiply`, `<mask>`, `<filter>`, `<use>`/`<symbol>`, `<pattern>` paint servers, live `<text>`, embedded rasters, unclosed filled `<path>`, empty geometry, or broken `url(#...)`), unless `allowLegacyUnsafe: true` is explicitly passed for inspecting/archiving uncleaned legacy files. For multi-tab batches, prefer `batch_finalize_tabs`.',
+    'Export the target Vector document as a 100% opaque commercial Adobe Illustrator SVG (`backgroundMode: "solid"` default, exact nested semantic top-level group IDs, pure transforms, strictly ZERO `<clipPath>`, full hidden-element pruning including hidden leaves and inline CSS, pruned orphan `<defs>`, and stripped internal `data-vm-*` metadata). HARD-BLOCKED BY DEFAULT: refuses export (`isError: true`) if ANY stock audit `FAIL` remains (live transparency `opacity < 1`/`stop-opacity < 1`/`rgba()`, `mix-blend-mode`, `*_Screen`/`*_Multiply`, `<clipPath>`/`clip-path`, `<mask>`, `<filter>`, `<use>`/`<symbol>`, `<pattern>` paint servers, live `<text>`, embedded rasters, unclosed filled `<path>`, empty geometry, or broken `url(#...)`), unless `allowLegacyUnsafe: true` is explicitly passed for inspecting/archiving uncleaned legacy files. For multi-tab batches, prefer `batch_finalize_tabs`.',
     {
       ...OptionalTabIdField,
       backgroundMode: z.enum(['solid', 'transparent']).optional(),
@@ -2501,7 +2503,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.1b clip_layer_to_artboard
   studioServer.tool(
     'clip_layer_to_artboard',
-    'Trim or clip overflowing vector geometry strictly inside the document artboard `[0, 0, width, height]` on non-pattern documents (`isPattern !== true`), or on pattern documents when `forceOnPattern: true` is passed. In default `mode: "boolean"`, geometrically intersects overflowing closed filled paths against `[0, 0, width, height]` for pure EPS-10 cleanliness with zero `<clipPath>` stacking-context side effects, deletes shapes lying 100% off-artboard, preserves in-bounds shapes untouched, and falls back to direct leaf `clip-path` only for overflowing open strokes. In `mode: "clipPath"`, applies an exact artboard `<clipPath>` directly on overflowing leaf shapes without creating isolated `<g clip-path>` wrapper groups. Omit `layerId` to clip all overflowing top-level non-backdrop layers in one call. Skips non-destructively on seamless pattern documents (`isPattern: true`) unless `forceOnPattern: true` is explicitly set.',
+    'Geometrically trim/intersect overflowing vector geometry strictly inside the document artboard `[0, 0, width, height]` via Paper.js boolean intersection (ZERO `<clipPath>`, 100% EPS-10 compliant) on non-pattern documents (`isPattern !== true`), or on pattern documents when `forceOnPattern: true` is passed. Deletes shapes lying 100% off-artboard, preserves in-bounds shapes untouched, and expands/intersects overflowing strokes cleanly inside `[0, 0, width, height]`. Omit `layerId` to clip all overflowing top-level non-backdrop layers in one call. Skips non-destructively on seamless pattern documents (`isPattern: true`) unless `forceOnPattern: true` is explicitly set.',
     {
       ...OptionalTabIdField,
       layerId: z
@@ -2516,7 +2518,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .enum(['boolean', 'clipPath'])
         .optional()
         .describe(
-          '"boolean" (default): geometrically intersects overflowing closed filled shapes against the artboard. "clipPath": applies a direct leaf artboard <clipPath> without wrapper groups.'
+          'Always executes pure Paper.js geometric boolean intersection (ZERO `<clipPath>`); retained for backward compatibility.'
         ),
       forceOnPattern: z
         .boolean()
@@ -2857,7 +2859,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       preserveTexture: z
         .boolean()
         .optional()
-        .describe('Optional (default false): when true alongside `textureLinesLayerId`, extracts intersecting surface seams/textures (<line>/<path>/<polyline>/<polygon>/<rect>), geometrically trims coordinates to shadow bounds, skips full base slabs (>=90% coverage), darkens colors/gradients by `textureDarkenFactor`, and clips them inside a `<clipPath>` matching the shadow path (100% opaque, zero mix-blend-mode).'),
+        .describe('Optional (default false): when true alongside `textureLinesLayerId`, extracts intersecting surface seams/textures (<line>/<path>/<polyline>/<polygon>/<rect>), geometrically trims & intersects coordinates against the shadow polygon via Paper.js (ZERO `<clipPath>`), skips full base slabs (>=90% coverage), and darkens colors/gradients by `textureDarkenFactor` (100% opaque, zero mix-blend-mode).'),
       textureLinesLayerId: z
         .string()
         .min(1)
@@ -2876,7 +2878,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .min(1)
         .max(80)
         .optional()
-        .describe('Optional shadow layer ID to auto-upsert onto the Studio canvas (automatically hoists gradient and clipPath <defs>).'),
+        .describe('Optional shadow layer ID to auto-upsert onto the Studio canvas (automatically hoists gradient <defs>, ZERO <clipPath>).'),
       targetName: z.string().min(1).max(80).optional(),
       parentId: z
         .string()
@@ -3386,7 +3388,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.8 mount_on_plane
   studioServer.tool(
     'mount_on_plane',
-    'OPTIONAL structural helper (never mandatory, and never intended to restrict creative styling or force flat/sealed cubes): 0ms surface-mounting solver that snaps an existing canvas layer (`layerId`) or new `innerSvg` flush onto a horizontal or sloped surface line `(x1,y1)->(x2,y2)` with zero floating. Supports optional `tuckPx` (defaults to 4px when `aboveEye: true` so objects tuck realistically behind a shelf lip), wall-plane `skewY(skewDeg)`, unique `<clipPath id="clip-mount-${layerId}">` when `aboveEye: true`, and slope-matched contact shadows (automatically suppressed when `aboveEye: true` so shadows never bleed onto the shelf front face). Auto-upserts when `targetLayerId` or `layerId` is provided (set `applyToCanvas: false` to compute math only). WHEN NOT TO USE: stepped/multi-level shelves or curved organic host objects where direct hand placement is more accurate.',
+    'OPTIONAL structural helper (never mandatory, and never intended to restrict creative styling or force flat/sealed cubes): 0ms surface-mounting solver that snaps an existing canvas layer (`layerId`) or new `innerSvg` flush onto a horizontal or sloped surface line `(x1,y1)->(x2,y2)` with zero floating. Supports optional `tuckPx` (defaults to 4px when `aboveEye: true` so objects tuck realistically behind a shelf lip), wall-plane `skewY(skewDeg)`, geometric Paper.js base trimming when `aboveEye: true` (ZERO `<clipPath>`), and slope-matched contact shadows (automatically suppressed when `aboveEye: true` so shadows never bleed onto the shelf front face). Auto-upserts when `targetLayerId` or `layerId` is provided (set `applyToCanvas: false` to compute math only). WHEN NOT TO USE: stepped/multi-level shelves or curved organic host objects where direct hand placement is more accurate.',
     {
       ...OptionalTabIdField,
       layerId: z
@@ -3403,7 +3405,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       defsSvg: z
         .string()
         .optional()
-        .describe('Optional `<defs>` markup (gradients, clipPaths) referenced by `innerSvg`, merged cleanly with any generated mount clipPath.'),
+        .describe('Optional `<defs>` gradient markup referenced by `innerSvg`.'),
       bbox: z
         .object({
           x: z.number(),
@@ -3437,7 +3439,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       aboveEye: z
         .boolean()
         .optional()
-        .describe('When true (object sits on a shelf above eye level), generates a unique `<clipPath id="clip-mount-${layerId}">` in `<defs>` clipping the base cleanly at the shelf front edge, defaults `tuckPx` to 4, and suppresses `contactShadow` automatically.'),
+        .describe('When true (object sits on a shelf above eye level), geometrically trims the base cleanly at the shelf front edge via Paper.js (ZERO `<clipPath>`), defaults `tuckPx` to 4, and suppresses `contactShadow` automatically.'),
       tuckPx: z
         .number()
         .min(0)
@@ -3693,7 +3695,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.1 project_to_quad
   studioServer.tool(
     'project_to_quad',
-    '2-point / 3-point perspective homography mapper. Solves the exact 3×3 projective transform mapping `sourceRect` to `targetQuad` (`tl`, `tr`, `br`, `bl`), converts primitives to cubic Béziers, and adaptively subdivides foreshortened curves within `subdivideTolerancePx`. Returns clean SVG/JSON by default and optionally auto-upserts when `targetLayerId` is passed (always non-destructive). WHEN TO USE: projecting flat artwork, posters, tiled grids, screens, signs, or labels onto 2-point/3-point perspective walls, floors, or angled surfaces. WHEN NOT TO USE: flat front-facing artwork, simple 1-point horizontal/vertical boxes (use `create_perspective_box`), or curved cylindrical wrapping (use `wrap_to_cylinder`).',
+    '2-point / 3-point perspective homography mapper. Solves the exact 3×3 projective transform mapping `sourceRect` to `targetQuad` (`tl`, `tr`, `br`, `bl`), converts primitives to cubic Béziers, adaptively subdivides foreshortened curves within `subdivideTolerancePx`, and preserves/transforms source `url(#...)` `<linearGradient>` and isotropic `<radialGradient>` fills (strictly EPS-10 safe: 100% opaque stops, zero `fx`/`fy` offsets, zero `gradientTransform`). Returns clean SVG/JSON + transformed `defsSvg` and optionally auto-upserts when `targetLayerId` is passed (always non-destructive). WHEN TO USE: projecting flat artwork, posters, tiled grids, windows, screens, signs, or labels onto 2-point/3-point perspective walls, floors, or angled surfaces. WHEN NOT TO USE: flat front-facing artwork, simple 1-point horizontal/vertical boxes (use `create_perspective_box`), or curved cylindrical wrapping (use `wrap_to_cylinder`).',
     {
       ...OptionalTabIdField,
       input: PathInputSchema,
@@ -3715,6 +3717,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .max(50)
         .optional()
         .describe('Max curve foreshortening deviation in pixels before adaptive Bézier subdivision (default 1.5).'),
+      defsSvg: z
+        .string()
+        .optional()
+        .describe('Optional `<defs>` gradient markup referenced by `input.svg` (automatically fetched from canvas when `input.layerId` is used).'),
       style: StyleOptionsSchema,
       targetLayerId: z.string().min(1).max(80).optional(),
       targetName: z.string().min(1).max(80).optional(),
@@ -3724,13 +3730,15 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       const targetTabId = resolveTargetTabId(args.tabId);
       return runSerialized(targetTabId, async () => {
         try {
-          const { resolved, inferredStyle } = await resolvePathInput(args.input, targetTabId);
+          const { resolved, inferredStyle, canvasLayer } = await resolvePathInput(args.input, targetTabId);
           const result = runProjectToQuad({
             input: resolved,
             sourceRect: args.sourceRect,
             targetQuad: args.targetQuad,
             subdivideTolerancePx: args.subdivideTolerancePx,
             style: args.style ?? (args.input.d ? inferredStyle : undefined),
+            defsSvg: args.defsSvg ?? canvasLayer?.referencedDefsSvg,
+            gradientIdPrefix: args.targetLayerId ? `pquad_${args.targetLayerId}` : undefined,
           });
 
           const canvasSync = await optionalUpsertAndCleanup({
@@ -3739,6 +3747,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             targetName: args.targetName,
             parentId: args.parentId,
             innerSvg: result.svg,
+            defsSvg: result.defsSvg,
             replaceSource: false,
           });
 
@@ -3924,7 +3933,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           })
         )
         .optional()
-        .describe('Optional multi-material horizontal bands clipped strictly to revolve-body with exact curved elliptical seams under the continuous specular highlight.'),
+        .describe('Optional multi-material horizontal bands geometrically intersected to revolve-body (ZERO <clipPath>) with exact curved elliptical seams under the continuous specular highlight.'),
+      lightingMood: LightingMoodSchema.optional().describe(
+        'Optional warm-key / cool-shadow / bounce lighting ramp preset ("golden-hour" | "cool-daylight" | "overcast" | "studio-warm" | "moonlight") or custom key/shadow/bounce colors.'
+      ),
       targetLayerId: z.string().min(1).max(80).optional(),
       targetName: z.string().min(1).max(80).optional(),
       parentId: z.string().min(1).max(80).optional(),
@@ -3944,6 +3956,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           baseColor: args.baseColor,
           backdropColor: args.backdropColor,
           materialBands: args.materialBands,
+          lightingMood: args.lightingMood,
           gradientIdPrefix: args.targetLayerId ? `rev_${args.targetLayerId}` : undefined,
         });
 
@@ -4072,7 +4085,14 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       autoGradient: z
         .boolean()
         .optional()
-        .describe('When true, shades each visible face with a subtle editorial EPS-10 <linearGradient> (14-16% lightness shift) hoisted to <defs>. Defaults to false for flat solid faces.'),
+        .describe('When true, shades each visible face with a subtle editorial EPS-10 <linearGradient> hoisted to <defs>. Automatically enabled when `lightingMood` is set.'),
+      lightingMood: LightingMoodSchema.optional().describe(
+        'Optional warm-key / cool-shadow / bounce lighting preset ("golden-hour" | "cool-daylight" | "overcast" | "studio-warm" | "moonlight") or custom key/shadow/bounce hexes for rich 3-stop temperature-shifted face gradients.'
+      ),
+      lightSide: z
+        .enum(['left', 'right'])
+        .optional()
+        .describe('Which vertical wall faces the primary key light when `lightingMood` is set (default: "left").'),
       targetLayerId: z.string().min(1).max(80).optional(),
       targetName: z.string().min(1).max(80).optional(),
       parentId: z.string().min(1).max(80).optional(),
@@ -4088,6 +4108,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           rightWidthRatio: args.rightWidthRatio,
           colors: args.colors,
           autoGradient: args.autoGradient,
+          lightingMood: args.lightingMood,
+          lightSide: args.lightSide,
           gradientIdPrefix: args.targetLayerId ? `pbox2_${args.targetLayerId}` : undefined,
         });
 
@@ -4115,10 +4137,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
-  // 6.6 wrap_to_cylinder (Phase 3 + Variable Bottom Pitch for Tall Towers)
+  // 6.6 wrap_to_cylinder (Phase 3 + Tapered Profile + Warped Gradients + Cylindrical Shading)
   studioServer.tool(
     'wrap_to_cylinder',
-    'Cylindrical UV label and artwork wrapper. Maps flat 2D vector artwork inside `sourceRect` cleanly onto the front surface of a tilted cylinder (`cx`, `radius`, `topY`, `bottomY`, `pitchDeg`, optional `bottomPitchDeg`, `angleStartDeg` -90..90, `angleEndDeg` -90..90) with exact 2×2 Jacobian tangents and adaptive Bézier subdivision within `subdivideTolerancePx`. Set `bottomPitchDeg: 0` alongside negative `pitchDeg` (e.g. `-8°`) on tall curved towers/skyscrapers so the roof arches upward while the base sits completely flush along a flat ground/horizon line with zero arch gap (omitting `bottomPitchDeg` defaults to `pitchDeg` for bottles/cups). Returns `silhouetteD` — the exact matching closed EPS-10 cylinder body outline (`±90°`) so wrapped floor lines meet the silhouette edges with zero gap and vertical mullions align flush with the top/bottom curves. Emits 100% pure opaque EPS-10 `<path>` markup preserving per-element fills and strokes. Optionally auto-upserts via `targetLayerId`. WHEN TO USE: curved glass towers, wine/bottle labels, coffee cup sleeves, stripes/emblems wrapped around `revolve_profile` vessels or pillars. WHEN NOT TO USE: flat planar walls (use `project_to_quad`).',
+    'Cylindrical & tapered-vessel UV label and artwork wrapper. Maps flat 2D vector artwork inside `sourceRect` cleanly onto the front surface of a cylinder or tapered vessel (`cx`, `radius`, optional `topRadius`/`bottomRadius` or multi-station `profile: [{ y, r }]` matching `revolve_profile`, `topY`, `bottomY`, `pitchDeg`, optional `bottomPitchDeg`, `angleStartDeg` -90..90, `angleEndDeg` -90..90) with exact 2×2 Jacobian tangents (`dR/dv` included) and adaptive Bézier subdivision. Preserves source `url(#...)` `<linearGradient>` and isotropic `<radialGradient>` fills (strictly EPS-10 safe: zero `fx`/`fy`, zero `gradientTransform`), and supports `applyCylindricalShading: true` (+ `lightingMood` / `lightSide`) so solid wrapped graphics shade smoothly across the curved surface. Set `bottomPitchDeg: 0` alongside negative `pitchDeg` (e.g. `-8°`) on tall curved towers resting on flat ground. Returns exact matching `silhouetteD` and `defsSvg`. Optionally auto-upserts via `targetLayerId`.',
     {
       ...OptionalTabIdField,
       input: PathInputSchema,
@@ -4131,6 +4153,18 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       cylinder: z.object({
         cx: z.number(),
         radius: z.number().positive(),
+        topRadius: z.number().positive().optional().describe('Optional tapered radius at topY (when `profile` is omitted).'),
+        bottomRadius: z.number().positive().optional().describe('Optional tapered radius at bottomY (when `profile` is omitted).'),
+        profile: z
+          .array(
+            z.object({
+              y: z.number().describe('Vertical station height (matches `revolve_profile` upward height or world screenY).'),
+              r: z.number().positive().describe('Radius at this station.'),
+            })
+          )
+          .min(2)
+          .optional()
+          .describe('Optional multi-station tapered radius profile matching `revolve_profile` so labels/stripes hug tapered cups, vases, bottles, and spires with zero overhang.'),
         topY: z.number(),
         bottomY: z.number(),
         pitchDeg: z.number().min(-75).max(75).optional().describe('Top camera pitch in degrees matching revolve_profile (default 14; use negative e.g. -8 when looking up at tall towers).'),
@@ -4139,6 +4173,16 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         angleEndDeg: z.number().min(-90).max(90).optional().describe('Right wrap angle in degrees, -90..90 (default 65).'),
       }),
       subdivideTolerancePx: z.number().min(0.25).max(50).optional(),
+      defsSvg: z
+        .string()
+        .optional()
+        .describe('Optional `<defs>` gradient markup referenced by `input.svg` (auto-fetched when `input.layerId` is used).'),
+      applyCylindricalShading: z
+        .boolean()
+        .optional()
+        .describe('When true, replaces solid hex fills on wrapped closed paths with 100% opaque horizontal cylindrical shading gradients spanning `[cx - R(v), cx + R(v)]`.'),
+      lightSide: z.enum(['left', 'right']).optional().describe('Key-light side for `applyCylindricalShading` (default: "left").'),
+      lightingMood: LightingMoodSchema.optional().describe('Optional temperature-shifted lighting mood for `applyCylindricalShading`.'),
       style: StyleOptionsSchema,
       targetLayerId: z.string().min(1).max(80).optional(),
       targetName: z.string().min(1).max(80).optional(),
@@ -4148,13 +4192,18 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       const targetTabId = resolveTargetTabId(args.tabId);
       return runSerialized(targetTabId, async () => {
         try {
-          const { resolved, inferredStyle } = await resolvePathInput(args.input, targetTabId);
+          const { resolved, inferredStyle, canvasLayer } = await resolvePathInput(args.input, targetTabId);
           const result = runWrapToCylinder({
             input: resolved,
             sourceRect: args.sourceRect,
             cylinder: args.cylinder,
             subdivideTolerancePx: args.subdivideTolerancePx,
             style: args.style ?? (args.input.d ? inferredStyle : undefined),
+            defsSvg: args.defsSvg ?? canvasLayer?.referencedDefsSvg,
+            gradientIdPrefix: args.targetLayerId ? `wcyl_${args.targetLayerId}` : undefined,
+            applyCylindricalShading: args.applyCylindricalShading,
+            lightSide: args.lightSide,
+            lightingMood: args.lightingMood,
           });
 
           const canvasSync = await optionalUpsertAndCleanup({
@@ -4163,6 +4212,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             targetName: args.targetName,
             parentId: args.parentId,
             innerSvg: result.svg,
+            defsSvg: result.defsSvg,
             replaceSource: false,
           });
 
@@ -4181,10 +4231,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
-  // 6.7 blend_paths (Phase 3)
+  // 6.7 blend_paths (Phase 3 + Multi-Stop OKLab Ramps & Stacking Order)
   studioServer.tool(
     'blend_paths',
-    'Illustrator Object -> Blend shape & 100% opaque RGB hex color morphing between `pathA` and `pathB` across `steps` (`2..32`) with optional `easing` (`linear | easeIn | easeOut | easeInOut`) and smooth winding/vertex alignment (zero twisting). Emits pure EPS-10 `<path>` elements (closed filled or open stroked). Optionally auto-upserts via `targetLayerId`. WHEN TO USE: topographic contours, stepped architectural ribs, ribbon wave blends, stylized geometric transitions. WHEN NOT TO USE: smooth continuous shading gradients (use native `<linearGradient>` / `<radialGradient>` instead).',
+    'Illustrator Object -> Blend shape & 100% opaque color morphing between `pathA` and `pathB` across `steps` (`2..32`) with optional `easing` (`linear | easeIn | easeOut | easeInOut`), multi-stop perceptual OKLab `colorStops` (no muddy RGB midpoints), optional `order` (`AtoB` | `BtoA`), and topology-matched vertex/handle alignment (preserving sharp corners, zero twisting). Emits pure opaque EPS-10 `<path>` elements. Optionally auto-upserts via `targetLayerId`.',
     {
       ...OptionalTabIdField,
       pathA: PathInputSchema,
@@ -4193,18 +4243,28 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       easing: z.enum(['linear', 'easeIn', 'easeOut', 'easeInOut']).optional(),
       colorA: z.string().optional(),
       colorB: z.string().optional(),
+      colorStops: z
+        .array(z.string())
+        .min(2)
+        .max(16)
+        .optional()
+        .describe('Optional multi-stop perceptual OKLab hex color ramp (e.g. ["#2C3E7A", "#C46849", "#FFD27D"]) overriding `colorA`/`colorB` for vibrant 100% opaque transitions.'),
+      order: z
+        .enum(['AtoB', 'BtoA'])
+        .optional()
+        .describe('Optional stacking order: "AtoB" (default, pathB painted on top) or "BtoA" (pathA painted on top).'),
       opacityA: z
         .number()
         .min(0.05)
         .max(1)
         .optional()
-        .describe('Legacy optional field: omit or keep 1 for 100% opaque EPS-10 compliance (values < 1 trigger blocking stock audit FAIL).'),
+        .describe('Legacy optional field: always emitted 100% opaque for EPS-10 compliance.'),
       opacityB: z
         .number()
         .min(0.05)
         .max(1)
         .optional()
-        .describe('Legacy optional field: omit or keep 1 for 100% opaque EPS-10 compliance (values < 1 trigger blocking stock audit FAIL).'),
+        .describe('Legacy optional field: always emitted 100% opaque for EPS-10 compliance.'),
       strokeWidth: z.number().positive().max(200).optional(),
       targetLayerId: z.string().min(1).max(80).optional(),
       targetName: z.string().min(1).max(80).optional(),
@@ -4223,6 +4283,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             easing: args.easing,
             colorA: args.colorA,
             colorB: args.colorB,
+            colorStops: args.colorStops,
+            order: args.order,
             opacityA: args.opacityA,
             opacityB: args.opacityB,
             strokeWidth: args.strokeWidth,
@@ -4254,10 +4316,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
-  // 6.8 create_water_reflection (Pure 100% Opaque EPS-10 Continuous Wave-Warped Water Reflection)
+  // 6.8 create_water_reflection (Pure 100% Opaque EPS-10 Continuous Wave-Warped Water Reflection v2)
   studioServer.tool(
     'create_water_reflection',
-    'Pure 100% OPAQUE EPS-10 Zero-Raster continuous wave-warped water reflection generator. Reflects one or more live Studio canvas layers (`sourceLayerId` or `sourceLayerIds`) vertically below `waterlineY`, preserving all original colors, strokes, nested group transforms, and optically flipped referenced `<defs>` gradients (namespaced cleanly with ZERO duplicate element IDs). Converts source primitives into cubic Béziers and applies adaptive continuous sinusoidal S-wave warping. Strictly clamps the `waterline_clip` `<rect>` inside `[0, artboard.width] × [0, artboard.height]` so wave padding NEVER causes EPS-10 artboard bleed. ALWAYS bakes 100% opaque fills, strokes, and gradient stops smoothly toward `fadeColor` (or deep water `#1E3A5F`) based on vertical distance below `waterlineY` — emitting ZERO `opacity < 1`, ZERO `stop-opacity < 1`, and ZERO `mix-blend-mode`. Supports optional `shadowZones` (Sutherland-Hodgman clipped to `y >= waterlineY` and artboard bounds as single-level sibling clipPaths, ZERO nested `<clipPath>`) to darken reflections under overhangs without flat opaque slabs. NEVER manually rewrite heavy Bézier markup generated by this tool — leave it intact or re-invoke `create_water_reflection` if parameters need adjustment.',
+    'Pure 100% OPAQUE EPS-10 Zero-Raster continuous wave-warped water reflection generator (ZERO `<clipPath>`). Reflects one or more live Studio canvas layers (`sourceLayerId` or `sourceLayerIds`) vertically below `waterlineY`, preserving original colors, strokes, nested group transforms, and optically flipped referenced `<defs>` gradients. Applies adaptive continuous sinusoidal S-wave warping and Paper.js geometric clipping strictly inside `y >= waterlineY` and `[0, artboard.width] × [0, artboard.height]`. ALWAYS bakes 100% opaque fills, strokes, and gradient stops smoothly toward `fadeGradient` (vertical OKLab water ramp + optional horizontal `sunPathX`/`sunPathColor` sun-corridor warmth) or `fadeColor` (default `#1E3A5F`), emitting ZERO `opacity < 1`, ZERO `stop-opacity < 1`, ZERO `mix-blend-mode`, and ZERO `<clipPath>`. Supports optional `shadowZones` (Paper.js geometrically intersected darkened reflection passes) and automatically orders the reflection below the lowest-Z source layer. NEVER manually rewrite heavy Bézier markup generated by this tool — leave it intact or re-invoke it.',
     {
       ...OptionalTabIdField,
       sourceLayerId: z
@@ -4285,13 +4347,13 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .min(0.05)
         .max(1)
         .optional()
-        .describe('Peak reflection strength near waterlineY before fading smoothly downward toward `fadeColor` (default 0.38).'),
+        .describe('Peak reflection strength near waterlineY before fading smoothly downward toward `fadeGradient`/`fadeColor` (default 0.38).'),
       fadeExponent: z
         .number()
         .min(0.8)
         .max(3)
         .optional()
-        .describe('Ease-out vertical distance falloff exponent in `opaqueBake: true` mode: `effectiveOpacity = opacity * (1 - t)^fadeExponent` (default 1.65; higher = faster dissolve into deep water).'),
+        .describe('Ease-out vertical distance falloff exponent: `effectiveOpacity = opacity * (1 - t)^fadeExponent` (default 1.65; higher = faster dissolve into deep water).'),
       rippleSlices: z
         .number()
         .int()
@@ -4308,11 +4370,21 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       fadeColor: z
         .string()
         .optional()
-        .describe('Water-tint #RRGGBB hex color toward which the reflection blends as it descends (recommended: match your deep water hex; defaults to `#1E3A5F` in `opaqueBake: true` mode).'),
+        .describe('Single water-tint #RRGGBB hex color toward which the reflection blends as it descends (used when `fadeGradient` is omitted; defaults to `#1E3A5F`).'),
+      fadeGradient: z
+        .object({
+          topColor: z.string().describe('Water surface #RRGGBB hex near `waterlineY`.'),
+          bottomColor: z.string().describe('Deep water #RRGGBB hex at the bottom of the reflection.'),
+          sunPathX: z.number().optional().describe('Optional artboard X coordinate of the sun reflection corridor on the water.'),
+          sunPathColor: z.string().optional().describe('Optional warm #RRGGBB highlight color for the sun corridor.'),
+          sunPathWidthPx: z.number().positive().max(2400).optional().describe('Optional Gaussian half-width in px of the sun corridor.'),
+        })
+        .optional()
+        .describe('Optional spatially varying water fade ramp (vertical OKLab blend + optional sun-path corridor warmth) so reflections dissolve seamlessly into graded water.'),
       opaqueBake: z
         .boolean()
         .optional()
-        .describe('Defaults to `true` (MANDATORY for commercial EPS-10 Zero-Raster safety): pre-blends all reflected fills, strokes, and gradient stops into 100% opaque `#RRGGBB` vectors with zero alpha transparency or Illustrator 300 DPI rasterization. Legacy `false` emits alpha transparency that triggers blocking stock audit FAILs and hard-blocks export.'),
+        .describe('Always forced `true` for strict 100% opaque EPS-10 compliance (retained for backward compatibility).'),
       shadowZones: z
         .array(
           z.object({
@@ -4329,7 +4401,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           })
         )
         .optional()
-        .describe('Optional array of shaded water polygon zones (`opaqueBake: true`): each polygon is mathematically clipped against `y >= waterlineY` and artboard bounds via Sutherland-Hodgman and rendered as a sibling single-level `<clipPath>` darkened reflection pass (no nested clipPaths, no flat opaque slabs).'),
+        .describe('Optional array of shaded water polygon zones: each polygon is mathematically clipped against `y >= waterlineY` and artboard bounds and intersected against reflected paths via Paper.js (ZERO `<clipPath>`, no flat opaque slabs).'),
       targetLayerId: z
         .string()
         .min(1)
@@ -4383,6 +4455,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             rippleSlices: args.rippleSlices,
             waveAmplitudePx: args.waveAmplitudePx,
             fadeColor: args.fadeColor,
+            fadeGradient: args.fadeGradient,
             opaqueBake: args.opaqueBake,
             shadowZones: args.shadowZones,
             artboard,
@@ -4404,20 +4477,51 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             return formatToolResult({ ok: false, error: canvasSync.upsertError });
           }
 
-          // Auto-position newly upserted water reflection directly BELOW its primary source layer
-          // so reflections never paint on top of foreground props/terraces.
+          // Auto-position newly upserted water reflection directly BELOW the lowest-Z source layer
+          // so multi-source reflections never paint on top of foreground props/terraces.
           let orderedBelowSource = false;
-          if (args.targetLayerId && !args.parentId && requestedIds[0] && requestedIds[0] !== args.targetLayerId) {
-            const moveRes = await executeForTab(
-              {
-                type: 'move_layer_in_tree',
-                sourceLayerId: args.targetLayerId,
-                targetLayerId: requestedIds[0],
-                position: 'before',
-              },
-              targetTabId
-            );
-            orderedBelowSource = moveRes.ok;
+          if (args.targetLayerId && !args.parentId && requestedIds.length > 0) {
+            let lowestZSourceId = requestedIds[0];
+            if (requestedIds.length > 1) {
+              try {
+                const sceneRes = await executeForTab<{
+                  layers?: Array<{ id?: string }>;
+                }>(
+                  { type: 'inspect_scene' },
+                  targetTabId,
+                  30_000,
+                  { suppressActivityEvent: true }
+                );
+                if (sceneRes.ok && Array.isArray(sceneRes.data?.layers)) {
+                  const idOrder = new Map<string, number>();
+                  sceneRes.data.layers.forEach((l, idx) => {
+                    if (l?.id) idOrder.set(l.id, idx);
+                  });
+                  let minIdx = Infinity;
+                  for (const id of requestedIds) {
+                    const zIdx = idOrder.get(id);
+                    if (zIdx !== undefined && zIdx < minIdx) {
+                      minIdx = zIdx;
+                      lowestZSourceId = id;
+                    }
+                  }
+                }
+              } catch {
+                // Non-fatal fallback to requestedIds[0]
+              }
+            }
+            if (lowestZSourceId && lowestZSourceId !== args.targetLayerId) {
+              const moveRes = await executeForTab(
+                {
+                  type: 'move_layer_in_tree',
+                  sourceLayerId: args.targetLayerId,
+                  targetLayerId: lowestZSourceId,
+                  position: 'before',
+                },
+                targetTabId
+              );
+              orderedBelowSource = moveRes.ok;
+            }
           }
 
           return formatToolResult({
@@ -5057,8 +5161,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
         try {
           const res = await runSerialized(patch.tabId, async () => {
-            const MAX_LAYERS_PER_CHUNK = 3;
-            const MAX_CHUNK_BYTES = 180 * 1024;
+            const MAX_LAYERS_PER_CHUNK = 15;
+            const MAX_CHUNK_BYTES = 250 * 1024;
             type PatchLayerItem = (typeof layersToUpsert)[number];
             const chunks: PatchLayerItem[][] = [];
             let cur: PatchLayerItem[] = [];
@@ -5101,6 +5205,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
                 {
                   type: 'batch_upsert_layers',
                   layers: chunks[i],
+                  ...(!isLast ? { skipAudit: true } : {}),
                   ...(isFirst && patch.defsSvg ? { defsSvg: patch.defsSvg } : {}),
                   ...(isLast && patch.deleteLayerIds && patch.deleteLayerIds.length > 0
                     ? { deleteLayerIds: patch.deleteLayerIds }
@@ -5810,7 +5915,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
   studioServer.tool(
     'fit_or_align_to_target',
-    'Deterministic 0ms pure-JS preventive placement, alignment, fitting, and single-level EPS-10 clipping helper. Centers, edge-aligns, flush-fits, or fits-inside any existing layer (`layerId`) or raw `innerSvg` against a `targetLayerId` or `targetRect` (including rounded `rx`/`ry` rects). Correctly transforms deltas and generated `<clipPath>` geometry into the destination `parentId` local coordinate space (via inverse parent matrix), anchors `flush*`/`fitInside` scaling to the target edge/center (never `(0,0)`), optionally insets for target stroke width (`insetForTargetStroke: true`), optionally emits a single-level EPS-10 `<clipPath>` matching the target silhouette (`clipToTarget: true`), and optionally applies `data-vm-inside`/`data-vm-flush` tags (`tagConstraints: true`, automatically stripped on `export_clean_svg`).',
+    'Deterministic 0ms pure-JS preventive placement, alignment, fitting, and geometric EPS-10 clipping helper (ZERO `<clipPath>`). Centers, edge-aligns, flush-fits, or fits-inside any existing layer (`layerId`) or raw `innerSvg` against a `targetLayerId` or `targetRect` (including rounded `rx`/`ry` rects). Correctly transforms deltas and Paper.js boolean clip geometry into the destination `parentId` local coordinate space (via inverse parent matrix), anchors `flush*`/`fitInside` scaling to the target edge/center (never `(0,0)`), optionally insets for target stroke width (`insetForTargetStroke: true`), optionally geometrically intersects artwork against the target silhouette (`clipToTarget: true` via Paper.js, ZERO `<clipPath>`), and optionally applies `data-vm-inside`/`data-vm-flush` tags (`tagConstraints: true`, automatically stripped on `export_clean_svg`).',
     {
       ...OptionalTabIdField,
       layerId: z
@@ -5827,7 +5932,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       defsSvg: z
         .string()
         .optional()
-        .describe('Optional `<defs>` markup needed by `innerSvg` (hoisted alongside any generated `<clipPath>`).'),
+        .describe('Optional `<defs>` gradient markup needed by `innerSvg`.'),
       sourceBBox: z
         .object({
           x: z.number(),
@@ -5853,7 +5958,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           ry: z.number().min(0).optional(),
         })
         .optional()
-        .describe('Explicit target rectangle in artboard coordinates (optionally rounded with `rx`/`ry` for rounded `<clipPath>` generation).'),
+        .describe('Explicit target rectangle in artboard coordinates (optionally rounded with `rx`/`ry` for geometric rounded-rect intersection).'),
       mode: z
         .enum([
           'center',
@@ -5887,7 +5992,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       clipToTarget: z
         .boolean()
         .optional()
-        .describe('When true (default false), hoists a single-level EPS-10 `<clipPath>` matching the target container silhouette (or rounded `targetRect`) to `<defs>` and wraps the aligned artwork in it.'),
+        .describe('When true (default false), geometrically intersects the aligned artwork against the target container silhouette (or rounded `targetRect`) via Paper.js with ZERO `<clipPath>`.'),
       tagConstraints: z
         .boolean()
         .optional()
@@ -5913,7 +6018,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       applyToCanvas: z
         .boolean()
         .optional()
-        .describe('When true (default true whenever `outputLayerId` or `layerId` is provided), immediately upserts the aligned layer and any generated `<clipPath>` `<defs>` onto the canvas.'),
+        .describe('When true (default true whenever `outputLayerId` or `layerId` is provided), immediately upserts the aligned layer and any `<defs>` onto the canvas.'),
     },
     async (args) => {
       if (!args.layerId && !args.innerSvg) {
@@ -6001,6 +6106,363 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
               appliedToCanvas,
             },
           });
+        } catch (err) {
+          return formatToolResult({
+            ok: false,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      });
+    }
+  );
+
+  // 9.1 carve_shaded_region (Phase 2A — Multi-Overlay Geometric Clip-Shading, ZERO <clipPath>)
+  studioServer.tool(
+    'carve_shaded_region',
+    'Illustrator Pathfinder multi-overlay geometric clip-shading tool (STRICTLY ZERO `<clipPath>`, ZERO `opacity < 1`). Intersects (or subtracts) an array of oversized shadow, terminator, bounce-light, highlight, or surface-band overlays cleanly against a single closed `host` silhouette (`layerId`, `d`, or `svg`), preserving each overlay\'s own 100% opaque `#RRGGBB` or `url(#...)` gradient fill/stroke and automatically clamping to artboard bounds. Optionally auto-upserts via `targetLayerId` (nest inside the host prop group with `parentId`).',
+    {
+      ...OptionalTabIdField,
+      host: PathInputSchema,
+      overlays: z
+        .array(
+          z.object({
+            layerId: z.string().min(1).max(80).optional().describe('Optional existing Studio layer ID to use as overlay geometry.'),
+            d: z.string().min(1).optional().describe('Raw SVG path `d` attribute for this overlay.'),
+            svg: z.string().min(1).optional().describe('Raw SVG fragment for this overlay.'),
+            fill: z.string().optional().describe('100% opaque `#RRGGBB` or `url(#gradId)` fill override.'),
+            stroke: z.string().optional().describe('Optional 100% opaque `#RRGGBB` stroke.'),
+            strokeWidth: z.number().positive().max(200).optional(),
+            fillRule: z.enum(['nonzero', 'evenodd']).optional(),
+            defsSvg: z.string().optional().describe('Optional `<defs>` gradient markup referenced by this overlay.'),
+            id: z.string().min(1).max(80).optional(),
+            dataRole: z.string().min(1).max(48).optional().describe('Optional semantic role tag (e.g. "form-shadow", "rim-light", "bounce").'),
+          })
+        )
+        .min(1)
+        .max(40),
+      operation: z
+        .enum(['intersect', 'subtract'])
+        .optional()
+        .describe('"intersect" (default): clip overlays strictly inside `host`. "subtract": carve `host` out of overlays.'),
+      clampToArtboard: z
+        .boolean()
+        .optional()
+        .describe('When true (default), also clips carved output inside `[0..width, 0..height]` to prevent OUT_OF_BOUNDS defects.'),
+      targetLayerId: z.string().min(1).max(80).optional(),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+    },
+    async (args) => {
+      const targetTabId = resolveTargetTabId(args.tabId);
+      return runSerialized(targetTabId, async () => {
+        try {
+          const hostRes = await resolvePathInput(args.host, targetTabId);
+          const resolvedOverlays = [];
+          for (const ov of args.overlays) {
+            if (ov.layerId) {
+              const ovRes = await resolvePathInput({ layerId: ov.layerId }, targetTabId);
+              resolvedOverlays.push({
+                svg: ovRes.resolved.svg,
+                d: ovRes.resolved.d,
+                fill: ov.fill,
+                stroke: ov.stroke,
+                strokeWidth: ov.strokeWidth,
+                fillRule: ov.fillRule,
+                defsSvg: ov.defsSvg ?? ovRes.canvasLayer?.referencedDefsSvg,
+                id: ov.id,
+                dataRole: ov.dataRole,
+              });
+            } else {
+              resolvedOverlays.push({
+                d: ov.d,
+                svg: ov.svg,
+                fill: ov.fill,
+                stroke: ov.stroke,
+                strokeWidth: ov.strokeWidth,
+                fillRule: ov.fillRule,
+                defsSvg: ov.defsSvg,
+                id: ov.id,
+                dataRole: ov.dataRole,
+              });
+            }
+          }
+
+          const artboard =
+            args.clampToArtboard !== false ? await resolveTabArtboardSize(targetTabId) : undefined;
+          const result = runCarveShadedRegion({
+            host: hostRes.resolved,
+            overlays: resolvedOverlays,
+            operation: args.operation,
+            artboard,
+          });
+
+          const canvasSync = await optionalUpsertAndCleanup({
+            tabId: targetTabId,
+            targetLayerId: args.targetLayerId,
+            targetName: args.targetName,
+            parentId: args.parentId,
+            innerSvg: result.svg,
+            defsSvg: result.defsSvg,
+            replaceSource: false,
+          });
+
+          if (canvasSync.upsertError) {
+            return formatToolResult({ ok: false, error: canvasSync.upsertError });
+          }
+
+          return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
+        } catch (err) {
+          return formatToolResult({
+            ok: false,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      });
+    }
+  );
+
+  // 9.2 generate_botanical_cluster (Phase 2C — Deterministic Anchor-Capped Foliage Generator)
+  studioServer.tool(
+    'generate_botanical_cluster',
+    'Deterministic, anchor-capped, 100% opaque EPS-10 botanical canopy & foliage generator (ZERO `<clipPath>`, ZERO `opacity < 1`, artboard-clamped). Emits 4 depth-ordered semantic groups (`deep-core`, `mid-clusters`, `silhouette-leaves`, `sun-rim-leaves`) with organic tapered leaves, needles, blossoms, or fronds tailored to `style` (`olive | oak | pine | cypress | bougainvillea | palm`) and directional `sunAngleDeg`. Enforces compact 1–2 decimal coordinates and balanced path/anchor caps (default `maxPaths: 120, maxAnchors: 1600`, hard max `300/4000`). Optionally auto-upserts via `targetLayerId`.',
+    {
+      ...OptionalTabIdField,
+      style: z.enum(['olive', 'oak', 'pine', 'cypress', 'bougainvillea', 'palm']),
+      contour: z
+        .object({
+          cx: z.number(),
+          cy: z.number(),
+          rx: z.number().positive(),
+          ry: z.number().positive(),
+        })
+        .optional()
+        .describe('Elliptical canopy envelope `{ cx, cy, rx, ry }` (provide either `contour` or `points`).'),
+      points: z
+        .array(Point2DSchema)
+        .min(3)
+        .optional()
+        .describe('Optional custom polygon canopy contour vertices `[{ x, y }, ...]`.'),
+      sunAngleDeg: z
+        .number()
+        .min(-360)
+        .max(360)
+        .optional()
+        .describe('Sun vector direction in SVG degrees pointing toward the light source (default -40 = upper-right sun; -140 = upper-left sun).'),
+      palette: z.object({
+        deep: z.string().describe('Deep interior shadow foliage #RRGGBB.'),
+        mid: z.string().describe('Mid-tone canopy foliage #RRGGBB.'),
+        lit: z.string().describe('Sunlit foliage #RRGGBB.'),
+        rimHighlight: z.string().describe('Crisp sun-rim accent leaf #RRGGBB.'),
+        accent: z.string().optional().describe('Optional blossom/berry accent #RRGGBB (used strongly on `bougainvillea`).'),
+      }),
+      density: z.number().min(0.2).max(1.0).optional().describe('Foliage richness factor 0.2..1.0 (default 0.72).'),
+      seed: z.number().int().optional().describe('Deterministic PRNG seed for exact reproducibility (default 1337).'),
+      maxPaths: z.number().int().min(8).max(300).optional().describe('Path cap (default 120, max 300).'),
+      maxAnchors: z.number().int().min(64).max(4000).optional().describe('Anchor cap (default 1600, max 4000).'),
+      clampToArtboard: z.boolean().optional().describe('Clamp generated foliage inside `[0..width, 0..height]` (default true).'),
+      targetLayerId: z.string().min(1).max(80).optional(),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+    },
+    async (args) => {
+      const targetTabId = resolveTargetTabId(args.tabId);
+      return runSerialized(targetTabId, async () => {
+        try {
+          const artboard =
+            args.clampToArtboard !== false ? await resolveTabArtboardSize(targetTabId) : undefined;
+          const result = runGenerateBotanicalCluster({
+            style: args.style,
+            contour: args.contour,
+            points: args.points,
+            sunAngleDeg: args.sunAngleDeg,
+            palette: args.palette,
+            density: args.density,
+            seed: args.seed,
+            maxPaths: args.maxPaths,
+            maxAnchors: args.maxAnchors,
+            artboard,
+          });
+
+          const canvasSync = await optionalUpsertAndCleanup({
+            tabId: targetTabId,
+            targetLayerId: args.targetLayerId,
+            targetName: args.targetName,
+            parentId: args.parentId,
+            innerSvg: result.svg,
+            replaceSource: false,
+          });
+
+          if (canvasSync.upsertError) {
+            return formatToolResult({ ok: false, error: canvasSync.upsertError });
+          }
+
+          return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
+        } catch (err) {
+          return formatToolResult({
+            ok: false,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      });
+    }
+  );
+
+  // 9.3 generate_surface_detail (Phase 2C — Deterministic Architectural Texture Generator)
+  studioServer.tool(
+    'generate_surface_detail',
+    'Deterministic, anchor-capped, 100% opaque EPS-10 architectural surface texture generator (ZERO `<clipPath>`, ZERO `<pattern>`, ZERO `opacity < 1`, artboard-clamped). Generates perspective-projected (`targetQuad`) or Paper.js silhouette-clipped (`host`) `terracotta_tiles`, `ashlar_stone`, `cobble_stone`, `wood_planks`, or `shutter_louvers` with subtle OKLab color variation, dark recessed crevices, and sunlit top bevels. Default caps: `maxPaths: 120, maxAnchors: 1600`. Optionally auto-upserts via `targetLayerId`.',
+    {
+      ...OptionalTabIdField,
+      pattern: z.enum(['terracotta_tiles', 'ashlar_stone', 'cobble_stone', 'wood_planks', 'shutter_louvers']),
+      targetQuad: z
+        .object({
+          tl: Point2DSchema,
+          tr: Point2DSchema,
+          br: Point2DSchema,
+          bl: Point2DSchema,
+        })
+        .optional()
+        .describe('Perspective destination quad `{ tl, tr, br, bl }` (e.g., from `create_2pt_perspective_box`).'),
+      host: PathInputSchema.optional().describe('Optional closed host silhouette (`layerId`, `d`, or `svg`) to geometrically clip the generated surface detail into via Paper.js.'),
+      rows: z.number().int().min(1).max(32).optional(),
+      columns: z.number().int().min(1).max(32).optional(),
+      baseColor: z.string().describe('Primary surface material #RRGGBB color.'),
+      shadowColor: z.string().optional().describe('Optional crevice/under-lip shadow #RRGGBB (auto-derived cool shadow if omitted).'),
+      highlightColor: z.string().optional().describe('Optional sunlit edge/bevel #RRGGBB (auto-derived warm tint if omitted).'),
+      variation: z.number().min(0).max(0.45).optional().describe('Per-tile/plank OKLab color variation 0..0.45 (default 0.14).'),
+      seed: z.number().int().optional().describe('Deterministic PRNG seed (default 2025).'),
+      maxPaths: z.number().int().min(8).max(300).optional().describe('Path cap (default 120, max 300).'),
+      maxAnchors: z.number().int().min(64).max(4000).optional().describe('Anchor cap (default 1600, max 4000).'),
+      clampToArtboard: z.boolean().optional().describe('Clamp generated detail inside `[0..width, 0..height]` (default true).'),
+      targetLayerId: z.string().min(1).max(80).optional(),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+    },
+    async (args) => {
+      const targetTabId = resolveTargetTabId(args.tabId);
+      return runSerialized(targetTabId, async () => {
+        try {
+          if (!args.targetQuad && !args.host) {
+            return formatToolResult({
+              ok: false,
+              error: 'generate_surface_detail requires either `targetQuad` or `host`.',
+            });
+          }
+          const hostRes = args.host ? await resolvePathInput(args.host, targetTabId) : undefined;
+          const artboard =
+            args.clampToArtboard !== false ? await resolveTabArtboardSize(targetTabId) : undefined;
+          const result = runGenerateSurfaceDetail({
+            pattern: args.pattern,
+            targetQuad: args.targetQuad,
+            host: hostRes?.resolved,
+            rows: args.rows,
+            columns: args.columns,
+            baseColor: args.baseColor,
+            shadowColor: args.shadowColor,
+            highlightColor: args.highlightColor,
+            variation: args.variation,
+            seed: args.seed,
+            maxPaths: args.maxPaths,
+            maxAnchors: args.maxAnchors,
+            artboard,
+          });
+
+          const canvasSync = await optionalUpsertAndCleanup({
+            tabId: targetTabId,
+            targetLayerId: args.targetLayerId,
+            targetName: args.targetName,
+            parentId: args.parentId,
+            innerSvg: result.svg,
+            replaceSource: false,
+          });
+
+          if (canvasSync.upsertError) {
+            return formatToolResult({ ok: false, error: canvasSync.upsertError });
+          }
+
+          return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
+        } catch (err) {
+          return formatToolResult({
+            ok: false,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      });
+    }
+  );
+
+  // 9.4 generate_terrain_strata (Phase 2C — Deterministic Cliff & Mountain Facet Generator)
+  studioServer.tool(
+    'generate_terrain_strata',
+    'Deterministic, anchor-capped, 100% opaque EPS-10 cliff, rocky coast, and mountain strata generator (ZERO `<clipPath>`, ZERO `opacity < 1`, artboard-clamped). Builds a solid mass silhouette from `ridgePoints` + `baseY` OR an existing `host` silhouette, then carves layered geological strata, directional sunlit rock facets, deep crevice shadows, and crisp sunlit ridge rims geometrically intersected inside the silhouette. Default caps: `maxPaths: 120, maxAnchors: 1600`. Optionally auto-upserts via `targetLayerId`.',
+    {
+      ...OptionalTabIdField,
+      ridgePoints: z
+        .array(Point2DSchema)
+        .min(2)
+        .optional()
+        .describe('Ordered ridge crest vertices `[{ x, y }, ...]` from left to right (used alongside `baseY`).'),
+      baseY: z.number().optional().describe('Bottom baseline Y coordinate closing the terrain mass under `ridgePoints`.'),
+      host: PathInputSchema.optional().describe('Optional existing closed silhouette (`layerId`, `d`, or `svg`) to carve terrain strata inside.'),
+      sunAngleDeg: z
+        .number()
+        .min(-360)
+        .max(360)
+        .optional()
+        .describe('Sun vector angle in SVG degrees pointing toward the sun (default -35 = upper-right sun).'),
+      palette: z.object({
+        sunlitFace: z.string().describe('Sunlit rock plane #RRGGBB.'),
+        midRock: z.string().describe('Mid-tone stone body #RRGGBB.'),
+        shadowCrevice: z.string().describe('Deep shadowed rock facet / crevice #RRGGBB.'),
+        rimLight: z.string().optional().describe('Optional crisp sunlit ridge rim #RRGGBB (auto-derived if omitted).'),
+      }),
+      strataCount: z.number().int().min(2).max(12).optional().describe('Number of layered rock strata bands (default 5).'),
+      jaggedness: z.number().min(0.05).max(1.0).optional().describe('Fracture angularity 0.05..1.0 (default 0.55).'),
+      seed: z.number().int().optional().describe('Deterministic PRNG seed (default 7001).'),
+      maxPaths: z.number().int().min(8).max(300).optional().describe('Path cap (default 120, max 300).'),
+      maxAnchors: z.number().int().min(64).max(4000).optional().describe('Anchor cap (default 1600, max 4000).'),
+      clampToArtboard: z.boolean().optional().describe('Clamp generated terrain inside `[0..width, 0..height]` (default true).'),
+      targetLayerId: z.string().min(1).max(80).optional(),
+      targetName: z.string().min(1).max(80).optional(),
+      parentId: z.string().min(1).max(80).optional(),
+    },
+    async (args) => {
+      const targetTabId = resolveTargetTabId(args.tabId);
+      return runSerialized(targetTabId, async () => {
+        try {
+          const hostRes = args.host ? await resolvePathInput(args.host, targetTabId) : undefined;
+          const artboard =
+            args.clampToArtboard !== false ? await resolveTabArtboardSize(targetTabId) : undefined;
+          const result = runGenerateTerrainStrata({
+            ridgePoints: args.ridgePoints,
+            baseY: args.baseY,
+            host: hostRes?.resolved,
+            sunAngleDeg: args.sunAngleDeg,
+            palette: args.palette,
+            strataCount: args.strataCount,
+            jaggedness: args.jaggedness,
+            seed: args.seed,
+            maxPaths: args.maxPaths,
+            maxAnchors: args.maxAnchors,
+            artboard,
+            idPrefix: args.targetLayerId ? `terr_${args.targetLayerId}` : undefined,
+          });
+
+          const canvasSync = await optionalUpsertAndCleanup({
+            tabId: targetTabId,
+            targetLayerId: args.targetLayerId,
+            targetName: args.targetName,
+            parentId: args.parentId,
+            innerSvg: result.svg,
+            defsSvg: result.defsSvg,
+            replaceSource: false,
+          });
+
+          if (canvasSync.upsertError) {
+            return formatToolResult({ ok: false, error: canvasSync.upsertError });
+          }
+
+          return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
         } catch (err) {
           return formatToolResult({
             ok: false,

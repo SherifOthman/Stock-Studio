@@ -15,6 +15,15 @@ import {
   unitePathItems,
   withPaperScope,
 } from './geometryEngine.js';
+import {
+  buildTemperatureCylindricalPalette,
+  extractInlineDefsSvg,
+  extractRawElementPaintRefs,
+  LightingMoodInput,
+  ResolvedLightingMood,
+  resolveLightingMood,
+  transformGradientForWarp,
+} from './shadingAndLightingEngine.js';
 
 const require = createRequire(import.meta.url);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -453,6 +462,7 @@ function extractPaperItemStyle(item: any, fallbackStyle?: GeometryStyleOptions):
 
 export interface ProjectToQuadResult {
   svg: string;
+  defsSvg?: string;
   paths: string[];
   homography: HomographyMatrix;
   bbox: GeometryBBox;
@@ -466,9 +476,16 @@ export function runProjectToQuad(params: {
   targetQuad: TargetQuad;
   subdivideTolerancePx?: number;
   style?: GeometryStyleOptions;
+  defsSvg?: string;
+  gradientIdPrefix?: string;
 }): ProjectToQuadResult {
   const H = solveHomography(params.sourceRect, params.targetQuad);
   const tolerancePx = Math.max(0.25, Math.min(50, params.subdivideTolerancePx ?? 1.5));
+  const rawPaintRefs = extractRawElementPaintRefs(params.input.svg);
+  const defsPoolSvg = [params.defsSvg ?? '', extractInlineDefsSvg(params.input.svg)]
+    .filter((s) => s.trim().length > 0)
+    .join('\n');
+  const gradPrefix = sanitizeIdToken(params.gradientIdPrefix || 'pquad_grad');
 
   return withPaperScope((scope) => {
     const items = importInputToPathItems(scope, params.input);
@@ -480,6 +497,9 @@ export function runProjectToQuad(params: {
     const paths: string[] = [];
     const svgElements: string[] = [];
     const allPoints: Point2D[] = [];
+    const defsOut: string[] = [];
+    const gradCache = new Map<string, string>();
+    const mapHomogPt = (p: { x: number; y: number }) => applyHomographyPoint(H, p);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const projectSinglePath = (p: any): string => {
@@ -501,7 +521,9 @@ export function runProjectToQuad(params: {
       return serializeSubpathPieces(pieces, Boolean(p.closed));
     };
 
-    for (const item of items) {
+    for (let idx = 0; idx < items.length; idx++) {
+      const item = items[idx];
+      const itemSourceBBox = rectToBBox(item.bounds);
       let d = '';
       let isCompound = false;
       if (item.className === 'CompoundPath') {
@@ -519,6 +541,42 @@ export function runProjectToQuad(params: {
 
       const itemStyle = extractPaperItemStyle(item, params.style);
       if (isCompound) itemStyle.fillRule = 'evenodd';
+
+      // Preserve EPS-10-safe <linearGradient> / <radialGradient> url(#...) fills & strokes across homography
+      const rawRef = rawPaintRefs[idx];
+      if (defsPoolSvg && rawRef) {
+        if (!params.style?.fill && rawRef.fill) {
+          const fillUrl = rawRef.fill.match(/^url\(\s*['"]?#([^)'"]+)['"]?\s*\)$/i);
+          if (fillUrl?.[1]) {
+            const newGradId = transformGradientForWarp({
+              rawGradId: fillUrl[1],
+              defsPoolSvg,
+              shapeSourceBBox: itemSourceBBox,
+              mapPoint: mapHomogPt,
+              idPrefix: gradPrefix,
+              gradCache,
+              defsOut,
+            });
+            if (newGradId) itemStyle.fill = `url(#${newGradId})`;
+          }
+        }
+        if (!params.style?.stroke && rawRef.stroke) {
+          const strokeUrl = rawRef.stroke.match(/^url\(\s*['"]?#([^)'"]+)['"]?\s*\)$/i);
+          if (strokeUrl?.[1]) {
+            const newGradId = transformGradientForWarp({
+              rawGradId: strokeUrl[1],
+              defsPoolSvg,
+              shapeSourceBBox: itemSourceBBox,
+              mapPoint: mapHomogPt,
+              idPrefix: gradPrefix,
+              gradCache,
+              defsOut,
+            });
+            if (newGradId) itemStyle.stroke = `url(#${newGradId})`;
+          }
+        }
+      }
+
       // Ensure open paths NEVER have solid fill (strict EPS-10 compliance)
       const isClosedPath = /[Zz]\s*$/.test(d);
       if (!isClosedPath) {
@@ -539,6 +597,7 @@ export function runProjectToQuad(params: {
 
     return {
       svg: svgElements.join('\n'),
+      ...(defsOut.length > 0 ? { defsSvg: defsOut.join('\n') } : {}),
       paths,
       homography: H.map((v) => Math.round(v * 1e8) / 1e8) as HomographyMatrix,
       bbox: computePointsBBox(allPoints),
@@ -1110,9 +1169,28 @@ const MATERIAL_SPECS: Record<RevolveMaterial, MaterialGradientSpec> = {
 
 function deriveMaterialSpecFromBaseColor(
   material: RevolveMaterial,
-  baseColor: string
+  baseColor: string,
+  resolvedMood?: ResolvedLightingMood | null
 ): MaterialGradientSpec {
   const baseSpec = MATERIAL_SPECS[material];
+  if (resolvedMood) {
+    const temp = buildTemperatureCylindricalPalette({
+      baseColor,
+      material,
+      mood: resolvedMood,
+    });
+    return {
+      bodyStops: temp.bodyStops,
+      rimStops: temp.rimStops,
+      cavityColor: temp.cavityColor,
+      cavityOpacity: baseSpec.cavityOpacity,
+      specularColor: temp.specularColor,
+      specularOpacity: baseSpec.specularOpacity,
+      secondarySpecularOpacity: baseSpec.secondarySpecularOpacity,
+      rimRingColor: temp.rimRingColor,
+      rimRingOpacity: baseSpec.rimRingOpacity,
+    };
+  }
   if (material === 'glass') {
     return {
       bodyStops: [
@@ -1436,6 +1514,7 @@ export function runRevolveProfile(params: {
   emitRimRings?: boolean;
   gradientIdPrefix?: string;
   materialBands?: RevolveMaterialBand[];
+  lightingMood?: LightingMoodInput;
 }): RevolveProfileResult {
   if (!Number.isFinite(params.cx) || !Number.isFinite(params.baseY)) {
     throw new Error('revolve_profile requires finite cx and baseY coordinates.');
@@ -1518,11 +1597,20 @@ export function runRevolveProfile(params: {
   const rimGradId = `${basePrefix}_rim_grad`;
   const specGradId = `${basePrefix}_spec_grad`;
 
-  // Derive ALL body, rim, cavity, and highlight stops mathematically from baseColor when provided
+  // Derive ALL body, rim, cavity, and highlight stops mathematically from baseColor and optional lightingMood
+  const resolvedMood = resolveLightingMood(params.lightingMood);
+  const defaultMaterialBaseHex: Record<RevolveMaterial, string> = {
+    ceramic: '#E2E8F0',
+    glass: '#94A3B8',
+    brass: '#D97706',
+    wood: '#92400E',
+  };
   const spec: MaterialGradientSpec =
     params.baseColor && parseHexColor(params.baseColor)
-      ? deriveMaterialSpecFromBaseColor(material, params.baseColor)
-      : MATERIAL_SPECS[material];
+      ? deriveMaterialSpecFromBaseColor(material, params.baseColor, resolvedMood)
+      : resolvedMood
+        ? deriveMaterialSpecFromBaseColor(material, defaultMaterialBaseHex[material], resolvedMood)
+        : MATERIAL_SPECS[material];
 
   const orientedBodyStops =
     lightSide === 'left'
@@ -1648,7 +1736,6 @@ export function runRevolveProfile(params: {
   // Rendered right above revolve-body and strictly UNDER the unified *_Highlight_Screen specular strip.
   if (params.materialBands && params.materialBands.length > 0) {
     const bandElements: string[] = [];
-    const bodyClipId = `${basePrefix}_body_clip`;
     const bandHalfW = Math.max(maxR * 1.18, maxR + 10);
     const creaseH = Math.max(1.5, Math.min(4.5, totalHeight * 0.01));
 
@@ -1694,8 +1781,10 @@ export function runRevolveProfile(params: {
       const bandMat: RevolveMaterial = band.material ?? material;
       const bandSpec: MaterialGradientSpec =
         band.baseColor && parseHexColor(band.baseColor)
-          ? deriveMaterialSpecFromBaseColor(bandMat, band.baseColor)
-          : MATERIAL_SPECS[bandMat];
+          ? deriveMaterialSpecFromBaseColor(bandMat, band.baseColor, resolvedMood)
+          : resolvedMood
+            ? deriveMaterialSpecFromBaseColor(bandMat, defaultMaterialBaseHex[bandMat], resolvedMood)
+            : MATERIAL_SPECS[bandMat];
 
       const orientedBandStops =
         lightSide === 'left'

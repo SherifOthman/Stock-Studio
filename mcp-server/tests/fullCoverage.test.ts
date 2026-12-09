@@ -709,13 +709,13 @@ test('LIVE WEBSOCKET BRIDGE: real TCP/WS handshake, FIFO serialization, MCP tool
 });
 
 // =========================================================================
-// 4. Meta-Audit: Enforce 74/74 Registered MCP Tool Test Coverage
+// 4. Meta-Audit: Enforce 78/78 Registered MCP Tool Test Coverage
 // =========================================================================
 
-test('META-AUDIT: 100% of all 74 registered MCP tools in tools.ts are actively tested across mcp-server/tests/', () => {
+test('META-AUDIT: 100% of all 78 registered MCP tools in tools.ts are actively tested across mcp-server/tests/', () => {
   const toolsSrc = fs.readFileSync(path.resolve(__dirname, '../src/tools.ts'), 'utf8');
   const registered = [...toolsSrc.matchAll(/studioServer\.tool\(\s*'([^']+)'/g)].map((m) => m[1]);
-  assert.equal(registered.length, 74, `Expected 74 registered tools in tools.ts, found ${registered.length}`);
+  assert.equal(registered.length, 78, `Expected 78 registered tools in tools.ts, found ${registered.length}`);
   assert.equal(registered.includes('blend_shapes'), false, 'blend_shapes must not be registered');
   assert.equal(registered.includes('generate_organic_asset'), false, 'generate_organic_asset must be unregistered in v1.0');
   assert.equal(registered.includes('delete_gallery_project'), false, 'delete_gallery_project must NEVER be registered');
@@ -727,6 +727,10 @@ test('META-AUDIT: 100% of all 74 registered MCP tools in tools.ts are actively t
     'wrap_to_cylinder',
     'blend_paths',
     'create_water_reflection',
+    'carve_shaded_region',
+    'generate_botanical_cluster',
+    'generate_surface_detail',
+    'generate_terrain_strata',
     'rename_tab',
     'delete_tab',
     'reorder_tabs',
