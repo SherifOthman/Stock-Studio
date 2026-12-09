@@ -6,6 +6,7 @@ import { StudioWebSocketBridge } from './bridge.js';
 import { warnIfDistStale } from './distFreshness.js';
 import { loadMcpServerEnv } from './envLoader.js';
 import { startNgrokTunnelMonitor } from './healthMonitor.js';
+import { createMcpHttpApp } from './httpServer.js';
 import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from './tools.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -15,9 +16,38 @@ loadMcpServerEnv();
 
 export async function startStdioServer(): Promise<void> {
   warnIfDistStale(__dirname);
-  const bridgePort = Number(process.env.STUDIO_BRIDGE_PORT || 4110);
+  const bridgePort = Number(process.env.STUDIO_BRIDGE_PORT || process.env.MCP_HTTP_PORT || 4110);
   const bridge = new StudioWebSocketBridge(bridgePort);
-  bridge.start();
+  const { httpServer, stopCleanup } = createMcpHttpApp({ bridge });
+  bridge.start(httpServer);
+
+  httpServer.on('error', (err: NodeJS.ErrnoException) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(
+        `[vectormotion-mcp] Port ${bridgePort} already in use (stdio continues without local HTTP/WS takeover): ${err.message}`
+      );
+      return;
+    }
+    console.error('[vectormotion-mcp] Non-fatal HTTP server error on stdio bridge:', err.message);
+  });
+
+  await new Promise<void>((resolve) => {
+    const onListen = () => {
+      httpServer.off('error', onErrOnce);
+      console.error(
+        `[vectormotion-mcp] Dual-mode HTTP + WebSocket bridge listening on http://127.0.0.1:${bridgePort}`
+      );
+      resolve();
+    };
+    const onErrOnce = () => {
+      httpServer.off('listening', onListen);
+      resolve();
+    };
+    httpServer.once('listening', onListen);
+    httpServer.once('error', onErrOnce);
+    httpServer.listen(bridgePort);
+  });
+
   const stopTunnelMonitor = startNgrokTunnelMonitor({
     port: bridgePort,
     intervalMs: 10_000,
@@ -41,8 +71,10 @@ export async function startStdioServer(): Promise<void> {
   await server.connect(transport);
 
   const shutdown = () => {
+    stopCleanup();
     stopTunnelMonitor();
     bridge.close();
+    httpServer.close();
     process.exit(0);
   };
   process.on('SIGINT', shutdown);

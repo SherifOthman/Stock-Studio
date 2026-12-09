@@ -38,18 +38,15 @@ Combine these deterministic, 100% opaque EPS-10 engines instead of drawing flat 
 - **Tapered Wrapping & Gradient-Preserving Perspective (`wrap_to_cylinder`, `project_to_quad`):**
   - `wrap_to_cylinder` supports tapered `cylinder.profile` (matching `revolve_profile` stations) or `topRadius`/`bottomRadius`, preserves source `url(#...)` gradients across the warp, and supports `applyCylindricalShading: true` (+ `lightingMood`) so wrapped labels/windows shade seamlessly with the vessel/tower. Use `bottomPitchDeg: 0` with negative `pitchDeg` for tall towers on flat ground.
   - `project_to_quad` preserves and transforms source `url(#...)` `<linearGradient>` and isotropic `<radialGradient>` fills (zero `fx`/`fy`, zero `gradientTransform`) across 2-point/3-point planes.
-- **Perceptual Multi-Stop Blends (`blend_paths`):** Pass `colorStops: ["#...", "#...", "#..."]` for vibrant OKLab multi-stop transitions and `order: "BtoA"` to control Z-stacking without muddy RGB midpoints.
+- **Perceptual Multi-Stop Blends (`blend_paths`):** Pass `colorStops: ["#...", "#...", "#..."]` for vibrant OKLab multi-stop transitions and `order: "BtoA"` on contiguous/overlapping shapes (for wide light beams, use ONE `<polygon>` + `<linearGradient>` instead of separated steps).
 - **Waterfront Reflections v2 (`create_water_reflection`):** Pass `fadeGradient: { topColor, bottomColor, sunPathX?, sunPathColor?, sunPathWidthPx? }` so reflections dissolve seamlessly into vertically graded water with sun-corridor warmth, auto-ordered below the lowest-Z source layer, with ZERO `<clipPath>`. **Never manually rewrite generated reflection markup** — re-invoke the tool if adjustments are needed.
-- **Deterministic Procedural Detail Generators (Anchor-Capped, 100% Opaque, Artboard-Clamped):**
-  - `generate_botanical_cluster`: Depth-layered organic foliage (`olive | oak | pine | cypress | bougainvillea | palm`) emitted in 4 groups (`deep-core`, `mid-clusters`, `silhouette-leaves`, `sun-rim-leaves`).
-  - `generate_surface_detail`: Perspective-projected (`targetQuad`) or silhouette-clipped (`host`) architectural textures (`terracotta_tiles | ashlar_stone | cobble_stone | wood_planks | shutter_louvers`) with OKLab color variation and crisp crevices.
-  - `generate_terrain_strata`: Chiseled cliffs, coastal rocks, and mountain strata from `ridgePoints` + `baseY` or a closed `host` silhouette with directional sunlit facets, shadow crevices, and rim highlights.
-  - Default caps (`maxPaths: 120, maxAnchors: 1600`, compact 1–2 decimal coordinates) keep exported SVGs crisp and fast in Adobe Illustrator.
+- **Architectural Surface Textures (`generate_surface_detail`):** Full-coverage perspective-projected (`targetQuad`) or silhouette-clipped (`host`) textures (`terracotta_tiles | ashlar_stone | cobble_stone | wood_planks | shutter_louvers`) with OKLab color variation and crisp mortar crevices (`maxPaths: 120, maxAnchors: 1600`).
+- **Organic Foliage & Terrain Craft:** Sculpt layered foliage and stratified terrain using `spline_path(expandToFilledShape: true)` + `carve_shaded_region` (multi-overlay boolean shading, 0 `<clipPath>`), or reuse/recolor saved assets via `list_kit` / `insert_from_kit`.
 - **Precision Alignment, Shadows & Opaque Baking:** `fit_or_align_to_target` (with Paper.js geometric `clipToTarget: true`, ZERO `<clipPath>`), `project_shadow`, `bake_layer_opaque`, `spline_path(expandToFilledShape: true)`, `boolean_path`, `round_and_offset`, `mirror_and_array`, `expand_stroke`.
 
 ## 4. Commercial Layer, Group & Expand Hygiene (Adobe Stock, Freepik & Shutterstock)
 - **Semantic Unique Top-Level `<g id="...">` Names (`WARN` if violated):** Descriptive English IDs (`BG_Sky`, `BG_Cliffs`, `Hero_Villa`, `Prop_OliveTree`, `FG_Foliage`). NEVER `Layer_1`, `Group_2`, `Asset_*`, `Item_1`, numeric prefixes (`00_`), or duplicate IDs.
-- **Self-Contained Buyer-Ready Prop Groups:** Nest every prop + sub-parts + opaque cast shadow inside ONE parent `<g id="...">` via `parentId` or `group_layers`. Keep single-shape layers flat.
+- **Self-Contained Buyer-Ready Prop Groups (`parentId` auto-created):** Nest every prop + sub-parts + opaque cast shadow inside ONE parent `<g id="...">` via `parentId` or `group_layers` (missing `parentId` groups are auto-created on first upsert). Keep single-shape layers flat.
 - **Zero Hidden, Stray, Zero-Area, or Ghost Clutter:** No `display="none"`/`visibility="hidden"`, no stray single-point/empty paths, no zero-area primitives, no unpainted ghosts, and closed `<polygon>` instead of filled `<polyline>`.
 - **Precision Visual & Automated Audits:** Use `audit_layout_precision` (supports `data-vm-inside`, `data-vm-flush`, `data-vm-symmetric`, `data-vm-grid` — stripped on export) and `request_visual_inspection` (artboard coordinate rulers ON by default; pass `showBboxLabels: true` when inspecting tight layouts).
 
@@ -62,7 +59,7 @@ Combine these deterministic, 100% opaque EPS-10 engines instead of drawing flat 
 
 ### (b) New Commercial Stock Illustration
 1. Confirm fresh tab on default `5334×3000` (`16:9-4k`) artboard, cohesive palette, and `lightingMood`.
-2. Build semantic self-contained prop groups (`parentId`) combining Phase 2 craft tools (`carve_shaded_region`, `revolve_profile`, `create_2pt_perspective_box`, tapered `wrap_to_cylinder`, `project_to_quad`, `blend_paths`, `generate_botanical_cluster`, `generate_surface_detail`, `generate_terrain_strata`, `project_shadow`, `create_water_reflection`).
+2. Build semantic self-contained prop groups (`parentId` auto-created) combining Phase 2 craft tools (`carve_shaded_region`, `revolve_profile`, `create_2pt_perspective_box`, tapered `wrap_to_cylinder`, `project_to_quad`, `spline_path`, `generate_surface_detail`, `project_shadow`, `create_water_reflection`).
 3. Verify `run_stock_audit()` (`0 FAIL`, `0 WARN`) + `audit_seams()` + `audit_layout_precision()` + `request_visual_inspection()` (1 full + up to 9 close-ups, pause for user screenshots & Pass 2 verification).
 4. Export via `export_clean_svg` (strict all-`FAIL` gate, never pass `allowLegacyUnsafe`).
 

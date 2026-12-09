@@ -1951,9 +1951,18 @@ function upsertLayerInDom(
   let targetParent: Element = svg;
   let resolvedParentId: string | null = null;
   if (input.parentId) {
-    const foundParent = findLayerGroup(svg, input.parentId);
+    let foundParent = findLayerGroup(svg, input.parentId);
     if (!foundParent) {
-      throw new Error(`Parent group "${input.parentId}" not found`);
+      const safeParentId = sanitizeLayerId(input.parentId);
+      foundParent = findLayerGroup(svg, safeParentId);
+      if (!foundParent) {
+        const autoParent = doc.createElementNS(SVG_NS, 'g');
+        autoParent.setAttribute('id', safeParentId);
+        autoParent.setAttribute('data-name', displayNameFromId(safeParentId));
+        autoParent.setAttribute('data-vm-group', 'true');
+        svg.appendChild(autoParent);
+        foundParent = autoParent;
+      }
     }
     targetParent = foundParent;
     resolvedParentId = foundParent.getAttribute('id') || input.parentId;

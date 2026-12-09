@@ -1,19 +1,18 @@
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import test, { describe } from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StudioWebSocketBridge } from '../src/bridge.js';
+import { createMcpHttpApp } from '../src/httpServer.js';
 import {
   parseHexColorStrict,
   runCarveShadedRegion,
   sampleOklabRamp,
 } from '../src/shadingAndLightingEngine.js';
 import {
-  BotanicalStyle,
-  runGenerateBotanicalCluster,
   runGenerateSurfaceDetail,
-  runGenerateTerrainStrata,
   SurfaceDetailPattern,
 } from '../src/detailGeneratorsEngine.js';
 import { runProjectToQuad, runRevolveProfile } from '../src/formEngine.js';
@@ -25,6 +24,7 @@ import {
 } from '../src/vectorToolsEngine.js';
 import { analyzeProjectSvgInNode } from '../src/nodeAuditEngine.js';
 import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from '../src/tools.js';
+import { batchUpsertLayersSvg, upsertLayerSvg } from '../../src/core/document/svgEngine.js';
 
 function assertStrictEps10(svg: string, defsSvg = ''): void {
   const combined = `${defsSvg}\n${svg}`;
@@ -307,61 +307,7 @@ describe('Phase 2B — Tapered Wrapping, Warped Gradients & Water Reflections v2
   });
 });
 
-describe('Phase 2C — Deterministic Anchor-Capped Procedural Generators', () => {
-  test('generate_botanical_cluster supports all 6 styles, determinism, compact coords, caps, and artboard clamping', () => {
-    const styles: BotanicalStyle[] = ['olive', 'oak', 'pine', 'cypress', 'bougainvillea', 'palm'];
-    const palette = {
-      deep: '#1F3A2B',
-      mid: '#3F6A4A',
-      lit: '#78A367',
-      rimHighlight: '#D4E09B',
-      accent: '#D9468F',
-    };
-
-    for (const style of styles) {
-      const a = runGenerateBotanicalCluster({
-        style,
-        contour: { cx: 60, cy: 140, rx: 120, ry: 100 },
-        palette,
-        density: 0.85,
-        seed: 42,
-        artboard: { width: 800, height: 500 },
-      });
-      const b = runGenerateBotanicalCluster({
-        style,
-        contour: { cx: 60, cy: 140, rx: 120, ry: 100 },
-        palette,
-        density: 0.85,
-        seed: 42,
-        artboard: { width: 800, height: 500 },
-      });
-
-      assert.equal(a.svg, b.svg, `Expected determinism for style ${style}`);
-      assert.ok(a.pathCount > 4, `Expected >4 paths for style ${style}`);
-      assert.ok(a.pathCount <= 120, `Expected <=120 paths for style ${style}, got ${a.pathCount}`);
-      assert.ok(a.anchorCount <= 1600, `Expected <=1600 anchors for style ${style}, got ${a.anchorCount}`);
-      assert.ok(a.bbox.x >= -0.5, `Expected bbox.x >= -0.5 for ${style}, got ${a.bbox.x}`);
-      assert.ok(a.bbox.y >= -0.5, `Expected bbox.y >= -0.5 for ${style}, got ${a.bbox.y}`);
-      assert.ok(a.bbox.x + a.bbox.width <= 800.5, `Expected bbox right <= 800.5 for ${style}`);
-      assert.ok(a.bbox.y + a.bbox.height <= 500.5, `Expected bbox bottom <= 500.5 for ${style}`);
-      assert.doesNotMatch(a.svg, /\.\d{4,}/, `Expected compact 1-2 decimal coords for ${style}`);
-      assertStrictEps10(a.svg);
-    }
-
-    const tight = runGenerateBotanicalCluster({
-      style: 'olive',
-      contour: { cx: 400, cy: 250, rx: 160, ry: 120 },
-      palette,
-      density: 1.0,
-      maxPaths: 14,
-      maxAnchors: 80,
-      seed: 7,
-    });
-    assert.ok(tight.pathCount <= 14);
-    assert.ok(tight.anchorCount <= 80);
-    assert.equal(tight.budgetCapped, true);
-  });
-
+describe('Phase 2C — Deterministic Anchor-Capped Architectural Surface Detail Generator', () => {
   test('generate_surface_detail supports all 5 patterns in targetQuad & host modes with caps and artboard clamping', () => {
     const patterns: SurfaceDetailPattern[] = [
       'terracotta_tiles',
@@ -393,6 +339,7 @@ describe('Phase 2C — Deterministic Anchor-Capped Procedural Generators', () =>
       assert.ok(res.bbox.x + res.bbox.width <= 510.5, `Expected right <= 510.5 for ${pattern}`);
       assert.ok(res.bbox.y + res.bbox.height <= 370.5, `Expected bottom <= 370.5 for ${pattern}`);
       assert.doesNotMatch(res.svg, /\.\d{4,}/, `Expected compact coords for ${pattern}`);
+      assert.ok(res.svg.includes('data-vm-role="surface-base"'), `Expected full-coverage base underlay for ${pattern}`);
       assertStrictEps10(res.svg);
     }
 
@@ -411,53 +358,37 @@ describe('Phase 2C — Deterministic Anchor-Capped Procedural Generators', () =>
     assertStrictEps10(hostRes.svg);
   });
 
-  test('generate_terrain_strata supports ridgePoints & host modes with caps and artboard clamping', () => {
-    const ridgeRes = runGenerateTerrainStrata({
-      ridgePoints: [
-        { x: -20, y: 320 },
-        { x: 240, y: 180 },
-        { x: 520, y: 230 },
-        { x: 840, y: 140 },
-      ],
-      baseY: 560,
-      sunAngleDeg: -35,
-      palette: {
-        sunlitFace: '#D8A47F',
-        midRock: '#9C6B53',
-        shadowCrevice: '#4A384A',
-      },
-      strataCount: 5,
-      seed: 7001,
-      artboard: { width: 800, height: 500 },
+  test('generate_surface_detail scaled grid covers 100% of targetQuad height without Row-0 truncation', () => {
+    const quad = {
+      tl: { x: 200, y: 100 },
+      tr: { x: 800, y: 120 },
+      br: { x: 820, y: 420 },
+      bl: { x: 180, y: 400 },
+    };
+    const res = runGenerateSurfaceDetail({
+      pattern: 'terracotta_tiles',
+      targetQuad: quad,
+      rows: 6,
+      columns: 12,
+      maxPaths: 80,
+      baseColor: '#C46849',
+      seed: 901,
+      artboard: { width: 1000, height: 600 },
     });
-
-    assert.ok(ridgeRes.pathCount > 5);
-    assert.ok(ridgeRes.pathCount <= 120);
-    assert.ok(ridgeRes.anchorCount <= 1600);
-    assert.ok(ridgeRes.bbox.x >= -0.5);
-    assert.ok(ridgeRes.bbox.x + ridgeRes.bbox.width <= 800.5);
-    assert.ok(ridgeRes.bbox.y + ridgeRes.bbox.height <= 500.5);
-    assert.ok(ridgeRes.svg.includes('data-vm-subpart="cliff-mass"'));
-    assert.doesNotMatch(ridgeRes.svg, /\.\d{4,}/);
-    assertStrictEps10(ridgeRes.svg, ridgeRes.defsSvg);
-
-    const hostRes = runGenerateTerrainStrata({
-      host: { d: 'M 100 420 L 220 190 L 420 250 L 560 420 Z' },
-      palette: {
-        sunlitFace: '#D2A684',
-        midRock: '#8E6452',
-        shadowCrevice: '#3D3145',
-      },
-      seed: 99,
-      artboard: { width: 800, height: 500 },
-    });
-    assert.ok(hostRes.pathCount > 4);
-    assertStrictEps10(hostRes.svg, hostRes.defsSvg);
+    const quadHeight = Math.max(quad.bl.y, quad.br.y) - Math.min(quad.tl.y, quad.tr.y);
+    assert.equal(res.budgetCapped, true, 'Grid scaling must report budgetCapped: true');
+    assert.ok(res.pathCount >= 40, `Expected full grid of >=40 paths inside 80 maxPaths cap, got ${res.pathCount}`);
+    assert.ok(res.pathCount <= 80, `Expected pathCount <= 80, got ${res.pathCount}`);
+    assert.ok(
+      res.bbox.height >= quadHeight * 0.9,
+      `Expected full vertical quad coverage >= 90% (${quadHeight * 0.9}px), got ${res.bbox.height}px`
+    );
+    assertStrictEps10(res.svg);
   });
 });
 
-describe('Phase 2 MCP Tool Round-Trip, Scene Audit & Instructions Hygiene', () => {
-  test('all 4 new Phase 2 MCP tools execute cleanly over InMemoryTransport', async () => {
+describe('Phase 2 MCP Tool Round-Trip, Scene Audit, Auto-Parent & Dual-Mode Port 4110', () => {
+  test('Phase 2 MCP tools execute cleanly over InMemoryTransport (with botanical/terrain removed)', async () => {
     const bridge = new StudioWebSocketBridge();
     const mcpServer = new McpServer({ name: 'phase2-test', version: '1.0.0' });
     registerStudioTools(mcpServer, bridge);
@@ -481,25 +412,6 @@ describe('Phase 2 MCP Tool Round-Trip, Scene Audit & Instructions Hygiene', () =
       assert.equal(carvedPayload.carvedCount, 1);
       assertStrictEps10(carvedPayload.svg, carvedPayload.defsSvg);
 
-      const botRes = await mcpClient.callTool({
-        name: 'generate_botanical_cluster',
-        arguments: {
-          style: 'olive',
-          contour: { cx: 300, cy: 260, rx: 100, ry: 80 },
-          palette: {
-            deep: '#1F3A2B',
-            mid: '#3F6A4A',
-            lit: '#78A367',
-            rimHighlight: '#D4E09B',
-          },
-          clampToArtboard: false,
-        },
-      });
-      const botPayload = JSON.parse((botRes.content as Array<{ text: string }>)[0].text);
-      assert.equal(botRes.isError, undefined);
-      assert.ok(botPayload.pathCount > 4);
-      assertStrictEps10(botPayload.svg);
-
       const surfRes = await mcpClient.callTool({
         name: 'generate_surface_detail',
         arguments: {
@@ -520,25 +432,6 @@ describe('Phase 2 MCP Tool Round-Trip, Scene Audit & Instructions Hygiene', () =
       assert.equal(surfRes.isError, undefined);
       assert.ok(surfPayload.pathCount > 4);
       assertStrictEps10(surfPayload.svg);
-
-      const terrRes = await mcpClient.callTool({
-        name: 'generate_terrain_strata',
-        arguments: {
-          ridgePoints: [
-            { x: 0, y: 360 },
-            { x: 260, y: 200 },
-            { x: 560, y: 260 },
-            { x: 800, y: 180 },
-          ],
-          baseY: 500,
-          palette: { sunlitFace: '#D8A47F', midRock: '#9C6B53', shadowCrevice: '#4A384A' },
-          clampToArtboard: false,
-        },
-      });
-      const terrPayload = JSON.parse((terrRes.content as Array<{ text: string }>)[0].text);
-      assert.equal(terrRes.isError, undefined);
-      assert.ok(terrPayload.pathCount > 5);
-      assertStrictEps10(terrPayload.svg, terrPayload.defsSvg);
     } finally {
       await mcpClient.close();
       await mcpServer.close();
@@ -550,20 +443,6 @@ describe('Phase 2 MCP Tool Round-Trip, Scene Audit & Instructions Hygiene', () =
     const W = 1600;
     const H = 900;
     const artboard = { width: W, height: H };
-
-    const terrain = runGenerateTerrainStrata({
-      ridgePoints: [
-        { x: 0, y: 540 },
-        { x: 380, y: 310 },
-        { x: 760, y: 420 },
-        { x: 1180, y: 290 },
-        { x: 1600, y: 490 },
-      ],
-      baseY: 640,
-      palette: { sunlitFace: '#D9A782', midRock: '#9E6E58', shadowCrevice: '#493B52' },
-      artboard,
-      idPrefix: 'cliffs',
-    });
 
     const villa = runCreate2PtPerspectiveBox({
       vpLeft: { x: 80, y: 520 },
@@ -628,13 +507,6 @@ describe('Phase 2 MCP Tool Round-Trip, Scene Audit & Instructions Hygiene', () =
       artboard,
     });
 
-    const olive = runGenerateBotanicalCluster({
-      style: 'olive',
-      contour: { cx: 320, cy: 520, rx: 130, ry: 95 },
-      palette: { deep: '#243C2E', mid: '#486F50', lit: '#7EA26B', rimHighlight: '#DCE3A6' },
-      artboard,
-    });
-
     const ribbon = runBlendPaths({
       pathA: { d: 'M 1180 460 L 1360 440 L 1360 480 L 1180 500 Z' },
       pathB: { d: 'M 1220 520 L 1420 510 L 1420 555 L 1220 565 Z' },
@@ -665,7 +537,6 @@ describe('Phase 2 MCP Tool Round-Trip, Scene Audit & Instructions Hygiene', () =
     const allDefs = [
       '<linearGradient id="sky_grad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#2B4C7E"/><stop offset="100%" stop-color="#F2B880"/></linearGradient>',
       '<linearGradient id="sea_grad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#2E5B88"/><stop offset="100%" stop-color="#132743"/></linearGradient>',
-      terrain.defsSvg ?? '',
       villa.defsSvg ?? '',
       vase.defsSvg ?? '',
       wrappedBand.defsSvg ?? '',
@@ -679,12 +550,10 @@ describe('Phase 2 MCP Tool Round-Trip, Scene Audit & Instructions Hygiene', () =
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`,
       `<defs>${allDefs}</defs>`,
       `<g id="BG_Sky"><rect x="0" y="0" width="${W}" height="640" fill="url(#sky_grad)" /></g>`,
-      `<g id="BG_Cliffs">${terrain.svg}</g>`,
       `<g id="BG_Water"><rect x="0" y="640" width="${W}" height="260" fill="url(#sea_grad)" /></g>`,
       `<g id="Water_Reflection">${refl.svg}</g>`,
       `<g id="Hero_Villa">${villa.svg}${carvedShadow.svg}${roofTiles.svg}</g>`,
       `<g id="Prop_Amphora">${vase.svg}${wrappedBand.svg}</g>`,
-      `<g id="Prop_OliveTree">${olive.svg}</g>`,
       `<g id="Accent_TerraceRibbon">${ribbon.svg}</g>`,
       `</svg>`,
     ].join('\n');
@@ -706,13 +575,72 @@ describe('Phase 2 MCP Tool Round-Trip, Scene Audit & Instructions Hygiene', () =
     );
   });
 
-  test('STUDIO_MCP_INSTRUCTIONS documents all Phase 2 tools and contains zero stale clipPath guidance', () => {
+  test('upsertLayerSvg & batchUpsertLayersSvg auto-create missing parentId groups cleanly', () => {
+    const base = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" width="1000" height="800"><defs></defs><g id="BG_Backdrop"><rect x="0" y="0" width="1000" height="800" fill="#FFFFFF" /></g></svg>`;
+    const res = upsertLayerSvg(base, {
+      id: 'Amphora_Body',
+      parentId: 'FG_Terrace_Amphora',
+      innerSvg: '<rect x="100" y="100" width="120" height="200" fill="#C45B3B" />',
+    });
+    assert.equal(res.parentId, 'FG_Terrace_Amphora');
+    assert.ok(res.svgString.includes('id="FG_Terrace_Amphora"'));
+    assert.ok(res.svgString.includes('data-vm-group="true"'));
+    assert.ok(res.svgString.includes('id="Amphora_Body"'));
+
+    const batchRes = batchUpsertLayersSvg(base, {
+      layers: [
+        { id: 'Tower_Body', parentId: 'Hero_Lighthouse', innerSvg: '<rect x="200" y="100" width="80" height="300" fill="#E2E8F0" />' },
+        { id: 'Tower_Dome', parentId: 'Hero_Lighthouse', innerSvg: '<circle cx="240" cy="100" r="40" fill="#2E726B" />' },
+      ],
+    });
+    assert.equal(batchRes.upserted.length, 2);
+    assert.equal(batchRes.upserted[0].parentId, 'Hero_Lighthouse');
+    assert.equal(batchRes.upserted[1].parentId, 'Hero_Lighthouse');
+    assert.ok(batchRes.svgString.includes('id="Hero_Lighthouse"'));
+  });
+
+  test('dual-mode HTTP+WS app serves /health (200 OK) & /.well-known/oauth-protected-resource (200 OK) alongside shared bridge', async () => {
+    const bridge = new StudioWebSocketBridge(0);
+    const { httpServer, stopCleanup } = createMcpHttpApp({ bridge, tokensPath: null });
+    bridge.start(httpServer);
+
+    await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', () => resolve()));
+    const addr = httpServer.address() as { port: number };
+    const fetchText = (urlPath: string): Promise<{ status: number; body: string }> =>
+      new Promise((resolve, reject) => {
+        http
+          .get(`http://127.0.0.1:${addr.port}${urlPath}`, (resp) => {
+            let body = '';
+            resp.on('data', (c) => {
+              body += c;
+            });
+            resp.on('end', () => resolve({ status: resp.statusCode ?? 0, body }));
+          })
+          .on('error', reject);
+      });
+
+    try {
+      const health = await fetchText('/health');
+      assert.equal(health.status, 200);
+      assert.equal(JSON.parse(health.body).ok, true);
+
+      const oauthMeta = await fetchText('/.well-known/oauth-protected-resource');
+      assert.equal(oauthMeta.status, 200);
+      assert.ok(oauthMeta.body.includes('/mcp'));
+    } finally {
+      stopCleanup();
+      bridge.close();
+      httpServer.close();
+    }
+  });
+
+  test('STUDIO_MCP_INSTRUCTIONS documents active Phase 2 tools and contains zero stale clipPath or removed generator guidance', () => {
     assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('carve_shaded_region'));
-    assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('generate_botanical_cluster'));
     assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('generate_surface_detail'));
-    assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('generate_terrain_strata'));
     assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('lightingMood'));
     assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('fadeGradient'));
-    assert.ok(!STUDIO_MCP_INSTRUCTIONS.includes('single-level sibling clipPaths'));
+    assert.equal(STUDIO_MCP_INSTRUCTIONS.includes('generate_botanical_cluster'), false);
+    assert.equal(STUDIO_MCP_INSTRUCTIONS.includes('generate_terrain_strata'), false);
+    assert.equal(STUDIO_MCP_INSTRUCTIONS.includes('single-level sibling clipPaths'), false);
   });
 });

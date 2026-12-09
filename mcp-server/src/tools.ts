@@ -38,11 +38,7 @@ import {
   runWrapToCylinder,
 } from './vectorToolsEngine.js';
 import { runCarveShadedRegion } from './shadingAndLightingEngine.js';
-import {
-  runGenerateBotanicalCluster,
-  runGenerateSurfaceDetail,
-  runGenerateTerrainStrata,
-} from './detailGeneratorsEngine.js';
+import { runGenerateSurfaceDetail } from './detailGeneratorsEngine.js';
 import {
   getInspectionShotsDir,
   saveInspectionShotsToDisk,
@@ -70,7 +66,7 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MC
 - Draw freely with \`batch_upsert_layers\` / \`upsert_layer\` using smooth cubic/quadratic Bézier curves (\`C\`/\`Q\`), rich multi-stop opaque gradients, temperature-shifted lighting, and organic detail tailored to the brief. Never settle for flat stacked primitives when craft tools can sculpt realistic volume and texture.
 - **LOGICAL BUYER-READY LAYER HIERARCHY (WARN if violated):**
   - Every top-level \`<g id="...">\` MUST have a unique, descriptive English semantic ID (\`BG_Sky\`, \`BG_Cliffs\`, \`Hero_Villa\`, \`Prop_OliveTree\`, \`FG_Terrace\`). NEVER use generic names (\`Layer_1\`, \`Group_2\`, \`Asset_*\`, \`Item_1\`) or duplicate IDs.
-  - Nest each standalone prop with its sub-parts and opaque cast shadow inside ONE semantic parent \`<g id="...">\` via \`parentId\` or \`group_layers\` so buyers can move one prop cleanly in Illustrator. Keep single-shape layers flat (no redundant single-child \`<g>\` wrappers).
+  - **Semantic Parent Grouping (\`parentId\` auto-created):** Nest each standalone prop with its sub-parts and opaque cast shadow inside ONE semantic parent \`<g id="...">\` via \`parentId\` or \`group_layers\` so buyers can move one prop cleanly in Illustrator. Missing \`parentId\` groups are auto-created on first upsert (no dummy placeholder shapes needed). Keep single-shape layers flat (no redundant single-child \`<g>\` wrappers).
 - **CLEAN GEOMETRY HYGIENE:**
   - ZERO hidden elements (\`display="none"\`, \`visibility="hidden"\`), ZERO stray single-point/empty paths, ZERO zero-area primitives, ZERO unpainted ghost shapes.
   - ALWAYS close filled \`<path>\` with \`Z\` (use closed \`<polygon>\` instead of filled \`<polyline>\`; set \`fill="none"\` on open strokes).
@@ -97,20 +93,17 @@ export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MC
 - **Tapered Wrapping & Gradient-Preserving Perspective (\`wrap_to_cylinder\`, \`project_to_quad\`):**
   - \`wrap_to_cylinder\` now accepts tapered \`cylinder.profile\` (matching \`revolve_profile\` stations) or \`topRadius\`/\`bottomRadius\`, preserves source \`url(#...)\` linear/radial gradients across the wrap, and supports \`applyCylindricalShading: true\` (+ \`lightingMood\`) so wrapped labels/windows shade seamlessly with the host vessel/tower. Use \`bottomPitchDeg: 0\` with negative \`pitchDeg\` for tall towers on flat ground.
   - \`project_to_quad\` automatically preserves and transforms source \`url(#...)\` \`<linearGradient>\` and isotropic \`<radialGradient>\` fills (zero \`fx\`/\`fy\`, zero \`gradientTransform\`) across 2-point/3-point walls and floors.
-- **Perceptual Color Blends (\`blend_paths\`):** Pass \`colorStops: ["#...", "#...", "#..."]\` for vibrant multi-stop OKLab color ramps (sunlit ridges, atmospheric ribbons, stepped architectural ribs) and \`order: "BtoA"\` to stack \`pathA\` on top when needed.
+- **Perceptual Color Blends (\`blend_paths\`):** Pass \`colorStops: ["#...", "#...", "#..."]\` for contiguous/overlapping stepped OKLab color blends (soft contour ribbons, stepped architectural ribs) and \`order: "BtoA"\` to stack \`pathA\` on top when needed. NEVER use \`blend_paths\` across wide gaps for light beams — draw continuous light beams with ONE closed polygon + \`<linearGradient>\`.
 - **Waterfront Reflections v2 (\`create_water_reflection\`):** Pass \`fadeGradient: { topColor, bottomColor, sunPathX?, sunPathColor?, sunPathWidthPx? }\` so reflected ripples blend seamlessly into vertically graded water and glow warmer across the sun reflection corridor — 100% opaque, auto-ordered below the lowest-Z source layer, ZERO \`<clipPath>\`. Never manually rewrite its generated Bézier paths.
-- **Deterministic Procedural Detail Generators (Anchor-Capped, 100% Opaque, Artboard-Clamped):**
-  - \`generate_botanical_cluster\`: Generates organic depth-layered foliage (\`olive | oak | pine | cypress | bougainvillea | palm\`) in 4 semantic groups (\`deep-core\`, \`mid-clusters\`, \`silhouette-leaves\`, \`sun-rim-leaves\`) instead of flat circle trees.
-  - \`generate_surface_detail\`: Generates perspective-projected (\`targetQuad\`) or silhouette-clipped (\`host\`) architectural textures (\`terracotta_tiles | ashlar_stone | cobble_stone | wood_planks | shutter_louvers\`) with subtle OKLab color variation and crisp mortar/shadow crevices.
-  - \`generate_terrain_strata\`: Generates chiseled rock cliffs, mountain ridges, and layered canyon strata from \`ridgePoints\` + \`baseY\` or a closed \`host\` silhouette with directional sunlit facets, shadow crevices, and rim-lit ridges.
-  - Default caps are \`maxPaths: 120, maxAnchors: 1600\` per call (compact 1–2 decimal coordinates) so SVGs stay lightweight and fast in Adobe Illustrator.
+- **Architectural Surface Textures (\`generate_surface_detail\`):** Generates perspective-projected (\`targetQuad\`) or silhouette-clipped (\`host\`) full-coverage architectural textures (\`terracotta_tiles | ashlar_stone | cobble_stone | wood_planks | shutter_louvers\`) with subtle OKLab color variation and crisp mortar/shadow crevices inside anchor caps (default \`maxPaths: 120, maxAnchors: 1600\`).
+- **Organic Foliage, Terrain & Botanical Craft:** Hand-sculpt rich layered organic silhouettes with \`spline_path(expandToFilledShape: true)\` + \`carve_shaded_region\` (multi-overlay boolean shading, 0 \`<clipPath>\`) or reuse/recolor saved Kit assets (\`list_kit\` / \`insert_from_kit\`).
 - **Precision Placement, Shadows & Opaque Baking:** Use \`fit_or_align_to_target\` (with Paper.js geometric \`clipToTarget: true\`, ZERO \`<clipPath>\`), \`project_shadow\`, \`bake_layer_opaque\`, \`spline_path(expandToFilledShape: true)\`, \`boolean_path\`, \`round_and_offset\`, \`mirror_and_array\`, and \`expand_stroke\`.
 
 ## 4. Standard Commercial Stock Workflows & Mandatory Verification Gate
 - **(a) High-Throughput Batch Cleanup (3–5 tabs/batch, max 10):** \`batch_gallery_prep\` -> \`bake_layer_opaque\` + \`batch_patch_documents\` (up to 15 layers/chunk, auto-pruning orphan \`<defs>\`) -> \`batch_finalize_tabs\` -> \`batch_update_tabs\`.
 - **(b) New Commercial Stock Illustration:**
   1. Confirm fresh tab & artboard (\`5334×3000\`, \`16:9-4k\` default) and cohesive lighting mood / palette.
-  2. Build semantic self-contained prop groups (\`parentId\`), combining procedural detail generators, \`carve_shaded_region\`, temperature-shifted \`revolve_profile\`/\`create_2pt_perspective_box\`, tapered \`wrap_to_cylinder\`, \`project_to_quad\`, \`project_shadow\`, and \`create_water_reflection\`.
+  2. Build semantic self-contained prop groups (\`parentId\` auto-creates missing parent groups), combining \`generate_surface_detail\`, \`carve_shaded_region\`, temperature-shifted \`revolve_profile\`/\`create_2pt_perspective_box\`, tapered \`wrap_to_cylinder\`, \`project_to_quad\`, \`spline_path\`, \`project_shadow\`, and \`create_water_reflection\`.
   3. Run \`run_stock_audit\` (\`0 FAIL\`, \`0 WARN\`) + \`audit_seams\` + \`audit_layout_precision\` + \`request_visual_inspection\` (1 full overview + close-ups up to 10-shot budget, rulers ON by default). Pause for screenshots and Pass 2 verification before finishing.
   4. Export via \`export_clean_svg\` (strict all-FAIL opaque gate, never pass \`allowLegacyUnsafe\`).
 - **(c) Legacy File Cleanup (Single File):** \`backup_gallery_project\` FIRST -> Baked Surface Glow + \`bake_layer_opaque\` + geometric \`project_shadow\`/\`create_water_reflection\` + hygiene fixes -> verify \`0 FAIL / 0 WARN\` + visual inspection -> \`export_clean_svg\`.`;
@@ -1627,12 +1620,26 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     'Move a layer or group before, after, or inside another layer/group in the Illustrator hierarchy.',
     {
       ...OptionalTabIdField,
-      sourceLayerId: z.string().min(1),
+      sourceLayerId: z.string().min(1).optional().describe('ID of the layer or group to move.'),
+      layerId: z.string().min(1).optional().describe('Alias for sourceLayerId.'),
       targetLayerId: z.string().min(1),
       position: z.enum(['before', 'after', 'inside']),
     },
-    async ({ tabId, ...args }) =>
-      formatToolResult(await executeForTab({ type: 'move_layer_in_tree', ...args }, tabId))
+    async ({ tabId, sourceLayerId, layerId, ...args }) => {
+      const resolvedSource = sourceLayerId ?? layerId;
+      if (!resolvedSource) {
+        return formatToolResult({
+          ok: false,
+          error: 'move_layer_in_tree requires sourceLayerId (or layerId).',
+        });
+      }
+      return formatToolResult(
+        await executeForTab(
+          { type: 'move_layer_in_tree', sourceLayerId: resolvedSource, ...args },
+          tabId
+        )
+      );
+    }
   );
 
   studioServer.tool(
@@ -4234,7 +4241,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 6.7 blend_paths (Phase 3 + Multi-Stop OKLab Ramps & Stacking Order)
   studioServer.tool(
     'blend_paths',
-    'Illustrator Object -> Blend shape & 100% opaque color morphing between `pathA` and `pathB` across `steps` (`2..32`) with optional `easing` (`linear | easeIn | easeOut | easeInOut`), multi-stop perceptual OKLab `colorStops` (no muddy RGB midpoints), optional `order` (`AtoB` | `BtoA`), and topology-matched vertex/handle alignment (preserving sharp corners, zero twisting). Emits pure opaque EPS-10 `<path>` elements. Optionally auto-upserts via `targetLayerId`.',
+    'Illustrator Object -> Blend contiguous shape & 100% opaque OKLab multi-stop color morphing (`colorStops`) between `pathA` and `pathB` across `steps` (`2..32`) with optional `easing`, `order` (`AtoB` | `BtoA`), and topology-matched vertex/handle alignment (zero twisting). Emits pure opaque EPS-10 `<path>` elements. Optionally auto-upserts via `targetLayerId`. WHEN TO USE: contiguous/overlapping stepped contour blends or sculpted color steps. WHEN NOT TO USE: wide light beams (use ONE `<polygon>` + `<linearGradient>` instead of separated steps).',
     {
       ...OptionalTabIdField,
       pathA: PathInputSchema,
@@ -6221,96 +6228,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
-  // 9.2 generate_botanical_cluster (Phase 2C — Deterministic Anchor-Capped Foliage Generator)
-  studioServer.tool(
-    'generate_botanical_cluster',
-    'Deterministic, anchor-capped, 100% opaque EPS-10 botanical canopy & foliage generator (ZERO `<clipPath>`, ZERO `opacity < 1`, artboard-clamped). Emits 4 depth-ordered semantic groups (`deep-core`, `mid-clusters`, `silhouette-leaves`, `sun-rim-leaves`) with organic tapered leaves, needles, blossoms, or fronds tailored to `style` (`olive | oak | pine | cypress | bougainvillea | palm`) and directional `sunAngleDeg`. Enforces compact 1–2 decimal coordinates and balanced path/anchor caps (default `maxPaths: 120, maxAnchors: 1600`, hard max `300/4000`). Optionally auto-upserts via `targetLayerId`.',
-    {
-      ...OptionalTabIdField,
-      style: z.enum(['olive', 'oak', 'pine', 'cypress', 'bougainvillea', 'palm']),
-      contour: z
-        .object({
-          cx: z.number(),
-          cy: z.number(),
-          rx: z.number().positive(),
-          ry: z.number().positive(),
-        })
-        .optional()
-        .describe('Elliptical canopy envelope `{ cx, cy, rx, ry }` (provide either `contour` or `points`).'),
-      points: z
-        .array(Point2DSchema)
-        .min(3)
-        .optional()
-        .describe('Optional custom polygon canopy contour vertices `[{ x, y }, ...]`.'),
-      sunAngleDeg: z
-        .number()
-        .min(-360)
-        .max(360)
-        .optional()
-        .describe('Sun vector direction in SVG degrees pointing toward the light source (default -40 = upper-right sun; -140 = upper-left sun).'),
-      palette: z.object({
-        deep: z.string().describe('Deep interior shadow foliage #RRGGBB.'),
-        mid: z.string().describe('Mid-tone canopy foliage #RRGGBB.'),
-        lit: z.string().describe('Sunlit foliage #RRGGBB.'),
-        rimHighlight: z.string().describe('Crisp sun-rim accent leaf #RRGGBB.'),
-        accent: z.string().optional().describe('Optional blossom/berry accent #RRGGBB (used strongly on `bougainvillea`).'),
-      }),
-      density: z.number().min(0.2).max(1.0).optional().describe('Foliage richness factor 0.2..1.0 (default 0.72).'),
-      seed: z.number().int().optional().describe('Deterministic PRNG seed for exact reproducibility (default 1337).'),
-      maxPaths: z.number().int().min(8).max(300).optional().describe('Path cap (default 120, max 300).'),
-      maxAnchors: z.number().int().min(64).max(4000).optional().describe('Anchor cap (default 1600, max 4000).'),
-      clampToArtboard: z.boolean().optional().describe('Clamp generated foliage inside `[0..width, 0..height]` (default true).'),
-      targetLayerId: z.string().min(1).max(80).optional(),
-      targetName: z.string().min(1).max(80).optional(),
-      parentId: z.string().min(1).max(80).optional(),
-    },
-    async (args) => {
-      const targetTabId = resolveTargetTabId(args.tabId);
-      return runSerialized(targetTabId, async () => {
-        try {
-          const artboard =
-            args.clampToArtboard !== false ? await resolveTabArtboardSize(targetTabId) : undefined;
-          const result = runGenerateBotanicalCluster({
-            style: args.style,
-            contour: args.contour,
-            points: args.points,
-            sunAngleDeg: args.sunAngleDeg,
-            palette: args.palette,
-            density: args.density,
-            seed: args.seed,
-            maxPaths: args.maxPaths,
-            maxAnchors: args.maxAnchors,
-            artboard,
-          });
-
-          const canvasSync = await optionalUpsertAndCleanup({
-            tabId: targetTabId,
-            targetLayerId: args.targetLayerId,
-            targetName: args.targetName,
-            parentId: args.parentId,
-            innerSvg: result.svg,
-            replaceSource: false,
-          });
-
-          if (canvasSync.upsertError) {
-            return formatToolResult({ ok: false, error: canvasSync.upsertError });
-          }
-
-          return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
-        } catch (err) {
-          return formatToolResult({
-            ok: false,
-            error: err instanceof Error ? err.message : String(err),
-          });
-        }
-      });
-    }
-  );
-
-  // 9.3 generate_surface_detail (Phase 2C — Deterministic Architectural Texture Generator)
+  // 9.2 generate_surface_detail (Phase 2C — Deterministic Architectural Texture Generator)
   studioServer.tool(
     'generate_surface_detail',
-    'Deterministic, anchor-capped, 100% opaque EPS-10 architectural surface texture generator (ZERO `<clipPath>`, ZERO `<pattern>`, ZERO `opacity < 1`, artboard-clamped). Generates perspective-projected (`targetQuad`) or Paper.js silhouette-clipped (`host`) `terracotta_tiles`, `ashlar_stone`, `cobble_stone`, `wood_planks`, or `shutter_louvers` with subtle OKLab color variation, dark recessed crevices, and sunlit top bevels. Default caps: `maxPaths: 120, maxAnchors: 1600`. Optionally auto-upserts via `targetLayerId`.',
+    'Deterministic, anchor-capped, 100% opaque EPS-10 architectural surface texture generator (ZERO `<clipPath>`, ZERO `<pattern>`, ZERO `opacity < 1`, artboard-clamped). Generates full-coverage perspective-projected (`targetQuad`) or Paper.js silhouette-clipped (`host`) `terracotta_tiles`, `ashlar_stone`, `cobble_stone`, `wood_planks`, or `shutter_louvers` with subtle OKLab color variation, dark recessed crevices, and sunlit top bevels. Default caps: `maxPaths: 120, maxAnchors: 1600`. Optionally auto-upserts via `targetLayerId`.',
     {
       ...OptionalTabIdField,
       pattern: z.enum(['terracotta_tiles', 'ashlar_stone', 'cobble_stone', 'wood_planks', 'shutter_louvers']),
@@ -6373,88 +6294,6 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             targetName: args.targetName,
             parentId: args.parentId,
             innerSvg: result.svg,
-            replaceSource: false,
-          });
-
-          if (canvasSync.upsertError) {
-            return formatToolResult({ ok: false, error: canvasSync.upsertError });
-          }
-
-          return formatToolResult({ ok: true, data: { ...result, ...canvasSync } });
-        } catch (err) {
-          return formatToolResult({
-            ok: false,
-            error: err instanceof Error ? err.message : String(err),
-          });
-        }
-      });
-    }
-  );
-
-  // 9.4 generate_terrain_strata (Phase 2C — Deterministic Cliff & Mountain Facet Generator)
-  studioServer.tool(
-    'generate_terrain_strata',
-    'Deterministic, anchor-capped, 100% opaque EPS-10 cliff, rocky coast, and mountain strata generator (ZERO `<clipPath>`, ZERO `opacity < 1`, artboard-clamped). Builds a solid mass silhouette from `ridgePoints` + `baseY` OR an existing `host` silhouette, then carves layered geological strata, directional sunlit rock facets, deep crevice shadows, and crisp sunlit ridge rims geometrically intersected inside the silhouette. Default caps: `maxPaths: 120, maxAnchors: 1600`. Optionally auto-upserts via `targetLayerId`.',
-    {
-      ...OptionalTabIdField,
-      ridgePoints: z
-        .array(Point2DSchema)
-        .min(2)
-        .optional()
-        .describe('Ordered ridge crest vertices `[{ x, y }, ...]` from left to right (used alongside `baseY`).'),
-      baseY: z.number().optional().describe('Bottom baseline Y coordinate closing the terrain mass under `ridgePoints`.'),
-      host: PathInputSchema.optional().describe('Optional existing closed silhouette (`layerId`, `d`, or `svg`) to carve terrain strata inside.'),
-      sunAngleDeg: z
-        .number()
-        .min(-360)
-        .max(360)
-        .optional()
-        .describe('Sun vector angle in SVG degrees pointing toward the sun (default -35 = upper-right sun).'),
-      palette: z.object({
-        sunlitFace: z.string().describe('Sunlit rock plane #RRGGBB.'),
-        midRock: z.string().describe('Mid-tone stone body #RRGGBB.'),
-        shadowCrevice: z.string().describe('Deep shadowed rock facet / crevice #RRGGBB.'),
-        rimLight: z.string().optional().describe('Optional crisp sunlit ridge rim #RRGGBB (auto-derived if omitted).'),
-      }),
-      strataCount: z.number().int().min(2).max(12).optional().describe('Number of layered rock strata bands (default 5).'),
-      jaggedness: z.number().min(0.05).max(1.0).optional().describe('Fracture angularity 0.05..1.0 (default 0.55).'),
-      seed: z.number().int().optional().describe('Deterministic PRNG seed (default 7001).'),
-      maxPaths: z.number().int().min(8).max(300).optional().describe('Path cap (default 120, max 300).'),
-      maxAnchors: z.number().int().min(64).max(4000).optional().describe('Anchor cap (default 1600, max 4000).'),
-      clampToArtboard: z.boolean().optional().describe('Clamp generated terrain inside `[0..width, 0..height]` (default true).'),
-      targetLayerId: z.string().min(1).max(80).optional(),
-      targetName: z.string().min(1).max(80).optional(),
-      parentId: z.string().min(1).max(80).optional(),
-    },
-    async (args) => {
-      const targetTabId = resolveTargetTabId(args.tabId);
-      return runSerialized(targetTabId, async () => {
-        try {
-          const hostRes = args.host ? await resolvePathInput(args.host, targetTabId) : undefined;
-          const artboard =
-            args.clampToArtboard !== false ? await resolveTabArtboardSize(targetTabId) : undefined;
-          const result = runGenerateTerrainStrata({
-            ridgePoints: args.ridgePoints,
-            baseY: args.baseY,
-            host: hostRes?.resolved,
-            sunAngleDeg: args.sunAngleDeg,
-            palette: args.palette,
-            strataCount: args.strataCount,
-            jaggedness: args.jaggedness,
-            seed: args.seed,
-            maxPaths: args.maxPaths,
-            maxAnchors: args.maxAnchors,
-            artboard,
-            idPrefix: args.targetLayerId ? `terr_${args.targetLayerId}` : undefined,
-          });
-
-          const canvasSync = await optionalUpsertAndCleanup({
-            tabId: targetTabId,
-            targetLayerId: args.targetLayerId,
-            targetName: args.targetName,
-            parentId: args.parentId,
-            innerSvg: result.svg,
-            defsSvg: result.defsSvg,
             replaceSource: false,
           });
 
