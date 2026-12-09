@@ -529,9 +529,12 @@ export function runGenerateSurfaceDetail(params: {
           const v1 = (r + 1) * dv - seamV * 0.5;
           const stagger = ((r * 0.37) % 1) * du;
           for (let c = -1; c <= cols; c++) {
-            const u0 = Math.max(0, c * du + stagger + seamU);
-            const u1 = Math.min(1, (c + 1) * du + stagger - seamU);
-            if (u1 - u0 < 0.04) continue;
+            const rawLeft = c * du + stagger;
+            const rawRight = (c + 1) * du + stagger;
+            if (rawRight <= 0 || rawLeft >= 1) continue;
+            const u0 = rawLeft <= 0 ? 0 : Math.min(1, rawLeft + seamU * 0.5);
+            const u1 = rawRight >= 1 ? 1 : Math.max(0, rawRight - seamU * 0.5);
+            if (u1 - u0 < 0.002) continue;
 
             // Plank face
             const plankPts: Point2D[] = [

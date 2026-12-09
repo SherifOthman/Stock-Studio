@@ -10,6 +10,7 @@ import {
   SpatialOverlapWarning,
 } from '../types.js';
 import {
+  computeEllipticalArcBounds,
   getElementWorldMatrix2D,
   type Matrix2D,
   mulMatrix2D,
@@ -790,13 +791,22 @@ function estimateSvgPathLocalBounds(
       cy = rel ? cy + y : y;
       addPt(cx, cy);
     } else if (upper === 'A') {
-      const [rx, ry, , , , x, y] = args;
+      const [rx, ry, rot, largeArcFlag, sweepFlag, x, y] = args;
       const nx = rel ? cx + x : x;
       const ny = rel ? cy + y : y;
-      addPt(cx, cy);
-      addPt(nx, ny);
-      addPt((cx + nx) / 2 - Math.abs(rx), (cy + ny) / 2 - Math.abs(ry));
-      addPt((cx + nx) / 2 + Math.abs(rx), (cy + ny) / 2 + Math.abs(ry));
+      const arcBounds = computeEllipticalArcBounds(
+        cx,
+        cy,
+        rx,
+        ry,
+        rot,
+        largeArcFlag,
+        sweepFlag,
+        nx,
+        ny
+      );
+      addPt(arcBounds.minX, arcBounds.minY);
+      addPt(arcBounds.maxX, arcBounds.maxY);
       cx = nx;
       cy = ny;
     }

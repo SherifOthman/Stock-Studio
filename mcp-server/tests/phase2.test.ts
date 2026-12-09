@@ -25,6 +25,7 @@ import {
 import { analyzeProjectSvgInNode } from '../src/nodeAuditEngine.js';
 import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from '../src/tools.js';
 import { batchUpsertLayersSvg, upsertLayerSvg } from '../../src/core/document/svgEngine.js';
+import { parseSvgPathCommands } from '../../src/core/document/svgPathTokens.js';
 
 function assertStrictEps10(svg: string, defsSvg = ''): void {
   const combined = `${defsSvg}\n${svg}`;
@@ -399,6 +400,18 @@ describe('Phase 2 MCP Tool Round-Trip, Scene Audit, Auto-Parent & Dual-Mode Port
     await Promise.all([mcpServer.connect(serverTransport), mcpClient.connect(clientTransport)]);
 
     try {
+      const listedTools = await mcpClient.listTools();
+      const descByName = new Map(listedTools.tools.map((t) => [t.name, t.description ?? '']));
+      for (const toolName of ['create_document_tab', 'upsert_layer', 'batch_upsert_layers']) {
+        const d = descByName.get(toolName) ?? '';
+        assert.ok(d.includes('check_path_contact'), `${toolName} should reference check_path_contact`);
+        assert.ok(d.includes('boolean_path'), `${toolName} should reference boolean_path(unite)`);
+        assert.ok(d.includes('carve_shaded_region'), `${toolName} should reference carve_shaded_region`);
+        assert.equal(d.includes('inside a shadow <clipPath>'), false, `${toolName} must not contain stale <clipPath> wording`);
+      }
+      assert.ok((descByName.get('boolean_path') ?? '').includes('carve_shaded_region'));
+      assert.ok((descByName.get('carve_shaded_region') ?? '').includes('boolean_path'));
+
       const carvedRes = await mcpClient.callTool({
         name: 'carve_shaded_region',
         arguments: {
@@ -639,8 +652,134 @@ describe('Phase 2 MCP Tool Round-Trip, Scene Audit, Auto-Parent & Dual-Mode Port
     assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('generate_surface_detail'));
     assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('lightingMood'));
     assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('fadeGradient'));
+    assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('check_path_contact'));
+    assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('boolean_path(operation: "unite")'));
+    assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('round_and_offset'));
     assert.equal(STUDIO_MCP_INSTRUCTIONS.includes('generate_botanical_cluster'), false);
     assert.equal(STUDIO_MCP_INSTRUCTIONS.includes('generate_terrain_strata'), false);
     assert.equal(STUDIO_MCP_INSTRUCTIONS.includes('single-level sibling clipPaths'), false);
+  });
+
+  test('generateSurfaceDetail wood_planks covers full left-to-right edges on all staggered rows for both host and targetQuad', () => {
+    const artboard = { width: 5334, height: 3000 };
+    const extractHorizontalSpanPerRow = (
+      svg: string,
+      rows: number,
+      topY: number,
+      heightY: number
+    ): Array<{ minX: number; maxX: number }> => {
+      const rowHeight = heightY / rows;
+      const spans = Array.from({ length: rows }, () => ({
+        minX: Number.POSITIVE_INFINITY,
+        maxX: Number.NEGATIVE_INFINITY,
+      }));
+      const pathRegex = /<path\b([^>]*)\/>/g;
+      let match: RegExpExecArray | null;
+      while ((match = pathRegex.exec(svg)) !== null) {
+        const attrs = match[1];
+        if (attrs.includes('data-vm-role="surface-base"')) continue;
+        const dMatch = /\bd="([^"]+)"/.exec(attrs);
+        if (!dMatch) continue;
+        const cmds = parseSvgPathCommands(dMatch[1]);
+        if (cmds.length === 0) continue;
+        let cx = 0;
+        let cy = 0;
+        let sx = 0;
+        let sy = 0;
+        let pMinX = Infinity;
+        let pMaxX = -Infinity;
+        let pMinY = Infinity;
+        let pMaxY = -Infinity;
+        const push = (px: number, py: number) => {
+          pMinX = Math.min(pMinX, px);
+          pMaxX = Math.max(pMaxX, px);
+          pMinY = Math.min(pMinY, py);
+          pMaxY = Math.max(pMaxY, py);
+        };
+        for (const { upper, rel, args } of cmds) {
+          if (upper === 'Z') {
+            cx = sx;
+            cy = sy;
+          } else if (upper === 'M' || upper === 'L' || upper === 'T') {
+            cx = rel ? cx + args[0] : args[0];
+            cy = rel ? cy + args[1] : args[1];
+            if (upper === 'M') {
+              sx = cx;
+              sy = cy;
+            }
+            push(cx, cy);
+          } else if (upper === 'H') {
+            cx = rel ? cx + args[0] : args[0];
+            push(cx, cy);
+          } else if (upper === 'V') {
+            cy = rel ? cy + args[0] : args[0];
+            push(cx, cy);
+          } else if (upper === 'C') {
+            cx = rel ? cx + args[4] : args[4];
+            cy = rel ? cy + args[5] : args[5];
+            push(cx, cy);
+          } else if (upper === 'S' || upper === 'Q') {
+            cx = rel ? cx + args[2] : args[2];
+            cy = rel ? cy + args[3] : args[3];
+            push(cx, cy);
+          }
+        }
+        if (!Number.isFinite(pMinX) || !Number.isFinite(pMinY)) continue;
+        const midY = (pMinY + pMaxY) * 0.5;
+        const r = Math.min(rows - 1, Math.max(0, Math.floor((midY - topY) / rowHeight)));
+        spans[r].minX = Math.min(spans[r].minX, pMinX);
+        spans[r].maxX = Math.max(spans[r].maxX, pMaxX);
+      }
+      return spans;
+    };
+
+    // Host silhouette mode (1200x400 deck, 6 staggered rows; r=3 previously dropped a 34px edge plank)
+    const hostRes = runGenerateSurfaceDetail({
+      pattern: 'wood_planks',
+      host: { d: 'M 200 600 L 1400 600 L 1400 1000 L 200 1000 Z' },
+      baseColor: '#9C6B43',
+      rows: 6,
+      columns: 3,
+      artboard,
+    });
+    assertStrictEps10(hostRes.svg);
+    const hostSpans = extractHorizontalSpanPerRow(hostRes.svg, 6, 600, 400);
+    for (let r = 0; r < 6; r++) {
+      assert.ok(
+        hostSpans[r].minX <= 201,
+        `Host wood_planks row ${r} left edge gap detected: minX=${hostSpans[r].minX}`
+      );
+      assert.ok(
+        hostSpans[r].maxX >= 1399,
+        `Host wood_planks row ${r} right edge gap detected: maxX=${hostSpans[r].maxX}`
+      );
+    }
+
+    // Rectangular targetQuad mode
+    const quadRes = runGenerateSurfaceDetail({
+      pattern: 'wood_planks',
+      targetQuad: {
+        tl: { x: 200, y: 600 },
+        tr: { x: 1400, y: 600 },
+        br: { x: 1400, y: 1000 },
+        bl: { x: 200, y: 1000 },
+      },
+      baseColor: '#9C6B43',
+      rows: 9,
+      columns: 3,
+      artboard,
+    });
+    assertStrictEps10(quadRes.svg);
+    const quadSpans = extractHorizontalSpanPerRow(quadRes.svg, 9, 600, 400);
+    for (let r = 0; r < 9; r++) {
+      assert.ok(
+        quadSpans[r].minX <= 201,
+        `targetQuad wood_planks row ${r} left edge gap detected: minX=${quadSpans[r].minX}`
+      );
+      assert.ok(
+        quadSpans[r].maxX >= 1399,
+        `targetQuad wood_planks row ${r} right edge gap detected: maxX=${quadSpans[r].maxX}`
+      );
+    }
   });
 });

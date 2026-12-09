@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import '../helpers/domEnv';
 import {
+  computeClipAwareElementWorldBBox,
   computeSpatialDiagnostics,
   flattenSvgForIllustrator,
   isPatternSvgDocument,
@@ -327,4 +328,87 @@ test('renderAdapter.triggerBlobDownload: File System Access API success, AbortEr
     win.showSaveFilePicker = origPicker;
     document.createElement = origCreateElement;
   }
+});
+
+test('stockAudit & seamAudit: exact F.6.5 elliptical arc bounds avoid false OOB on interior flavor wheel wedges while catching genuine arc bulges', () => {
+  const artboard4k = {
+    preset: '16:9-4k' as const,
+    width: 5334,
+    height: 3000,
+    backgroundColor: '#FFFFFF',
+    backgroundMode: 'solid' as const,
+  };
+
+  const buildBoxes = (svgStr: string): LayerBoundingBox[] => {
+    const doc = new DOMParser().parseFromString(svgStr, 'image/svg+xml');
+    const svgEl = doc.documentElement;
+    return extractLayers(svgStr, {}, {}).map((l) => {
+      const targetEl = svgEl.querySelector(`#${l.id}`);
+      const box = targetEl ? computeClipAwareElementWorldBBox(svgEl, targetEl) : null;
+      const x = box?.x ?? 0;
+      const y = box?.y ?? 0;
+      const width = box?.width ?? 0;
+      const height = box?.height ?? 0;
+      return {
+        layerId: l.id,
+        name: l.name,
+        x,
+        y,
+        width,
+        height,
+        outOfBounds:
+          x < -1 || y < -1 || x + width > artboard4k.width + 1 || y + height > artboard4k.height + 1,
+      };
+    });
+  };
+
+  // True bounds [540..1760, 280..1500]: naive mid ± rx/ry previously pushed bounds to (-70, -330)
+  let interiorSvg = createBlankStudioSvg(artboard4k.width, artboard4k.height);
+  interiorSvg = upsertLayerSvg(interiorSvg, {
+    id: 'Flavor_Wheel_Wedge',
+    innerSvg:
+      '<path d="M 1760 1500 L 1760 280 A 1220 1220 0 0 0 540 1500 Z" fill="#E07A5F" />',
+  }).svgString;
+
+  const interiorBoxes = buildBoxes(interiorSvg);
+  const wedgeBox = interiorBoxes.find((b) => b.layerId === 'Flavor_Wheel_Wedge');
+  assert.ok(wedgeBox && Math.abs(wedgeBox.x - 540) < 1 && Math.abs(wedgeBox.y - 280) < 1);
+  assert.equal(wedgeBox?.outOfBounds, false);
+
+  const interiorStock = runStockAudit(interiorSvg, artboard4k, interiorBoxes);
+  const interiorOobIssues = interiorStock.issues.filter(
+    (i) => i.code === 'OUT_OF_BOUNDS_GEOMETRY'
+  );
+  assert.equal(
+    interiorOobIssues.length,
+    0,
+    `Interior r=1220 arc wedge must have 0 OUT_OF_BOUNDS_GEOMETRY issues, got: ${JSON.stringify(interiorOobIssues)}`
+  );
+  const interiorSeam = runSeamAudit(
+    interiorSvg,
+    artboard4k,
+    extractLayers(interiorSvg, {}, {}),
+    interiorBoxes
+  );
+  assert.equal(
+    interiorSeam.defects.filter((d) => d.type === 'OUT_OF_BOUNDS').length,
+    0,
+    'Interior r=1220 arc wedge must have 0 seam OUT_OF_BOUNDS defects'
+  );
+
+  // Endpoints inside artboard [(960, 200) -> (2560, 200)], but upward arc with r=1000 bulges to y=-200
+  let oobArcSvg = createBlankStudioSvg(artboard4k.width, artboard4k.height);
+  oobArcSvg = upsertLayerSvg(oobArcSvg, {
+    id: 'Overflowing_Arc_Arch',
+    innerSvg:
+      '<path d="M 960 200 A 1000 1000 0 0 1 2560 200 L 2560 600 L 960 600 Z" fill="#3D5A80" />',
+  }).svgString;
+
+  const oobBoxes = buildBoxes(oobArcSvg);
+  const oobStock = runStockAudit(oobArcSvg, artboard4k, oobBoxes);
+  const genuineOob = oobStock.issues.filter((i) => i.code === 'OUT_OF_BOUNDS_GEOMETRY');
+  assert.ok(
+    genuineOob.length >= 1,
+    'Arc whose curve genuinely bulges above y=0 must still trigger OUT_OF_BOUNDS_GEOMETRY'
+  );
 });

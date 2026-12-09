@@ -1,5 +1,9 @@
 import { LayerBoundingBox, SeamAuditReport, SeamDefect, VectorLayerMeta } from '../types.js';
-import { parseSvgPathCommands } from '../document/svgPathTokens.js';
+import {
+  computeEllipticalArcBounds,
+  parseSvgPathCommands,
+  sampleEllipticalArcPoints,
+} from '../document/svgPathTokens.js';
 import { isPatternSvgDocument, resolveClipAwareLayerBox } from './stockAudit.js';
 
 export function isBackdropLayer(meta: VectorLayerMeta, area: number, artboardArea: number): boolean {
@@ -185,19 +189,22 @@ function measurePathCommandBounds(d: string): PathBounds {
       cy = isRel ? cy + y : y;
       includePt(cx, cy);
     } else if (upper === 'A') {
-      const [rx, ry, , , , x, y] = args;
+      const [rx, ry, rot, largeArcFlag, sweepFlag, x, y] = args;
       const nx = isRel ? cx + x : x;
       const ny = isRel ? cy + y : y;
-      includePt(cx, cy);
-      includePt(nx, ny);
-      const arx = Math.abs(rx);
-      const ary = Math.abs(ry);
-      if (arx > 0 || ary > 0) {
-        const midX = (cx + nx) / 2;
-        const midY = (cy + ny) / 2;
-        includePt(midX - arx, midY - ary);
-        includePt(midX + arx, midY + ary);
-      }
+      const arcBounds = computeEllipticalArcBounds(
+        cx,
+        cy,
+        rx,
+        ry,
+        rot,
+        largeArcFlag,
+        sweepFlag,
+        nx,
+        ny
+      );
+      includePt(arcBounds.minX, arcBounds.minY);
+      includePt(arcBounds.maxX, arcBounds.maxY);
       cx = nx;
       cy = ny;
     }
@@ -321,90 +328,6 @@ function getMatrixXAxisAngleDeg(m: Matrix2D): number {
 interface PathSampleResult {
   rings: Point2D[][];
   straightSegments: Array<{ a: Point2D; b: Point2D }>;
-}
-
-/**
- * SVG 1.1 F.6.5 endpoint-to-center elliptical arc sampler (emits zero straightSegments).
- */
-function sampleEllipticalArcLocal(
-  x1: number,
-  y1: number,
-  rawRx: number,
-  rawRy: number,
-  xAxisRotationDeg: number,
-  largeArcFlag: number,
-  sweepFlag: number,
-  x2: number,
-  y2: number,
-  steps = 10
-): Point2D[] {
-  if (Math.hypot(x2 - x1, y2 - y1) < 1e-6) return [{ x: x2, y: y2 }];
-  let rx = Math.abs(rawRx);
-  let ry = Math.abs(rawRy);
-  if (rx < 1e-6 || ry < 1e-6) return [{ x: x2, y: y2 }];
-
-  const phi = (xAxisRotationDeg * Math.PI) / 180;
-  const cosPhi = Math.cos(phi);
-  const sinPhi = Math.sin(phi);
-
-  const dx2 = (x1 - x2) / 2;
-  const dy2 = (y1 - y2) / 2;
-  const x1p = cosPhi * dx2 + sinPhi * dy2;
-  const y1p = -sinPhi * dx2 + cosPhi * dy2;
-
-  const rxSq = rx * rx;
-  const rySq = ry * ry;
-  const x1pSq = x1p * x1p;
-  const y1pSq = y1p * y1p;
-
-  const lambda = x1pSq / rxSq + y1pSq / rySq;
-  if (lambda > 1) {
-    const s = Math.sqrt(lambda);
-    rx *= s;
-    ry *= s;
-  }
-
-  const rx2 = rx * rx;
-  const ry2 = ry * ry;
-  const num = Math.max(0, rx2 * ry2 - rx2 * y1pSq - ry2 * x1pSq);
-  const den = rx2 * y1pSq + ry2 * x1pSq;
-  const coef = (largeArcFlag === sweepFlag ? -1 : 1) * (den > 1e-12 ? Math.sqrt(num / den) : 0);
-  const cxp = coef * ((rx * y1p) / ry);
-  const cyp = coef * (-(ry * x1p) / rx);
-
-  const cx = cosPhi * cxp - sinPhi * cyp + (x1 + x2) / 2;
-  const cy = sinPhi * cxp + cosPhi * cyp + (y1 + y2) / 2;
-
-  const vecAngle = (ux: number, uy: number, vx: number, vy: number): number => {
-    const dot = ux * vx + uy * vy;
-    const len = Math.hypot(ux, uy) * Math.hypot(vx, vy);
-    const cosA = len > 1e-12 ? Math.max(-1, Math.min(1, dot / len)) : 1;
-    const sign = ux * vy - uy * vx < 0 ? -1 : 1;
-    return sign * Math.acos(cosA);
-  };
-
-  const ux = (x1p - cxp) / rx;
-  const uy = (y1p - cyp) / ry;
-  const vx = (-x1p - cxp) / rx;
-  const vy = (-y1p - cyp) / ry;
-
-  const theta1 = vecAngle(1, 0, ux, uy);
-  let dTheta = vecAngle(ux, uy, vx, vy);
-  if (!sweepFlag && dTheta > 0) dTheta -= Math.PI * 2;
-  else if (sweepFlag && dTheta < 0) dTheta += Math.PI * 2;
-
-  const out: Point2D[] = [];
-  const count = Math.max(4, Math.min(24, Math.ceil((Math.abs(dTheta) / (Math.PI / 2)) * Math.max(4, steps / 2))));
-  for (let i = 1; i <= count; i++) {
-    const t = theta1 + (dTheta * i) / count;
-    const ct = Math.cos(t);
-    const st = Math.sin(t);
-    out.push({
-      x: cx + cosPhi * rx * ct - sinPhi * ry * st,
-      y: cy + sinPhi * rx * ct + cosPhi * ry * st,
-    });
-  }
-  return out;
 }
 
 /**
@@ -572,7 +495,7 @@ export function samplePathGeometry(d: string, mat: Matrix2D): PathSampleResult {
       const [arx, ary, rotDeg, largeArc, sweep, x, y] = args;
       const nx = isRel ? cx + x : x;
       const ny = isRel ? cy + y : y;
-      const arcPts = sampleEllipticalArcLocal(cx, cy, arx, ary, rotDeg, largeArc, sweep, nx, ny, 10);
+      const arcPts = sampleEllipticalArcPoints(cx, cy, arx, ary, rotDeg, largeArc, sweep, nx, ny, 10);
       for (const pt of arcPts) {
         pushPt(pt.x, pt.y);
       }

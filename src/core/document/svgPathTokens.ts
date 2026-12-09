@@ -341,3 +341,194 @@ export function transformLocalBoundsByMatrix2D(
     maxY: Math.max(p1.y, p2.y, p3.y, p4.y),
   };
 }
+
+interface EllipticalArcCenterParams {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+  cosPhi: number;
+  sinPhi: number;
+  theta1: number;
+  dTheta: number;
+}
+
+function resolveEllipticalArcCenterParams(
+  x1: number,
+  y1: number,
+  rawRx: number,
+  rawRy: number,
+  xAxisRotationDeg: number,
+  largeArcFlag: number,
+  sweepFlag: number,
+  x2: number,
+  y2: number
+): EllipticalArcCenterParams | null {
+  if (Math.hypot(x2 - x1, y2 - y1) < 1e-6) return null;
+  let rx = Math.abs(rawRx);
+  let ry = Math.abs(rawRy);
+  if (rx < 1e-6 || ry < 1e-6) return null;
+
+  const phi = (xAxisRotationDeg * Math.PI) / 180;
+  const cosPhi = Math.cos(phi);
+  const sinPhi = Math.sin(phi);
+
+  const dx2 = (x1 - x2) / 2;
+  const dy2 = (y1 - y2) / 2;
+  const x1p = cosPhi * dx2 + sinPhi * dy2;
+  const y1p = -sinPhi * dx2 + cosPhi * dy2;
+
+  const rxSq = rx * rx;
+  const rySq = ry * ry;
+  const x1pSq = x1p * x1p;
+  const y1pSq = y1p * y1p;
+
+  const lambda = x1pSq / rxSq + y1pSq / rySq;
+  if (lambda > 1) {
+    const s = Math.sqrt(lambda);
+    rx *= s;
+    ry *= s;
+  }
+
+  const rx2 = rx * rx;
+  const ry2 = ry * ry;
+  const num = Math.max(0, rx2 * ry2 - rx2 * y1pSq - ry2 * x1pSq);
+  const den = rx2 * y1pSq + ry2 * x1pSq;
+  const largeArc = largeArcFlag !== 0;
+  const sweep = sweepFlag !== 0;
+  const coef = (largeArc === sweep ? -1 : 1) * (den > 1e-12 ? Math.sqrt(num / den) : 0);
+  const cxp = coef * ((rx * y1p) / ry);
+  const cyp = coef * (-(ry * x1p) / rx);
+
+  const cx = cosPhi * cxp - sinPhi * cyp + (x1 + x2) / 2;
+  const cy = sinPhi * cxp + cosPhi * cyp + (y1 + y2) / 2;
+
+  const vecAngle = (ux: number, uy: number, vx: number, vy: number): number => {
+    const dot = ux * vx + uy * vy;
+    const len = Math.hypot(ux, uy) * Math.hypot(vx, vy);
+    const cosA = len > 1e-12 ? Math.max(-1, Math.min(1, dot / len)) : 1;
+    const sign = ux * vy - uy * vx < 0 ? -1 : 1;
+    return sign * Math.acos(cosA);
+  };
+
+  const ux = (x1p - cxp) / rx;
+  const uy = (y1p - cyp) / ry;
+  const vx = (-x1p - cxp) / rx;
+  const vy = (-y1p - cyp) / ry;
+
+  const theta1 = vecAngle(1, 0, ux, uy);
+  let dTheta = vecAngle(ux, uy, vx, vy);
+  if (!sweep && dTheta > 0) dTheta -= Math.PI * 2;
+  else if (sweep && dTheta < 0) dTheta += Math.PI * 2;
+
+  return { cx, cy, rx, ry, cosPhi, sinPhi, theta1, dTheta };
+}
+
+/**
+ * SVG 1.1 F.6.5 endpoint-to-center elliptical arc sampler.
+ */
+export function sampleEllipticalArcPoints(
+  x1: number,
+  y1: number,
+  rawRx: number,
+  rawRy: number,
+  xAxisRotationDeg: number,
+  largeArcFlag: number,
+  sweepFlag: number,
+  x2: number,
+  y2: number,
+  steps = 10
+): Array<{ x: number; y: number }> {
+  const arc = resolveEllipticalArcCenterParams(
+    x1,
+    y1,
+    rawRx,
+    rawRy,
+    xAxisRotationDeg,
+    largeArcFlag,
+    sweepFlag,
+    x2,
+    y2
+  );
+  if (!arc) return [{ x: x2, y: y2 }];
+
+  const { cx, cy, rx, ry, cosPhi, sinPhi, theta1, dTheta } = arc;
+  const out: Array<{ x: number; y: number }> = [];
+  const count = Math.max(
+    4,
+    Math.min(24, Math.ceil((Math.abs(dTheta) / (Math.PI / 2)) * Math.max(4, steps / 2)))
+  );
+  for (let i = 1; i <= count; i++) {
+    const t = theta1 + (dTheta * i) / count;
+    const ct = Math.cos(t);
+    const st = Math.sin(t);
+    out.push({
+      x: cx + cosPhi * rx * ct - sinPhi * ry * st,
+      y: cy + sinPhi * rx * ct + cosPhi * ry * st,
+    });
+  }
+  return out;
+}
+
+/**
+ * Computes the exact tight axis-aligned bounding box of an SVG elliptical arc segment (`A`/`a`)
+ * using SVG 1.1 F.6.5 center parameterization and analytical X/Y extrema.
+ */
+export function computeEllipticalArcBounds(
+  x1: number,
+  y1: number,
+  rawRx: number,
+  rawRy: number,
+  xAxisRotationDeg: number,
+  largeArcFlag: number,
+  sweepFlag: number,
+  x2: number,
+  y2: number
+): { minX: number; minY: number; maxX: number; maxY: number } {
+  let minX = Math.min(x1, x2);
+  let minY = Math.min(y1, y2);
+  let maxX = Math.max(x1, x2);
+  let maxY = Math.max(y1, y2);
+
+  const arc = resolveEllipticalArcCenterParams(
+    x1,
+    y1,
+    rawRx,
+    rawRy,
+    xAxisRotationDeg,
+    largeArcFlag,
+    sweepFlag,
+    x2,
+    y2
+  );
+  if (!arc) {
+    return { minX, minY, maxX, maxY };
+  }
+
+  const { cx, cy, rx, ry, cosPhi, sinPhi, theta1, dTheta } = arc;
+  const TWO_PI = Math.PI * 2;
+  const isAngleInSweep = (angle: number): boolean => {
+    const pos = (((angle - theta1) % TWO_PI) + TWO_PI) % TWO_PI;
+    if (dTheta >= 0) return pos <= dTheta + 1e-9;
+    const neg = pos === 0 ? 0 : pos - TWO_PI;
+    return neg >= dTheta - 1e-9;
+  };
+
+  const tX = Math.atan2(-ry * sinPhi, rx * cosPhi);
+  const tY = Math.atan2(ry * cosPhi, rx * sinPhi);
+  const candidates = [tX, tX + Math.PI, tY, tY + Math.PI];
+
+  for (const t of candidates) {
+    if (!isAngleInSweep(t)) continue;
+    const ct = Math.cos(t);
+    const st = Math.sin(t);
+    const px = cx + cosPhi * rx * ct - sinPhi * ry * st;
+    const py = cy + sinPhi * rx * ct + cosPhi * ry * st;
+    if (px < minX) minX = px;
+    if (py < minY) minY = py;
+    if (px > maxX) maxX = px;
+    if (py > maxY) maxY = py;
+  }
+
+  return { minX, minY, maxX, maxY };
+}

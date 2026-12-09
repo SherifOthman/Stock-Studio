@@ -33,6 +33,11 @@ Operate **VectorMotion Studio** strictly in **pure Adobe Illustrator Vector Mode
 
 ## 3. Illustrator-Grade Craft Playbook (Phase 2 Toolkit)
 Combine these deterministic, 100% opaque EPS-10 engines instead of drawing flat stacked primitives:
+- **Physical Assembly & Seamless Silhouettes (Anti-Flat-Stacking Rules):**
+  - Never stack raw primitives lazily with floating gaps, harsh corners, or awkward seam overlaps.
+  - **Mechanical Joints & Seated Parts:** Seat shafts, blades, pipes, and stems into hubs, bearings, collars, flanges, or rotor drums with proper Z-order and zero accidental air gap. Use `round_and_offset` for realistic fillets/bevels, `extrude_path` for 3D depth, and `mirror_and_array` for exact radial/mirror symmetry.
+  - **Continuous Organic & Fluid Silhouettes (`boolean_path(unite)` -> `carve_shaded_region`):** Unite connected organic/fluid systems (magma + overflowing lava, taproot + branch roots, trunk + branches, vessel + spout, merged ducts) via `boolean_path(operation: "unite")` into ONE seamless contour with zero internal dividing lines, then carve multi-zone color transitions and shading strictly inside that contour using `carve_shaded_region` (ZERO `<clipPath>`).
+  - **Deterministic Contact Check:** Call `check_path_contact` whenever parts must physically touch before running visual inspection.
 - **Multi-Overlay Geometric Clip-Shading (`carve_shaded_region`):** Pass any closed `host` silhouette + an array of oversized shadow, terminator, bounce-light, and rim-highlight `overlays` (solid `#RRGGBB` OR `url(#...)` gradients) to intersect or subtract flush inside the host via Paper.js with ZERO `<clipPath>` and automatic artboard clamping.
 - **Temperature-Shifted 3D Vessels & Architecture (`revolve_profile`, `create_2pt_perspective_box`):** Pass `lightingMood` (and `lightSide`) to generate warm-key / cool-shadow / bounce-lit cylindrical and architectural gradients automatically. Use `materialBands` and `rimSandwich` for turned vessels; pass `backdropColor` for opaque glass; group vessel + contents + shadow under one `parentId`.
 - **Tapered Wrapping & Gradient-Preserving Perspective (`wrap_to_cylinder`, `project_to_quad`):**
