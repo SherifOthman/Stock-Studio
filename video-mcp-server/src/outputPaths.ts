@@ -1,0 +1,292 @@
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { resolveRepoRoot } from './repoRoot.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const REPO_ROOT = resolveRepoRoot(__dirname);
+
+export type VideoOutputBucket = 'root' | 'drafts' | 'exports';
+
+export interface VideoOutputDirs {
+  rootDir: string;
+  draftsDir: string;
+  exportsDir: string;
+}
+
+/**
+ * Resolves the configurable Video Studio output directories.
+ * Priority:
+ * 1. Explicit override / `process.env.VIDEO_OUTPUT_DIR`
+ * 2. `D:\VectorMotion-Videos` on Windows when `D:\` exists (keeps heavy 4K/ProRes files off the repo drive)
+ * 3. `<repoRoot>/video-outputs` fallback
+ */
+export function resolveVideoOutputDirs(options?: {
+  overrideRoot?: string;
+  platform?: NodeJS.Platform;
+  hasDDrive?: boolean;
+}): VideoOutputDirs {
+  const platform = options?.platform ?? process.platform;
+  const envRoot = (options?.overrideRoot ?? process.env.VIDEO_OUTPUT_DIR ?? '').trim();
+
+  let rootDir: string;
+  if (envRoot.length > 0) {
+    rootDir = path.resolve(envRoot);
+  } else {
+    const hasDDrive =
+      options?.hasDDrive !== undefined
+        ? options.hasDDrive
+        : platform === 'win32' && fs.existsSync('D:\\');
+    rootDir = hasDDrive
+      ? path.win32.join('D:\\', 'VectorMotion-Videos')
+      : path.resolve(REPO_ROOT, 'video-outputs');
+  }
+
+  return {
+    rootDir,
+    draftsDir: path.join(rootDir, 'drafts'),
+    exportsDir: path.join(rootDir, 'exports'),
+  };
+}
+
+export function ensureVideoOutputDirs(dirs?: VideoOutputDirs): VideoOutputDirs {
+  const resolved = dirs ?? resolveVideoOutputDirs();
+  fs.mkdirSync(resolved.rootDir, { recursive: true });
+  fs.mkdirSync(resolved.draftsDir, { recursive: true });
+  fs.mkdirSync(resolved.exportsDir, { recursive: true });
+  return resolved;
+}
+
+export function assertPathInsideDir(baseDir: string, targetPath: string): void {
+  const resolvedBase = path.resolve(baseDir);
+  const resolvedTarget = path.resolve(targetPath);
+  if (
+    resolvedTarget !== resolvedBase &&
+    !resolvedTarget.startsWith(resolvedBase + path.sep)
+  ) {
+    throw new Error('Refusing to access path outside Video Studio output directory.');
+  }
+}
+
+export function resolveVideoBucketDir(
+  bucket: VideoOutputBucket = 'root',
+  overrideRoot?: string
+): string {
+  const dirs = resolveVideoOutputDirs({ overrideRoot });
+  if (bucket === 'drafts') return dirs.draftsDir;
+  if (bucket === 'exports') return dirs.exportsDir;
+  return dirs.rootDir;
+}
+
+export interface OpenVideoFolderResult {
+  opened: boolean;
+  reusedExistingWindow?: boolean;
+  folderPath: string;
+  bucket: VideoOutputBucket;
+  platform: NodeJS.Platform;
+  error?: string;
+}
+
+export interface OpenFolderRuntimeOverrides {
+  platform?: NodeJS.Platform;
+  focusWindowsExplorer?: (folderPath: string) => Promise<boolean>;
+  spawnDetached?: (cmd: string, args: string[]) => void;
+}
+
+const WINDOWS_FOCUS_EXPLORER_PS_SCRIPT = `
+$ErrorActionPreference = 'Stop'
+$targetRaw = $env:VM_TARGET_FOLDER
+if ([string]::IsNullOrWhiteSpace($targetRaw)) {
+  Write-Output 'NOT_FOUND'
+  exit 0
+}
+$targetNormalized = [System.IO.Path]::GetFullPath($targetRaw).TrimEnd('\\', '/')
+
+$shell = New-Object -ComObject Shell.Application
+$matchedHwnd = [Int64]0
+
+foreach ($win in @($shell.Windows())) {
+  try {
+    $url = $win.LocationURL
+    if ([string]::IsNullOrWhiteSpace($url)) { continue }
+    if ($url -notmatch '^file://') { continue }
+    $localPath = (New-Object System.Uri($url)).LocalPath
+    if ([string]::IsNullOrWhiteSpace($localPath)) { continue }
+    $winNormalized = [System.IO.Path]::GetFullPath($localPath).TrimEnd('\\', '/')
+    if ($winNormalized.Equals($targetNormalized, [System.StringComparison]::OrdinalIgnoreCase)) {
+      $hwndVal = [Int64]$win.HWND
+      if ($hwndVal -ne 0) {
+        $matchedHwnd = $hwndVal
+        break
+      }
+    }
+  } catch {
+    continue
+  }
+}
+
+if ($matchedHwnd -eq 0) {
+  Write-Output 'NOT_FOUND'
+  exit 0
+}
+
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+
+public static class VmVideoExplorerFocus {
+    private const int SW_SHOW = 5;
+    private const int SW_RESTORE = 9;
+    private const int ASFW_ANY = -1;
+
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool BringWindowToTop(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int dwProcessId);
+
+    public static void FocusWindow(long hwndValue) {
+        IntPtr hwnd = new IntPtr(hwndValue);
+        if (hwnd == IntPtr.Zero) return;
+        ShowWindowAsync(hwnd, IsIconic(hwnd) ? SW_RESTORE : SW_SHOW);
+        AllowSetForegroundWindow(ASFW_ANY);
+        BringWindowToTop(hwnd);
+        SetForegroundWindow(hwnd);
+    }
+}
+"@
+
+[VmVideoExplorerFocus]::FocusWindow($matchedHwnd)
+Write-Output 'FOUND'
+`.trim();
+
+const WINDOWS_FOCUS_EXPLORER_PS_ENCODED = Buffer.from(
+  WINDOWS_FOCUS_EXPLORER_PS_SCRIPT,
+  'utf16le'
+).toString('base64');
+
+function tryFocusExistingWindowsExplorer(folderPath: string, timeoutMs = 5000): Promise<boolean> {
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    let stdout = '';
+
+    const finish = (found: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(found);
+    };
+
+    let child;
+    try {
+      child = spawn(
+        'powershell.exe',
+        [
+          '-NoProfile',
+          '-NonInteractive',
+          '-WindowStyle',
+          'Hidden',
+          '-EncodedCommand',
+          WINDOWS_FOCUS_EXPLORER_PS_ENCODED,
+        ],
+        {
+          shell: false,
+          windowsHide: true,
+          stdio: ['ignore', 'pipe', 'pipe'],
+          env: {
+            ...process.env,
+            VM_TARGET_FOLDER: folderPath,
+          },
+        }
+      );
+    } catch {
+      resolve(false);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      try {
+        child.kill();
+      } catch {
+        // ignore
+      }
+      finish(false);
+    }, timeoutMs);
+
+    child.stdout?.on('data', (chunk: Buffer | string) => {
+      stdout += chunk.toString();
+    });
+    child.on('error', () => finish(false));
+    child.on('close', (code) => {
+      const matched = code === 0 && stdout.trim().split(/\r?\n/).pop()?.trim() === 'FOUND';
+      finish(matched);
+    });
+  });
+}
+
+function spawnDetachedFileManager(cmd: string, args: string[]): void {
+  const child = spawn(cmd, args, {
+    detached: true,
+    stdio: 'ignore',
+    shell: false,
+    windowsHide: false,
+  });
+  child.on('error', () => {
+    // Ignore headless environments with no GUI file manager
+  });
+  child.unref();
+}
+
+export async function openVideoOutputFolderInOS(
+  bucket: VideoOutputBucket = 'root',
+  overrideRoot?: string,
+  runtimeOverrides?: OpenFolderRuntimeOverrides
+): Promise<OpenVideoFolderResult> {
+  const platform = runtimeOverrides?.platform ?? process.platform;
+  const dirs = resolveVideoOutputDirs({ overrideRoot, platform });
+  const folderPath =
+    bucket === 'drafts' ? dirs.draftsDir : bucket === 'exports' ? dirs.exportsDir : dirs.rootDir;
+
+  try {
+    ensureVideoOutputDirs(dirs);
+    const spawnFn = runtimeOverrides?.spawnDetached ?? spawnDetachedFileManager;
+
+    if (platform === 'win32') {
+      const focusFn = runtimeOverrides?.focusWindowsExplorer ?? tryFocusExistingWindowsExplorer;
+      let reused = false;
+      try {
+        reused = await focusFn(folderPath);
+      } catch {
+        reused = false;
+      }
+      if (reused) {
+        return { opened: true, reusedExistingWindow: true, folderPath, bucket, platform };
+      }
+      spawnFn('explorer.exe', [folderPath]);
+      return { opened: true, reusedExistingWindow: false, folderPath, bucket, platform };
+    }
+
+    const cmd = platform === 'darwin' ? 'open' : 'xdg-open';
+    spawnFn(cmd, [folderPath]);
+    return { opened: true, reusedExistingWindow: false, folderPath, bucket, platform };
+  } catch (err) {
+    return {
+      opened: false,
+      folderPath,
+      bucket,
+      platform,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}

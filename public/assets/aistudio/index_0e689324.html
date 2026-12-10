@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Render Surface</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/three/build/three.module.js",
+        "three/addons/": "/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="render-canvas"></canvas>
+  <script type="module">
+    import { createPipeline, getWebGLInfo } from '/scenes/common.js';
+    import { createAbstract3DScene } from '/scenes/abstract3d.js';
+    import { createAITechScene } from '/scenes/aiTech.js';
+    import { createGlassRingsScene } from '/scenes/glassRings3d.js';
+    import { createGrowthChart2DScene } from '/scenes/growthChart2d.js';
+
+    let canvas = document.getElementById('render-canvas');
+    let activeController = null;
+    let pixelBuffer = null;
+
+    function resetCanvasElement(width, height) {
+      const fresh = document.createElement('canvas');
+      fresh.id = 'render-canvas';
+      fresh.width = width;
+      fresh.height = height;
+      canvas.replaceWith(fresh);
+      canvas = fresh;
+      return fresh;
+    }
+
+    window.__initScene = async function (sceneName, width, height) {
+      if (activeController && activeController.dispose) {
+        activeController.dispose();
+        activeController = null;
+      }
+
+      const targetCanvas = resetCanvasElement(width, height);
+
+      if (sceneName === 'growthChart2d') {
+        const ctx = targetCanvas.getContext('2d', { alpha: false, willReadFrequently: true });
+        const sceneApi = createGrowthChart2DScene(width, height, ctx);
+        activeController = {
+          mode: '2d',
+          width,
+          height,
+          ctx,
+          sceneApi,
+          dispose() {
+            sceneApi.dispose?.();
+          }
+        };
+        return { vendor: 'HTML5', renderer: 'CanvasRenderingContext2D', version: '2D' };
+      }
+
+      let sceneApi;
+      if (sceneName === 'abstract3d') {
+        sceneApi = createAbstract3DScene(width, height);
+      } else if (sceneName === 'aiTech') {
+        sceneApi = createAITechScene(width, height);
+      } else if (sceneName === 'glassRings3d') {
+        sceneApi = createGlassRingsScene(width, height);
+      } else {
+        throw new Error(`Unknown scene: ${sceneName}`);
+      }
+
+      const pipeline = createPipeline({
+        canvas: targetCanvas,
+        width,
+        height,
+        scene: sceneApi.scene,
+        camera: sceneApi.camera,
+        bloom: sceneApi.bloom,
+        grade: sceneApi.grade
+      });
+
+      sceneApi.onRendererReady?.(pipeline.renderer);
+
+      pixelBuffer = new Uint8Array(width * height * 4);
+      const glInfo = getWebGLInfo(pipeline.renderer);
+
+      activeController = {
+        mode: 'webgl',
+        width,
+        height,
+        pipeline,
+        sceneApi,
+        dispose() {
+          sceneApi.dispose?.();
+          pipeline.dispose?.();
+        }
+      };
+
+      return glInfo;
+    };
+
+    window.__renderAndSendFrame = async function (frameIndex, totalFrames) {
+      if (!activeController) {
+        throw new Error('Scene not initialized');
+      }
+      const { mode, width, height, sceneApi } = activeController;
+      const t = frameIndex / totalFrames;
+      const phase = t * Math.PI * 2.0;
+
+      let uploadBody;
+      if (mode === '2d') {
+        sceneApi.renderFrame(frameIndex, totalFrames, t, phase);
+        uploadBody = activeController.ctx.getImageData(0, 0, width, height).data;
+      } else {
+        const { pipeline } = activeController;
+        sceneApi.update(frameIndex, totalFrames, t, phase);
+        pipeline.composer.render();
+
+        const gl = pipeline.renderer.getContext();
+        gl.finish();
+        gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixelBuffer);
+        uploadBody = pixelBuffer;
+      }
+
+      const res = await fetch('/frame', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: uploadBody
+      });
+
+      if (!res.ok) {
+        const msg = await res.text();
+        throw new Error(`Frame upload failed (${res.status}): ${msg}`);
+      }
+    };
+  </script>
+</body>
+</html>

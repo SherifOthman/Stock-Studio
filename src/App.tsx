@@ -12,6 +12,9 @@ import { RightInspector } from './features/inspector/RightInspector';
 import { DocumentTabsBar } from './features/tabs/DocumentTabsBar';
 import { MotionTimeline } from './features/timeline/MotionTimeline';
 import { useStudioStore } from './store/useStudioStore';
+import { useWorkspaceStore } from './video/useWorkspaceStore';
+import { VideoRenderRunnerPage } from './video/VideoRenderRunnerPage';
+import { VideoStudioWorkspace } from './video/VideoStudioWorkspace';
 
 const NON_TEXT_INPUT_TYPES = new Set([
   'range',
@@ -38,6 +41,10 @@ function isTextEntryTarget(target: EventTarget | null): boolean {
 }
 
 export default function App() {
+  const isRenderRunner =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('renderRunner') === '1';
+  const activeWorkspace = useWorkspaceStore((s) => s.activeWorkspace);
   const initialize = useStudioStore((s) => s.initialize);
   const mode = useStudioStore((s) => s.mode);
   const toastNotice = useStudioStore((s) => s.toastNotice);
@@ -49,8 +56,9 @@ export default function App() {
   const redo = useStudioStore((s) => s.redo);
 
   useEffect(() => {
+    if (isRenderRunner) return;
     void initialize();
-  }, [initialize]);
+  }, [initialize, isRenderRunner]);
 
   // Lightweight navigation guard ONLY while an active MCP edit is running
   useEffect(() => {
@@ -71,6 +79,7 @@ export default function App() {
   // Streamlined AI Vector Companion keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (useWorkspaceStore.getState().activeWorkspace !== 'svg') return;
       if (isTextEntryTarget(e.target)) return;
 
       const state = useStudioStore.getState();
@@ -191,6 +200,18 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [undo, redo]);
+
+  if (isRenderRunner) {
+    return <VideoRenderRunnerPage />;
+  }
+
+  if (activeWorkspace === 'video') {
+    return (
+      <StudioTooltipProvider>
+        <VideoStudioWorkspace />
+      </StudioTooltipProvider>
+    );
+  }
 
   return (
     <StudioTooltipProvider>

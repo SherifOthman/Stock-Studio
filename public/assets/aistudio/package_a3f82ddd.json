@@ -1,0 +1,14 @@
+{
+  "name": "video-poc",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone deterministic 3D commercial stock video rendering POC",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.52.0",
+    "three": "^0.175.0"
+  }
+}

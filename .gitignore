@@ -8,6 +8,9 @@ coverage/
 .env*
 !.env.example
 !mcp-server/.env.example
+!video-mcp-server/.env.example
 workspace/my-kit/
 .mcp-tokens.json
+.video-mcp-tokens.json
+video-outputs/
 .tmp/

@@ -1,29 +1,91 @@
+param(
+  [ValidateSet('', 'svg', 'video', 'both')]
+  [string]$Mode = ''
+)
+
 $ProgressPreference = 'SilentlyContinue'
 $ErrorActionPreference = 'Stop'
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $RepoRoot
 
-# Optional: Read TAILSCALE_DOMAIN or NGROK_DOMAIN from mcp-server/.env for permanent HTTPS tunnel support
-$McpServerEnvPath = Join-Path $RepoRoot 'mcp-server\.env'
-$TailscaleDomain = ''
-$NgrokDomain = ''
-if (Test-Path $McpServerEnvPath) {
-  foreach ($line in Get-Content $McpServerEnvPath) {
-    $trimmed = $line.Trim()
-    if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
-    if ($trimmed -match '^TAILSCALE_DOMAIN\s*=\s*(.+)$') {
-      $val = $Matches[1].Trim().Trim('"').Trim("'")
-      $val = $val -replace '^https?://', ''
-      $val = $val.TrimEnd('/')
-      if ($val) { $TailscaleDomain = $val }
-    } elseif ($trimmed -match '^NGROK_DOMAIN\s*=\s*(.+)$') {
-      $val = $Matches[1].Trim().Trim('"').Trim("'")
-      $val = $val -replace '^https?://', ''
-      $val = $val.TrimEnd('/')
-      if ($val) { $NgrokDomain = $val }
+# 1. Interactive mode selector when -Mode is not supplied
+if (-not $Mode) {
+  Clear-Host
+  Write-Host '======================================================================' -ForegroundColor Cyan
+  Write-Host '  VectorMotion Studio Launcher — Select Active MCP Mode' -ForegroundColor Cyan
+  Write-Host '======================================================================' -ForegroundColor Cyan
+  Write-Host ''
+  Write-Host '  [1] SVG Studio           (Port 4110 — VectorMotion SVG MCP)  [default]' -ForegroundColor White
+  Write-Host '  [2] Video Studio         (Port 4120 — vectormotion-video MCP)' -ForegroundColor White
+  Write-Host '  [3] Both SVG + Video     (Ports 4110 & 4120)' -ForegroundColor White
+  Write-Host ''
+  $choice = (Read-Host 'Select mode [1/2/3]').Trim().ToLowerInvariant()
+  switch ($choice) {
+    ''      { $Mode = 'svg' }
+    '1'     { $Mode = 'svg' }
+    'svg'   { $Mode = 'svg' }
+    '2'     { $Mode = 'video' }
+    'video' { $Mode = 'video' }
+    '3'     { $Mode = 'both' }
+    'both'  { $Mode = 'both' }
+    default {
+      Write-Host "[WARN] Unrecognized choice '$choice' — defaulting to SVG Studio." -ForegroundColor Yellow
+      $Mode = 'svg'
     }
   }
+}
+
+$RunSvg   = ($Mode -eq 'svg' -or $Mode -eq 'both')
+$RunVideo = ($Mode -eq 'video' -or $Mode -eq 'both')
+$ModeLabel = switch ($Mode) {
+  'svg'   { 'SVG Studio (Port 4110)' }
+  'video' { 'Video Studio (Port 4120)' }
+  'both'  { 'Both SVG + Video (Ports 4110 & 4120)' }
+}
+
+function Read-EnvMap {
+  param([string]$FilePath)
+  $map = @{}
+  if (Test-Path $FilePath) {
+    foreach ($line in Get-Content $FilePath) {
+      $trimmed = $line.Trim()
+      if (-not $trimmed -or $trimmed.StartsWith('#')) { continue }
+      $eq = $trimmed.IndexOf('=')
+      if ($eq -gt 0) {
+        $k = $trimmed.Substring(0, $eq).Trim()
+        $v = $trimmed.Substring($eq + 1).Trim().Trim('"').Trim("'")
+        $map[$k] = $v
+      }
+    }
+  }
+  return $map
+}
+
+function Normalize-Domain {
+  param([string]$Raw)
+  if (-not $Raw) { return '' }
+  $v = $Raw.Trim().Trim('"').Trim("'")
+  $v = $v -replace '^https?://', ''
+  return $v.TrimEnd('/')
+}
+
+# Read tunnel domains from active server env files (with clean cross-fallback)
+$SvgEnvMap   = Read-EnvMap (Join-Path $RepoRoot 'mcp-server\.env')
+$VideoEnvMap = Read-EnvMap (Join-Path $RepoRoot 'video-mcp-server\.env')
+
+$TailscaleDomain = ''
+$NgrokDomain     = ''
+if ($RunVideo -and -not $RunSvg) {
+  $TailscaleDomain = Normalize-Domain ($VideoEnvMap['TAILSCALE_DOMAIN'])
+  if (-not $TailscaleDomain) { $TailscaleDomain = Normalize-Domain ($SvgEnvMap['TAILSCALE_DOMAIN']) }
+  $NgrokDomain = Normalize-Domain ($VideoEnvMap['NGROK_DOMAIN'])
+  if (-not $NgrokDomain) { $NgrokDomain = Normalize-Domain ($SvgEnvMap['NGROK_DOMAIN']) }
+} else {
+  $TailscaleDomain = Normalize-Domain ($SvgEnvMap['TAILSCALE_DOMAIN'])
+  if (-not $TailscaleDomain) { $TailscaleDomain = Normalize-Domain ($VideoEnvMap['TAILSCALE_DOMAIN']) }
+  $NgrokDomain = Normalize-Domain ($SvgEnvMap['NGROK_DOMAIN'])
+  if (-not $NgrokDomain) { $NgrokDomain = Normalize-Domain ($VideoEnvMap['NGROK_DOMAIN']) }
 }
 
 $UseTailscale = $false
@@ -40,7 +102,7 @@ if ($TailscaleDomain) {
   if ($TailscaleExe) {
     $UseTailscale = $true
   } else {
-    Write-Host "[WARN] TAILSCALE_DOMAIN ($TailscaleDomain) is configured in mcp-server\.env, but 'tailscale' is not installed." -ForegroundColor Yellow
+    Write-Host "[WARN] TAILSCALE_DOMAIN ($TailscaleDomain) is configured, but 'tailscale' is not installed." -ForegroundColor Yellow
   }
 }
 
@@ -58,7 +120,7 @@ if (-not $UseTailscale -and $NgrokDomain) {
   if ($NgrokExe) {
     $UseNgrok = $true
   } else {
-    Write-Host "[WARN] NGROK_DOMAIN ($NgrokDomain) is configured in mcp-server\.env, but 'ngrok' is not installed." -ForegroundColor Yellow
+    Write-Host "[WARN] NGROK_DOMAIN ($NgrokDomain) is configured, but 'ngrok' is not installed." -ForegroundColor Yellow
     Write-Host '       Falling back to Cloudflare Quick Tunnel (cloudflared)...' -ForegroundColor Yellow
   }
 }
@@ -70,7 +132,7 @@ if (-not $UseTailscale -and -not $UseNgrok) {
     if (Test-Path $FallbackCf) { $CloudflaredExe = $FallbackCf }
   }
   if (-not $CloudflaredExe) {
-    Write-Host '[ERROR] Neither ngrok (with NGROK_DOMAIN) nor cloudflared is available.' -ForegroundColor Red
+    Write-Host '[ERROR] Neither tailscale, ngrok (with NGROK_DOMAIN), nor cloudflared is available.' -ForegroundColor Red
     Write-Host '        Install cloudflared: winget install --id Cloudflare.cloudflared -e' -ForegroundColor Yellow
     Write-Host '        Or install ngrok:    winget install --id Ngrok.Ngrok -e' -ForegroundColor Yellow
     Read-Host 'Press Enter to exit'
@@ -78,10 +140,12 @@ if (-not $UseTailscale -and -not $UseNgrok) {
   }
 }
 
-# One-Click Clean Restart: silently stop any lingering tunnel processes and stale
-# Vite/MCP listeners on ports 3000 and 4110 so every click starts cleanly.
-$CleanedAny = $false
+# One-Click Clean Restart: stop lingering tunnels and listeners on active ports
+$ActivePorts = @(3000)
+if ($RunSvg)   { $ActivePorts += 4110 }
+if ($RunVideo) { $ActivePorts += 4120 }
 
+$CleanedAny = $false
 foreach ($procName in @('ngrok', 'cloudflared')) {
   $lingering = Get-Process -Name $procName -ErrorAction SilentlyContinue
   if ($lingering) {
@@ -90,7 +154,7 @@ foreach ($procName in @('ngrok', 'cloudflared')) {
   }
 }
 
-foreach ($port in @(3000, 4110)) {
+foreach ($port in $ActivePorts) {
   $listeners = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
   if ($listeners) {
     $pids = $listeners | Select-Object -ExpandProperty OwningProcess -Unique
@@ -110,16 +174,20 @@ if ($CleanedAny) {
 
 $LogDir = Join-Path $RepoRoot '.tmp'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
-$ViteOut = Join-Path $LogDir 'vite.out.log'
-$ViteErr = Join-Path $LogDir 'vite.err.log'
-$McpOut  = Join-Path $LogDir 'mcp.out.log'
-$McpErr  = Join-Path $LogDir 'mcp.err.log'
-$CfOut   = Join-Path $LogDir 'cloudflared.out.log'
-$CfErr   = Join-Path $LogDir 'cloudflared.err.log'
-$NgrokOut = Join-Path $LogDir 'ngrok.out.log'
-$NgrokErr = Join-Path $LogDir 'ngrok.err.log'
+$ViteOut     = Join-Path $LogDir 'vite.out.log'
+$ViteErr     = Join-Path $LogDir 'vite.err.log'
+$SvgMcpOut   = Join-Path $LogDir 'mcp.out.log'
+$SvgMcpErr   = Join-Path $LogDir 'mcp.err.log'
+$VidMcpOut   = Join-Path $LogDir 'video-mcp.out.log'
+$VidMcpErr   = Join-Path $LogDir 'video-mcp.err.log'
+$CfSvgOut    = Join-Path $LogDir 'cloudflared.out.log'
+$CfSvgErr    = Join-Path $LogDir 'cloudflared.err.log'
+$CfVidOut    = Join-Path $LogDir 'cloudflared-video.out.log'
+$CfVidErr    = Join-Path $LogDir 'cloudflared-video.err.log'
+$NgrokOut    = Join-Path $LogDir 'ngrok.out.log'
+$NgrokErr    = Join-Path $LogDir 'ngrok.err.log'
 
-foreach ($f in @($ViteOut, $ViteErr, $McpOut, $McpErr, $CfOut, $CfErr, $NgrokOut, $NgrokErr)) {
+foreach ($f in @($ViteOut, $ViteErr, $SvgMcpOut, $SvgMcpErr, $VidMcpOut, $VidMcpErr, $CfSvgOut, $CfSvgErr, $CfVidOut, $CfVidErr, $NgrokOut, $NgrokErr)) {
   if (Test-Path $f) { Remove-Item $f -Force -ErrorAction SilentlyContinue }
 }
 
@@ -139,36 +207,78 @@ function Stop-AllChildren {
 
 try {
   $TunnelLabel = if ($UseTailscale) { "Permanent Tailscale Funnel ($TailscaleDomain)" } elseif ($UseNgrok) { "Permanent ngrok ($NgrokDomain)" } else { 'Cloudflare Quick Tunnel' }
-  Write-Host "Starting Vite, MCP HTTP Bridge, and $TunnelLabel in parallel..." -ForegroundColor Cyan
+  Write-Host "Starting VectorMotion Studio [$ModeLabel] with $TunnelLabel..." -ForegroundColor Cyan
 
   $ViteProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm run dev' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $ViteOut -RedirectStandardError $ViteErr -PassThru
   $ChildProcs += $ViteProc
 
-  $McpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm --prefix mcp-server run start:http' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $McpOut -RedirectStandardError $McpErr -PassThru
-  $ChildProcs += $McpProc
-
-  $TunnelProc = $null
-  if ($UseTailscale) {
-    & $TailscaleExe funnel --bg 4110 *> $null
-  } elseif ($UseNgrok) {
-    $TunnelProc = Start-Process -FilePath $NgrokExe -ArgumentList 'http', "--url=$NgrokDomain", '4110' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $NgrokOut -RedirectStandardError $NgrokErr -PassThru
-    $ChildProcs += $TunnelProc
-  } else {
-    $TunnelProc = Start-Process -FilePath $CloudflaredExe -ArgumentList 'tunnel', '--url', 'http://127.0.0.1:4110' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $CfOut -RedirectStandardError $CfErr -PassThru
-    $ChildProcs += $TunnelProc
+  $SvgMcpProc = $null
+  if ($RunSvg) {
+    $SvgMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm --prefix mcp-server run start:http' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $SvgMcpOut -RedirectStandardError $SvgMcpErr -PassThru
+    $ChildProcs += $SvgMcpProc
   }
 
-  # Hidden watchdog: guarantees all child servers (Vite, MCP, ngrok/cloudflared) and ports 3000/4110
-  # are killed immediately even if the user closes this console window with the X button.
+  $VidMcpProc = $null
+  if ($RunVideo) {
+    $VidMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm --prefix video-mcp-server run start:http' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $VidMcpOut -RedirectStandardError $VidMcpErr -PassThru
+    $ChildProcs += $VidMcpProc
+  }
+
+  $SvgTunnelProc = $null
+  $VidTunnelProc = $null
+  $SvgTunnelUrl = $null
+  $VidTunnelUrl = $null
+
+  if ($UseTailscale) {
+    if ($Mode -eq 'svg') {
+      & $TailscaleExe funnel --bg 4110 *> $null
+      $SvgTunnelUrl = "https://$TailscaleDomain"
+    } elseif ($Mode -eq 'video') {
+      & $TailscaleExe funnel --bg 4120 *> $null
+      $VidTunnelUrl = "https://$TailscaleDomain"
+    } else {
+      & $TailscaleExe funnel --bg --set-path / 4110 *> $null
+      & $TailscaleExe funnel --bg --set-path /video 4120 *> $null
+      $SvgTunnelUrl = "https://$TailscaleDomain"
+      $VidTunnelUrl = "https://$TailscaleDomain/video"
+    }
+  } elseif ($UseNgrok) {
+    $NgrokTargetPort = if ($RunSvg) { '4110' } else { '4120' }
+    $SvgTunnelProc = Start-Process -FilePath $NgrokExe -ArgumentList 'http', "--url=$NgrokDomain", $NgrokTargetPort -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $NgrokOut -RedirectStandardError $NgrokErr -PassThru
+    $ChildProcs += $SvgTunnelProc
+    if ($RunSvg) {
+      $SvgTunnelUrl = "https://$NgrokDomain"
+    } else {
+      $VidTunnelUrl = "https://$NgrokDomain"
+    }
+  } else {
+    if ($RunSvg) {
+      $SvgTunnelProc = Start-Process -FilePath $CloudflaredExe -ArgumentList 'tunnel', '--url', 'http://127.0.0.1:4110' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $CfSvgOut -RedirectStandardError $CfSvgErr -PassThru
+      $ChildProcs += $SvgTunnelProc
+    }
+    if ($RunVideo) {
+      $VidTunnelProc = Start-Process -FilePath $CloudflaredExe -ArgumentList 'tunnel', '--url', 'http://127.0.0.1:4120' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $CfVidOut -RedirectStandardError $CfVidErr -PassThru
+      $ChildProcs += $VidTunnelProc
+    }
+  }
+
+  # Hidden watchdog: guarantees all active child servers & ports are killed immediately if window is closed
+  $WatchPids = @()
+  foreach ($proc in @($ViteProc, $SvgMcpProc, $VidMcpProc, $SvgTunnelProc, $VidTunnelProc)) {
+    if ($null -ne $proc) { $WatchPids += $proc.Id }
+  }
+  $WatchPidsLiteral  = ($WatchPids -join ', ')
+  $WatchPortsLiteral = ($ActivePorts -join ', ')
+
   $WatchdogScript = @"
 while (`$true) {
   Start-Sleep -Milliseconds 500
   if (-not (Get-Process -Id $PID -ErrorAction SilentlyContinue)) {
-    foreach (`$cid in @($($ViteProc.Id), $($McpProc.Id), $($TunnelProc.Id))) {
+    foreach (`$cid in @($WatchPidsLiteral)) {
       if (`$cid) { & taskkill /PID `$cid /T /F *> `$null }
     }
     Get-Process -Name ngrok, cloudflared -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-    foreach (`$p in @(3000, 4110)) {
+    foreach (`$p in @($WatchPortsLiteral)) {
       Get-NetTCPConnection -LocalPort `$p -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
         if (`$_.OwningProcess -gt 0) { Stop-Process -Id `$_.OwningProcess -Force -ErrorAction SilentlyContinue }
       }
@@ -177,33 +287,35 @@ while (`$true) {
   }
 }
 "@
-  $WatchdogBytes = [System.Text.Encoding]::Unicode.GetBytes($WatchdogScript)
+  $WatchdogBytes   = [System.Text.Encoding]::Unicode.GetBytes($WatchdogScript)
   $WatchdogEncoded = [Convert]::ToBase64String($WatchdogBytes)
-  $WatchdogProc = Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $WatchdogEncoded -WindowStyle Hidden -PassThru
+  $WatchdogProc    = Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $WatchdogEncoded -WindowStyle Hidden -PassThru
   $ChildProcs += $WatchdogProc
 
   $viteOk = $false
-  $mcpOk = $false
-  $TunnelUrl = if ($UseTailscale) { "https://$TailscaleDomain" } elseif ($UseNgrok) { "https://$NgrokDomain" } else { $null }
+  $svgMcpOk = (-not $RunSvg)
+  $vidMcpOk = (-not $RunVideo)
   $ngrokReady = $false
   $ngrokRetried = $false
 
-  for ($i = 0; $i -lt 80; $i++) {
-    if ($McpProc.HasExited) {
-      Write-Host '[ERROR] MCP HTTP Server crashed on startup!' -ForegroundColor Red
-      if (Test-Path $McpErr) {
-        Write-Host '--- mcp.err.log ---' -ForegroundColor Yellow
-        Get-Content $McpErr -Raw | Write-Host
-      }
-      if (Test-Path $McpOut) {
-        Write-Host '--- mcp.out.log ---' -ForegroundColor Yellow
-        Get-Content $McpOut -Raw | Write-Host
-      }
+  for ($i = 0; $i -lt 90; $i++) {
+    if ($RunSvg -and $SvgMcpProc -and $SvgMcpProc.HasExited) {
+      Write-Host '[ERROR] SVG MCP HTTP Server (port 4110) crashed on startup!' -ForegroundColor Red
+      if (Test-Path $SvgMcpErr) { Write-Host '--- mcp.err.log ---' -ForegroundColor Yellow; Get-Content $SvgMcpErr -Raw | Write-Host }
+      if (Test-Path $SvgMcpOut) { Write-Host '--- mcp.out.log ---' -ForegroundColor Yellow; Get-Content $SvgMcpOut -Raw | Write-Host }
       Read-Host 'Press Enter to exit'
       exit 1
     }
 
-    if ($UseNgrok -and $TunnelProc.HasExited) {
+    if ($RunVideo -and $VidMcpProc -and $VidMcpProc.HasExited) {
+      Write-Host '[ERROR] Video MCP HTTP Server (port 4120) crashed on startup!' -ForegroundColor Red
+      if (Test-Path $VidMcpErr) { Write-Host '--- video-mcp.err.log ---' -ForegroundColor Yellow; Get-Content $VidMcpErr -Raw | Write-Host }
+      if (Test-Path $VidMcpOut) { Write-Host '--- video-mcp.out.log ---' -ForegroundColor Yellow; Get-Content $VidMcpOut -Raw | Write-Host }
+      Read-Host 'Press Enter to exit'
+      exit 1
+    }
+
+    if ($UseNgrok -and $SvgTunnelProc -and $SvgTunnelProc.HasExited) {
       $errText = if (Test-Path $NgrokErr) { Get-Content $NgrokErr -Raw } else { '' }
       if (-not $ngrokRetried -and $errText -match 'ERR_NGROK_334') {
         $ngrokRetried = $true
@@ -211,19 +323,14 @@ while (`$true) {
         Start-Sleep -Milliseconds 2500
         if (Test-Path $NgrokErr) { Remove-Item $NgrokErr -Force -ErrorAction SilentlyContinue }
         if (Test-Path $NgrokOut) { Remove-Item $NgrokOut -Force -ErrorAction SilentlyContinue }
-        $TunnelProc = Start-Process -FilePath $NgrokExe -ArgumentList 'http', "--url=$NgrokDomain", '4110' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $NgrokOut -RedirectStandardError $NgrokErr -PassThru
-        $ChildProcs += $TunnelProc
+        $NgrokTargetPort = if ($RunSvg) { '4110' } else { '4120' }
+        $SvgTunnelProc = Start-Process -FilePath $NgrokExe -ArgumentList 'http', "--url=$NgrokDomain", $NgrokTargetPort -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $NgrokOut -RedirectStandardError $NgrokErr -PassThru
+        $ChildProcs += $SvgTunnelProc
         continue
       }
       Write-Host '[ERROR] ngrok tunnel exited on startup!' -ForegroundColor Red
-      if ($errText) {
-        Write-Host '--- ngrok.err.log ---' -ForegroundColor Yellow
-        Write-Host $errText
-      }
-      if (Test-Path $NgrokOut) {
-        Write-Host '--- ngrok.out.log ---' -ForegroundColor Yellow
-        Get-Content $NgrokOut -Raw | Write-Host
-      }
+      if ($errText) { Write-Host '--- ngrok.err.log ---' -ForegroundColor Yellow; Write-Host $errText }
+      if (Test-Path $NgrokOut) { Write-Host '--- ngrok.out.log ---' -ForegroundColor Yellow; Get-Content $NgrokOut -Raw | Write-Host }
       Read-Host 'Press Enter to exit'
       exit 1
     }
@@ -235,10 +342,17 @@ while (`$true) {
       } catch {}
     }
 
-    if (-not $mcpOk) {
+    if (-not $svgMcpOk) {
       try {
         $r2 = Invoke-WebRequest -Uri 'http://127.0.0.1:4110/health' -UseBasicParsing -TimeoutSec 1
-        if ($r2.StatusCode -eq 200) { $mcpOk = $true }
+        if ($r2.StatusCode -eq 200) { $svgMcpOk = $true }
+      } catch {}
+    }
+
+    if (-not $vidMcpOk) {
+      try {
+        $rVid = Invoke-WebRequest -Uri 'http://127.0.0.1:4120/health' -UseBasicParsing -TimeoutSec 1
+        if ($rVid.StatusCode -eq 200) { $vidMcpOk = $true }
       } catch {}
     }
 
@@ -249,61 +363,94 @@ while (`$true) {
       } catch {}
     }
 
-    if (-not $UseTailscale -and -not $UseNgrok -and -not $TunnelUrl) {
-      foreach ($logFile in @($CfErr, $CfOut)) {
-        if (Test-Path $logFile) {
-          $text = Get-Content $logFile -Raw -ErrorAction SilentlyContinue
-          if ($text -match 'https://[a-zA-Z0-9-]+\.trycloudflare\.com') {
-            $TunnelUrl = $Matches[0]
-            break
+    if (-not $UseTailscale -and -not $UseNgrok) {
+      if ($RunSvg -and -not $SvgTunnelUrl) {
+        foreach ($logFile in @($CfSvgErr, $CfSvgOut)) {
+          if (Test-Path $logFile) {
+            $text = Get-Content $logFile -Raw -ErrorAction SilentlyContinue
+            if ($text -match 'https://[a-zA-Z0-9-]+\.trycloudflare\.com') {
+              $SvgTunnelUrl = $Matches[0]
+              break
+            }
+          }
+        }
+      }
+      if ($RunVideo -and -not $VidTunnelUrl) {
+        foreach ($logFile in @($CfVidErr, $CfVidOut)) {
+          if (Test-Path $logFile) {
+            $text = Get-Content $logFile -Raw -ErrorAction SilentlyContinue
+            if ($text -match 'https://[a-zA-Z0-9-]+\.trycloudflare\.com') {
+              $VidTunnelUrl = $Matches[0]
+              break
+            }
           }
         }
       }
     }
 
-    if ($viteOk -and $mcpOk -and ($TunnelUrl -and (-not $UseNgrok -or $ngrokReady -or $i -ge 12))) { break }
+    $tunnelsReady = $true
+    if ($UseNgrok) {
+      $tunnelsReady = ($ngrokReady -or $i -ge 12)
+    } elseif (-not $UseTailscale) {
+      if ($RunSvg -and -not $SvgTunnelUrl)   { $tunnelsReady = $false }
+      if ($RunVideo -and -not $VidTunnelUrl) { $tunnelsReady = $false }
+    }
+
+    if ($viteOk -and $svgMcpOk -and $vidMcpOk -and $tunnelsReady) { break }
     Start-Sleep -Milliseconds 300
   }
 
+  $StudioLaunchUrl = if ($Mode -eq 'video') { 'http://localhost:3000/?studio=video' } else { 'http://localhost:3000/' }
   if ($viteOk) {
-    Start-Process 'http://localhost:3000/'
+    Start-Process $StudioLaunchUrl
   } else {
     Write-Host '[WARN] Vite did not respond on http://localhost:3000/ within timeout.' -ForegroundColor Yellow
   }
 
-  # Read .env.mcp
-  $EnvMcpPath = Join-Path $RepoRoot '.env.mcp'
-  $ClientId = ''
-  $ClientSecret = ''
-  $Passcode = ''
-  if (Test-Path $EnvMcpPath) {
-    foreach ($line in Get-Content $EnvMcpPath) {
-      if ($line -match '^OAUTH_CLIENT_ID=(.+)$') { $ClientId = $Matches[1].Trim() }
-      elseif ($line -match '^OAUTH_CLIENT_SECRET=(.+)$') { $ClientSecret = $Matches[1].Trim() }
-      elseif ($line -match '^OAUTH_PASSCODE=(.+)$') { $Passcode = $Matches[1].Trim() }
-    }
-  }
+  $SvgOAuth   = Read-EnvMap (Join-Path $RepoRoot '.env.mcp')
+  $VideoOAuth = Read-EnvMap (Join-Path $RepoRoot '.env.video-mcp')
 
-  $McpUrl = if ($TunnelUrl) { "$TunnelUrl/mcp" } else { 'http://127.0.0.1:4110/mcp (tunnel URL not detected yet)' }
-  if ($TunnelUrl) {
-    try { Set-Clipboard -Value $McpUrl } catch {}
+  $SvgMcpUrl = if ($SvgTunnelUrl) { "$SvgTunnelUrl/mcp" } else { 'http://127.0.0.1:4110/mcp' }
+  $VidMcpUrl = if ($VidTunnelUrl) { "$VidTunnelUrl/mcp" } else { 'http://127.0.0.1:4120/mcp' }
+
+  $ClipboardUrl = if ($Mode -eq 'video') { $VidMcpUrl } else { $SvgMcpUrl }
+  if ($ClipboardUrl) {
+    try { Set-Clipboard -Value $ClipboardUrl } catch {}
   }
 
   Clear-Host
   Write-Host '======================================================================' -ForegroundColor Green
-  Write-Host '  VectorMotion Studio + Gemini MCP Connector is RUNNING' -ForegroundColor Green
+  Write-Host "  VectorMotion Studio is RUNNING  [$ModeLabel]" -ForegroundColor Green
   Write-Host '======================================================================' -ForegroundColor Green
   Write-Host ''
-  Write-Host '  Studio Local URL      : http://localhost:3000/' -ForegroundColor White
+  Write-Host "  Studio Local URL      : $StudioLaunchUrl" -ForegroundColor White
   Write-Host "  Tunnel Mode           : $TunnelLabel" -ForegroundColor White
-  Write-Host "  Gemini MCP Server URL : $McpUrl" -ForegroundColor Cyan
-  if ($TunnelUrl) {
-    Write-Host '  (Copied MCP URL to clipboard!)' -ForegroundColor DarkGray
-  }
   Write-Host ''
-  Write-Host "  OAuth Client ID       : $ClientId" -ForegroundColor Yellow
-  Write-Host "  OAuth Client Secret   : $ClientSecret" -ForegroundColor Yellow
-  Write-Host "  Approval Passcode     : $Passcode" -ForegroundColor Yellow
+
+  if ($RunSvg) {
+    Write-Host '  --- SVG Studio MCP (Port 4110) ------------------------------------' -ForegroundColor Cyan
+    Write-Host "  SVG MCP Endpoint URL  : $SvgMcpUrl" -ForegroundColor Cyan
+    Write-Host "  SVG Local Health URL  : http://127.0.0.1:4110/health" -ForegroundColor DarkGray
+    Write-Host "  OAuth Client ID       : $($SvgOAuth['OAUTH_CLIENT_ID'])" -ForegroundColor Yellow
+    Write-Host "  OAuth Client Secret   : $($SvgOAuth['OAUTH_CLIENT_SECRET'])" -ForegroundColor Yellow
+    Write-Host "  Approval Passcode     : $($SvgOAuth['OAUTH_PASSCODE'])" -ForegroundColor Yellow
+    Write-Host ''
+  }
+
+  if ($RunVideo) {
+    Write-Host '  --- Video Studio MCP (Port 4120 · vectormotion-video) -------------' -ForegroundColor Magenta
+    Write-Host "  Video MCP Endpoint    : $VidMcpUrl" -ForegroundColor Magenta
+    Write-Host "  Video Local Health    : http://127.0.0.1:4120/health" -ForegroundColor DarkGray
+    if ($UseNgrok -and $RunSvg) {
+      Write-Host '  (Note: Single ngrok domain is bound to SVG 4110; Video MCP is local on 4120)' -ForegroundColor DarkYellow
+    }
+    Write-Host "  Video OAuth Client ID : $($VideoOAuth['VIDEO_OAUTH_CLIENT_ID'])" -ForegroundColor Yellow
+    Write-Host "  Video OAuth Secret    : $($VideoOAuth['VIDEO_OAUTH_CLIENT_SECRET'])" -ForegroundColor Yellow
+    Write-Host "  Video Passcode        : $($VideoOAuth['VIDEO_OAUTH_PASSCODE'])" -ForegroundColor Yellow
+    Write-Host ''
+  }
+
+  Write-Host "  (Copied primary MCP URL to clipboard: $ClipboardUrl)" -ForegroundColor DarkGray
   Write-Host ''
   Write-Host '======================================================================' -ForegroundColor Green
   Write-Host '  Keep this window open while working.' -ForegroundColor Gray
@@ -312,10 +459,12 @@ while (`$true) {
 
   while ($true) {
     Start-Sleep -Seconds 2
-    if ($McpProc.HasExited -and $ViteProc.HasExited) { break }
+    $svgDown = (-not $RunSvg) -or ($null -eq $SvgMcpProc) -or $SvgMcpProc.HasExited
+    $vidDown = (-not $RunVideo) -or ($null -eq $VidMcpProc) -or $VidMcpProc.HasExited
+    if ($svgDown -and $vidDown -and $ViteProc.HasExited) { break }
   }
 } finally {
   Write-Host ''
-  Write-Host "Shutting down Studio, MCP Server, and $TunnelLabel..." -ForegroundColor Yellow
+  Write-Host "Shutting down VectorMotion Studio [$ModeLabel] and $TunnelLabel..." -ForegroundColor Yellow
   Stop-AllChildren
 }

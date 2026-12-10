@@ -41,6 +41,7 @@ import { StudioDivider, StudioSwitch } from '../../components/ui/StudioControls'
 import { ENABLE_MOTION_STUDIO } from '../../core/config/features';
 import { ARTBOARD_PRESETS, ArtboardPresetId } from '../../core/types';
 import { useStudioStore } from '../../store/useStudioStore';
+import { WorkspaceModeSwitch } from '../../video/WorkspaceModeSwitch';
 import { ShortcutsPopover } from './ShortcutsModal';
 
 export const StudioHeader: React.FC = () => {
@@ -257,9 +258,9 @@ export const StudioHeader: React.FC = () => {
           : `${bridgeDetail || 'Local MCP companion offline'} · ws://localhost:4110 (click to reconnect)`;
 
   return (
-    <header className="h-11 shrink-0 bg-[#10141C] border-b border-[#1F2636] px-2.5 flex items-center justify-between gap-2 select-none relative z-30">
-      {/* Left: Compact Brand Icon Only + File Menu + Gallery */}
-      <div className="flex items-center gap-1.5 min-w-0 shrink-0">
+    <header className="h-11 shrink-0 bg-[#10141C] border-b border-[#1F2636] px-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 select-none relative z-30">
+      {/* Left: Brand Icon + File + Gallery + Artboard Size Controls */}
+      <div className="flex items-center gap-1.5 min-w-0 justify-self-start">
         <StudioTooltip content="VectorMotion Studio" side="bottom">
           <div
             aria-label="VectorMotion Studio"
@@ -278,11 +279,9 @@ export const StudioHeader: React.FC = () => {
           </div>
         </StudioTooltip>
 
-        <StudioDivider orientation="vertical" className="h-5" />
-
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="xs" className="px-2 text-[#CBD5E1] hover:text-white">
+            <Button variant="ghost" size="xs" className="px-2 text-[#CBD5E1] hover:text-white shrink-0">
               <FolderOpen className="w-3.5 h-3.5" />
               <span>File</span>
               <ChevronDown className="w-3 h-3 opacity-70" />
@@ -348,28 +347,27 @@ export const StudioHeader: React.FC = () => {
             </span>
           </Button>
         </StudioTooltip>
-      </div>
 
-      {/* Center: Compact Artboard Preset + Dimensions (W×H shown at xl+; also editable in More menu on compact screens) */}
-      <div className="flex items-center gap-1.5 min-w-0 shrink">
+        <StudioDivider orientation="vertical" className="h-4 hidden md:block" />
+
         {ENABLE_MOTION_STUDIO && (
           <div
             role="tablist"
             aria-label="Studio Mode"
-            className="flex items-center p-0.5 rounded-md bg-[#0B0E14] border border-[#1F2636]"
+            className="hidden lg:flex items-center p-0.5 rounded-md bg-[#0B0E14] border border-[#1F2636]"
           >
             <button
               type="button"
               role="tab"
               aria-selected={mode === 'vector'}
               onClick={() => setMode('vector')}
-              className={`h-7 px-2.5 rounded text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+              className={`h-6 px-2 rounded text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
                 mode === 'vector'
                   ? 'bg-[#1A2131] text-white'
                   : 'text-[#8B97B4] hover:text-[#E6ECF8]'
               }`}
             >
-              <PenTool className="w-3.5 h-3.5" />
+              <PenTool className="w-3 h-3" />
               Vector
             </button>
             <button
@@ -377,21 +375,21 @@ export const StudioHeader: React.FC = () => {
               role="tab"
               aria-selected={mode === 'motion'}
               onClick={() => setMode('motion')}
-              className={`h-7 px-2.5 rounded text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors ${
+              className={`h-6 px-2 rounded text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition-colors ${
                 mode === 'motion'
                   ? 'bg-[#1A2131] text-white'
                   : 'text-[#8B97B4] hover:text-[#E6ECF8]'
               }`}
             >
-              <Film className="w-3.5 h-3.5" />
+              <Film className="w-3 h-3" />
               Motion
             </button>
           </div>
         )}
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="hidden md:flex items-center gap-1.5 min-w-0">
           <Select value={activePresetValue} onValueChange={(v) => void handleArtboardChange(v)}>
-            <SelectTrigger aria-label="Artboard Preset" className="w-36 xl:w-40 h-7 text-[11px]">
+            <SelectTrigger aria-label="Artboard Preset" className="w-32 xl:w-36 h-7 text-[11px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -403,7 +401,7 @@ export const StudioHeader: React.FC = () => {
             </SelectContent>
           </Select>
 
-          <div className="hidden xl:flex items-center gap-1 bg-[#0B0E14] border border-[#242B3D] rounded-md h-7 px-1.5">
+          <div className="hidden 2xl:flex items-center gap-1 bg-[#0B0E14] border border-[#242B3D] rounded-md h-7 px-1.5 shrink-0">
             <label className="flex items-center gap-1 text-[10px] text-[#6F7C9B]">
               <span>W</span>
               <input
@@ -455,8 +453,13 @@ export const StudioHeader: React.FC = () => {
         </div>
       </div>
 
+      {/* Center: Prominent Studio Mode Switcher (SVG Studio | Video Studio) */}
+      <div className="justify-self-center">
+        <WorkspaceModeSwitch />
+      </div>
+
       {/* Right: Bridge Status | Follow AI | Export | More Options Menu | Inspector Toggle */}
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0 justify-self-end">
         <StudioTooltip content={bridgeTooltip} side="bottom">
           <button
             type="button"
