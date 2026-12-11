@@ -1,0 +1,1246 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:27:20.186Z",
+  "project": {
+    "id": "doc_mx8yvedw_lgeq",
+    "name": "Minimalist_Desert_Canyon_Sunset_Landscape_Vector_Illustration",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#2A173B",
+    "isPattern": false,
+    "updatedAt": 1796482329536,
+    "updatedAtIso": "2026-12-05T14:52:09.536Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 19,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 2
+      },
+      {
+        "id": "BG_Distant_Desert_Mesas",
+        "name": "BG_Distant_Desert_Mesas",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Canyon_Cliffs_And_River",
+        "name": "Hero_Canyon_Cliffs_And_River",
+        "childCount": 3
+      },
+      {
+        "id": "FG_Desert_Rim_And_Cacti",
+        "name": "FG_Desert_Rim_And_Cacti",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#F2944B",
+      "#4A1A36",
+      "#FFE6A3",
+      "#8C3648",
+      "#B5565B",
+      "#240D26",
+      "#21163D",
+      "#592858"
+    ],
+    "svgCharLength": 12826
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#2A173B"
+  },
+  "layerCount": 19,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Sunset_Horizon_Clouds",
+        "Distant_Desert_Birds"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF8DB",
+        "#FFE6A3",
+        "#4A2044",
+        "#21163D",
+        "#592858",
+        "#C94E4F",
+        "#F2944B",
+        "#FFE196",
+        "#F7C2A6",
+        "#D9736A",
+        "#FFE2B3",
+        "#F29563"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Sunset_Horizon_Clouds",
+      "name": "Sunset Horizon Clouds",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F7C2A6",
+        "#D9736A",
+        "#FFE2B3",
+        "#F29563"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Distant_Desert_Birds",
+      "name": "Distant Desert Birds",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#4A2044"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "BG_Distant_Desert_Mesas",
+      "name": "BG_Distant_Desert_Mesas",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Far_Horizon_Buttes",
+        "Midground_Monument_Buttes"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1612.5
+      },
+      "colors": [
+        "#F29E6E",
+        "#EE8C62",
+        "#EB855E",
+        "#D46B6A",
+        "#8A3A5A",
+        "#7B2D52",
+        "#4A1B3D",
+        "#E67A4E",
+        "#B04248"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Far_Horizon_Buttes",
+      "name": "Far Horizon Buttes",
+      "parentId": "BG_Distant_Desert_Mesas",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F29E6E",
+        "#EE8C62",
+        "#EB855E",
+        "#D46B6A",
+        "#8A3A5A"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Midground_Monument_Buttes",
+      "name": "Midground Monument Buttes",
+      "parentId": "BG_Distant_Desert_Mesas",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#7B2D52",
+        "#4A1B3D",
+        "#E67A4E",
+        "#B04248"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Hero_Canyon_Cliffs_And_River",
+      "name": "Hero_Canyon_Cliffs_And_River",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Winding_Canyon_River",
+        "Left_Terraced_Canyon_Wall",
+        "Right_Terraced_Canyon_Wall"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 2095
+      },
+      "colors": [
+        "#FFE8A8",
+        "#FFF4CC",
+        "#591B38",
+        "#F09760",
+        "#F29E63",
+        "#BA4D46",
+        "#8A3042",
+        "#4A1A36",
+        "#FFE6A3",
+        "#F79E59",
+        "#C94F54",
+        "#5B224B",
+        "#6B2242",
+        "#2D102A",
+        "#E87D4B",
+        "#B84440",
+        "#78263C"
+      ],
+      "elementCount": 20
+    },
+    {
+      "id": "Winding_Canyon_River",
+      "name": "Winding_Canyon_River",
+      "parentId": "Hero_Canyon_Cliffs_And_River",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2760.48,
+        "originY": 2382
+      },
+      "colors": [
+        "#FFE8A8",
+        "#FFF4CC",
+        "#FFE6A3",
+        "#F79E59",
+        "#C94F54",
+        "#5B224B"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Left_Terraced_Canyon_Wall",
+      "name": "Left_Terraced_Canyon_Wall",
+      "parentId": "Hero_Canyon_Cliffs_And_River",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 780,
+        "originY": 1910
+      },
+      "colors": [
+        "#591B38",
+        "#F09760",
+        "#6B2242",
+        "#2D102A",
+        "#E87D4B",
+        "#B84440",
+        "#78263C"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Right_Terraced_Canyon_Wall",
+      "name": "Right_Terraced_Canyon_Wall",
+      "parentId": "Hero_Canyon_Cliffs_And_River",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4447,
+        "originY": 1905
+      },
+      "colors": [
+        "#F29E63",
+        "#6B2242",
+        "#2D102A",
+        "#E87D4B",
+        "#B84440",
+        "#78263C"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "FG_Desert_Rim_And_Cacti",
+      "name": "FG_Desert_Rim_And_Cacti",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Foreground_Rocky_Ledges",
+        "Saguaro_Cacti_Left",
+        "Saguaro_Cacti_Right"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 2415.32
+      },
+      "colors": [
+        "#8C3648",
+        "#B5565B",
+        "#240D26",
+        "#4A1A36",
+        "#1E0B22",
+        "#4D2645",
+        "#2B122E",
+        "#1A091F"
+      ],
+      "elementCount": 27
+    },
+    {
+      "id": "Foreground_Rocky_Ledges",
+      "name": "Foreground Rocky Ledges",
+      "parentId": "FG_Desert_Rim_And_Cacti",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#8C3648",
+        "#4A1A36",
+        "#1E0B22"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Saguaro_Cacti_Left",
+      "name": "Saguaro Cacti Left",
+      "parentId": "FG_Desert_Rim_And_Cacti",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Saguaro_Hero_Left",
+        "Saguaro_Small_Left",
+        "Agave_Rosette_Left"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B5565B",
+        "#240D26",
+        "#4D2645",
+        "#2B122E",
+        "#1A091F"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Saguaro_Hero_Left",
+      "name": "Saguaro Hero Left",
+      "parentId": "Saguaro_Cacti_Left",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 680,
+        "y": 2460,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B5565B",
+        "#4D2645",
+        "#2B122E",
+        "#1A091F"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Saguaro_Small_Left",
+      "name": "Saguaro Small Left",
+      "parentId": "Saguaro_Cacti_Left",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 1220,
+        "y": 2660,
+        "scaleX": 0.58,
+        "scaleY": 0.58,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#4D2645",
+        "#2B122E",
+        "#1A091F"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Agave_Rosette_Left",
+      "name": "Agave Rosette Left",
+      "parentId": "Saguaro_Cacti_Left",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 360,
+        "y": 2680,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#240D26"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Saguaro_Cacti_Right",
+      "name": "Saguaro Cacti Right",
+      "parentId": "FG_Desert_Rim_And_Cacti",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Saguaro_Hero_Right",
+        "Agave_Rosette_Right"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B5565B",
+        "#240D26",
+        "#4D2645",
+        "#2B122E",
+        "#1A091F"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Saguaro_Hero_Right",
+      "name": "Saguaro Hero Right",
+      "parentId": "Saguaro_Cacti_Right",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4680,
+        "y": 2420,
+        "scaleX": 1.06,
+        "scaleY": 1.06,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B5565B",
+        "#4D2645",
+        "#2B122E",
+        "#1A091F"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Agave_Rosette_Right",
+      "name": "Agave Rosette Right",
+      "parentId": "Saguaro_Cacti_Right",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4220,
+        "y": 2760,
+        "scaleX": 0.9,
+        "scaleY": 0.9,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#240D26"
+      ],
+      "elementCount": 4
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Sunset_Horizon_Clouds",
+      "name": "Sunset Horizon Clouds",
+      "x": 280,
+      "y": 501,
+      "width": 4600,
+      "height": 614,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Distant_Desert_Birds",
+      "name": "Distant Desert Birds",
+      "x": 2420,
+      "y": 830,
+      "width": 410,
+      "height": 123,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Distant_Desert_Mesas",
+      "name": "BG_Distant_Desert_Mesas",
+      "x": 0,
+      "y": 1265,
+      "width": 5334,
+      "height": 695,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Far_Horizon_Buttes",
+      "name": "Far Horizon Buttes",
+      "x": 0,
+      "y": 1350,
+      "width": 5334,
+      "height": 610,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Midground_Monument_Buttes",
+      "name": "Midground Monument Buttes",
+      "x": 1080,
+      "y": 1265,
+      "width": 3440,
+      "height": 695,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Canyon_Cliffs_And_River",
+      "name": "Hero_Canyon_Cliffs_And_River",
+      "x": 0,
+      "y": 1190,
+      "width": 5334,
+      "height": 1810,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Winding_Canyon_River",
+      "name": "Winding_Canyon_River",
+      "x": 2010,
+      "y": 1764,
+      "width": 1501,
+      "height": 1236,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Left_Terraced_Canyon_Wall",
+      "name": "Left_Terraced_Canyon_Wall",
+      "x": 0,
+      "y": 1260,
+      "width": 1560,
+      "height": 1300,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Right_Terraced_Canyon_Wall",
+      "name": "Right_Terraced_Canyon_Wall",
+      "x": 3560,
+      "y": 1190,
+      "width": 1774,
+      "height": 1430,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Desert_Rim_And_Cacti",
+      "name": "FG_Desert_Rim_And_Cacti",
+      "x": 0,
+      "y": 1831,
+      "width": 5334,
+      "height": 1169,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Foreground_Rocky_Ledges",
+      "name": "Foreground Rocky Ledges",
+      "x": 0,
+      "y": 2180,
+      "width": 5334,
+      "height": 820,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Saguaro_Cacti_Left",
+      "name": "Saguaro Cacti Left",
+      "x": 186,
+      "y": 1924,
+      "width": 1145,
+      "height": 829,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Saguaro_Hero_Left",
+      "name": "Saguaro Hero Left",
+      "x": 478,
+      "y": 1924,
+      "width": 394,
+      "height": 696,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Saguaro_Small_Left",
+      "name": "Saguaro Small Left",
+      "x": 1193,
+      "y": 2367,
+      "width": 138,
+      "height": 386,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Agave_Rosette_Left",
+      "name": "Agave Rosette Left",
+      "x": 186,
+      "y": 2442,
+      "width": 380,
+      "height": 278,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Saguaro_Cacti_Right",
+      "name": "Saguaro Cacti Right",
+      "x": 4063,
+      "y": 1831,
+      "width": 824,
+      "height": 965,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Saguaro_Hero_Right",
+      "name": "Saguaro Hero Right",
+      "x": 4470,
+      "y": 1831,
+      "width": 418,
+      "height": 759,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Agave_Rosette_Right",
+      "name": "Agave Rosette Right",
+      "x": 4063,
+      "y": 2546,
+      "width": 308,
+      "height": 250,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Sunset_Horizon_Clouds",
+        "x": 280,
+        "y": 501,
+        "width": 4600,
+        "height": 614,
+        "right": 4880,
+        "bottom": 1115,
+        "cx": 2580,
+        "cy": 808
+      },
+      {
+        "id": "Distant_Desert_Birds",
+        "x": 2420,
+        "y": 830,
+        "width": 410,
+        "height": 123,
+        "right": 2830,
+        "bottom": 953,
+        "cx": 2625,
+        "cy": 892
+      },
+      {
+        "id": "BG_Distant_Desert_Mesas",
+        "x": 0,
+        "y": 1265,
+        "width": 5334,
+        "height": 695,
+        "right": 5334,
+        "bottom": 1960,
+        "cx": 2667,
+        "cy": 1613
+      },
+      {
+        "id": "Far_Horizon_Buttes",
+        "x": 0,
+        "y": 1350,
+        "width": 5334,
+        "height": 610,
+        "right": 5334,
+        "bottom": 1960,
+        "cx": 2667,
+        "cy": 1655
+      },
+      {
+        "id": "Midground_Monument_Buttes",
+        "x": 1080,
+        "y": 1265,
+        "width": 3440,
+        "height": 695,
+        "right": 4520,
+        "bottom": 1960,
+        "cx": 2800,
+        "cy": 1613
+      },
+      {
+        "id": "Hero_Canyon_Cliffs_And_River",
+        "x": 0,
+        "y": 1190,
+        "width": 5334,
+        "height": 1810,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2095
+      },
+      {
+        "id": "Winding_Canyon_River",
+        "x": 2010,
+        "y": 1764,
+        "width": 1501,
+        "height": 1236,
+        "right": 3511,
+        "bottom": 3000,
+        "cx": 2761,
+        "cy": 2382
+      },
+      {
+        "id": "Left_Terraced_Canyon_Wall",
+        "x": 0,
+        "y": 1260,
+        "width": 1560,
+        "height": 1300,
+        "right": 1560,
+        "bottom": 2560,
+        "cx": 780,
+        "cy": 1910
+      },
+      {
+        "id": "Right_Terraced_Canyon_Wall",
+        "x": 3560,
+        "y": 1190,
+        "width": 1774,
+        "height": 1430,
+        "right": 5334,
+        "bottom": 2620,
+        "cx": 4447,
+        "cy": 1905
+      },
+      {
+        "id": "FG_Desert_Rim_And_Cacti",
+        "x": 0,
+        "y": 1831,
+        "width": 5334,
+        "height": 1169,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2416
+      },
+      {
+        "id": "Foreground_Rocky_Ledges",
+        "x": 0,
+        "y": 2180,
+        "width": 5334,
+        "height": 820,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2590
+      },
+      {
+        "id": "Saguaro_Cacti_Left",
+        "x": 186,
+        "y": 1924,
+        "width": 1145,
+        "height": 829,
+        "right": 1331,
+        "bottom": 2753,
+        "cx": 759,
+        "cy": 2339
+      },
+      {
+        "id": "Saguaro_Hero_Left",
+        "x": 478,
+        "y": 1924,
+        "width": 394,
+        "height": 696,
+        "right": 872,
+        "bottom": 2620,
+        "cx": 675,
+        "cy": 2272
+      },
+      {
+        "id": "Saguaro_Small_Left",
+        "x": 1193,
+        "y": 2367,
+        "width": 138,
+        "height": 386,
+        "right": 1331,
+        "bottom": 2753,
+        "cx": 1262,
+        "cy": 2560
+      },
+      {
+        "id": "Agave_Rosette_Left",
+        "x": 186,
+        "y": 2442,
+        "width": 380,
+        "height": 278,
+        "right": 566,
+        "bottom": 2720,
+        "cx": 376,
+        "cy": 2581
+      },
+      {
+        "id": "Saguaro_Cacti_Right",
+        "x": 4063,
+        "y": 1831,
+        "width": 824,
+        "height": 965,
+        "right": 4887,
+        "bottom": 2796,
+        "cx": 4475,
+        "cy": 2314
+      },
+      {
+        "id": "Saguaro_Hero_Right",
+        "x": 4470,
+        "y": 1831,
+        "width": 418,
+        "height": 759,
+        "right": 4888,
+        "bottom": 2590,
+        "cx": 4679,
+        "cy": 2211
+      },
+      {
+        "id": "Agave_Rosette_Right",
+        "x": 4063,
+        "y": 2546,
+        "width": 308,
+        "height": 250,
+        "right": 4371,
+        "bottom": 2796,
+        "cx": 4217,
+        "cy": 2671
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Winding_Canyon_River",
+        "layerB": "Foreground_Rocky_Ledges",
+        "overlapPct": 66.3,
+        "intersectedBox": {
+          "x": 2010,
+          "y": 2180,
+          "width": 1501,
+          "height": 820
+        }
+      },
+      {
+        "layerA": "Left_Terraced_Canyon_Wall",
+        "layerB": "Foreground_Rocky_Ledges",
+        "overlapPct": 29.2,
+        "intersectedBox": {
+          "x": 0,
+          "y": 2180,
+          "width": 1560,
+          "height": 380
+        }
+      },
+      {
+        "layerA": "Left_Terraced_Canyon_Wall",
+        "layerB": "Saguaro_Hero_Left",
+        "overlapPct": 91.4,
+        "intersectedBox": {
+          "x": 478,
+          "y": 1924,
+          "width": 394,
+          "height": 636
+        }
+      },
+      {
+        "layerA": "Left_Terraced_Canyon_Wall",
+        "layerB": "Saguaro_Small_Left",
+        "overlapPct": 50,
+        "intersectedBox": {
+          "x": 1193,
+          "y": 2367,
+          "width": 138,
+          "height": 193
+        }
+      },
+      {
+        "layerA": "Left_Terraced_Canyon_Wall",
+        "layerB": "Agave_Rosette_Left",
+        "overlapPct": 42.4,
+        "intersectedBox": {
+          "x": 186,
+          "y": 2442,
+          "width": 380,
+          "height": 118
+        }
+      },
+      {
+        "layerA": "Right_Terraced_Canyon_Wall",
+        "layerB": "Foreground_Rocky_Ledges",
+        "overlapPct": 30.8,
+        "intersectedBox": {
+          "x": 3560,
+          "y": 2180,
+          "width": 1774,
+          "height": 440
+        }
+      },
+      {
+        "layerA": "Right_Terraced_Canyon_Wall",
+        "layerB": "Saguaro_Hero_Right",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 4470,
+          "y": 1831,
+          "width": 418,
+          "height": 759
+        }
+      },
+      {
+        "layerA": "Right_Terraced_Canyon_Wall",
+        "layerB": "Agave_Rosette_Right",
+        "overlapPct": 29.6,
+        "intersectedBox": {
+          "x": 4063,
+          "y": 2546,
+          "width": 308,
+          "height": 74
+        }
+      }
+    ],
+    "occlusions": [
+      {
+        "upperLayer": "Foreground_Rocky_Ledges",
+        "lowerLayer": "Winding_Canyon_River",
+        "coveredPct": 66.3
+      }
+    ],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BG_Backdrop",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.28\") on <circle> in BG_Backdrop. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Winding_Canyon_River",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.34\") on <path> in Winding_Canyon_River. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Winding_Canyon_River",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.52\") on <g> in Winding_Canyon_River. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Left_Terraced_Canyon_Wall",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.4\") on <g> in Left_Terraced_Canyon_Wall. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Right_Terraced_Canyon_Wall",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.4\") on <g> in Right_Terraced_Canyon_Wall. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Saguaro_Hero_Left",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.52\") on <g> in Saguaro_Hero_Left. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Saguaro_Hero_Right",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.52\") on <g> in Saguaro_Hero_Right. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Winding_Canyon_River",
+        "message": "Foreground layers \"Winding_Canyon_River\" and \"Foreground_Rocky_Ledges\" overlap by 66.3%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Left_Terraced_Canyon_Wall",
+        "message": "Foreground layers \"Left_Terraced_Canyon_Wall\" and \"Foreground_Rocky_Ledges\" overlap by 29.2%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Left_Terraced_Canyon_Wall",
+        "message": "Foreground layers \"Left_Terraced_Canyon_Wall\" and \"Saguaro_Hero_Left\" overlap by 91.4%. Verify intentional layering."
+      },
+      {
+        "id": "hint_4",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Left_Terraced_Canyon_Wall",
+        "message": "Foreground layers \"Left_Terraced_Canyon_Wall\" and \"Saguaro_Small_Left\" overlap by 50%. Verify intentional layering."
+      },
+      {
+        "id": "hint_5",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Left_Terraced_Canyon_Wall",
+        "message": "Foreground layers \"Left_Terraced_Canyon_Wall\" and \"Agave_Rosette_Left\" overlap by 42.4%. Verify intentional layering."
+      },
+      {
+        "id": "hint_6",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Right_Terraced_Canyon_Wall",
+        "message": "Foreground layers \"Right_Terraced_Canyon_Wall\" and \"Foreground_Rocky_Ledges\" overlap by 30.8%. Verify intentional layering."
+      },
+      {
+        "id": "hint_7",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Right_Terraced_Canyon_Wall",
+        "message": "Foreground layers \"Right_Terraced_Canyon_Wall\" and \"Saguaro_Hero_Right\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_8",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Right_Terraced_Canyon_Wall",
+        "message": "Foreground layers \"Right_Terraced_Canyon_Wall\" and \"Agave_Rosette_Right\" overlap by 29.6%. Verify intentional layering."
+      },
+      {
+        "id": "hint_9",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Foreground_Rocky_Ledges",
+        "message": "Upper layer \"Foreground_Rocky_Ledges\" covers 66.3% of \"Winding_Canyon_River\". Check Z-order if unintended."
+      }
+    ],
+    "summary": "7 critical blockers",
+    "checkedAt": 1796736440181,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 7,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 6,
+    "checkedLayerCount": 19,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 19 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"des_sky_g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"2000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#21163D\" stop-opacity=\"1\"/><stop offset=\"24%\" stop-color=\"#592858\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#C94E4F\" stop-opacity=\"1\"/><stop offset=\"76%\" stop-color=\"#F2944B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFE196\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"des_sun_halo\" cx=\"2220\" cy=\"1340\" r=\"880\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFF7D6\" stop-opacity=\"1\"/><stop offset=\"32%\" stop-color=\"#FFD479\" stop-opacity=\"1\"/><stop offset=\"62%\" stop-color=\"#F2944B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F2944B\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"des_cloud_top\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F7C2A6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D9736A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"des_cloud_warm\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFE2B3\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F29563\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"des_far_mesa\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#D46B6A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#8A3A5A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"des_mid_mesa_lit\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#E67A4E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B04248\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"des_mid_mesa_sh\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#7B2D52\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#4A1B3D\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"des_plain_g\" x1=\"0\" y1=\"1760\" x2=\"0\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#BA4D46\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#8A3042\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#4A1A36\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"des_river_g\" x1=\"2200\" y1=\"1760\" x2=\"2900\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFE6A3\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#F79E59\" stop-opacity=\"1\"/><stop offset=\"64%\" stop-color=\"#C94F54\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#5B224B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"des_cliff_lit\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#E87D4B\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#B84440\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#78263C\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"des_cliff_sh\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#6B2242\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#2D102A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"des_fg_rock\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#4A1A36\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1E0B22\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"des_cactus_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#4D2645\" stop-opacity=\"1\"/><stop offset=\"35%\" stop-color=\"#2B122E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1A091F\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#des_sky_g)\"/><circle cx=\"2220\" cy=\"1340\" r=\"325\" fill=\"#FFF8DB\"/><circle cx=\"2220\" cy=\"1340\" r=\"385\" fill=\"#FFE6A3\" opacity=\"0.28\"/><g id=\"Sunset_Horizon_Clouds\" data-name=\"Sunset Horizon Clouds\"><path d=\"M280,820 L1320,820 C1280,760 1200,740 1135,765 C1090,690 975,670 895,720 C820,625 660,615 580,705 C505,675 410,705 385,770 C335,765 295,785 280,820 Z\" fill=\"url(#des_cloud_top)\"/><path d=\"M3560,680 L4880,680 C4835,625 4755,610 4695,632 C4640,545 4505,525 4415,585 C4330,480 4155,470 4065,575 C3985,540 3885,570 3855,632 C3760,615 3620,635 3560,680 Z\" fill=\"url(#des_cloud_top)\"/><path d=\"M2840,1040 L3760,1040 C3725,995 3655,985 3600,1005 C3555,935 3440,920 3370,968 C3295,895 3165,895 3095,975 C3015,955 2905,980 2840,1040 Z\" fill=\"url(#des_cloud_warm)\"/><path d=\"M980,1115 L1780,1115 C1745,1075 1685,1068 1640,1084 C1595,1025 1495,1015 1435,1055 C1370,995 1255,998 1195,1062 C1120,1048 1035,1070 980,1115 Z\" fill=\"url(#des_cloud_warm)\"/></g><g id=\"Distant_Desert_Birds\" fill=\"#4A2044\" data-name=\"Distant Desert Birds\"><path d=\"M2540,940 C2565,918 2595,918 2612,938 C2628,918 2658,918 2682,940 C2655,932 2630,936 2612,952 C2592,936 2568,932 2540,940 Z\"/><path d=\"M2720,865 C2740,848 2762,848 2776,864 C2788,848 2812,848 2830,865 C2810,858 2790,862 2776,874 C2760,862 2742,858 2720,865 Z\"/><path d=\"M2420,840 C2436,826 2454,826 2466,840 C2476,826 2496,826 2512,840 C2494,834 2478,838 2466,848 C2452,838 2438,834 2420,840 Z\"/></g></g>\n<g id=\"BG_Distant_Desert_Mesas\" data-name=\"BG_Distant_Desert_Mesas\" data-vm-role=\"backdrop\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1612.5\"><g id=\"Far_Horizon_Buttes\" data-name=\"Far Horizon Buttes\"><polygon points=\"0,1740 420,1640 540,1420 880,1410 980,1610 1320,1645 1440,1485 1620,1485 1740,1675 2120,1715 2480,1705 2780,1645 2890,1415 3280,1410 3410,1625 3760,1640 3920,1360 4420,1350 4580,1605 4960,1630 5334,1580 5334,1960 0,1960\" fill=\"url(#des_far_mesa)\"/><polygon points=\"540,1420 695,1415 640,1680 420,1640\" fill=\"#F29E6E\"/><polygon points=\"2890,1415 3055,1412 2995,1685 2780,1645\" fill=\"#EE8C62\"/><polygon points=\"3920,1360 4120,1355 4045,1665 3760,1640\" fill=\"#EB855E\"/></g><g id=\"Midground_Monument_Buttes\" data-name=\"Midground Monument Buttes\"><polygon points=\"1080,1940 1240,1750 1340,1320 1560,1315 1650,1580 1760,1595 1840,1760 2060,1940\" fill=\"url(#des_mid_mesa_sh)\"/><polygon points=\"1080,1940 1240,1750 1340,1320 1445,1318 1425,1760 1295,1940\" fill=\"url(#des_mid_mesa_lit)\"/><polygon points=\"3180,1960 3380,1760 3520,1275 3840,1265 3970,1540 4120,1575 4260,1780 4520,1960\" fill=\"url(#des_mid_mesa_sh)\"/><polygon points=\"3180,1960 3380,1760 3520,1275 3675,1270 3640,1770 3460,1960\" fill=\"url(#des_mid_mesa_lit)\"/></g></g><g id=\"Hero_Canyon_Cliffs_And_River\" data-name=\"Hero_Canyon_Cliffs_And_River\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"2095\"><path d=\"M0,1800 C1180,1765 2140,1755 3180,1775 C4080,1792 4780,1815 5334,1790 L5334,3000 L0,3000 Z\" fill=\"url(#des_plain_g)\"/><g id=\"Winding_Canyon_River\" data-name=\"Winding_Canyon_River\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2760.48\" data-vm-oy=\"2382\"><path d=\"M2290,1764 C2370,1810 2560,1845 2560,1925 C2560,2005 2120,2060 2020,2175 C1920,2290 2580,2360 2780,2540 C2960,2705 2720,2870 2480,3000 L3460,3000 C3580,2830 3490,2610 3180,2450 C2860,2285 2290,2235 2320,2145 C2350,2055 2740,1995 2720,1910 C2700,1825 2440,1785 2350,1764 Z\" fill=\"url(#des_river_g)\"/><path d=\"M2332,1768 C2425,1802 2628,1840 2630,1918 C2632,1996 2215,2058 2165,2152 C2115,2248 2690,2325 2955,2500 C3185,2652 3155,2835 2960,3000 L3140,3000 C3310,2835 3320,2635 3060,2475 C2770,2298 2218,2232 2248,2148 C2278,2064 2685,1998 2672,1914 C2658,1830 2418,1790 2345,1766 Z\" fill=\"#FFE8A8\" opacity=\"0.34\"/><g fill=\"#FFF4CC\" opacity=\"0.52\"><path d=\"M2420,1845 Q2485,1839 2550,1845 Q2485,1851 2420,1845 Z\"/><path d=\"M2510,1912 Q2595,1905 2680,1912 Q2595,1919 2510,1912 Z\"/><path d=\"M2140,2148 Q2235,2140 2330,2148 Q2235,2156 2140,2148 Z\"/><path d=\"M2560,2375 Q2715,2365 2870,2375 Q2715,2385 2560,2375 Z\"/><path d=\"M2860,2548 Q3050,2536 3240,2548 Q3050,2560 2860,2548 Z\"/><path d=\"M2840,2755 Q3065,2742 3290,2755 Q3065,2768 2840,2755 Z\"/></g></g><g id=\"Left_Terraced_Canyon_Wall\" data-name=\"Left_Terraced_Canyon_Wall\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"780\" data-vm-oy=\"1910\"><polygon points=\"0,1260 640,1295 860,1640 1240,1780 1560,2060 1280,2560 0,2560\" fill=\"url(#des_cliff_sh)\"/><polygon points=\"0,1260 640,1295 720,1680 960,1840 1180,2080 940,2560 0,2560\" fill=\"url(#des_cliff_lit)\"/><polygon points=\"640,1295 860,1640 1240,1780 1560,2060 1280,2560 940,2560 1180,2080 960,1840 720,1680\" fill=\"#591B38\"/><g fill=\"#F09760\" opacity=\"0.4\"><polygon points=\"0,1410 665,1445 685,1510 0,1475\"/><polygon points=\"0,1680 735,1715 795,1775 0,1745\"/><polygon points=\"0,1980 985,2010 1055,2070 0,2050\"/></g></g><g id=\"Right_Terraced_Canyon_Wall\" data-name=\"Right_Terraced_Canyon_Wall\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4447\" data-vm-oy=\"1905\"><polygon points=\"5334,1190 4580,1235 4280,1640 3840,1820 3560,2140 3860,2620 5334,2620\" fill=\"url(#des_cliff_sh)\"/><polygon points=\"4580,1235 4860,1220 4580,1680 4260,1860 3980,2180 3860,2620 3560,2140 3840,1820 4280,1640\" fill=\"url(#des_cliff_lit)\"/><g fill=\"#F29E63\" opacity=\"0.4\"><polygon points=\"4505,1380 4795,1365 4755,1430 4455,1445\"/><polygon points=\"4195,1710 4510,1695 4455,1755 4125,1770\"/><polygon points=\"3765,1965 4145,1945 4085,2015 3695,2035\"/></g></g></g><g id=\"FG_Desert_Rim_And_Cacti\" data-name=\"FG_Desert_Rim_And_Cacti\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"2415.32\"><g id=\"Foreground_Rocky_Ledges\" data-name=\"Foreground Rocky Ledges\"><path d=\"M0,2240 C420,2270 840,2410 1320,2560 C1680,2675 2040,2820 2360,3000 L0,3000 Z\" fill=\"url(#des_fg_rock)\"/><path d=\"M0,2240 C420,2270 840,2410 1320,2560 C1140,2610 680,2490 0,2380 Z\" fill=\"#8C3648\"/><path d=\"M5334,2180 C4860,2240 4420,2420 3980,2620 C3680,2755 3440,2885 3220,3000 L5334,3000 Z\" fill=\"url(#des_fg_rock)\"/><path d=\"M5334,2180 C4860,2240 4420,2420 3980,2620 C4140,2660 4620,2480 5334,2340 Z\" fill=\"#8C3648\"/></g><g id=\"Saguaro_Cacti_Left\" data-name=\"Saguaro Cacti Left\"><g id=\"Saguaro_Hero_Left\" transform=\"translate(680,2460)\" data-name=\"Saguaro Hero Left\"><path d=\"M-46,160 L-46,-490 A46,46 0 0,1 46,-490 L46,160 Z\" fill=\"url(#des_cactus_g)\"/><path d=\"M-46,-145 L-138,-145 C-178,-145 -202,-172 -202,-216 L-202,-375 A34,34 0 0,1 -134,-375 L-134,-216 L-46,-216 Z\" fill=\"url(#des_cactus_g)\"/><path d=\"M46,-240 L128,-240 C168,-240 192,-266 192,-308 L192,-438 A32,32 0 0,0 128,-438 L128,-308 L46,-308 Z\" fill=\"url(#des_cactus_g)\"/><g fill=\"none\" stroke=\"#B5565B\" stroke-width=\"5\" stroke-linecap=\"round\" opacity=\"0.52\"><line x1=\"-22\" y1=\"-485\" x2=\"-22\" y2=\"120\"/><line x1=\"-180\" y1=\"-370\" x2=\"-180\" y2=\"-192\"/><line x1=\"146\" y1=\"-434\" x2=\"146\" y2=\"-282\"/></g></g><g id=\"Saguaro_Small_Left\" transform=\"translate(1220,2660) scale(0.58)\" data-name=\"Saguaro Small Left\"><path d=\"M-46,160 L-46,-460 A46,46 0 0,1 46,-460 L46,160 Z\" fill=\"url(#des_cactus_g)\"/><path d=\"M46,-175 L128,-175 C168,-175 192,-202 192,-244 L192,-354 A32,32 0 0,0 128,-354 L128,-244 L46,-244 Z\" fill=\"url(#des_cactus_g)\"/></g><g id=\"Agave_Rosette_Left\" transform=\"translate(360,2680)\" fill=\"#240D26\" data-name=\"Agave Rosette Left\"><path d=\"M0,40 C-86,-12 -148,-76 -174,-136 C-110,-96 -46,-44 0,40 Z\"/><path d=\"M0,40 C-56,-56 -82,-148 -78,-220 C-36,-142 -8,-58 0,40 Z\"/><path d=\"M0,40 C-10,-72 6,-172 34,-238 C34,-154 22,-58 0,40 Z\"/><path d=\"M0,40 C48,-52 108,-126 168,-168 C118,-96 64,-24 0,40 Z\"/><path d=\"M0,40 C86,-6 154,-38 206,-46 C144,6 76,34 0,40 Z\"/></g></g><g id=\"Saguaro_Cacti_Right\" data-name=\"Saguaro Cacti Right\"><g id=\"Saguaro_Hero_Right\" transform=\"translate(4680,2420) scale(1.06)\" data-name=\"Saguaro Hero Right\"><path d=\"M-46,160 L-46,-510 A46,46 0 0,1 46,-510 L46,160 Z\" fill=\"url(#des_cactus_g)\"/><path d=\"M-46,-230 L-134,-230 C-174,-230 -198,-256 -198,-298 L-198,-448 A33,33 0 0,1 -132,-448 L-132,-298 L-46,-298 Z\" fill=\"url(#des_cactus_g)\"/><path d=\"M46,-120 L132,-120 C172,-120 196,-146 196,-188 L196,-318 A32,32 0 0,0 132,-318 L132,-188 L46,-188 Z\" fill=\"url(#des_cactus_g)\"/><g fill=\"none\" stroke=\"#B5565B\" stroke-width=\"5\" stroke-linecap=\"round\" opacity=\"0.52\"><line x1=\"-22\" y1=\"-505\" x2=\"-22\" y2=\"120\"/><line x1=\"-176\" y1=\"-444\" x2=\"-176\" y2=\"-272\"/><line x1=\"148\" y1=\"-314\" x2=\"148\" y2=\"-162\"/></g></g><g id=\"Agave_Rosette_Right\" transform=\"translate(4220,2760) scale(0.9)\" fill=\"#240D26\" data-name=\"Agave Rosette Right\"><path d=\"M0,40 C-86,-12 -148,-76 -174,-136 C-110,-96 -46,-44 0,40 Z\"/><path d=\"M0,40 C-56,-56 -82,-148 -78,-220 C-36,-142 -8,-58 0,40 Z\"/><path d=\"M0,40 C-10,-72 6,-172 34,-238 C34,-154 22,-58 0,40 Z\"/><path d=\"M0,40 C48,-52 108,-126 168,-168 C118,-96 64,-24 0,40 Z\"/></g></g></g></svg>",
+  "totalSvgChars": 12826,
+  "svgTruncated": false
+}

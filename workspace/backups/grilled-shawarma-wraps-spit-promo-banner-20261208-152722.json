@@ -1,0 +1,925 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:27:22.868Z",
+  "project": {
+    "id": "doc_mxaw58yl_xgzn",
+    "name": "Grilled_Shawarma_Wraps_Spit_Promo_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#6B1222",
+    "isPattern": false,
+    "updatedAt": 1796505156904,
+    "updatedAtIso": "2026-12-05T21:12:36.904Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 13,
+    "topLevelLayers": [
+      {
+        "id": "Background",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "name": "Backdrop Atmosphere",
+        "childCount": 0
+      },
+      {
+        "id": "Ground_Grounded_Shadows",
+        "name": "Ground Grounded Shadows",
+        "childCount": 0
+      },
+      {
+        "id": "Supporting_Culinary_Elements",
+        "name": "Supporting Culinary Elements",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Shawarma_Wraps",
+        "name": "Hero Shawarma Wraps",
+        "childCount": 2
+      },
+      {
+        "id": "Blank_Promo_Framing",
+        "name": "Blank Promo Framing",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#F27D16",
+      "#521B08",
+      "#FFF7E6",
+      "#E5BC7C",
+      "#AD6C28",
+      "#6B1222",
+      "#F7941D"
+    ],
+    "svgCharLength": 14773
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#6B1222"
+  },
+  "layerCount": 13,
+  "layers": [
+    {
+      "id": "Background",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#6B1222"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#82182B",
+        "#991D33",
+        "#B5273D",
+        "#540C19",
+        "#F27D16",
+        "#FFF3D6",
+        "#4A0A15",
+        "#6B1222",
+        "#420812",
+        "#F7941D",
+        "#C94B0A"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Ground_Grounded_Shadows",
+      "name": "Ground Grounded Shadows",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 2590
+      },
+      "colors": [
+        "#FFF0D4",
+        "#C49D6A",
+        "#B8905C",
+        "#9E7446",
+        "#DEC094",
+        "#AE8856",
+        "#7D4626",
+        "#6B3A1E",
+        "#3B1C0B",
+        "#A67E4C",
+        "#EDD4AE",
+        "#D1AF7D",
+        "#522A14"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Supporting_Culinary_Elements",
+      "name": "Supporting Culinary Elements",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Rotisserie_Spit",
+        "Garlic_Toum_And_Fries"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3472.3,
+        "originY": 1774.25
+      },
+      "colors": [
+        "#D92B24",
+        "#FF6B5E",
+        "#521B08",
+        "#DC8242",
+        "#C76732",
+        "#E39B4B",
+        "#F2ECE0",
+        "#B8AEA0",
+        "#FFFFFF",
+        "#F7ECD8",
+        "#FFFDF8",
+        "#499E32",
+        "#EDE7DC",
+        "#A69C8E",
+        "#BA5826",
+        "#873514",
+        "#4A1706",
+        "#F2E6D3",
+        "#D4C0A3"
+      ],
+      "elementCount": 21
+    },
+    {
+      "id": "Rotisserie_Spit",
+      "name": "Rotisserie Spit",
+      "parentId": "Supporting_Culinary_Elements",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4730,
+        "originY": 1741.5
+      },
+      "colors": [
+        "#D92B24",
+        "#FF6B5E",
+        "#521B08",
+        "#DC8242",
+        "#C76732",
+        "#E39B4B",
+        "#F2ECE0",
+        "#B8AEA0",
+        "#EDE7DC",
+        "#FFFFFF",
+        "#A69C8E",
+        "#BA5826",
+        "#873514",
+        "#4A1706"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "Garlic_Toum_And_Fries",
+      "name": "Garlic Toum And Fries",
+      "parentId": "Supporting_Culinary_Elements",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2150,
+        "originY": 2277.25
+      },
+      "colors": [
+        "#FFFFFF",
+        "#F7ECD8",
+        "#FFFDF8",
+        "#499E32",
+        "#F2E6D3",
+        "#D4C0A3"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Hero_Shawarma_Wraps",
+      "name": "Hero Shawarma Wraps",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Lower_Shawarma_Wrap",
+        "Upper_Shawarma_Wrap"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3404.37,
+        "originY": 1911.8
+      },
+      "colors": [
+        "#9E6224",
+        "#87192C",
+        "#F27D16",
+        "#C4AA84",
+        "#FCE6BA",
+        "#541D0A",
+        "#8C3816",
+        "#44992E",
+        "#7AD459",
+        "#A84A1E",
+        "#63220B",
+        "#7D2F11",
+        "#D92B24",
+        "#FF756B",
+        "#E04E7A",
+        "#FFFDF5",
+        "#E6D5B8",
+        "#E5BC7C",
+        "#632B10",
+        "#AD6C28",
+        "#C9B08A",
+        "#FCEAC2",
+        "#521C09",
+        "#8F3A17",
+        "#3F962B",
+        "#B55222",
+        "#7A2D10",
+        "#E02E24",
+        "#F2D7A4",
+        "#D4A462",
+        "#9E6A2C",
+        "#FFFDF7",
+        "#F0E1C6",
+        "#CEB48E",
+        "#FCE8C0",
+        "#B5803D"
+      ],
+      "elementCount": 44
+    },
+    {
+      "id": "Lower_Shawarma_Wrap",
+      "name": "Lower Shawarma Wrap",
+      "parentId": "Hero_Shawarma_Wraps",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#9E6224",
+        "#87192C",
+        "#F27D16",
+        "#C4AA84",
+        "#FCE6BA",
+        "#541D0A",
+        "#8C3816",
+        "#44992E",
+        "#7AD459",
+        "#A84A1E",
+        "#63220B",
+        "#7D2F11",
+        "#D92B24",
+        "#FF756B",
+        "#E04E7A",
+        "#FFFDF5",
+        "#E6D5B8",
+        "#E5BC7C",
+        "#F2D7A4",
+        "#D4A462",
+        "#9E6A2C",
+        "#FFFDF7",
+        "#F0E1C6",
+        "#CEB48E"
+      ],
+      "elementCount": 21
+    },
+    {
+      "id": "Upper_Shawarma_Wrap",
+      "name": "Upper Shawarma Wrap",
+      "parentId": "Hero_Shawarma_Wraps",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3455,
+        "y": 1725,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 2.5,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#AD6C28",
+        "#87192C",
+        "#F27D16",
+        "#C9B08A",
+        "#FCEAC2",
+        "#521C09",
+        "#8F3A17",
+        "#3F962B",
+        "#7AD459",
+        "#B55222",
+        "#63220B",
+        "#7A2D10",
+        "#E02E24",
+        "#FF756B",
+        "#E04E7A",
+        "#FFFDF5",
+        "#E6D5B8",
+        "#E5BC7C",
+        "#FCE8C0",
+        "#B5803D",
+        "#FFFDF7",
+        "#F0E1C6",
+        "#CEB48E"
+      ],
+      "elementCount": 22
+    },
+    {
+      "id": "Blank_Promo_Framing",
+      "name": "Blank Promo Framing",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Blank_Angled_Ribbon_03",
+        "Blank_Spice_Badge_03",
+        "Spark_Left_03"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B54905",
+        "#3D0610",
+        "#FFF7E6",
+        "#F7941D",
+        "#F27D16",
+        "#FFA834",
+        "#FFF3D6",
+        "#E6680B"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Blank_Angled_Ribbon_03",
+      "name": "Blank Angled Ribbon 03",
+      "parentId": "Blank_Promo_Framing",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B54905",
+        "#3D0610",
+        "#FFF7E6",
+        "#FFA834",
+        "#E6680B"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Blank_Spice_Badge_03",
+      "name": "Blank Spice Badge 03",
+      "parentId": "Blank_Promo_Framing",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#3D0610",
+        "#F7941D",
+        "#FFF7E6",
+        "#F27D16"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Spark_Left_03",
+      "name": "Spark Left 03",
+      "parentId": "Blank_Promo_Framing",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFA834",
+        "#FFF3D6"
+      ],
+      "elementCount": 2
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "Background",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Ground_Grounded_Shadows",
+      "name": "Ground Grounded Shadows",
+      "x": 0,
+      "y": 2180,
+      "width": 5334,
+      "height": 820,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Supporting_Culinary_Elements",
+      "name": "Supporting Culinary Elements",
+      "x": 1995,
+      "y": 1145,
+      "width": 2955,
+      "height": 1259,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Rotisserie_Spit",
+      "name": "Rotisserie Spit",
+      "x": 4510,
+      "y": 1145,
+      "width": 439,
+      "height": 1193,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Garlic_Toum_And_Fries",
+      "name": "Garlic Toum And Fries",
+      "x": 1995,
+      "y": 2151,
+      "width": 310,
+      "height": 253,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Shawarma_Wraps",
+      "name": "Hero Shawarma Wraps",
+      "x": 2485,
+      "y": 1474,
+      "width": 1839,
+      "height": 881,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Lower_Shawarma_Wrap",
+      "name": "Lower Shawarma Wrap",
+      "x": 2485,
+      "y": 1915,
+      "width": 1745,
+      "height": 440,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Upper_Shawarma_Wrap",
+      "name": "Upper Shawarma Wrap",
+      "x": 2584,
+      "y": 1474,
+      "width": 1739,
+      "height": 508,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Blank_Promo_Framing",
+      "name": "Blank Promo Framing",
+      "x": 155,
+      "y": 315,
+      "width": 4890,
+      "height": 1945,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Blank_Angled_Ribbon_03",
+      "name": "Blank Angled Ribbon 03",
+      "x": 155,
+      "y": 1810,
+      "width": 1630,
+      "height": 450,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Blank_Spice_Badge_03",
+      "name": "Blank Spice Badge 03",
+      "x": 4230,
+      "y": 315,
+      "width": 815,
+      "height": 775,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Spark_Left_03",
+      "name": "Spark Left 03",
+      "x": 2273,
+      "y": 660,
+      "width": 237,
+      "height": 302,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "Background",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Ground_Grounded_Shadows",
+        "x": 0,
+        "y": 2180,
+        "width": 5334,
+        "height": 820,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2590
+      },
+      {
+        "id": "Supporting_Culinary_Elements",
+        "x": 1995,
+        "y": 1145,
+        "width": 2955,
+        "height": 1259,
+        "right": 4950,
+        "bottom": 2404,
+        "cx": 3473,
+        "cy": 1775
+      },
+      {
+        "id": "Rotisserie_Spit",
+        "x": 4510,
+        "y": 1145,
+        "width": 439,
+        "height": 1193,
+        "right": 4949,
+        "bottom": 2338,
+        "cx": 4730,
+        "cy": 1742
+      },
+      {
+        "id": "Garlic_Toum_And_Fries",
+        "x": 1995,
+        "y": 2151,
+        "width": 310,
+        "height": 253,
+        "right": 2305,
+        "bottom": 2404,
+        "cx": 2150,
+        "cy": 2278
+      },
+      {
+        "id": "Hero_Shawarma_Wraps",
+        "x": 2485,
+        "y": 1474,
+        "width": 1839,
+        "height": 881,
+        "right": 4324,
+        "bottom": 2355,
+        "cx": 3405,
+        "cy": 1915
+      },
+      {
+        "id": "Lower_Shawarma_Wrap",
+        "x": 2485,
+        "y": 1915,
+        "width": 1745,
+        "height": 440,
+        "right": 4230,
+        "bottom": 2355,
+        "cx": 3358,
+        "cy": 2135
+      },
+      {
+        "id": "Upper_Shawarma_Wrap",
+        "x": 2584,
+        "y": 1474,
+        "width": 1739,
+        "height": 508,
+        "right": 4323,
+        "bottom": 1982,
+        "cx": 3454,
+        "cy": 1728
+      },
+      {
+        "id": "Blank_Promo_Framing",
+        "x": 155,
+        "y": 315,
+        "width": 4890,
+        "height": 1945,
+        "right": 5045,
+        "bottom": 2260,
+        "cx": 2600,
+        "cy": 1288
+      },
+      {
+        "id": "Blank_Angled_Ribbon_03",
+        "x": 155,
+        "y": 1810,
+        "width": 1630,
+        "height": 450,
+        "right": 1785,
+        "bottom": 2260,
+        "cx": 970,
+        "cy": 2035
+      },
+      {
+        "id": "Blank_Spice_Badge_03",
+        "x": 4230,
+        "y": 315,
+        "width": 815,
+        "height": 775,
+        "right": 5045,
+        "bottom": 1090,
+        "cx": 4638,
+        "cy": 703
+      },
+      {
+        "id": "Spark_Left_03",
+        "x": 2273,
+        "y": 660,
+        "width": 237,
+        "height": 302,
+        "right": 2510,
+        "bottom": 962,
+        "cx": 2392,
+        "cy": 811
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Ground_Grounded_Shadows",
+        "elementTag": "path",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.5\") on <path> in Ground_Grounded_Shadows. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Rotisserie_Spit",
+        "elementTag": "path",
+        "elementIndex": 5,
+        "message": "Banned live transparency (opacity=\"0.34\") on <path> in Rotisserie_Spit. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Lower_Shawarma_Wrap",
+        "elementTag": "polygon",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.55\") on <polygon> in Lower_Shawarma_Wrap. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Lower_Shawarma_Wrap",
+        "elementTag": "polygon",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.55\") on <polygon> in Lower_Shawarma_Wrap. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Shawarma_Wraps",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.34\") on <path> in Hero_Shawarma_Wraps. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Upper_Shawarma_Wrap",
+        "elementTag": "polygon",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.58\") on <polygon> in Upper_Shawarma_Wrap. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Upper_Shawarma_Wrap",
+        "elementTag": "polygon",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.58\") on <polygon> in Upper_Shawarma_Wrap. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Upper_Shawarma_Wrap",
+        "elementTag": "polygon",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.45\") on <polygon> in Upper_Shawarma_Wrap. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "8 critical blockers",
+    "checkedAt": 1796736442864,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 8,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 13,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 13 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"bgBurgGrad03\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#4A0A15\"/><stop offset=\"55%\" stop-color=\"#6B1222\"/><stop offset=\"100%\" stop-color=\"#420812\"/></linearGradient><linearGradient id=\"archSaffron03\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F7941D\"/><stop offset=\"100%\" stop-color=\"#C94B0A\"/></linearGradient><linearGradient id=\"pitaGrad03\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FCE8C0\"/><stop offset=\"55%\" stop-color=\"#E6C285\"/><stop offset=\"100%\" stop-color=\"#C49552\"/></linearGradient><linearGradient id=\"pitaLower03\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F2D7A4\"/><stop offset=\"60%\" stop-color=\"#D4AA6A\"/><stop offset=\"100%\" stop-color=\"#AD7D3E\"/></linearGradient><linearGradient id=\"sleeveGrad03\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#FFF7E6\"/><stop offset=\"70%\" stop-color=\"#F0DFC2\"/><stop offset=\"100%\" stop-color=\"#D4BC96\"/></linearGradient><linearGradient id=\"ribbonSaffron03\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#FFA834\"/><stop offset=\"100%\" stop-color=\"#E6680B\"/></linearGradient><linearGradient id=\"tableGrad03\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#EDD4AE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D1AF7D\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"boardGrad03\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#6B3A1E\" stop-opacity=\"1\"/><stop offset=\"60%\" stop-color=\"#522A14\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#3B1C0B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"spitMeat03\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#BA5826\" stop-opacity=\"1\"/><stop offset=\"46%\" stop-color=\"#873514\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#4A1706\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"metalSpit03\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#EDE7DC\" stop-opacity=\"1\"/><stop offset=\"45%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#A69C8E\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"toumCup03\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#F2E6D3\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D4C0A3\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"pitaTop03\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FCE8C0\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#E5BC7C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B5803D\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"pitaBot03\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F2D7A4\" stop-opacity=\"1\"/><stop offset=\"58%\" stop-color=\"#D4A462\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#9E6A2C\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"paperWrap03\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFFDF7\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#F0E1C6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#CEB48E\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"Background\" data-name=\"Background\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#6B1222\"/>\n  </g>\n<g id=\"Backdrop_Atmosphere\" data-name=\"Backdrop Atmosphere\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#bgBurgGrad03)\"/><path d=\"M 2180,2200 L 2180,1040 C 2180,580 2780,260 3520,260 C 4260,260 4860,580 4860,1040 L 4860,2200 Z\" fill=\"#82182B\"/><path d=\"M 2340,2200 L 2340,1090 C 2340,680 2860,410 3520,410 C 4180,410 4700,680 4700,1090 L 4700,2200 Z\" fill=\"url(#archSaffron03)\"/><path d=\"M 2430,2200 L 2430,1120 C 2430,750 2910,500 3520,500 C 4130,500 4610,750 4610,1120 L 4610,2200 Z\" fill=\"#991D33\"/><path d=\"M 2620,2200 L 2620,1180 C 2620,880 3010,680 3520,680 C 4030,680 4420,880 4420,1180 L 4420,2200 Z\" fill=\"#B5273D\"/><polygon points=\"0,0 2020,0 1760,2200 0,2200\" fill=\"#540C19\"/><polygon points=\"2020,0 2075,0 1815,2200 1760,2200\" fill=\"#F27D16\"/><polygon points=\"0,0 440,0 0,380\" fill=\"#F27D16\"/><polygon points=\"0,0 260,0 0,224\" fill=\"#FFF3D6\"/></g><g id=\"Ground_Grounded_Shadows\" data-name=\"Ground Grounded Shadows\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"2590\"><rect x=\"0\" y=\"2180\" width=\"5334\" height=\"560\" fill=\"url(#tableGrad03)\"/><rect x=\"0\" y=\"2180\" width=\"5334\" height=\"22\" fill=\"#FFF0D4\"/><rect x=\"0\" y=\"2380\" width=\"5334\" height=\"12\" fill=\"#C49D6A\"/><rect x=\"0\" y=\"2560\" width=\"5334\" height=\"12\" fill=\"#B8905C\"/><rect x=\"0\" y=\"2740\" width=\"5334\" height=\"260\" fill=\"#9E7446\"/><rect x=\"0\" y=\"2740\" width=\"5334\" height=\"16\" fill=\"#DEC094\"/><ellipse cx=\"3400\" cy=\"2495\" rx=\"1080\" ry=\"86\" fill=\"#AE8856\"/><path d=\"M 2380,2260 L 4420,2260 C 4470,2260 4500,2300 4485,2345 L 4445,2440 C 4430,2475 4390,2488 4340,2488 L 2460,2488 C 2410,2488 2370,2475 2355,2440 L 2315,2345 C 2300,2300 2330,2260 2380,2260 Z\" fill=\"url(#boardGrad03)\"/><path d=\"M 2390,2260 L 4410,2260 C 4445,2260 4465,2286 4455,2315 L 4430,2380 C 4420,2405 4385,2416 4340,2416 L 2460,2416 C 2415,2416 2380,2405 2370,2380 L 2345,2315 C 2335,2286 2355,2260 2390,2260 Z\" fill=\"#7D4626\"/><path d=\"M 2440,2335 L 4340,2335\" fill=\"none\" stroke=\"#6B3A1E\" stroke-width=\"5\" opacity=\"0.5\"/><ellipse cx=\"3375\" cy=\"2356\" rx=\"790\" ry=\"44\" fill=\"#3B1C0B\"/><ellipse cx=\"2150\" cy=\"2405\" rx=\"165\" ry=\"38\" fill=\"#A67E4C\"/><ellipse cx=\"4730\" cy=\"2330\" rx=\"225\" ry=\"46\" fill=\"#A67E4C\"/></g><g id=\"Supporting_Culinary_Elements\" data-name=\"Supporting Culinary Elements\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3472.3\" data-vm-oy=\"1774.25\"><g id=\"Rotisserie_Spit\" data-name=\"Rotisserie Spit\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4730\" data-vm-oy=\"1741.5\"><rect x=\"4714\" y=\"1145\" width=\"32\" height=\"1115\" rx=\"16\" fill=\"url(#metalSpit03)\"/><ellipse cx=\"4730\" cy=\"1272\" rx=\"126\" ry=\"38\" fill=\"#D92B24\"/><ellipse cx=\"4722\" cy=\"1264\" rx=\"88\" ry=\"20\" fill=\"#FF6B5E\"/><path d=\"M 4512,1350 C 4512,1282 4948,1282 4948,1350 C 4956,1425 4932,1485 4920,1545 C 4932,1608 4908,1672 4895,1732 C 4906,1796 4882,1858 4870,1922 C 4878,1988 4852,2058 4828,2108 C 4815,2152 4645,2152 4632,2108 C 4608,2058 4582,1988 4590,1922 C 4578,1858 4554,1796 4565,1732 C 4552,1672 4528,1608 4540,1545 C 4528,1485 4504,1425 4512,1350 Z\" fill=\"url(#spitMeat03)\"/><path d=\"M 4526,1445 Q 4630,1488 4730,1475 Q 4835,1492 4934,1445 L 4928,1485 Q 4830,1528 4730,1514 Q 4628,1526 4532,1485 Z\" fill=\"#521B08\"/><path d=\"M 4544,1625 Q 4638,1668 4730,1654 Q 4828,1670 4916,1625 L 4910,1664 Q 4822,1706 4730,1692 Q 4635,1704 4550,1664 Z\" fill=\"#521B08\"/><path d=\"M 4565,1805 Q 4648,1844 4730,1832 Q 4815,1846 4895,1805 L 4888,1842 Q 4810,1880 4730,1868 Q 4645,1878 4572,1842 Z\" fill=\"#521B08\"/><path d=\"M 4590,1978 Q 4660,2014 4730,2002 Q 4802,2016 4868,1978 L 4862,2012 Q 4796,2046 4730,2034 Q 4658,2044 4596,2012 Z\" fill=\"#521B08\"/><path d=\"M 4582,1412 C 4602,1388 4636,1388 4652,1415 L 4634,1995 C 4618,1995 4598,1988 4590,1970 Z\" fill=\"#DC8242\" opacity=\"0.34\"/><ellipse cx=\"4730\" cy=\"1342\" rx=\"212\" ry=\"46\" fill=\"#C76732\"/><ellipse cx=\"4730\" cy=\"1332\" rx=\"145\" ry=\"28\" fill=\"#E39B4B\"/><path d=\"M 4545,2210 L 4915,2210 L 4875,2320 Q 4730,2356 4585,2320 Z\" fill=\"url(#metalSpit03)\"/><ellipse cx=\"4730\" cy=\"2210\" rx=\"185\" ry=\"40\" fill=\"#F2ECE0\"/><ellipse cx=\"4730\" cy=\"2210\" rx=\"152\" ry=\"26\" fill=\"#B8AEA0\"/></g><g id=\"Garlic_Toum_And_Fries\" data-name=\"Garlic Toum And Fries\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2150\" data-vm-oy=\"2277.25\"><path d=\"M 1995,2195 L 2305,2195 L 2272,2385 Q 2150,2422 2028,2385 Z\" fill=\"url(#toumCup03)\"/><ellipse cx=\"2150\" cy=\"2195\" rx=\"155\" ry=\"44\" fill=\"#FFFFFF\"/><ellipse cx=\"2150\" cy=\"2195\" rx=\"132\" ry=\"33\" fill=\"#F7ECD8\"/><path d=\"M 2046,2192 C 2074,2152 2226,2152 2254,2192 C 2212,2216 2088,2216 2046,2192 Z\" fill=\"#FFFDF8\"/><path d=\"M 2092,2182 C 2116,2158 2186,2158 2208,2182 C 2180,2198 2120,2198 2092,2182 Z\" fill=\"#FFFFFF\"/><path d=\"M 2138,2172 C 2148,2154 2170,2156 2168,2174 C 2158,2182 2142,2180 2138,2172 Z\" fill=\"#499E32\"/><path d=\"M 2042,2248 L 2064,2368 L 2094,2376 L 2076,2254 Z\" fill=\"#FFFFFF\"/></g></g><g id=\"Hero_Shawarma_Wraps\" data-name=\"Hero Shawarma Wraps\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3404.37\" data-vm-oy=\"1911.8\"><g id=\"Lower_Shawarma_Wrap\" data-name=\"Lower Shawarma Wrap\"><path d=\"M 2660,1920 L 4035,1920 C 4148,1920 4220,2018 4220,2135 C 4220,2252 4148,2350 4035,2350 L 2660,2350 C 2555,2350 2485,2252 2485,2135 C 2485,2018 2555,1920 2660,1920 Z\" fill=\"url(#pitaBot03)\"/><polygon points=\"2965,1920 3028,1920 2990,2350 2930,2350\" fill=\"#9E6224\" opacity=\"0.55\"/><polygon points=\"3168,1920 3230,1920 3192,2350 3132,2350\" fill=\"#9E6224\" opacity=\"0.55\"/><path d=\"M 3395,1915 L 4045,1915 C 4158,1915 4230,2015 4230,2135 C 4230,2255 4158,2355 4045,2355 L 3365,2355 L 3412,2135 Z\" fill=\"url(#paperWrap03)\"/><polygon points=\"3505,1915 3585,1915 3545,2355 3465,2355\" fill=\"#87192C\"/><polygon points=\"3620,1915 3656,1915 3616,2355 3580,2355\" fill=\"#F27D16\"/><path d=\"M 3395,1915 L 3424,1915 L 3440,2135 L 3395,2355 L 3365,2355 L 3412,2135 Z\" fill=\"#C4AA84\"/><ellipse cx=\"2660\" cy=\"2135\" rx=\"168\" ry=\"215\" fill=\"#FCE6BA\"/><ellipse cx=\"2660\" cy=\"2135\" rx=\"142\" ry=\"184\" fill=\"#541D0A\"/><path d=\"M 2550,2065 C 2590,1972 2730,1965 2778,2058 C 2806,2142 2766,2262 2670,2292 C 2575,2308 2516,2185 2550,2065 Z\" fill=\"#8C3816\"/><path d=\"M 2545,2048 Q 2595,1975 2665,1998 Q 2732,1968 2772,2032 Q 2718,2072 2650,2062 Q 2588,2092 2545,2048 Z\" fill=\"#44992E\"/><path d=\"M 2572,2042 Q 2615,1996 2665,2014 Q 2715,1992 2748,2035 Q 2705,2056 2652,2048 Z\" fill=\"#7AD459\"/><path d=\"M 2556,2118 C 2598,2078 2692,2074 2748,2112 C 2768,2142 2752,2185 2716,2198 C 2655,2215 2580,2192 2556,2152 Z\" fill=\"#A84A1E\"/><path d=\"M 2580,2134 Q 2645,2102 2715,2132 Q 2675,2162 2605,2156 Z\" fill=\"#63220B\"/><path d=\"M 2602,2210 C 2648,2174 2738,2178 2774,2216 C 2748,2272 2670,2302 2604,2280 Z\" fill=\"#7D2F11\"/><path d=\"M 2698,2118 C 2736,2095 2778,2118 2776,2168 C 2754,2202 2702,2194 2688,2160 Z\" fill=\"#D92B24\"/><path d=\"M 2714,2130 C 2736,2118 2762,2130 2760,2158 C 2744,2178 2714,2172 2708,2152 Z\" fill=\"#FF756B\"/><path d=\"M 2548,2172 Q 2602,2142 2648,2178 Q 2622,2222 2568,2214 Z\" fill=\"#E04E7A\"/><path d=\"M 2585,2186 Q 2635,2148 2692,2178 Q 2728,2202 2698,2236 Q 2645,2256 2595,2232 Q 2565,2212 2585,2186 Z\" fill=\"#FFFDF5\"/><path d=\"M 2615,2195 Q 2655,2182 2682,2208\" fill=\"none\" stroke=\"#E6D5B8\" stroke-width=\"8\" stroke-linecap=\"round\"/><path d=\"M 2645,1938 C 2752,1938 2820,2024 2820,2135 C 2820,2246 2752,2332 2645,2332\" fill=\"none\" stroke=\"#E5BC7C\" stroke-width=\"14\" stroke-linecap=\"round\"/></g><path d=\"M 2735,1920 C 3140,1920 3640,1920 4045,1920 C 4092,1920 4132,1948 4158,1988 C 3780,2012 3180,2006 2755,1972 C 2738,1954 2732,1935 2735,1920 Z\" fill=\"#632B10\" opacity=\"0.34\"/><g id=\"Upper_Shawarma_Wrap\" transform=\"translate(3455,1725) rotate(2.5)\" data-name=\"Upper Shawarma Wrap\"><path d=\"M -685,-214 L 660,-214 C 774,-214 850,-115 850,0 C 850,115 774,214 660,214 L -685,214 C -792,214 -862,115 -862,0 C -862,-115 -792,-214 -685,-214 Z\" fill=\"url(#pitaTop03)\"/><polygon points=\"-405,-214 -340,-214 -384,214 -448,214\" fill=\"#AD6C28\" opacity=\"0.58\"/><polygon points=\"-210,-214 -145,-214 -190,214 -255,214\" fill=\"#AD6C28\" opacity=\"0.58\"/><polygon points=\"-15,-214 50,-214 5,214 -60,214\" fill=\"#AD6C28\" opacity=\"0.45\"/><path d=\"M 48,-219 L 670,-219 C 784,-219 860,-118 860,0 C 860,118 784,219 670,219 L 18,219 L 68,0 Z\" fill=\"url(#paperWrap03)\"/><polygon points=\"162,-219 246,-219 204,219 120,219\" fill=\"#87192C\"/><polygon points=\"280,-219 318,-219 276,219 238,219\" fill=\"#F27D16\"/><path d=\"M 48,-219 L 80,-219 L 96,0 L 50,219 L 18,219 L 68,0 Z\" fill=\"#C9B08A\"/><ellipse cx=\"-685\" cy=\"0\" rx=\"174\" ry=\"214\" fill=\"#FCEAC2\"/><ellipse cx=\"-685\" cy=\"0\" rx=\"146\" ry=\"182\" fill=\"#521C09\"/><path d=\"M -800,-74 C -758,-168 -612,-176 -560,-80 C -530,8 -574,130 -674,160 C -774,178 -834,52 -800,-74 Z\" fill=\"#8F3A17\"/><path d=\"M -806,-82 Q -754,-164 -678,-140 Q -608,-170 -564,-102 Q -620,-58 -692,-70 Q -760,-36 -806,-82 Z\" fill=\"#3F962B\"/><path d=\"M -778,-88 Q -734,-140 -678,-120 Q -628,-144 -590,-100 Q -636,-76 -692,-86 Z\" fill=\"#7AD459\"/><path d=\"M -792,-18 C -746,-60 -646,-62 -590,-22 C -568,10 -586,56 -624,72 C -688,90 -766,64 -792,22 Z\" fill=\"#B55222\"/><path d=\"M -764,-2 Q -696,-36 -624,-4 Q -666,26 -738,20 Z\" fill=\"#63220B\"/><path d=\"M -742,80 C -694,42 -600,46 -564,86 C -590,144 -672,174 -740,150 Z\" fill=\"#7A2D10\"/><path d=\"M -648,-20 C -606,-46 -562,-20 -564,32 C -588,66 -642,58 -656,22 Z\" fill=\"#E02E24\"/><path d=\"M -630,-8 C -606,-20 -580,-8 -582,22 C -598,42 -630,36 -636,16 Z\" fill=\"#FF756B\"/><path d=\"M -802,42 Q -748,12 -698,48 Q -726,94 -780,86 Z\" fill=\"#E04E7A\"/><path d=\"M -764,52 Q -712,12 -652,42 Q -612,68 -644,104 Q -698,128 -752,100 Q -784,80 -764,52 Z\" fill=\"#FFFDF5\"/><path d=\"M -734,62 Q -690,46 -662,74\" fill=\"none\" stroke=\"#E6D5B8\" stroke-width=\"9\" stroke-linecap=\"round\"/><path d=\"M -702,-198 C -590,-198 -522,-108 -522,0 C -522,108 -590,198 -702,198\" fill=\"none\" stroke=\"#E5BC7C\" stroke-width=\"15\" stroke-linecap=\"round\"/></g></g><g id=\"Blank_Promo_Framing\" data-name=\"Blank Promo Framing\" data-vm-group=\"true\"><g id=\"Blank_Angled_Ribbon_03\" data-name=\"Blank Angled Ribbon 03\"><polygon points=\"180,2010 385,1995 365,2245 160,2260 228,2132\" fill=\"#B54905\"/><polygon points=\"225,1935 1785,1835 1735,2145 175,2245\" fill=\"#3D0610\"/><polygon points=\"205,1910 1765,1810 1715,2120 155,2220\" fill=\"url(#ribbonSaffron03)\"/><polygon points=\"240,1945 1720,1850 1680,2088 200,2183\" fill=\"#FFF7E6\"/></g><g id=\"Blank_Spice_Badge_03\" data-name=\"Blank Spice Badge 03\"><polygon points=\"4695,335 4785,435 4920,415 4940,550 5045,640 4965,750 5010,880 4880,925 4835,1055 4705,1010 4595,1090 4505,985 4370,1005 4350,870 4245,780 4325,670 4280,540 4410,495 4455,365 4585,410\" fill=\"#3D0610\"/><polygon points=\"4680,315 4770,415 4905,395 4925,530 5030,620 4950,730 4995,860 4865,905 4820,1035 4690,990 4580,1070 4490,965 4355,985 4335,850 4230,760 4310,650 4265,520 4395,475 4440,345 4570,390\" fill=\"#F7941D\"/><circle cx=\"4630\" cy=\"692\" r=\"245\" fill=\"#FFF7E6\"/><circle cx=\"4630\" cy=\"692\" r=\"218\" fill=\"none\" stroke=\"#F27D16\" stroke-width=\"8\" stroke-dasharray=\"18 14\"/></g><g id=\"Spark_Left_03\" data-name=\"Spark Left 03\"><polygon points=\"2420,660 2445,725 2510,750 2445,775 2420,840 2395,775 2330,750 2395,725\" fill=\"#FFA834\"/><circle cx=\"2295\" cy=\"940\" r=\"22\" fill=\"#FFF3D6\"/></g></g></svg>",
+  "totalSvgChars": 14773,
+  "svgTruncated": false
+}

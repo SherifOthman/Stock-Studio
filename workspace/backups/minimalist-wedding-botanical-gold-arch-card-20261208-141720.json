@@ -1,0 +1,1313 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:17:20.067Z",
+  "project": {
+    "id": "doc_mx84tor9_6p1z",
+    "name": "Minimalist_Wedding_Botanical_Gold_Arch_Card",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF5EE",
+    "isPattern": false,
+    "updatedAt": 1796340168578,
+    "updatedAtIso": "2026-12-03T23:22:48.578Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 20,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Gold_Geometric_Frame",
+        "name": "Hero_Gold_Geometric_Frame",
+        "childCount": 1
+      },
+      {
+        "id": "FG_Botanical_Corner_Arrangements",
+        "name": "FG_Botanical_Corner_Arrangements",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#45664F",
+      "#A6C4AA",
+      "#F2B8B0",
+      "#E6BC5A",
+      "#FAF3E9",
+      "#FFFDF9",
+      "#EBD1C5",
+      "#F5E4DA"
+    ],
+    "svgCharLength": 20300
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF5EE"
+  },
+  "layerCount": 20,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E8CFC2",
+        "#FFFDF9",
+        "#FAF3E9",
+        "#EFE3D3",
+        "#EBD1C5",
+        "#F5E4DA"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Hero_Gold_Geometric_Frame",
+      "name": "Hero_Gold_Geometric_Frame",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Fine_Gold_Frame_Sparkles"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFDF9",
+        "#CFA553",
+        "#DFBD72",
+        "#D4AA55",
+        "#B88E3F",
+        "#EAD08A",
+        "#C89E4A",
+        "#F2DFA3",
+        "#A67C30"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Fine_Gold_Frame_Sparkles",
+      "name": "Fine Gold Frame Sparkles",
+      "parentId": "Hero_Gold_Geometric_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D4AA55"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "FG_Botanical_Corner_Arrangements",
+      "name": "FG_Botanical_Corner_Arrangements",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "BottomLeft_Botanical_Spray",
+        "TopRight_Botanical_Spray"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA34F",
+        "#E5C068",
+        "#45664F",
+        "#A6C4AA",
+        "#F2B8B0",
+        "#E6BC5A",
+        "#698B72",
+        "#3B5945",
+        "#6B8E74",
+        "#FCE4DF",
+        "#E4A39B",
+        "#F5C8C1",
+        "#D1847C",
+        "#E8A29A",
+        "#B86860"
+      ],
+      "elementCount": 202
+    },
+    {
+      "id": "BottomLeft_Botanical_Spray",
+      "name": "BottomLeft Botanical Spray",
+      "parentId": "FG_Botanical_Corner_Arrangements",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "BL_Gold_Accent_Sprigs",
+        "BL_Eucalyptus_Branch_Up",
+        "BL_Eucalyptus_Branch_Right",
+        "BL_Blush_Peony_Cluster"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA34F",
+        "#E5C068",
+        "#45664F",
+        "#A6C4AA",
+        "#F2B8B0",
+        "#E6BC5A",
+        "#698B72",
+        "#3B5945",
+        "#6B8E74",
+        "#FCE4DF",
+        "#E4A39B",
+        "#F5C8C1",
+        "#D1847C",
+        "#E8A29A",
+        "#B86860"
+      ],
+      "elementCount": 101
+    },
+    {
+      "id": "BL_Gold_Accent_Sprigs",
+      "name": "BL Gold Accent Sprigs",
+      "parentId": "BottomLeft_Botanical_Spray",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA34F"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "BL_Eucalyptus_Branch_Up",
+      "name": "BL Eucalyptus Branch Up",
+      "parentId": "BottomLeft_Botanical_Spray",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#45664F",
+        "#A6C4AA",
+        "#698B72",
+        "#3B5945",
+        "#6B8E74"
+      ],
+      "elementCount": 16
+    },
+    {
+      "id": "BL_Eucalyptus_Branch_Right",
+      "name": "BL Eucalyptus Branch Right",
+      "parentId": "BottomLeft_Botanical_Spray",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#45664F",
+        "#A6C4AA",
+        "#6B8E74",
+        "#698B72",
+        "#3B5945"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "BL_Blush_Peony_Cluster",
+      "name": "BL Blush Peony Cluster",
+      "parentId": "BottomLeft_Botanical_Spray",
+      "depth": 2,
+      "isGroup": true,
+      "childIds": [
+        "BL_Rose_Upper",
+        "BL_Rose_Right",
+        "BL_Rose_Main"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F2B8B0",
+        "#E6BC5A",
+        "#FCE4DF",
+        "#E4A39B",
+        "#F5C8C1",
+        "#D1847C",
+        "#E8A29A",
+        "#B86860"
+      ],
+      "elementCount": 61
+    },
+    {
+      "id": "BL_Rose_Upper",
+      "name": "BL Rose Upper",
+      "parentId": "BL_Blush_Peony_Cluster",
+      "depth": 3,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 838,
+        "y": 2332,
+        "scaleX": 0.74,
+        "scaleY": 0.74,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F2B8B0",
+        "#E6BC5A",
+        "#FCE4DF",
+        "#E4A39B",
+        "#F5C8C1",
+        "#D1847C",
+        "#E8A29A",
+        "#B86860"
+      ],
+      "elementCount": 19
+    },
+    {
+      "id": "BL_Rose_Right",
+      "name": "BL Rose Right",
+      "parentId": "BL_Blush_Peony_Cluster",
+      "depth": 3,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 1156,
+        "y": 2580,
+        "scaleX": 0.68,
+        "scaleY": 0.68,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F2B8B0",
+        "#E6BC5A",
+        "#FCE4DF",
+        "#E4A39B",
+        "#F5C8C1",
+        "#D1847C",
+        "#E8A29A",
+        "#B86860"
+      ],
+      "elementCount": 19
+    },
+    {
+      "id": "BL_Rose_Main",
+      "name": "BL Rose Main",
+      "parentId": "BL_Blush_Peony_Cluster",
+      "depth": 3,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 972,
+        "y": 2488,
+        "scaleX": 1.06,
+        "scaleY": 1.06,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F2B8B0",
+        "#E6BC5A",
+        "#FCE4DF",
+        "#E4A39B",
+        "#F5C8C1",
+        "#D1847C",
+        "#E8A29A",
+        "#B86860"
+      ],
+      "elementCount": 23
+    },
+    {
+      "id": "TopRight_Botanical_Spray",
+      "name": "TopRight Botanical Spray",
+      "parentId": "FG_Botanical_Corner_Arrangements",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "TR_Gold_Accent_Sprigs",
+        "TR_Eucalyptus_Branch_Down",
+        "TR_Eucalyptus_Branch_Left",
+        "TR_Blush_Peony_Cluster"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 5334,
+        "y": 3000,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 180,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA34F",
+        "#E5C068",
+        "#45664F",
+        "#A6C4AA",
+        "#F2B8B0",
+        "#E6BC5A",
+        "#698B72",
+        "#3B5945",
+        "#6B8E74",
+        "#FCE4DF",
+        "#E4A39B",
+        "#F5C8C1",
+        "#D1847C",
+        "#E8A29A",
+        "#B86860"
+      ],
+      "elementCount": 101
+    },
+    {
+      "id": "TR_Gold_Accent_Sprigs",
+      "name": "TR Gold Accent Sprigs",
+      "parentId": "TopRight_Botanical_Spray",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA34F"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "TR_Eucalyptus_Branch_Down",
+      "name": "TR Eucalyptus Branch Down",
+      "parentId": "TopRight_Botanical_Spray",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#45664F",
+        "#A6C4AA",
+        "#698B72",
+        "#3B5945",
+        "#6B8E74"
+      ],
+      "elementCount": 16
+    },
+    {
+      "id": "TR_Eucalyptus_Branch_Left",
+      "name": "TR Eucalyptus Branch Left",
+      "parentId": "TopRight_Botanical_Spray",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#45664F",
+        "#A6C4AA",
+        "#6B8E74",
+        "#698B72",
+        "#3B5945"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "TR_Blush_Peony_Cluster",
+      "name": "TR Blush Peony Cluster",
+      "parentId": "TopRight_Botanical_Spray",
+      "depth": 2,
+      "isGroup": true,
+      "childIds": [
+        "TR_Rose_Lower",
+        "TR_Rose_Left",
+        "TR_Rose_Main"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F2B8B0",
+        "#E6BC5A",
+        "#FCE4DF",
+        "#E4A39B",
+        "#F5C8C1",
+        "#D1847C",
+        "#E8A29A",
+        "#B86860"
+      ],
+      "elementCount": 61
+    },
+    {
+      "id": "TR_Rose_Lower",
+      "name": "TR Rose Lower",
+      "parentId": "TR_Blush_Peony_Cluster",
+      "depth": 3,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 838,
+        "y": 2332,
+        "scaleX": 0.74,
+        "scaleY": 0.74,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F2B8B0",
+        "#E6BC5A",
+        "#FCE4DF",
+        "#E4A39B",
+        "#F5C8C1",
+        "#D1847C",
+        "#E8A29A",
+        "#B86860"
+      ],
+      "elementCount": 19
+    },
+    {
+      "id": "TR_Rose_Left",
+      "name": "TR Rose Left",
+      "parentId": "TR_Blush_Peony_Cluster",
+      "depth": 3,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 1156,
+        "y": 2580,
+        "scaleX": 0.68,
+        "scaleY": 0.68,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F2B8B0",
+        "#E6BC5A",
+        "#FCE4DF",
+        "#E4A39B",
+        "#F5C8C1",
+        "#D1847C",
+        "#E8A29A",
+        "#B86860"
+      ],
+      "elementCount": 19
+    },
+    {
+      "id": "TR_Rose_Main",
+      "name": "TR Rose Main",
+      "parentId": "TR_Blush_Peony_Cluster",
+      "depth": 3,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 972,
+        "y": 2488,
+        "scaleX": 1.06,
+        "scaleY": 1.06,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F2B8B0",
+        "#E6BC5A",
+        "#FCE4DF",
+        "#E4A39B",
+        "#F5C8C1",
+        "#D1847C",
+        "#E8A29A",
+        "#B86860"
+      ],
+      "elementCount": 23
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Gold_Geometric_Frame",
+      "name": "Hero_Gold_Geometric_Frame",
+      "x": 720,
+      "y": 326,
+      "width": 3894,
+      "height": 2348,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Fine_Gold_Frame_Sparkles",
+      "name": "Fine Gold Frame Sparkles",
+      "x": 960,
+      "y": 326,
+      "width": 3415,
+      "height": 2348,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Botanical_Corner_Arrangements",
+      "name": "FG_Botanical_Corner_Arrangements",
+      "x": 630,
+      "y": 252,
+      "width": 4074,
+      "height": 2496,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BottomLeft_Botanical_Spray",
+      "name": "BottomLeft Botanical Spray",
+      "x": 630,
+      "y": 1375,
+      "width": 1368,
+      "height": 1373,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BL_Gold_Accent_Sprigs",
+      "name": "BL Gold Accent Sprigs",
+      "x": 650,
+      "y": 1850,
+      "width": 1090,
+      "height": 885,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BL_Eucalyptus_Branch_Up",
+      "name": "BL Eucalyptus Branch Up",
+      "x": 630,
+      "y": 1375,
+      "width": 425,
+      "height": 1070,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BL_Eucalyptus_Branch_Right",
+      "name": "BL Eucalyptus Branch Right",
+      "x": 1025,
+      "y": 2405,
+      "width": 973,
+      "height": 340,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BL_Blush_Peony_Cluster",
+      "name": "BL Blush Peony Cluster",
+      "x": 746,
+      "y": 2239,
+      "width": 494,
+      "height": 420,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BL_Rose_Upper",
+      "name": "BL Rose Upper",
+      "x": 746,
+      "y": 2239,
+      "width": 184,
+      "height": 179,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BL_Rose_Right",
+      "name": "BL Rose Right",
+      "x": 1072,
+      "y": 2494,
+      "width": 169,
+      "height": 165,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BL_Rose_Main",
+      "name": "BL Rose Main",
+      "x": 841,
+      "y": 2354,
+      "width": 263,
+      "height": 257,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TopRight_Botanical_Spray",
+      "name": "TopRight Botanical Spray",
+      "x": 3336,
+      "y": 252,
+      "width": 1368,
+      "height": 1373,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TR_Gold_Accent_Sprigs",
+      "name": "TR Gold Accent Sprigs",
+      "x": 3594,
+      "y": 265,
+      "width": 1090,
+      "height": 885,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TR_Eucalyptus_Branch_Down",
+      "name": "TR Eucalyptus Branch Down",
+      "x": 4279,
+      "y": 555,
+      "width": 425,
+      "height": 1070,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TR_Eucalyptus_Branch_Left",
+      "name": "TR Eucalyptus Branch Left",
+      "x": 3336,
+      "y": 255,
+      "width": 973,
+      "height": 340,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TR_Blush_Peony_Cluster",
+      "name": "TR Blush Peony Cluster",
+      "x": 4094,
+      "y": 341,
+      "width": 494,
+      "height": 420,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TR_Rose_Lower",
+      "name": "TR Rose Lower",
+      "x": 4404,
+      "y": 582,
+      "width": 184,
+      "height": 179,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TR_Rose_Left",
+      "name": "TR Rose Left",
+      "x": 4094,
+      "y": 341,
+      "width": 169,
+      "height": 165,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TR_Rose_Main",
+      "name": "TR Rose Main",
+      "x": 4231,
+      "y": 389,
+      "width": 263,
+      "height": 257,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Gold_Geometric_Frame",
+        "x": 720,
+        "y": 326,
+        "width": 3894,
+        "height": 2348,
+        "right": 4614,
+        "bottom": 2674,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Fine_Gold_Frame_Sparkles",
+        "x": 960,
+        "y": 326,
+        "width": 3415,
+        "height": 2348,
+        "right": 4375,
+        "bottom": 2674,
+        "cx": 2668,
+        "cy": 1500
+      },
+      {
+        "id": "FG_Botanical_Corner_Arrangements",
+        "x": 630,
+        "y": 252,
+        "width": 4074,
+        "height": 2496,
+        "right": 4704,
+        "bottom": 2748,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BottomLeft_Botanical_Spray",
+        "x": 630,
+        "y": 1375,
+        "width": 1368,
+        "height": 1373,
+        "right": 1998,
+        "bottom": 2748,
+        "cx": 1314,
+        "cy": 2062
+      },
+      {
+        "id": "BL_Gold_Accent_Sprigs",
+        "x": 650,
+        "y": 1850,
+        "width": 1090,
+        "height": 885,
+        "right": 1740,
+        "bottom": 2735,
+        "cx": 1195,
+        "cy": 2293
+      },
+      {
+        "id": "BL_Eucalyptus_Branch_Up",
+        "x": 630,
+        "y": 1375,
+        "width": 425,
+        "height": 1070,
+        "right": 1055,
+        "bottom": 2445,
+        "cx": 843,
+        "cy": 1910
+      },
+      {
+        "id": "BL_Eucalyptus_Branch_Right",
+        "x": 1025,
+        "y": 2405,
+        "width": 973,
+        "height": 340,
+        "right": 1998,
+        "bottom": 2745,
+        "cx": 1512,
+        "cy": 2575
+      },
+      {
+        "id": "BL_Blush_Peony_Cluster",
+        "x": 746,
+        "y": 2239,
+        "width": 494,
+        "height": 420,
+        "right": 1240,
+        "bottom": 2659,
+        "cx": 993,
+        "cy": 2449
+      },
+      {
+        "id": "BL_Rose_Upper",
+        "x": 746,
+        "y": 2239,
+        "width": 184,
+        "height": 179,
+        "right": 930,
+        "bottom": 2418,
+        "cx": 838,
+        "cy": 2329
+      },
+      {
+        "id": "BL_Rose_Right",
+        "x": 1072,
+        "y": 2494,
+        "width": 169,
+        "height": 165,
+        "right": 1241,
+        "bottom": 2659,
+        "cx": 1157,
+        "cy": 2577
+      },
+      {
+        "id": "BL_Rose_Main",
+        "x": 841,
+        "y": 2354,
+        "width": 263,
+        "height": 257,
+        "right": 1104,
+        "bottom": 2611,
+        "cx": 973,
+        "cy": 2483
+      },
+      {
+        "id": "TopRight_Botanical_Spray",
+        "x": 3336,
+        "y": 252,
+        "width": 1368,
+        "height": 1373,
+        "right": 4704,
+        "bottom": 1625,
+        "cx": 4020,
+        "cy": 939
+      },
+      {
+        "id": "TR_Gold_Accent_Sprigs",
+        "x": 3594,
+        "y": 265,
+        "width": 1090,
+        "height": 885,
+        "right": 4684,
+        "bottom": 1150,
+        "cx": 4139,
+        "cy": 708
+      },
+      {
+        "id": "TR_Eucalyptus_Branch_Down",
+        "x": 4279,
+        "y": 555,
+        "width": 425,
+        "height": 1070,
+        "right": 4704,
+        "bottom": 1625,
+        "cx": 4492,
+        "cy": 1090
+      },
+      {
+        "id": "TR_Eucalyptus_Branch_Left",
+        "x": 3336,
+        "y": 255,
+        "width": 973,
+        "height": 340,
+        "right": 4309,
+        "bottom": 595,
+        "cx": 3823,
+        "cy": 425
+      },
+      {
+        "id": "TR_Blush_Peony_Cluster",
+        "x": 4094,
+        "y": 341,
+        "width": 494,
+        "height": 420,
+        "right": 4588,
+        "bottom": 761,
+        "cx": 4341,
+        "cy": 551
+      },
+      {
+        "id": "TR_Rose_Lower",
+        "x": 4404,
+        "y": 582,
+        "width": 184,
+        "height": 179,
+        "right": 4588,
+        "bottom": 761,
+        "cx": 4496,
+        "cy": 672
+      },
+      {
+        "id": "TR_Rose_Left",
+        "x": 4094,
+        "y": 341,
+        "width": 169,
+        "height": 165,
+        "right": 4263,
+        "bottom": 506,
+        "cx": 4179,
+        "cy": 424
+      },
+      {
+        "id": "TR_Rose_Main",
+        "x": 4231,
+        "y": 389,
+        "width": 263,
+        "height": 257,
+        "right": 4494,
+        "bottom": 646,
+        "cx": 4363,
+        "cy": 518
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Fine_Gold_Frame_Sparkles",
+        "layerB": "BL_Gold_Accent_Sprigs",
+        "overlapPct": 66.6,
+        "intersectedBox": {
+          "x": 960,
+          "y": 1850,
+          "width": 780,
+          "height": 824
+        }
+      },
+      {
+        "layerA": "Fine_Gold_Frame_Sparkles",
+        "layerB": "BL_Eucalyptus_Branch_Up",
+        "overlapPct": 22.4,
+        "intersectedBox": {
+          "x": 960,
+          "y": 1375,
+          "width": 95,
+          "height": 1070
+        }
+      },
+      {
+        "layerA": "Fine_Gold_Frame_Sparkles",
+        "layerB": "BL_Eucalyptus_Branch_Right",
+        "overlapPct": 79.1,
+        "intersectedBox": {
+          "x": 1025,
+          "y": 2405,
+          "width": 973,
+          "height": 269
+        }
+      },
+      {
+        "layerA": "Fine_Gold_Frame_Sparkles",
+        "layerB": "BL_Rose_Right",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 1072,
+          "y": 2494,
+          "width": 169,
+          "height": 165
+        }
+      },
+      {
+        "layerA": "Fine_Gold_Frame_Sparkles",
+        "layerB": "BL_Rose_Main",
+        "overlapPct": 54.8,
+        "intersectedBox": {
+          "x": 960,
+          "y": 2354,
+          "width": 144,
+          "height": 257
+        }
+      },
+      {
+        "layerA": "Fine_Gold_Frame_Sparkles",
+        "layerB": "TR_Gold_Accent_Sprigs",
+        "overlapPct": 66.7,
+        "intersectedBox": {
+          "x": 3594,
+          "y": 326,
+          "width": 781,
+          "height": 824
+        }
+      },
+      {
+        "layerA": "Fine_Gold_Frame_Sparkles",
+        "layerB": "TR_Eucalyptus_Branch_Down",
+        "overlapPct": 22.6,
+        "intersectedBox": {
+          "x": 4279,
+          "y": 555,
+          "width": 96,
+          "height": 1070
+        }
+      },
+      {
+        "layerA": "Fine_Gold_Frame_Sparkles",
+        "layerB": "TR_Eucalyptus_Branch_Left",
+        "overlapPct": 79.1,
+        "intersectedBox": {
+          "x": 3336,
+          "y": 326,
+          "width": 973,
+          "height": 269
+        }
+      },
+      {
+        "layerA": "Fine_Gold_Frame_Sparkles",
+        "layerB": "TR_Rose_Left",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 4094,
+          "y": 341,
+          "width": 169,
+          "height": 165
+        }
+      },
+      {
+        "layerA": "Fine_Gold_Frame_Sparkles",
+        "layerB": "TR_Rose_Main",
+        "overlapPct": 54.8,
+        "intersectedBox": {
+          "x": 4231,
+          "y": 389,
+          "width": 144,
+          "height": 257
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BG_Backdrop",
+        "elementTag": "path",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in BG_Backdrop. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BG_Backdrop",
+        "elementTag": "path",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in BG_Backdrop. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Gold_Geometric_Frame",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.82\") on <path> in Hero_Gold_Geometric_Frame. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Fine_Gold_Frame_Sparkles",
+        "message": "Foreground layers \"Fine_Gold_Frame_Sparkles\" and \"BL_Gold_Accent_Sprigs\" overlap by 66.6%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Fine_Gold_Frame_Sparkles",
+        "message": "Foreground layers \"Fine_Gold_Frame_Sparkles\" and \"BL_Eucalyptus_Branch_Up\" overlap by 22.4%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Fine_Gold_Frame_Sparkles",
+        "message": "Foreground layers \"Fine_Gold_Frame_Sparkles\" and \"BL_Eucalyptus_Branch_Right\" overlap by 79.1%. Verify intentional layering."
+      },
+      {
+        "id": "hint_4",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Fine_Gold_Frame_Sparkles",
+        "message": "Foreground layers \"Fine_Gold_Frame_Sparkles\" and \"BL_Rose_Right\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_5",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Fine_Gold_Frame_Sparkles",
+        "message": "Foreground layers \"Fine_Gold_Frame_Sparkles\" and \"BL_Rose_Main\" overlap by 54.8%. Verify intentional layering."
+      },
+      {
+        "id": "hint_6",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Fine_Gold_Frame_Sparkles",
+        "message": "Foreground layers \"Fine_Gold_Frame_Sparkles\" and \"TR_Gold_Accent_Sprigs\" overlap by 66.7%. Verify intentional layering."
+      },
+      {
+        "id": "hint_7",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Fine_Gold_Frame_Sparkles",
+        "message": "Foreground layers \"Fine_Gold_Frame_Sparkles\" and \"TR_Eucalyptus_Branch_Down\" overlap by 22.6%. Verify intentional layering."
+      },
+      {
+        "id": "hint_8",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Fine_Gold_Frame_Sparkles",
+        "message": "Foreground layers \"Fine_Gold_Frame_Sparkles\" and \"TR_Eucalyptus_Branch_Left\" overlap by 79.1%. Verify intentional layering."
+      },
+      {
+        "id": "hint_9",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Fine_Gold_Frame_Sparkles",
+        "message": "Foreground layers \"Fine_Gold_Frame_Sparkles\" and \"TR_Rose_Left\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_10",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Fine_Gold_Frame_Sparkles",
+        "message": "Foreground layers \"Fine_Gold_Frame_Sparkles\" and \"TR_Rose_Main\" overlap by 54.8%. Verify intentional layering."
+      }
+    ],
+    "summary": "3 critical blockers",
+    "checkedAt": 1796732240029,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 3,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 6,
+    "checkedLayerCount": 20,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 20 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"wed_bg_cream\" cx=\"2667\" cy=\"1500\" r=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFDF9\" stop-opacity=\"1\"/><stop offset=\"62%\" stop-color=\"#FAF3E9\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EFE3D3\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"blush_wash_L\" x1=\"0\" y1=\"3000\" x2=\"1850\" y2=\"1150\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#EBD1C5\" stop-opacity=\"1\"/><stop offset=\"58%\" stop-color=\"#F5E4DA\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FAF3E9\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"blush_wash_R\" x1=\"5334\" y1=\"0\" x2=\"3480\" y2=\"1850\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#EBD1C5\" stop-opacity=\"1\"/><stop offset=\"58%\" stop-color=\"#F5E4DA\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FAF3E9\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"wed_gold_frame_g\" x1=\"820\" y1=\"300\" x2=\"4514\" y2=\"2700\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#B88E3F\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#EAD08A\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#C89E4A\" stop-opacity=\"1\"/><stop offset=\"78%\" stop-color=\"#F2DFA3\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#A67C30\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"rose_petal_core\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#D98A82\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#A6554E\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"sage_leaf_dark\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#698B72\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#3B5945\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"sage_leaf_light\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#A6C4AA\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#6B8E74\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"rose_petal_outer\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FCE4DF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E4A39B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"rose_petal_mid\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F5C8C1\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D1847C\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"rose_petal_inner\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#E8A29A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B86860\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#wed_bg_cream)\"/><path d=\"M0,1180 C380,1260 640,1520 820,1880 C1020,2280 1420,2480 1980,2680 C2160,2745 2280,2870 2320,3000 L0,3000 Z\" fill=\"url(#blush_wash_L)\"/><path d=\"M5334,1820 C4954,1740 4694,1480 4514,1120 C4314,720 3914,520 3354,320 C3174,255 3054,130 3014,0 L5334,0 Z\" fill=\"url(#blush_wash_R)\"/><path d=\"M0,2140 C260,2180 510,2360 690,2640 C795,2805 930,2920 1120,3000 L0,3000 Z\" fill=\"#E8CFC2\" opacity=\"0.58\"/><path d=\"M5334,860 C5074,820 4824,640 4644,360 C4539,195 4404,80 4214,0 L5334,0 Z\" fill=\"#E8CFC2\" opacity=\"0.58\"/></g>\n<g id=\"Hero_Gold_Geometric_Frame\" data-name=\"Hero_Gold_Geometric_Frame\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><path d=\"M1110,330 L4224,330 L4534,640 L4534,2360 L4224,2670 L1110,2670 L800,2360 L800,640 Z\" fill=\"#FFFDF9\" opacity=\"0.82\"/><path d=\"M1110,330 L4224,330 L4534,640 L4534,2360 L4224,2670 L1110,2670 L800,2360 L800,640 Z M1116,342 L812,646 L812,2354 L1116,2658 L4218,2658 L4522,2354 L4522,646 L4218,342 Z\" fill=\"url(#wed_gold_frame_g)\" fill-rule=\"evenodd\"/><polygon points=\"960,410 4374,410 4614,760 4614,2240 4374,2590 960,2590 720,2240 720,760\" fill=\"none\" stroke=\"#CFA553\" stroke-width=\"5\"/><polygon points=\"1152,386 4182,386 4474,678 4474,2322 4182,2614 1152,2614 860,2322 860,678\" fill=\"none\" stroke=\"#DFBD72\" stroke-width=\"3\"/><g id=\"Fine_Gold_Frame_Sparkles\" fill=\"#D4AA55\" data-name=\"Fine Gold Frame Sparkles\"><path d=\"M1040,470 L1049,498 L1077,507 L1049,516 L1040,544 L1031,516 L1003,507 L1031,498 Z\"/><path d=\"M4294,2456 L4303,2484 L4331,2493 L4303,2502 L4294,2530 L4285,2502 L4257,2493 L4285,2484 Z\"/><circle cx=\"1145\" cy=\"462\" r=\"7\"/><circle cx=\"965\" cy=\"595\" r=\"5.5\"/><circle cx=\"4189\" cy=\"2538\" r=\"7\"/><circle cx=\"4369\" cy=\"2405\" r=\"5.5\"/><circle cx=\"2667\" cy=\"336\" r=\"10\"/><circle cx=\"2667\" cy=\"2664\" r=\"10\"/></g></g><g id=\"FG_Botanical_Corner_Arrangements\" data-name=\"FG_Botanical_Corner_Arrangements\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"BottomLeft_Botanical_Spray\" data-name=\"BottomLeft Botanical Spray\"><g id=\"BL_Gold_Accent_Sprigs\" fill=\"none\" stroke=\"#CFA34F\" stroke-width=\"5\" stroke-linecap=\"round\" data-name=\"BL Gold Accent Sprigs\"><path d=\"M980,2500 C840,2360 720,2140 650,1850\"/><path d=\"M980,2500 C1180,2610 1440,2685 1740,2710\"/><path d=\"M810,2245 C740,2195 695,2135 660,2065\"/><path d=\"M1265,2630 C1345,2680 1430,2715 1520,2735\"/></g><g fill=\"#E5C068\"><circle cx=\"650\" cy=\"1844\" r=\"14\"/><circle cx=\"685\" cy=\"1935\" r=\"11\"/><circle cx=\"660\" cy=\"2060\" r=\"12\"/><circle cx=\"712\" cy=\"2142\" r=\"10\"/><circle cx=\"1745\" cy=\"2710\" r=\"14\"/><circle cx=\"1635\" cy=\"2698\" r=\"11\"/><circle cx=\"1524\" cy=\"2736\" r=\"12\"/><circle cx=\"1415\" cy=\"2696\" r=\"10\"/></g><g id=\"BL_Eucalyptus_Branch_Up\" data-name=\"BL Eucalyptus Branch Up\"><path d=\"M945,2445 C855,2275 795,2040 772,1750 C768,1695 766,1640 765,1585\" fill=\"none\" stroke=\"#45664F\" stroke-width=\"10\" stroke-linecap=\"round\"/><path d=\"M895,2320 C820,2290 735,2215 715,2150 C785,2160 870,2235 895,2320 Z\" fill=\"url(#sage_leaf_dark)\"/><path d=\"M895,2320 C842,2262 780,2205 732,2166\" fill=\"none\" stroke=\"#A6C4AA\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M882,2285 C955,2255 1030,2185 1055,2115 C982,2122 908,2195 882,2285 Z\" fill=\"url(#sage_leaf_light)\"/><path d=\"M882,2285 C936,2232 992,2175 1036,2134\" fill=\"none\" stroke=\"#45664F\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M830,2135 C750,2100 668,2022 652,1952 C724,1965 804,2048 830,2135 Z\" fill=\"url(#sage_leaf_light)\"/><path d=\"M830,2135 C775,2074 714,2012 668,1970\" fill=\"none\" stroke=\"#45664F\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M815,2075 C892,2042 965,1968 985,1898 C912,1908 838,1982 815,2075 Z\" fill=\"url(#sage_leaf_dark)\"/><path d=\"M815,2075 C868,2018 924,1958 968,1916\" fill=\"none\" stroke=\"#A6C4AA\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M785,1925 C712,1888 642,1812 630,1744 C698,1760 765,1840 785,1925 Z\" fill=\"url(#sage_leaf_dark)\"/><path d=\"M785,1925 C736,1865 682,1804 646,1762\" fill=\"none\" stroke=\"#A6C4AA\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M778,1858 C845,1822 906,1748 920,1682 C854,1696 794,1770 778,1858 Z\" fill=\"url(#sage_leaf_light)\"/><path d=\"M778,1858 C824,1802 872,1742 904,1700\" fill=\"none\" stroke=\"#45664F\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M768,1720 C710,1675 668,1598 674,1532 C730,1562 768,1642 768,1720 Z\" fill=\"url(#sage_leaf_light)\"/><path d=\"M765,1632 C812,1585 846,1512 835,1448 C786,1485 758,1558 765,1632 Z\" fill=\"url(#sage_leaf_dark)\"/><path d=\"M765,1585 C740,1515 745,1435 768,1375 C794,1435 794,1515 765,1585 Z\" fill=\"url(#sage_leaf_light)\"/></g><g id=\"BL_Eucalyptus_Branch_Right\" data-name=\"BL Eucalyptus Branch Right\"><path d=\"M1025,2515 C1210,2580 1450,2618 1755,2615 C1820,2614 1880,2608 1940,2600\" fill=\"none\" stroke=\"#45664F\" stroke-width=\"10\" stroke-linecap=\"round\"/><path d=\"M1185,2562 C1215,2488 1295,2418 1365,2405 C1345,2478 1268,2548 1185,2562 Z\" fill=\"url(#sage_leaf_light)\"/><path d=\"M1185,2562 C1245,2512 1304,2458 1348,2422\" fill=\"none\" stroke=\"#45664F\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M1230,2572 C1265,2648 1345,2715 1418,2728 C1398,2652 1318,2585 1230,2572 Z\" fill=\"url(#sage_leaf_dark)\"/><path d=\"M1230,2572 C1292,2622 1352,2674 1398,2710\" fill=\"none\" stroke=\"#A6C4AA\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M1395,2600 C1435,2526 1515,2462 1586,2455 C1562,2528 1482,2592 1395,2600 Z\" fill=\"url(#sage_leaf_dark)\"/><path d=\"M1395,2600 C1458,2552 1520,2502 1566,2470\" fill=\"none\" stroke=\"#A6C4AA\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M1452,2608 C1490,2678 1568,2738 1638,2745 C1615,2674 1538,2616 1452,2608 Z\" fill=\"url(#sage_leaf_light)\"/><path d=\"M1452,2608 C1514,2654 1574,2700 1618,2730\" fill=\"none\" stroke=\"#45664F\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M1615,2614 C1660,2550 1738,2498 1805,2498 C1776,2562 1698,2612 1615,2614 Z\" fill=\"url(#sage_leaf_light)\"/><path d=\"M1678,2614 C1722,2674 1796,2718 1862,2714 C1834,2652 1758,2612 1678,2614 Z\" fill=\"url(#sage_leaf_dark)\"/><path d=\"M1810,2608 C1862,2565 1938,2546 1998,2565 C1946,2608 1872,2626 1810,2608 Z\" fill=\"url(#sage_leaf_light)\"/></g><g id=\"BL_Blush_Peony_Cluster\" data-name=\"BL Blush Peony Cluster\"><g id=\"BL_Rose_Upper\" transform=\"translate(838,2332) scale(0.74)\" data-name=\"BL Rose Upper\"><circle cx=\"0\" cy=\"-58\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"56\" cy=\"-18\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"36\" cy=\"48\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"-36\" cy=\"48\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"-56\" cy=\"-18\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"0\" cy=\"-34\" r=\"46\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"34\" cy=\"14\" r=\"46\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"-34\" cy=\"14\" r=\"46\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"0\" cy=\"-16\" r=\"28\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"16\" cy=\"12\" r=\"28\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"-16\" cy=\"12\" r=\"28\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"0\" cy=\"0\" r=\"18\" fill=\"#F2B8B0\"/><g fill=\"#E6BC5A\"><circle cx=\"0\" cy=\"0\" r=\"7\"/><circle cx=\"13\" cy=\"-8\" r=\"4.5\"/><circle cx=\"-13\" cy=\"-8\" r=\"4.5\"/><circle cx=\"13\" cy=\"10\" r=\"4.5\"/><circle cx=\"-13\" cy=\"10\" r=\"4.5\"/><circle cx=\"0\" cy=\"-15\" r=\"4.5\"/><circle cx=\"0\" cy=\"15\" r=\"4.5\"/></g></g><g id=\"BL_Rose_Right\" transform=\"translate(1156,2580) scale(0.68)\" data-name=\"BL Rose Right\"><circle cx=\"0\" cy=\"-58\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"56\" cy=\"-18\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"36\" cy=\"48\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"-36\" cy=\"48\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"-56\" cy=\"-18\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"0\" cy=\"-34\" r=\"46\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"34\" cy=\"14\" r=\"46\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"-34\" cy=\"14\" r=\"46\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"0\" cy=\"-16\" r=\"28\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"16\" cy=\"12\" r=\"28\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"-16\" cy=\"12\" r=\"28\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"0\" cy=\"0\" r=\"18\" fill=\"#F2B8B0\"/><g fill=\"#E6BC5A\"><circle cx=\"0\" cy=\"0\" r=\"7\"/><circle cx=\"13\" cy=\"-8\" r=\"4.5\"/><circle cx=\"-13\" cy=\"-8\" r=\"4.5\"/><circle cx=\"13\" cy=\"10\" r=\"4.5\"/><circle cx=\"-13\" cy=\"10\" r=\"4.5\"/><circle cx=\"0\" cy=\"-15\" r=\"4.5\"/><circle cx=\"0\" cy=\"15\" r=\"4.5\"/></g></g><g id=\"BL_Rose_Main\" transform=\"translate(972,2488) scale(1.06)\" data-name=\"BL Rose Main\"><circle cx=\"0\" cy=\"-58\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"56\" cy=\"-18\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"36\" cy=\"48\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"-36\" cy=\"48\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"-56\" cy=\"-18\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"0\" cy=\"-38\" r=\"48\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"38\" cy=\"-10\" r=\"48\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"24\" cy=\"34\" r=\"48\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"-24\" cy=\"34\" r=\"48\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"-38\" cy=\"-10\" r=\"48\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"0\" cy=\"-18\" r=\"30\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"18\" cy=\"12\" r=\"30\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"-18\" cy=\"12\" r=\"30\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"0\" cy=\"0\" r=\"20\" fill=\"#F2B8B0\"/><g fill=\"#E6BC5A\"><circle cx=\"0\" cy=\"0\" r=\"7.5\"/><circle cx=\"15\" cy=\"-9\" r=\"4.8\"/><circle cx=\"-15\" cy=\"-9\" r=\"4.8\"/><circle cx=\"15\" cy=\"11\" r=\"4.8\"/><circle cx=\"-15\" cy=\"11\" r=\"4.8\"/><circle cx=\"0\" cy=\"-17\" r=\"4.8\"/><circle cx=\"0\" cy=\"17\" r=\"4.8\"/><circle cx=\"22\" cy=\"1\" r=\"3.6\"/><circle cx=\"-22\" cy=\"1\" r=\"3.6\"/></g></g></g></g><g id=\"TopRight_Botanical_Spray\" transform=\"translate(5334,3000) rotate(180)\" data-name=\"TopRight Botanical Spray\"><g id=\"TR_Gold_Accent_Sprigs\" fill=\"none\" stroke=\"#CFA34F\" stroke-width=\"5\" stroke-linecap=\"round\" data-name=\"TR Gold Accent Sprigs\"><path d=\"M980,2500 C840,2360 720,2140 650,1850\"/><path d=\"M980,2500 C1180,2610 1440,2685 1740,2710\"/><path d=\"M810,2245 C740,2195 695,2135 660,2065\"/><path d=\"M1265,2630 C1345,2680 1430,2715 1520,2735\"/></g><g fill=\"#E5C068\"><circle cx=\"650\" cy=\"1844\" r=\"14\"/><circle cx=\"685\" cy=\"1935\" r=\"11\"/><circle cx=\"660\" cy=\"2060\" r=\"12\"/><circle cx=\"712\" cy=\"2142\" r=\"10\"/><circle cx=\"1745\" cy=\"2710\" r=\"14\"/><circle cx=\"1635\" cy=\"2698\" r=\"11\"/><circle cx=\"1524\" cy=\"2736\" r=\"12\"/><circle cx=\"1415\" cy=\"2696\" r=\"10\"/></g><g id=\"TR_Eucalyptus_Branch_Down\" data-name=\"TR Eucalyptus Branch Down\"><path d=\"M945,2445 C855,2275 795,2040 772,1750 C768,1695 766,1640 765,1585\" fill=\"none\" stroke=\"#45664F\" stroke-width=\"10\" stroke-linecap=\"round\"/><path d=\"M895,2320 C820,2290 735,2215 715,2150 C785,2160 870,2235 895,2320 Z\" fill=\"url(#sage_leaf_dark)\"/><path d=\"M895,2320 C842,2262 780,2205 732,2166\" fill=\"none\" stroke=\"#A6C4AA\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M882,2285 C955,2255 1030,2185 1055,2115 C982,2122 908,2195 882,2285 Z\" fill=\"url(#sage_leaf_light)\"/><path d=\"M882,2285 C936,2232 992,2175 1036,2134\" fill=\"none\" stroke=\"#45664F\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M830,2135 C750,2100 668,2022 652,1952 C724,1965 804,2048 830,2135 Z\" fill=\"url(#sage_leaf_light)\"/><path d=\"M830,2135 C775,2074 714,2012 668,1970\" fill=\"none\" stroke=\"#45664F\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M815,2075 C892,2042 965,1968 985,1898 C912,1908 838,1982 815,2075 Z\" fill=\"url(#sage_leaf_dark)\"/><path d=\"M815,2075 C868,2018 924,1958 968,1916\" fill=\"none\" stroke=\"#A6C4AA\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M785,1925 C712,1888 642,1812 630,1744 C698,1760 765,1840 785,1925 Z\" fill=\"url(#sage_leaf_dark)\"/><path d=\"M785,1925 C736,1865 682,1804 646,1762\" fill=\"none\" stroke=\"#A6C4AA\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M778,1858 C845,1822 906,1748 920,1682 C854,1696 794,1770 778,1858 Z\" fill=\"url(#sage_leaf_light)\"/><path d=\"M778,1858 C824,1802 872,1742 904,1700\" fill=\"none\" stroke=\"#45664F\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M768,1720 C710,1675 668,1598 674,1532 C730,1562 768,1642 768,1720 Z\" fill=\"url(#sage_leaf_light)\"/><path d=\"M765,1632 C812,1585 846,1512 835,1448 C786,1485 758,1558 765,1632 Z\" fill=\"url(#sage_leaf_dark)\"/><path d=\"M765,1585 C740,1515 745,1435 768,1375 C794,1435 794,1515 765,1585 Z\" fill=\"url(#sage_leaf_light)\"/></g><g id=\"TR_Eucalyptus_Branch_Left\" data-name=\"TR Eucalyptus Branch Left\"><path d=\"M1025,2515 C1210,2580 1450,2618 1755,2615 C1820,2614 1880,2608 1940,2600\" fill=\"none\" stroke=\"#45664F\" stroke-width=\"10\" stroke-linecap=\"round\"/><path d=\"M1185,2562 C1215,2488 1295,2418 1365,2405 C1345,2478 1268,2548 1185,2562 Z\" fill=\"url(#sage_leaf_light)\"/><path d=\"M1185,2562 C1245,2512 1304,2458 1348,2422\" fill=\"none\" stroke=\"#45664F\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M1230,2572 C1265,2648 1345,2715 1418,2728 C1398,2652 1318,2585 1230,2572 Z\" fill=\"url(#sage_leaf_dark)\"/><path d=\"M1230,2572 C1292,2622 1352,2674 1398,2710\" fill=\"none\" stroke=\"#A6C4AA\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M1395,2600 C1435,2526 1515,2462 1586,2455 C1562,2528 1482,2592 1395,2600 Z\" fill=\"url(#sage_leaf_dark)\"/><path d=\"M1395,2600 C1458,2552 1520,2502 1566,2470\" fill=\"none\" stroke=\"#A6C4AA\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M1452,2608 C1490,2678 1568,2738 1638,2745 C1615,2674 1538,2616 1452,2608 Z\" fill=\"url(#sage_leaf_light)\"/><path d=\"M1452,2608 C1514,2654 1574,2700 1618,2730\" fill=\"none\" stroke=\"#45664F\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M1615,2614 C1660,2550 1738,2498 1805,2498 C1776,2562 1698,2612 1615,2614 Z\" fill=\"url(#sage_leaf_light)\"/><path d=\"M1678,2614 C1722,2674 1796,2718 1862,2714 C1834,2652 1758,2612 1678,2614 Z\" fill=\"url(#sage_leaf_dark)\"/><path d=\"M1810,2608 C1862,2565 1938,2546 1998,2565 C1946,2608 1872,2626 1810,2608 Z\" fill=\"url(#sage_leaf_light)\"/></g><g id=\"TR_Blush_Peony_Cluster\" data-name=\"TR Blush Peony Cluster\"><g id=\"TR_Rose_Lower\" transform=\"translate(838,2332) scale(0.74)\" data-name=\"TR Rose Lower\"><circle cx=\"0\" cy=\"-58\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"56\" cy=\"-18\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"36\" cy=\"48\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"-36\" cy=\"48\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"-56\" cy=\"-18\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"0\" cy=\"-34\" r=\"46\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"34\" cy=\"14\" r=\"46\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"-34\" cy=\"14\" r=\"46\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"0\" cy=\"-16\" r=\"28\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"16\" cy=\"12\" r=\"28\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"-16\" cy=\"12\" r=\"28\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"0\" cy=\"0\" r=\"18\" fill=\"#F2B8B0\"/><g fill=\"#E6BC5A\"><circle cx=\"0\" cy=\"0\" r=\"7\"/><circle cx=\"13\" cy=\"-8\" r=\"4.5\"/><circle cx=\"-13\" cy=\"-8\" r=\"4.5\"/><circle cx=\"13\" cy=\"10\" r=\"4.5\"/><circle cx=\"-13\" cy=\"10\" r=\"4.5\"/><circle cx=\"0\" cy=\"-15\" r=\"4.5\"/><circle cx=\"0\" cy=\"15\" r=\"4.5\"/></g></g><g id=\"TR_Rose_Left\" transform=\"translate(1156,2580) scale(0.68)\" data-name=\"TR Rose Left\"><circle cx=\"0\" cy=\"-58\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"56\" cy=\"-18\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"36\" cy=\"48\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"-36\" cy=\"48\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"-56\" cy=\"-18\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"0\" cy=\"-34\" r=\"46\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"34\" cy=\"14\" r=\"46\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"-34\" cy=\"14\" r=\"46\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"0\" cy=\"-16\" r=\"28\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"16\" cy=\"12\" r=\"28\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"-16\" cy=\"12\" r=\"28\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"0\" cy=\"0\" r=\"18\" fill=\"#F2B8B0\"/><g fill=\"#E6BC5A\"><circle cx=\"0\" cy=\"0\" r=\"7\"/><circle cx=\"13\" cy=\"-8\" r=\"4.5\"/><circle cx=\"-13\" cy=\"-8\" r=\"4.5\"/><circle cx=\"13\" cy=\"10\" r=\"4.5\"/><circle cx=\"-13\" cy=\"10\" r=\"4.5\"/><circle cx=\"0\" cy=\"-15\" r=\"4.5\"/><circle cx=\"0\" cy=\"15\" r=\"4.5\"/></g></g><g id=\"TR_Rose_Main\" transform=\"translate(972,2488) scale(1.06)\" data-name=\"TR Rose Main\"><circle cx=\"0\" cy=\"-58\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"56\" cy=\"-18\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"36\" cy=\"48\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"-36\" cy=\"48\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"-56\" cy=\"-18\" r=\"68\" fill=\"url(#rose_petal_outer)\"/><circle cx=\"0\" cy=\"-38\" r=\"48\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"38\" cy=\"-10\" r=\"48\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"24\" cy=\"34\" r=\"48\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"-24\" cy=\"34\" r=\"48\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"-38\" cy=\"-10\" r=\"48\" fill=\"url(#rose_petal_mid)\"/><circle cx=\"0\" cy=\"-18\" r=\"30\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"18\" cy=\"12\" r=\"30\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"-18\" cy=\"12\" r=\"30\" fill=\"url(#rose_petal_inner)\"/><circle cx=\"0\" cy=\"0\" r=\"20\" fill=\"#F2B8B0\"/><g fill=\"#E6BC5A\"><circle cx=\"0\" cy=\"0\" r=\"7.5\"/><circle cx=\"15\" cy=\"-9\" r=\"4.8\"/><circle cx=\"-15\" cy=\"-9\" r=\"4.8\"/><circle cx=\"15\" cy=\"11\" r=\"4.8\"/><circle cx=\"-15\" cy=\"11\" r=\"4.8\"/><circle cx=\"0\" cy=\"-17\" r=\"4.8\"/><circle cx=\"0\" cy=\"17\" r=\"4.8\"/><circle cx=\"22\" cy=\"1\" r=\"3.6\"/><circle cx=\"-22\" cy=\"1\" r=\"3.6\"/></g></g></g></g></g></svg>",
+  "totalSvgChars": 20300,
+  "svgTruncated": false
+}

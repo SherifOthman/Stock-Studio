@@ -1,0 +1,961 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T11:33:52.568Z",
+  "project": {
+    "id": "doc_mxcnz0i3_jh21",
+    "name": "Luxury_Metal_Credit_Cards_Fintech_CopySpace_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F4F6FA",
+    "isPattern": false,
+    "updatedAt": 1796611497720,
+    "updatedAtIso": "2026-12-07T02:44:57.720Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 12,
+    "topLevelLayers": [
+      {
+        "id": "BG_Fintech_Studio_Backdrop",
+        "name": "BG Fintech Studio Backdrop",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Gold_Metal_Card",
+        "name": "Hero Gold Metal Card",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Obsidian_Black_Card",
+        "name": "Hero Obsidian Black Card",
+        "childCount": 1
+      },
+      {
+        "id": "FG_Fintech_Security_Badge",
+        "name": "FG Fintech Security Badge",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#64748B",
+      "#E2E8F0",
+      "#CBD5E1",
+      "#785112",
+      "#D9AE54",
+      "#DFB34C",
+      "#0F172A",
+      "#3B2608"
+    ],
+    "svgCharLength": 9682
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F4F6FA"
+  },
+  "layerCount": 12,
+  "layers": [
+    {
+      "id": "BG_Fintech_Studio_Backdrop",
+      "name": "BG Fintech Studio Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "BG_Architectural_Stage",
+        "BG_CopySpace_Accents"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C9A252",
+        "#CBD5E1",
+        "#0F172A",
+        "#C99B3B",
+        "#D4A646",
+        "#64748B",
+        "#FAFBFD",
+        "#EEF2F7",
+        "#E2E8F0",
+        "#E8EEF6",
+        "#D7E0EC"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "BG_Architectural_Stage",
+      "name": "BG Architectural Stage",
+      "parentId": "BG_Fintech_Studio_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C9A252",
+        "#CBD5E1",
+        "#E8EEF6",
+        "#D7E0EC"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "BG_CopySpace_Accents",
+      "name": "BG CopySpace Accents",
+      "parentId": "BG_Fintech_Studio_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F172A",
+        "#C99B3B",
+        "#CBD5E1",
+        "#D4A646",
+        "#64748B"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Hero_Gold_Metal_Card",
+      "name": "Hero Gold Metal Card",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Gold_Card_Transform"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3992.49,
+        "originY": 1227.39
+      },
+      "colors": [
+        "#FFF2BE",
+        "#F2D78C",
+        "#9A6D1C",
+        "#475569",
+        "#64748B",
+        "#E2E8F0",
+        "#5E3E0E",
+        "#1E293B",
+        "#6E4A14",
+        "#3B2608",
+        "#54370C",
+        "#7D5518",
+        "#94A3B8",
+        "#CBD5E1",
+        "#FFFFFF",
+        "#F7DF9E",
+        "#D9AE54",
+        "#B0812B",
+        "#E8C56E",
+        "#F8FAFC"
+      ],
+      "elementCount": 24
+    },
+    {
+      "id": "Gold_Card_Transform",
+      "name": "Gold Card Transform",
+      "parentId": "Hero_Gold_Metal_Card",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Gold_Card_Chassis",
+        "Gold_Card_Chip_And_Details"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3970,
+        "y": 1210,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -13,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF2BE",
+        "#F2D78C",
+        "#9A6D1C",
+        "#475569",
+        "#64748B",
+        "#E2E8F0",
+        "#5E3E0E",
+        "#1E293B",
+        "#6E4A14",
+        "#3B2608",
+        "#54370C",
+        "#7D5518",
+        "#94A3B8",
+        "#CBD5E1",
+        "#FFFFFF",
+        "#F7DF9E",
+        "#D9AE54",
+        "#B0812B",
+        "#E8C56E",
+        "#F8FAFC"
+      ],
+      "elementCount": 24
+    },
+    {
+      "id": "Gold_Card_Chassis",
+      "name": "Gold Card Chassis",
+      "parentId": "Gold_Card_Transform",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF2BE",
+        "#F2D78C",
+        "#9A6D1C",
+        "#F7DF9E",
+        "#D9AE54",
+        "#B0812B",
+        "#E8C56E"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Gold_Card_Chip_And_Details",
+      "name": "Gold Card Chip And Details",
+      "parentId": "Gold_Card_Transform",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#475569",
+        "#64748B",
+        "#E2E8F0",
+        "#5E3E0E",
+        "#1E293B",
+        "#6E4A14",
+        "#3B2608",
+        "#54370C",
+        "#7D5518",
+        "#9A6D1C",
+        "#F8FAFC",
+        "#CBD5E1"
+      ],
+      "elementCount": 20
+    },
+    {
+      "id": "Hero_Obsidian_Black_Card",
+      "name": "Hero Obsidian Black Card",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Black_Card_Transform"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3782.02,
+        "originY": 1812.17
+      },
+      "colors": [
+        "#D9AE54",
+        "#1B2638",
+        "#334155",
+        "#785112",
+        "#F7DF9E",
+        "#DFB34C",
+        "#F8FAFC",
+        "#E2E8F0",
+        "#CBD5E1",
+        "#64748B",
+        "#94A3B8",
+        "#FFFFFF",
+        "#293548",
+        "#131B28",
+        "#0B111A",
+        "#FFF0BC",
+        "#9A6D1C"
+      ],
+      "elementCount": 25
+    },
+    {
+      "id": "Black_Card_Transform",
+      "name": "Black Card Transform",
+      "parentId": "Hero_Obsidian_Black_Card",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Black_Card_Chassis",
+        "Black_Card_Chip_And_Details"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3760,
+        "y": 1790,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -5,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D9AE54",
+        "#1B2638",
+        "#334155",
+        "#785112",
+        "#F7DF9E",
+        "#DFB34C",
+        "#F8FAFC",
+        "#E2E8F0",
+        "#CBD5E1",
+        "#64748B",
+        "#94A3B8",
+        "#FFFFFF",
+        "#293548",
+        "#131B28",
+        "#0B111A",
+        "#FFF0BC",
+        "#9A6D1C"
+      ],
+      "elementCount": 25
+    },
+    {
+      "id": "Black_Card_Chassis",
+      "name": "Black Card Chassis",
+      "parentId": "Black_Card_Transform",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D9AE54",
+        "#1B2638",
+        "#334155",
+        "#293548",
+        "#131B28",
+        "#0B111A"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Black_Card_Chip_And_Details",
+      "name": "Black Card Chip And Details",
+      "parentId": "Black_Card_Transform",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#785112",
+        "#F7DF9E",
+        "#DFB34C",
+        "#F8FAFC",
+        "#D9AE54",
+        "#E2E8F0",
+        "#CBD5E1",
+        "#64748B",
+        "#94A3B8",
+        "#FFF0BC",
+        "#9A6D1C"
+      ],
+      "elementCount": 21
+    },
+    {
+      "id": "FG_Fintech_Security_Badge",
+      "name": "FG Fintech Security Badge",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3840,
+        "originY": 1622
+      },
+      "colors": [
+        "#CBD5E1",
+        "#FFFFFF",
+        "#E2E8F0",
+        "#0F172A",
+        "#DFB34C",
+        "#FFF2BE",
+        "#D4A646"
+      ],
+      "elementCount": 7
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Fintech_Studio_Backdrop",
+      "name": "BG Fintech Studio Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Architectural_Stage",
+      "name": "BG Architectural Stage",
+      "x": 2810,
+      "y": 420,
+      "width": 2160,
+      "height": 2160,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_CopySpace_Accents",
+      "name": "BG CopySpace Accents",
+      "x": 280,
+      "y": 250,
+      "width": 1112,
+      "height": 2483,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Gold_Metal_Card",
+      "name": "Hero Gold Metal Card",
+      "x": 3211,
+      "y": 640,
+      "width": 1563,
+      "height": 1175,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gold_Card_Transform",
+      "name": "Gold Card Transform",
+      "x": 3211,
+      "y": 640,
+      "width": 1563,
+      "height": 1175,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gold_Card_Chassis",
+      "name": "Gold Card Chassis",
+      "x": 3211,
+      "y": 640,
+      "width": 1518,
+      "height": 1140,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gold_Card_Chip_And_Details",
+      "name": "Gold Card Chip And Details",
+      "x": 3354,
+      "y": 752,
+      "width": 1283,
+      "height": 888,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Obsidian_Black_Card",
+      "name": "Hero Obsidian Black Card",
+      "x": 3045,
+      "y": 1304,
+      "width": 1473,
+      "height": 1016,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Black_Card_Transform",
+      "name": "Black Card Transform",
+      "x": 3045,
+      "y": 1304,
+      "width": 1473,
+      "height": 1016,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Black_Card_Chassis",
+      "name": "Black Card Chassis",
+      "x": 3045,
+      "y": 1304,
+      "width": 1429,
+      "height": 971,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Black_Card_Chip_And_Details",
+      "name": "Black Card Chip And Details",
+      "x": 3175,
+      "y": 1405,
+      "width": 1220,
+      "height": 745,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Fintech_Security_Badge",
+      "name": "FG Fintech Security Badge",
+      "x": 2850,
+      "y": 710,
+      "width": 1980,
+      "height": 1824,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Fintech_Studio_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Architectural_Stage",
+        "x": 2810,
+        "y": 420,
+        "width": 2160,
+        "height": 2160,
+        "right": 4970,
+        "bottom": 2580,
+        "cx": 3890,
+        "cy": 1500
+      },
+      {
+        "id": "BG_CopySpace_Accents",
+        "x": 280,
+        "y": 250,
+        "width": 1112,
+        "height": 2483,
+        "right": 1392,
+        "bottom": 2733,
+        "cx": 836,
+        "cy": 1492
+      },
+      {
+        "id": "Hero_Gold_Metal_Card",
+        "x": 3211,
+        "y": 640,
+        "width": 1563,
+        "height": 1175,
+        "right": 4774,
+        "bottom": 1815,
+        "cx": 3993,
+        "cy": 1228
+      },
+      {
+        "id": "Gold_Card_Transform",
+        "x": 3211,
+        "y": 640,
+        "width": 1563,
+        "height": 1175,
+        "right": 4774,
+        "bottom": 1815,
+        "cx": 3993,
+        "cy": 1228
+      },
+      {
+        "id": "Gold_Card_Chassis",
+        "x": 3211,
+        "y": 640,
+        "width": 1518,
+        "height": 1140,
+        "right": 4729,
+        "bottom": 1780,
+        "cx": 3970,
+        "cy": 1210
+      },
+      {
+        "id": "Gold_Card_Chip_And_Details",
+        "x": 3354,
+        "y": 752,
+        "width": 1283,
+        "height": 888,
+        "right": 4637,
+        "bottom": 1640,
+        "cx": 3996,
+        "cy": 1196
+      },
+      {
+        "id": "Hero_Obsidian_Black_Card",
+        "x": 3045,
+        "y": 1304,
+        "width": 1473,
+        "height": 1016,
+        "right": 4518,
+        "bottom": 2320,
+        "cx": 3782,
+        "cy": 1812
+      },
+      {
+        "id": "Black_Card_Transform",
+        "x": 3045,
+        "y": 1304,
+        "width": 1473,
+        "height": 1016,
+        "right": 4518,
+        "bottom": 2320,
+        "cx": 3782,
+        "cy": 1812
+      },
+      {
+        "id": "Black_Card_Chassis",
+        "x": 3045,
+        "y": 1304,
+        "width": 1429,
+        "height": 971,
+        "right": 4474,
+        "bottom": 2275,
+        "cx": 3760,
+        "cy": 1790
+      },
+      {
+        "id": "Black_Card_Chip_And_Details",
+        "x": 3175,
+        "y": 1405,
+        "width": 1220,
+        "height": 745,
+        "right": 4395,
+        "bottom": 2150,
+        "cx": 3785,
+        "cy": 1778
+      },
+      {
+        "id": "FG_Fintech_Security_Badge",
+        "x": 2850,
+        "y": 710,
+        "width": 1980,
+        "height": 1824,
+        "right": 4830,
+        "bottom": 2534,
+        "cx": 3840,
+        "cy": 1622
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Gold_Card_Chassis",
+        "layerB": "Black_Card_Chassis",
+        "overlapPct": 43.3,
+        "intersectedBox": {
+          "x": 3211,
+          "y": 1304,
+          "width": 1263,
+          "height": 476
+        }
+      },
+      {
+        "layerA": "Gold_Card_Chassis",
+        "layerB": "Black_Card_Chip_And_Details",
+        "overlapPct": 48.9,
+        "intersectedBox": {
+          "x": 3211,
+          "y": 1405,
+          "width": 1184,
+          "height": 375
+        }
+      },
+      {
+        "layerA": "Gold_Card_Chassis",
+        "layerB": "FG_Fintech_Security_Badge",
+        "overlapPct": 93.9,
+        "intersectedBox": {
+          "x": 3211,
+          "y": 710,
+          "width": 1518,
+          "height": 1070
+        }
+      },
+      {
+        "layerA": "Gold_Card_Chip_And_Details",
+        "layerB": "Black_Card_Chassis",
+        "overlapPct": 33,
+        "intersectedBox": {
+          "x": 3354,
+          "y": 1304,
+          "width": 1120,
+          "height": 336
+        }
+      },
+      {
+        "layerA": "Gold_Card_Chip_And_Details",
+        "layerB": "Black_Card_Chip_And_Details",
+        "overlapPct": 26.9,
+        "intersectedBox": {
+          "x": 3354,
+          "y": 1405,
+          "width": 1041,
+          "height": 235
+        }
+      },
+      {
+        "layerA": "Gold_Card_Chip_And_Details",
+        "layerB": "FG_Fintech_Security_Badge",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3354,
+          "y": 752,
+          "width": 1283,
+          "height": 888
+        }
+      },
+      {
+        "layerA": "Black_Card_Chassis",
+        "layerB": "FG_Fintech_Security_Badge",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3045,
+          "y": 1304,
+          "width": 1429,
+          "height": 971
+        }
+      },
+      {
+        "layerA": "Black_Card_Chip_And_Details",
+        "layerB": "FG_Fintech_Security_Badge",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3175,
+          "y": 1405,
+          "width": 1220,
+          "height": 745
+        }
+      }
+    ],
+    "occlusions": [
+      {
+        "upperLayer": "FG_Fintech_Security_Badge",
+        "lowerLayer": "Gold_Card_Chassis",
+        "coveredPct": 93.9
+      },
+      {
+        "upperLayer": "FG_Fintech_Security_Badge",
+        "lowerLayer": "Gold_Card_Chip_And_Details",
+        "coveredPct": 100
+      },
+      {
+        "upperLayer": "FG_Fintech_Security_Badge",
+        "lowerLayer": "Black_Card_Chassis",
+        "coveredPct": 100
+      },
+      {
+        "upperLayer": "FG_Fintech_Security_Badge",
+        "lowerLayer": "Black_Card_Chip_And_Details",
+        "coveredPct": 100
+      }
+    ],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Gold_Card_Transform",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <rect> in Gold_Card_Transform. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Black_Card_Transform",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <rect> in Black_Card_Transform. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Gold_Card_Chassis",
+        "message": "Foreground layers \"Gold_Card_Chassis\" and \"Black_Card_Chassis\" overlap by 43.3%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Gold_Card_Chassis",
+        "message": "Foreground layers \"Gold_Card_Chassis\" and \"Black_Card_Chip_And_Details\" overlap by 48.9%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Gold_Card_Chassis",
+        "message": "Foreground layers \"Gold_Card_Chassis\" and \"FG_Fintech_Security_Badge\" overlap by 93.9%. Verify intentional layering."
+      },
+      {
+        "id": "hint_4",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Gold_Card_Chip_And_Details",
+        "message": "Foreground layers \"Gold_Card_Chip_And_Details\" and \"Black_Card_Chassis\" overlap by 33%. Verify intentional layering."
+      },
+      {
+        "id": "hint_5",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Gold_Card_Chip_And_Details",
+        "message": "Foreground layers \"Gold_Card_Chip_And_Details\" and \"Black_Card_Chip_And_Details\" overlap by 26.9%. Verify intentional layering."
+      },
+      {
+        "id": "hint_6",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Gold_Card_Chip_And_Details",
+        "message": "Foreground layers \"Gold_Card_Chip_And_Details\" and \"FG_Fintech_Security_Badge\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_7",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Black_Card_Chassis",
+        "message": "Foreground layers \"Black_Card_Chassis\" and \"FG_Fintech_Security_Badge\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_8",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Black_Card_Chip_And_Details",
+        "message": "Foreground layers \"Black_Card_Chip_And_Details\" and \"FG_Fintech_Security_Badge\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_9",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "FG_Fintech_Security_Badge",
+        "message": "Upper layer \"FG_Fintech_Security_Badge\" covers 93.9% of \"Gold_Card_Chassis\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_10",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "FG_Fintech_Security_Badge",
+        "message": "Upper layer \"FG_Fintech_Security_Badge\" covers 100% of \"Gold_Card_Chip_And_Details\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_11",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "FG_Fintech_Security_Badge",
+        "message": "Upper layer \"FG_Fintech_Security_Badge\" covers 100% of \"Black_Card_Chassis\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_12",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "FG_Fintech_Security_Badge",
+        "message": "Upper layer \"FG_Fintech_Security_Badge\" covers 100% of \"Black_Card_Chip_And_Details\". Check Z-order if unintended."
+      }
+    ],
+    "summary": "2 critical blockers",
+    "checkedAt": 1796729632461,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 2,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 5,
+    "checkedLayerCount": 12,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 12 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"ccBgGrad\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n  <stop offset=\"0%\" stop-color=\"#FAFBFD\" stop-opacity=\"1\"/>\n  <stop offset=\"60%\" stop-color=\"#EEF2F7\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#E2E8F0\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"ccStageRing\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n  <stop offset=\"0%\" stop-color=\"#E8EEF6\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#D7E0EC\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"ccGoldCardGrad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n  <stop offset=\"0%\" stop-color=\"#F7DF9E\" stop-opacity=\"1\"/>\n  <stop offset=\"32%\" stop-color=\"#D9AE54\" stop-opacity=\"1\"/>\n  <stop offset=\"66%\" stop-color=\"#B0812B\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#E8C56E\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"ccBlackCardGrad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n  <stop offset=\"0%\" stop-color=\"#293548\" stop-opacity=\"1\"/>\n  <stop offset=\"44%\" stop-color=\"#131B28\" stop-opacity=\"1\"/>\n  <stop offset=\"80%\" stop-color=\"#0B111A\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#1B2638\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"ccChipGold\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n  <stop offset=\"0%\" stop-color=\"#FFF0BC\" stop-opacity=\"1\"/>\n  <stop offset=\"45%\" stop-color=\"#DFB34C\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#9A6D1C\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"ccChipSilver\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n  <stop offset=\"0%\" stop-color=\"#F8FAFC\" stop-opacity=\"1\"/>\n  <stop offset=\"50%\" stop-color=\"#CBD5E1\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#64748B\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"ccShadow_Multiply\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n  <stop offset=\"0%\" stop-color=\"#94A3B8\" stop-opacity=\"1\"/>\n  <stop offset=\"70%\" stop-color=\"#CBD5E1\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/>\n</linearGradient></defs>\n  \n<g id=\"BG_Fintech_Studio_Backdrop\" data-name=\"BG Fintech Studio Backdrop\" data-vm-role=\"backdrop\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#ccBgGrad)\"/><g id=\"BG_Architectural_Stage\" data-name=\"BG Architectural Stage\">\n  <circle cx=\"3890\" cy=\"1500\" r=\"1080\" fill=\"url(#ccStageRing)\"/>\n  <circle cx=\"3890\" cy=\"1500\" r=\"990\" fill=\"none\" stroke=\"#C9A252\" stroke-width=\"3\"/>\n  <circle cx=\"3890\" cy=\"1500\" r=\"1028\" fill=\"none\" stroke=\"#CBD5E1\" stroke-width=\"2\" stroke-dasharray=\"14 16\"/>\n</g><g id=\"BG_CopySpace_Accents\" data-name=\"BG CopySpace Accents\">\n  <rect x=\"280\" y=\"250\" width=\"220\" height=\"16\" rx=\"8\" fill=\"#0F172A\"/>\n  <rect x=\"524\" y=\"253\" width=\"110\" height=\"10\" rx=\"5\" fill=\"#C99B3B\"/>\n  <rect x=\"280\" y=\"2720\" width=\"960\" height=\"3\" fill=\"#CBD5E1\"/>\n  <circle cx=\"1296\" cy=\"2721\" r=\"12\" fill=\"#0F172A\"/>\n  <circle cx=\"1338\" cy=\"2721\" r=\"12\" fill=\"#D4A646\"/>\n  <circle cx=\"1380\" cy=\"2721\" r=\"12\" fill=\"#64748B\"/>\n</g></g><g id=\"Hero_Gold_Metal_Card\" data-name=\"Hero Gold Metal Card\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3992.49\" data-vm-oy=\"1227.39\"><g id=\"Gold_Card_Transform\" data-name=\"Gold Card Transform\" transform=\"translate(3970, 1210) rotate(-13)\">\n  <rect id=\"Gold_Card_Shadow_Multiply\" x=\"-644\" y=\"-384\" width=\"1360\" height=\"856\" rx=\"50\" fill=\"url(#ccShadow_Multiply)\" style=\"mix-blend-mode: multiply\"/>\n  <g id=\"Gold_Card_Chassis\" data-name=\"Gold Card Chassis\">\n    <rect x=\"-680\" y=\"-428\" width=\"1360\" height=\"856\" rx=\"50\" fill=\"url(#ccGoldCardGrad)\" stroke=\"#FFF2BE\" stroke-width=\"5\"/>\n    <polygon points=\"-240,-425 220,-425 -120,425 -520,425\" fill=\"#F2D78C\"/>\n    <rect x=\"-646\" y=\"-394\" width=\"1292\" height=\"788\" rx=\"34\" fill=\"none\" stroke=\"#9A6D1C\" stroke-width=\"2\"/>\n  </g>\n  <g id=\"Gold_Card_Chip_And_Details\" data-name=\"Gold Card Chip And Details\">\n    <rect x=\"-560\" y=\"-134\" width=\"174\" height=\"132\" rx=\"22\" fill=\"url(#ccChipSilver)\" stroke=\"#475569\" stroke-width=\"4\"/>\n    <line x1=\"-560\" y1=\"-90\" x2=\"-386\" y2=\"-90\" stroke=\"#64748B\" stroke-width=\"4\"/>\n    <line x1=\"-560\" y1=\"-46\" x2=\"-386\" y2=\"-46\" stroke=\"#64748B\" stroke-width=\"4\"/>\n    <line x1=\"-502\" y1=\"-134\" x2=\"-502\" y2=\"-2\" stroke=\"#64748B\" stroke-width=\"4\"/>\n    <line x1=\"-444\" y1=\"-134\" x2=\"-444\" y2=\"-2\" stroke=\"#64748B\" stroke-width=\"4\"/>\n    <rect x=\"-502\" y=\"-90\" width=\"58\" height=\"44\" rx=\"6\" fill=\"#E2E8F0\" stroke=\"#64748B\" stroke-width=\"4\"/>\n\n    <path d=\"M -322,-94 C -306,-78 -306,-56 -322,-40\" fill=\"none\" stroke=\"#5E3E0E\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n    <path d=\"M -296,-114 C -270,-88 -270,-46 -296,-20\" fill=\"none\" stroke=\"#5E3E0E\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n    <path d=\"M -270,-134 C -234,-98 -234,-36 -270,0\" fill=\"none\" stroke=\"#5E3E0E\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n\n    <polygon points=\"528,-336 544,-298 582,-282 544,-266 528,-228 512,-266 474,-282 512,-298\" fill=\"#1E293B\"/>\n    <rect x=\"-560\" y=\"-314\" width=\"260\" height=\"28\" rx=\"14\" fill=\"#1E293B\"/>\n    <rect x=\"-560\" y=\"-268\" width=\"150\" height=\"14\" rx=\"7\" fill=\"#6E4A14\"/>\n\n    <rect x=\"-560\" y=\"96\" width=\"210\" height=\"24\" rx=\"12\" fill=\"#3B2608\"/>\n    <rect x=\"-310\" y=\"96\" width=\"210\" height=\"24\" rx=\"12\" fill=\"#3B2608\"/>\n    <rect x=\"-60\" y=\"96\" width=\"210\" height=\"24\" rx=\"12\" fill=\"#3B2608\"/>\n    <rect x=\"190\" y=\"96\" width=\"210\" height=\"24\" rx=\"12\" fill=\"#3B2608\"/>\n\n    <rect x=\"-560\" y=\"254\" width=\"320\" height=\"22\" rx=\"11\" fill=\"#54370C\"/>\n    <rect x=\"-560\" y=\"298\" width=\"180\" height=\"14\" rx=\"7\" fill=\"#7D5518\"/>\n    <circle cx=\"486\" cy=\"276\" r=\"56\" fill=\"#1E293B\"/>\n    <circle cx=\"552\" cy=\"276\" r=\"56\" fill=\"#9A6D1C\"/>\n  </g>\n</g></g><g id=\"Hero_Obsidian_Black_Card\" data-name=\"Hero Obsidian Black Card\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3782.02\" data-vm-oy=\"1812.17\"><g id=\"Black_Card_Transform\" data-name=\"Black Card Transform\" transform=\"translate(3760, 1790) rotate(-5)\">\n  <rect id=\"Black_Card_Shadow_Multiply\" x=\"-640\" y=\"-380\" width=\"1360\" height=\"856\" rx=\"50\" fill=\"url(#ccShadow_Multiply)\" style=\"mix-blend-mode: multiply\"/>\n  <g id=\"Black_Card_Chassis\" data-name=\"Black Card Chassis\">\n    <rect x=\"-680\" y=\"-428\" width=\"1360\" height=\"856\" rx=\"50\" fill=\"url(#ccBlackCardGrad)\" stroke=\"#D9AE54\" stroke-width=\"5\"/>\n    <polygon points=\"-280,-425 180,-425 -180,425 -560,425\" fill=\"#1B2638\"/>\n    <rect x=\"-646\" y=\"-394\" width=\"1292\" height=\"788\" rx=\"34\" fill=\"none\" stroke=\"#334155\" stroke-width=\"2\"/>\n  </g>\n  <g id=\"Black_Card_Chip_And_Details\" data-name=\"Black Card Chip And Details\">\n    <rect x=\"-560\" y=\"-134\" width=\"174\" height=\"132\" rx=\"22\" fill=\"url(#ccChipGold)\" stroke=\"#785112\" stroke-width=\"4\"/>\n    <line x1=\"-560\" y1=\"-90\" x2=\"-386\" y2=\"-90\" stroke=\"#785112\" stroke-width=\"4\"/>\n    <line x1=\"-560\" y1=\"-46\" x2=\"-386\" y2=\"-46\" stroke=\"#785112\" stroke-width=\"4\"/>\n    <line x1=\"-502\" y1=\"-134\" x2=\"-502\" y2=\"-2\" stroke=\"#785112\" stroke-width=\"4\"/>\n    <line x1=\"-444\" y1=\"-134\" x2=\"-444\" y2=\"-2\" stroke=\"#785112\" stroke-width=\"4\"/>\n    <rect x=\"-502\" y=\"-90\" width=\"58\" height=\"44\" rx=\"6\" fill=\"#F7DF9E\" stroke=\"#785112\" stroke-width=\"4\"/>\n\n    <path d=\"M -322,-94 C -306,-78 -306,-56 -322,-40\" fill=\"none\" stroke=\"#DFB34C\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n    <path d=\"M -296,-114 C -270,-88 -270,-46 -296,-20\" fill=\"none\" stroke=\"#DFB34C\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n    <path d=\"M -270,-134 C -234,-98 -234,-36 -270,0\" fill=\"none\" stroke=\"#DFB34C\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n\n    <polygon points=\"528,-336 544,-298 582,-282 544,-266 528,-228 512,-266 474,-282 512,-298\" fill=\"url(#ccChipGold)\"/>\n    <rect x=\"-560\" y=\"-314\" width=\"280\" height=\"28\" rx=\"14\" fill=\"#F8FAFC\"/>\n    <rect x=\"-560\" y=\"-268\" width=\"160\" height=\"14\" rx=\"7\" fill=\"#D9AE54\"/>\n\n    <rect x=\"-560\" y=\"96\" width=\"210\" height=\"24\" rx=\"12\" fill=\"#E2E8F0\"/>\n    <rect x=\"-310\" y=\"96\" width=\"210\" height=\"24\" rx=\"12\" fill=\"#E2E8F0\"/>\n    <rect x=\"-60\" y=\"96\" width=\"210\" height=\"24\" rx=\"12\" fill=\"#E2E8F0\"/>\n    <rect x=\"190\" y=\"96\" width=\"210\" height=\"24\" rx=\"12\" fill=\"#D9AE54\"/>\n\n    <rect x=\"-560\" y=\"254\" width=\"320\" height=\"22\" rx=\"11\" fill=\"#CBD5E1\"/>\n    <rect x=\"-560\" y=\"298\" width=\"180\" height=\"14\" rx=\"7\" fill=\"#64748B\"/>\n    <circle cx=\"486\" cy=\"276\" r=\"56\" fill=\"#D9AE54\"/>\n    <circle cx=\"552\" cy=\"276\" r=\"56\" fill=\"#94A3B8\"/>\n    <path d=\"M 519,231 C 533,242 542,258 542,276 C 542,294 533,310 519,321 C 505,310 496,294 496,276 C 496,258 505,242 519,231 Z\" fill=\"#F7DF9E\"/>\n  </g>\n</g></g><g id=\"FG_Fintech_Security_Badge\" data-name=\"FG Fintech Security Badge\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3840\" data-vm-oy=\"1622\"><circle cx=\"2978\" cy=\"1442\" r=\"118\" fill=\"#CBD5E1\"/><circle cx=\"2968\" cy=\"1430\" r=\"118\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><circle cx=\"2968\" cy=\"1430\" r=\"88\" fill=\"#0F172A\"/><path d=\"M 2968,1374 L 3018,1394 L 3018,1434 C 3018,1468 2996,1492 2968,1504 C 2940,1492 2918,1468 2918,1434 L 2918,1394 Z\" fill=\"none\" stroke=\"#DFB34C\" stroke-width=\"10\" stroke-linejoin=\"round\"/><path d=\"M 2948,1434 L 2962,1448 L 2990,1418\" fill=\"none\" stroke=\"#FFF2BE\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><polygon points=\"4790,710 4802,738 4830,750 4802,762 4790,790 4778,762 4750,750 4778,738\" fill=\"#D4A646\"/><polygon points=\"3190,2470 3200,2492 3222,2502 3200,2512 3190,2534 3180,2512 3158,2502 3180,2492\" fill=\"#0F172A\"/></g></svg>",
+  "totalSvgChars": 9682,
+  "svgTruncated": false
+}

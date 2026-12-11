@@ -1,0 +1,940 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T14:35:32.060Z",
+  "project": {
+    "id": "doc_mx87snwp_s9bw",
+    "name": "Technical_Blueprint_Architecture_Grid_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0F3D75",
+    "isPattern": false,
+    "updatedAt": 1796342373901,
+    "updatedAtIso": "2026-12-03T23:59:33.901Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 12,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Architectural_Blueprint_Drafting",
+        "name": "Hero_Architectural_Blueprint_Drafting",
+        "childCount": 3
+      },
+      {
+        "id": "FG_Blueprint_TitleBlock_And_Frame",
+        "name": "FG_Blueprint_TitleBlock_And_Frame",
+        "childCount": 4
+      }
+    ],
+    "dominantColors": [
+      "#67E8F9",
+      "#BAE0FD",
+      "#FFFFFF",
+      "#7CC0F5",
+      "#145091",
+      "#0E3B6E",
+      "#082347",
+      "#3B82C4"
+    ],
+    "svgCharLength": 7326
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0F3D75"
+  },
+  "layerCount": 12,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Blueprint_Fine_Grid",
+        "Blueprint_Major_Axes"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#3B82C4",
+        "#7CC0F5",
+        "#145091",
+        "#0E3B6E",
+        "#082347"
+      ],
+      "elementCount": 33
+    },
+    {
+      "id": "Blueprint_Fine_Grid",
+      "name": "Blueprint Fine Grid",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#3B82C4"
+      ],
+      "elementCount": 26
+    },
+    {
+      "id": "Blueprint_Major_Axes",
+      "name": "Blueprint Major Axes",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#7CC0F5"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Hero_Architectural_Blueprint_Drafting",
+      "name": "Hero_Architectural_Blueprint_Drafting",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "CAD_Compass_And_Arcs",
+        "Architectural_Elevation_Wireframe",
+        "CAD_Dimension_Lines_And_Callouts"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4110,
+        "originY": 1482.5
+      },
+      "colors": [
+        "#9AD2FC",
+        "#FFFFFF",
+        "#1D68B3",
+        "#2A7AC9",
+        "#BAE0FD",
+        "#67E8F9"
+      ],
+      "elementCount": 36
+    },
+    {
+      "id": "CAD_Compass_And_Arcs",
+      "name": "CAD Compass And Arcs",
+      "parentId": "Hero_Architectural_Blueprint_Drafting",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#9AD2FC"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Architectural_Elevation_Wireframe",
+      "name": "Architectural Elevation Wireframe",
+      "parentId": "Hero_Architectural_Blueprint_Drafting",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#1D68B3",
+        "#2A7AC9",
+        "#BAE0FD",
+        "#67E8F9"
+      ],
+      "elementCount": 16
+    },
+    {
+      "id": "CAD_Dimension_Lines_And_Callouts",
+      "name": "CAD Dimension Lines And Callouts",
+      "parentId": "Hero_Architectural_Blueprint_Drafting",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#67E8F9"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "FG_Blueprint_TitleBlock_And_Frame",
+      "name": "FG_Blueprint_TitleBlock_And_Frame",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Outer_Drafting_Border",
+        "Corner_Registration_Crosshairs",
+        "Drafting_Title_Block_BottomRight",
+        "TopLeft_Tech_Scale_Bar"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E0F2FE",
+        "#67E8F9",
+        "#BAE0FD",
+        "#0A2B54",
+        "#7CC0F5",
+        "#FFFFFF"
+      ],
+      "elementCount": 19
+    },
+    {
+      "id": "Outer_Drafting_Border",
+      "name": "Outer Drafting Border",
+      "parentId": "FG_Blueprint_TitleBlock_And_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E0F2FE"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Corner_Registration_Crosshairs",
+      "name": "Corner Registration Crosshairs",
+      "parentId": "FG_Blueprint_TitleBlock_And_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#67E8F9"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Drafting_Title_Block_BottomRight",
+      "name": "Drafting Title Block BottomRight",
+      "parentId": "FG_Blueprint_TitleBlock_And_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#BAE0FD",
+        "#0A2B54",
+        "#67E8F9",
+        "#7CC0F5"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "TopLeft_Tech_Scale_Bar",
+      "name": "TopLeft Tech Scale Bar",
+      "parentId": "FG_Blueprint_TitleBlock_And_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#67E8F9",
+        "#FFFFFF"
+      ],
+      "elementCount": 2
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Blueprint_Fine_Grid",
+      "name": "Blueprint Fine Grid",
+      "x": 200,
+      "y": 200,
+      "width": 4934,
+      "height": 2600,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Blueprint_Major_Axes",
+      "name": "Blueprint Major Axes",
+      "x": 200,
+      "y": 200,
+      "width": 4934,
+      "height": 2600,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Architectural_Blueprint_Drafting",
+      "name": "Hero_Architectural_Blueprint_Drafting",
+      "x": 3220,
+      "y": 580,
+      "width": 1780,
+      "height": 1805,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "CAD_Compass_And_Arcs",
+      "name": "CAD Compass And Arcs",
+      "x": 3320,
+      "y": 580,
+      "width": 1600,
+      "height": 1600,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Architectural_Elevation_Wireframe",
+      "name": "Architectural Elevation Wireframe",
+      "x": 3220,
+      "y": 680,
+      "width": 1780,
+      "height": 1540,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "CAD_Dimension_Lines_And_Callouts",
+      "name": "CAD Dimension Lines And Callouts",
+      "x": 3411,
+      "y": 671,
+      "width": 1589,
+      "height": 1714,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Blueprint_TitleBlock_And_Frame",
+      "name": "FG_Blueprint_TitleBlock_And_Frame",
+      "x": 160,
+      "y": 160,
+      "width": 5014,
+      "height": 2680,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Outer_Drafting_Border",
+      "name": "Outer Drafting Border",
+      "x": 160,
+      "y": 160,
+      "width": 5014,
+      "height": 2680,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Corner_Registration_Crosshairs",
+      "name": "Corner Registration Crosshairs",
+      "x": 255,
+      "y": 245,
+      "width": 4824,
+      "height": 2510,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Drafting_Title_Block_BottomRight",
+      "name": "Drafting Title Block BottomRight",
+      "x": 3780,
+      "y": 2530,
+      "width": 1358,
+      "height": 274,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TopLeft_Tech_Scale_Bar",
+      "name": "TopLeft Tech Scale Bar",
+      "x": 370,
+      "y": 268,
+      "width": 495,
+      "height": 18,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Blueprint_Fine_Grid",
+        "x": 200,
+        "y": 200,
+        "width": 4934,
+        "height": 2600,
+        "right": 5134,
+        "bottom": 2800,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Blueprint_Major_Axes",
+        "x": 200,
+        "y": 200,
+        "width": 4934,
+        "height": 2600,
+        "right": 5134,
+        "bottom": 2800,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Architectural_Blueprint_Drafting",
+        "x": 3220,
+        "y": 580,
+        "width": 1780,
+        "height": 1805,
+        "right": 5000,
+        "bottom": 2385,
+        "cx": 4110,
+        "cy": 1483
+      },
+      {
+        "id": "CAD_Compass_And_Arcs",
+        "x": 3320,
+        "y": 580,
+        "width": 1600,
+        "height": 1600,
+        "right": 4920,
+        "bottom": 2180,
+        "cx": 4120,
+        "cy": 1380
+      },
+      {
+        "id": "Architectural_Elevation_Wireframe",
+        "x": 3220,
+        "y": 680,
+        "width": 1780,
+        "height": 1540,
+        "right": 5000,
+        "bottom": 2220,
+        "cx": 4110,
+        "cy": 1450
+      },
+      {
+        "id": "CAD_Dimension_Lines_And_Callouts",
+        "x": 3411,
+        "y": 671,
+        "width": 1589,
+        "height": 1714,
+        "right": 5000,
+        "bottom": 2385,
+        "cx": 4206,
+        "cy": 1528
+      },
+      {
+        "id": "FG_Blueprint_TitleBlock_And_Frame",
+        "x": 160,
+        "y": 160,
+        "width": 5014,
+        "height": 2680,
+        "right": 5174,
+        "bottom": 2840,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Outer_Drafting_Border",
+        "x": 160,
+        "y": 160,
+        "width": 5014,
+        "height": 2680,
+        "right": 5174,
+        "bottom": 2840,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Corner_Registration_Crosshairs",
+        "x": 255,
+        "y": 245,
+        "width": 4824,
+        "height": 2510,
+        "right": 5079,
+        "bottom": 2755,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Drafting_Title_Block_BottomRight",
+        "x": 3780,
+        "y": 2530,
+        "width": 1358,
+        "height": 274,
+        "right": 5138,
+        "bottom": 2804,
+        "cx": 4459,
+        "cy": 2667
+      },
+      {
+        "id": "TopLeft_Tech_Scale_Bar",
+        "x": 370,
+        "y": 268,
+        "width": 495,
+        "height": 18,
+        "right": 865,
+        "bottom": 286,
+        "cx": 618,
+        "cy": 277
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "CAD_Compass_And_Arcs",
+        "layerB": "Outer_Drafting_Border",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3320,
+          "y": 580,
+          "width": 1600,
+          "height": 1600
+        }
+      },
+      {
+        "layerA": "CAD_Compass_And_Arcs",
+        "layerB": "Corner_Registration_Crosshairs",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3320,
+          "y": 580,
+          "width": 1600,
+          "height": 1600
+        }
+      },
+      {
+        "layerA": "Architectural_Elevation_Wireframe",
+        "layerB": "Outer_Drafting_Border",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3220,
+          "y": 680,
+          "width": 1780,
+          "height": 1540
+        }
+      },
+      {
+        "layerA": "Architectural_Elevation_Wireframe",
+        "layerB": "Corner_Registration_Crosshairs",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3220,
+          "y": 680,
+          "width": 1780,
+          "height": 1540
+        }
+      },
+      {
+        "layerA": "CAD_Dimension_Lines_And_Callouts",
+        "layerB": "Outer_Drafting_Border",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3411,
+          "y": 671,
+          "width": 1589,
+          "height": 1714
+        }
+      },
+      {
+        "layerA": "CAD_Dimension_Lines_And_Callouts",
+        "layerB": "Corner_Registration_Crosshairs",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3411,
+          "y": 671,
+          "width": 1589,
+          "height": 1714
+        }
+      }
+    ],
+    "occlusions": [
+      {
+        "upperLayer": "Outer_Drafting_Border",
+        "lowerLayer": "CAD_Compass_And_Arcs",
+        "coveredPct": 100
+      },
+      {
+        "upperLayer": "Corner_Registration_Crosshairs",
+        "lowerLayer": "CAD_Compass_And_Arcs",
+        "coveredPct": 100
+      },
+      {
+        "upperLayer": "Outer_Drafting_Border",
+        "lowerLayer": "Architectural_Elevation_Wireframe",
+        "coveredPct": 100
+      },
+      {
+        "upperLayer": "Corner_Registration_Crosshairs",
+        "lowerLayer": "Architectural_Elevation_Wireframe",
+        "coveredPct": 100
+      },
+      {
+        "upperLayer": "Outer_Drafting_Border",
+        "lowerLayer": "CAD_Dimension_Lines_And_Callouts",
+        "coveredPct": 100
+      },
+      {
+        "upperLayer": "Corner_Registration_Crosshairs",
+        "lowerLayer": "CAD_Dimension_Lines_And_Callouts",
+        "coveredPct": 100
+      }
+    ],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Blueprint_Fine_Grid",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.34\") on <g> in Blueprint_Fine_Grid. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Blueprint_Major_Axes",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.42\") on <g> in Blueprint_Major_Axes. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CAD_Compass_And_Arcs",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.58\") on <circle> in CAD_Compass_And_Arcs. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CAD_Compass_And_Arcs",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.72\") on <circle> in CAD_Compass_And_Arcs. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CAD_Compass_And_Arcs",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.55\") on <circle> in CAD_Compass_And_Arcs. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CAD_Compass_And_Arcs",
+        "elementTag": "line",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.52\") on <line> in CAD_Compass_And_Arcs. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CAD_Compass_And_Arcs",
+        "elementTag": "line",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.52\") on <line> in CAD_Compass_And_Arcs. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CAD_Compass_And_Arcs",
+        "elementTag": "line",
+        "elementIndex": 5,
+        "message": "Banned live transparency (opacity=\"0.45\") on <line> in CAD_Compass_And_Arcs. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CAD_Compass_And_Arcs",
+        "elementTag": "line",
+        "elementIndex": 6,
+        "message": "Banned live transparency (opacity=\"0.45\") on <line> in CAD_Compass_And_Arcs. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_10",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Architectural_Elevation_Wireframe",
+        "elementTag": "rect",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.28\") on <rect> in Architectural_Elevation_Wireframe. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_11",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Architectural_Elevation_Wireframe",
+        "elementTag": "rect",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.24\") on <rect> in Architectural_Elevation_Wireframe. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_12",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Outer_Drafting_Border",
+        "elementTag": "rect",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.65\") on <rect> in Outer_Drafting_Border. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "CAD_Compass_And_Arcs",
+        "message": "Foreground layers \"CAD_Compass_And_Arcs\" and \"Outer_Drafting_Border\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "CAD_Compass_And_Arcs",
+        "message": "Foreground layers \"CAD_Compass_And_Arcs\" and \"Corner_Registration_Crosshairs\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Architectural_Elevation_Wireframe",
+        "message": "Foreground layers \"Architectural_Elevation_Wireframe\" and \"Outer_Drafting_Border\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_4",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Architectural_Elevation_Wireframe",
+        "message": "Foreground layers \"Architectural_Elevation_Wireframe\" and \"Corner_Registration_Crosshairs\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_5",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "CAD_Dimension_Lines_And_Callouts",
+        "message": "Foreground layers \"CAD_Dimension_Lines_And_Callouts\" and \"Outer_Drafting_Border\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_6",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "CAD_Dimension_Lines_And_Callouts",
+        "message": "Foreground layers \"CAD_Dimension_Lines_And_Callouts\" and \"Corner_Registration_Crosshairs\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_7",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Outer_Drafting_Border",
+        "message": "Upper layer \"Outer_Drafting_Border\" covers 100% of \"CAD_Compass_And_Arcs\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_8",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Corner_Registration_Crosshairs",
+        "message": "Upper layer \"Corner_Registration_Crosshairs\" covers 100% of \"CAD_Compass_And_Arcs\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_9",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Outer_Drafting_Border",
+        "message": "Upper layer \"Outer_Drafting_Border\" covers 100% of \"Architectural_Elevation_Wireframe\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_10",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Corner_Registration_Crosshairs",
+        "message": "Upper layer \"Corner_Registration_Crosshairs\" covers 100% of \"Architectural_Elevation_Wireframe\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_11",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Outer_Drafting_Border",
+        "message": "Upper layer \"Outer_Drafting_Border\" covers 100% of \"CAD_Dimension_Lines_And_Callouts\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_12",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Corner_Registration_Crosshairs",
+        "message": "Upper layer \"Corner_Registration_Crosshairs\" covers 100% of \"CAD_Dimension_Lines_And_Callouts\". Check Z-order if unintended."
+      }
+    ],
+    "summary": "12 critical blockers",
+    "checkedAt": 1796740532013,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 12,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 12,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 12 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"bp_cobalt_bg\" cx=\"2400\" cy=\"1500\" r=\"3200\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#145091\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#0E3B6E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#082347\" stop-opacity=\"1\"/></radialGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#bp_cobalt_bg)\"/><g id=\"Blueprint_Fine_Grid\" stroke=\"#3B82C4\" stroke-width=\"1.8\" opacity=\"0.34\" fill=\"none\" data-name=\"Blueprint Fine Grid\"><line x1=\"200\" y1=\"200\" x2=\"5134\" y2=\"200\"/><line x1=\"200\" y1=\"400\" x2=\"5134\" y2=\"400\"/><line x1=\"200\" y1=\"600\" x2=\"5134\" y2=\"600\"/><line x1=\"200\" y1=\"800\" x2=\"5134\" y2=\"800\"/><line x1=\"200\" y1=\"1000\" x2=\"5134\" y2=\"1000\"/><line x1=\"200\" y1=\"1200\" x2=\"5134\" y2=\"1200\"/><line x1=\"200\" y1=\"1400\" x2=\"5134\" y2=\"1400\"/><line x1=\"200\" y1=\"1600\" x2=\"5134\" y2=\"1600\"/><line x1=\"200\" y1=\"1800\" x2=\"5134\" y2=\"1800\"/><line x1=\"200\" y1=\"2000\" x2=\"5134\" y2=\"2000\"/><line x1=\"200\" y1=\"2200\" x2=\"5134\" y2=\"2200\"/><line x1=\"200\" y1=\"2400\" x2=\"5134\" y2=\"2400\"/><line x1=\"200\" y1=\"2600\" x2=\"5134\" y2=\"2600\"/><line x1=\"200\" y1=\"2800\" x2=\"5134\" y2=\"2800\"/><line x1=\"400\" y1=\"200\" x2=\"400\" y2=\"2800\"/><line x1=\"800\" y1=\"200\" x2=\"800\" y2=\"2800\"/><line x1=\"1200\" y1=\"200\" x2=\"1200\" y2=\"2800\"/><line x1=\"1600\" y1=\"200\" x2=\"1600\" y2=\"2800\"/><line x1=\"2000\" y1=\"200\" x2=\"2000\" y2=\"2800\"/><line x1=\"2400\" y1=\"200\" x2=\"2400\" y2=\"2800\"/><line x1=\"2800\" y1=\"200\" x2=\"2800\" y2=\"2800\"/><line x1=\"3200\" y1=\"200\" x2=\"3200\" y2=\"2800\"/><line x1=\"3600\" y1=\"200\" x2=\"3600\" y2=\"2800\"/><line x1=\"4000\" y1=\"200\" x2=\"4000\" y2=\"2800\"/><line x1=\"4400\" y1=\"200\" x2=\"4400\" y2=\"2800\"/><line x1=\"4800\" y1=\"200\" x2=\"4800\" y2=\"2800\"/></g><g id=\"Blueprint_Major_Axes\" stroke=\"#7CC0F5\" stroke-width=\"3\" opacity=\"0.42\" fill=\"none\" data-name=\"Blueprint Major Axes\"><line x1=\"200\" y1=\"600\" x2=\"5134\" y2=\"600\"/><line x1=\"200\" y1=\"1400\" x2=\"5134\" y2=\"1400\"/><line x1=\"200\" y1=\"2200\" x2=\"5134\" y2=\"2200\"/><line x1=\"1600\" y1=\"200\" x2=\"1600\" y2=\"2800\"/><line x1=\"3200\" y1=\"200\" x2=\"3200\" y2=\"2800\"/><line x1=\"4800\" y1=\"200\" x2=\"4800\" y2=\"2800\"/></g></g>\n<g id=\"Hero_Architectural_Blueprint_Drafting\" data-name=\"Hero_Architectural_Blueprint_Drafting\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4110\" data-vm-oy=\"1482.5\"><g id=\"CAD_Compass_And_Arcs\" fill=\"none\" stroke=\"#9AD2FC\" data-name=\"CAD Compass And Arcs\"><circle cx=\"4120\" cy=\"1380\" r=\"680\" stroke-width=\"3.5\" stroke-dasharray=\"18 14\" opacity=\"0.58\"/><circle cx=\"4120\" cy=\"1380\" r=\"520\" stroke-width=\"5\" opacity=\"0.72\"/><circle cx=\"4120\" cy=\"1380\" r=\"340\" stroke-width=\"3\" stroke-dasharray=\"10 10\" opacity=\"0.55\"/><line x1=\"3320\" y1=\"1380\" x2=\"4920\" y2=\"1380\" stroke-width=\"3\" opacity=\"0.52\"/><line x1=\"4120\" y1=\"580\" x2=\"4120\" y2=\"2180\" stroke-width=\"3\" opacity=\"0.52\"/><line x1=\"3640\" y1=\"900\" x2=\"4600\" y2=\"1860\" stroke-width=\"2.5\" stroke-dasharray=\"14 10\" opacity=\"0.45\"/><line x1=\"4600\" y1=\"900\" x2=\"3640\" y2=\"1860\" stroke-width=\"2.5\" stroke-dasharray=\"14 10\" opacity=\"0.45\"/></g><g id=\"Architectural_Elevation_Wireframe\" fill=\"none\" stroke=\"#FFFFFF\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Architectural Elevation Wireframe\"><rect x=\"3420\" y=\"1380\" width=\"660\" height=\"840\" stroke-width=\"6\"/><rect x=\"3420\" y=\"1380\" width=\"660\" height=\"840\" fill=\"#1D68B3\" opacity=\"0.28\" stroke=\"none\"/><rect x=\"4080\" y=\"920\" width=\"760\" height=\"1300\" stroke-width=\"6\"/><rect x=\"4080\" y=\"920\" width=\"760\" height=\"1300\" fill=\"#2A7AC9\" opacity=\"0.24\" stroke=\"none\"/><polygon points=\"4080,920 4460,680 4840,920\" stroke-width=\"6\"/><polygon points=\"3420,1380 3750,1210 4080,1380\" stroke-width=\"5\"/><g stroke=\"#BAE0FD\" stroke-width=\"3.5\"><rect x=\"3510\" y=\"1510\" width=\"180\" height=\"220\"/><rect x=\"3790\" y=\"1510\" width=\"180\" height=\"220\"/><rect x=\"3510\" y=\"1850\" width=\"180\" height=\"220\"/><rect x=\"3790\" y=\"1850\" width=\"180\" height=\"220\"/><rect x=\"4180\" y=\"1050\" width=\"210\" height=\"260\"/><rect x=\"4530\" y=\"1050\" width=\"210\" height=\"260\"/><rect x=\"4180\" y=\"1430\" width=\"210\" height=\"260\"/><rect x=\"4530\" y=\"1430\" width=\"210\" height=\"260\"/><path d=\"M4320,2220 L4320,1940 A140,140 0 0,1 4600,1940 L4600,2220\" stroke=\"#FFFFFF\" stroke-width=\"5.5\"/></g><line x1=\"3220\" y1=\"2220\" x2=\"5000\" y2=\"2220\" stroke=\"#67E8F9\" stroke-width=\"7\"/></g><g id=\"CAD_Dimension_Lines_And_Callouts\" fill=\"none\" stroke=\"#67E8F9\" stroke-width=\"3.5\" data-name=\"CAD Dimension Lines And Callouts\"><line x1=\"3420\" y1=\"2340\" x2=\"4840\" y2=\"2340\"/><line x1=\"3420\" y1=\"2295\" x2=\"3420\" y2=\"2385\"/><line x1=\"4080\" y1=\"2295\" x2=\"4080\" y2=\"2385\"/><line x1=\"4840\" y1=\"2295\" x2=\"4840\" y2=\"2385\"/><line x1=\"4960\" y1=\"680\" x2=\"4960\" y2=\"2220\"/><line x1=\"4920\" y1=\"680\" x2=\"5000\" y2=\"680\"/><line x1=\"4920\" y1=\"920\" x2=\"5000\" y2=\"920\"/><line x1=\"4920\" y1=\"2220\" x2=\"5000\" y2=\"2220\"/><circle cx=\"3420\" cy=\"2340\" r=\"9\" fill=\"#67E8F9\" stroke=\"none\"/><circle cx=\"4080\" cy=\"2340\" r=\"9\" fill=\"#67E8F9\" stroke=\"none\"/><circle cx=\"4840\" cy=\"2340\" r=\"9\" fill=\"#67E8F9\" stroke=\"none\"/><circle cx=\"4960\" cy=\"680\" r=\"9\" fill=\"#67E8F9\" stroke=\"none\"/><circle cx=\"4960\" cy=\"2220\" r=\"9\" fill=\"#67E8F9\" stroke=\"none\"/></g></g><g id=\"FG_Blueprint_TitleBlock_And_Frame\" data-name=\"FG_Blueprint_TitleBlock_And_Frame\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"Outer_Drafting_Border\" fill=\"none\" stroke=\"#E0F2FE\" data-name=\"Outer Drafting Border\"><rect x=\"160\" y=\"160\" width=\"5014\" height=\"2680\" stroke-width=\"8\"/><rect x=\"196\" y=\"196\" width=\"4942\" height=\"2608\" stroke-width=\"3\" opacity=\"0.65\"/></g><g id=\"Corner_Registration_Crosshairs\" stroke=\"#67E8F9\" stroke-width=\"5\" stroke-linecap=\"round\" data-name=\"Corner Registration Crosshairs\"><line x1=\"255\" y1=\"280\" x2=\"325\" y2=\"280\"/><line x1=\"290\" y1=\"245\" x2=\"290\" y2=\"315\"/><line x1=\"5009\" y1=\"280\" x2=\"5079\" y2=\"280\"/><line x1=\"5044\" y1=\"245\" x2=\"5044\" y2=\"315\"/><line x1=\"255\" y1=\"2720\" x2=\"325\" y2=\"2720\"/><line x1=\"290\" y1=\"2685\" x2=\"290\" y2=\"2755\"/></g><g id=\"Drafting_Title_Block_BottomRight\" fill=\"none\" stroke=\"#BAE0FD\" stroke-width=\"4\" data-name=\"Drafting Title Block BottomRight\"><rect x=\"3780\" y=\"2530\" width=\"1358\" height=\"274\" fill=\"#0A2B54\"/><line x1=\"3780\" y1=\"2622\" x2=\"5138\" y2=\"2622\"/><line x1=\"4320\" y1=\"2530\" x2=\"4320\" y2=\"2804\"/><line x1=\"4740\" y1=\"2622\" x2=\"4740\" y2=\"2804\"/><rect x=\"3835\" y=\"2564\" width=\"380\" height=\"24\" rx=\"12\" fill=\"#67E8F9\" stroke=\"none\"/><rect x=\"3835\" y=\"2668\" width=\"420\" height=\"16\" rx=\"8\" fill=\"#BAE0FD\" stroke=\"none\"/><rect x=\"3835\" y=\"2724\" width=\"310\" height=\"16\" rx=\"8\" fill=\"#7CC0F5\" stroke=\"none\"/><rect x=\"4375\" y=\"2668\" width=\"290\" height=\"16\" rx=\"8\" fill=\"#BAE0FD\" stroke=\"none\"/><rect x=\"4795\" y=\"2668\" width=\"260\" height=\"16\" rx=\"8\" fill=\"#67E8F9\" stroke=\"none\"/></g><g id=\"TopLeft_Tech_Scale_Bar\" data-name=\"TopLeft Tech Scale Bar\"><rect x=\"370\" y=\"268\" width=\"360\" height=\"18\" rx=\"9\" fill=\"#67E8F9\"/><rect x=\"755\" y=\"268\" width=\"110\" height=\"18\" rx=\"9\" fill=\"#FFFFFF\"/></g></g></svg>",
+  "totalSvgChars": 7326,
+  "svgTruncated": false
+}

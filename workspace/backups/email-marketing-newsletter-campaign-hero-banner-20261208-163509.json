@@ -1,0 +1,759 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T14:35:09.457Z",
+  "project": {
+    "id": "doc_mxaqj5ix_rhhw",
+    "name": "Email_Marketing_Newsletter_Campaign_Hero_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F5F8FD",
+    "isPattern": false,
+    "updatedAt": 1796494832405,
+    "updatedAtIso": "2026-12-05T18:20:32.405Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 10,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Open_Envelope_And_Newsletter",
+        "name": "Hero_Open_Envelope_And_Newsletter",
+        "childCount": 3
+      },
+      {
+        "id": "FG_Paper_Plane_Bell_And_Metrics",
+        "name": "FG_Paper_Plane_Bell_And_Metrics",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#0F172A",
+      "#FFFFFF",
+      "#94A3B8",
+      "#3B82F6",
+      "#2563EB",
+      "#F59E0B",
+      "#E2E8F0",
+      "#CBD5E1"
+    ],
+    "svgCharLength": 9213
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F5F8FD"
+  },
+  "layerCount": 10,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "CopySpace_Email_Accents"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E1ECFA",
+        "#CBD8EC",
+        "#2563EB",
+        "#F59E0B",
+        "#F9FBFF",
+        "#EFF4FC",
+        "#DFEBF9",
+        "#D7E6FD",
+        "#E7EFFD"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "CopySpace_Email_Accents",
+      "name": "CopySpace Email Accents",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CBD8EC",
+        "#2563EB",
+        "#F59E0B"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "Hero_Open_Envelope_And_Newsletter",
+      "name": "Hero_Open_Envelope_And_Newsletter",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Envelope_Back_And_Open_Flap",
+        "Rising_Newsletter_Letter_Card",
+        "Envelope_Front_Pocket_Folds"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3640,
+        "originY": 1647
+      },
+      "colors": [
+        "#0F172A",
+        "#172E6E",
+        "#FFFFFF",
+        "#EFF6FF",
+        "#BFDBFE",
+        "#FDE047",
+        "#64748B",
+        "#94A3B8",
+        "#F8FAFE",
+        "#E2E8F0",
+        "#CBD5E1",
+        "#10B981",
+        "#93C5FD",
+        "#8FA4C2",
+        "#CFDCEB",
+        "#1E3A8A",
+        "#1E293B",
+        "#3B82F6",
+        "#2563EB",
+        "#1D4ED8",
+        "#F59E0B",
+        "#EA580C",
+        "#60A5FA"
+      ],
+      "elementCount": 26
+    },
+    {
+      "id": "Envelope_Back_And_Open_Flap",
+      "name": "Envelope_Back_And_Open_Flap",
+      "parentId": "Hero_Open_Envelope_And_Newsletter",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3640,
+        "originY": 1639
+      },
+      "colors": [
+        "#0F172A",
+        "#172E6E",
+        "#1E3A8A",
+        "#1E293B"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Rising_Newsletter_Letter_Card",
+      "name": "Rising Newsletter Letter Card",
+      "parentId": "Hero_Open_Envelope_And_Newsletter",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F172A",
+        "#FFFFFF",
+        "#EFF6FF",
+        "#BFDBFE",
+        "#FDE047",
+        "#64748B",
+        "#94A3B8",
+        "#F8FAFE",
+        "#E2E8F0",
+        "#CBD5E1",
+        "#10B981",
+        "#3B82F6",
+        "#2563EB",
+        "#1D4ED8",
+        "#F59E0B",
+        "#EA580C"
+      ],
+      "elementCount": 19
+    },
+    {
+      "id": "Envelope_Front_Pocket_Folds",
+      "name": "Envelope Front Pocket Folds",
+      "parentId": "Hero_Open_Envelope_And_Newsletter",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F172A",
+        "#93C5FD",
+        "#60A5FA",
+        "#3B82F6",
+        "#2563EB",
+        "#1D4ED8"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "FG_Paper_Plane_Bell_And_Metrics",
+      "name": "FG_Paper_Plane_Bell_And_Metrics",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Launching_Paper_Airplane",
+        "Notification_Bell_Badge",
+        "Open_Rate_Analytics_Card"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3604,
+        "originY": 1372.75
+      },
+      "colors": [
+        "#3B82F6",
+        "#FFFFFF",
+        "#0F172A",
+        "#CBD5E1",
+        "#64748B",
+        "#C7D7EE",
+        "#D97706",
+        "#B45309",
+        "#E11D48",
+        "#DCFCE7",
+        "#86EFAC",
+        "#16A34A",
+        "#94A3B8",
+        "#E2E8F0",
+        "#2563EB",
+        "#FB7185",
+        "#FEF08A",
+        "#F59E0B"
+      ],
+      "elementCount": 21
+    },
+    {
+      "id": "Launching_Paper_Airplane",
+      "name": "Launching Paper Airplane",
+      "parentId": "FG_Paper_Plane_Bell_And_Metrics",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4540,
+        "y": 660,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -14,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#0F172A",
+        "#CBD5E1",
+        "#64748B",
+        "#FB7185",
+        "#E11D48"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Notification_Bell_Badge",
+      "name": "Notification Bell Badge",
+      "parentId": "FG_Paper_Plane_Bell_And_Metrics",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2580,
+        "y": 980,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C7D7EE",
+        "#FFFFFF",
+        "#0F172A",
+        "#D97706",
+        "#B45309",
+        "#E11D48",
+        "#FEF08A",
+        "#F59E0B"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Open_Rate_Analytics_Card",
+      "name": "Open Rate Analytics Card",
+      "parentId": "FG_Paper_Plane_Bell_And_Metrics",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4580,
+        "y": 2080,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C7D7EE",
+        "#FFFFFF",
+        "#0F172A",
+        "#DCFCE7",
+        "#86EFAC",
+        "#16A34A",
+        "#94A3B8",
+        "#E2E8F0",
+        "#2563EB"
+      ],
+      "elementCount": 9
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "CopySpace_Email_Accents",
+      "name": "CopySpace Email Accents",
+      "x": 373,
+      "y": 453,
+      "width": 209,
+      "height": 2019,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Open_Envelope_And_Newsletter",
+      "name": "Hero_Open_Envelope_And_Newsletter",
+      "x": 2320,
+      "y": 800,
+      "width": 2640,
+      "height": 1694,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Envelope_Back_And_Open_Flap",
+      "name": "Envelope_Back_And_Open_Flap",
+      "x": 2790,
+      "y": 920,
+      "width": 1700,
+      "height": 1438,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Rising_Newsletter_Letter_Card",
+      "name": "Rising Newsletter Letter Card",
+      "x": 2940,
+      "y": 800,
+      "width": 1382,
+      "height": 1438,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Envelope_Front_Pocket_Folds",
+      "name": "Envelope Front Pocket Folds",
+      "x": 2790,
+      "y": 1410,
+      "width": 1700,
+      "height": 948,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Paper_Plane_Bell_And_Metrics",
+      "name": "FG_Paper_Plane_Bell_And_Metrics",
+      "x": 2360,
+      "y": 517,
+      "width": 2488,
+      "height": 1711,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Launching_Paper_Airplane",
+      "name": "Launching Paper Airplane",
+      "x": 4340,
+      "y": 517,
+      "width": 430,
+      "height": 286,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Notification_Bell_Badge",
+      "name": "Notification Bell Badge",
+      "x": 2412,
+      "y": 812,
+      "width": 350,
+      "height": 354,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Open_Rate_Analytics_Card",
+      "name": "Open Rate Analytics Card",
+      "x": 4328,
+      "y": 1952,
+      "width": 520,
+      "height": 276,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "CopySpace_Email_Accents",
+        "x": 373,
+        "y": 453,
+        "width": 209,
+        "height": 2019,
+        "right": 582,
+        "bottom": 2472,
+        "cx": 478,
+        "cy": 1463
+      },
+      {
+        "id": "Hero_Open_Envelope_And_Newsletter",
+        "x": 2320,
+        "y": 800,
+        "width": 2640,
+        "height": 1694,
+        "right": 4960,
+        "bottom": 2494,
+        "cx": 3640,
+        "cy": 1647
+      },
+      {
+        "id": "Envelope_Back_And_Open_Flap",
+        "x": 2790,
+        "y": 920,
+        "width": 1700,
+        "height": 1438,
+        "right": 4490,
+        "bottom": 2358,
+        "cx": 3640,
+        "cy": 1639
+      },
+      {
+        "id": "Rising_Newsletter_Letter_Card",
+        "x": 2940,
+        "y": 800,
+        "width": 1382,
+        "height": 1438,
+        "right": 4322,
+        "bottom": 2238,
+        "cx": 3631,
+        "cy": 1519
+      },
+      {
+        "id": "Envelope_Front_Pocket_Folds",
+        "x": 2790,
+        "y": 1410,
+        "width": 1700,
+        "height": 948,
+        "right": 4490,
+        "bottom": 2358,
+        "cx": 3640,
+        "cy": 1884
+      },
+      {
+        "id": "FG_Paper_Plane_Bell_And_Metrics",
+        "x": 2360,
+        "y": 517,
+        "width": 2488,
+        "height": 1711,
+        "right": 4848,
+        "bottom": 2228,
+        "cx": 3604,
+        "cy": 1373
+      },
+      {
+        "id": "Launching_Paper_Airplane",
+        "x": 4340,
+        "y": 517,
+        "width": 430,
+        "height": 286,
+        "right": 4770,
+        "bottom": 803,
+        "cx": 4555,
+        "cy": 660
+      },
+      {
+        "id": "Notification_Bell_Badge",
+        "x": 2412,
+        "y": 812,
+        "width": 350,
+        "height": 354,
+        "right": 2762,
+        "bottom": 1166,
+        "cx": 2587,
+        "cy": 989
+      },
+      {
+        "id": "Open_Rate_Analytics_Card",
+        "x": 4328,
+        "y": 1952,
+        "width": 520,
+        "height": 276,
+        "right": 4848,
+        "bottom": 2228,
+        "cx": 4588,
+        "cy": 2090
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Envelope_Back_And_Open_Flap",
+        "layerB": "Open_Rate_Analytics_Card",
+        "overlapPct": 31.2,
+        "intersectedBox": {
+          "x": 4328,
+          "y": 1952,
+          "width": 162,
+          "height": 276
+        }
+      },
+      {
+        "layerA": "Envelope_Front_Pocket_Folds",
+        "layerB": "Open_Rate_Analytics_Card",
+        "overlapPct": 31.2,
+        "intersectedBox": {
+          "x": 4328,
+          "y": 1952,
+          "width": 162,
+          "height": 276
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BG_Backdrop",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.62\") on <path> in BG_Backdrop. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CopySpace_Email_Accents",
+        "elementTag": "rect",
+        "elementIndex": 12,
+        "message": "Banned live transparency (opacity=\"0.34\") on <rect> in CopySpace_Email_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CopySpace_Email_Accents",
+        "elementTag": "rect",
+        "elementIndex": 13,
+        "message": "Banned live transparency (opacity=\"0.48\") on <rect> in CopySpace_Email_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Open_Envelope_And_Newsletter",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_Open_Envelope_And_Newsletter. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Envelope_Back_And_Open_Flap",
+        "elementTag": "polygon",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.65\") on <polygon> in Envelope_Back_And_Open_Flap. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Rising_Newsletter_Letter_Card",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.22\") on <rect> in Rising_Newsletter_Letter_Card. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Envelope_Front_Pocket_Folds",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in Envelope_Front_Pocket_Folds. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Notification_Bell_Badge",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.62\") on <circle> in Notification_Bell_Badge. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Open_Rate_Analytics_Card",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.62\") on <rect> in Open_Rate_Analytics_Card. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Envelope_Back_And_Open_Flap",
+        "message": "Foreground layers \"Envelope_Back_And_Open_Flap\" and \"Open_Rate_Analytics_Card\" overlap by 31.2%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Envelope_Front_Pocket_Folds",
+        "message": "Foreground layers \"Envelope_Front_Pocket_Folds\" and \"Open_Rate_Analytics_Card\" overlap by 31.2%. Verify intentional layering."
+      }
+    ],
+    "summary": "9 critical blockers",
+    "checkedAt": 1796740509448,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 9,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 10,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 10 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"em_bg_g\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#F9FBFF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#EFF4FC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DFEBF9\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"em_halo_g\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#D7E6FD\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#E7EFFD\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EFF4FC\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"em_sh_Multiply\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#8FA4C2\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#CFDCEB\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"em_env_back\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#1E3A8A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1E293B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"em_env_front\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#3B82F6\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#2563EB\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1D4ED8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"em_env_side\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#60A5FA\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#3B82F6\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"em_cta_amber\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#F59E0B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EA580C\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"em_bell_gold\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FEF08A\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#F59E0B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B45309\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"em_plane_coral\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FB7185\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E11D48\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#em_bg_g)\"/><circle cx=\"3660\" cy=\"1500\" r=\"1180\" fill=\"url(#em_halo_g)\"/><path d=\"M2340,2420 C2160,1920 2280,1160 2780,760 C3280,380 4200,440 4680,880 C5120,1280 5080,2060 4640,2440 C4220,2820 2540,2800 2340,2420 Z\" fill=\"#E1ECFA\" opacity=\"0.62\"/><g id=\"CopySpace_Email_Accents\" data-name=\"CopySpace Email Accents\"><g fill=\"#CBD8EC\"><circle cx=\"380\" cy=\"460\" r=\"7\"/><circle cx=\"440\" cy=\"460\" r=\"7\"/><circle cx=\"500\" cy=\"460\" r=\"7\"/><circle cx=\"560\" cy=\"460\" r=\"7\"/><circle cx=\"380\" cy=\"520\" r=\"7\"/><circle cx=\"440\" cy=\"520\" r=\"7\"/><circle cx=\"500\" cy=\"520\" r=\"7\"/><circle cx=\"560\" cy=\"520\" r=\"7\"/><circle cx=\"380\" cy=\"580\" r=\"7\"/><circle cx=\"440\" cy=\"580\" r=\"7\"/><circle cx=\"500\" cy=\"580\" r=\"7\"/><circle cx=\"560\" cy=\"580\" r=\"7\"/></g><rect x=\"380\" y=\"2460\" width=\"132\" height=\"12\" rx=\"6\" fill=\"#2563EB\" opacity=\"0.34\"/><rect x=\"536\" y=\"2460\" width=\"46\" height=\"12\" rx=\"6\" fill=\"#F59E0B\" opacity=\"0.48\"/></g></g>\n<g id=\"Hero_Open_Envelope_And_Newsletter\" data-name=\"Hero_Open_Envelope_And_Newsletter\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3640\" data-vm-oy=\"1647\"><ellipse id=\"Email_Floor_Sh_Multiply\" cx=\"3640\" cy=\"2420\" rx=\"1320\" ry=\"74\" fill=\"url(#em_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Envelope_Back_And_Open_Flap\" data-name=\"Envelope_Back_And_Open_Flap\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3640\" data-vm-oy=\"1639\"><path d=\"M2790,1410 L3640,920 L4490,1410 L4490,2310 A48,48 0 0,1 4442,2358 L2838,2358 A48,48 0 0,1 2790,2310 Z\" fill=\"url(#em_env_back)\" stroke=\"#0F172A\" stroke-width=\"6.5\" stroke-linejoin=\"round\"/><polygon points=\"2852,1410 3640,968 4428,1410\" fill=\"#172E6E\" opacity=\"0.65\"/></g><g id=\"Rising_Newsletter_Letter_Card\" data-name=\"Rising Newsletter Letter Card\"><rect x=\"2958\" y=\"818\" width=\"1364\" height=\"1420\" rx=\"40\" fill=\"#0F172A\" opacity=\"0.22\"/><rect x=\"2940\" y=\"800\" width=\"1364\" height=\"1420\" rx=\"40\" fill=\"#FFFFFF\" stroke=\"#0F172A\" stroke-width=\"6\"/><rect x=\"3014\" y=\"874\" width=\"1216\" height=\"316\" rx=\"28\" fill=\"#EFF6FF\" stroke=\"#BFDBFE\" stroke-width=\"4\"/><circle cx=\"3152\" cy=\"1032\" r=\"78\" fill=\"url(#em_env_front)\"/><polygon points=\"3116,1054 3148,1012 3172,1036 3194,1004 3212,1054\" fill=\"#FFFFFF\"/><circle cx=\"3134\" cy=\"1002\" r=\"14\" fill=\"#FDE047\"/><rect x=\"3276\" y=\"968\" width=\"540\" height=\"34\" rx=\"17\" fill=\"#0F172A\"/><rect x=\"3276\" y=\"1028\" width=\"380\" height=\"22\" rx=\"11\" fill=\"#64748B\"/><rect x=\"3276\" y=\"1074\" width=\"240\" height=\"22\" rx=\"11\" fill=\"#94A3B8\"/><rect x=\"3014\" y=\"1256\" width=\"582\" height=\"284\" rx=\"26\" fill=\"#F8FAFE\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><rect x=\"3054\" y=\"1298\" width=\"318\" height=\"24\" rx=\"12\" fill=\"#0F172A\"/><rect x=\"3054\" y=\"1344\" width=\"484\" height=\"18\" rx=\"9\" fill=\"#94A3B8\"/><rect x=\"3054\" y=\"1384\" width=\"412\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"3054\" y=\"1438\" width=\"212\" height=\"58\" rx=\"22\" fill=\"url(#em_cta_amber)\"/><rect x=\"3648\" y=\"1256\" width=\"582\" height=\"284\" rx=\"26\" fill=\"#F8FAFE\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><rect x=\"3688\" y=\"1298\" width=\"340\" height=\"24\" rx=\"12\" fill=\"#0F172A\"/><rect x=\"3688\" y=\"1344\" width=\"490\" height=\"18\" rx=\"9\" fill=\"#94A3B8\"/><rect x=\"3688\" y=\"1384\" width=\"386\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"3688\" y=\"1438\" width=\"212\" height=\"58\" rx=\"22\" fill=\"#10B981\"/></g><g id=\"Envelope_Front_Pocket_Folds\" data-name=\"Envelope Front Pocket Folds\"><polygon points=\"2790,1410 3560,1888 2790,2318\" fill=\"url(#em_env_side)\" stroke=\"#0F172A\" stroke-width=\"6\" stroke-linejoin=\"round\"/><polygon points=\"4490,1410 3720,1888 4490,2318\" fill=\"url(#em_env_side)\" stroke=\"#0F172A\" stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"M2790,2310 L3560,1812 C3608,1782 3672,1782 3720,1812 L4490,2310 A48,48 0 0,1 4442,2358 L2838,2358 A48,48 0 0,1 2790,2310 Z\" fill=\"url(#em_env_front)\" stroke=\"#0F172A\" stroke-width=\"6.5\" stroke-linejoin=\"round\"/><path d=\"M2864,2288 L3574,1836 C3614,1812 3666,1812 3706,1836\" fill=\"none\" stroke=\"#93C5FD\" stroke-width=\"8\" stroke-linecap=\"round\" opacity=\"0.58\"/></g></g><g id=\"FG_Paper_Plane_Bell_And_Metrics\" data-name=\"FG_Paper_Plane_Bell_And_Metrics\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3604\" data-vm-oy=\"1372.75\"><path d=\"M2360,1180 C2680,740 3420,440 4360,640\" fill=\"none\" stroke=\"#3B82F6\" stroke-width=\"9\" stroke-dasharray=\"22 20\" stroke-linecap=\"round\"/><g id=\"Launching_Paper_Airplane\" transform=\"translate(4540,660) rotate(-14)\" data-name=\"Launching Paper Airplane\"><polygon points=\"-182,12 204,-96 -62,56\" fill=\"#FFFFFF\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><polygon points=\"-62,56 204,-96 -12,116\" fill=\"#CBD5E1\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><polygon points=\"-12,116 204,-96 98,132\" fill=\"url(#em_plane_coral)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><polygon points=\"-62,56 -48,132 -12,116\" fill=\"#64748B\" stroke=\"#0F172A\" stroke-width=\"5\" stroke-linejoin=\"round\"/></g><g id=\"Notification_Bell_Badge\" transform=\"translate(2580,980)\" data-name=\"Notification Bell Badge\"><circle cx=\"14\" cy=\"18\" r=\"168\" fill=\"#C7D7EE\" opacity=\"0.62\"/><circle cx=\"0\" cy=\"0\" r=\"168\" fill=\"#FFFFFF\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><path d=\"M0,-96 C-56,-96 -88,-54 -88,4 L-88,44 L-108,68 L108,68 L88,44 L88,4 C88,-54 56,-96 0,-96 Z\" fill=\"url(#em_bell_gold)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><circle cx=\"0\" cy=\"-104\" r=\"16\" fill=\"#D97706\" stroke=\"#0F172A\" stroke-width=\"4.5\"/><path d=\"M-28,68 C-28,94 28,94 28,68 Z\" fill=\"#B45309\" stroke=\"#0F172A\" stroke-width=\"5\"/><circle cx=\"106\" cy=\"-104\" r=\"46\" fill=\"#E11D48\" stroke=\"#FFFFFF\" stroke-width=\"8\"/><circle cx=\"106\" cy=\"-104\" r=\"14\" fill=\"#FFFFFF\"/></g><g id=\"Open_Rate_Analytics_Card\" transform=\"translate(4580,2080)\" data-name=\"Open Rate Analytics Card\"><rect x=\"-252\" y=\"-128\" width=\"504\" height=\"256\" rx=\"40\" fill=\"#C7D7EE\" opacity=\"0.62\" transform=\"translate(16,20)\"/><rect x=\"-252\" y=\"-128\" width=\"504\" height=\"256\" rx=\"40\" fill=\"#FFFFFF\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><rect x=\"-204\" y=\"-76\" width=\"128\" height=\"152\" rx=\"28\" fill=\"#DCFCE7\" stroke=\"#86EFAC\" stroke-width=\"4\"/><polyline points=\"-172,16 -146,-16 -126,2 -102,-32\" fill=\"none\" stroke=\"#16A34A\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><polygon points=\"-118,-36 -92,-40 -96,-14\" fill=\"#16A34A\"/><rect x=\"-42\" y=\"-58\" width=\"234\" height=\"24\" rx=\"12\" fill=\"#0F172A\"/><rect x=\"-42\" y=\"-12\" width=\"174\" height=\"18\" rx=\"9\" fill=\"#94A3B8\"/><rect x=\"-42\" y=\"34\" width=\"234\" height=\"22\" rx=\"11\" fill=\"#E2E8F0\"/><rect x=\"-42\" y=\"34\" width=\"192\" height=\"22\" rx=\"11\" fill=\"#2563EB\"/></g></g></svg>",
+  "totalSvgChars": 9213,
+  "svgTruncated": false
+}

@@ -1,0 +1,642 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:00:05.366Z",
+  "project": {
+    "id": "doc_mxaw599d_wh52",
+    "name": "Artisan_Bakery_Croissant_Wheat_CopySpace_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FCF7EE",
+    "isPattern": false,
+    "updatedAt": 1796517628222,
+    "updatedAtIso": "2026-12-06T00:40:28.222Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 9,
+    "topLevelLayers": [
+      {
+        "id": "BG_Bakery_Backdrop",
+        "name": "BG Bakery Backdrop",
+        "childCount": 0
+      },
+      {
+        "id": "BG_Bakery_Counter",
+        "name": "BG Bakery Counter",
+        "childCount": 0
+      },
+      {
+        "id": "Prop_Connected_Wheat_Stalks",
+        "name": "Prop Connected Wheat Stalks",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Croissant_And_Bread",
+        "name": "Hero Croissant And Bread",
+        "childCount": 2
+      },
+      {
+        "id": "Prop_Flour_Accents",
+        "name": "Prop Flour Accents",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#8A3E0A",
+      "#F5C453",
+      "#E8AE38",
+      "#F7CD88",
+      "#F2E1C4",
+      "#E09B24",
+      "#FFE082",
+      "#C9831C"
+    ],
+    "svgCharLength": 9221
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FCF7EE"
+  },
+  "layerCount": 9,
+  "layers": [
+    {
+      "id": "BG_Bakery_Backdrop",
+      "name": "BG Bakery Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F6E8D0",
+        "#F2E1C4",
+        "#FFFDF8",
+        "#FBF2E3",
+        "#F2DEC0",
+        "#F7CD88",
+        "#D99848",
+        "#5C2D12",
+        "#331606"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "BG_Bakery_Counter",
+      "name": "BG Bakery Counter",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#592D12",
+        "#EACFA8",
+        "#D4AB77",
+        "#B07E47"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Prop_Connected_Wheat_Stalks",
+      "name": "Prop Connected Wheat Stalks",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Prop_Connected_Wheat_Stalks_Part_1",
+        "Prop_Connected_Wheat_Stalks_Part_2"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D99B2B",
+        "#F5C453",
+        "#E09B24",
+        "#FFE082",
+        "#FFE699",
+        "#C78820",
+        "#E8AE38",
+        "#C9831C",
+        "#F7C95C"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "Prop_Connected_Wheat_Stalks_Part_1",
+      "name": "Prop Connected Wheat Stalks Part 1",
+      "parentId": "Prop_Connected_Wheat_Stalks",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4320,
+        "y": 2320,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 18,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D99B2B",
+        "#F5C453",
+        "#E09B24",
+        "#FFE082",
+        "#FFE699"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Prop_Connected_Wheat_Stalks_Part_2",
+      "name": "Prop Connected Wheat Stalks Part 2",
+      "parentId": "Prop_Connected_Wheat_Stalks",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4210,
+        "y": 2340,
+        "scaleX": 0.84,
+        "scaleY": 0.84,
+        "rotation": 32,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C78820",
+        "#E8AE38",
+        "#C9831C",
+        "#F7C95C"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Hero_Croissant_And_Bread",
+      "name": "Hero Croissant And Bread",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Artisan_Bread_Loaf",
+        "Realistic_Golden_Croissant"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF3D4",
+        "#F7DFB2",
+        "#8A3E0A",
+        "#FFF4C2",
+        "#FFE9A8",
+        "#FFE094",
+        "#7C4E2B",
+        "#B38962",
+        "#FFFFFF",
+        "#E69B46",
+        "#B86622",
+        "#7A3A10",
+        "#EB9D3E",
+        "#BF5E16",
+        "#783207",
+        "#F7BD5E",
+        "#DC7F22",
+        "#91420B",
+        "#FFE6A3",
+        "#F2A43A",
+        "#C96A18"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Artisan_Bread_Loaf",
+      "name": "Artisan Bread Loaf",
+      "parentId": "Hero_Croissant_And_Bread",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF3D4",
+        "#F7DFB2",
+        "#E69B46",
+        "#B86622",
+        "#7A3A10"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Realistic_Golden_Croissant",
+      "name": "Realistic Golden Croissant",
+      "parentId": "Hero_Croissant_And_Bread",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#8A3E0A",
+        "#FFF4C2",
+        "#FFE9A8",
+        "#FFE094",
+        "#EB9D3E",
+        "#BF5E16",
+        "#783207",
+        "#F7BD5E",
+        "#DC7F22",
+        "#91420B",
+        "#FFE6A3",
+        "#F2A43A",
+        "#C96A18"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Prop_Flour_Accents",
+      "name": "Prop Flour Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF7E2",
+        "#F7CD88",
+        "#FFF2CE"
+      ],
+      "elementCount": 3
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Bakery_Backdrop",
+      "name": "BG Bakery Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Bakery_Counter",
+      "name": "BG Bakery Counter",
+      "x": 0,
+      "y": 2227,
+      "width": 5334,
+      "height": 773,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Connected_Wheat_Stalks",
+      "name": "Prop Connected Wheat Stalks",
+      "x": 4210,
+      "y": 1016,
+      "width": 579,
+      "height": 1326,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Connected_Wheat_Stalks_Part_1",
+      "name": "Prop Connected Wheat Stalks Part 1",
+      "x": 4320,
+      "y": 1016,
+      "width": 440,
+      "height": 1305,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Connected_Wheat_Stalks_Part_2",
+      "name": "Prop Connected Wheat Stalks Part 2",
+      "x": 4210,
+      "y": 1427,
+      "width": 579,
+      "height": 915,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Croissant_And_Bread",
+      "name": "Hero Croissant And Bread",
+      "x": 2180,
+      "y": 1545,
+      "width": 2580,
+      "height": 1014,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Artisan_Bread_Loaf",
+      "name": "Artisan Bread Loaf",
+      "x": 2180,
+      "y": 1975,
+      "width": 890,
+      "height": 507,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Realistic_Golden_Croissant",
+      "name": "Realistic Golden Croissant",
+      "x": 2680,
+      "y": 1545,
+      "width": 2000,
+      "height": 917,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Flour_Accents",
+      "name": "Prop Flour Accents",
+      "x": 2922,
+      "y": 940,
+      "width": 1772,
+      "height": 334,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Bakery_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Bakery_Counter",
+        "x": 0,
+        "y": 2227,
+        "width": 5334,
+        "height": 773,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2614
+      },
+      {
+        "id": "Prop_Connected_Wheat_Stalks",
+        "x": 4210,
+        "y": 1016,
+        "width": 579,
+        "height": 1326,
+        "right": 4789,
+        "bottom": 2342,
+        "cx": 4500,
+        "cy": 1679
+      },
+      {
+        "id": "Prop_Connected_Wheat_Stalks_Part_1",
+        "x": 4320,
+        "y": 1016,
+        "width": 440,
+        "height": 1305,
+        "right": 4760,
+        "bottom": 2321,
+        "cx": 4540,
+        "cy": 1669
+      },
+      {
+        "id": "Prop_Connected_Wheat_Stalks_Part_2",
+        "x": 4210,
+        "y": 1427,
+        "width": 579,
+        "height": 915,
+        "right": 4789,
+        "bottom": 2342,
+        "cx": 4500,
+        "cy": 1885
+      },
+      {
+        "id": "Hero_Croissant_And_Bread",
+        "x": 2180,
+        "y": 1545,
+        "width": 2580,
+        "height": 1014,
+        "right": 4760,
+        "bottom": 2559,
+        "cx": 3470,
+        "cy": 2052
+      },
+      {
+        "id": "Artisan_Bread_Loaf",
+        "x": 2180,
+        "y": 1975,
+        "width": 890,
+        "height": 507,
+        "right": 3070,
+        "bottom": 2482,
+        "cx": 2625,
+        "cy": 2229
+      },
+      {
+        "id": "Realistic_Golden_Croissant",
+        "x": 2680,
+        "y": 1545,
+        "width": 2000,
+        "height": 917,
+        "right": 4680,
+        "bottom": 2462,
+        "cx": 3680,
+        "cy": 2004
+      },
+      {
+        "id": "Prop_Flour_Accents",
+        "x": 2922,
+        "y": 940,
+        "width": 1772,
+        "height": 334,
+        "right": 4694,
+        "bottom": 1274,
+        "cx": 3808,
+        "cy": 1107
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Prop_Connected_Wheat_Stalks_Part_1",
+        "layerB": "Realistic_Golden_Croissant",
+        "overlapPct": 48.7,
+        "intersectedBox": {
+          "x": 4320,
+          "y": 1545,
+          "width": 360,
+          "height": 776
+        }
+      },
+      {
+        "layerA": "Prop_Connected_Wheat_Stalks_Part_1",
+        "layerB": "Prop_Flour_Accents",
+        "overlapPct": 16.8,
+        "intersectedBox": {
+          "x": 4320,
+          "y": 1016,
+          "width": 374,
+          "height": 258
+        }
+      },
+      {
+        "layerA": "Prop_Connected_Wheat_Stalks_Part_2",
+        "layerB": "Realistic_Golden_Croissant",
+        "overlapPct": 70.7,
+        "intersectedBox": {
+          "x": 4210,
+          "y": 1545,
+          "width": 470,
+          "height": 797
+        }
+      }
+    ],
+    "occlusions": [
+      {
+        "upperLayer": "Realistic_Golden_Croissant",
+        "lowerLayer": "Prop_Connected_Wheat_Stalks_Part_2",
+        "coveredPct": 70.7
+      }
+    ],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Croissant_And_Bread",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_Croissant_And_Bread. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Prop_Connected_Wheat_Stalks_Part_1",
+        "message": "Foreground layers \"Prop_Connected_Wheat_Stalks_Part_1\" and \"Realistic_Golden_Croissant\" overlap by 48.7%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Prop_Connected_Wheat_Stalks_Part_1",
+        "message": "Foreground layers \"Prop_Connected_Wheat_Stalks_Part_1\" and \"Prop_Flour_Accents\" overlap by 16.8%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Prop_Connected_Wheat_Stalks_Part_2",
+        "message": "Foreground layers \"Prop_Connected_Wheat_Stalks_Part_2\" and \"Realistic_Golden_Croissant\" overlap by 70.7%. Verify intentional layering."
+      },
+      {
+        "id": "hint_4",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Realistic_Golden_Croissant",
+        "message": "Upper layer \"Realistic_Golden_Croissant\" covers 70.7% of \"Prop_Connected_Wheat_Stalks_Part_2\". Check Z-order if unintended."
+      }
+    ],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796731205330,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 2,
+    "checkedLayerCount": 9,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 9 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs>\n    <linearGradient id=\"bkBg22\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFFDF8\" stop-opacity=\"1\"/>\n      <stop offset=\"55%\" stop-color=\"#FBF2E3\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#F2DEC0\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"bkGoldWave22\" x1=\"2100\" y1=\"0\" x2=\"5334\" y2=\"2400\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#F7CD88\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#D99848\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"bkRoast22\" x1=\"3300\" y1=\"0\" x2=\"5334\" y2=\"2400\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#5C2D12\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#331606\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"bkTable22\" x1=\"0\" y1=\"2260\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#EACFA8\" stop-opacity=\"1\"/>\n      <stop offset=\"55%\" stop-color=\"#D4AB77\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#B07E47\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"bkCrCenter22\" x1=\"3640\" y1=\"1580\" x2=\"3640\" y2=\"2360\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFE6A3\" stop-opacity=\"1\"/>\n      <stop offset=\"32%\" stop-color=\"#F2A43A\" stop-opacity=\"1\"/>\n      <stop offset=\"76%\" stop-color=\"#C96A18\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#8A3E0A\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"bkCrMid22\" x1=\"3100\" y1=\"1700\" x2=\"4200\" y2=\"2380\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#F7BD5E\" stop-opacity=\"1\"/>\n      <stop offset=\"48%\" stop-color=\"#DC7F22\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#91420B\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"bkCrTip22\" x1=\"2700\" y1=\"1960\" x2=\"4600\" y2=\"2420\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#EB9D3E\" stop-opacity=\"1\"/>\n      <stop offset=\"58%\" stop-color=\"#BF5E16\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#783207\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"bkLoaf22\" x1=\"2420\" y1=\"1920\" x2=\"2420\" y2=\"2440\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#E69B46\" stop-opacity=\"1\"/>\n      <stop offset=\"55%\" stop-color=\"#B86622\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#7A3A10\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"bkShadow_Multiply\" x1=\"2150\" y1=\"2440\" x2=\"4750\" y2=\"2500\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#7C4E2B\" stop-opacity=\"1\"/>\n      <stop offset=\"72%\" stop-color=\"#B38962\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/>\n    </linearGradient>\n  </defs>\n\n  <g id=\"BG_Bakery_Backdrop\" data-name=\"BG Bakery Backdrop\" data-vm-role=\"backdrop\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#bkBg22)\"/>\n    <path d=\"M 0,0 L 1860,0 C 1640,480 1160,840 520,1060 C 280,1140 120,1240 0,1360 Z\" fill=\"#F6E8D0\"/>\n    <path d=\"M 2720,0 L 5334,0 L 5334,2340 L 2120,2340 C 2040,1800 2260,1220 2580,660 C 2665,500 2705,240 2720,0 Z\" fill=\"url(#bkGoldWave22)\"/>\n    <path d=\"M 3360,0 L 5334,0 L 5334,2340 L 3020,2340 C 3200,1740 3520,1160 3450,540 C 3425,300 3395,120 3360,0 Z\" fill=\"url(#bkRoast22)\"/>\n    <circle cx=\"840\" cy=\"2140\" r=\"220\" fill=\"#F2E1C4\"/>\n    <circle cx=\"640\" cy=\"540\" r=\"105\" fill=\"#F2E1C4\"/>\n  </g>\n\n  <g id=\"BG_Bakery_Counter\" data-name=\"BG Bakery Counter\" data-vm-role=\"backdrop\">\n    <path d=\"M 0,2360 C 1220,2245 2540,2210 3940,2235 C 4500,2245 4960,2275 5334,2310 L 5334,3000 L 0,3000 Z\" fill=\"url(#bkTable22)\"/>\n    <path d=\"M 0,2730 C 1460,2625 3000,2615 4320,2670 C 4720,2685 5060,2715 5334,2750 L 5334,3000 L 0,3000 Z\" fill=\"#592D12\"/>\n  </g>\n\n  <g id=\"Prop_Connected_Wheat_Stalks\" data-name=\"Prop Connected Wheat Stalks\" data-vm-group=\"true\">\n    <g transform=\"translate(4320, 2320) rotate(18)\" id=\"Prop_Connected_Wheat_Stalks_Part_1\" data-name=\"Prop Connected Wheat Stalks Part 1\">\n      <path d=\"M 0,0 C 4,-380 8,-780 0,-1240\" fill=\"none\" stroke=\"#D99B2B\" stroke-width=\"14\" stroke-linecap=\"round\"/>\n      <path d=\"M 0,-740 C -58,-780 -82,-855 -52,-915 C -12,-875 10,-805 0,-740 Z\" fill=\"#F5C453\"/>\n      <path d=\"M 0,-760 C 58,-800 82,-875 52,-935 C 12,-895 -10,-825 0,-760 Z\" fill=\"#E09B24\"/>\n      <path d=\"M 0,-865 C -56,-905 -78,-975 -50,-1035 C -12,-995 10,-925 0,-865 Z\" fill=\"#FFE082\"/>\n      <path d=\"M 0,-885 C 56,-925 78,-995 50,-1055 C 12,-1015 -10,-945 0,-885 Z\" fill=\"#F5C453\"/>\n      <path d=\"M 0,-985 C -52,-1020 -72,-1085 -46,-1145 C -10,-1105 8,-1040 0,-985 Z\" fill=\"#F5C453\"/>\n      <path d=\"M 0,-1005 C 52,-1040 72,-1105 46,-1165 C 10,-1125 -8,-1060 0,-1005 Z\" fill=\"#E09B24\"/>\n      <path d=\"M 0,-1100 C -42,-1135 -58,-1190 -36,-1240 C -6,-1205 6,-1150 0,-1100 Z\" fill=\"#FFE082\"/>\n      <path d=\"M 0,-1115 C 42,-1150 58,-1205 36,-1255 C 6,-1220 -6,-1165 0,-1115 Z\" fill=\"#F5C453\"/>\n      <path d=\"M 0,-1195 C -26,-1250 -24,-1315 0,-1365 C 24,-1315 26,-1250 0,-1195 Z\" fill=\"#FFE699\"/>\n    </g>\n\n    <g transform=\"translate(4210, 2340) rotate(32) scale(0.84)\" id=\"Prop_Connected_Wheat_Stalks_Part_2\" data-name=\"Prop Connected Wheat Stalks Part 2\">\n      <path d=\"M 0,0 C 4,-380 8,-780 0,-1240\" fill=\"none\" stroke=\"#C78820\" stroke-width=\"14\" stroke-linecap=\"round\"/>\n      <path d=\"M 0,-740 C -58,-780 -82,-855 -52,-915 C -12,-875 10,-805 0,-740 Z\" fill=\"#E8AE38\"/>\n      <path d=\"M 0,-760 C 58,-800 82,-875 52,-935 C 12,-895 -10,-825 0,-760 Z\" fill=\"#C9831C\"/>\n      <path d=\"M 0,-865 C -56,-905 -78,-975 -50,-1035 C -12,-995 10,-925 0,-865 Z\" fill=\"#F7C95C\"/>\n      <path d=\"M 0,-885 C 56,-925 78,-995 50,-1055 C 12,-1015 -10,-945 0,-885 Z\" fill=\"#E8AE38\"/>\n      <path d=\"M 0,-985 C -52,-1020 -72,-1085 -46,-1145 C -10,-1105 8,-1040 0,-985 Z\" fill=\"#E8AE38\"/>\n      <path d=\"M 0,-1005 C 52,-1040 72,-1105 46,-1165 C 10,-1125 -8,-1060 0,-1005 Z\" fill=\"#C9831C\"/>\n      <path d=\"M 0,-1100 C -26,-1155 -24,-1220 0,-1270 C 24,-1220 26,-1155 0,-1100 Z\" fill=\"#F7C95C\"/>\n    </g>\n  </g>\n\n  <g id=\"Hero_Croissant_And_Bread\" data-name=\"Hero Croissant And Bread\" data-vm-group=\"true\">\n    <ellipse id=\"Bakery_Contact_Shadow_Multiply\" cx=\"3500\" cy=\"2455\" rx=\"1260\" ry=\"104\" fill=\"url(#bkShadow_Multiply)\" style=\"mix-blend-mode: multiply\"/>\n\n    <g id=\"Artisan_Bread_Loaf\" data-name=\"Artisan Bread Loaf\">\n      <path d=\"M 2180,2420 C 2180,2135 2365,1975 2625,1975 C 2885,1975 3070,2135 3070,2420 C 3070,2462 3015,2482 2920,2482 L 2330,2482 C 2235,2482 2180,2462 2180,2420 Z\" fill=\"url(#bkLoaf22)\"/>\n      <path d=\"M 2350,2130 C 2445,2078 2575,2065 2690,2090 C 2608,2122 2485,2135 2350,2130 Z\" fill=\"#FFF3D4\"/>\n      <path d=\"M 2325,2232 C 2450,2185 2605,2175 2740,2210 C 2638,2242 2490,2252 2325,2232 Z\" fill=\"#FFF3D4\"/>\n      <path d=\"M 2375,2332 C 2490,2296 2625,2292 2735,2318 C 2638,2344 2510,2350 2375,2332 Z\" fill=\"#F7DFB2\"/>\n    </g>\n\n    <g id=\"Realistic_Golden_Croissant\" data-name=\"Realistic Golden Croissant\">\n      <path d=\"M 2715,2375 C 2635,2255 2695,2065 2875,1980 L 3145,2245 C 3060,2365 2925,2468 2795,2462 C 2745,2458 2738,2412 2715,2375 Z\" fill=\"url(#bkCrTip22)\"/>\n      <path d=\"M 4645,2375 C 4725,2255 4665,2065 4485,1980 L 4215,2245 C 4300,2365 4435,2468 4565,2462 C 4615,2458 4622,2412 4645,2375 Z\" fill=\"url(#bkCrTip22)\"/>\n\n      <path d=\"M 2840,2045 C 2920,1835 3120,1715 3355,1695 L 3410,2295 C 3215,2310 3070,2375 2955,2435 C 2845,2315 2805,2175 2840,2045 Z\" fill=\"url(#bkCrMid22)\"/>\n      <path d=\"M 4520,2045 C 4440,1835 4240,1715 4005,1695 L 3950,2295 C 4145,2310 4290,2375 4405,2435 C 4515,2315 4555,2175 4520,2045 Z\" fill=\"url(#bkCrMid22)\"/>\n\n      <path d=\"M 3220,1745 C 3330,1595 3515,1545 3680,1545 C 3845,1545 4030,1595 4140,1745 C 4210,1925 4185,2145 4080,2315 C 3870,2375 3490,2375 3280,2315 C 3175,2145 3150,1925 3220,1745 Z\" fill=\"url(#bkCrCenter22)\"/>\n\n      <path d=\"M 3220,1745 C 3165,1925 3185,2140 3280,2315\" fill=\"none\" stroke=\"#8A3E0A\" stroke-width=\"16\" stroke-linecap=\"round\"/>\n      <path d=\"M 4140,1745 C 4195,1925 4175,2140 4080,2315\" fill=\"none\" stroke=\"#8A3E0A\" stroke-width=\"16\" stroke-linecap=\"round\"/>\n      <path d=\"M 2875,1980 C 2825,2120 2865,2275 2960,2405\" fill=\"none\" stroke=\"#8A3E0A\" stroke-width=\"13\" stroke-linecap=\"round\"/>\n      <path d=\"M 4485,1980 C 4535,2120 4495,2275 4400,2405\" fill=\"none\" stroke=\"#8A3E0A\" stroke-width=\"13\" stroke-linecap=\"round\"/>\n\n      <path d=\"M 3405,1695 C 3515,1630 3680,1620 3835,1650\" fill=\"none\" stroke=\"#FFF4C2\" stroke-width=\"30\" stroke-linecap=\"round\"/>\n      <path d=\"M 2995,1905 C 3045,1840 3115,1800 3180,1785\" fill=\"none\" stroke=\"#FFE9A8\" stroke-width=\"20\" stroke-linecap=\"round\"/>\n      <path d=\"M 4185,1800 C 4245,1835 4295,1880 4325,1935\" fill=\"none\" stroke=\"#FFE094\" stroke-width=\"18\" stroke-linecap=\"round\"/>\n    </g>\n  </g>\n\n  <g id=\"Prop_Flour_Accents\" data-name=\"Prop Flour Accents\">\n    <circle cx=\"2940\" cy=\"1180\" r=\"18\" fill=\"#FFF7E2\"/>\n    <circle cx=\"4480\" cy=\"960\" r=\"20\" fill=\"#F7CD88\"/>\n    <circle cx=\"4680\" cy=\"1260\" r=\"14\" fill=\"#FFF2CE\"/>\n  </g>\n</svg>",
+  "totalSvgChars": 9221,
+  "svgTruncated": false
+}

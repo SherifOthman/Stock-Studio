@@ -1,0 +1,1156 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T11:33:52.239Z",
+  "project": {
+    "id": "doc_mx879qo3_1o5z",
+    "name": "Modern_5_Stage_Marketing_Funnel_Infographic",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F6F9FD",
+    "isPattern": false,
+    "updatedAt": 1796341480261,
+    "updatedAtIso": "2026-12-03T23:44:40.261Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 21,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_5_Stage_Conversion_Funnel",
+        "name": "Hero_5_Stage_Conversion_Funnel",
+        "childCount": 5
+      },
+      {
+        "id": "Prop_Funnel_Stage_Callout_Cards",
+        "name": "Prop_Funnel_Stage_Callout_Cards",
+        "childCount": 6
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#E2E8F0",
+      "#4F46E5",
+      "#CBD5E1",
+      "#2563EB",
+      "#0D9488",
+      "#0F172A",
+      "#F59E0B"
+    ],
+    "svgCharLength": 11473
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F6F9FD"
+  },
+  "layerCount": 21,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Funnel_Header_Bar",
+        "Subtle_Corner_Dots"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CBD5E1",
+        "#4F46E5",
+        "#CBD8EA",
+        "#FFFFFF",
+        "#F5F8FD",
+        "#E6EEF8"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Funnel_Header_Bar",
+      "name": "Funnel Header Bar",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CBD5E1",
+        "#4F46E5"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Subtle_Corner_Dots",
+      "name": "Subtle Corner Dots",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CBD8EA"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Hero_5_Stage_Conversion_Funnel",
+      "name": "Hero_5_Stage_Conversion_Funnel",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Funnel_Tier_05_Convert",
+        "Funnel_Tier_04_Intent",
+        "Funnel_Tier_03_Consider",
+        "Funnel_Tier_02_Interest",
+        "Funnel_Tier_01_Awareness"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 1440,
+        "originY": 1606.5
+      },
+      "colors": [
+        "#6EE7B7",
+        "#065F46",
+        "#FFFFFF",
+        "#FDE68A",
+        "#92400E",
+        "#99F6E4",
+        "#134E4A",
+        "#93C5FD",
+        "#1E3A8A",
+        "#A5B4FC",
+        "#312E81",
+        "#A8B8CE",
+        "#DCE6F2",
+        "#047857",
+        "#34D399",
+        "#10B981",
+        "#B45309",
+        "#FBBF24",
+        "#F59E0B",
+        "#115E59",
+        "#2DD4BF",
+        "#0D9488",
+        "#1E40AF",
+        "#3B82F6",
+        "#2563EB",
+        "#3730A3",
+        "#6366F1",
+        "#4F46E5"
+      ],
+      "elementCount": 26
+    },
+    {
+      "id": "Funnel_Tier_05_Convert",
+      "name": "Funnel Tier 05 Convert",
+      "parentId": "Hero_5_Stage_Conversion_Funnel",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Icon_F5_Check"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#6EE7B7",
+        "#065F46",
+        "#FFFFFF",
+        "#047857",
+        "#34D399",
+        "#10B981"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Icon_F5_Check",
+      "name": "Icon F5 Check",
+      "parentId": "Funnel_Tier_05_Convert",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 1
+    },
+    {
+      "id": "Funnel_Tier_04_Intent",
+      "name": "Funnel Tier 04 Intent",
+      "parentId": "Hero_5_Stage_Conversion_Funnel",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Icon_F4_Cart"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FDE68A",
+        "#92400E",
+        "#FFFFFF",
+        "#B45309",
+        "#FBBF24",
+        "#F59E0B"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Icon_F4_Cart",
+      "name": "Icon F4 Cart",
+      "parentId": "Funnel_Tier_04_Intent",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Funnel_Tier_03_Consider",
+      "name": "Funnel Tier 03 Consider",
+      "parentId": "Hero_5_Stage_Conversion_Funnel",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Icon_F3_Magnifier"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#99F6E4",
+        "#134E4A",
+        "#FFFFFF",
+        "#115E59",
+        "#2DD4BF",
+        "#0D9488"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Icon_F3_Magnifier",
+      "name": "Icon F3 Magnifier",
+      "parentId": "Funnel_Tier_03_Consider",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Funnel_Tier_02_Interest",
+      "name": "Funnel Tier 02 Interest",
+      "parentId": "Hero_5_Stage_Conversion_Funnel",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Icon_F2_Users"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#93C5FD",
+        "#1E3A8A",
+        "#FFFFFF",
+        "#1E40AF",
+        "#3B82F6",
+        "#2563EB"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Icon_F2_Users",
+      "name": "Icon F2 Users",
+      "parentId": "Funnel_Tier_02_Interest",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Funnel_Tier_01_Awareness",
+      "name": "Funnel Tier 01 Awareness",
+      "parentId": "Hero_5_Stage_Conversion_Funnel",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Icon_F1_Megaphone"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#A5B4FC",
+        "#312E81",
+        "#FFFFFF",
+        "#3730A3",
+        "#6366F1",
+        "#4F46E5"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Icon_F1_Megaphone",
+      "name": "Icon F1 Megaphone",
+      "parentId": "Funnel_Tier_01_Awareness",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Prop_Funnel_Stage_Callout_Cards",
+      "name": "Prop_Funnel_Stage_Callout_Cards",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Funnel_Connector_Lines",
+        "Stage_Callout_01",
+        "Stage_Callout_02",
+        "Stage_Callout_03",
+        "Stage_Callout_04",
+        "Stage_Callout_05"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3340,
+        "originY": 1580
+      },
+      "colors": [
+        "#4F46E5",
+        "#2563EB",
+        "#0D9488",
+        "#F59E0B",
+        "#10B981",
+        "#FFFFFF",
+        "#E2E8F0",
+        "#0F172A",
+        "#CBD5E1",
+        "#EEF2FF",
+        "#EFF6FF",
+        "#F0FDFA",
+        "#FFFBEB",
+        "#D97706",
+        "#ECFDF5",
+        "#059669",
+        "#D7E2F2",
+        "#C5D3E8"
+      ],
+      "elementCount": 50
+    },
+    {
+      "id": "Funnel_Connector_Lines",
+      "name": "Funnel Connector Lines",
+      "parentId": "Prop_Funnel_Stage_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#4F46E5",
+        "#2563EB",
+        "#0D9488",
+        "#F59E0B",
+        "#10B981"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Stage_Callout_01",
+      "name": "Stage Callout 01",
+      "parentId": "Prop_Funnel_Stage_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#4F46E5",
+        "#0F172A",
+        "#CBD5E1",
+        "#EEF2FF",
+        "#D7E2F2",
+        "#C5D3E8"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Stage_Callout_02",
+      "name": "Stage Callout 02",
+      "parentId": "Prop_Funnel_Stage_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#2563EB",
+        "#0F172A",
+        "#CBD5E1",
+        "#EFF6FF",
+        "#D7E2F2",
+        "#C5D3E8"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Stage_Callout_03",
+      "name": "Stage Callout 03",
+      "parentId": "Prop_Funnel_Stage_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#0D9488",
+        "#0F172A",
+        "#CBD5E1",
+        "#F0FDFA",
+        "#D7E2F2",
+        "#C5D3E8"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Stage_Callout_04",
+      "name": "Stage Callout 04",
+      "parentId": "Prop_Funnel_Stage_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#F59E0B",
+        "#0F172A",
+        "#CBD5E1",
+        "#FFFBEB",
+        "#D97706",
+        "#D7E2F2",
+        "#C5D3E8"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Stage_Callout_05",
+      "name": "Stage Callout 05",
+      "parentId": "Prop_Funnel_Stage_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#10B981",
+        "#0F172A",
+        "#CBD5E1",
+        "#ECFDF5",
+        "#059669",
+        "#D7E2F2",
+        "#C5D3E8"
+      ],
+      "elementCount": 9
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Funnel_Header_Bar",
+      "name": "Funnel Header Bar",
+      "x": 2267,
+      "y": 180,
+      "width": 800,
+      "height": 16,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_Corner_Dots",
+      "name": "Subtle Corner Dots",
+      "x": 232,
+      "y": 212,
+      "width": 4870,
+      "height": 71,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_5_Stage_Conversion_Funnel",
+      "name": "Hero_5_Stage_Conversion_Funnel",
+      "x": 430,
+      "y": 426,
+      "width": 2020,
+      "height": 2361,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Funnel_Tier_05_Convert",
+      "name": "Funnel Tier 05 Convert",
+      "x": 1110,
+      "y": 2242,
+      "width": 660,
+      "height": 404,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Icon_F5_Check",
+      "name": "Icon F5 Check",
+      "x": 1392,
+      "y": 2432,
+      "width": 104,
+      "height": 72,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Funnel_Tier_04_Intent",
+      "name": "Funnel Tier 04 Intent",
+      "x": 940,
+      "y": 1786,
+      "width": 1000,
+      "height": 441,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Icon_F4_Cart",
+      "name": "Icon F4 Cart",
+      "x": 1380,
+      "y": 1998,
+      "width": 116,
+      "height": 93,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Funnel_Tier_03_Consider",
+      "name": "Funnel Tier 03 Consider",
+      "x": 770,
+      "y": 1332,
+      "width": 1340,
+      "height": 471,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Icon_F3_Magnifier",
+      "name": "Icon F3 Magnifier",
+      "x": 1394,
+      "y": 1559,
+      "width": 94,
+      "height": 94,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Funnel_Tier_02_Interest",
+      "name": "Funnel Tier 02 Interest",
+      "x": 600,
+      "y": 878,
+      "width": 1680,
+      "height": 499,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Icon_F2_Users",
+      "name": "Icon F2 Users",
+      "x": 1396,
+      "y": 1118,
+      "width": 88,
+      "height": 90,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Funnel_Tier_01_Awareness",
+      "name": "Funnel Tier 01 Awareness",
+      "x": 430,
+      "y": 426,
+      "width": 2020,
+      "height": 525,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Icon_F1_Megaphone",
+      "name": "Icon F1 Megaphone",
+      "x": 1390,
+      "y": 682,
+      "width": 88,
+      "height": 106,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Funnel_Stage_Callout_Cards",
+      "name": "Prop_Funnel_Stage_Callout_Cards",
+      "x": 1745,
+      "y": 525,
+      "width": 3190,
+      "height": 2110,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Funnel_Connector_Lines",
+      "name": "Funnel Connector Lines",
+      "x": 1745,
+      "y": 695,
+      "width": 1130,
+      "height": 1760,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Stage_Callout_01",
+      "name": "Stage Callout 01",
+      "x": 2853,
+      "y": 525,
+      "width": 2082,
+      "height": 350,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Stage_Callout_02",
+      "name": "Stage Callout 02",
+      "x": 2853,
+      "y": 965,
+      "width": 2082,
+      "height": 350,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Stage_Callout_03",
+      "name": "Stage Callout 03",
+      "x": 2853,
+      "y": 1405,
+      "width": 2082,
+      "height": 350,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Stage_Callout_04",
+      "name": "Stage Callout 04",
+      "x": 2853,
+      "y": 1845,
+      "width": 2082,
+      "height": 350,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Stage_Callout_05",
+      "name": "Stage Callout 05",
+      "x": 2853,
+      "y": 2285,
+      "width": 2082,
+      "height": 350,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Funnel_Header_Bar",
+        "x": 2267,
+        "y": 180,
+        "width": 800,
+        "height": 16,
+        "right": 3067,
+        "bottom": 196,
+        "cx": 2667,
+        "cy": 188
+      },
+      {
+        "id": "Subtle_Corner_Dots",
+        "x": 232,
+        "y": 212,
+        "width": 4870,
+        "height": 71,
+        "right": 5102,
+        "bottom": 283,
+        "cx": 2667,
+        "cy": 248
+      },
+      {
+        "id": "Hero_5_Stage_Conversion_Funnel",
+        "x": 430,
+        "y": 426,
+        "width": 2020,
+        "height": 2361,
+        "right": 2450,
+        "bottom": 2787,
+        "cx": 1440,
+        "cy": 1607
+      },
+      {
+        "id": "Funnel_Tier_05_Convert",
+        "x": 1110,
+        "y": 2242,
+        "width": 660,
+        "height": 404,
+        "right": 1770,
+        "bottom": 2646,
+        "cx": 1440,
+        "cy": 2444
+      },
+      {
+        "id": "Icon_F5_Check",
+        "x": 1392,
+        "y": 2432,
+        "width": 104,
+        "height": 72,
+        "right": 1496,
+        "bottom": 2504,
+        "cx": 1444,
+        "cy": 2468
+      },
+      {
+        "id": "Funnel_Tier_04_Intent",
+        "x": 940,
+        "y": 1786,
+        "width": 1000,
+        "height": 441,
+        "right": 1940,
+        "bottom": 2227,
+        "cx": 1440,
+        "cy": 2007
+      },
+      {
+        "id": "Icon_F4_Cart",
+        "x": 1380,
+        "y": 1998,
+        "width": 116,
+        "height": 93,
+        "right": 1496,
+        "bottom": 2091,
+        "cx": 1438,
+        "cy": 2045
+      },
+      {
+        "id": "Funnel_Tier_03_Consider",
+        "x": 770,
+        "y": 1332,
+        "width": 1340,
+        "height": 471,
+        "right": 2110,
+        "bottom": 1803,
+        "cx": 1440,
+        "cy": 1568
+      },
+      {
+        "id": "Icon_F3_Magnifier",
+        "x": 1394,
+        "y": 1559,
+        "width": 94,
+        "height": 94,
+        "right": 1488,
+        "bottom": 1653,
+        "cx": 1441,
+        "cy": 1606
+      },
+      {
+        "id": "Funnel_Tier_02_Interest",
+        "x": 600,
+        "y": 878,
+        "width": 1680,
+        "height": 499,
+        "right": 2280,
+        "bottom": 1377,
+        "cx": 1440,
+        "cy": 1128
+      },
+      {
+        "id": "Icon_F2_Users",
+        "x": 1396,
+        "y": 1118,
+        "width": 88,
+        "height": 90,
+        "right": 1484,
+        "bottom": 1208,
+        "cx": 1440,
+        "cy": 1163
+      },
+      {
+        "id": "Funnel_Tier_01_Awareness",
+        "x": 430,
+        "y": 426,
+        "width": 2020,
+        "height": 525,
+        "right": 2450,
+        "bottom": 951,
+        "cx": 1440,
+        "cy": 689
+      },
+      {
+        "id": "Icon_F1_Megaphone",
+        "x": 1390,
+        "y": 682,
+        "width": 88,
+        "height": 106,
+        "right": 1478,
+        "bottom": 788,
+        "cx": 1434,
+        "cy": 735
+      },
+      {
+        "id": "Prop_Funnel_Stage_Callout_Cards",
+        "x": 1745,
+        "y": 525,
+        "width": 3190,
+        "height": 2110,
+        "right": 4935,
+        "bottom": 2635,
+        "cx": 3340,
+        "cy": 1580
+      },
+      {
+        "id": "Funnel_Connector_Lines",
+        "x": 1745,
+        "y": 695,
+        "width": 1130,
+        "height": 1760,
+        "right": 2875,
+        "bottom": 2455,
+        "cx": 2310,
+        "cy": 1575
+      },
+      {
+        "id": "Stage_Callout_01",
+        "x": 2853,
+        "y": 525,
+        "width": 2082,
+        "height": 350,
+        "right": 4935,
+        "bottom": 875,
+        "cx": 3894,
+        "cy": 700
+      },
+      {
+        "id": "Stage_Callout_02",
+        "x": 2853,
+        "y": 965,
+        "width": 2082,
+        "height": 350,
+        "right": 4935,
+        "bottom": 1315,
+        "cx": 3894,
+        "cy": 1140
+      },
+      {
+        "id": "Stage_Callout_03",
+        "x": 2853,
+        "y": 1405,
+        "width": 2082,
+        "height": 350,
+        "right": 4935,
+        "bottom": 1755,
+        "cx": 3894,
+        "cy": 1580
+      },
+      {
+        "id": "Stage_Callout_04",
+        "x": 2853,
+        "y": 1845,
+        "width": 2082,
+        "height": 350,
+        "right": 4935,
+        "bottom": 2195,
+        "cx": 3894,
+        "cy": 2020
+      },
+      {
+        "id": "Stage_Callout_05",
+        "x": 2853,
+        "y": 2285,
+        "width": 2082,
+        "height": 350,
+        "right": 4935,
+        "bottom": 2635,
+        "cx": 3894,
+        "cy": 2460
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_5_Stage_Conversion_Funnel",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_5_Stage_Conversion_Funnel. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796729632070,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 8,
+    "checkedLayerCount": 21,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 21 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"fun_bg_g\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#F5F8FD\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E6EEF8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fn_tier1_g\" x1=\"420\" y1=\"540\" x2=\"2460\" y2=\"540\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#3730A3\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#6366F1\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#4F46E5\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#312E81\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fn_tier2_g\" x1=\"600\" y1=\"980\" x2=\"2280\" y2=\"980\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#1E40AF\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#3B82F6\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#2563EB\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1E3A8A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fn_tier3_g\" x1=\"770\" y1=\"1420\" x2=\"2110\" y2=\"1420\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#115E59\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#2DD4BF\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#0D9488\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#134E4A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fn_tier4_g\" x1=\"940\" y1=\"1860\" x2=\"1940\" y2=\"1860\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#B45309\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#FBBF24\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#F59E0B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#92400E\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fn_tier5_g\" x1=\"1110\" y1=\"2300\" x2=\"1770\" y2=\"2300\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#047857\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#34D399\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#10B981\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#065F46\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"funnel_base_sh_Multiply\" cx=\"1440\" cy=\"2725\" r=\"390\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#A8B8CE\" stop-opacity=\"1\"/><stop offset=\"65%\" stop-color=\"#DCE6F2\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"fn_card_sh\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#D7E2F2\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C5D3E8\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#fun_bg_g)\"/><g id=\"Funnel_Header_Bar\" data-name=\"Funnel Header Bar\"><rect x=\"2267\" y=\"180\" width=\"800\" height=\"16\" rx=\"8\" fill=\"#CBD5E1\"/><rect x=\"2497\" y=\"180\" width=\"340\" height=\"16\" rx=\"8\" fill=\"#4F46E5\"/></g><g id=\"Subtle_Corner_Dots\" fill=\"#CBD8EA\" data-name=\"Subtle Corner Dots\"><circle cx=\"240\" cy=\"220\" r=\"8\"/><circle cx=\"295\" cy=\"220\" r=\"8\"/><circle cx=\"350\" cy=\"220\" r=\"8\"/><circle cx=\"240\" cy=\"275\" r=\"8\"/><circle cx=\"295\" cy=\"275\" r=\"8\"/><circle cx=\"350\" cy=\"275\" r=\"8\"/><circle cx=\"4984\" cy=\"220\" r=\"8\"/><circle cx=\"5039\" cy=\"220\" r=\"8\"/><circle cx=\"5094\" cy=\"220\" r=\"8\"/><circle cx=\"4984\" cy=\"275\" r=\"8\"/><circle cx=\"5039\" cy=\"275\" r=\"8\"/><circle cx=\"5094\" cy=\"275\" r=\"8\"/></g></g>\n<g id=\"Hero_5_Stage_Conversion_Funnel\" data-name=\"Hero_5_Stage_Conversion_Funnel\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"1440\" data-vm-oy=\"1606.5\"><ellipse id=\"Funnel_Floor_Shadow_Multiply\" cx=\"1440\" cy=\"2725\" rx=\"380\" ry=\"62\" fill=\"url(#funnel_base_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Funnel_Tier_05_Convert\" data-name=\"Funnel Tier 05 Convert\"><path d=\"M1110,2290 L1770,2290 L1650,2610 A210,36 0 0,1 1230,2610 Z\" fill=\"url(#fn_tier5_g)\"/><ellipse cx=\"1440\" cy=\"2290\" rx=\"330\" ry=\"48\" fill=\"#6EE7B7\"/><ellipse cx=\"1440\" cy=\"2290\" rx=\"285\" ry=\"38\" fill=\"#065F46\"/><g id=\"Icon_F5_Check\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"14\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Icon F5 Check\"><polyline points=\"1392,2468 1428,2504 1496,2432\"/></g></g><g id=\"Funnel_Tier_04_Intent\" data-name=\"Funnel Tier 04 Intent\"><path d=\"M940,1850 L1940,1850 L1790,2175 A350,52 0 0,1 1090,2175 Z\" fill=\"url(#fn_tier4_g)\"/><ellipse cx=\"1440\" cy=\"1850\" rx=\"500\" ry=\"64\" fill=\"#FDE68A\"/><ellipse cx=\"1440\" cy=\"1850\" rx=\"445\" ry=\"52\" fill=\"#92400E\"/><g id=\"Icon_F4_Cart\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Icon F4 Cart\"><polyline points=\"1380,1998 1404,1998 1418,2058 1482,2058 1496,2014 1412,2014\"/><circle cx=\"1426\" cy=\"2082\" r=\"9\" fill=\"#FFFFFF\" stroke=\"none\"/><circle cx=\"1474\" cy=\"2082\" r=\"9\" fill=\"#FFFFFF\" stroke=\"none\"/></g></g><g id=\"Funnel_Tier_03_Consider\" data-name=\"Funnel Tier 03 Consider\"><path d=\"M770,1410 L2110,1410 L1960,1735 A520,68 0 0,1 920,1735 Z\" fill=\"url(#fn_tier3_g)\"/><ellipse cx=\"1440\" cy=\"1410\" rx=\"670\" ry=\"78\" fill=\"#99F6E4\"/><ellipse cx=\"1440\" cy=\"1410\" rx=\"610\" ry=\"64\" fill=\"#134E4A\"/><g id=\"Icon_F3_Magnifier\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"12\" stroke-linecap=\"round\" data-name=\"Icon F3 Magnifier\"><circle cx=\"1430\" cy=\"1595\" r=\"36\"/><line x1=\"1456\" y1=\"1621\" x2=\"1488\" y2=\"1653\"/></g></g><g id=\"Funnel_Tier_02_Interest\" data-name=\"Funnel Tier 02 Interest\"><path d=\"M600,970 L2280,970 L2130,1295 A690,82 0 0,1 750,1295 Z\" fill=\"url(#fn_tier2_g)\"/><ellipse cx=\"1440\" cy=\"970\" rx=\"840\" ry=\"92\" fill=\"#93C5FD\"/><ellipse cx=\"1440\" cy=\"970\" rx=\"770\" ry=\"76\" fill=\"#1E3A8A\"/><g id=\"Icon_F2_Users\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"11\" stroke-linecap=\"round\" data-name=\"Icon F2 Users\"><circle cx=\"1440\" cy=\"1142\" r=\"24\"/><path d=\"M1396,1208 C1396,1184 1416,1174 1440,1174 C1464,1174 1484,1184 1484,1208\"/></g></g><g id=\"Funnel_Tier_01_Awareness\" data-name=\"Funnel Tier 01 Awareness\"><path d=\"M430,530 L2450,530 L2300,855 A860,96 0 0,1 580,855 Z\" fill=\"url(#fn_tier1_g)\"/><ellipse cx=\"1440\" cy=\"530\" rx=\"1010\" ry=\"104\" fill=\"#A5B4FC\"/><ellipse cx=\"1440\" cy=\"530\" rx=\"935\" ry=\"86\" fill=\"#312E81\"/><g id=\"Icon_F1_Megaphone\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Icon F1 Megaphone\"><polygon points=\"1390,715 1478,682 1478,778 1390,745\"/><line x1=\"1410\" y1=\"752\" x2=\"1420\" y2=\"788\"/></g></g></g><g id=\"Prop_Funnel_Stage_Callout_Cards\" data-name=\"Prop_Funnel_Stage_Callout_Cards\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3340\" data-vm-oy=\"1580\"><g id=\"Funnel_Connector_Lines\" fill=\"none\" stroke-width=\"7\" stroke-linecap=\"round\" data-name=\"Funnel Connector Lines\"><line x1=\"2425\" y1=\"695\" x2=\"2875\" y2=\"695\" stroke=\"#4F46E5\"/><line x1=\"2255\" y1=\"1135\" x2=\"2875\" y2=\"1135\" stroke=\"#2563EB\"/><line x1=\"2085\" y1=\"1575\" x2=\"2875\" y2=\"1575\" stroke=\"#0D9488\"/><line x1=\"1915\" y1=\"2015\" x2=\"2875\" y2=\"2015\" stroke=\"#F59E0B\"/><line x1=\"1745\" y1=\"2455\" x2=\"2875\" y2=\"2455\" stroke=\"#10B981\"/></g><g id=\"Stage_Callout_01\" data-name=\"Stage Callout 01\"><rect x=\"2895\" y=\"545\" width=\"2040\" height=\"330\" rx=\"40\" fill=\"url(#fn_card_sh)\"/><rect x=\"2875\" y=\"525\" width=\"2040\" height=\"330\" rx=\"40\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><path d=\"M2915,525 L2935,525 L2935,855 L2915,855 A40,40 0 0,1 2875,815 L2875,565 A40,40 0 0,1 2915,525 Z\" fill=\"#4F46E5\"/><circle cx=\"2875\" cy=\"695\" r=\"22\" fill=\"#FFFFFF\" stroke=\"#4F46E5\" stroke-width=\"10\"/><rect x=\"3020\" y=\"595\" width=\"520\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"3020\" y=\"660\" width=\"1420\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"3020\" y=\"715\" width=\"1180\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/><rect x=\"4580\" y=\"615\" width=\"240\" height=\"145\" rx=\"26\" fill=\"#EEF2FF\"/><rect x=\"4630\" y=\"675\" width=\"140\" height=\"24\" rx=\"12\" fill=\"#4F46E5\"/></g><g id=\"Stage_Callout_02\" data-name=\"Stage Callout 02\"><rect x=\"2895\" y=\"985\" width=\"2040\" height=\"330\" rx=\"40\" fill=\"url(#fn_card_sh)\"/><rect x=\"2875\" y=\"965\" width=\"2040\" height=\"330\" rx=\"40\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><path d=\"M2915,965 L2935,965 L2935,1295 L2915,1295 A40,40 0 0,1 2875,1255 L2875,1005 A40,40 0 0,1 2915,965 Z\" fill=\"#2563EB\"/><circle cx=\"2875\" cy=\"1135\" r=\"22\" fill=\"#FFFFFF\" stroke=\"#2563EB\" stroke-width=\"10\"/><rect x=\"3020\" y=\"1035\" width=\"520\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"3020\" y=\"1100\" width=\"1380\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"3020\" y=\"1155\" width=\"1120\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/><rect x=\"4580\" y=\"1055\" width=\"240\" height=\"145\" rx=\"26\" fill=\"#EFF6FF\"/><rect x=\"4630\" y=\"1115\" width=\"140\" height=\"24\" rx=\"12\" fill=\"#2563EB\"/></g><g id=\"Stage_Callout_03\" data-name=\"Stage Callout 03\"><rect x=\"2895\" y=\"1425\" width=\"2040\" height=\"330\" rx=\"40\" fill=\"url(#fn_card_sh)\"/><rect x=\"2875\" y=\"1405\" width=\"2040\" height=\"330\" rx=\"40\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><path d=\"M2915,1405 L2935,1405 L2935,1735 L2915,1735 A40,40 0 0,1 2875,1695 L2875,1445 A40,40 0 0,1 2915,1405 Z\" fill=\"#0D9488\"/><circle cx=\"2875\" cy=\"1575\" r=\"22\" fill=\"#FFFFFF\" stroke=\"#0D9488\" stroke-width=\"10\"/><rect x=\"3020\" y=\"1475\" width=\"520\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"3020\" y=\"1540\" width=\"1400\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"3020\" y=\"1595\" width=\"1150\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/><rect x=\"4580\" y=\"1495\" width=\"240\" height=\"145\" rx=\"26\" fill=\"#F0FDFA\"/><rect x=\"4630\" y=\"1555\" width=\"140\" height=\"24\" rx=\"12\" fill=\"#0D9488\"/></g><g id=\"Stage_Callout_04\" data-name=\"Stage Callout 04\"><rect x=\"2895\" y=\"1865\" width=\"2040\" height=\"330\" rx=\"40\" fill=\"url(#fn_card_sh)\"/><rect x=\"2875\" y=\"1845\" width=\"2040\" height=\"330\" rx=\"40\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><path d=\"M2915,1845 L2935,1845 L2935,2175 L2915,2175 A40,40 0 0,1 2875,2135 L2875,1885 A40,40 0 0,1 2915,1845 Z\" fill=\"#F59E0B\"/><circle cx=\"2875\" cy=\"2015\" r=\"22\" fill=\"#FFFFFF\" stroke=\"#F59E0B\" stroke-width=\"10\"/><rect x=\"3020\" y=\"1915\" width=\"520\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"3020\" y=\"1980\" width=\"1360\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"3020\" y=\"2035\" width=\"1080\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/><rect x=\"4580\" y=\"1935\" width=\"240\" height=\"145\" rx=\"26\" fill=\"#FFFBEB\"/><rect x=\"4630\" y=\"1995\" width=\"140\" height=\"24\" rx=\"12\" fill=\"#D97706\"/></g><g id=\"Stage_Callout_05\" data-name=\"Stage Callout 05\"><rect x=\"2895\" y=\"2305\" width=\"2040\" height=\"330\" rx=\"40\" fill=\"url(#fn_card_sh)\"/><rect x=\"2875\" y=\"2285\" width=\"2040\" height=\"330\" rx=\"40\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><path d=\"M2915,2285 L2935,2285 L2935,2615 L2915,2615 A40,40 0 0,1 2875,2575 L2875,2325 A40,40 0 0,1 2915,2285 Z\" fill=\"#10B981\"/><circle cx=\"2875\" cy=\"2455\" r=\"22\" fill=\"#FFFFFF\" stroke=\"#10B981\" stroke-width=\"10\"/><rect x=\"3020\" y=\"2355\" width=\"520\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"3020\" y=\"2420\" width=\"1390\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"3020\" y=\"2475\" width=\"1140\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/><rect x=\"4580\" y=\"2375\" width=\"240\" height=\"145\" rx=\"26\" fill=\"#ECFDF5\"/><rect x=\"4630\" y=\"2435\" width=\"140\" height=\"24\" rx=\"12\" fill=\"#059669\"/></g></g></svg>",
+  "totalSvgChars": 11473,
+  "svgTruncated": false
+}

@@ -1,0 +1,583 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T14:35:30.742Z",
+  "project": {
+    "id": "doc_mxaw51k4_fsew",
+    "name": "Ancient_Egyptian_Pyramids_Sunset_Abstract_Vector",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#10254E",
+    "isPattern": false,
+    "updatedAt": 1796513567874,
+    "updatedAtIso": "2026-12-05T23:32:47.874Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 7,
+    "topLevelLayers": [
+      {
+        "id": "BG_Sahara_Sunset_Sky",
+        "name": "BG Sahara Sunset Sky",
+        "childCount": 0
+      },
+      {
+        "id": "BG_Desert_Horizon",
+        "name": "BG Desert Horizon",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Giza_Pyramids",
+        "name": "Hero Giza Pyramids",
+        "childCount": 0
+      },
+      {
+        "id": "Prop_Foreground_Dunes_Papyrus_Border",
+        "name": "Prop Foreground Dunes Papyrus Border",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#2A4D85",
+      "#F2C14E",
+      "#DE9834",
+      "#177A75",
+      "#125E5A",
+      "#D99824",
+      "#FFE484",
+      "#E68942"
+    ],
+    "svgCharLength": 7698
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#10254E"
+  },
+  "layerCount": 7,
+  "layers": [
+    {
+      "id": "BG_Sahara_Sunset_Sky",
+      "name": "BG Sahara Sunset Sky",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2A4D85",
+        "#0C1E45",
+        "#1E3A6E",
+        "#6B455C",
+        "#DE7D44",
+        "#FFB94D",
+        "#8C481C",
+        "#2E1508",
+        "#000000",
+        "#FFF2A8",
+        "#F7AC36"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "BG_Desert_Horizon",
+      "name": "BG Desert Horizon",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D9833B",
+        "#B05B24",
+        "#C96F2E",
+        "#8C3E18"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Hero_Giza_Pyramids",
+      "name": "Hero Giza Pyramids",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#59220E",
+        "#4D1C0B",
+        "#451808",
+        "#FFF2B8",
+        "#C97336",
+        "#FFF7CC",
+        "#CF793B",
+        "#DE9834",
+        "#FFF5C4",
+        "#C77034",
+        "#F5CA6B",
+        "#C97C28",
+        "#993F1A",
+        "#5C200C",
+        "#FFE28A",
+        "#F2B34B",
+        "#D98A2B"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "Prop_Foreground_Dunes_Papyrus_Border",
+      "name": "Prop Foreground Dunes Papyrus Border",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Prop_Foreground_Dunes_Papyrus_Border_Part_1",
+        "Prop_Foreground_Dunes_Papyrus_Border_Part_2",
+        "Prop_Foreground_Dunes_Papyrus_Border_Part_3"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#177A75",
+        "#125E5A",
+        "#F2C14E",
+        "#D99824",
+        "#0B2242",
+        "#188C88",
+        "#9E4A1E",
+        "#6B2B10"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Prop_Foreground_Dunes_Papyrus_Border_Part_1",
+      "name": "Prop Foreground Dunes Papyrus Border Part 1",
+      "parentId": "Prop_Foreground_Dunes_Papyrus_Border",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 720,
+        "y": 2820,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#177A75",
+        "#125E5A",
+        "#F2C14E",
+        "#D99824"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Prop_Foreground_Dunes_Papyrus_Border_Part_2",
+      "name": "Prop Foreground Dunes Papyrus Border Part 2",
+      "parentId": "Prop_Foreground_Dunes_Papyrus_Border",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 1060,
+        "y": 2820,
+        "scaleX": 0.72,
+        "scaleY": 0.72,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#177A75",
+        "#125E5A",
+        "#F2C14E"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Prop_Foreground_Dunes_Papyrus_Border_Part_3",
+      "name": "Prop Foreground Dunes Papyrus Border Part 3",
+      "parentId": "Prop_Foreground_Dunes_Papyrus_Border",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4540,
+        "y": 2820,
+        "scaleX": 0.84,
+        "scaleY": 0.84,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#177A75",
+        "#125E5A",
+        "#F2C14E",
+        "#D99824"
+      ],
+      "elementCount": 4
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Sahara_Sunset_Sky",
+      "name": "BG Sahara Sunset Sky",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Desert_Horizon",
+      "name": "BG Desert Horizon",
+      "x": 0,
+      "y": 1758,
+      "width": 5334,
+      "height": 883,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Giza_Pyramids",
+      "name": "Hero Giza Pyramids",
+      "x": 1540,
+      "y": 695,
+      "width": 3720,
+      "height": 1840,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Foreground_Dunes_Papyrus_Border",
+      "name": "Prop Foreground Dunes Papyrus Border",
+      "x": 0,
+      "y": 2310,
+      "width": 5334,
+      "height": 690,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Foreground_Dunes_Papyrus_Border_Part_1",
+      "name": "Prop Foreground Dunes Papyrus Border Part 1",
+      "x": 485,
+      "y": 2310,
+      "width": 480,
+      "height": 510,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Foreground_Dunes_Papyrus_Border_Part_2",
+      "name": "Prop Foreground Dunes Papyrus Border Part 2",
+      "x": 891,
+      "y": 2453,
+      "width": 346,
+      "height": 367,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Foreground_Dunes_Papyrus_Border_Part_3",
+      "name": "Prop Foreground Dunes Papyrus Border Part 3",
+      "x": 4343,
+      "y": 2392,
+      "width": 403,
+      "height": 428,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Sahara_Sunset_Sky",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Desert_Horizon",
+        "x": 0,
+        "y": 1758,
+        "width": 5334,
+        "height": 883,
+        "right": 5334,
+        "bottom": 2641,
+        "cx": 2667,
+        "cy": 2200
+      },
+      {
+        "id": "Hero_Giza_Pyramids",
+        "x": 1540,
+        "y": 695,
+        "width": 3720,
+        "height": 1840,
+        "right": 5260,
+        "bottom": 2535,
+        "cx": 3400,
+        "cy": 1615
+      },
+      {
+        "id": "Prop_Foreground_Dunes_Papyrus_Border",
+        "x": 0,
+        "y": 2310,
+        "width": 5334,
+        "height": 690,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2655
+      },
+      {
+        "id": "Prop_Foreground_Dunes_Papyrus_Border_Part_1",
+        "x": 485,
+        "y": 2310,
+        "width": 480,
+        "height": 510,
+        "right": 965,
+        "bottom": 2820,
+        "cx": 725,
+        "cy": 2565
+      },
+      {
+        "id": "Prop_Foreground_Dunes_Papyrus_Border_Part_2",
+        "x": 891,
+        "y": 2453,
+        "width": 346,
+        "height": 367,
+        "right": 1237,
+        "bottom": 2820,
+        "cx": 1064,
+        "cy": 2637
+      },
+      {
+        "id": "Prop_Foreground_Dunes_Papyrus_Border_Part_3",
+        "x": 4343,
+        "y": 2392,
+        "width": 403,
+        "height": 428,
+        "right": 4746,
+        "bottom": 2820,
+        "cx": 4545,
+        "cy": 2606
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Hero_Giza_Pyramids",
+        "layerB": "Prop_Foreground_Dunes_Papyrus_Border_Part_3",
+        "overlapPct": 33.4,
+        "intersectedBox": {
+          "x": 4343,
+          "y": 2392,
+          "width": 403,
+          "height": 143
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "BG_Sahara_Sunset_Sky",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in BG_Sahara_Sunset_Sky. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BG_Sahara_Sunset_Sky",
+        "elementTag": "rect",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.6\") on <rect> in BG_Sahara_Sunset_Sky. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BG_Sahara_Sunset_Sky",
+        "elementTag": "rect",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.5\") on <rect> in BG_Sahara_Sunset_Sky. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BG_Sahara_Sunset_Sky",
+        "elementTag": "rect",
+        "elementIndex": 5,
+        "message": "Banned live transparency (opacity=\"0.6\") on <rect> in BG_Sahara_Sunset_Sky. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BG_Sahara_Sunset_Sky",
+        "elementTag": "rect",
+        "elementIndex": 6,
+        "message": "Banned live transparency (opacity=\"0.5\") on <rect> in BG_Sahara_Sunset_Sky. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Giza_Pyramids",
+        "elementTag": "polygon",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.72\") on <polygon> in Hero_Giza_Pyramids. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Giza_Pyramids",
+        "elementTag": "polygon",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.78\") on <polygon> in Hero_Giza_Pyramids. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Giza_Pyramids",
+        "elementTag": "polygon",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.82\") on <polygon> in Hero_Giza_Pyramids. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Giza_Pyramids",
+        "elementTag": "polygon",
+        "elementIndex": 11,
+        "message": "Banned live transparency (opacity=\"0.5\") on <polygon> in Hero_Giza_Pyramids. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_10",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Giza_Pyramids",
+        "elementTag": "polygon",
+        "elementIndex": 12,
+        "message": "Banned live transparency (opacity=\"0.5\") on <polygon> in Hero_Giza_Pyramids. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_11",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Giza_Pyramids",
+        "elementTag": "polygon",
+        "elementIndex": 13,
+        "message": "Banned live transparency (opacity=\"0.5\") on <polygon> in Hero_Giza_Pyramids. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Hero_Giza_Pyramids",
+        "message": "Foreground layers \"Hero_Giza_Pyramids\" and \"Prop_Foreground_Dunes_Papyrus_Border_Part_3\" overlap by 33.4%. Verify intentional layering."
+      }
+    ],
+    "summary": "11 critical blockers",
+    "checkedAt": 1796740530700,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 11,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 7,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 7 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs>\n    \n    <radialGradient id=\"egSunGlow09\" cx=\"1680\" cy=\"1080\" r=\"880\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFE484\" stop-opacity=\"1\"/>\n      <stop offset=\"42%\" stop-color=\"#E68942\" stop-opacity=\"1\"/>\n      <stop offset=\"72%\" stop-color=\"#5D4260\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#1C376B\" stop-opacity=\"1\"/>\n    </radialGradient>\n    \n    <linearGradient id=\"egSandBack09\" x1=\"0\" y1=\"1740\" x2=\"0\" y2=\"2320\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#D9833B\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#B05B24\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"egSandMid09\" x1=\"0\" y1=\"2120\" x2=\"0\" y2=\"2620\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#C96F2E\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#8C3E18\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"egSandFore09\" x1=\"0\" y1=\"2420\" x2=\"0\" y2=\"2850\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#9E4A1E\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#6B2B10\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"egPyrLit09\" x1=\"2100\" y1=\"740\" x2=\"3450\" y2=\"2280\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFE28A\" stop-opacity=\"1\"/>\n      <stop offset=\"52%\" stop-color=\"#F2B34B\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#D98A2B\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"egPyrDark09\" x1=\"3350\" y1=\"740\" x2=\"4380\" y2=\"2280\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#993F1A\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#5C200C\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"egPyrLeftLit09\" x1=\"1520\" y1=\"1120\" x2=\"2420\" y2=\"2280\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#F5CA6B\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#C97C28\" stop-opacity=\"1\"/>\n    </linearGradient>\n  <linearGradient id=\"egSky09\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1820\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0C1E45\" stop-opacity=\"1\"/><stop offset=\"46%\" stop-color=\"#1E3A6E\" stop-opacity=\"1\"/><stop offset=\"78%\" stop-color=\"#6B455C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DE7D44\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"egSunGlow09_Screen\" cx=\"1680\" cy=\"1080\" r=\"760\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFB94D\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#8C481C\" stop-opacity=\"1\"/><stop offset=\"78%\" stop-color=\"#2E1508\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"egSun09\" x1=\"1680\" y1=\"680\" x2=\"1680\" y2=\"1480\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFF2A8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F7AC36\" stop-opacity=\"1\"/></linearGradient></defs>\n\n  <g id=\"BG_Sahara_Sunset_Sky\" data-name=\"BG Sahara Sunset Sky\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#egSky09)\"/><circle id=\"Sun_Glow_Screen\" cx=\"1680\" cy=\"1080\" r=\"760\" fill=\"url(#egSunGlow09_Screen)\" style=\"mix-blend-mode: screen\"/><circle cx=\"1680\" cy=\"1080\" r=\"375\" fill=\"url(#egSun09)\"/><rect x=\"340\" y=\"510\" width=\"760\" height=\"24\" rx=\"12\" fill=\"#2A4D85\" opacity=\"0.6\"/><rect x=\"470\" y=\"595\" width=\"490\" height=\"18\" rx=\"9\" fill=\"#2A4D85\" opacity=\"0.5\"/><rect x=\"3940\" y=\"420\" width=\"960\" height=\"24\" rx=\"12\" fill=\"#2A4D85\" opacity=\"0.6\"/><rect x=\"4180\" y=\"515\" width=\"660\" height=\"18\" rx=\"9\" fill=\"#2A4D85\" opacity=\"0.5\"/></g>\n\n  <g id=\"BG_Desert_Horizon\" data-name=\"BG Desert Horizon\" data-vm-role=\"backdrop\">\n    <path d=\"M 0,1800 C 1220,1740 2480,1750 3820,1790 C 4460,1810 4960,1790 5334,1765 L 5334,2340 L 0,2340 Z\" fill=\"url(#egSandBack09)\"/>\n    <path d=\"M 0,2180 C 1180,2080 2360,2150 3640,2195 C 4360,2220 4920,2170 5334,2120 L 5334,2640 L 0,2640 Z\" fill=\"url(#egSandMid09)\"/>\n  </g>\n\n  <g id=\"Hero_Giza_Pyramids\" data-name=\"Hero Giza Pyramids\">\n    <polygon points=\"1540,2270 2960,2270 3320,2475 2120,2475\" fill=\"#59220E\" opacity=\"0.72\"/>\n    <polygon points=\"2140,2270 4340,2270 4820,2520 2780,2520\" fill=\"#4D1C0B\" opacity=\"0.78\"/>\n    <polygon points=\"3740,2345 4920,2345 5260,2535 4240,2535\" fill=\"#451808\" opacity=\"0.82\"/>\n\n    <polygon points=\"2340,1130 1540,2270 2500,2270\" fill=\"url(#egPyrLeftLit09)\"/>\n    <polygon points=\"2340,1130 2500,2270 2960,2270\" fill=\"url(#egPyrDark09)\"/>\n    <polygon points=\"2340,1130 2232,1284 2362,1284\" fill=\"#FFF2B8\"/>\n    <polygon points=\"2340,1130 2362,1284 2425,1284\" fill=\"#C97336\"/>\n\n    <polygon points=\"3350,695 2140,2270 3620,2270\" fill=\"url(#egPyrLit09)\"/>\n    <polygon points=\"3350,695 3620,2270 4340,2270\" fill=\"url(#egPyrDark09)\"/>\n    <polygon points=\"3350,695 3190,903 3386,903\" fill=\"#FFF7CC\"/>\n    <polygon points=\"3350,695 3386,903 3480,903\" fill=\"#CF793B\"/>\n    <polygon points=\"2820,1385 3468,1385 3476,1432 2784,1432\" fill=\"#DE9834\" opacity=\"0.5\"/>\n    <polygon points=\"2560,1725 3526,1725 3534,1772 2524,1772\" fill=\"#DE9834\" opacity=\"0.5\"/>\n    <polygon points=\"2320,2038 3580,2038 3588,2085 2284,2085\" fill=\"#DE9834\" opacity=\"0.5\"/>\n\n    <polygon points=\"4320,1450 3740,2345 4490,2345\" fill=\"url(#egPyrLit09)\"/>\n    <polygon points=\"4320,1450 4490,2345 4920,2345\" fill=\"url(#egPyrDark09)\"/>\n    <polygon points=\"4320,1450 4228,1592 4347,1592\" fill=\"#FFF5C4\"/>\n    <polygon points=\"4320,1450 4347,1592 4416,1592\" fill=\"#C77034\"/>\n  </g>\n\n  <g id=\"Prop_Foreground_Dunes_Papyrus_Border\" data-name=\"Prop Foreground Dunes Papyrus Border\" data-vm-group=\"true\">\n    <path d=\"M 0,2455 C 1020,2365 2120,2560 3380,2515 C 4240,2485 4860,2415 5334,2375 L 5334,2840 L 0,2840 Z\" fill=\"url(#egSandFore09)\"/>\n\n    <g transform=\"translate(720, 2820)\" id=\"Prop_Foreground_Dunes_Papyrus_Border_Part_1\" data-name=\"Prop Foreground Dunes Papyrus Border Part 1\">\n      <path d=\"M 0,0 C -35,-165 -140,-315 -235,-395 C -110,-330 -25,-195 14,-20 Z\" fill=\"#177A75\"/>\n      <path d=\"M 0,0 C 42,-170 155,-320 245,-395 C 120,-335 30,-200 -10,-20 Z\" fill=\"#125E5A\"/>\n      <path d=\"M 0,0 C -45,-190 -42,-365 0,-510 C 45,-365 48,-190 0,0 Z\" fill=\"#F2C14E\"/>\n      <path d=\"M 0,0 C 0,-180 0,-360 0,-510 C 42,-365 45,-190 0,0 Z\" fill=\"#D99824\"/>\n    </g>\n\n    <g transform=\"translate(1060, 2820) scale(0.72)\" id=\"Prop_Foreground_Dunes_Papyrus_Border_Part_2\" data-name=\"Prop Foreground Dunes Papyrus Border Part 2\">\n      <path d=\"M 0,0 C -35,-165 -140,-315 -235,-395 C -110,-330 -25,-195 14,-20 Z\" fill=\"#177A75\"/>\n      <path d=\"M 0,0 C 42,-170 155,-320 245,-395 C 120,-335 30,-200 -10,-20 Z\" fill=\"#125E5A\"/>\n      <path d=\"M 0,0 C -45,-190 -42,-365 0,-510 C 45,-365 48,-190 0,0 Z\" fill=\"#F2C14E\"/>\n    </g>\n\n    <g transform=\"translate(4540, 2820) scale(0.84)\" id=\"Prop_Foreground_Dunes_Papyrus_Border_Part_3\" data-name=\"Prop Foreground Dunes Papyrus Border Part 3\">\n      <path d=\"M 0,0 C -35,-165 -140,-315 -235,-395 C -110,-330 -25,-195 14,-20 Z\" fill=\"#177A75\"/>\n      <path d=\"M 0,0 C 42,-170 155,-320 245,-395 C 120,-335 30,-200 -10,-20 Z\" fill=\"#125E5A\"/>\n      <path d=\"M 0,0 C -45,-190 -42,-365 0,-510 C 45,-365 48,-190 0,0 Z\" fill=\"#F2C14E\"/>\n      <path d=\"M 0,0 C 0,-180 0,-360 0,-510 C 42,-365 45,-190 0,0 Z\" fill=\"#D99824\"/>\n    </g>\n\n    <rect x=\"0\" y=\"2820\" width=\"5334\" height=\"180\" fill=\"#0B2242\"/>\n    <rect x=\"0\" y=\"2816\" width=\"5334\" height=\"32\" fill=\"#F2C14E\"/>\n    <rect x=\"0\" y=\"2896\" width=\"5334\" height=\"24\" fill=\"#188C88\"/>\n  </g>\n</svg>",
+  "totalSvgChars": 7698,
+  "svgTruncated": false
+}

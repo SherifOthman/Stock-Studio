@@ -611,6 +611,9 @@ function buildPickerTypes(filename: string, mimeType: string): FilePickerAcceptT
   if (lower.endsWith('.mp4')) {
     return [{ description: 'MP4 Video (.mp4)', accept: { 'video/mp4': ['.mp4'] } }];
   }
+  if (lower.endsWith('.mov')) {
+    return [{ description: 'QuickTime Video (.mov)', accept: { 'video/quicktime': ['.mov'] } }];
+  }
   if (lower.endsWith('.webm')) {
     return [{ description: 'WebM Video (.webm)', accept: { 'video/webm': ['.webm'] } }];
   }

@@ -1,0 +1,1060 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:17:20.438Z",
+  "project": {
+    "id": "doc_mx8acmx0_986p",
+    "name": "Modern_3_Circle_Venn_Diagram_Infographic_Template",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F5F8FC",
+    "isPattern": false,
+    "updatedAt": 1796346665408,
+    "updatedAtIso": "2026-12-04T01:11:05.408Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 16,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_3_Circle_Venn_Diagram",
+        "name": "Hero_3_Circle_Venn_Diagram",
+        "childCount": 3
+      },
+      {
+        "id": "Prop_Venn_Callout_Cards",
+        "name": "Prop_Venn_Callout_Cards",
+        "childCount": 5
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#E2E8F0",
+      "#0F172A",
+      "#10B981",
+      "#F59E0B",
+      "#3B82F6",
+      "#CBD5E1",
+      "#F5F8FD"
+    ],
+    "svgCharLength": 7539
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F5F8FC"
+  },
+  "layerCount": 16,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Corner_Dot_Matrix"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CBD8EA",
+        "#FFFFFF",
+        "#F5F8FD",
+        "#E6EEF8"
+      ],
+      "elementCount": 19
+    },
+    {
+      "id": "Corner_Dot_Matrix",
+      "name": "Corner Dot Matrix",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CBD8EA"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "Hero_3_Circle_Venn_Diagram",
+      "name": "Hero_3_Circle_Venn_Diagram",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Venn_Translucent_Solid_Lenses",
+        "Venn_Crisp_White_Rings",
+        "Venn_Zone_Icons"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1445
+      },
+      "colors": [
+        "#3B82F6",
+        "#10B981",
+        "#F59E0B",
+        "#FFFFFF",
+        "#0F172A"
+      ],
+      "elementCount": 23
+    },
+    {
+      "id": "Venn_Translucent_Solid_Lenses",
+      "name": "Venn Translucent Solid Lenses",
+      "parentId": "Hero_3_Circle_Venn_Diagram",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#3B82F6",
+        "#10B981",
+        "#F59E0B"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Venn_Crisp_White_Rings",
+      "name": "Venn Crisp White Rings",
+      "parentId": "Hero_3_Circle_Venn_Diagram",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Venn_Zone_Icons",
+      "name": "Venn Zone Icons",
+      "parentId": "Hero_3_Circle_Venn_Diagram",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Icon_Venn_Top_Idea",
+        "Icon_Venn_Left_Gear",
+        "Icon_Venn_Right_Growth",
+        "Venn_Center_Synergy_Badge"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#0F172A"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Icon_Venn_Top_Idea",
+      "name": "Icon Venn Top Idea",
+      "parentId": "Venn_Zone_Icons",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2667,
+        "y": 1010,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Icon_Venn_Left_Gear",
+      "name": "Icon Venn Left Gear",
+      "parentId": "Venn_Zone_Icons",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2210,
+        "y": 1785,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Icon_Venn_Right_Growth",
+      "name": "Icon Venn Right Growth",
+      "parentId": "Venn_Zone_Icons",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3124,
+        "y": 1785,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Venn_Center_Synergy_Badge",
+      "name": "Venn Center Synergy Badge",
+      "parentId": "Venn_Zone_Icons",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#0F172A"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Prop_Venn_Callout_Cards",
+      "name": "Prop_Venn_Callout_Cards",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Venn_Connector_Lines",
+        "Callout_Top_Blue",
+        "Callout_Left_Emerald",
+        "Callout_Right_Amber",
+        "Callout_Bottom_Synergy"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2677,
+        "originY": 1510
+      },
+      "colors": [
+        "#3B82F6",
+        "#10B981",
+        "#F59E0B",
+        "#0F172A",
+        "#FFFFFF",
+        "#E2E8F0",
+        "#CBD5E1",
+        "#D1FAE5",
+        "#FEF3C7",
+        "#64748B",
+        "#475569",
+        "#334155",
+        "#D7E2F2",
+        "#C4D3E8"
+      ],
+      "elementCount": 39
+    },
+    {
+      "id": "Venn_Connector_Lines",
+      "name": "Venn Connector Lines",
+      "parentId": "Prop_Venn_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#3B82F6",
+        "#10B981",
+        "#F59E0B",
+        "#0F172A"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Callout_Top_Blue",
+      "name": "Callout Top Blue",
+      "parentId": "Prop_Venn_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#3B82F6",
+        "#0F172A",
+        "#CBD5E1",
+        "#D7E2F2",
+        "#C4D3E8"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Callout_Left_Emerald",
+      "name": "Callout Left Emerald",
+      "parentId": "Prop_Venn_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#10B981",
+        "#0F172A",
+        "#CBD5E1",
+        "#D1FAE5",
+        "#D7E2F2",
+        "#C4D3E8"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Callout_Right_Amber",
+      "name": "Callout Right Amber",
+      "parentId": "Prop_Venn_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#F59E0B",
+        "#0F172A",
+        "#CBD5E1",
+        "#FEF3C7",
+        "#D7E2F2",
+        "#C4D3E8"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Callout_Bottom_Synergy",
+      "name": "Callout Bottom Synergy",
+      "parentId": "Prop_Venn_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F172A",
+        "#FFFFFF",
+        "#64748B",
+        "#475569",
+        "#334155",
+        "#D7E2F2",
+        "#C4D3E8"
+      ],
+      "elementCount": 7
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Corner_Dot_Matrix",
+      "name": "Corner Dot Matrix",
+      "x": 212,
+      "y": 202,
+      "width": 4910,
+      "height": 2541,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_3_Circle_Venn_Diagram",
+      "name": "Hero_3_Circle_Venn_Diagram",
+      "x": 1965,
+      "y": 780,
+      "width": 1404,
+      "height": 1330,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Venn_Translucent_Solid_Lenses",
+      "name": "Venn Translucent Solid Lenses",
+      "x": 1965,
+      "y": 780,
+      "width": 1404,
+      "height": 1330,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Venn_Crisp_White_Rings",
+      "name": "Venn Crisp White Rings",
+      "x": 1965,
+      "y": 780,
+      "width": 1404,
+      "height": 1330,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Venn_Zone_Icons",
+      "name": "Venn Zone Icons",
+      "x": 2146,
+      "y": 952,
+      "width": 1026,
+      "height": 897,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Icon_Venn_Top_Idea",
+      "name": "Icon Venn Top Idea",
+      "x": 2621,
+      "y": 952,
+      "width": 92,
+      "height": 116,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Icon_Venn_Left_Gear",
+      "name": "Icon Venn Left Gear",
+      "x": 2146,
+      "y": 1721,
+      "width": 128,
+      "height": 128,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Icon_Venn_Right_Growth",
+      "name": "Icon Venn Right Growth",
+      "x": 3076,
+      "y": 1737,
+      "width": 96,
+      "height": 100,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Venn_Center_Synergy_Badge",
+      "name": "Venn Center Synergy Badge",
+      "x": 2589,
+      "y": 1442,
+      "width": 156,
+      "height": 156,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Venn_Callout_Cards",
+      "name": "Prop_Venn_Callout_Cards",
+      "x": 310,
+      "y": 220,
+      "width": 4734,
+      "height": 2580,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Venn_Connector_Lines",
+      "name": "Venn Connector Lines",
+      "x": 1730,
+      "y": 620,
+      "width": 1874,
+      "height": 1765,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Callout_Top_Blue",
+      "name": "Callout Top Blue",
+      "x": 1987,
+      "y": 220,
+      "width": 1360,
+      "height": 415,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Callout_Left_Emerald",
+      "name": "Callout Left Emerald",
+      "x": 310,
+      "y": 1540,
+      "width": 1442,
+      "height": 605,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Callout_Right_Amber",
+      "name": "Callout Right Amber",
+      "x": 3582,
+      "y": 1540,
+      "width": 1462,
+      "height": 605,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Callout_Bottom_Synergy",
+      "name": "Callout Bottom Synergy",
+      "x": 1987,
+      "y": 2363,
+      "width": 1360,
+      "height": 437,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Corner_Dot_Matrix",
+        "x": 212,
+        "y": 202,
+        "width": 4910,
+        "height": 2541,
+        "right": 5122,
+        "bottom": 2743,
+        "cx": 2667,
+        "cy": 1473
+      },
+      {
+        "id": "Hero_3_Circle_Venn_Diagram",
+        "x": 1965,
+        "y": 780,
+        "width": 1404,
+        "height": 1330,
+        "right": 3369,
+        "bottom": 2110,
+        "cx": 2667,
+        "cy": 1445
+      },
+      {
+        "id": "Venn_Translucent_Solid_Lenses",
+        "x": 1965,
+        "y": 780,
+        "width": 1404,
+        "height": 1330,
+        "right": 3369,
+        "bottom": 2110,
+        "cx": 2667,
+        "cy": 1445
+      },
+      {
+        "id": "Venn_Crisp_White_Rings",
+        "x": 1965,
+        "y": 780,
+        "width": 1404,
+        "height": 1330,
+        "right": 3369,
+        "bottom": 2110,
+        "cx": 2667,
+        "cy": 1445
+      },
+      {
+        "id": "Venn_Zone_Icons",
+        "x": 2146,
+        "y": 952,
+        "width": 1026,
+        "height": 897,
+        "right": 3172,
+        "bottom": 1849,
+        "cx": 2659,
+        "cy": 1401
+      },
+      {
+        "id": "Icon_Venn_Top_Idea",
+        "x": 2621,
+        "y": 952,
+        "width": 92,
+        "height": 116,
+        "right": 2713,
+        "bottom": 1068,
+        "cx": 2667,
+        "cy": 1010
+      },
+      {
+        "id": "Icon_Venn_Left_Gear",
+        "x": 2146,
+        "y": 1721,
+        "width": 128,
+        "height": 128,
+        "right": 2274,
+        "bottom": 1849,
+        "cx": 2210,
+        "cy": 1785
+      },
+      {
+        "id": "Icon_Venn_Right_Growth",
+        "x": 3076,
+        "y": 1737,
+        "width": 96,
+        "height": 100,
+        "right": 3172,
+        "bottom": 1837,
+        "cx": 3124,
+        "cy": 1787
+      },
+      {
+        "id": "Venn_Center_Synergy_Badge",
+        "x": 2589,
+        "y": 1442,
+        "width": 156,
+        "height": 156,
+        "right": 2745,
+        "bottom": 1598,
+        "cx": 2667,
+        "cy": 1520
+      },
+      {
+        "id": "Prop_Venn_Callout_Cards",
+        "x": 310,
+        "y": 220,
+        "width": 4734,
+        "height": 2580,
+        "right": 5044,
+        "bottom": 2800,
+        "cx": 2677,
+        "cy": 1510
+      },
+      {
+        "id": "Venn_Connector_Lines",
+        "x": 1730,
+        "y": 620,
+        "width": 1874,
+        "height": 1765,
+        "right": 3604,
+        "bottom": 2385,
+        "cx": 2667,
+        "cy": 1503
+      },
+      {
+        "id": "Callout_Top_Blue",
+        "x": 1987,
+        "y": 220,
+        "width": 1360,
+        "height": 415,
+        "right": 3347,
+        "bottom": 635,
+        "cx": 2667,
+        "cy": 428
+      },
+      {
+        "id": "Callout_Left_Emerald",
+        "x": 310,
+        "y": 1540,
+        "width": 1442,
+        "height": 605,
+        "right": 1752,
+        "bottom": 2145,
+        "cx": 1031,
+        "cy": 1843
+      },
+      {
+        "id": "Callout_Right_Amber",
+        "x": 3582,
+        "y": 1540,
+        "width": 1462,
+        "height": 605,
+        "right": 5044,
+        "bottom": 2145,
+        "cx": 4313,
+        "cy": 1843
+      },
+      {
+        "id": "Callout_Bottom_Synergy",
+        "x": 1987,
+        "y": 2363,
+        "width": 1360,
+        "height": 437,
+        "right": 3347,
+        "bottom": 2800,
+        "cx": 2667,
+        "cy": 2582
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Venn_Translucent_Solid_Lenses",
+        "layerB": "Venn_Connector_Lines",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 1965,
+          "y": 780,
+          "width": 1404,
+          "height": 1330
+        }
+      },
+      {
+        "layerA": "Venn_Crisp_White_Rings",
+        "layerB": "Venn_Connector_Lines",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 1965,
+          "y": 780,
+          "width": 1404,
+          "height": 1330
+        }
+      },
+      {
+        "layerA": "Icon_Venn_Top_Idea",
+        "layerB": "Venn_Connector_Lines",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 2621,
+          "y": 952,
+          "width": 92,
+          "height": 116
+        }
+      },
+      {
+        "layerA": "Icon_Venn_Left_Gear",
+        "layerB": "Venn_Connector_Lines",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 2146,
+          "y": 1721,
+          "width": 128,
+          "height": 128
+        }
+      },
+      {
+        "layerA": "Icon_Venn_Right_Growth",
+        "layerB": "Venn_Connector_Lines",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3076,
+          "y": 1737,
+          "width": 96,
+          "height": 100
+        }
+      },
+      {
+        "layerA": "Venn_Center_Synergy_Badge",
+        "layerB": "Venn_Connector_Lines",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 2589,
+          "y": 1442,
+          "width": 156,
+          "height": 156
+        }
+      }
+    ],
+    "occlusions": [
+      {
+        "upperLayer": "Venn_Connector_Lines",
+        "lowerLayer": "Venn_Translucent_Solid_Lenses",
+        "coveredPct": 100
+      },
+      {
+        "upperLayer": "Venn_Connector_Lines",
+        "lowerLayer": "Venn_Crisp_White_Rings",
+        "coveredPct": 100
+      },
+      {
+        "upperLayer": "Venn_Connector_Lines",
+        "lowerLayer": "Icon_Venn_Top_Idea",
+        "coveredPct": 100
+      },
+      {
+        "upperLayer": "Venn_Connector_Lines",
+        "lowerLayer": "Icon_Venn_Left_Gear",
+        "coveredPct": 100
+      },
+      {
+        "upperLayer": "Venn_Connector_Lines",
+        "lowerLayer": "Icon_Venn_Right_Growth",
+        "coveredPct": 100
+      },
+      {
+        "upperLayer": "Venn_Connector_Lines",
+        "lowerLayer": "Venn_Center_Synergy_Badge",
+        "coveredPct": 100
+      }
+    ],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Venn_Translucent_Solid_Lenses",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.72\") on <circle> in Venn_Translucent_Solid_Lenses. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Venn_Translucent_Solid_Lenses",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.72\") on <circle> in Venn_Translucent_Solid_Lenses. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Venn_Translucent_Solid_Lenses",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.72\") on <circle> in Venn_Translucent_Solid_Lenses. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Venn_Translucent_Solid_Lenses",
+        "message": "Foreground layers \"Venn_Translucent_Solid_Lenses\" and \"Venn_Connector_Lines\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Venn_Crisp_White_Rings",
+        "message": "Foreground layers \"Venn_Crisp_White_Rings\" and \"Venn_Connector_Lines\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Icon_Venn_Top_Idea",
+        "message": "Foreground layers \"Icon_Venn_Top_Idea\" and \"Venn_Connector_Lines\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_4",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Icon_Venn_Left_Gear",
+        "message": "Foreground layers \"Icon_Venn_Left_Gear\" and \"Venn_Connector_Lines\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_5",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Icon_Venn_Right_Growth",
+        "message": "Foreground layers \"Icon_Venn_Right_Growth\" and \"Venn_Connector_Lines\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_6",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Venn_Center_Synergy_Badge",
+        "message": "Foreground layers \"Venn_Center_Synergy_Badge\" and \"Venn_Connector_Lines\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_7",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Venn_Connector_Lines",
+        "message": "Upper layer \"Venn_Connector_Lines\" covers 100% of \"Venn_Translucent_Solid_Lenses\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_8",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Venn_Connector_Lines",
+        "message": "Upper layer \"Venn_Connector_Lines\" covers 100% of \"Venn_Crisp_White_Rings\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_9",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Venn_Connector_Lines",
+        "message": "Upper layer \"Venn_Connector_Lines\" covers 100% of \"Icon_Venn_Top_Idea\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_10",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Venn_Connector_Lines",
+        "message": "Upper layer \"Venn_Connector_Lines\" covers 100% of \"Icon_Venn_Left_Gear\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_11",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Venn_Connector_Lines",
+        "message": "Upper layer \"Venn_Connector_Lines\" covers 100% of \"Icon_Venn_Right_Growth\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_12",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Venn_Connector_Lines",
+        "message": "Upper layer \"Venn_Connector_Lines\" covers 100% of \"Venn_Center_Synergy_Badge\". Check Z-order if unintended."
+      }
+    ],
+    "summary": "3 critical blockers",
+    "checkedAt": 1796732240432,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 3,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 4,
+    "checkedLayerCount": 16,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 16 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"venn_bg_g\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#F5F8FD\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E6EEF8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"venn_card_sh\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#D7E2F2\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C4D3E8\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#venn_bg_g)\"/><g id=\"Corner_Dot_Matrix\" fill=\"#CBD8EA\" data-name=\"Corner Dot Matrix\"><circle cx=\"220\" cy=\"210\" r=\"8\"/><circle cx=\"275\" cy=\"210\" r=\"8\"/><circle cx=\"330\" cy=\"210\" r=\"8\"/><circle cx=\"220\" cy=\"265\" r=\"8\"/><circle cx=\"275\" cy=\"265\" r=\"8\"/><circle cx=\"330\" cy=\"265\" r=\"8\"/><circle cx=\"5004\" cy=\"210\" r=\"8\"/><circle cx=\"5059\" cy=\"210\" r=\"8\"/><circle cx=\"5114\" cy=\"210\" r=\"8\"/><circle cx=\"5004\" cy=\"265\" r=\"8\"/><circle cx=\"5059\" cy=\"265\" r=\"8\"/><circle cx=\"5114\" cy=\"265\" r=\"8\"/><circle cx=\"220\" cy=\"2735\" r=\"8\"/><circle cx=\"275\" cy=\"2735\" r=\"8\"/><circle cx=\"330\" cy=\"2735\" r=\"8\"/><circle cx=\"5004\" cy=\"2735\" r=\"8\"/><circle cx=\"5059\" cy=\"2735\" r=\"8\"/><circle cx=\"5114\" cy=\"2735\" r=\"8\"/></g></g>\n<g id=\"Hero_3_Circle_Venn_Diagram\" data-name=\"Hero_3_Circle_Venn_Diagram\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1445\"><g id=\"Venn_Translucent_Solid_Lenses\" data-name=\"Venn Translucent Solid Lenses\"><circle cx=\"2667\" cy=\"1210\" r=\"430\" fill=\"#3B82F6\" opacity=\"0.72\"/><circle cx=\"2395\" cy=\"1680\" r=\"430\" fill=\"#10B981\" opacity=\"0.72\"/><circle cx=\"2939\" cy=\"1680\" r=\"430\" fill=\"#F59E0B\" opacity=\"0.72\"/></g><g id=\"Venn_Crisp_White_Rings\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"10\" data-name=\"Venn Crisp White Rings\"><circle cx=\"2667\" cy=\"1210\" r=\"430\"/><circle cx=\"2395\" cy=\"1680\" r=\"430\"/><circle cx=\"2939\" cy=\"1680\" r=\"430\"/></g><g id=\"Venn_Zone_Icons\" data-name=\"Venn Zone Icons\"><g id=\"Icon_Venn_Top_Idea\" transform=\"translate(2667,1010)\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Icon Venn Top Idea\"><path d=\"M0,-58 C-28,-58 -46,-38 -46,-14 C-46,4 -34,16 -22,28 L-22,42 L22,42 L22,28 C34,16 46,4 46,-14 C46,-38 28,-58 0,-58 Z\"/><line x1=\"-18\" y1=\"58\" x2=\"18\" y2=\"58\"/></g><g id=\"Icon_Venn_Left_Gear\" transform=\"translate(2210,1785)\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"11\" stroke-linecap=\"round\" data-name=\"Icon Venn Left Gear\"><circle cx=\"0\" cy=\"0\" r=\"24\"/><circle cx=\"0\" cy=\"0\" r=\"48\"/><line x1=\"0\" y1=\"-64\" x2=\"0\" y2=\"-48\"/><line x1=\"0\" y1=\"48\" x2=\"0\" y2=\"64\"/><line x1=\"-64\" y1=\"0\" x2=\"-48\" y2=\"0\"/><line x1=\"48\" y1=\"0\" x2=\"64\" y2=\"0\"/><line x1=\"-45\" y1=\"-45\" x2=\"-34\" y2=\"-34\"/><line x1=\"34\" y1=\"34\" x2=\"45\" y2=\"45\"/><line x1=\"45\" y1=\"-45\" x2=\"34\" y2=\"-34\"/><line x1=\"-34\" y1=\"34\" x2=\"-45\" y2=\"45\"/></g><g id=\"Icon_Venn_Right_Growth\" transform=\"translate(3124,1785)\" fill=\"#FFFFFF\" data-name=\"Icon Venn Right Growth\"><rect x=\"-48\" y=\"8\" width=\"24\" height=\"44\" rx=\"6\"/><rect x=\"-12\" y=\"-18\" width=\"24\" height=\"70\" rx=\"6\"/><rect x=\"24\" y=\"-48\" width=\"24\" height=\"100\" rx=\"6\"/></g><g id=\"Venn_Center_Synergy_Badge\" data-name=\"Venn Center Synergy Badge\"><circle cx=\"2667\" cy=\"1520\" r=\"78\" fill=\"#FFFFFF\" stroke=\"#0F172A\" stroke-width=\"8\"/><polygon points=\"2667,1470 2680,1507 2717,1520 2680,1533 2667,1570 2654,1533 2617,1520 2654,1507\" fill=\"#0F172A\"/></g></g></g><g id=\"Prop_Venn_Callout_Cards\" data-name=\"Prop_Venn_Callout_Cards\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2677\" data-vm-oy=\"1510\"><g id=\"Venn_Connector_Lines\" fill=\"none\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-dasharray=\"14 12\" data-name=\"Venn Connector Lines\"><line x1=\"2667\" y1=\"620\" x2=\"2667\" y2=\"780\" stroke=\"#3B82F6\"/><line x1=\"1730\" y1=\"1840\" x2=\"1995\" y2=\"1840\" stroke=\"#10B981\"/><line x1=\"3339\" y1=\"1840\" x2=\"3604\" y2=\"1840\" stroke=\"#F59E0B\"/><line x1=\"2667\" y1=\"2015\" x2=\"2667\" y2=\"2385\" stroke=\"#0F172A\"/></g><g id=\"Callout_Top_Blue\" data-name=\"Callout Top Blue\"><rect x=\"2007\" y=\"245\" width=\"1340\" height=\"390\" rx=\"44\" fill=\"url(#venn_card_sh)\"/><rect x=\"1987\" y=\"220\" width=\"1340\" height=\"390\" rx=\"44\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><path d=\"M1997,252 A44,44 0 0,1 2031,220 L3283,220 A44,44 0 0,1 3317,252 Z\" fill=\"#3B82F6\"/><rect x=\"2087\" y=\"320\" width=\"460\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"2087\" y=\"395\" width=\"1120\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"2087\" y=\"455\" width=\"960\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/><rect x=\"2087\" y=\"515\" width=\"820\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/><circle cx=\"2667\" cy=\"610\" r=\"22\" fill=\"#FFFFFF\" stroke=\"#3B82F6\" stroke-width=\"10\"/></g><g id=\"Callout_Left_Emerald\" data-name=\"Callout Left Emerald\"><rect x=\"330\" y=\"1565\" width=\"1420\" height=\"580\" rx=\"48\" fill=\"url(#venn_card_sh)\"/><rect x=\"310\" y=\"1540\" width=\"1420\" height=\"580\" rx=\"48\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><path d=\"M358,1540 L374,1540 L374,2120 L358,2120 A48,48 0 0,1 310,2072 L310,1588 A48,48 0 0,1 358,1540 Z\" fill=\"#10B981\"/><rect x=\"445\" y=\"1645\" width=\"480\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"445\" y=\"1730\" width=\"1140\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"445\" y=\"1795\" width=\"1020\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/><rect x=\"445\" y=\"1860\" width=\"940\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/><rect x=\"445\" y=\"1985\" width=\"360\" height=\"16\" rx=\"8\" fill=\"#D1FAE5\"/><rect x=\"445\" y=\"1985\" width=\"240\" height=\"16\" rx=\"8\" fill=\"#10B981\"/><circle cx=\"1730\" cy=\"1840\" r=\"22\" fill=\"#FFFFFF\" stroke=\"#10B981\" stroke-width=\"10\"/></g><g id=\"Callout_Right_Amber\" data-name=\"Callout Right Amber\"><rect x=\"3624\" y=\"1565\" width=\"1420\" height=\"580\" rx=\"48\" fill=\"url(#venn_card_sh)\"/><rect x=\"3604\" y=\"1540\" width=\"1420\" height=\"580\" rx=\"48\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><path d=\"M4976,1540 L4960,1540 L4960,2120 L4976,2120 A48,48 0 0,0 5024,2072 L5024,1588 A48,48 0 0,0 4976,1540 Z\" fill=\"#F59E0B\"/><rect x=\"3714\" y=\"1645\" width=\"480\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"3714\" y=\"1730\" width=\"1140\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"3714\" y=\"1795\" width=\"1020\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/><rect x=\"3714\" y=\"1860\" width=\"940\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/><rect x=\"3714\" y=\"1985\" width=\"360\" height=\"16\" rx=\"8\" fill=\"#FEF3C7\"/><rect x=\"3714\" y=\"1985\" width=\"260\" height=\"16\" rx=\"8\" fill=\"#F59E0B\"/><circle cx=\"3604\" cy=\"1840\" r=\"22\" fill=\"#FFFFFF\" stroke=\"#F59E0B\" stroke-width=\"10\"/></g><g id=\"Callout_Bottom_Synergy\" data-name=\"Callout Bottom Synergy\"><rect x=\"2007\" y=\"2410\" width=\"1340\" height=\"390\" rx=\"44\" fill=\"url(#venn_card_sh)\"/><rect x=\"1987\" y=\"2385\" width=\"1340\" height=\"390\" rx=\"44\" fill=\"#0F172A\"/><rect x=\"2087\" y=\"2485\" width=\"460\" height=\"28\" rx=\"14\" fill=\"#FFFFFF\"/><rect x=\"2087\" y=\"2560\" width=\"1120\" height=\"18\" rx=\"9\" fill=\"#64748B\"/><rect x=\"2087\" y=\"2620\" width=\"940\" height=\"18\" rx=\"9\" fill=\"#475569\"/><rect x=\"2087\" y=\"2680\" width=\"760\" height=\"18\" rx=\"9\" fill=\"#334155\"/><circle cx=\"2667\" cy=\"2385\" r=\"22\" fill=\"#FFFFFF\" stroke=\"#0F172A\" stroke-width=\"10\"/></g></g></svg>",
+  "totalSvgChars": 7539,
+  "svgTruncated": false
+}

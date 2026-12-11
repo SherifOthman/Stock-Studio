@@ -1,0 +1,878 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:00:02.305Z",
+  "project": {
+    "id": "doc_mxaw54wp_28j5",
+    "name": "Crispy_Fried_Chicken_Bucket_Promo_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#C4161C",
+    "isPattern": false,
+    "updatedAt": 1796573908133,
+    "updatedAtIso": "2026-12-06T16:18:28.133Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 15,
+    "topLevelLayers": [
+      {
+        "id": "BG_Promo_Backdrop",
+        "name": "BG Promo Backdrop",
+        "childCount": 0
+      },
+      {
+        "id": "BG_Wood_Counter",
+        "name": "BG Wood Counter",
+        "childCount": 0
+      },
+      {
+        "id": "Prop_Promo_Badges",
+        "name": "Prop Promo Badges",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Crispy_Chicken_Bucket",
+        "name": "Hero Crispy Chicken Bucket",
+        "childCount": 2
+      },
+      {
+        "id": "Prop_Dipping_Sauces",
+        "name": "Prop Dipping Sauces",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#FFB81C",
+      "#B8121B",
+      "#D91B24",
+      "#FFF7E2",
+      "#FFE09E",
+      "#2C8C4B",
+      "#FFF8E8"
+    ],
+    "svgCharLength": 10959
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#C4161C"
+  },
+  "layerCount": 15,
+  "layers": [
+    {
+      "id": "BG_Promo_Backdrop",
+      "name": "BG Promo Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B8121B",
+        "#FFB31A",
+        "#8C0B12",
+        "#FFB81C",
+        "#FFF7E2",
+        "#E31E26",
+        "#9E0B14"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "BG_Wood_Counter",
+      "name": "BG Wood Counter",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 2610
+      },
+      "colors": [
+        "#C99C6B",
+        "#B88754",
+        "#9E6A3A",
+        "#F7DFC0",
+        "#E3BC8E",
+        "#A87442"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Prop_Promo_Badges",
+      "name": "Prop Promo Badges",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Prop_Promo_Badges_Part_1",
+        "Prop_Promo_Badges_Part_2"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#59060B",
+        "#FFB81C",
+        "#FFF8E8",
+        "#780910",
+        "#C9141C",
+        "#FFD24C",
+        "#FFFFFF"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "Prop_Promo_Badges_Part_1",
+      "name": "Prop Promo Badges Part 1",
+      "parentId": "Prop_Promo_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 150,
+        "y": 1890,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#59060B",
+        "#FFB81C",
+        "#FFF8E8"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Prop_Promo_Badges_Part_2",
+      "name": "Prop Promo Badges Part 2",
+      "parentId": "Prop_Promo_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4680,
+        "y": 740,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#780910",
+        "#FFB81C",
+        "#C9141C",
+        "#FFF8E8"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Hero_Crispy_Chicken_Bucket",
+      "name": "Hero Crispy Chicken Bucket",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Hero_Crispy_Chicken_Bucket_Part_1",
+        "Hero_Crispy_Chicken_Bucket_Part_2"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3462.14,
+        "originY": 1674.76
+      },
+      "colors": [
+        "#EDE0D1",
+        "#632609",
+        "#FFF6E5",
+        "#FFD27D",
+        "#FFE09E",
+        "#9E450F",
+        "#FFE6A8",
+        "#D91B24",
+        "#FFF7E2",
+        "#FFB81C",
+        "#FFFDF9",
+        "#D9C5B2",
+        "#875832",
+        "#B8906B",
+        "#FFFFFF",
+        "#E39432",
+        "#783008",
+        "#F7B347",
+        "#D97B1E",
+        "#8C3B0B",
+        "#F5EBE0",
+        "#D4C1AF"
+      ],
+      "elementCount": 28
+    },
+    {
+      "id": "Hero_Crispy_Chicken_Bucket_Part_1",
+      "name": "Hero Crispy Chicken Bucket Part 1",
+      "parentId": "Hero_Crispy_Chicken_Bucket",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Hero_Crispy_Chicken_Bucket_Part_1_Part_1",
+        "Hero_Crispy_Chicken_Bucket_Part_1_Part_2",
+        "Hero_Crispy_Chicken_Bucket_Part_1_Part_3",
+        "Hero_Crispy_Chicken_Bucket_Part_1_Part_4",
+        "Hero_Crispy_Chicken_Bucket_Part_1_Part_5",
+        "Hero_Crispy_Chicken_Bucket_Part_1_Part_6"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF6E5",
+        "#FFD27D",
+        "#FFE09E",
+        "#9E450F",
+        "#FFE6A8",
+        "#E39432",
+        "#783008",
+        "#F7B347",
+        "#D97B1E",
+        "#8C3B0B"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Hero_Crispy_Chicken_Bucket_Part_1_Part_1",
+      "name": "Hero Crispy Chicken Bucket Part 1 Part 1",
+      "parentId": "Hero_Crispy_Chicken_Bucket_Part_1",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3145,
+        "y": 1145,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -32,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF6E5",
+        "#FFD27D",
+        "#E39432",
+        "#783008"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Hero_Crispy_Chicken_Bucket_Part_1_Part_2",
+      "name": "Hero Crispy Chicken Bucket Part 1 Part 2",
+      "parentId": "Hero_Crispy_Chicken_Bucket_Part_1",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3820,
+        "y": 1165,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 24,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFD27D",
+        "#E39432",
+        "#783008"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Hero_Crispy_Chicken_Bucket_Part_1_Part_3",
+      "name": "Hero Crispy Chicken Bucket Part 1 Part 3",
+      "parentId": "Hero_Crispy_Chicken_Bucket_Part_1",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3480,
+        "y": 1110,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFE09E",
+        "#9E450F",
+        "#F7B347",
+        "#D97B1E",
+        "#8C3B0B"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Hero_Crispy_Chicken_Bucket_Part_1_Part_4",
+      "name": "Hero Crispy Chicken Bucket Part 1 Part 4",
+      "parentId": "Hero_Crispy_Chicken_Bucket_Part_1",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3015,
+        "y": 1345,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -14,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFE09E",
+        "#F7B347",
+        "#D97B1E",
+        "#8C3B0B"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Hero_Crispy_Chicken_Bucket_Part_1_Part_5",
+      "name": "Hero Crispy Chicken Bucket Part 1 Part 5",
+      "parentId": "Hero_Crispy_Chicken_Bucket_Part_1",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3915,
+        "y": 1355,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 12,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFE09E",
+        "#F7B347",
+        "#D97B1E",
+        "#8C3B0B"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Hero_Crispy_Chicken_Bucket_Part_1_Part_6",
+      "name": "Hero Crispy Chicken Bucket Part 1 Part 6",
+      "parentId": "Hero_Crispy_Chicken_Bucket_Part_1",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3470,
+        "y": 1410,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFE6A8",
+        "#F7B347",
+        "#D97B1E",
+        "#8C3B0B"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Hero_Crispy_Chicken_Bucket_Part_2",
+      "name": "Hero Crispy Chicken Bucket Part 2",
+      "parentId": "Hero_Crispy_Chicken_Bucket",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3470,
+        "originY": 1975
+      },
+      "colors": [
+        "#D91B24",
+        "#FFF7E2",
+        "#FFB81C"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Prop_Dipping_Sauces",
+      "name": "Prop Dipping Sauces",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B88E63",
+        "#F7F1E8",
+        "#FFFFFF",
+        "#F2F7F0",
+        "#2C8C4B",
+        "#E32B19",
+        "#FF8F75"
+      ],
+      "elementCount": 12
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Promo_Backdrop",
+      "name": "BG Promo Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 2260,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Wood_Counter",
+      "name": "BG Wood Counter",
+      "x": 0,
+      "y": 2220,
+      "width": 5334,
+      "height": 780,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Promo_Badges",
+      "name": "Prop Promo Badges",
+      "x": 150,
+      "y": 375,
+      "width": 4913,
+      "height": 1797,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Promo_Badges_Part_1",
+      "name": "Prop Promo Badges Part 1",
+      "x": 150,
+      "y": 1852,
+      "width": 1520,
+      "height": 320,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Promo_Badges_Part_2",
+      "name": "Prop Promo Badges Part 2",
+      "x": 4315,
+      "y": 375,
+      "width": 748,
+      "height": 752,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Crispy_Chicken_Bucket",
+      "name": "Hero Crispy Chicken Bucket",
+      "x": 2754,
+      "y": 889,
+      "width": 1416,
+      "height": 1638,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Crispy_Chicken_Bucket_Part_1",
+      "name": "Hero Crispy Chicken Bucket Part 1",
+      "x": 2754,
+      "y": 889,
+      "width": 1408,
+      "height": 686,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Crispy_Chicken_Bucket_Part_1_Part_1",
+      "name": "Hero Crispy Chicken Bucket Part 1 Part 1",
+      "x": 2900,
+      "y": 892,
+      "width": 523,
+      "height": 542,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Crispy_Chicken_Bucket_Part_1_Part_2",
+      "name": "Hero Crispy Chicken Bucket Part 1 Part 2",
+      "x": 3544,
+      "y": 936,
+      "width": 525,
+      "height": 521,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Crispy_Chicken_Bucket_Part_1_Part_3",
+      "name": "Hero Crispy Chicken Bucket Part 1 Part 3",
+      "x": 3176,
+      "y": 889,
+      "width": 604,
+      "height": 461,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Crispy_Chicken_Bucket_Part_1_Part_4",
+      "name": "Hero Crispy Chicken Bucket Part 1 Part 4",
+      "x": 2754,
+      "y": 1131,
+      "width": 517,
+      "height": 444,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Crispy_Chicken_Bucket_Part_1_Part_5",
+      "name": "Hero Crispy Chicken Bucket Part 1 Part 5",
+      "x": 3654,
+      "y": 1146,
+      "width": 508,
+      "height": 429,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Crispy_Chicken_Bucket_Part_1_Part_6",
+      "name": "Hero Crispy Chicken Bucket Part 1 Part 6",
+      "x": 3183,
+      "y": 1234,
+      "width": 574,
+      "height": 341,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Crispy_Chicken_Bucket_Part_2",
+      "name": "Hero Crispy Chicken Bucket Part 2",
+      "x": 2820,
+      "y": 1505,
+      "width": 1300,
+      "height": 927,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Dipping_Sauces",
+      "name": "Prop Dipping Sauces",
+      "x": 2195,
+      "y": 2143,
+      "width": 2545,
+      "height": 321,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Promo_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 2260,
+        "right": 5334,
+        "bottom": 2260,
+        "cx": 2667,
+        "cy": 1130
+      },
+      {
+        "id": "BG_Wood_Counter",
+        "x": 0,
+        "y": 2220,
+        "width": 5334,
+        "height": 780,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2610
+      },
+      {
+        "id": "Prop_Promo_Badges",
+        "x": 150,
+        "y": 375,
+        "width": 4913,
+        "height": 1797,
+        "right": 5063,
+        "bottom": 2172,
+        "cx": 2607,
+        "cy": 1274
+      },
+      {
+        "id": "Prop_Promo_Badges_Part_1",
+        "x": 150,
+        "y": 1852,
+        "width": 1520,
+        "height": 320,
+        "right": 1670,
+        "bottom": 2172,
+        "cx": 910,
+        "cy": 2012
+      },
+      {
+        "id": "Prop_Promo_Badges_Part_2",
+        "x": 4315,
+        "y": 375,
+        "width": 748,
+        "height": 752,
+        "right": 5063,
+        "bottom": 1127,
+        "cx": 4689,
+        "cy": 751
+      },
+      {
+        "id": "Hero_Crispy_Chicken_Bucket",
+        "x": 2754,
+        "y": 889,
+        "width": 1416,
+        "height": 1638,
+        "right": 4170,
+        "bottom": 2527,
+        "cx": 3462,
+        "cy": 1708
+      },
+      {
+        "id": "Hero_Crispy_Chicken_Bucket_Part_1",
+        "x": 2754,
+        "y": 889,
+        "width": 1408,
+        "height": 686,
+        "right": 4162,
+        "bottom": 1575,
+        "cx": 3458,
+        "cy": 1232
+      },
+      {
+        "id": "Hero_Crispy_Chicken_Bucket_Part_1_Part_1",
+        "x": 2900,
+        "y": 892,
+        "width": 523,
+        "height": 542,
+        "right": 3423,
+        "bottom": 1434,
+        "cx": 3162,
+        "cy": 1163
+      },
+      {
+        "id": "Hero_Crispy_Chicken_Bucket_Part_1_Part_2",
+        "x": 3544,
+        "y": 936,
+        "width": 525,
+        "height": 521,
+        "right": 4069,
+        "bottom": 1457,
+        "cx": 3807,
+        "cy": 1197
+      },
+      {
+        "id": "Hero_Crispy_Chicken_Bucket_Part_1_Part_3",
+        "x": 3176,
+        "y": 889,
+        "width": 604,
+        "height": 461,
+        "right": 3780,
+        "bottom": 1350,
+        "cx": 3478,
+        "cy": 1120
+      },
+      {
+        "id": "Hero_Crispy_Chicken_Bucket_Part_1_Part_4",
+        "x": 2754,
+        "y": 1131,
+        "width": 517,
+        "height": 444,
+        "right": 3271,
+        "bottom": 1575,
+        "cx": 3013,
+        "cy": 1353
+      },
+      {
+        "id": "Hero_Crispy_Chicken_Bucket_Part_1_Part_5",
+        "x": 3654,
+        "y": 1146,
+        "width": 508,
+        "height": 429,
+        "right": 4162,
+        "bottom": 1575,
+        "cx": 3908,
+        "cy": 1361
+      },
+      {
+        "id": "Hero_Crispy_Chicken_Bucket_Part_1_Part_6",
+        "x": 3183,
+        "y": 1234,
+        "width": 574,
+        "height": 341,
+        "right": 3757,
+        "bottom": 1575,
+        "cx": 3470,
+        "cy": 1405
+      },
+      {
+        "id": "Hero_Crispy_Chicken_Bucket_Part_2",
+        "x": 2820,
+        "y": 1505,
+        "width": 1300,
+        "height": 927,
+        "right": 4120,
+        "bottom": 2432,
+        "cx": 3470,
+        "cy": 1969
+      },
+      {
+        "id": "Prop_Dipping_Sauces",
+        "x": 2195,
+        "y": 2143,
+        "width": 2545,
+        "height": 321,
+        "right": 4740,
+        "bottom": 2464,
+        "cx": 3468,
+        "cy": 2304
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Hero_Crispy_Chicken_Bucket_Part_2",
+        "layerB": "Prop_Dipping_Sauces",
+        "overlapPct": 46,
+        "intersectedBox": {
+          "x": 2820,
+          "y": 2143,
+          "width": 1300,
+          "height": 289
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Crispy_Chicken_Bucket",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_Crispy_Chicken_Bucket. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "infoSummary": {
+      "CLIP_OR_MASK_COMPLEXITY": 4
+    },
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Hero_Crispy_Chicken_Bucket_Part_2",
+        "message": "Foreground layers \"Hero_Crispy_Chicken_Bucket_Part_2\" and \"Prop_Dipping_Sauces\" overlap by 46%. Verify intentional layering."
+      }
+    ],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796731202226,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 4
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 15,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 15 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs>\n    <linearGradient id=\"chBgRed15\" x1=\"1850\" y1=\"0\" x2=\"5334\" y2=\"2300\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#E31E26\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#9E0B14\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"chWood15\" x1=\"0\" y1=\"2200\" x2=\"0\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#F7DFC0\" stop-opacity=\"1\"/>\n      <stop offset=\"62%\" stop-color=\"#E3BC8E\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#A87442\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"chBucketBody15\" x1=\"2860\" y1=\"1900\" x2=\"4080\" y2=\"1900\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/>\n      <stop offset=\"65%\" stop-color=\"#F5EBE0\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#D4C1AF\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"chCrust15\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#F7B347\" stop-opacity=\"1\"/>\n      <stop offset=\"52%\" stop-color=\"#D97B1E\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#8C3B0B\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"chCrustDark15\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#E39432\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#783008\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"chShadow_Multiply\" x1=\"2740\" y1=\"2410\" x2=\"4240\" y2=\"2460\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#875832\" stop-opacity=\"1\"/>\n      <stop offset=\"68%\" stop-color=\"#B8906B\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <clipPath id=\"chBucketClip15\">\n      <path d=\"M 2815,1505 L 4125,1505 L 3960,2385 C 3945,2448 2995,2448 2980,2385 Z\"/>\n    </clipPath>\n    <clipPath id=\"chOpeningClip15\">\n      <path d=\"M 2720,760 L 4240,760 L 4240,1515 C 4000,1595 2940,1595 2720,1515 Z\"/>\n    </clipPath>\n  </defs>\n\n  <g id=\"BG_Promo_Backdrop\" data-name=\"BG Promo Backdrop\" data-vm-role=\"backdrop\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"2260\" fill=\"url(#chBgRed15)\"/>\n    <polygon points=\"2250,0 2640,0 1980,2260 1580,2260\" fill=\"#B8121B\"/>\n    <polygon points=\"3040,0 3460,0 2780,2260 2360,2260\" fill=\"#B8121B\"/>\n    <polygon points=\"3860,0 4320,0 3620,2260 3180,2260\" fill=\"#B8121B\"/>\n    <polygon points=\"4720,0 5180,0 4480,2260 4020,2260\" fill=\"#B8121B\"/>\n    <polygon points=\"5334,1520 5334,2260 4940,2260\" fill=\"#FFB31A\"/>\n\n    <polygon points=\"0,0 2140,0 1805,2260 0,2260\" fill=\"#8C0B12\"/>\n    <polygon points=\"2125,0 2180,0 1845,2260 1790,2260\" fill=\"#FFB81C\"/>\n    <polygon points=\"2185,0 2212,0 1877,2260 1850,2260\" fill=\"#FFF7E2\"/>\n    <polygon points=\"0,0 420,0 0,420\" fill=\"#FFB81C\"/>\n    <polygon points=\"0,0 280,0 0,280\" fill=\"#FFF7E2\"/>\n  </g>\n\n  <g id=\"BG_Wood_Counter\" data-name=\"BG Wood Counter\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"2610\"><rect x=\"0\" y=\"2220\" width=\"5334\" height=\"780\" fill=\"url(#chWood15)\"/><line x1=\"8\" y1=\"2425\" x2=\"5326\" y2=\"2425\" stroke=\"#C99C6B\" stroke-width=\"6\"/><line x1=\"8\" y1=\"2595\" x2=\"5326\" y2=\"2595\" stroke=\"#B88754\" stroke-width=\"6\"/><rect x=\"0\" y=\"2765\" width=\"5334\" height=\"235\" fill=\"#9E6A3A\"/></g>\n\n  <g id=\"Prop_Promo_Badges\" data-name=\"Prop Promo Badges\" data-vm-group=\"true\">\n    <g transform=\"translate(150, 1890)\" id=\"Prop_Promo_Badges_Part_1\" data-name=\"Prop Promo Badges Part 1\">\n      <polygon points=\"48,14 1520,-24 1480,248 16,282\" fill=\"#59060B\"/>\n      <polygon points=\"32,0 1504,-38 1464,234 0,268\" fill=\"#FFB81C\"/>\n      <polygon points=\"62,28 1468,-6 1435,202 32,232\" fill=\"#FFF8E8\"/>\n    </g>\n\n    <g transform=\"translate(4680, 740)\" id=\"Prop_Promo_Badges_Part_2\" data-name=\"Prop Promo Badges Part 2\">\n      <polygon points=\"0,-365 92,-285 215,-315 245,-190 355,-130 305,-10 365,100 250,175 235,300 110,285 10,365 -92,285 -215,315 -245,190 -355,130 -305,10 -365,-100 -250,-175 -235,-300 -110,-285\" fill=\"#780910\" transform=\"translate(18, 22)\"/>\n      <polygon points=\"0,-365 92,-285 215,-315 245,-190 355,-130 305,-10 365,100 250,175 235,300 110,285 10,365 -92,285 -215,315 -245,190 -355,130 -305,10 -365,-100 -250,-175 -235,-300 -110,-285\" fill=\"#FFB81C\"/>\n      <circle cx=\"0\" cy=\"0\" r=\"248\" fill=\"#C9141C\"/>\n      <circle cx=\"0\" cy=\"0\" r=\"212\" fill=\"#FFF8E8\"/>\n    </g>\n\n    <polygon points=\"2560,730 2588,798 2656,826 2588,854 2560,922 2532,854 2464,826 2532,798\" fill=\"#FFD24C\"/>\n    <circle cx=\"2435\" cy=\"1030\" r=\"22\" fill=\"#FFFFFF\"/>\n    <polygon points=\"4440,1310 4464,1368 4522,1392 4464,1416 4440,1474 4416,1416 4358,1392 4416,1368\" fill=\"#FFD24C\"/>\n    <circle cx=\"4355\" cy=\"1515\" r=\"18\" fill=\"#FFFFFF\"/>\n  </g>\n\n  <g id=\"Hero_Crispy_Chicken_Bucket\" data-name=\"Hero Crispy Chicken Bucket\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3462.14\" data-vm-oy=\"1674.76\">\n    <ellipse id=\"Bucket_Shadow_Multiply\" cx=\"3470\" cy=\"2425\" rx=\"700\" ry=\"102\" fill=\"url(#chShadow_Multiply)\" style=\"mix-blend-mode: multiply\"/>\n\n    <ellipse cx=\"3470\" cy=\"1485\" rx=\"685\" ry=\"125\" fill=\"#EDE0D1\"/>\n    <ellipse cx=\"3470\" cy=\"1495\" rx=\"635\" ry=\"102\" fill=\"#632609\"/>\n\n    <g clip-path=\"url(#chOpeningClip15)\" id=\"Hero_Crispy_Chicken_Bucket_Part_1\" data-name=\"Hero Crispy Chicken Bucket Part 1\" data-vm-group=\"true\">\n      <g transform=\"translate(3145, 1145) rotate(-32)\" id=\"Hero_Crispy_Chicken_Bucket_Part_1_Part_1\" data-name=\"Hero Crispy Chicken Bucket Part 1 Part 1\">\n        <path d=\"M -32,-260 C -62,-270 -72,-220 -42,-200 L -36,-90 L 36,-90 L 42,-200 C 72,-220 62,-270 32,-260 C 12,-254 -12,-254 -32,-260 Z\" fill=\"#FFF6E5\"/>\n        <path d=\"M -185,40 C -220,-85 -110,-165 0,-155 C 115,-165 215,-75 185,55 C 165,160 85,220 0,220 C -95,220 -165,155 -185,40 Z\" fill=\"url(#chCrustDark15)\"/>\n        <path d=\"M -95,-75 C -45,-105 25,-105 72,-72\" fill=\"none\" stroke=\"#FFD27D\" stroke-width=\"18\" stroke-linecap=\"round\"/>\n      </g>\n\n      <g transform=\"translate(3820, 1165) rotate(24)\" id=\"Hero_Crispy_Chicken_Bucket_Part_1_Part_2\" data-name=\"Hero Crispy Chicken Bucket Part 1 Part 2\">\n        <path d=\"M -195,40 C -225,-95 -115,-175 0,-160 C 120,-175 225,-80 195,55 C 175,165 95,230 0,230 C -95,230 -175,160 -195,40 Z\" fill=\"url(#chCrustDark15)\"/>\n        <path d=\"M -105,-60 C -45,-95 35,-95 85,-60\" fill=\"none\" stroke=\"#FFD27D\" stroke-width=\"18\" stroke-linecap=\"round\"/>\n      </g>\n\n      <g transform=\"translate(3480, 1110)\" id=\"Hero_Crispy_Chicken_Bucket_Part_1_Part_3\" data-name=\"Hero Crispy Chicken Bucket Part 1 Part 3\">\n        <path d=\"M -295,65 C -335,-75 -235,-185 -115,-180 C -45,-235 65,-235 135,-175 C 255,-170 335,-55 285,85 C 245,195 125,240 0,240 C -135,240 -255,185 -295,65 Z\" fill=\"url(#chCrust15)\"/>\n        <path d=\"M -165,-75 C -95,-125 25,-135 105,-95\" fill=\"none\" stroke=\"#FFE09E\" stroke-width=\"22\" stroke-linecap=\"round\"/>\n        <path d=\"M -195,45 C -125,15 -45,25 15,52\" fill=\"none\" stroke=\"#9E450F\" stroke-width=\"16\" stroke-linecap=\"round\"/>\n        <path d=\"M 55,15 C 115,-10 175,10 215,45\" fill=\"none\" stroke=\"#9E450F\" stroke-width=\"14\" stroke-linecap=\"round\"/>\n      </g>\n\n      <g transform=\"translate(3015, 1345) rotate(-14)\" id=\"Hero_Crispy_Chicken_Bucket_Part_1_Part_4\" data-name=\"Hero Crispy Chicken Bucket Part 1 Part 4\">\n        <path d=\"M -225,25 C -245,-95 -135,-175 0,-165 C 135,-175 235,-85 215,35 C 195,145 105,185 0,185 C -115,185 -205,135 -225,25 Z\" fill=\"url(#chCrust15)\"/>\n        <path d=\"M -115,-72 C -55,-105 35,-105 88,-72\" fill=\"none\" stroke=\"#FFE09E\" stroke-width=\"18\" stroke-linecap=\"round\"/>\n      </g>\n\n      <g transform=\"translate(3915, 1355) rotate(12)\" id=\"Hero_Crispy_Chicken_Bucket_Part_1_Part_5\" data-name=\"Hero Crispy Chicken Bucket Part 1 Part 5\">\n        <path d=\"M -225,25 C -245,-95 -135,-175 0,-165 C 135,-175 235,-85 215,35 C 195,145 105,185 0,185 C -115,185 -205,135 -225,25 Z\" fill=\"url(#chCrust15)\"/>\n        <path d=\"M -115,-72 C -55,-105 35,-105 88,-72\" fill=\"none\" stroke=\"#FFE09E\" stroke-width=\"18\" stroke-linecap=\"round\"/>\n      </g>\n\n      <g transform=\"translate(3470, 1410)\" id=\"Hero_Crispy_Chicken_Bucket_Part_1_Part_6\" data-name=\"Hero Crispy Chicken Bucket Part 1 Part 6\">\n        <path d=\"M -285,15 C -305,-105 -165,-185 0,-175 C 165,-185 305,-105 285,15 C 265,125 145,175 0,175 C -145,175 -265,125 -285,15 Z\" fill=\"url(#chCrust15)\"/>\n        <path d=\"M -145,-75 C -65,-115 65,-115 145,-75\" fill=\"none\" stroke=\"#FFE6A8\" stroke-width=\"20\" stroke-linecap=\"round\"/>\n      </g>\n    </g>\n\n    <path d=\"M 2815,1505 L 4125,1505 L 3960,2385 C 3945,2448 2995,2448 2980,2385 Z\" fill=\"url(#chBucketBody15)\"/>\n    <g clip-path=\"url(#chBucketClip15)\" id=\"Hero_Crispy_Chicken_Bucket_Part_2\" data-name=\"Hero Crispy Chicken Bucket Part 2\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3470\" data-vm-oy=\"1975\"><polygon points=\"2820,1490 2960,1490 3070,2460 2930,2460\" fill=\"#D91B24\"/><polygon points=\"3115,1490 3315,1490 3365,2460 3185,2460\" fill=\"#D91B24\"/><polygon points=\"3555,1490 3755,1490 3725,2460 3535,2460\" fill=\"#D91B24\"/><polygon points=\"3955,1490 4120,1490 3990,2460 3855,2460\" fill=\"#D91B24\"/><path d=\"M 2840,1855 C 3180,1945 3760,1945 4100,1855 L 4070,2045 C 3750,2135 3190,2135 2870,2045 Z\" fill=\"#FFF7E2\"/><path d=\"M 2850,1890 C 3180,1980 3760,1980 4090,1890\" fill=\"none\" stroke=\"#FFB81C\" stroke-width=\"14\" stroke-dasharray=\"32 22\"/><path d=\"M 2862,2012 C 3190,2102 3750,2102 4078,2012\" fill=\"none\" stroke=\"#FFB81C\" stroke-width=\"14\" stroke-dasharray=\"32 22\"/></g>\n\n    <path d=\"M 2785,1485 C 2960,1595 3980,1595 4155,1485 L 4140,1565 C 3970,1675 2970,1675 2800,1565 Z\" fill=\"#FFFDF9\"/>\n    <path d=\"M 2795,1545 C 2970,1655 3970,1655 4145,1545 L 4140,1572 C 3970,1682 2970,1682 2800,1572 Z\" fill=\"#D9C5B2\"/>\n  </g>\n\n  <g id=\"Prop_Dipping_Sauces\" data-name=\"Prop Dipping Sauces\">\n    <ellipse cx=\"2420\" cy=\"2420\" rx=\"225\" ry=\"44\" fill=\"#B88E63\"/>\n    <path d=\"M 2235,2185 L 2605,2185 L 2565,2405 C 2555,2435 2285,2435 2275,2405 Z\" fill=\"#F7F1E8\"/>\n    <ellipse cx=\"2420\" cy=\"2185\" rx=\"185\" ry=\"42\" fill=\"#FFFFFF\"/>\n    <ellipse cx=\"2420\" cy=\"2188\" rx=\"152\" ry=\"30\" fill=\"#F2F7F0\"/>\n    <circle cx=\"2385\" cy=\"2182\" r=\"9\" fill=\"#2C8C4B\"/>\n    <circle cx=\"2435\" cy=\"2192\" r=\"8\" fill=\"#2C8C4B\"/>\n    <circle cx=\"2465\" cy=\"2178\" r=\"7\" fill=\"#2C8C4B\"/>\n\n    <ellipse cx=\"4515\" cy=\"2420\" rx=\"225\" ry=\"44\" fill=\"#B88E63\"/>\n    <path d=\"M 4330,2185 L 4700,2185 L 4660,2405 C 4650,2435 4380,2435 4370,2405 Z\" fill=\"#F7F1E8\"/>\n    <ellipse cx=\"4515\" cy=\"2185\" rx=\"185\" ry=\"42\" fill=\"#FFFFFF\"/>\n    <ellipse cx=\"4515\" cy=\"2188\" rx=\"152\" ry=\"30\" fill=\"#E32B19\"/>\n    <path d=\"M 4415,2182 C 4455,2170 4515,2170 4555,2182\" fill=\"none\" stroke=\"#FF8F75\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n  </g>\n</svg>",
+  "totalSvgChars": 10959,
+  "svgTruncated": false
+}

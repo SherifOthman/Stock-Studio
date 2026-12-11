@@ -1,0 +1,647 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:47:18.143Z",
+  "project": {
+    "id": "doc_mxaw519e_55fk",
+    "name": "Summer_Sorbet_Popsicle_Treats_CopySpace_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFF8F6",
+    "isPattern": false,
+    "updatedAt": 1796513185646,
+    "updatedAtIso": "2026-12-05T23:26:25.646Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 9,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG Backdrop",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Sorbet_Cone",
+        "name": "Hero Sorbet Cone",
+        "childCount": 1
+      },
+      {
+        "id": "Prop_Layered_Tropical_Popsicle",
+        "name": "Prop Layered Tropical Popsicle",
+        "childCount": 1
+      },
+      {
+        "id": "Prop_Citrus_Slice_And_Mint",
+        "name": "Prop Citrus Slice And Mint",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#B06822",
+      "#FFFFFF",
+      "#A6F5CD",
+      "#FFE3D6",
+      "#FFF29C",
+      "#7FF2DA",
+      "#FFD147",
+      "#FFE07D"
+    ],
+    "svgCharLength": 11379
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFF8F6"
+  },
+  "layerCount": 9,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFE6DB",
+        "#36A6AE",
+        "#FFE3D6",
+        "#FFFBF8",
+        "#FFF0E8",
+        "#FFE1D4",
+        "#76E5D4",
+        "#22A89C",
+        "#0F5D66",
+        "#08363E",
+        "#278B94",
+        "#115E68",
+        "#0A414A"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Hero_Sorbet_Cone",
+      "name": "Hero Sorbet Cone",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Hero_Sorbet_Cone_Part_1"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B06822",
+        "#8C4810",
+        "#FF738B",
+        "#F2BA6B",
+        "#FFF4C2",
+        "#F0E0FF",
+        "#FFB347",
+        "#FFE0E8",
+        "#FFF29C",
+        "#7FF2DA",
+        "#FFFFFF",
+        "#FFE082",
+        "#FAD08B",
+        "#D9903F",
+        "#A65E1B",
+        "#FFE6DF",
+        "#F7B8AA",
+        "#FFE68A",
+        "#FFB32E",
+        "#D9730B",
+        "#D7B2FF",
+        "#9A5CFF",
+        "#6128B8",
+        "#FFA3B8",
+        "#FF5C82",
+        "#C92B52"
+      ],
+      "elementCount": 27
+    },
+    {
+      "id": "Hero_Sorbet_Cone_Part_1",
+      "name": "Hero Sorbet Cone Part 1",
+      "parentId": "Hero_Sorbet_Cone",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -7,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B06822",
+        "#8C4810",
+        "#FF738B",
+        "#F2BA6B",
+        "#FFF4C2",
+        "#F0E0FF",
+        "#FFB347",
+        "#FFE0E8",
+        "#FFF29C",
+        "#7FF2DA",
+        "#FFFFFF",
+        "#FFE082",
+        "#FAD08B",
+        "#D9903F",
+        "#A65E1B",
+        "#FFE6DF",
+        "#F7B8AA",
+        "#FFE68A",
+        "#FFB32E",
+        "#D9730B",
+        "#D7B2FF",
+        "#9A5CFF",
+        "#6128B8",
+        "#FFA3B8",
+        "#FF5C82",
+        "#C92B52"
+      ],
+      "elementCount": 27
+    },
+    {
+      "id": "Prop_Layered_Tropical_Popsicle",
+      "name": "Prop Layered Tropical Popsicle",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Prop_Layered_Tropical_Popsicle_Part_1"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#9E6530",
+        "#FF5C77",
+        "#FFD147",
+        "#5EE0A8",
+        "#FFE07D",
+        "#94F2C8",
+        "#0B3B38",
+        "#FFFFFF",
+        "#F5D3A3",
+        "#D49B5F",
+        "#A36C35"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Prop_Layered_Tropical_Popsicle_Part_1",
+      "name": "Prop Layered Tropical Popsicle Part 1",
+      "parentId": "Prop_Layered_Tropical_Popsicle",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -18,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#9E6530",
+        "#FF5C77",
+        "#FFD147",
+        "#5EE0A8",
+        "#FFE07D",
+        "#94F2C8",
+        "#0B3B38",
+        "#FFFFFF",
+        "#F5D3A3",
+        "#D49B5F",
+        "#A36C35"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Prop_Citrus_Slice_And_Mint",
+      "name": "Prop Citrus Slice And Mint",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Prop_Citrus_Slice_And_Mint_Part_1",
+        "Prop_Citrus_Slice_And_Mint_Part_2",
+        "Prop_Citrus_Slice_And_Mint_Part_3"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FF8C24",
+        "#FFF7DF",
+        "#FFB833",
+        "#FFA61F",
+        "#1E7D50",
+        "#A6F5CD",
+        "#2CA36B",
+        "#FF6B84",
+        "#FFD147",
+        "#7FF2DA",
+        "#FFE07D",
+        "#FF8DA1",
+        "#48CC8B",
+        "#197D4F"
+      ],
+      "elementCount": 19
+    },
+    {
+      "id": "Prop_Citrus_Slice_And_Mint_Part_1",
+      "name": "Prop Citrus Slice And Mint Part 1",
+      "parentId": "Prop_Citrus_Slice_And_Mint",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4610,
+        "y": 1790,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 24,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FF8C24",
+        "#FFF7DF",
+        "#FFB833",
+        "#FFA61F"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Prop_Citrus_Slice_And_Mint_Part_2",
+      "name": "Prop Citrus Slice And Mint Part 2",
+      "parentId": "Prop_Citrus_Slice_And_Mint",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4320,
+        "y": 740,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E7D50",
+        "#A6F5CD",
+        "#2CA36B",
+        "#48CC8B",
+        "#197D4F"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Prop_Citrus_Slice_And_Mint_Part_3",
+      "name": "Prop Citrus Slice And Mint Part 3",
+      "parentId": "Prop_Citrus_Slice_And_Mint",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2680,
+        "y": 960,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -32,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E7D50",
+        "#A6F5CD",
+        "#48CC8B",
+        "#197D4F"
+      ],
+      "elementCount": 3
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Sorbet_Cone",
+      "name": "Hero Sorbet Cone",
+      "x": 3226,
+      "y": 792,
+      "width": 889,
+      "height": 1626,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Sorbet_Cone_Part_1",
+      "name": "Hero Sorbet Cone Part 1",
+      "x": 3226,
+      "y": 792,
+      "width": 889,
+      "height": 1626,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Layered_Tropical_Popsicle",
+      "name": "Prop Layered Tropical Popsicle",
+      "x": 2462,
+      "y": 1409,
+      "width": 531,
+      "height": 879,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Layered_Tropical_Popsicle_Part_1",
+      "name": "Prop Layered Tropical Popsicle Part 1",
+      "x": 2462,
+      "y": 1409,
+      "width": 531,
+      "height": 879,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Citrus_Slice_And_Mint",
+      "name": "Prop Citrus Slice And Mint",
+      "x": 2366,
+      "y": 600,
+      "width": 2627,
+      "height": 1860,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Citrus_Slice_And_Mint_Part_1",
+      "name": "Prop Citrus Slice And Mint Part 1",
+      "x": 4345,
+      "y": 1407,
+      "width": 648,
+      "height": 501,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Citrus_Slice_And_Mint_Part_2",
+      "name": "Prop Citrus Slice And Mint Part 2",
+      "x": 4320,
+      "y": 600,
+      "width": 475,
+      "height": 380,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Citrus_Slice_And_Mint_Part_3",
+      "name": "Prop Citrus Slice And Mint Part 3",
+      "x": 2671,
+      "y": 763,
+      "width": 291,
+      "height": 350,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Sorbet_Cone",
+        "x": 3226,
+        "y": 792,
+        "width": 889,
+        "height": 1626,
+        "right": 4115,
+        "bottom": 2418,
+        "cx": 3671,
+        "cy": 1605
+      },
+      {
+        "id": "Hero_Sorbet_Cone_Part_1",
+        "x": 3226,
+        "y": 792,
+        "width": 889,
+        "height": 1626,
+        "right": 4115,
+        "bottom": 2418,
+        "cx": 3671,
+        "cy": 1605
+      },
+      {
+        "id": "Prop_Layered_Tropical_Popsicle",
+        "x": 2462,
+        "y": 1409,
+        "width": 531,
+        "height": 879,
+        "right": 2993,
+        "bottom": 2288,
+        "cx": 2728,
+        "cy": 1849
+      },
+      {
+        "id": "Prop_Layered_Tropical_Popsicle_Part_1",
+        "x": 2462,
+        "y": 1409,
+        "width": 531,
+        "height": 879,
+        "right": 2993,
+        "bottom": 2288,
+        "cx": 2728,
+        "cy": 1849
+      },
+      {
+        "id": "Prop_Citrus_Slice_And_Mint",
+        "x": 2366,
+        "y": 600,
+        "width": 2627,
+        "height": 1860,
+        "right": 4993,
+        "bottom": 2460,
+        "cx": 3680,
+        "cy": 1530
+      },
+      {
+        "id": "Prop_Citrus_Slice_And_Mint_Part_1",
+        "x": 4345,
+        "y": 1407,
+        "width": 648,
+        "height": 501,
+        "right": 4993,
+        "bottom": 1908,
+        "cx": 4669,
+        "cy": 1658
+      },
+      {
+        "id": "Prop_Citrus_Slice_And_Mint_Part_2",
+        "x": 4320,
+        "y": 600,
+        "width": 475,
+        "height": 380,
+        "right": 4795,
+        "bottom": 980,
+        "cx": 4558,
+        "cy": 790
+      },
+      {
+        "id": "Prop_Citrus_Slice_And_Mint_Part_3",
+        "x": 2671,
+        "y": 763,
+        "width": 291,
+        "height": 350,
+        "right": 2962,
+        "bottom": 1113,
+        "cx": 2817,
+        "cy": 938
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Sorbet_Cone_Part_1",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.28\") on <path> in Hero_Sorbet_Cone_Part_1. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Prop_Layered_Tropical_Popsicle_Part_1",
+        "elementTag": "rect",
+        "elementIndex": 7,
+        "message": "Banned live transparency (opacity=\"0.14\") on <rect> in Prop_Layered_Tropical_Popsicle_Part_1. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Prop_Layered_Tropical_Popsicle_Part_1",
+        "elementTag": "rect",
+        "elementIndex": 8,
+        "message": "Banned live transparency (opacity=\"0.14\") on <rect> in Prop_Layered_Tropical_Popsicle_Part_1. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Prop_Layered_Tropical_Popsicle_Part_1",
+        "elementTag": "rect",
+        "elementIndex": 9,
+        "message": "Banned live transparency (opacity=\"0.46\") on <rect> in Prop_Layered_Tropical_Popsicle_Part_1. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "infoSummary": {
+      "CLIP_OR_MASK_COMPLEXITY": 4
+    },
+    "compositionHints": [],
+    "summary": "4 critical blockers",
+    "checkedAt": 1796734038129,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 4,
+      "warn": 0,
+      "info": 4
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 9,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 9 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs>\n    <linearGradient id=\"sBgCream03\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFFBF8\" stop-opacity=\"1\"/>\n      <stop offset=\"55%\" stop-color=\"#FFF0E8\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#FFE1D4\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"sMintWave03\" x1=\"2050\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#76E5D4\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#22A89C\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"sDeepTeal03\" x1=\"3300\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#0F5D66\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#08363E\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <radialGradient id=\"sSunGlow03\" cx=\"3720\" cy=\"1500\" r=\"1020\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#278B94\" stop-opacity=\"1\"/>\n      <stop offset=\"65%\" stop-color=\"#115E68\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#0A414A\" stop-opacity=\"1\"/>\n    </radialGradient>\n    <linearGradient id=\"sConeGrad03\" x1=\"3410\" y1=\"1520\" x2=\"3970\" y2=\"1740\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FAD08B\" stop-opacity=\"1\"/>\n      <stop offset=\"55%\" stop-color=\"#D9903F\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#A65E1B\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"sPaperSleeve03\" x1=\"3480\" y1=\"1850\" x2=\"3900\" y2=\"2360\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/>\n      <stop offset=\"60%\" stop-color=\"#FFE6DF\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#F7B8AA\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <radialGradient id=\"sScoopPink03\" cx=\"3580\" cy=\"1020\" r=\"320\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFA3B8\" stop-opacity=\"1\"/>\n      <stop offset=\"50%\" stop-color=\"#FF5C82\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#C92B52\" stop-opacity=\"1\"/>\n    </radialGradient>\n    <radialGradient id=\"sScoopMango03\" cx=\"3420\" cy=\"1300\" r=\"290\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFE68A\" stop-opacity=\"1\"/>\n      <stop offset=\"52%\" stop-color=\"#FFB32E\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#D9730B\" stop-opacity=\"1\"/>\n    </radialGradient>\n    <radialGradient id=\"sScoopBerry03\" cx=\"3860\" cy=\"1270\" r=\"290\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#D7B2FF\" stop-opacity=\"1\"/>\n      <stop offset=\"52%\" stop-color=\"#9A5CFF\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#6128B8\" stop-opacity=\"1\"/>\n    </radialGradient>\n    <linearGradient id=\"sStickGrad03\" x1=\"2760\" y1=\"1950\" x2=\"2920\" y2=\"2300\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#F5D3A3\" stop-opacity=\"1\"/>\n      <stop offset=\"55%\" stop-color=\"#D49B5F\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#A36C35\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"sLeaf03\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#48CC8B\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#197D4F\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <clipPath id=\"coneClip03\">\n      <path d=\"M 3415,1525 L 3965,1525 L 3714,2365 C 3702,2399 3678,2399 3666,2365 Z\"/>\n    </clipPath>\n    <clipPath id=\"popClip03\">\n      <rect x=\"2555\" y=\"1450\" width=\"370\" height=\"580\" rx=\"185\"/>\n    </clipPath>\n  </defs>\n\n  <g id=\"BG_Backdrop\" data-name=\"BG Backdrop\" data-vm-role=\"backdrop\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#sBgCream03)\"/>\n    <path d=\"M 0,0 L 1820,0 C 1620,460 1160,800 540,1040 C 290,1135 120,1245 0,1365 Z\" fill=\"#FFE6DB\"/>\n    <path d=\"M 2740,0 L 5334,0 L 5334,3000 L 2220,3000 C 2040,2340 2180,1520 2540,780 C 2645,560 2720,240 2740,0 Z\" fill=\"url(#sMintWave03)\"/>\n    <path d=\"M 3360,0 L 5334,0 L 5334,3000 L 3080,3000 C 3140,2240 3480,1460 3420,680 C 3395,380 3375,160 3360,0 Z\" fill=\"url(#sDeepTeal03)\"/>\n    <circle cx=\"3720\" cy=\"1500\" r=\"980\" fill=\"url(#sSunGlow03)\"/>\n    <circle cx=\"3720\" cy=\"1500\" r=\"820\" fill=\"none\" stroke=\"#36A6AE\" stroke-width=\"6\" stroke-dasharray=\"36 28\"/>\n    <circle cx=\"760\" cy=\"2220\" r=\"220\" fill=\"#FFE3D6\"/>\n    <circle cx=\"640\" cy=\"520\" r=\"105\" fill=\"#FFE3D6\"/>\n  </g>\n\n  <g id=\"Hero_Sorbet_Cone\" data-name=\"Hero Sorbet Cone\" data-vm-group=\"true\">\n    <g transform=\"rotate(-7 3690 1525)\" id=\"Hero_Sorbet_Cone_Part_1\" data-name=\"Hero Sorbet Cone Part 1\" data-vm-group=\"true\">\n      <path d=\"M 3415,1525 L 3965,1525 L 3714,2365 C 3702,2399 3678,2399 3666,2365 Z\" fill=\"url(#sConeGrad03)\"/>\n      <g clip-path=\"url(#coneClip03)\">\n        <line x1=\"3400\" y1=\"1585\" x2=\"3900\" y2=\"2085\" stroke=\"#B06822\" stroke-width=\"11\"/>\n        <line x1=\"3470\" y1=\"1505\" x2=\"3970\" y2=\"2005\" stroke=\"#B06822\" stroke-width=\"11\"/>\n        <line x1=\"3610\" y1=\"1485\" x2=\"4010\" y2=\"1885\" stroke=\"#B06822\" stroke-width=\"11\"/>\n        <line x1=\"3380\" y1=\"1725\" x2=\"3870\" y2=\"2215\" stroke=\"#B06822\" stroke-width=\"11\"/>\n        <line x1=\"3430\" y1=\"1915\" x2=\"3830\" y2=\"2315\" stroke=\"#B06822\" stroke-width=\"11\"/>\n        <line x1=\"3980\" y1=\"1585\" x2=\"3480\" y2=\"2085\" stroke=\"#B06822\" stroke-width=\"11\"/>\n        <line x1=\"3910\" y1=\"1505\" x2=\"3410\" y2=\"2005\" stroke=\"#B06822\" stroke-width=\"11\"/>\n        <line x1=\"3770\" y1=\"1485\" x2=\"3370\" y2=\"1885\" stroke=\"#B06822\" stroke-width=\"11\"/>\n        <line x1=\"4000\" y1=\"1725\" x2=\"3510\" y2=\"2215\" stroke=\"#B06822\" stroke-width=\"11\"/>\n        <line x1=\"3950\" y1=\"1915\" x2=\"3550\" y2=\"2315\" stroke=\"#B06822\" stroke-width=\"11\"/>\n        <path d=\"M 3800,1525 L 3965,1525 L 3714,2365 L 3690,2385 Z\" fill=\"#8C4810\" opacity=\"0.28\"/>\n        <path d=\"M 3480,1800 C 3600,1845 3780,1845 3900,1800 L 3714,2390 L 3666,2390 Z\" fill=\"url(#sPaperSleeve03)\"/>\n        <path d=\"M 3508,1885 C 3615,1923 3765,1923 3872,1885 L 3854,1943 C 3758,1977 3622,1977 3526,1943 Z\" fill=\"#FF738B\"/>\n      </g>\n      <path d=\"M 3406,1507 C 3570,1549 3810,1549 3974,1507 C 3986,1531 3976,1559 3958,1565 C 3800,1605 3580,1605 3422,1565 C 3404,1559 3394,1531 3406,1507 Z\" fill=\"#F2BA6B\"/>\n\n      <circle cx=\"3520\" cy=\"1345\" r=\"245\" fill=\"url(#sScoopMango03)\"/>\n      <path d=\"M 3370,1255 C 3380,1195 3435,1160 3485,1165\" fill=\"none\" stroke=\"#FFF4C2\" stroke-width=\"20\" stroke-linecap=\"round\"/>\n\n      <circle cx=\"3865\" cy=\"1350\" r=\"245\" fill=\"url(#sScoopBerry03)\"/>\n      <path d=\"M 3720,1255 C 3730,1200 3780,1165 3830,1170\" fill=\"none\" stroke=\"#F0E0FF\" stroke-width=\"20\" stroke-linecap=\"round\"/>\n\n      <path d=\"M 3398,1509 C 3425,1463 3485,1457 3525,1491 C 3562,1451 3632,1451 3675,1493 C 3715,1453 3785,1453 3825,1495 C 3868,1457 3932,1463 3978,1509 C 3956,1553 3904,1559 3866,1537 C 3828,1569 3762,1569 3722,1539 C 3680,1573 3612,1573 3572,1539 C 3530,1569 3442,1561 3398,1509 Z\" fill=\"#FFB347\"/>\n\n      <circle cx=\"3690\" cy=\"1095\" r=\"275\" fill=\"url(#sScoopPink03)\"/>\n      <path d=\"M 3515,1000 C 3530,927 3595,885 3658,891\" fill=\"none\" stroke=\"#FFE0E8\" stroke-width=\"24\" stroke-linecap=\"round\"/>\n      <rect x=\"3735\" y=\"950\" width=\"52\" height=\"18\" rx=\"9\" transform=\"rotate(28 3761 959)\" fill=\"#FFF29C\"/>\n      <rect x=\"3805\" y=\"1053\" width=\"52\" height=\"18\" rx=\"9\" transform=\"rotate(-24 3831 1062)\" fill=\"#7FF2DA\"/>\n      <rect x=\"3645\" y=\"1055\" width=\"48\" height=\"18\" rx=\"9\" transform=\"rotate(14 3669 1064)\" fill=\"#FFFFFF\"/>\n      <rect x=\"3565\" y=\"1160\" width=\"50\" height=\"18\" rx=\"9\" transform=\"rotate(-32 3590 1169)\" fill=\"#FFF29C\"/>\n      <rect x=\"3720\" y=\"1190\" width=\"50\" height=\"18\" rx=\"9\" transform=\"rotate(22 3745 1199)\" fill=\"#FFE082\"/>\n    </g>\n  </g>\n\n  <g id=\"Prop_Layered_Tropical_Popsicle\" data-name=\"Prop Layered Tropical Popsicle\" data-vm-group=\"true\">\n    <g transform=\"rotate(-18 2740 1780)\" id=\"Prop_Layered_Tropical_Popsicle_Part_1\" data-name=\"Prop Layered Tropical Popsicle Part 1\" data-vm-group=\"true\">\n      <rect x=\"2696\" y=\"1990\" width=\"88\" height=\"310\" rx=\"44\" fill=\"url(#sStickGrad03)\"/>\n      <rect x=\"2696\" y=\"1990\" width=\"88\" height=\"54\" fill=\"#9E6530\"/>\n      <g clip-path=\"url(#popClip03)\">\n        <rect x=\"2550\" y=\"1445\" width=\"380\" height=\"205\" fill=\"#FF5C77\"/>\n        <rect x=\"2550\" y=\"1650\" width=\"380\" height=\"195\" fill=\"#FFD147\"/>\n        <rect x=\"2550\" y=\"1845\" width=\"380\" height=\"195\" fill=\"#5EE0A8\"/>\n        <path d=\"M 2550,1644 C 2630,1628 2705,1662 2785,1646 C 2850,1632 2895,1642 2930,1656 L 2930,1674 C 2885,1660 2845,1652 2785,1666 C 2705,1682 2630,1648 2550,1664 Z\" fill=\"#FFE07D\"/>\n        <path d=\"M 2550,1838 C 2635,1822 2710,1858 2792,1840 C 2855,1826 2895,1838 2930,1852 L 2930,1870 C 2885,1856 2845,1846 2792,1860 C 2710,1878 2635,1842 2550,1858 Z\" fill=\"#94F2C8\"/>\n        <rect x=\"2628\" y=\"1560\" width=\"66\" height=\"390\" rx=\"33\" fill=\"#0B3B38\" opacity=\"0.14\"/>\n        <rect x=\"2786\" y=\"1560\" width=\"66\" height=\"390\" rx=\"33\" fill=\"#0B3B38\" opacity=\"0.14\"/>\n        <rect x=\"2588\" y=\"1510\" width=\"34\" height=\"440\" rx=\"17\" fill=\"#FFFFFF\" opacity=\"0.46\"/>\n      </g>\n    </g>\n  </g>\n\n  <g id=\"Prop_Citrus_Slice_And_Mint\" data-name=\"Prop Citrus Slice And Mint\" data-vm-group=\"true\">\n    <g transform=\"translate(4610, 1790) rotate(24)\" id=\"Prop_Citrus_Slice_And_Mint_Part_1\" data-name=\"Prop Citrus Slice And Mint Part 1\">\n      <path d=\"M -290,0 A 290 290 0 0 1 290,0 Z\" fill=\"#FF8C24\"/>\n      <path d=\"M -258,0 A 258 258 0 0 1 258,0 Z\" fill=\"#FFF7DF\"/>\n      <path d=\"M -228,-10 L -18,-10 L -165,-165 A 228 228 0 0 0 -228,-10 Z\" fill=\"#FFB833\"/>\n      <path d=\"M -144,-176 L -8,-22 L -8,-226 A 228 228 0 0 0 -144,-176 Z\" fill=\"#FFA61F\"/>\n      <path d=\"M 14,-226 L 14,-22 L 148,-174 A 228 228 0 0 0 14,-226 Z\" fill=\"#FFB833\"/>\n      <path d=\"M 168,-162 L 22,-10 L 228,-10 A 228 228 0 0 0 168,-162 Z\" fill=\"#FFA61F\"/>\n    </g>\n\n    <g transform=\"translate(4320, 740)\" id=\"Prop_Citrus_Slice_And_Mint_Part_2\" data-name=\"Prop Citrus Slice And Mint Part 2\">\n      <path d=\"M 0,240 C 80,150 180,80 310,0\" fill=\"none\" stroke=\"#1E7D50\" stroke-width=\"14\" stroke-linecap=\"round\"/>\n      <path d=\"M 110,150 C 40,20 110,-120 260,-140 C 290,10 220,120 110,150 Z\" fill=\"url(#sLeaf03)\"/>\n      <path d=\"M 110,150 C 165,65 215,-25 250,-120\" fill=\"none\" stroke=\"#A6F5CD\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <path d=\"M 185,95 C 290,30 415,45 475,145 C 365,215 245,195 185,95 Z\" fill=\"#2CA36B\"/>\n      <path d=\"M 185,95 C 285,105 375,120 455,142\" fill=\"none\" stroke=\"#A6F5CD\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n    </g>\n\n    <g transform=\"translate(2680, 960) rotate(-32)\" id=\"Prop_Citrus_Slice_And_Mint_Part_3\" data-name=\"Prop Citrus Slice And Mint Part 3\">\n      <path d=\"M 0,180 C 60,110 130,55 220,0\" fill=\"none\" stroke=\"#1E7D50\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n      <path d=\"M 80,110 C 25,15 75,-95 190,-110 C 215,5 160,90 80,110 Z\" fill=\"url(#sLeaf03)\"/>\n      <path d=\"M 80,110 C 122,45 158,-20 182,-92\" fill=\"none\" stroke=\"#A6F5CD\" stroke-width=\"5\" stroke-linecap=\"round\"/>\n    </g>\n\n    <circle cx=\"2390\" cy=\"1260\" r=\"24\" fill=\"#FF6B84\"/>\n    <circle cx=\"4860\" cy=\"1160\" r=\"26\" fill=\"#FFD147\"/>\n    <circle cx=\"4760\" cy=\"1340\" r=\"16\" fill=\"#7FF2DA\"/>\n    <circle cx=\"2980\" cy=\"2420\" r=\"20\" fill=\"#FFE07D\"/>\n    <polygon points=\"4440,2360 4490,2410 4440,2460 4390,2410\" fill=\"#FF8DA1\"/>\n  </g>\n</svg>",
+  "totalSvgChars": 11379,
+  "svgTruncated": false
+}

@@ -1,0 +1,609 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:27:19.999Z",
+  "project": {
+    "id": "doc_mx89jun9_r1o2",
+    "name": "Dynamic_Red_Dark_Geometric_Speed_Banner_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0F1117",
+    "isPattern": false,
+    "updatedAt": 1796345957222,
+    "updatedAtIso": "2026-12-04T00:59:17.222Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 9,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Dynamic_Red_Speed_Slashes",
+        "name": "Hero_Dynamic_Red_Speed_Slashes",
+        "childCount": 2
+      },
+      {
+        "id": "FG_Speed_Ember_Glints_And_Accents",
+        "name": "FG_Speed_Ember_Glints_And_Accents",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#F97316",
+      "#E11D48",
+      "#FDE047",
+      "#FB7185",
+      "#FFFFFF",
+      "#221922",
+      "#14161E",
+      "#0A0B10"
+    ],
+    "svgCharLength": 5974
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0F1117"
+  },
+  "layerCount": 9,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Subtle_Carbon_Speed_Grid",
+        "TopLeft_Speed_Dot_Matrix"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#222634",
+        "#3B242E",
+        "#221922",
+        "#14161E",
+        "#0A0B10"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Subtle_Carbon_Speed_Grid",
+      "name": "Subtle Carbon Speed Grid",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#222634"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "TopLeft_Speed_Dot_Matrix",
+      "name": "TopLeft Speed Dot Matrix",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#3B242E"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Hero_Dynamic_Red_Speed_Slashes",
+      "name": "Hero_Dynamic_Red_Speed_Slashes",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Motion_Speed_Lines",
+        "Speed_Chevron_Arrows"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#131620",
+        "#0F121B",
+        "#F97316",
+        "#FB7185",
+        "#FFFFFF",
+        "#FDE047",
+        "#E11D48",
+        "#272D3D",
+        "#171B26",
+        "#0D1017",
+        "#BE123C",
+        "#881337"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Motion_Speed_Lines",
+      "name": "Motion Speed Lines",
+      "parentId": "Hero_Dynamic_Red_Speed_Slashes",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F97316",
+        "#FB7185",
+        "#FFFFFF",
+        "#FDE047"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Speed_Chevron_Arrows",
+      "name": "Speed Chevron Arrows",
+      "parentId": "Hero_Dynamic_Red_Speed_Slashes",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FDE047",
+        "#F97316",
+        "#E11D48"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "FG_Speed_Ember_Glints_And_Accents",
+      "name": "FG_Speed_Ember_Glints_And_Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Crisp_Speed_Sparks",
+        "Left_CopySpace_Racing_Bars"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "lighting",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2415,
+        "originY": 1433
+      },
+      "colors": [
+        "#FFF7E0",
+        "#FDE047",
+        "#FB7185",
+        "#F97316",
+        "#E11D48",
+        "#FFF7D6",
+        "#5E1024",
+        "#000000"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Crisp_Speed_Sparks",
+      "name": "Crisp Speed Sparks",
+      "parentId": "FG_Speed_Ember_Glints_And_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF7E0",
+        "#FDE047",
+        "#FB7185",
+        "#F97316"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Left_CopySpace_Racing_Bars",
+      "name": "Left CopySpace Racing Bars",
+      "parentId": "FG_Speed_Ember_Glints_And_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E11D48",
+        "#F97316",
+        "#FDE047"
+      ],
+      "elementCount": 4
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_Carbon_Speed_Grid",
+      "name": "Subtle Carbon Speed Grid",
+      "x": 220,
+      "y": 600,
+      "width": 3380,
+      "height": 1800,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TopLeft_Speed_Dot_Matrix",
+      "name": "TopLeft Speed Dot Matrix",
+      "x": 233,
+      "y": 233,
+      "width": 224,
+      "height": 154,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Dynamic_Red_Speed_Slashes",
+      "name": "Hero_Dynamic_Red_Speed_Slashes",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Motion_Speed_Lines",
+      "name": "Motion Speed Lines",
+      "x": 2820,
+      "y": 220,
+      "width": 2020,
+      "height": 2560,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Speed_Chevron_Arrows",
+      "name": "Speed Chevron Arrows",
+      "x": 4790,
+      "y": 1520,
+      "width": 360,
+      "height": 240,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Speed_Ember_Glints_And_Accents",
+      "name": "FG_Speed_Ember_Glints_And_Accents",
+      "x": 240,
+      "y": 490,
+      "width": 4350,
+      "height": 1886,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Crisp_Speed_Sparks",
+      "name": "Crisp Speed Sparks",
+      "x": 3166,
+      "y": 530,
+      "width": 1322,
+      "height": 1842,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Left_CopySpace_Racing_Bars",
+      "name": "Left CopySpace Racing Bars",
+      "x": 240,
+      "y": 490,
+      "width": 610,
+      "height": 1886,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Subtle_Carbon_Speed_Grid",
+        "x": 220,
+        "y": 600,
+        "width": 3380,
+        "height": 1800,
+        "right": 3600,
+        "bottom": 2400,
+        "cx": 1910,
+        "cy": 1500
+      },
+      {
+        "id": "TopLeft_Speed_Dot_Matrix",
+        "x": 233,
+        "y": 233,
+        "width": 224,
+        "height": 154,
+        "right": 457,
+        "bottom": 387,
+        "cx": 345,
+        "cy": 310
+      },
+      {
+        "id": "Hero_Dynamic_Red_Speed_Slashes",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Motion_Speed_Lines",
+        "x": 2820,
+        "y": 220,
+        "width": 2020,
+        "height": 2560,
+        "right": 4840,
+        "bottom": 2780,
+        "cx": 3830,
+        "cy": 1500
+      },
+      {
+        "id": "Speed_Chevron_Arrows",
+        "x": 4790,
+        "y": 1520,
+        "width": 360,
+        "height": 240,
+        "right": 5150,
+        "bottom": 1760,
+        "cx": 4970,
+        "cy": 1640
+      },
+      {
+        "id": "FG_Speed_Ember_Glints_And_Accents",
+        "x": 240,
+        "y": 490,
+        "width": 4350,
+        "height": 1886,
+        "right": 4590,
+        "bottom": 2376,
+        "cx": 2415,
+        "cy": 1433
+      },
+      {
+        "id": "Crisp_Speed_Sparks",
+        "x": 3166,
+        "y": 530,
+        "width": 1322,
+        "height": 1842,
+        "right": 4488,
+        "bottom": 2372,
+        "cx": 3827,
+        "cy": 1451
+      },
+      {
+        "id": "Left_CopySpace_Racing_Bars",
+        "x": 240,
+        "y": 490,
+        "width": 610,
+        "height": 1886,
+        "right": 850,
+        "bottom": 2376,
+        "cx": 545,
+        "cy": 1433
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Motion_Speed_Lines",
+        "elementTag": "line",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.72\") on <line> in Motion_Speed_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Motion_Speed_Lines",
+        "elementTag": "line",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.65\") on <line> in Motion_Speed_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Motion_Speed_Lines",
+        "elementTag": "line",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.78\") on <line> in Motion_Speed_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Motion_Speed_Lines",
+        "elementTag": "line",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.72\") on <line> in Motion_Speed_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Motion_Speed_Lines",
+        "elementTag": "line",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.52\") on <line> in Motion_Speed_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Speed_Ember_Glints_And_Accents",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Speed_Ember_Glints_And_Accents. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Speed_Ember_Glints_And_Accents",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Speed_Ember_Glints_And_Accents. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Speed_Ember_Glints_And_Accents",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Speed_Ember_Glints_And_Accents. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "8 critical blockers",
+    "checkedAt": 1796736439996,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 8,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 9,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 9 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"spd_carbon_bg\" cx=\"3500\" cy=\"1450\" r=\"3600\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#221922\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#14161E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0A0B10\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"spd_ember_Screen\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#FFF7D6\" stop-opacity=\"1\"/><stop offset=\"30%\" stop-color=\"#F97316\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#5E1024\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"spd_crimson_g\" x1=\"2900\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FB7185\" stop-opacity=\"1\"/><stop offset=\"35%\" stop-color=\"#E11D48\" stop-opacity=\"1\"/><stop offset=\"72%\" stop-color=\"#BE123C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#881337\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"spd_orange_g\" x1=\"3600\" y1=\"0\" x2=\"5334\" y2=\"2400\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FDE047\" stop-opacity=\"1\"/><stop offset=\"42%\" stop-color=\"#F97316\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E11D48\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"spd_metal_dark\" x1=\"3000\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#272D3D\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#171B26\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0D1017\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#spd_carbon_bg)\"/><g id=\"Subtle_Carbon_Speed_Grid\" stroke=\"#222634\" stroke-width=\"2.5\" fill=\"none\" data-name=\"Subtle Carbon Speed Grid\"><line x1=\"220\" y1=\"600\" x2=\"3600\" y2=\"600\"/><line x1=\"220\" y1=\"1200\" x2=\"3350\" y2=\"1200\"/><line x1=\"220\" y1=\"1800\" x2=\"3100\" y2=\"1800\"/><line x1=\"220\" y1=\"2400\" x2=\"2850\" y2=\"2400\"/></g><g id=\"TopLeft_Speed_Dot_Matrix\" fill=\"#3B242E\" data-name=\"TopLeft Speed Dot Matrix\"><circle cx=\"240\" cy=\"240\" r=\"7\"/><circle cx=\"310\" cy=\"240\" r=\"7\"/><circle cx=\"380\" cy=\"240\" r=\"7\"/><circle cx=\"450\" cy=\"240\" r=\"7\"/><circle cx=\"240\" cy=\"310\" r=\"7\"/><circle cx=\"310\" cy=\"310\" r=\"7\"/><circle cx=\"380\" cy=\"310\" r=\"7\"/><circle cx=\"450\" cy=\"310\" r=\"7\"/><circle cx=\"240\" cy=\"380\" r=\"7\"/><circle cx=\"310\" cy=\"380\" r=\"7\"/><circle cx=\"380\" cy=\"380\" r=\"7\"/><circle cx=\"450\" cy=\"380\" r=\"7\"/></g></g>\n<g id=\"Hero_Dynamic_Red_Speed_Slashes\" data-name=\"Hero_Dynamic_Red_Speed_Slashes\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><polygon points=\"3640,0 5334,0 5334,3000 2460,3000\" fill=\"url(#spd_metal_dark)\"/><polygon points=\"4120,0 5334,0 5334,3000 2940,3000\" fill=\"url(#spd_crimson_g)\"/><polygon points=\"4680,0 5334,0 5334,3000 3500,3000\" fill=\"url(#spd_orange_g)\"/><polygon points=\"4440,0 4780,0 3600,3000 3260,3000\" fill=\"#131620\"/><polygon points=\"3920,0 4035,0 2855,3000 2740,3000\" fill=\"url(#spd_orange_g)\"/><polygon points=\"5010,0 5334,0 5334,3000 3830,3000\" fill=\"#0F121B\"/><polygon points=\"4940,0 5015,0 3835,3000 3760,3000\" fill=\"url(#spd_orange_g)\"/><polygon points=\"0,2560 560,2560 390,3000 0,3000\" fill=\"url(#spd_crimson_g)\"/><polygon points=\"590,2560 665,2560 495,3000 420,3000\" fill=\"url(#spd_orange_g)\"/><g id=\"Motion_Speed_Lines\" fill=\"none\" stroke-linecap=\"round\" data-name=\"Motion Speed Lines\"><line x1=\"3440\" y1=\"220\" x2=\"2940\" y2=\"1490\" stroke=\"#F97316\" stroke-width=\"6\" opacity=\"0.72\"/><line x1=\"3540\" y1=\"540\" x2=\"3140\" y2=\"1560\" stroke=\"#FB7185\" stroke-width=\"4\" opacity=\"0.65\"/><line x1=\"4720\" y1=\"1180\" x2=\"4180\" y2=\"2560\" stroke=\"#FFFFFF\" stroke-width=\"5\" opacity=\"0.78\"/><line x1=\"4840\" y1=\"1420\" x2=\"4440\" y2=\"2440\" stroke=\"#FDE047\" stroke-width=\"4\" opacity=\"0.72\"/><line x1=\"3220\" y1=\"1760\" x2=\"2820\" y2=\"2780\" stroke=\"#FFFFFF\" stroke-width=\"4\" opacity=\"0.52\"/></g><g id=\"Speed_Chevron_Arrows\" fill=\"none\" stroke-width=\"14\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Speed Chevron Arrows\"><polyline points=\"4790,1520 4910,1640 4790,1760\" stroke=\"#FDE047\"/><polyline points=\"4910,1520 5030,1640 4910,1760\" stroke=\"#F97316\"/><polyline points=\"5030,1520 5150,1640 5030,1760\" stroke=\"#E11D48\"/></g></g><g id=\"FG_Speed_Ember_Glints_And_Accents\" data-name=\"FG_Speed_Ember_Glints_And_Accents\" data-vm-role=\"lighting\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2415\" data-vm-oy=\"1433\"><circle id=\"Ember_Glow_1_Screen\" cx=\"3520\" cy=\"1160\" r=\"155\" fill=\"url(#spd_ember_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Ember_Glow_2_Screen\" cx=\"4450\" cy=\"1360\" r=\"140\" fill=\"url(#spd_ember_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Ember_Glow_3_Screen\" cx=\"3180\" cy=\"2040\" r=\"125\" fill=\"url(#spd_ember_Screen)\" style=\"mix-blend-mode: screen\"/><g id=\"Crisp_Speed_Sparks\" fill=\"#FFF7E0\" data-name=\"Crisp Speed Sparks\"><polygon points=\"3520,1116 3528,1152 3564,1160 3528,1168 3520,1204 3512,1168 3476,1160 3512,1152\"/><polygon points=\"4450,1322 4457,1353 4488,1360 4457,1367 4450,1398 4443,1367 4412,1360 4443,1353\"/><circle cx=\"3180\" cy=\"2040\" r=\"14\" fill=\"#FDE047\"/><circle cx=\"3860\" cy=\"540\" r=\"10\" fill=\"#FB7185\"/><circle cx=\"4280\" cy=\"2360\" r=\"12\" fill=\"#F97316\"/></g><g id=\"Left_CopySpace_Racing_Bars\" data-name=\"Left CopySpace Racing Bars\"><rect x=\"240\" y=\"490\" width=\"160\" height=\"16\" rx=\"8\" fill=\"#E11D48\"/><rect x=\"425\" y=\"490\" width=\"58\" height=\"16\" rx=\"8\" fill=\"#F97316\"/><rect x=\"240\" y=\"2360\" width=\"460\" height=\"16\" rx=\"8\" fill=\"#E11D48\"/><rect x=\"725\" y=\"2360\" width=\"125\" height=\"16\" rx=\"8\" fill=\"#FDE047\"/></g></g></svg>",
+  "totalSvgChars": 5974,
+  "svgTruncated": false
+}

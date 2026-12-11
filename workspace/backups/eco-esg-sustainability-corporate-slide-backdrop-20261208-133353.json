@@ -1,0 +1,499 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T11:33:53.410Z",
+  "project": {
+    "id": "doc_mx879rh4_mdw2",
+    "name": "Eco_ESG_Sustainability_Corporate_Slide_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F7FBF8",
+    "isPattern": false,
+    "updatedAt": 1796341515973,
+    "updatedAtIso": "2026-12-03T23:45:15.973Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 8,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Organic_Leaf_Geometric_Panels",
+        "name": "Hero_Organic_Leaf_Geometric_Panels",
+        "childCount": 2
+      },
+      {
+        "id": "FG_ESG_Slide_Brand_Accents",
+        "name": "FG_ESG_Slide_Brand_Accents",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#15803D",
+      "#84CC16",
+      "#0C4A38",
+      "#16A34A",
+      "#22C55E",
+      "#34D399",
+      "#F4FAF6"
+    ],
+    "svgCharLength": 6452
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F7FBF8"
+  },
+  "layerCount": 8,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Eco_Subtle_Dot_Matrix"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B5DFC4",
+        "#FFFFFF",
+        "#F4FAF6",
+        "#E1F3E7",
+        "#DDF5E5",
+        "#B9E8CA"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "Eco_Subtle_Dot_Matrix",
+      "name": "Eco Subtle Dot Matrix",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B5DFC4"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Hero_Organic_Leaf_Geometric_Panels",
+      "name": "Hero_Organic_Leaf_Geometric_Panels",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Botanical_Leaf_Vein_Linework",
+        "Floating_Eco_Icon_Badges"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4257,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B3E2F",
+        "#A7F3D0",
+        "#FFFFFF",
+        "#86EFAC",
+        "#16A34A",
+        "#0C4A38",
+        "#6EE7B7",
+        "#84CC16",
+        "#34D399",
+        "#10B981",
+        "#0A3A2C",
+        "#06261D",
+        "#15803D",
+        "#14532D",
+        "#22C55E",
+        "#059669"
+      ],
+      "elementCount": 25
+    },
+    {
+      "id": "Botanical_Leaf_Vein_Linework",
+      "name": "Botanical Leaf Vein Linework",
+      "parentId": "Hero_Organic_Leaf_Geometric_Panels",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#A7F3D0"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Floating_Eco_Icon_Badges",
+      "name": "Floating Eco Icon Badges",
+      "parentId": "Hero_Organic_Leaf_Geometric_Panels",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#86EFAC",
+        "#16A34A",
+        "#0C4A38",
+        "#6EE7B7",
+        "#84CC16",
+        "#34D399",
+        "#10B981"
+      ],
+      "elementCount": 16
+    },
+    {
+      "id": "FG_ESG_Slide_Brand_Accents",
+      "name": "FG_ESG_Slide_Brand_Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "TopLeft_Eco_Brand_Mark",
+        "BottomLeft_ESG_Footer_Bar"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 1430,
+        "originY": 1608.5
+      },
+      "colors": [
+        "#15803D",
+        "#FFFFFF",
+        "#0C4A38",
+        "#22C55E",
+        "#84CC16",
+        "#BBF7D0"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "TopLeft_Eco_Brand_Mark",
+      "name": "TopLeft Eco Brand Mark",
+      "parentId": "FG_ESG_Slide_Brand_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#15803D",
+        "#FFFFFF",
+        "#0C4A38",
+        "#22C55E"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "BottomLeft_ESG_Footer_Bar",
+      "name": "BottomLeft ESG Footer Bar",
+      "parentId": "FG_ESG_Slide_Brand_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#15803D",
+        "#84CC16",
+        "#BBF7D0"
+      ],
+      "elementCount": 3
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Eco_Subtle_Dot_Matrix",
+      "name": "Eco Subtle Dot Matrix",
+      "x": 232,
+      "y": 232,
+      "width": 211,
+      "height": 146,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Organic_Leaf_Geometric_Panels",
+      "name": "Hero_Organic_Leaf_Geometric_Panels",
+      "x": 3180,
+      "y": 0,
+      "width": 2154,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Botanical_Leaf_Vein_Linework",
+      "name": "Botanical Leaf Vein Linework",
+      "x": 3720,
+      "y": 360,
+      "width": 1400,
+      "height": 2560,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Floating_Eco_Icon_Badges",
+      "name": "Floating Eco Icon Badges",
+      "x": 3338,
+      "y": 978,
+      "width": 1156,
+      "height": 1568,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_ESG_Slide_Brand_Accents",
+      "name": "FG_ESG_Slide_Brand_Accents",
+      "x": 240,
+      "y": 445,
+      "width": 2380,
+      "height": 2327,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TopLeft_Eco_Brand_Mark",
+      "name": "TopLeft Eco Brand Mark",
+      "x": 240,
+      "y": 445,
+      "width": 412,
+      "height": 118,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BottomLeft_ESG_Footer_Bar",
+      "name": "BottomLeft ESG Footer Bar",
+      "x": 240,
+      "y": 2720,
+      "width": 2380,
+      "height": 52,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Eco_Subtle_Dot_Matrix",
+        "x": 232,
+        "y": 232,
+        "width": 211,
+        "height": 146,
+        "right": 443,
+        "bottom": 378,
+        "cx": 338,
+        "cy": 305
+      },
+      {
+        "id": "Hero_Organic_Leaf_Geometric_Panels",
+        "x": 3180,
+        "y": 0,
+        "width": 2154,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 4257,
+        "cy": 1500
+      },
+      {
+        "id": "Botanical_Leaf_Vein_Linework",
+        "x": 3720,
+        "y": 360,
+        "width": 1400,
+        "height": 2560,
+        "right": 5120,
+        "bottom": 2920,
+        "cx": 4420,
+        "cy": 1640
+      },
+      {
+        "id": "Floating_Eco_Icon_Badges",
+        "x": 3338,
+        "y": 978,
+        "width": 1156,
+        "height": 1568,
+        "right": 4494,
+        "bottom": 2546,
+        "cx": 3916,
+        "cy": 1762
+      },
+      {
+        "id": "FG_ESG_Slide_Brand_Accents",
+        "x": 240,
+        "y": 445,
+        "width": 2380,
+        "height": 2327,
+        "right": 2620,
+        "bottom": 2772,
+        "cx": 1430,
+        "cy": 1609
+      },
+      {
+        "id": "TopLeft_Eco_Brand_Mark",
+        "x": 240,
+        "y": 445,
+        "width": 412,
+        "height": 118,
+        "right": 652,
+        "bottom": 563,
+        "cx": 446,
+        "cy": 504
+      },
+      {
+        "id": "BottomLeft_ESG_Footer_Bar",
+        "x": 240,
+        "y": 2720,
+        "width": 2380,
+        "height": 52,
+        "right": 2620,
+        "bottom": 2772,
+        "cx": 1430,
+        "cy": 2746
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Botanical_Leaf_Vein_Linework",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.52\") on <g> in Botanical_Leaf_Vein_Linework. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796729633355,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 8,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 8 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"esg_bg_g\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"58%\" stop-color=\"#F4FAF6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E1F3E7\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"esg_sage_wash\" x1=\"2900\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#DDF5E5\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B9E8CA\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"esg_forest_g\" x1=\"3400\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0C4A38\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#0A3A2C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#06261D\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"esg_emerald_g\" x1=\"3500\" y1=\"200\" x2=\"5200\" y2=\"2600\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#16A34A\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#15803D\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#14532D\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"esg_lime_g\" x1=\"3650\" y1=\"0\" x2=\"4800\" y2=\"1600\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#84CC16\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#22C55E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#15803D\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"esg_mint_g\" x1=\"3200\" y1=\"1800\" x2=\"4800\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#34D399\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#059669\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#esg_bg_g)\"/><path d=\"M3580,0 L5334,0 L5334,3000 L2720,3000 C2920,2340 3310,1860 3260,1180 C3215,580 3390,220 3580,0 Z\" fill=\"url(#esg_sage_wash)\"/><g id=\"Eco_Subtle_Dot_Matrix\" fill=\"#B5DFC4\" data-name=\"Eco Subtle Dot Matrix\"><circle cx=\"240\" cy=\"240\" r=\"8\"/><circle cx=\"305\" cy=\"240\" r=\"8\"/><circle cx=\"370\" cy=\"240\" r=\"8\"/><circle cx=\"435\" cy=\"240\" r=\"8\"/><circle cx=\"240\" cy=\"305\" r=\"8\"/><circle cx=\"305\" cy=\"305\" r=\"8\"/><circle cx=\"370\" cy=\"305\" r=\"8\"/><circle cx=\"435\" cy=\"305\" r=\"8\"/><circle cx=\"240\" cy=\"370\" r=\"8\"/><circle cx=\"305\" cy=\"370\" r=\"8\"/><circle cx=\"370\" cy=\"370\" r=\"8\"/><circle cx=\"435\" cy=\"370\" r=\"8\"/></g></g>\n<g id=\"Hero_Organic_Leaf_Geometric_Panels\" data-name=\"Hero_Organic_Leaf_Geometric_Panels\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4257\" data-vm-oy=\"1500\"><path d=\"M4090,0 L5334,0 L5334,3000 L3180,3000 C3380,2260 3680,1750 3780,1040 C3850,560 3960,220 4090,0 Z\" fill=\"url(#esg_forest_g)\"/><path d=\"M4620,0 L5334,0 L5334,1580 C4940,1720 4520,1640 4260,1360 C4020,1100 4080,520 4620,0 Z\" fill=\"url(#esg_emerald_g)\"/><path d=\"M3980,220 C4260,220 4480,440 4480,720 L4480,1180 C4480,1460 4260,1680 3980,1680 C3700,1680 3480,1460 3480,1180 L3480,720 C3480,440 3700,220 3980,220 Z\" transform=\"rotate(24 3980 950)\" fill=\"url(#esg_lime_g)\"/><path d=\"M4660,1420 C4920,1420 5140,1640 5140,1900 L5140,2560 C5140,2820 4920,3000 4660,3000 L3480,3000 C3590,2480 3960,1420 4660,1420 Z\" fill=\"url(#esg_mint_g)\"/><path d=\"M4480,1880 L5334,1420 L5334,3000 L3860,3000 C4040,2480 4260,2040 4480,1880 Z\" fill=\"#0B3E2F\"/><g id=\"Botanical_Leaf_Vein_Linework\" fill=\"none\" stroke=\"#A7F3D0\" stroke-width=\"5\" stroke-linecap=\"round\" opacity=\"0.52\" data-name=\"Botanical Leaf Vein Linework\"><path d=\"M4220,360 C4040,780 3880,1140 3720,1520\"/><path d=\"M4065,720 L4245,620 M3975,930 L4175,820 M3885,1140 L4075,1035 M4015,835 L3865,715 M3925,1045 L3775,925\"/><path d=\"M5120,1780 C4780,2140 4480,2520 4220,2920\"/><path d=\"M4840,2085 L5060,2120 M4640,2325 L4880,2365 M4720,2225 L4660,2010 M4520,2485 L4460,2260\"/></g><g id=\"Floating_Eco_Icon_Badges\" data-name=\"Floating Eco Icon Badges\"><circle cx=\"3480\" cy=\"1120\" r=\"142\" fill=\"#FFFFFF\" stroke=\"#86EFAC\" stroke-width=\"10\"/><path d=\"M3425,1165 C3425,1095 3478,1055 3542,1058 C3542,1122 3502,1176 3432,1176 Z\" fill=\"#16A34A\"/><path d=\"M3420,1178 C3456,1142 3492,1108 3525,1076\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"4360\" cy=\"1820\" r=\"134\" fill=\"#0C4A38\" stroke=\"#6EE7B7\" stroke-width=\"10\"/><circle cx=\"4360\" cy=\"1820\" r=\"42\" fill=\"#84CC16\"/><g stroke=\"#84CC16\" stroke-width=\"10\" stroke-linecap=\"round\"><line x1=\"4360\" y1=\"1736\" x2=\"4360\" y2=\"1758\"/><line x1=\"4360\" y1=\"1882\" x2=\"4360\" y2=\"1904\"/><line x1=\"4276\" y1=\"1820\" x2=\"4298\" y2=\"1820\"/><line x1=\"4422\" y1=\"1820\" x2=\"4444\" y2=\"1820\"/><line x1=\"4301\" y1=\"1761\" x2=\"4316\" y2=\"1776\"/><line x1=\"4404\" y1=\"1864\" x2=\"4419\" y2=\"1879\"/><line x1=\"4419\" y1=\"1761\" x2=\"4404\" y2=\"1776\"/><line x1=\"4316\" y1=\"1864\" x2=\"4301\" y2=\"1879\"/></g><circle cx=\"3640\" cy=\"2420\" r=\"126\" fill=\"#FFFFFF\" stroke=\"#34D399\" stroke-width=\"10\"/><path d=\"M3640,2348 C3640,2348 3692,2416 3692,2448 C3692,2478 3668,2500 3640,2500 C3612,2500 3588,2478 3588,2448 C3588,2416 3640,2348 3640,2348 Z\" fill=\"#10B981\"/><path d=\"M3620,2458 C3616,2444 3622,2426 3632,2412\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"7\" stroke-linecap=\"round\"/></g></g><g id=\"FG_ESG_Slide_Brand_Accents\" data-name=\"FG_ESG_Slide_Brand_Accents\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"1430\" data-vm-oy=\"1608.5\"><g id=\"TopLeft_Eco_Brand_Mark\" data-name=\"TopLeft Eco Brand Mark\"><rect x=\"240\" y=\"445\" width=\"118\" height=\"118\" rx=\"30\" fill=\"#15803D\"/><path d=\"M270,524 C270,486 298,466 332,468 C332,502 312,530 274,530 Z\" fill=\"#FFFFFF\"/><line x1=\"268\" y1=\"532\" x2=\"318\" y2=\"482\" stroke=\"#15803D\" stroke-width=\"6\" stroke-linecap=\"round\"/><rect x=\"392\" y=\"482\" width=\"260\" height=\"20\" rx=\"10\" fill=\"#0C4A38\"/><rect x=\"392\" y=\"520\" width=\"145\" height=\"14\" rx=\"7\" fill=\"#22C55E\"/></g><g id=\"BottomLeft_ESG_Footer_Bar\" data-name=\"BottomLeft ESG Footer Bar\"><rect x=\"240\" y=\"2720\" width=\"480\" height=\"16\" rx=\"8\" fill=\"#15803D\"/><rect x=\"745\" y=\"2720\" width=\"140\" height=\"16\" rx=\"8\" fill=\"#84CC16\"/><line x1=\"240\" y1=\"2772\" x2=\"2620\" y2=\"2772\" stroke=\"#BBF7D0\" stroke-width=\"4\"/></g></g></svg>",
+  "totalSvgChars": 6452,
+  "svgTruncated": false
+}

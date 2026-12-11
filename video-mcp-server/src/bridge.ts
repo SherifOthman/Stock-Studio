@@ -2,9 +2,22 @@ import type http from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { VideoBridgeHealthPayload } from './healthMonitor.js';
 import { openVideoOutputFolderInOS, type VideoOutputBucket } from './outputPaths.js';
-import type { VideoSessionStore, VideoSettings } from './sessionState.js';
+import type {
+  VideoSessionStore,
+  VideoSettings,
+  VideoTabWorkflowStatus,
+} from './sessionState.js';
 
 export const MAX_VIDEO_WS_PAYLOAD_BYTES = 64 * 1024 * 1024; // 64 MB (ready for Milestone 3 4K binary frames)
+
+export interface VideoMcpActivityEvent {
+  id: string;
+  tool: string;
+  status: 'running' | 'ok' | 'error';
+  summary: string;
+  durationMs?: number;
+  timestamp: number;
+}
 
 /**
  * Isolated WebSocket bridge for VectorMotion Video Studio (`ws://localhost:4120`).
@@ -12,11 +25,11 @@ export const MAX_VIDEO_WS_PAYLOAD_BYTES = 64 * 1024 * 1024; // 64 MB (ready for 
  */
 export class VideoStudioWebSocketBridge {
   private wss: WebSocketServer | null = null;
-  private activeClient: WebSocket | null = null;
+  private clients = new Set<WebSocket>();
+  private aliveClients = new WeakMap<WebSocket, boolean>();
   private port: number;
   private sessionStore: VideoSessionStore;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
-  private pongTimeoutTimer: ReturnType<typeof setTimeout> | null = null;
   private healthState: VideoBridgeHealthPayload = {
     wsConnected: false,
     tunnelActive: false,
@@ -37,9 +50,14 @@ export class VideoStudioWebSocketBridge {
       clearInterval(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
-    if (this.pongTimeoutTimer) {
-      clearTimeout(this.pongTimeoutTimer);
-      this.pongTimeoutTimer = null;
+  }
+
+  private sendTo(ws: WebSocket, payload: Record<string, unknown>): void {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    try {
+      ws.send(JSON.stringify(payload));
+    } catch {
+      // Ignore transient send errors
     }
   }
 
@@ -89,35 +107,60 @@ export class VideoStudioWebSocketBridge {
     });
   }
 
-  private startHeartbeat(ws: WebSocket): void {
-    this.clearHeartbeat();
+  broadcastMcpActivity(entry: VideoMcpActivityEvent): void {
+    this.broadcast({
+      kind: 'video_mcp_activity',
+      entry,
+    });
+  }
+
+  broadcastInspectionReady(payload: {
+    count: number;
+    folderPath: string;
+    files: string[];
+  }): void {
+    this.broadcast({
+      kind: 'video_inspection_ready',
+      ...payload,
+    });
+  }
+
+  private ensureHeartbeat(): void {
+    if (this.heartbeatTimer) return;
     this.heartbeatTimer = setInterval(() => {
-      if (this.activeClient !== ws || ws.readyState !== WebSocket.OPEN) {
+      if (this.clients.size === 0) {
         this.clearHeartbeat();
+        this.healthState.wsConnected = false;
         return;
       }
       const hbId = `vhb_${Date.now().toString(36)}`;
-      try {
-        ws.send(JSON.stringify({ requestId: hbId, kind: 'ping' }));
-      } catch {
-        this.clearHeartbeat();
-        return;
-      }
-      if (this.pongTimeoutTimer) clearTimeout(this.pongTimeoutTimer);
-      this.pongTimeoutTimer = setTimeout(() => {
-        if (this.activeClient === ws) {
+      for (const client of Array.from(this.clients)) {
+        if (client.readyState !== WebSocket.OPEN) {
+          this.clients.delete(client);
+          continue;
+        }
+        if (this.aliveClients.get(client) === false) {
           console.error('[vectormotion-video] Heartbeat pong timeout; closing stale socket.');
-          this.activeClient = null;
-          this.healthState.wsConnected = false;
-          this.clearHeartbeat();
+          this.clients.delete(client);
           try {
-            ws.terminate();
+            client.terminate();
           } catch {
             // no-op
           }
+          continue;
         }
-      }, 15_000);
-    }, 10_000);
+        this.aliveClients.set(client, false);
+        try {
+          client.send(JSON.stringify({ requestId: hbId, kind: 'ping' }));
+        } catch {
+          this.clients.delete(client);
+        }
+      }
+      if (this.clients.size === 0) {
+        this.healthState.wsConnected = false;
+        this.clearHeartbeat();
+      }
+    }, 15_000);
   }
 
   start(httpServer?: http.Server): void {
@@ -127,18 +170,33 @@ export class VideoStudioWebSocketBridge {
       : new WebSocketServer({ port: this.port, maxPayload: MAX_VIDEO_WS_PAYLOAD_BYTES });
 
     this.wss.on('connection', (ws) => {
-      this.activeClient = ws;
+      this.clients.add(ws);
+      this.aliveClients.set(ws, true);
       this.healthState.wsConnected = true;
-      this.startHeartbeat(ws);
-      this.broadcastHealth();
-      this.broadcastStateSync();
-      console.error(`[vectormotion-video] Browser connected on ws://localhost:${this.port}`);
+      this.ensureHeartbeat();
+      this.sendTo(ws, {
+        kind: 'video_bridge_status',
+        wsConnected: true,
+        tunnelActive: this.healthState.tunnelActive,
+        tunnelUrl: this.healthState.tunnelUrl,
+        lastMcpRequestAt: this.healthState.lastMcpRequestAt,
+      });
+      this.sendTo(ws, {
+        kind: 'video_state_sync',
+        snapshot: this.sessionStore.getSnapshot(),
+      });
+      console.error(
+        `[vectormotion-video] Browser connected on ws://localhost:${this.port} (${this.clients.size} active)`
+      );
 
       ws.on('message', (raw) => {
         try {
           const msg = JSON.parse(raw.toString()) as {
             kind?: string;
             bucket?: VideoOutputBucket;
+            tabId?: string;
+            title?: string;
+            status?: VideoTabWorkflowStatus;
             settings?: Partial<VideoSettings>;
             scene?: {
               sceneId?: string;
@@ -150,20 +208,55 @@ export class VideoStudioWebSocketBridge {
           };
 
           if (msg.kind === 'pong') {
-            if (this.pongTimeoutTimer) {
-              clearTimeout(this.pongTimeoutTimer);
-              this.pongTimeoutTimer = null;
-            }
+            this.aliveClients.set(ws, true);
             return;
           }
 
           if (msg.kind === 'video_request_sync') {
+            this.sendTo(ws, {
+              kind: 'video_state_sync',
+              snapshot: this.sessionStore.getSnapshot(),
+            });
+            return;
+          }
+
+          if (msg.kind === 'video_create_tab') {
+            this.sessionStore.createTab({
+              tabId: msg.tabId,
+              title: msg.title,
+              settings: msg.settings,
+              switchTo: true,
+            });
+            this.broadcastStateSync();
+            return;
+          }
+
+          if (msg.kind === 'video_switch_tab' && typeof msg.tabId === 'string') {
+            this.sessionStore.switchTab(msg.tabId);
+            this.broadcastStateSync();
+            return;
+          }
+
+          if (msg.kind === 'video_close_tab' && typeof msg.tabId === 'string') {
+            this.sessionStore.closeTab(msg.tabId);
+            this.broadcastStateSync();
+            return;
+          }
+
+          if (
+            msg.kind === 'video_set_tab_status' &&
+            (msg.status === 'in_progress' ||
+              msg.status === 'ready' ||
+              msg.status === 'queued' ||
+              msg.status === 'rendering')
+          ) {
+            this.sessionStore.setTabStatus(msg.status, msg.tabId);
             this.broadcastStateSync();
             return;
           }
 
           if (msg.kind === 'video_update_settings' && msg.settings) {
-            this.sessionStore.updateSettings(msg.settings);
+            this.sessionStore.updateSettings(msg.settings, msg.tabId);
             this.broadcastStateSync();
             return;
           }
@@ -175,13 +268,16 @@ export class VideoStudioWebSocketBridge {
             (msg.scene.engine === '3d-webgl' || msg.scene.engine === '2d-canvas') &&
             typeof msg.scene.code === 'string'
           ) {
-            this.sessionStore.setScene({
-              sceneId: msg.scene.sceneId,
-              title: msg.scene.title,
-              engine: msg.scene.engine,
-              code: msg.scene.code,
-              description: msg.scene.description,
-            });
+            this.sessionStore.setScene(
+              {
+                sceneId: msg.scene.sceneId,
+                title: msg.scene.title,
+                engine: msg.scene.engine,
+                code: msg.scene.code,
+                description: msg.scene.description,
+              },
+              msg.tabId
+            );
             this.broadcastStateSync();
             return;
           }
@@ -198,16 +294,16 @@ export class VideoStudioWebSocketBridge {
       });
 
       ws.on('close', () => {
-        if (this.activeClient === ws) {
-          this.activeClient = null;
+        this.clients.delete(ws);
+        if (!this.isConnected()) {
           this.healthState.wsConnected = false;
           this.clearHeartbeat();
         }
       });
 
       ws.on('error', () => {
-        if (this.activeClient === ws) {
-          this.activeClient = null;
+        this.clients.delete(ws);
+        if (!this.isConnected()) {
           this.healthState.wsConnected = false;
           this.clearHeartbeat();
         }
@@ -220,22 +316,39 @@ export class VideoStudioWebSocketBridge {
   }
 
   isConnected(): boolean {
-    return this.activeClient !== null && this.activeClient.readyState === WebSocket.OPEN;
+    for (const client of this.clients) {
+      if (client.readyState === WebSocket.OPEN) return true;
+    }
+    return false;
   }
 
   broadcast(payload: Record<string, unknown>): void {
-    if (!this.activeClient || this.activeClient.readyState !== WebSocket.OPEN) return;
-    try {
-      this.activeClient.send(JSON.stringify(payload));
-    } catch {
-      // Ignore transient send errors
+    if (this.clients.size === 0) return;
+    const serialized = JSON.stringify(payload);
+    for (const client of Array.from(this.clients)) {
+      if (client.readyState !== WebSocket.OPEN) {
+        this.clients.delete(client);
+        continue;
+      }
+      try {
+        client.send(serialized);
+      } catch {
+        this.clients.delete(client);
+      }
     }
   }
 
   close(): void {
     this.clearHeartbeat();
+    for (const client of Array.from(this.clients)) {
+      try {
+        client.terminate();
+      } catch {
+        // ignore
+      }
+    }
+    this.clients.clear();
     this.wss?.close();
     this.wss = null;
-    this.activeClient = null;
   }
 }

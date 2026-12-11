@@ -1,0 +1,1184 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T11:33:54.280Z",
+  "project": {
+    "id": "doc_mxajsojk_a6a8",
+    "name": "Modern_Speech_Bubbles_Chat_Callouts_Vector_Kit_16",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFFFFF",
+    "isPattern": false,
+    "updatedAt": 1796484266999,
+    "updatedAtIso": "2026-12-05T15:24:26.999Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 22,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Row1_Classic_Chat_Bubbles",
+        "name": "Hero_Row1_Classic_Chat_Bubbles",
+        "childCount": 4
+      },
+      {
+        "id": "Hero_Row2_Pill_Outline_Quote_Callouts",
+        "name": "Hero_Row2_Pill_Outline_Quote_Callouts",
+        "childCount": 4
+      },
+      {
+        "id": "Hero_Row3_Modern_UI_Dark_Badges",
+        "name": "Hero_Row3_Modern_UI_Dark_Badges",
+        "childCount": 4
+      },
+      {
+        "id": "Hero_Row4_Creative_Tag_Callouts",
+        "name": "Hero_Row4_Creative_Tag_Callouts",
+        "childCount": 4
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#0F172A",
+      "#0D9488",
+      "#94A3B8",
+      "#64748B",
+      "#2563EB",
+      "#4F46E5",
+      "#4338CA"
+    ],
+    "svgCharLength": 13735
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFFFFF"
+  },
+  "layerCount": 22,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Speech_Kit_Grid_Guides"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#F1F5F9"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Speech_Kit_Grid_Guides",
+      "name": "Speech Kit Grid Guides",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F1F5F9"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Hero_Row1_Classic_Chat_Bubbles",
+      "name": "Hero_Row1_Classic_Chat_Bubbles",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Bubble_01_Modern_Gradient_Chat",
+        "Bubble_02_Offset_Comic_Rectangle",
+        "Bubble_03_Soft_Thought_Cloud",
+        "Bubble_04_Dialogue_Pair_Overlap"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2680,
+        "originY": 519
+      },
+      "colors": [
+        "#DBEAFE",
+        "#FFFFFF",
+        "#0F172A",
+        "#FEF08A",
+        "#E0E7FF",
+        "#4F46E5",
+        "#C7D2FE",
+        "#38BDF8",
+        "#2563EB",
+        "#818CF8",
+        "#4338CA"
+      ],
+      "elementCount": 22
+    },
+    {
+      "id": "Bubble_01_Modern_Gradient_Chat",
+      "name": "Bubble 01 Modern Gradient Chat",
+      "parentId": "Hero_Row1_Classic_Chat_Bubbles",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 867,
+        "y": 500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DBEAFE",
+        "#FFFFFF",
+        "#38BDF8",
+        "#2563EB"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Bubble_02_Offset_Comic_Rectangle",
+      "name": "Bubble 02 Offset Comic Rectangle",
+      "parentId": "Hero_Row1_Classic_Chat_Bubbles",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2067,
+        "y": 500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F172A",
+        "#FEF08A"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Bubble_03_Soft_Thought_Cloud",
+      "name": "Bubble 03 Soft Thought Cloud",
+      "parentId": "Hero_Row1_Classic_Chat_Bubbles",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3267,
+        "y": 500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E0E7FF",
+        "#FFFFFF",
+        "#4F46E5"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Bubble_04_Dialogue_Pair_Overlap",
+      "name": "Bubble 04 Dialogue Pair Overlap",
+      "parentId": "Hero_Row1_Classic_Chat_Bubbles",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4467,
+        "y": 500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#C7D2FE",
+        "#0F172A",
+        "#818CF8",
+        "#4338CA"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Hero_Row2_Pill_Outline_Quote_Callouts",
+      "name": "Hero_Row2_Pill_Outline_Quote_Callouts",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Bubble_05_Oval_Speech_Teal",
+        "Bubble_06_Dashed_Editorial_Callout",
+        "Bubble_07_Comic_Burst_Shout",
+        "Bubble_08_Editorial_Quote_Card"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2660,
+        "originY": 1183
+      },
+      "colors": [
+        "#99F6E4",
+        "#F8FAFC",
+        "#0F172A",
+        "#94A3B8",
+        "#E2E8F0",
+        "#FFFFFF",
+        "#CBD5E1",
+        "#2DD4BF",
+        "#0D9488",
+        "#FBBF24",
+        "#D97706",
+        "#FB7185",
+        "#E11D48"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "Bubble_05_Oval_Speech_Teal",
+      "name": "Bubble 05 Oval Speech Teal",
+      "parentId": "Hero_Row2_Pill_Outline_Quote_Callouts",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 867,
+        "y": 1170,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#99F6E4",
+        "#2DD4BF",
+        "#0D9488"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Bubble_06_Dashed_Editorial_Callout",
+      "name": "Bubble 06 Dashed Editorial Callout",
+      "parentId": "Hero_Row2_Pill_Outline_Quote_Callouts",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2067,
+        "y": 1170,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F8FAFC",
+        "#0F172A",
+        "#94A3B8"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Bubble_07_Comic_Burst_Shout",
+      "name": "Bubble 07 Comic Burst Shout",
+      "parentId": "Hero_Row2_Pill_Outline_Quote_Callouts",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3267,
+        "y": 1170,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F172A",
+        "#FBBF24",
+        "#D97706"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Bubble_08_Editorial_Quote_Card",
+      "name": "Bubble_08_Editorial_Quote_Card",
+      "parentId": "Hero_Row2_Pill_Outline_Quote_Callouts",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4467,
+        "y": 1170,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E2E8F0",
+        "#FFFFFF",
+        "#CBD5E1",
+        "#0F172A",
+        "#94A3B8",
+        "#FB7185",
+        "#E11D48"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Hero_Row3_Modern_UI_Dark_Badges",
+      "name": "Hero_Row3_Modern_UI_Dark_Badges",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Bubble_09_Dark_UI_Message_Pill",
+        "Bubble_10_Minimal_Heart_Notification",
+        "Bubble_11_Angular_Folded_Ribbon_Callout",
+        "Bubble_12_Double_Outline_Minimal"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2670,
+        "originY": 1820
+      },
+      "colors": [
+        "#0F172A",
+        "#FFFFFF",
+        "#64748B",
+        "#94A3B8",
+        "#EFF6FF",
+        "#2563EB",
+        "#38BDF8",
+        "#FB7185",
+        "#E11D48",
+        "#FBBF24",
+        "#D97706"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Bubble_09_Dark_UI_Message_Pill",
+      "name": "Bubble 09 Dark UI Message Pill",
+      "parentId": "Hero_Row3_Modern_UI_Dark_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 867,
+        "y": 1830,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F172A",
+        "#FFFFFF",
+        "#64748B",
+        "#38BDF8",
+        "#2563EB"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Bubble_10_Minimal_Heart_Notification",
+      "name": "Bubble 10 Minimal Heart Notification",
+      "parentId": "Hero_Row3_Modern_UI_Dark_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2067,
+        "y": 1830,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#FB7185",
+        "#E11D48"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Bubble_11_Angular_Folded_Ribbon_Callout",
+      "name": "Bubble 11 Angular Folded Ribbon Callout",
+      "parentId": "Hero_Row3_Modern_UI_Dark_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3267,
+        "y": 1830,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F172A",
+        "#FFFFFF",
+        "#94A3B8",
+        "#FBBF24",
+        "#D97706"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Bubble_12_Double_Outline_Minimal",
+      "name": "Bubble 12 Double Outline Minimal",
+      "parentId": "Hero_Row3_Modern_UI_Dark_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4467,
+        "y": 1830,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#EFF6FF",
+        "#2563EB"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Hero_Row4_Creative_Tag_Callouts",
+      "name": "Hero_Row4_Creative_Tag_Callouts",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Bubble_13_Stacked_Chat_Thread",
+        "Bubble_14_Corner_Pin_Tooltip",
+        "Bubble_15_Rounded_Star_Review_Bubble",
+        "Bubble_16_Voice_Note_Waveform_Bubble"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2665,
+        "originY": 2512
+      },
+      "colors": [
+        "#EFF6FF",
+        "#BFDBFE",
+        "#2563EB",
+        "#FFFFFF",
+        "#F1F5F9",
+        "#64748B",
+        "#0D9488",
+        "#CCFBF1",
+        "#0F172A",
+        "#94A3B8",
+        "#FFFBEB",
+        "#F59E0B",
+        "#4338CA",
+        "#38BDF8",
+        "#818CF8"
+      ],
+      "elementCount": 30
+    },
+    {
+      "id": "Bubble_13_Stacked_Chat_Thread",
+      "name": "Bubble 13 Stacked Chat Thread",
+      "parentId": "Hero_Row4_Creative_Tag_Callouts",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 867,
+        "y": 2500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#EFF6FF",
+        "#BFDBFE",
+        "#2563EB",
+        "#FFFFFF",
+        "#F1F5F9",
+        "#64748B",
+        "#38BDF8"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Bubble_14_Corner_Pin_Tooltip",
+      "name": "Bubble 14 Corner Pin Tooltip",
+      "parentId": "Hero_Row4_Creative_Tag_Callouts",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2067,
+        "y": 2500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#0D9488",
+        "#CCFBF1",
+        "#0F172A",
+        "#94A3B8"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Bubble_15_Rounded_Star_Review_Bubble",
+      "name": "Bubble 15 Rounded Star Review Bubble",
+      "parentId": "Hero_Row4_Creative_Tag_Callouts",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3267,
+        "y": 2500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFBEB",
+        "#F59E0B"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Bubble_16_Voice_Note_Waveform_Bubble",
+      "name": "Bubble 16 Voice Note Waveform Bubble",
+      "parentId": "Hero_Row4_Creative_Tag_Callouts",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4467,
+        "y": 2500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#4338CA",
+        "#818CF8"
+      ],
+      "elementCount": 12
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Speech_Kit_Grid_Guides",
+      "name": "Speech Kit Grid Guides",
+      "x": 240,
+      "y": 160,
+      "width": 4854,
+      "height": 2680,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row1_Classic_Chat_Bubbles",
+      "name": "Hero_Row1_Classic_Chat_Bubbles",
+      "x": 621,
+      "y": 266,
+      "width": 4118,
+      "height": 506,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_01_Modern_Gradient_Chat",
+      "name": "Bubble 01 Modern Gradient Chat",
+      "x": 621,
+      "y": 312,
+      "width": 512,
+      "height": 406,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_02_Offset_Comic_Rectangle",
+      "name": "Bubble 02 Offset Comic Rectangle",
+      "x": 1831,
+      "y": 328,
+      "width": 496,
+      "height": 384,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_03_Soft_Thought_Cloud",
+      "name": "Bubble 03 Soft Thought Cloud",
+      "x": 2993,
+      "y": 266,
+      "width": 568,
+      "height": 506,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_04_Dialogue_Pair_Overlap",
+      "name": "Bubble 04 Dialogue Pair Overlap",
+      "x": 4201,
+      "y": 292,
+      "width": 538,
+      "height": 450,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row2_Pill_Outline_Quote_Callouts",
+      "name": "Hero_Row2_Pill_Outline_Quote_Callouts",
+      "x": 599,
+      "y": 964,
+      "width": 4122,
+      "height": 438,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_05_Oval_Speech_Teal",
+      "name": "Bubble 05 Oval Speech Teal",
+      "x": 599,
+      "y": 988,
+      "width": 536,
+      "height": 398,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_06_Dashed_Editorial_Callout",
+      "name": "Bubble 06 Dashed Editorial Callout",
+      "x": 1823,
+      "y": 984,
+      "width": 488,
+      "height": 378,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_07_Comic_Burst_Shout",
+      "name": "Bubble 07 Comic Burst Shout",
+      "x": 3009,
+      "y": 964,
+      "width": 540,
+      "height": 438,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_08_Editorial_Quote_Card",
+      "name": "Bubble_08_Editorial_Quote_Card",
+      "x": 4231,
+      "y": 1002,
+      "width": 490,
+      "height": 394,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row3_Modern_UI_Dark_Badges",
+      "name": "Hero_Row3_Modern_UI_Dark_Badges",
+      "x": 615,
+      "y": 1622,
+      "width": 4110,
+      "height": 396,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_09_Dark_UI_Message_Pill",
+      "name": "Bubble 09 Dark UI Message Pill",
+      "x": 615,
+      "y": 1678,
+      "width": 504,
+      "height": 302,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_10_Minimal_Heart_Notification",
+      "name": "Bubble 10 Minimal Heart Notification",
+      "x": 1855,
+      "y": 1622,
+      "width": 424,
+      "height": 396,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_11_Angular_Folded_Ribbon_Callout",
+      "name": "Bubble 11 Angular Folded Ribbon Callout",
+      "x": 3019,
+      "y": 1662,
+      "width": 496,
+      "height": 356,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_12_Double_Outline_Minimal",
+      "name": "Bubble 12 Double Outline Minimal",
+      "x": 4231,
+      "y": 1640,
+      "width": 494,
+      "height": 376,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row4_Creative_Tag_Callouts",
+      "name": "Hero_Row4_Creative_Tag_Callouts",
+      "x": 615,
+      "y": 2324,
+      "width": 4100,
+      "height": 376,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_13_Stacked_Chat_Thread",
+      "name": "Bubble 13 Stacked Chat Thread",
+      "x": 615,
+      "y": 2324,
+      "width": 504,
+      "height": 376,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_14_Corner_Pin_Tooltip",
+      "name": "Bubble 14 Corner Pin Tooltip",
+      "x": 1831,
+      "y": 2324,
+      "width": 472,
+      "height": 350,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_15_Rounded_Star_Review_Bubble",
+      "name": "Bubble 15 Rounded Star Review Bubble",
+      "x": 3021,
+      "y": 2324,
+      "width": 492,
+      "height": 364,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bubble_16_Voice_Note_Waveform_Bubble",
+      "name": "Bubble 16 Voice Note Waveform Bubble",
+      "x": 4219,
+      "y": 2324,
+      "width": 496,
+      "height": 358,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Speech_Kit_Grid_Guides",
+        "x": 240,
+        "y": 160,
+        "width": 4854,
+        "height": 2680,
+        "right": 5094,
+        "bottom": 2840,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Row1_Classic_Chat_Bubbles",
+        "x": 621,
+        "y": 266,
+        "width": 4118,
+        "height": 506,
+        "right": 4739,
+        "bottom": 772,
+        "cx": 2680,
+        "cy": 519
+      },
+      {
+        "id": "Bubble_01_Modern_Gradient_Chat",
+        "x": 621,
+        "y": 312,
+        "width": 512,
+        "height": 406,
+        "right": 1133,
+        "bottom": 718,
+        "cx": 877,
+        "cy": 515
+      },
+      {
+        "id": "Bubble_02_Offset_Comic_Rectangle",
+        "x": 1831,
+        "y": 328,
+        "width": 496,
+        "height": 384,
+        "right": 2327,
+        "bottom": 712,
+        "cx": 2079,
+        "cy": 520
+      },
+      {
+        "id": "Bubble_03_Soft_Thought_Cloud",
+        "x": 2993,
+        "y": 266,
+        "width": 568,
+        "height": 506,
+        "right": 3561,
+        "bottom": 772,
+        "cx": 3277,
+        "cy": 519
+      },
+      {
+        "id": "Bubble_04_Dialogue_Pair_Overlap",
+        "x": 4201,
+        "y": 292,
+        "width": 538,
+        "height": 450,
+        "right": 4739,
+        "bottom": 742,
+        "cx": 4470,
+        "cy": 517
+      },
+      {
+        "id": "Hero_Row2_Pill_Outline_Quote_Callouts",
+        "x": 599,
+        "y": 964,
+        "width": 4122,
+        "height": 438,
+        "right": 4721,
+        "bottom": 1402,
+        "cx": 2660,
+        "cy": 1183
+      },
+      {
+        "id": "Bubble_05_Oval_Speech_Teal",
+        "x": 599,
+        "y": 988,
+        "width": 536,
+        "height": 398,
+        "right": 1135,
+        "bottom": 1386,
+        "cx": 867,
+        "cy": 1187
+      },
+      {
+        "id": "Bubble_06_Dashed_Editorial_Callout",
+        "x": 1823,
+        "y": 984,
+        "width": 488,
+        "height": 378,
+        "right": 2311,
+        "bottom": 1362,
+        "cx": 2067,
+        "cy": 1173
+      },
+      {
+        "id": "Bubble_07_Comic_Burst_Shout",
+        "x": 3009,
+        "y": 964,
+        "width": 540,
+        "height": 438,
+        "right": 3549,
+        "bottom": 1402,
+        "cx": 3279,
+        "cy": 1183
+      },
+      {
+        "id": "Bubble_08_Editorial_Quote_Card",
+        "x": 4231,
+        "y": 1002,
+        "width": 490,
+        "height": 394,
+        "right": 4721,
+        "bottom": 1396,
+        "cx": 4476,
+        "cy": 1199
+      },
+      {
+        "id": "Hero_Row3_Modern_UI_Dark_Badges",
+        "x": 615,
+        "y": 1622,
+        "width": 4110,
+        "height": 396,
+        "right": 4725,
+        "bottom": 2018,
+        "cx": 2670,
+        "cy": 1820
+      },
+      {
+        "id": "Bubble_09_Dark_UI_Message_Pill",
+        "x": 615,
+        "y": 1678,
+        "width": 504,
+        "height": 302,
+        "right": 1119,
+        "bottom": 1980,
+        "cx": 867,
+        "cy": 1829
+      },
+      {
+        "id": "Bubble_10_Minimal_Heart_Notification",
+        "x": 1855,
+        "y": 1622,
+        "width": 424,
+        "height": 396,
+        "right": 2279,
+        "bottom": 2018,
+        "cx": 2067,
+        "cy": 1820
+      },
+      {
+        "id": "Bubble_11_Angular_Folded_Ribbon_Callout",
+        "x": 3019,
+        "y": 1662,
+        "width": 496,
+        "height": 356,
+        "right": 3515,
+        "bottom": 2018,
+        "cx": 3267,
+        "cy": 1840
+      },
+      {
+        "id": "Bubble_12_Double_Outline_Minimal",
+        "x": 4231,
+        "y": 1640,
+        "width": 494,
+        "height": 376,
+        "right": 4725,
+        "bottom": 2016,
+        "cx": 4478,
+        "cy": 1828
+      },
+      {
+        "id": "Hero_Row4_Creative_Tag_Callouts",
+        "x": 615,
+        "y": 2324,
+        "width": 4100,
+        "height": 376,
+        "right": 4715,
+        "bottom": 2700,
+        "cx": 2665,
+        "cy": 2512
+      },
+      {
+        "id": "Bubble_13_Stacked_Chat_Thread",
+        "x": 615,
+        "y": 2324,
+        "width": 504,
+        "height": 376,
+        "right": 1119,
+        "bottom": 2700,
+        "cx": 867,
+        "cy": 2512
+      },
+      {
+        "id": "Bubble_14_Corner_Pin_Tooltip",
+        "x": 1831,
+        "y": 2324,
+        "width": 472,
+        "height": 350,
+        "right": 2303,
+        "bottom": 2674,
+        "cx": 2067,
+        "cy": 2499
+      },
+      {
+        "id": "Bubble_15_Rounded_Star_Review_Bubble",
+        "x": 3021,
+        "y": 2324,
+        "width": 492,
+        "height": 364,
+        "right": 3513,
+        "bottom": 2688,
+        "cx": 3267,
+        "cy": 2506
+      },
+      {
+        "id": "Bubble_16_Voice_Note_Waveform_Bubble",
+        "x": 4219,
+        "y": 2324,
+        "width": 496,
+        "height": 358,
+        "right": 4715,
+        "bottom": 2682,
+        "cx": 4467,
+        "cy": 2503
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Bubble_02_Offset_Comic_Rectangle",
+        "elementTag": "rect",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.35\") on <rect> in Bubble_02_Offset_Comic_Rectangle. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796729634212,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 5,
+    "checkedLayerCount": 22,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 22 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"sp_blue_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#38BDF8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#2563EB\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"sp_indigo_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#818CF8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#4338CA\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"sp_teal_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#2DD4BF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0D9488\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"sp_coral_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FB7185\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E11D48\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"sp_amber_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FBBF24\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D97706\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#FFFFFF\"/><g id=\"Speech_Kit_Grid_Guides\" fill=\"none\" stroke=\"#F1F5F9\" stroke-width=\"2.5\" data-name=\"Speech Kit Grid Guides\"><line x1=\"1467\" y1=\"160\" x2=\"1467\" y2=\"2840\"/><line x1=\"2667\" y1=\"160\" x2=\"2667\" y2=\"2840\"/><line x1=\"3867\" y1=\"160\" x2=\"3867\" y2=\"2840\"/><line x1=\"240\" y1=\"840\" x2=\"5094\" y2=\"840\"/><line x1=\"240\" y1=\"1500\" x2=\"5094\" y2=\"1500\"/><line x1=\"240\" y1=\"2160\" x2=\"5094\" y2=\"2160\"/></g></g>\n<g id=\"Hero_Row1_Classic_Chat_Bubbles\" data-name=\"Hero_Row1_Classic_Chat_Bubbles\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2680\" data-vm-oy=\"519\"><g id=\"Bubble_01_Modern_Gradient_Chat\" transform=\"translate(867,500)\" data-name=\"Bubble 01 Modern Gradient Chat\"><path d=\"M-246,-132 A56,56 0 0,1 -190,-188 L190,-188 A56,56 0 0,1 246,-132 L246,48 A56,56 0 0,1 190,104 L-94,104 L-198,196 L-172,104 L-190,104 A56,56 0 0,1 -246,48 Z\" fill=\"#DBEAFE\" transform=\"translate(20,22)\"/><path d=\"M-246,-132 A56,56 0 0,1 -190,-188 L190,-188 A56,56 0 0,1 246,-132 L246,48 A56,56 0 0,1 190,104 L-94,104 L-198,196 L-172,104 L-190,104 A56,56 0 0,1 -246,48 Z\" fill=\"url(#sp_blue_g)\"/><circle cx=\"-84\" cy=\"-42\" r=\"22\" fill=\"#FFFFFF\"/><circle cx=\"0\" cy=\"-42\" r=\"22\" fill=\"#FFFFFF\"/><circle cx=\"84\" cy=\"-42\" r=\"22\" fill=\"#FFFFFF\"/></g><g id=\"Bubble_02_Offset_Comic_Rectangle\" transform=\"translate(2067,500)\" data-name=\"Bubble 02 Offset Comic Rectangle\"><path d=\"M-236,-172 L236,-172 L236,96 L112,96 L168,188 L36,96 L-236,96 Z\" fill=\"#0F172A\" transform=\"translate(24,24)\"/><path d=\"M-236,-172 L236,-172 L236,96 L112,96 L168,188 L36,96 L-236,96 Z\" fill=\"#FEF08A\" stroke=\"#0F172A\" stroke-width=\"10\" stroke-linejoin=\"round\"/><rect x=\"-156\" y=\"-92\" width=\"312\" height=\"22\" rx=\"11\" fill=\"#0F172A\"/><rect x=\"-156\" y=\"-42\" width=\"218\" height=\"22\" rx=\"11\" fill=\"#0F172A\" opacity=\"0.35\"/></g><g id=\"Bubble_03_Soft_Thought_Cloud\" transform=\"translate(3267,500)\" data-name=\"Bubble 03 Soft Thought Cloud\"><g fill=\"#E0E7FF\" transform=\"translate(18,18)\"><path d=\"M-162,74 C-228,74 -274,24 -274,-34 C-274,-88 -234,-132 -180,-138 C-166,-196 -110,-234 -46,-234 C12,-234 64,-204 88,-158 C104,-166 122,-170 142,-170 C206,-170 258,-118 258,-54 C258,-34 252,-14 242,2 C264,20 276,46 276,74 C276,124 234,158 182,158 L-134,158 C-162,158 -182,138 -182,112 C-182,94 -174,80 -162,74 Z\"/><circle cx=\"-132\" cy=\"198\" r=\"28\"/><circle cx=\"-192\" cy=\"238\" r=\"16\"/></g><path d=\"M-162,74 C-228,74 -274,24 -274,-34 C-274,-88 -234,-132 -180,-138 C-166,-196 -110,-234 -46,-234 C12,-234 64,-204 88,-158 C104,-166 122,-170 142,-170 C206,-170 258,-118 258,-54 C258,-34 252,-14 242,2 C264,20 276,46 276,74 C276,124 234,158 182,158 L-134,158 C-162,158 -182,138 -182,112 C-182,94 -174,80 -162,74 Z\" fill=\"#FFFFFF\" stroke=\"#4F46E5\" stroke-width=\"10\" stroke-linejoin=\"round\"/><circle cx=\"-132\" cy=\"198\" r=\"28\" fill=\"#FFFFFF\" stroke=\"#4F46E5\" stroke-width=\"9\"/><circle cx=\"-192\" cy=\"238\" r=\"16\" fill=\"#FFFFFF\" stroke=\"#4F46E5\" stroke-width=\"8\"/></g><g id=\"Bubble_04_Dialogue_Pair_Overlap\" transform=\"translate(4467,500)\" data-name=\"Bubble 04 Dialogue Pair Overlap\"><path d=\"M-266,-162 A46,46 0 0,1 -220,-208 L78,-208 A46,46 0 0,1 124,-162 L124,-22 A46,46 0 0,1 78,24 L-148,24 L-224,84 L-204,24 L-220,24 A46,46 0 0,1 -266,-22 Z\" fill=\"url(#sp_indigo_g)\"/><rect x=\"-204\" y=\"-128\" width=\"212\" height=\"20\" rx=\"10\" fill=\"#FFFFFF\"/><rect x=\"-204\" y=\"-82\" width=\"144\" height=\"20\" rx=\"10\" fill=\"#C7D2FE\"/><path d=\"M-92,16 A46,46 0 0,1 -46,-30 L226,-30 A46,46 0 0,1 272,16 L272,138 A46,46 0 0,1 226,184 L208,184 L228,242 L152,184 L-46,184 A46,46 0 0,1 -92,138 Z\" fill=\"#FFFFFF\" stroke=\"#0F172A\" stroke-width=\"9\" stroke-linejoin=\"round\"/><circle cx=\"32\" cy=\"78\" r=\"16\" fill=\"#0F172A\"/><circle cx=\"90\" cy=\"78\" r=\"16\" fill=\"#0F172A\"/><circle cx=\"148\" cy=\"78\" r=\"16\" fill=\"#0F172A\"/></g></g><g id=\"Hero_Row2_Pill_Outline_Quote_Callouts\" data-name=\"Hero_Row2_Pill_Outline_Quote_Callouts\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2660\" data-vm-oy=\"1183\"><g id=\"Bubble_05_Oval_Speech_Teal\" transform=\"translate(867,1170)\" data-name=\"Bubble 05 Oval Speech Teal\"><path d=\"M0,-182 C154,-182 268,-102 268,0 C268,102 154,182 0,182 C-42,182 -82,176 -118,164 L-226,216 L-184,128 C-238,94 -268,50 -268,0 C-268,-102 -154,-182 0,-182 Z\" fill=\"url(#sp_teal_g)\"/><path d=\"M-142,-58 C-98,-112 -18,-132 72,-124\" fill=\"none\" stroke=\"#99F6E4\" stroke-width=\"12\" stroke-linecap=\"round\"/></g><g id=\"Bubble_06_Dashed_Editorial_Callout\" transform=\"translate(2067,1170)\" data-name=\"Bubble 06 Dashed Editorial Callout\"><path d=\"M-244,-138 A48,48 0 0,1 -196,-186 L196,-186 A48,48 0 0,1 244,-138 L244,62 A48,48 0 0,1 196,110 L42,110 L0,192 L-42,110 L-196,110 A48,48 0 0,1 -244,62 Z\" fill=\"#F8FAFC\" stroke=\"#0F172A\" stroke-width=\"9\" stroke-linejoin=\"round\"/><path d=\"M-212,-122 A32,32 0 0,1 -180,-154 L180,-154 A32,32 0 0,1 212,-122 L212,46 A32,32 0 0,1 180,78 L-180,78 A32,32 0 0,1 -212,46 Z\" fill=\"none\" stroke=\"#94A3B8\" stroke-width=\"5\" stroke-dasharray=\"16 14\" stroke-linecap=\"round\"/></g><g id=\"Bubble_07_Comic_Burst_Shout\" transform=\"translate(3267,1170)\" data-name=\"Bubble 07 Comic Burst Shout\"><polygon points=\"0,-206 58,-128 156,-178 144,-82 252,-98 186,-16 264,54 166,76 206,166 106,136 86,214 14,148 -68,208 -86,128 -196,158 -154,72 -258,48 -182,-22 -246,-106 -142,-88 -148,-182 -56,-132\" fill=\"#0F172A\" transform=\"translate(18,18)\"/><polygon points=\"0,-206 58,-128 156,-178 144,-82 252,-98 186,-16 264,54 166,76 206,166 106,136 86,214 14,148 -68,208 -86,128 -196,158 -154,72 -258,48 -182,-22 -246,-106 -142,-88 -148,-182 -56,-132\" fill=\"url(#sp_amber_g)\" stroke=\"#0F172A\" stroke-width=\"9\" stroke-linejoin=\"round\"/></g><g id=\"Bubble_08_Editorial_Quote_Card\" transform=\"translate(4467 1170)\" data-name=\"Bubble_08_Editorial_Quote_Card\" data-vm-x=\"4467\" data-vm-y=\"1170\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><path d=\"M-194,-168 L194,-168 A42,42 0 0,1 236,-126 L236,94 A42,42 0 0,1 194,136 L-96,136 L-150,206 L-156,136 L-194,136 A42,42 0 0,1 -236,94 L-236,-126 A42,42 0 0,1 -194,-168 Z\" fill=\"#E2E8F0\" transform=\"translate(18,20)\"/><path d=\"M-194,-168 L194,-168 A42,42 0 0,1 236,-126 L236,94 A42,42 0 0,1 194,136 L-96,136 L-150,206 L-156,136 L-194,136 A42,42 0 0,1 -236,94 L-236,-126 A42,42 0 0,1 -194,-168 Z\" fill=\"#FFFFFF\" stroke=\"#CBD5E1\" stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"M-162,-82 C-162,-112 -140,-130 -110,-132 L-110,-106 C-126,-104 -134,-94 -134,-82 L-110,-82 L-110,-32 L-162,-32 Z M-90,-82 C-90,-112 -68,-130 -38,-132 L-38,-106 C-54,-104 -62,-94 -62,-82 L-38,-82 L-38,-32 L-90,-32 Z\" fill=\"url(#sp_coral_g)\"/><rect x=\"-162\" y=\"8\" width=\"324\" height=\"22\" rx=\"11\" fill=\"#0F172A\"/><rect x=\"-162\" y=\"54\" width=\"236\" height=\"20\" rx=\"10\" fill=\"#94A3B8\"/></g></g><g id=\"Hero_Row3_Modern_UI_Dark_Badges\" data-name=\"Hero_Row3_Modern_UI_Dark_Badges\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2670\" data-vm-oy=\"1820\"><g id=\"Bubble_09_Dark_UI_Message_Pill\" transform=\"translate(867,1830)\" data-name=\"Bubble 09 Dark UI Message Pill\"><path d=\"M-252,-112 A112,112 0 0,1 -140,-224 L140,-224 A112,112 0 0,1 252,-112 A112,112 0 0,1 140,0 L-108,0 L-204,78 L-184,0 C-224,-14 -252,-58 -252,-112 Z\" fill=\"#0F172A\" transform=\"translate(0,72)\"/><circle cx=\"-132\" cy=\"-40\" r=\"46\" fill=\"url(#sp_blue_g)\"/><polyline points=\"-150,-40 -137,-27 -112,-54\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"-56\" y=\"-66\" width=\"224\" height=\"22\" rx=\"11\" fill=\"#FFFFFF\"/><rect x=\"-56\" y=\"-26\" width=\"152\" height=\"18\" rx=\"9\" fill=\"#64748B\"/></g><g id=\"Bubble_10_Minimal_Heart_Notification\" transform=\"translate(2067,1830)\" data-name=\"Bubble 10 Minimal Heart Notification\"><path d=\"M-212,-154 A54,54 0 0,1 -158,-208 L158,-208 A54,54 0 0,1 212,-154 L212,56 A54,54 0 0,1 158,110 L46,110 L0,188 L-46,110 L-158,110 A54,54 0 0,1 -212,56 Z\" fill=\"url(#sp_coral_g)\"/><path d=\"M0,44 C0,44 -102,-24 -102,-88 C-102,-124 -74,-152 -40,-152 C-18,-152 -4,-138 0,-124 C4,-138 18,-152 40,-152 C74,-152 102,-124 102,-88 C102,-24 0,44 0,44 Z\" fill=\"#FFFFFF\"/></g><g id=\"Bubble_11_Angular_Folded_Ribbon_Callout\" transform=\"translate(3267,1830)\" data-name=\"Bubble 11 Angular Folded Ribbon Callout\"><polygon points=\"-248,-168 248,-168 248,96 76,96 0,188 -76,96 -248,96\" fill=\"#0F172A\"/><polygon points=\"-248,-168 248,-168 248,-96 -248,-96\" fill=\"url(#sp_amber_g)\"/><rect x=\"-172\" y=\"-36\" width=\"344\" height=\"24\" rx=\"12\" fill=\"#FFFFFF\"/><rect x=\"-112\" y=\"18\" width=\"224\" height=\"20\" rx=\"10\" fill=\"#94A3B8\"/></g><g id=\"Bubble_12_Double_Outline_Minimal\" transform=\"translate(4467,1830)\" data-name=\"Bubble 12 Double Outline Minimal\"><path d=\"M-236,-116 A52,52 0 0,1 -184,-168 L184,-168 A52,52 0 0,1 236,-116 L236,56 A52,52 0 0,1 184,108 L-102,108 L-194,186 L-172,108 L-184,108 A52,52 0 0,1 -236,56 Z\" fill=\"#EFF6FF\" transform=\"translate(22,-22)\"/><path d=\"M-236,-116 A52,52 0 0,1 -184,-168 L184,-168 A52,52 0 0,1 236,-116 L236,56 A52,52 0 0,1 184,108 L-102,108 L-194,186 L-172,108 L-184,108 A52,52 0 0,1 -236,56 Z\" fill=\"none\" stroke=\"#2563EB\" stroke-width=\"11\" stroke-linejoin=\"round\"/></g></g><g id=\"Hero_Row4_Creative_Tag_Callouts\" data-name=\"Hero_Row4_Creative_Tag_Callouts\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2665\" data-vm-oy=\"2512\"><g id=\"Bubble_13_Stacked_Chat_Thread\" transform=\"translate(867,2500)\" data-name=\"Bubble 13 Stacked Chat Thread\"><rect x=\"-252\" y=\"-176\" width=\"340\" height=\"110\" rx=\"55\" fill=\"#EFF6FF\" stroke=\"#BFDBFE\" stroke-width=\"4\"/><rect x=\"-192\" y=\"-132\" width=\"220\" height=\"22\" rx=\"11\" fill=\"#2563EB\"/><rect x=\"-88\" y=\"-34\" width=\"340\" height=\"110\" rx=\"55\" fill=\"url(#sp_blue_g)\"/><rect x=\"-28\" y=\"10\" width=\"220\" height=\"22\" rx=\"11\" fill=\"#FFFFFF\"/><rect x=\"-252\" y=\"108\" width=\"260\" height=\"92\" rx=\"46\" fill=\"#F1F5F9\"/><circle cx=\"-168\" cy=\"154\" r=\"14\" fill=\"#64748B\"/><circle cx=\"-122\" cy=\"154\" r=\"14\" fill=\"#64748B\"/><circle cx=\"-76\" cy=\"154\" r=\"14\" fill=\"#64748B\"/></g><g id=\"Bubble_14_Corner_Pin_Tooltip\" transform=\"translate(2067,2500)\" data-name=\"Bubble 14 Corner Pin Tooltip\"><path d=\"M-236,-132 A44,44 0 0,1 -192,-176 L192,-176 A44,44 0 0,1 236,-132 L236,68 A44,44 0 0,1 192,112 L-192,112 A44,44 0 0,1 -236,68 Z\" fill=\"#FFFFFF\" stroke=\"#0D9488\" stroke-width=\"10\"/><polygon points=\"-36,112 36,112 0,174\" fill=\"#0D9488\"/><circle cx=\"-154\" cy=\"-32\" r=\"42\" fill=\"#CCFBF1\"/><circle cx=\"-154\" cy=\"-32\" r=\"18\" fill=\"#0D9488\"/><rect x=\"-82\" y=\"-56\" width=\"244\" height=\"22\" rx=\"11\" fill=\"#0F172A\"/><rect x=\"-82\" y=\"-14\" width=\"168\" height=\"18\" rx=\"9\" fill=\"#94A3B8\"/></g><g id=\"Bubble_15_Rounded_Star_Review_Bubble\" transform=\"translate(3267,2500)\" data-name=\"Bubble 15 Rounded Star Review Bubble\"><path d=\"M-246,-114 A62,62 0 0,1 -184,-176 L184,-176 A62,62 0 0,1 246,-114 L246,42 A62,62 0 0,1 184,104 L118,104 L172,188 L56,104 L-184,104 A62,62 0 0,1 -246,42 Z\" fill=\"#FFFBEB\" stroke=\"#F59E0B\" stroke-width=\"10\" stroke-linejoin=\"round\"/><g fill=\"#F59E0B\" transform=\"translate(0,-34)\"><polygon points=\"-136,-46 -123,-14 -88,-11 -114,12 -106,46 -136,28 -166,46 -158,12 -184,-11 -149,-14\"/><polygon points=\"0,-46 13,-14 48,-11 22,12 30,46 0,28 -30,46 -22,12 -48,-11 -13,-14\"/><polygon points=\"136,-46 149,-14 184,-11 158,12 166,46 136,28 106,46 114,12 88,-11 123,-14\"/></g></g><g id=\"Bubble_16_Voice_Note_Waveform_Bubble\" transform=\"translate(4467,2500)\" data-name=\"Bubble 16 Voice Note Waveform Bubble\"><path d=\"M-248,-88 A88,88 0 0,1 -160,-176 L160,-176 A88,88 0 0,1 248,-88 L248,18 A88,88 0 0,1 160,106 L-120,106 L-214,182 L-194,106 C-226,90 -248,56 -248,18 Z\" fill=\"url(#sp_indigo_g)\"/><circle cx=\"-156\" cy=\"-35\" r=\"46\" fill=\"#FFFFFF\"/><polygon points=\"-168,-55 -134,-35 -168,-15\" fill=\"#4338CA\"/><g fill=\"#FFFFFF\"><rect x=\"-78\" y=\"-58\" width=\"16\" height=\"46\" rx=\"8\"/><rect x=\"-46\" y=\"-82\" width=\"16\" height=\"94\" rx=\"8\"/><rect x=\"-14\" y=\"-66\" width=\"16\" height=\"62\" rx=\"8\"/><rect x=\"18\" y=\"-92\" width=\"16\" height=\"114\" rx=\"8\"/><rect x=\"50\" y=\"-74\" width=\"16\" height=\"78\" rx=\"8\"/><rect x=\"82\" y=\"-56\" width=\"16\" height=\"42\" rx=\"8\"/><rect x=\"114\" y=\"-78\" width=\"16\" height=\"86\" rx=\"8\"/><rect x=\"146\" y=\"-62\" width=\"16\" height=\"54\" rx=\"8\"/><rect x=\"178\" y=\"-50\" width=\"16\" height=\"30\" rx=\"8\"/></g></g></g></svg>",
+  "totalSvgChars": 13735,
+  "svgTruncated": false
+}

@@ -1,0 +1,659 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:07:36.479Z",
+  "project": {
+    "id": "doc_mx86wjhf_sr34",
+    "name": "Esports_Gaming_Cyber_Frame_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#090A14",
+    "isPattern": false,
+    "updatedAt": 1796573911291,
+    "updatedAtIso": "2026-12-06T16:18:31.291Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 11,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Esports_Cyber_Frame",
+        "name": "Hero_Esports_Cyber_Frame",
+        "childCount": 3
+      },
+      {
+        "id": "FG_Neon_Corner_Glints",
+        "name": "FG_Neon_Corner_Glints",
+        "childCount": 1
+      }
+    ],
+    "dominantColors": [
+      "#1E2544",
+      "#EC4899",
+      "#22D3EE",
+      "#06B6D4",
+      "#000000",
+      "#A855F7",
+      "#171A30",
+      "#0C0E1C"
+    ],
+    "svgCharLength": 7362
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#090A14"
+  },
+  "layerCount": 11,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Cyber_Background_Grid",
+        "Subtle_Tech_Hex_Mesh"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E2544",
+        "#252E54",
+        "#171A30",
+        "#0C0E1C",
+        "#06070F"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Cyber_Background_Grid",
+      "name": "Cyber Background Grid",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E2544"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Subtle_Tech_Hex_Mesh",
+      "name": "Subtle Tech Hex Mesh",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#252E54"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Hero_Esports_Cyber_Frame",
+      "name": "Hero_Esports_Cyber_Frame",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Outer_Armored_Bezel",
+        "Neon_Angular_Frame_Strips",
+        "Central_HUD_Frame_Lines"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#33416B",
+        "#22D3EE",
+        "#EC4899",
+        "#A855F7",
+        "#1E2540",
+        "#0E1224",
+        "#67E8F9",
+        "#06B6D4",
+        "#0284C7",
+        "#F472B6",
+        "#9333EA"
+      ],
+      "elementCount": 25
+    },
+    {
+      "id": "Outer_Armored_Bezel",
+      "name": "Outer Armored Bezel",
+      "parentId": "Hero_Esports_Cyber_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E2540",
+        "#0E1224"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Neon_Angular_Frame_Strips",
+      "name": "Neon Angular Frame Strips",
+      "parentId": "Hero_Esports_Cyber_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#67E8F9",
+        "#06B6D4",
+        "#0284C7",
+        "#F472B6",
+        "#EC4899",
+        "#9333EA"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Central_HUD_Frame_Lines",
+      "name": "Central HUD Frame Lines",
+      "parentId": "Hero_Esports_Cyber_Frame",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Hazard_Chevrons_Top_Bottom",
+        "Side_Audio_Equalizer_Bars"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#33416B",
+        "#22D3EE",
+        "#EC4899",
+        "#A855F7"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Hazard_Chevrons_Top_Bottom",
+      "name": "Hazard Chevrons Top Bottom",
+      "parentId": "Central_HUD_Frame_Lines",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#22D3EE",
+        "#EC4899"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Side_Audio_Equalizer_Bars",
+      "name": "Side Audio Equalizer Bars",
+      "parentId": "Central_HUD_Frame_Lines",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#22D3EE",
+        "#EC4899",
+        "#A855F7"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "FG_Neon_Corner_Glints",
+      "name": "FG_Neon_Corner_Glints",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "HUD_Corner_Target_Nodes"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "lighting",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#A5F3FC",
+        "#06B6D4",
+        "#083344",
+        "#000000",
+        "#FBCFE8",
+        "#EC4899",
+        "#500724"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "HUD_Corner_Target_Nodes",
+      "name": "HUD Corner Target Nodes",
+      "parentId": "FG_Neon_Corner_Glints",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 4
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Cyber_Background_Grid",
+      "name": "Cyber Background Grid",
+      "x": 6,
+      "y": 6,
+      "width": 5322,
+      "height": 2988,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_Tech_Hex_Mesh",
+      "name": "Subtle Tech Hex Mesh",
+      "x": 320,
+      "y": 1040,
+      "width": 4694,
+      "height": 920,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Esports_Cyber_Frame",
+      "name": "Hero_Esports_Cyber_Frame",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Outer_Armored_Bezel",
+      "name": "Outer Armored Bezel",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Neon_Angular_Frame_Strips",
+      "name": "Neon Angular Frame Strips",
+      "x": 155,
+      "y": 155,
+      "width": 5024,
+      "height": 2690,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Central_HUD_Frame_Lines",
+      "name": "Central HUD Frame Lines",
+      "x": 115,
+      "y": 155,
+      "width": 5104,
+      "height": 2690,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hazard_Chevrons_Top_Bottom",
+      "name": "Hazard Chevrons Top Bottom",
+      "x": 1545,
+      "y": 155,
+      "width": 2244,
+      "height": 2690,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Side_Audio_Equalizer_Bars",
+      "name": "Side Audio Equalizer Bars",
+      "x": 115,
+      "y": 1360,
+      "width": 5104,
+      "height": 280,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Neon_Corner_Glints",
+      "name": "FG_Neon_Corner_Glints",
+      "x": 70,
+      "y": 70,
+      "width": 5194,
+      "height": 2860,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "HUD_Corner_Target_Nodes",
+      "name": "HUD Corner Target Nodes",
+      "x": 470,
+      "y": 300,
+      "width": 4394,
+      "height": 2400,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Cyber_Background_Grid",
+        "x": 6,
+        "y": 6,
+        "width": 5322,
+        "height": 2988,
+        "right": 5328,
+        "bottom": 2994,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Subtle_Tech_Hex_Mesh",
+        "x": 320,
+        "y": 1040,
+        "width": 4694,
+        "height": 920,
+        "right": 5014,
+        "bottom": 1960,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Esports_Cyber_Frame",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Outer_Armored_Bezel",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Neon_Angular_Frame_Strips",
+        "x": 155,
+        "y": 155,
+        "width": 5024,
+        "height": 2690,
+        "right": 5179,
+        "bottom": 2845,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Central_HUD_Frame_Lines",
+        "x": 115,
+        "y": 155,
+        "width": 5104,
+        "height": 2690,
+        "right": 5219,
+        "bottom": 2845,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hazard_Chevrons_Top_Bottom",
+        "x": 1545,
+        "y": 155,
+        "width": 2244,
+        "height": 2690,
+        "right": 3789,
+        "bottom": 2845,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Side_Audio_Equalizer_Bars",
+        "x": 115,
+        "y": 1360,
+        "width": 5104,
+        "height": 280,
+        "right": 5219,
+        "bottom": 1640,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "FG_Neon_Corner_Glints",
+        "x": 70,
+        "y": 70,
+        "width": 5194,
+        "height": 2860,
+        "right": 5264,
+        "bottom": 2930,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "HUD_Corner_Target_Nodes",
+        "x": 470,
+        "y": 300,
+        "width": 4394,
+        "height": 2400,
+        "right": 4864,
+        "bottom": 2700,
+        "cx": 2667,
+        "cy": 1500
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Neon_Corner_Glints",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Neon_Corner_Glints. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Neon_Corner_Glints",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Neon_Corner_Glints. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Neon_Corner_Glints",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Neon_Corner_Glints. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Neon_Corner_Glints",
+        "elementTag": "circle",
+        "elementIndex": 3,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Neon_Corner_Glints. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "4 critical blockers",
+    "checkedAt": 1796735256421,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 4,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 4,
+    "checkedLayerCount": 11,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 11 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"cyber_bg_radial\" cx=\"2667\" cy=\"1500\" r=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#171A30\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#0C0E1C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#06070F\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"neon_cyan_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#67E8F9\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#06B6D4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0284C7\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"neon_magenta_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F472B6\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#EC4899\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#9333EA\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"armor_slate_g\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#1E2540\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0E1224\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"cyan_glow_Screen\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#A5F3FC\" stop-opacity=\"1\"/><stop offset=\"32%\" stop-color=\"#06B6D4\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#083344\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"magenta_glow_Screen\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#FBCFE8\" stop-opacity=\"1\"/><stop offset=\"32%\" stop-color=\"#EC4899\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#500724\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#cyber_bg_radial)\"/><g id=\"Cyber_Background_Grid\" stroke=\"#1E2544\" stroke-width=\"3\" fill=\"none\" data-name=\"Cyber Background Grid\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><line x1=\"6\" y1=\"500\" x2=\"5328\" y2=\"500\" stroke=\"#1E2544\" stroke-width=\"3\"/><line x1=\"6\" y1=\"1000\" x2=\"5328\" y2=\"1000\" stroke=\"#1E2544\" stroke-width=\"3\"/><line x1=\"6\" y1=\"1500\" x2=\"5328\" y2=\"1500\" stroke=\"#1E2544\" stroke-width=\"3\"/><line x1=\"6\" y1=\"2000\" x2=\"5328\" y2=\"2000\" stroke=\"#1E2544\" stroke-width=\"3\"/><line x1=\"6\" y1=\"2500\" x2=\"5328\" y2=\"2500\" stroke=\"#1E2544\" stroke-width=\"3\"/><line x1=\"889\" y1=\"6\" x2=\"889\" y2=\"2994\" stroke=\"#1E2544\" stroke-width=\"3\"/><line x1=\"1778\" y1=\"6\" x2=\"1778\" y2=\"2994\" stroke=\"#1E2544\" stroke-width=\"3\"/><line x1=\"2667\" y1=\"6\" x2=\"2667\" y2=\"2994\" stroke=\"#1E2544\" stroke-width=\"3\"/><line x1=\"3556\" y1=\"6\" x2=\"3556\" y2=\"2994\" stroke=\"#1E2544\" stroke-width=\"3\"/><line x1=\"4445\" y1=\"6\" x2=\"4445\" y2=\"2994\" stroke=\"#1E2544\" stroke-width=\"3\"/></g><g id=\"Subtle_Tech_Hex_Mesh\" fill=\"none\" stroke=\"#252E54\" stroke-width=\"4\" data-name=\"Subtle Tech Hex Mesh\"><polygon points=\"480,1040 640,1132 640,1316 480,1408 320,1316 320,1132\"/><polygon points=\"480,1592 640,1684 640,1868 480,1960 320,1868 320,1684\"/><polygon points=\"4854,1040 5014,1132 5014,1316 4854,1408 4694,1316 4694,1132\"/><polygon points=\"4854,1592 5014,1684 5014,1868 4854,1960 4694,1868 4694,1684\"/></g></g>\n<g id=\"Hero_Esports_Cyber_Frame\" data-name=\"Hero_Esports_Cyber_Frame\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"Outer_Armored_Bezel\" data-name=\"Outer Armored Bezel\"><polygon points=\"0,0 1640,0 1480,180 280,180 180,280 180,1160 0,1320\" fill=\"url(#armor_slate_g)\"/><polygon points=\"5334,0 3694,0 3854,180 5054,180 5154,280 5154,1160 5334,1320\" fill=\"url(#armor_slate_g)\"/><polygon points=\"0,3000 1640,3000 1480,2820 280,2820 180,2720 180,1840 0,1680\" fill=\"url(#armor_slate_g)\"/><polygon points=\"5334,3000 3694,3000 3854,2820 5054,2820 5154,2720 5154,1840 5334,1680\" fill=\"url(#armor_slate_g)\"/></g><g id=\"Neon_Angular_Frame_Strips\" data-name=\"Neon Angular Frame Strips\"><polygon points=\"245,155 1515,155 1470,205 300,205 205,300 205,1135 155,1180 155,245\" fill=\"url(#neon_cyan_g)\"/><polygon points=\"5089,155 3819,155 3864,205 5034,205 5129,300 5129,1135 5179,1180 5179,245\" fill=\"url(#neon_magenta_g)\"/><polygon points=\"245,2845 1515,2845 1470,2795 300,2795 205,2700 205,1865 155,1820 155,2755\" fill=\"url(#neon_magenta_g)\"/><polygon points=\"5089,2845 3819,2845 3864,2795 5034,2795 5129,2700 5129,1865 5179,1820 5179,2755\" fill=\"url(#neon_cyan_g)\"/></g><g id=\"Central_HUD_Frame_Lines\" fill=\"none\" data-name=\"Central HUD Frame Lines\"><polygon points=\"480,310 4854,310 5024,480 5024,2520 4854,2690 480,2690 310,2520 310,480\" stroke=\"#33416B\" stroke-width=\"5\"/><polyline points=\"1780,220 2020,220 2080,270 3254,270 3314,220 3554,220\" stroke=\"#22D3EE\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><polyline points=\"1780,2780 2020,2780 2080,2730 3254,2730 3314,2780 3554,2780\" stroke=\"#EC4899\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g id=\"Hazard_Chevrons_Top_Bottom\" data-name=\"Hazard Chevrons Top Bottom\"><polygon points=\"1595,155 1665,155 1615,205 1545,205\" fill=\"#22D3EE\"/><polygon points=\"1695,155 1765,155 1715,205 1645,205\" fill=\"#22D3EE\"/><polygon points=\"3739,155 3669,155 3719,205 3789,205\" fill=\"#EC4899\"/><polygon points=\"3639,155 3569,155 3619,205 3689,205\" fill=\"#EC4899\"/><polygon points=\"1595,2845 1665,2845 1615,2795 1545,2795\" fill=\"#EC4899\"/><polygon points=\"1695,2845 1765,2845 1715,2795 1645,2795\" fill=\"#EC4899\"/><polygon points=\"3739,2845 3669,2845 3719,2795 3789,2795\" fill=\"#22D3EE\"/><polygon points=\"3639,2845 3569,2845 3619,2795 3689,2795\" fill=\"#22D3EE\"/></g><g id=\"Side_Audio_Equalizer_Bars\" data-name=\"Side Audio Equalizer Bars\"><rect x=\"115\" y=\"1360\" width=\"22\" height=\"280\" rx=\"11\" fill=\"#22D3EE\"/><rect x=\"155\" y=\"1420\" width=\"22\" height=\"160\" rx=\"11\" fill=\"#EC4899\"/><rect x=\"195\" y=\"1460\" width=\"22\" height=\"80\" rx=\"11\" fill=\"#A855F7\"/><rect x=\"5197\" y=\"1360\" width=\"22\" height=\"280\" rx=\"11\" fill=\"#EC4899\"/><rect x=\"5157\" y=\"1420\" width=\"22\" height=\"160\" rx=\"11\" fill=\"#22D3EE\"/><rect x=\"5117\" y=\"1460\" width=\"22\" height=\"80\" rx=\"11\" fill=\"#A855F7\"/></g></g></g><g id=\"FG_Neon_Corner_Glints\" data-name=\"FG_Neon_Corner_Glints\" data-vm-role=\"lighting\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><circle id=\"Cyan_Glow_TL_Screen\" cx=\"255\" cy=\"255\" r=\"185\" fill=\"url(#cyan_glow_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Magenta_Glow_TR_Screen\" cx=\"5079\" cy=\"255\" r=\"185\" fill=\"url(#magenta_glow_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Magenta_Glow_BL_Screen\" cx=\"255\" cy=\"2745\" r=\"185\" fill=\"url(#magenta_glow_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Cyan_Glow_BR_Screen\" cx=\"5079\" cy=\"2745\" r=\"185\" fill=\"url(#cyan_glow_Screen)\" style=\"mix-blend-mode: screen\"/><g id=\"HUD_Corner_Target_Nodes\" fill=\"#FFFFFF\" data-name=\"HUD Corner Target Nodes\"><circle cx=\"480\" cy=\"310\" r=\"10\"/><circle cx=\"4854\" cy=\"310\" r=\"10\"/><circle cx=\"480\" cy=\"2690\" r=\"10\"/><circle cx=\"4854\" cy=\"2690\" r=\"10\"/></g></g></svg>",
+  "totalSvgChars": 7362,
+  "svgTruncated": false
+}

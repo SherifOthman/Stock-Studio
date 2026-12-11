@@ -1,0 +1,939 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T14:35:09.007Z",
+  "project": {
+    "id": "doc_mxapxxke_9zbj",
+    "name": "Financial_Savings_Investment_Growth_Hero_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F5FAF7",
+    "isPattern": false,
+    "updatedAt": 1796494634541,
+    "updatedAtIso": "2026-12-05T18:17:14.541Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 14,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Savings_Chart_And_Coin_Stacks",
+        "name": "Hero_Savings_Chart_And_Coin_Stacks",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Wealth_Growth_Planter_And_Sprout",
+        "name": "Hero_Wealth_Growth_Planter_And_Sprout",
+        "childCount": 1
+      },
+      {
+        "id": "FG_Finance_Goal_And_Calculator_Badges",
+        "name": "FG_Finance_Goal_And_Calculator_Badges",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#0F172A",
+      "#FFFFFF",
+      "#059669",
+      "#F59E0B",
+      "#A7F3D0",
+      "#FEF9C3",
+      "#92400E",
+      "#C4DFD2"
+    ],
+    "svgCharLength": 14324
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F5FAF7"
+  },
+  "layerCount": 14,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "CopySpace_Finance_Accents"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFF2E9",
+        "#BBDAC9",
+        "#059669",
+        "#F59E0B",
+        "#F9FDFB",
+        "#EDF7F2",
+        "#DCEFE5",
+        "#D6F2E4",
+        "#E5F6EE"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "CopySpace_Finance_Accents",
+      "name": "CopySpace Finance Accents",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#BBDAC9",
+        "#059669",
+        "#F59E0B"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "Hero_Savings_Chart_And_Coin_Stacks",
+      "name": "Hero_Savings_Chart_And_Coin_Stacks",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Portfolio_Growth_Card_Back",
+        "Ascending_Gold_Coin_Stacks"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3620,
+        "originY": 1648
+      },
+      "colors": [
+        "#C4DFD2",
+        "#FFFFFF",
+        "#0F172A",
+        "#94A3B8",
+        "#DCFCE7",
+        "#86EFAC",
+        "#16A34A",
+        "#E2E8F0",
+        "#CBD5E1",
+        "#059669",
+        "#F59E0B",
+        "#FEF9C3",
+        "#84A898",
+        "#C8E0D5",
+        "#A7F3D0",
+        "#B45309",
+        "#FDE047",
+        "#92400E",
+        "#FEF08A",
+        "#D97706"
+      ],
+      "elementCount": 43
+    },
+    {
+      "id": "Portfolio_Growth_Card_Back",
+      "name": "Portfolio Growth Card Back",
+      "parentId": "Hero_Savings_Chart_And_Coin_Stacks",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C4DFD2",
+        "#FFFFFF",
+        "#0F172A",
+        "#94A3B8",
+        "#DCFCE7",
+        "#86EFAC",
+        "#16A34A",
+        "#E2E8F0",
+        "#CBD5E1",
+        "#059669",
+        "#F59E0B",
+        "#A7F3D0"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Ascending_Gold_Coin_Stacks",
+      "name": "Ascending Gold Coin Stacks",
+      "parentId": "Hero_Savings_Chart_And_Coin_Stacks",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Coin_Stack_1",
+        "Coin_Stack_2",
+        "Coin_Stack_3"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F172A",
+        "#FEF9C3",
+        "#B45309",
+        "#FDE047",
+        "#F59E0B",
+        "#92400E",
+        "#FEF08A",
+        "#D97706"
+      ],
+      "elementCount": 27
+    },
+    {
+      "id": "Coin_Stack_1",
+      "name": "Coin Stack 1",
+      "parentId": "Ascending_Gold_Coin_Stacks",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2740,
+        "y": 2310,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F172A",
+        "#FEF9C3",
+        "#B45309",
+        "#FDE047",
+        "#F59E0B",
+        "#92400E",
+        "#FEF08A",
+        "#D97706"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Coin_Stack_2",
+      "name": "Coin Stack 2",
+      "parentId": "Ascending_Gold_Coin_Stacks",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3100,
+        "y": 2310,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F172A",
+        "#FEF9C3",
+        "#B45309",
+        "#FDE047",
+        "#F59E0B",
+        "#92400E",
+        "#FEF08A",
+        "#D97706"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Coin_Stack_3",
+      "name": "Coin Stack 3",
+      "parentId": "Ascending_Gold_Coin_Stacks",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3460,
+        "y": 2310,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F172A",
+        "#FEF9C3",
+        "#B45309",
+        "#FDE047",
+        "#F59E0B",
+        "#92400E",
+        "#FEF08A",
+        "#D97706"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Hero_Wealth_Growth_Planter_And_Sprout",
+      "name": "Hero_Wealth_Growth_Planter_And_Sprout",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Growth_Money_Sprout_Pot"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4127,
+        "originY": 1882
+      },
+      "colors": [
+        "#0F172A",
+        "#064E3B",
+        "#3B2314",
+        "#1E120A",
+        "#059669",
+        "#A7F3D0",
+        "#B45309",
+        "#FEF9C3",
+        "#92400E",
+        "#6EE7B7",
+        "#065F46",
+        "#34D399",
+        "#FEF08A",
+        "#F59E0B",
+        "#D97706"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "Growth_Money_Sprout_Pot",
+      "name": "Growth Money Sprout Pot",
+      "parentId": "Hero_Wealth_Growth_Planter_And_Sprout",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Sprouting_Gold_Coin_Crown"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4120,
+        "y": 2060,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F172A",
+        "#064E3B",
+        "#3B2314",
+        "#1E120A",
+        "#059669",
+        "#A7F3D0",
+        "#B45309",
+        "#FEF9C3",
+        "#92400E",
+        "#6EE7B7",
+        "#065F46",
+        "#34D399",
+        "#FEF08A",
+        "#F59E0B",
+        "#D97706"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "Sprouting_Gold_Coin_Crown",
+      "name": "Sprouting Gold Coin Crown",
+      "parentId": "Growth_Money_Sprout_Pot",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 12,
+        "y": -578,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B45309",
+        "#0F172A",
+        "#FEF9C3",
+        "#92400E",
+        "#FEF08A",
+        "#F59E0B",
+        "#D97706"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "FG_Finance_Goal_And_Calculator_Badges",
+      "name": "FG_Finance_Goal_And_Calculator_Badges",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Investment_ROI_Shield_Badge",
+        "Financial_Calculator_Widget"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4635,
+        "originY": 1568
+      },
+      "colors": [
+        "#C4DFD2",
+        "#FFFFFF",
+        "#0F172A",
+        "#1E293B",
+        "#ECFDF5",
+        "#059669",
+        "#475569",
+        "#F59E0B",
+        "#10B981",
+        "#34D399",
+        "#065F46"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "Investment_ROI_Shield_Badge",
+      "name": "Investment ROI Shield Badge",
+      "parentId": "FG_Finance_Goal_And_Calculator_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4610,
+        "y": 960,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C4DFD2",
+        "#FFFFFF",
+        "#0F172A",
+        "#34D399",
+        "#059669",
+        "#065F46"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Financial_Calculator_Widget",
+      "name": "Financial Calculator Widget",
+      "parentId": "FG_Finance_Goal_And_Calculator_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4630,
+        "y": 2120,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C4DFD2",
+        "#1E293B",
+        "#0F172A",
+        "#ECFDF5",
+        "#059669",
+        "#475569",
+        "#F59E0B",
+        "#10B981"
+      ],
+      "elementCount": 13
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "CopySpace_Finance_Accents",
+      "name": "CopySpace Finance Accents",
+      "x": 373,
+      "y": 453,
+      "width": 209,
+      "height": 2019,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Savings_Chart_And_Coin_Stacks",
+      "name": "Hero_Savings_Chart_And_Coin_Stacks",
+      "x": 2280,
+      "y": 800,
+      "width": 2680,
+      "height": 1696,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Portfolio_Growth_Card_Back",
+      "name": "Portfolio Growth Card Back",
+      "x": 2600,
+      "y": 800,
+      "width": 1338,
+      "height": 958,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Ascending_Gold_Coin_Stacks",
+      "name": "Ascending Gold Coin Stacks",
+      "x": 2592,
+      "y": 1920,
+      "width": 1016,
+      "height": 448,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Coin_Stack_1",
+      "name": "Coin Stack 1",
+      "x": 2592,
+      "y": 2160,
+      "width": 296,
+      "height": 208,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Coin_Stack_2",
+      "name": "Coin Stack 2",
+      "x": 2952,
+      "y": 2040,
+      "width": 296,
+      "height": 328,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Coin_Stack_3",
+      "name": "Coin Stack 3",
+      "x": 3312,
+      "y": 1920,
+      "width": 296,
+      "height": 448,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Wealth_Growth_Planter_And_Sprout",
+      "name": "Hero_Wealth_Growth_Planter_And_Sprout",
+      "x": 3848,
+      "y": 1364,
+      "width": 558,
+      "height": 1036,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Growth_Money_Sprout_Pot",
+      "name": "Growth Money Sprout Pot",
+      "x": 3848,
+      "y": 1364,
+      "width": 558,
+      "height": 1036,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Sprouting_Gold_Coin_Crown",
+      "name": "Sprouting Gold Coin Crown",
+      "x": 4014,
+      "y": 1364,
+      "width": 246,
+      "height": 248,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Finance_Goal_And_Calculator_Badges",
+      "name": "FG_Finance_Goal_And_Calculator_Badges",
+      "x": 4448,
+      "y": 764,
+      "width": 374,
+      "height": 1608,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Investment_ROI_Shield_Badge",
+      "name": "Investment ROI Shield Badge",
+      "x": 4448,
+      "y": 764,
+      "width": 338,
+      "height": 428,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Financial_Calculator_Widget",
+      "name": "Financial Calculator Widget",
+      "x": 4454,
+      "y": 1888,
+      "width": 368,
+      "height": 484,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "CopySpace_Finance_Accents",
+        "x": 373,
+        "y": 453,
+        "width": 209,
+        "height": 2019,
+        "right": 582,
+        "bottom": 2472,
+        "cx": 478,
+        "cy": 1463
+      },
+      {
+        "id": "Hero_Savings_Chart_And_Coin_Stacks",
+        "x": 2280,
+        "y": 800,
+        "width": 2680,
+        "height": 1696,
+        "right": 4960,
+        "bottom": 2496,
+        "cx": 3620,
+        "cy": 1648
+      },
+      {
+        "id": "Portfolio_Growth_Card_Back",
+        "x": 2600,
+        "y": 800,
+        "width": 1338,
+        "height": 958,
+        "right": 3938,
+        "bottom": 1758,
+        "cx": 3269,
+        "cy": 1279
+      },
+      {
+        "id": "Ascending_Gold_Coin_Stacks",
+        "x": 2592,
+        "y": 1920,
+        "width": 1016,
+        "height": 448,
+        "right": 3608,
+        "bottom": 2368,
+        "cx": 3100,
+        "cy": 2144
+      },
+      {
+        "id": "Coin_Stack_1",
+        "x": 2592,
+        "y": 2160,
+        "width": 296,
+        "height": 208,
+        "right": 2888,
+        "bottom": 2368,
+        "cx": 2740,
+        "cy": 2264
+      },
+      {
+        "id": "Coin_Stack_2",
+        "x": 2952,
+        "y": 2040,
+        "width": 296,
+        "height": 328,
+        "right": 3248,
+        "bottom": 2368,
+        "cx": 3100,
+        "cy": 2204
+      },
+      {
+        "id": "Coin_Stack_3",
+        "x": 3312,
+        "y": 1920,
+        "width": 296,
+        "height": 448,
+        "right": 3608,
+        "bottom": 2368,
+        "cx": 3460,
+        "cy": 2144
+      },
+      {
+        "id": "Hero_Wealth_Growth_Planter_And_Sprout",
+        "x": 3848,
+        "y": 1364,
+        "width": 558,
+        "height": 1036,
+        "right": 4406,
+        "bottom": 2400,
+        "cx": 4127,
+        "cy": 1882
+      },
+      {
+        "id": "Growth_Money_Sprout_Pot",
+        "x": 3848,
+        "y": 1364,
+        "width": 558,
+        "height": 1036,
+        "right": 4406,
+        "bottom": 2400,
+        "cx": 4127,
+        "cy": 1882
+      },
+      {
+        "id": "Sprouting_Gold_Coin_Crown",
+        "x": 4014,
+        "y": 1364,
+        "width": 246,
+        "height": 248,
+        "right": 4260,
+        "bottom": 1612,
+        "cx": 4137,
+        "cy": 1488
+      },
+      {
+        "id": "FG_Finance_Goal_And_Calculator_Badges",
+        "x": 4448,
+        "y": 764,
+        "width": 374,
+        "height": 1608,
+        "right": 4822,
+        "bottom": 2372,
+        "cx": 4635,
+        "cy": 1568
+      },
+      {
+        "id": "Investment_ROI_Shield_Badge",
+        "x": 4448,
+        "y": 764,
+        "width": 338,
+        "height": 428,
+        "right": 4786,
+        "bottom": 1192,
+        "cx": 4617,
+        "cy": 978
+      },
+      {
+        "id": "Financial_Calculator_Widget",
+        "x": 4454,
+        "y": 1888,
+        "width": 368,
+        "height": 484,
+        "right": 4822,
+        "bottom": 2372,
+        "cx": 4638,
+        "cy": 2130
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BG_Backdrop",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.62\") on <path> in BG_Backdrop. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CopySpace_Finance_Accents",
+        "elementTag": "rect",
+        "elementIndex": 12,
+        "message": "Banned live transparency (opacity=\"0.38\") on <rect> in CopySpace_Finance_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CopySpace_Finance_Accents",
+        "elementTag": "rect",
+        "elementIndex": 13,
+        "message": "Banned live transparency (opacity=\"0.52\") on <rect> in CopySpace_Finance_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Savings_Chart_And_Coin_Stacks",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_Savings_Chart_And_Coin_Stacks. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Portfolio_Growth_Card_Back",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.62\") on <rect> in Portfolio_Growth_Card_Back. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Sprouting_Gold_Coin_Crown",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.28\") on <circle> in Sprouting_Gold_Coin_Crown. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Growth_Money_Sprout_Pot",
+        "elementTag": "path",
+        "elementIndex": 10,
+        "message": "Banned live transparency (opacity=\"0.65\") on <path> in Growth_Money_Sprout_Pot. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Investment_ROI_Shield_Badge",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.62\") on <path> in Investment_ROI_Shield_Badge. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Financial_Calculator_Widget",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.62\") on <rect> in Financial_Calculator_Widget. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "9 critical blockers",
+    "checkedAt": 1796740508892,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 9,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 6,
+    "checkedLayerCount": 14,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 14 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"fin_bg_g\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#F9FDFB\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#EDF7F2\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DCEFE5\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"fin_halo_g\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#D6F2E4\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#E5F6EE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EDF7F2\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"fin_sh_Multiply\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#84A898\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#C8E0D5\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"fin_gold_edge\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#B45309\" stop-opacity=\"1\"/><stop offset=\"32%\" stop-color=\"#FDE047\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#F59E0B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#92400E\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fin_gold_top\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FEF08A\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#F59E0B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D97706\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fin_emerald_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#34D399\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#059669\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#065F46\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fin_area_g\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#A7F3D0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fin_pot_cyl\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#065F46\" stop-opacity=\"1\"/><stop offset=\"30%\" stop-color=\"#34D399\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#059669\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#064E3B\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#fin_bg_g)\"/><circle cx=\"3660\" cy=\"1520\" r=\"1180\" fill=\"url(#fin_halo_g)\"/><path d=\"M2340,2420 C2160,1920 2280,1160 2780,760 C3280,380 4200,440 4680,880 C5120,1280 5080,2060 4640,2440 C4220,2820 2540,2800 2340,2420 Z\" fill=\"#DFF2E9\" opacity=\"0.62\"/><g id=\"CopySpace_Finance_Accents\" data-name=\"CopySpace Finance Accents\"><g fill=\"#BBDAC9\"><circle cx=\"380\" cy=\"460\" r=\"7\"/><circle cx=\"440\" cy=\"460\" r=\"7\"/><circle cx=\"500\" cy=\"460\" r=\"7\"/><circle cx=\"560\" cy=\"460\" r=\"7\"/><circle cx=\"380\" cy=\"520\" r=\"7\"/><circle cx=\"440\" cy=\"520\" r=\"7\"/><circle cx=\"500\" cy=\"520\" r=\"7\"/><circle cx=\"560\" cy=\"520\" r=\"7\"/><circle cx=\"380\" cy=\"580\" r=\"7\"/><circle cx=\"440\" cy=\"580\" r=\"7\"/><circle cx=\"500\" cy=\"580\" r=\"7\"/><circle cx=\"560\" cy=\"580\" r=\"7\"/></g><rect x=\"380\" y=\"2460\" width=\"132\" height=\"12\" rx=\"6\" fill=\"#059669\" opacity=\"0.38\"/><rect x=\"536\" y=\"2460\" width=\"46\" height=\"12\" rx=\"6\" fill=\"#F59E0B\" opacity=\"0.52\"/></g></g>\n<g id=\"Hero_Savings_Chart_And_Coin_Stacks\" data-name=\"Hero_Savings_Chart_And_Coin_Stacks\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3620\" data-vm-oy=\"1648\"><ellipse id=\"Fin_Floor_Sh_Multiply\" cx=\"3620\" cy=\"2420\" rx=\"1340\" ry=\"76\" fill=\"url(#fin_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Portfolio_Growth_Card_Back\" data-name=\"Portfolio Growth Card Back\"><rect x=\"2618\" y=\"818\" width=\"1320\" height=\"940\" rx=\"44\" fill=\"#C4DFD2\" opacity=\"0.62\"/><rect x=\"2600\" y=\"800\" width=\"1320\" height=\"940\" rx=\"44\" fill=\"#FFFFFF\" stroke=\"#0F172A\" stroke-width=\"6\"/><rect x=\"2674\" y=\"876\" width=\"380\" height=\"32\" rx=\"16\" fill=\"#0F172A\"/><rect x=\"2674\" y=\"932\" width=\"246\" height=\"20\" rx=\"10\" fill=\"#94A3B8\"/><rect x=\"3616\" y=\"876\" width=\"224\" height=\"68\" rx=\"34\" fill=\"#DCFCE7\" stroke=\"#86EFAC\" stroke-width=\"4\"/><polyline points=\"3656,920 3682,894 3700,910 3728,886\" fill=\"none\" stroke=\"#16A34A\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"3748\" y=\"902\" width=\"58\" height=\"16\" rx=\"8\" fill=\"#16A34A\"/><g stroke=\"#E2E8F0\" stroke-width=\"3.5\" stroke-dasharray=\"12 12\"><line x1=\"2680\" y1=\"1090\" x2=\"3840\" y2=\"1090\"/><line x1=\"2680\" y1=\"1260\" x2=\"3840\" y2=\"1260\"/><line x1=\"2680\" y1=\"1430\" x2=\"3840\" y2=\"1430\"/></g><line x1=\"2680\" y1=\"1600\" x2=\"3840\" y2=\"1600\" stroke=\"#CBD5E1\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M2730,1520 C2920,1480 3040,1360 3220,1320 C3400,1280 3560,1140 3770,1040 L3770,1600 L2730,1600 Z\" fill=\"url(#fin_area_g)\"/><path d=\"M2730,1520 C2920,1480 3040,1360 3220,1320 C3400,1280 3560,1140 3770,1040\" fill=\"none\" stroke=\"#059669\" stroke-width=\"14\" stroke-linecap=\"round\"/><circle cx=\"3220\" cy=\"1320\" r=\"20\" fill=\"#FFFFFF\" stroke=\"#059669\" stroke-width=\"9\"/><circle cx=\"3770\" cy=\"1040\" r=\"24\" fill=\"#F59E0B\" stroke=\"#FFFFFF\" stroke-width=\"8\"/></g><g id=\"Ascending_Gold_Coin_Stacks\" data-name=\"Ascending Gold Coin Stacks\"><g id=\"Coin_Stack_1\" transform=\"translate(2740,2310)\" data-name=\"Coin Stack 1\"><path d=\"M-148,-46 L148,-46 L148,14 C148,40 82,58 0,58 C-82,58 -148,40 -148,14 Z\" fill=\"url(#fin_gold_edge)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-46\" rx=\"148\" ry=\"44\" fill=\"url(#fin_gold_top)\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><path d=\"M-148,-106 L148,-106 L148,-46 C148,-20 82,-2 0,-2 C-82,-2 -148,-20 -148,-46 Z\" fill=\"url(#fin_gold_edge)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-106\" rx=\"148\" ry=\"44\" fill=\"url(#fin_gold_top)\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><ellipse cx=\"0\" cy=\"-106\" rx=\"112\" ry=\"30\" fill=\"none\" stroke=\"#FEF9C3\" stroke-width=\"4.5\"/></g><g id=\"Coin_Stack_2\" transform=\"translate(3100,2310)\" data-name=\"Coin Stack 2\"><path d=\"M-148,-46 L148,-46 L148,14 C148,40 82,58 0,58 C-82,58 -148,40 -148,14 Z\" fill=\"url(#fin_gold_edge)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-46\" rx=\"148\" ry=\"44\" fill=\"url(#fin_gold_top)\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><path d=\"M-148,-106 L148,-106 L148,-46 C148,-20 82,-2 0,-2 C-82,-2 -148,-20 -148,-46 Z\" fill=\"url(#fin_gold_edge)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-106\" rx=\"148\" ry=\"44\" fill=\"url(#fin_gold_top)\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><path d=\"M-148,-166 L148,-166 L148,-106 C148,-80 82,-62 0,-62 C-82,-62 -148,-80 -148,-106 Z\" fill=\"url(#fin_gold_edge)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-166\" rx=\"148\" ry=\"44\" fill=\"url(#fin_gold_top)\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><path d=\"M-148,-226 L148,-226 L148,-166 C148,-140 82,-122 0,-122 C-82,-122 -148,-140 -148,-166 Z\" fill=\"url(#fin_gold_edge)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-226\" rx=\"148\" ry=\"44\" fill=\"url(#fin_gold_top)\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><ellipse cx=\"0\" cy=\"-226\" rx=\"112\" ry=\"30\" fill=\"none\" stroke=\"#FEF9C3\" stroke-width=\"4.5\"/></g><g id=\"Coin_Stack_3\" transform=\"translate(3460,2310)\" data-name=\"Coin Stack 3\"><path d=\"M-148,-46 L148,-46 L148,14 C148,40 82,58 0,58 C-82,58 -148,40 -148,14 Z\" fill=\"url(#fin_gold_edge)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-46\" rx=\"148\" ry=\"44\" fill=\"url(#fin_gold_top)\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><path d=\"M-148,-106 L148,-106 L148,-46 C148,-20 82,-2 0,-2 C-82,-2 -148,-20 -148,-46 Z\" fill=\"url(#fin_gold_edge)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-106\" rx=\"148\" ry=\"44\" fill=\"url(#fin_gold_top)\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><path d=\"M-148,-166 L148,-166 L148,-106 C148,-80 82,-62 0,-62 C-82,-62 -148,-80 -148,-106 Z\" fill=\"url(#fin_gold_edge)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-166\" rx=\"148\" ry=\"44\" fill=\"url(#fin_gold_top)\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><path d=\"M-148,-226 L148,-226 L148,-166 C148,-140 82,-122 0,-122 C-82,-122 -148,-140 -148,-166 Z\" fill=\"url(#fin_gold_edge)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-226\" rx=\"148\" ry=\"44\" fill=\"url(#fin_gold_top)\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><path d=\"M-148,-286 L148,-286 L148,-226 C148,-200 82,-182 0,-182 C-82,-182 -148,-200 -148,-226 Z\" fill=\"url(#fin_gold_edge)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-286\" rx=\"148\" ry=\"44\" fill=\"url(#fin_gold_top)\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><path d=\"M-148,-346 L148,-346 L148,-286 C148,-260 82,-242 0,-242 C-82,-242 -148,-260 -148,-286 Z\" fill=\"url(#fin_gold_edge)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-346\" rx=\"148\" ry=\"44\" fill=\"url(#fin_gold_top)\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><ellipse cx=\"0\" cy=\"-346\" rx=\"112\" ry=\"30\" fill=\"none\" stroke=\"#FEF9C3\" stroke-width=\"4.5\"/></g></g></g><g id=\"Hero_Wealth_Growth_Planter_And_Sprout\" data-name=\"Hero_Wealth_Growth_Planter_And_Sprout\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4127\" data-vm-oy=\"1882\"><g id=\"Growth_Money_Sprout_Pot\" transform=\"translate(4120,2060)\" data-name=\"Growth Money Sprout Pot\"><path d=\"M-212,-14 L212,-14 L164,296 C158,324 92,340 0,340 C-92,340 -158,324 -164,296 Z\" fill=\"url(#fin_pot_cyl)\" stroke=\"#0F172A\" stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"M-244,-92 L244,-92 L232,-12 C232,18 128,36 0,36 C-128,36 -232,18 -232,-12 Z\" fill=\"url(#fin_pot_cyl)\" stroke=\"#0F172A\" stroke-width=\"6\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-92\" rx=\"244\" ry=\"46\" fill=\"#064E3B\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><ellipse cx=\"0\" cy=\"-84\" rx=\"206\" ry=\"32\" fill=\"#3B2314\" stroke=\"#1E120A\" stroke-width=\"4\"/><path d=\"M-12,-82 C-16,-220 -8,-380 4,-516 L20,-516 C12,-380 8,-220 12,-82 Z\" fill=\"#059669\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M-6,-214 C-82,-312 -216,-324 -272,-242 C-212,-170 -92,-160 -6,-214 Z\" fill=\"url(#fin_emerald_g)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M-24,-224 C-96,-260 -172,-264 -222,-242\" fill=\"none\" stroke=\"#A7F3D0\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M10,-306 C88,-416 226,-428 286,-344 C224,-266 102,-256 10,-306 Z\" fill=\"url(#fin_emerald_g)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M30,-318 C106,-358 184,-364 236,-340\" fill=\"none\" stroke=\"#A7F3D0\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M-4,-402 C-66,-476 -164,-484 -208,-422 C-162,-366 -72,-358 -4,-402 Z\" fill=\"url(#fin_emerald_g)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M-18,-412 C-72,-440 -132,-442 -168,-424\" fill=\"none\" stroke=\"#A7F3D0\" stroke-width=\"5\" stroke-linecap=\"round\"/><g id=\"Sprouting_Gold_Coin_Crown\" transform=\"translate(12,-578)\" data-name=\"Sprouting Gold Coin Crown\"><circle cx=\"10\" cy=\"12\" r=\"118\" fill=\"#B45309\" opacity=\"0.28\"/><circle cx=\"0\" cy=\"0\" r=\"118\" fill=\"url(#fin_gold_top)\" stroke=\"#0F172A\" stroke-width=\"6\"/><circle cx=\"0\" cy=\"0\" r=\"88\" fill=\"none\" stroke=\"#FEF9C3\" stroke-width=\"6\"/><line x1=\"0\" y1=\"-58\" x2=\"0\" y2=\"58\" stroke=\"#92400E\" stroke-width=\"13\" stroke-linecap=\"round\"/><path d=\"M26,-26 C26,-40 12,-46 -2,-46 C-18,-46 -30,-38 -30,-24 C-30,-10 -16,-4 2,-2 C20,0 32,10 32,24 C32,38 18,46 -2,46 C-18,46 -30,38 -30,24\" fill=\"none\" stroke=\"#92400E\" stroke-width=\"15\" stroke-linecap=\"round\"/></g><path d=\"M-244,-92 A244,46 0 0,0 244,-92 L232,-12 C232,18 128,36 0,36 C-128,36 -232,18 -232,-12 Z\" fill=\"url(#fin_pot_cyl)\" stroke=\"#0F172A\" stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"M-244,-92 A244,46 0 0,0 244,-92\" fill=\"none\" stroke=\"#6EE7B7\" stroke-width=\"6.5\" stroke-linecap=\"round\" opacity=\"0.65\"/></g></g><g id=\"FG_Finance_Goal_And_Calculator_Badges\" data-name=\"FG_Finance_Goal_And_Calculator_Badges\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4635\" data-vm-oy=\"1568\"><g id=\"Investment_ROI_Shield_Badge\" transform=\"translate(4610,960)\" data-name=\"Investment ROI Shield Badge\"><path d=\"M0,-196 L162,-130 L162,-6 C162,104 88,180 0,214 C-88,180 -162,104 -162,-6 L-162,-130 Z\" fill=\"#C4DFD2\" opacity=\"0.62\" transform=\"translate(14,18)\"/><path d=\"M0,-196 L162,-130 L162,-6 C162,104 88,180 0,214 C-88,180 -162,104 -162,-6 L-162,-130 Z\" fill=\"#FFFFFF\" stroke=\"#0F172A\" stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"M0,-162 L132,-106 L132,-10 C132,82 70,144 0,174 C-70,144 -132,82 -132,-10 L-132,-106 Z\" fill=\"url(#fin_emerald_g)\"/><polyline points=\"-74,36 -24,-14 14,18 68,-44\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"18\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><polygon points=\"36,-54 84,-60 76,-12\" fill=\"#FFFFFF\"/></g><g id=\"Financial_Calculator_Widget\" transform=\"translate(4630,2120)\" data-name=\"Financial Calculator Widget\"><rect x=\"-176\" y=\"-232\" width=\"352\" height=\"464\" rx=\"40\" fill=\"#C4DFD2\" opacity=\"0.62\" transform=\"translate(16,20)\"/><rect x=\"-176\" y=\"-232\" width=\"352\" height=\"464\" rx=\"40\" fill=\"#1E293B\" stroke=\"#0F172A\" stroke-width=\"6\"/><rect x=\"-134\" y=\"-188\" width=\"268\" height=\"98\" rx=\"18\" fill=\"#ECFDF5\" stroke=\"#0F172A\" stroke-width=\"4.5\"/><rect x=\"-36\" y=\"-154\" width=\"138\" height=\"30\" rx=\"15\" fill=\"#059669\"/><g fill=\"#475569\" stroke=\"#0F172A\" stroke-width=\"3.5\"><rect x=\"-132\" y=\"-56\" width=\"76\" height=\"62\" rx=\"14\"/><rect x=\"-38\" y=\"-56\" width=\"76\" height=\"62\" rx=\"14\"/><rect x=\"56\" y=\"-56\" width=\"76\" height=\"62\" rx=\"14\" fill=\"#F59E0B\"/><rect x=\"-132\" y=\"28\" width=\"76\" height=\"62\" rx=\"14\"/><rect x=\"-38\" y=\"28\" width=\"76\" height=\"62\" rx=\"14\"/><rect x=\"56\" y=\"28\" width=\"76\" height=\"62\" rx=\"14\" fill=\"#F59E0B\"/><rect x=\"-132\" y=\"112\" width=\"76\" height=\"62\" rx=\"14\"/><rect x=\"-38\" y=\"112\" width=\"76\" height=\"62\" rx=\"14\"/><rect x=\"56\" y=\"112\" width=\"76\" height=\"62\" rx=\"14\" fill=\"#10B981\"/></g></g></g></svg>",
+  "totalSvgChars": 14324,
+  "svgTruncated": false
+}

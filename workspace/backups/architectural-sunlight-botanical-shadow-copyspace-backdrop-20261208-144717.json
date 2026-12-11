@@ -1,0 +1,507 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:47:17.602Z",
+  "project": {
+    "id": "doc_mxavlz83_ofyn",
+    "name": "Architectural_Sunlight_Botanical_Shadow_CopySpace_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#EFE6D8",
+    "isPattern": false,
+    "updatedAt": 1796504650929,
+    "updatedAtIso": "2026-12-05T21:04:10.929Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 7,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 0
+      },
+      {
+        "id": "BG_Architectural_Wall_Planes",
+        "name": "BG Architectural Wall Planes",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Window_Sunlight_Panes",
+        "name": "Hero Window Sunlight Panes",
+        "childCount": 0
+      },
+      {
+        "id": "Prop_Travertine_Display_Ledge",
+        "name": "Prop Travertine Display Ledge",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Botanical_Palm_Shadow_Right",
+        "name": "Hero Botanical Palm Shadow Right",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Botanical_Olive_Shadow_TopLeft",
+        "name": "Hero Botanical Olive Shadow TopLeft",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Botanical_Olive_Shadow_BottomRight",
+        "name": "Hero Botanical Olive Shadow BottomRight",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#FFFDF9",
+      "#FFFFFF",
+      "#B9AC9C",
+      "#CCC1B4",
+      "#E2DAD0",
+      "#F2ECE4",
+      "#D7CCC0",
+      "#FCF8F2"
+    ],
+    "svgCharLength": 18539
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#EFE6D8"
+  },
+  "layerCount": 7,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F1EAE0",
+        "#EAE0D3",
+        "#E0D4C4",
+        "#F7F1E8",
+        "#EDE4D8",
+        "#E3D8C9"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "BG_Architectural_Wall_Planes",
+      "name": "BG Architectural Wall Planes",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1270
+      },
+      "colors": [
+        "#F5EFE6",
+        "#E1D5C5",
+        "#F3ECE1",
+        "#D9CCB9",
+        "#D6C8B6",
+        "#EBE1D4",
+        "#DFD3C3",
+        "#E6DBCC",
+        "#EDE3D6",
+        "#D8CBB9"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Hero_Window_Sunlight_Panes",
+      "name": "Hero Window Sunlight Panes",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2330,
+        "originY": 1150
+      },
+      "colors": [
+        "#FCF8F2",
+        "#F7EFE4",
+        "#F1E7D9",
+        "#FAF5ED",
+        "#F4EBDF",
+        "#EFE4D6"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Prop_Travertine_Display_Ledge",
+      "name": "Prop Travertine Display Ledge",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 2770
+      },
+      "colors": [
+        "#FAF5EE",
+        "#FFFDF9",
+        "#D8CBB8",
+        "#D1C2AE",
+        "#CBBBA6",
+        "#D2C3B0",
+        "#E5DACB",
+        "#F2EAE0",
+        "#EFE6DA",
+        "#E1D5C5",
+        "#FCF8F2",
+        "#F5EDE1",
+        "#D7CCC0",
+        "#FFFFFF",
+        "#DFD3C3",
+        "#D7C9B7",
+        "#CEBFA9"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Hero_Botanical_Palm_Shadow_Right",
+      "name": "Hero Botanical Palm Shadow Right",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4369.5,
+        "originY": 1067.5
+      },
+      "colors": [
+        "#C7BCB0",
+        "#D7CEC3",
+        "#EAE3DA"
+      ],
+      "elementCount": 1
+    },
+    {
+      "id": "Hero_Botanical_Olive_Shadow_TopLeft",
+      "name": "Hero Botanical Olive Shadow TopLeft",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 453,
+        "originY": 524.33
+      },
+      "colors": [
+        "#D1C6B9",
+        "#E2DAD0",
+        "#EFE9E1"
+      ],
+      "elementCount": 1
+    },
+    {
+      "id": "Hero_Botanical_Olive_Shadow_BottomRight",
+      "name": "Hero Botanical Olive Shadow BottomRight",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4808,
+        "originY": 2041
+      },
+      "colors": [
+        "#CCC1B4",
+        "#DDD4C9",
+        "#EDE7DE"
+      ],
+      "elementCount": 1
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Architectural_Wall_Planes",
+      "name": "BG Architectural Wall Planes",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 2540,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Window_Sunlight_Panes",
+      "name": "Hero Window Sunlight Panes",
+      "x": 820,
+      "y": 0,
+      "width": 3020,
+      "height": 2300,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Travertine_Display_Ledge",
+      "name": "Prop Travertine Display Ledge",
+      "x": 0,
+      "y": 2540,
+      "width": 5334,
+      "height": 460,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Botanical_Palm_Shadow_Right",
+      "name": "Hero Botanical Palm Shadow Right",
+      "x": 3388,
+      "y": 145,
+      "width": 1946,
+      "height": 1845,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Botanical_Olive_Shadow_TopLeft",
+      "name": "Hero Botanical Olive Shadow TopLeft",
+      "x": 0,
+      "y": 171,
+      "width": 906,
+      "height": 707,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Botanical_Olive_Shadow_BottomRight",
+      "name": "Hero Botanical Olive Shadow BottomRight",
+      "x": 4282,
+      "y": 1662,
+      "width": 1052,
+      "height": 758,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Architectural_Wall_Planes",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 2540,
+        "right": 5334,
+        "bottom": 2540,
+        "cx": 2667,
+        "cy": 1270
+      },
+      {
+        "id": "Hero_Window_Sunlight_Panes",
+        "x": 820,
+        "y": 0,
+        "width": 3020,
+        "height": 2300,
+        "right": 3840,
+        "bottom": 2300,
+        "cx": 2330,
+        "cy": 1150
+      },
+      {
+        "id": "Prop_Travertine_Display_Ledge",
+        "x": 0,
+        "y": 2540,
+        "width": 5334,
+        "height": 460,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2770
+      },
+      {
+        "id": "Hero_Botanical_Palm_Shadow_Right",
+        "x": 3388,
+        "y": 145,
+        "width": 1946,
+        "height": 1845,
+        "right": 5334,
+        "bottom": 1990,
+        "cx": 4361,
+        "cy": 1068
+      },
+      {
+        "id": "Hero_Botanical_Olive_Shadow_TopLeft",
+        "x": 0,
+        "y": 171,
+        "width": 906,
+        "height": 707,
+        "right": 906,
+        "bottom": 878,
+        "cx": 453,
+        "cy": 525
+      },
+      {
+        "id": "Hero_Botanical_Olive_Shadow_BottomRight",
+        "x": 4282,
+        "y": 1662,
+        "width": 1052,
+        "height": 758,
+        "right": 5334,
+        "bottom": 2420,
+        "cx": 4808,
+        "cy": 2041
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Prop_Travertine_Display_Ledge",
+        "elementTag": "rect",
+        "elementIndex": 3,
+        "message": "Banned mix-blend-mode=\"multiply\" on <rect> in Prop_Travertine_Display_Ledge. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Botanical_Palm_Shadow_Right",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <path> in Hero_Botanical_Palm_Shadow_Right. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Botanical_Olive_Shadow_TopLeft",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <path> in Hero_Botanical_Olive_Shadow_TopLeft. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Botanical_Olive_Shadow_BottomRight",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <path> in Hero_Botanical_Olive_Shadow_BottomRight. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "4 critical blockers",
+    "checkedAt": 1796734037592,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 4,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 0,
+    "checkedLayerCount": 7,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 7 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"arch_wall_bg\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#ECE2D3\" stop-opacity=\"1\"/><stop offset=\"46%\" stop-color=\"#E4D8C6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D5C5AF\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"arch_warm_bloom\" cx=\"42%\" cy=\"38%\" r=\"58%\"><stop offset=\"0%\" stop-color=\"#F6EFE4\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#EAE0D1\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DDD0BC\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"arch_pilaster_front\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#CDBCA6\" stop-opacity=\"1\"/><stop offset=\"72%\" stop-color=\"#DCCEB9\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E9DFCF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"arch_pilaster_side\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#C2B099\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D5C6B1\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"arch_niche_fill\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#EFE7DA\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E3D7C5\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"arch_niche_recess\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#CEBEA9\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E0D3C0\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"travertine_top\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#DFD2BE\" stop-opacity=\"1\"/><stop offset=\"32%\" stop-color=\"#F1E8D9\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#EFE5D6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D7C7B0\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"travertine_front\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#D4C4AC\" stop-opacity=\"1\"/><stop offset=\"42%\" stop-color=\"#C8B69D\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B9A68B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"travertine_sunpatch\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFFDF9\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F6EDE0\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ledge_wall_shadow_Multiply\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#C4B5A0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"monstera_sh_penumbra_Multiply\" gradientUnits=\"userSpaceOnUse\" x1=\"5334\" y1=\"2200\" x2=\"3920\" y2=\"1760\"><stop offset=\"0%\" stop-color=\"#D4C9BC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EFE8DF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"monstera_sh_core_Multiply\" gradientUnits=\"userSpaceOnUse\" x1=\"5334\" y1=\"2200\" x2=\"3940\" y2=\"1760\"><stop offset=\"0%\" stop-color=\"#B9AC9C\" stop-opacity=\"1\"/><stop offset=\"65%\" stop-color=\"#CCC1B4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E2DAD0\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"sun_pane_warm\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFFDF8\" stop-opacity=\"1\"/><stop offset=\"58%\" stop-color=\"#FBF4E9\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F3E8D8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"sun_pane_soft\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FCF8F0\" stop-opacity=\"1\"/><stop offset=\"65%\" stop-color=\"#F5ECDE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#ECE0CE\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"palm_sh_penumbra_Multiply\" gradientUnits=\"userSpaceOnUse\" x1=\"5334\" y1=\"220\" x2=\"3180\" y2=\"2280\"><stop offset=\"0%\" stop-color=\"#D6CBBF\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#E3DBD0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F2ECE4\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"palm_sh_core_Multiply\" gradientUnits=\"userSpaceOnUse\" x1=\"5334\" y1=\"220\" x2=\"3220\" y2=\"2240\"><stop offset=\"0%\" stop-color=\"#B9AC9C\" stop-opacity=\"1\"/><stop offset=\"62%\" stop-color=\"#C8BDB0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DFD7CC\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"olive_sh_penumbra_Multiply\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0\" x2=\"1050\" y2=\"860\"><stop offset=\"0%\" stop-color=\"#D7CCC0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F2ECE4\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"olive_sh_core_Multiply\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0\" x2=\"1050\" y2=\"860\"><stop offset=\"0%\" stop-color=\"#BFB2A2\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#D3C9BC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E7E0D6\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"arch_wall_bg_v2\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F1EAE0\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#EAE0D3\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E0D4C4\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"arch_wall_glow_v2\" cx=\"40%\" cy=\"42%\" r=\"58%\"><stop offset=\"0%\" stop-color=\"#F7F1E8\" stop-opacity=\"1\"/><stop offset=\"60%\" stop-color=\"#EDE4D8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E3D8C9\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"sun_pane_v2_a\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FCF8F2\" stop-opacity=\"1\"/><stop offset=\"65%\" stop-color=\"#F7EFE4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F1E7D9\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"sun_pane_v2_b\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FAF5ED\" stop-opacity=\"1\"/><stop offset=\"65%\" stop-color=\"#F4EBDF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EFE4D6\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"olive_br_v2_Multiply\" gradientUnits=\"userSpaceOnUse\" x1=\"5334\" y1=\"2400\" x2=\"4280\" y2=\"1680\"><stop offset=\"0%\" stop-color=\"#CCC1B4\" stop-opacity=\"1\"/><stop offset=\"60%\" stop-color=\"#DDD4C9\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EDE7DE\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"olive_tl_v2_Multiply\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"210\" x2=\"906\" y2=\"880\"><stop offset=\"0%\" stop-color=\"#D1C6B9\" stop-opacity=\"1\"/><stop offset=\"65%\" stop-color=\"#E2DAD0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EFE9E1\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"arch_return_left_v2\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#DFD3C3\" stop-opacity=\"1\"/><stop offset=\"85%\" stop-color=\"#E6DBCC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EDE3D6\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"arch_return_bevel_v2\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#D8CBB9\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E6DBCC\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"travertine_top_v2\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#E5DACB\" stop-opacity=\"1\"/><stop offset=\"30%\" stop-color=\"#F2EAE0\" stop-opacity=\"1\"/><stop offset=\"72%\" stop-color=\"#EFE6DA\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E1D5C5\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"travertine_front_v2\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#DFD3C3\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#D7C9B7\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#CEBFA9\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"travertine_sun_v2\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FCF8F2\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F5EDE1\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ledge_seam_v2_Multiply\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#D7CCC0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"palm_unified_v2_Multiply\" gradientUnits=\"userSpaceOnUse\" x1=\"5334\" y1=\"360\" x2=\"3420\" y2=\"1960\"><stop offset=\"0%\" stop-color=\"#C7BCB0\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#D7CEC3\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EAE3DA\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#arch_wall_bg_v2)\"/><rect x=\"0\" y=\"0\" width=\"5334\" height=\"2540\" fill=\"url(#arch_wall_glow_v2)\"/></g>\n<g id=\"BG_Architectural_Wall_Planes\" data-name=\"BG Architectural Wall Planes\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1270\"><rect x=\"0\" y=\"0\" width=\"276\" height=\"2540\" fill=\"url(#arch_return_left_v2)\"/><rect x=\"276\" y=\"0\" width=\"54\" height=\"2540\" fill=\"url(#arch_return_bevel_v2)\"/><rect x=\"274\" y=\"0\" width=\"4\" height=\"2540\" fill=\"#F5EFE6\"/><rect x=\"330\" y=\"2474\" width=\"5004\" height=\"66\" fill=\"#E1D5C5\"/><rect x=\"330\" y=\"2474\" width=\"5004\" height=\"5\" fill=\"#F3ECE1\"/><rect x=\"330\" y=\"2496\" width=\"5004\" height=\"4\" fill=\"#D9CCB9\"/><rect x=\"0\" y=\"2474\" width=\"276\" height=\"66\" fill=\"#D6C8B6\"/><rect x=\"0\" y=\"2474\" width=\"276\" height=\"5\" fill=\"#EBE1D4\"/></g><g id=\"Hero_Window_Sunlight_Panes\" data-name=\"Hero Window Sunlight Panes\" data-vm-role=\"backdrop\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2330\" data-vm-oy=\"1150\"><polygon points=\"820,160 2260,0 2260,1040 820,1200\" fill=\"url(#sun_pane_v2_a)\"/><polygon points=\"2368,0 3840,0 3840,865 2368,1028\" fill=\"url(#sun_pane_v2_b)\"/><polygon points=\"820,1308 2260,1148 2260,2140 820,2300\" fill=\"url(#sun_pane_v2_a)\"/><polygon points=\"2368,1136 3840,972 3840,1964 2368,2128\" fill=\"url(#sun_pane_v2_b)\"/></g><g id=\"Prop_Travertine_Display_Ledge\" data-name=\"Prop Travertine Display Ledge\" data-vm-role=\"foreground\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"2770\"><polygon points=\"0,2540 5334,2540 5334,2716 0,2716\" fill=\"url(#travertine_top_v2)\"/><polygon points=\"820,2540 2260,2540 2140,2716 700,2716\" fill=\"url(#travertine_sun_v2)\"/><polygon points=\"2368,2540 3840,2540 3720,2716 2248,2716\" fill=\"url(#travertine_sun_v2)\"/><rect id=\"Ledge_Wall_Seam_Multiply\" x=\"0\" y=\"2540\" width=\"5334\" height=\"22\" fill=\"url(#ledge_seam_v2_Multiply)\" style=\"mix-blend-mode: multiply\"/><rect x=\"0\" y=\"2716\" width=\"5334\" height=\"7\" fill=\"#FAF5EE\"/><rect x=\"700\" y=\"2716\" width=\"1440\" height=\"7\" fill=\"#FFFDF9\"/><rect x=\"2248\" y=\"2716\" width=\"1472\" height=\"7\" fill=\"#FFFDF9\"/><rect x=\"0\" y=\"2723\" width=\"5334\" height=\"277\" fill=\"url(#travertine_front_v2)\"/><path d=\"M0,2786 C1420,2778 2780,2794 4140,2782 C4660,2778 5040,2788 5334,2782 L5334,2796 C5040,2802 4660,2792 4140,2796 C2780,2808 1420,2792 0,2800 Z\" fill=\"#D8CBB8\"/><path d=\"M0,2858 C1220,2848 2480,2870 3760,2854 C4460,2846 4920,2862 5334,2854 L5334,2872 C4920,2880 4460,2864 3760,2872 C2480,2888 1220,2866 0,2876 Z\" fill=\"#D1C2AE\"/><path d=\"M0,2934 C1560,2926 3080,2944 4520,2930 C4880,2926 5120,2934 5334,2930 L5334,2946 C5120,2950 4880,2942 4520,2946 C3080,2960 1560,2942 0,2950 Z\" fill=\"#CBBBA6\"/><rect x=\"0\" y=\"2723\" width=\"276\" height=\"277\" fill=\"#D2C3B0\"/></g><g id=\"Hero_Botanical_Palm_Shadow_Right\" data-name=\"Hero Botanical Palm Shadow Right\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4369.5\" data-vm-oy=\"1067.5\"><path id=\"Palm_Frond_Shadow_Multiply\" fill=\"url(#palm_unified_v2_Multiply)\" style=\"mix-blend-mode: multiply\" d=\"M5161.21348,464.00976c54.79864,-30.87241 109.92733,-61.18092 164.31652,-92.74976c2.67264,-1.53849 5.59059,-2.26755 8.47,-2.26392v36.51008c-54.38115,30.51811 -109.43014,59.86051 -164.1113,89.85158c48.96664,253.31772 25.5491,521.23433 -74.8887,779.64226c9.75476,-258.50116 3.33311,-519.85697 47.56673,-764.57488c-31.5806,17.52388 -62.9799,35.36737 -93.99673,53.88488c-19.80261,11.82245 -39.43931,23.93122 -58.92476,36.28865c26.47511,265.17432 -22.24319,539.59725 -154.64524,804.40135c34.27802,-264.43047 52.25016,-528.86095 130.00653,-788.5945c-52.8324,34.27798 -104.58469,70.28922 -155.55507,107.26864c5.66363,267.39837 -64.56665,533.68074 -214.45146,791.32586c51.68015,-258.40077 90.99972,-512.04747 189.34822,-772.99287c-8.61004,6.32793 -17.19896,12.68014 -25.76822,19.05287c-44.29927,32.94419 -88.0535,66.58737 -131.28212,100.88101c-12.81781,256.75851 -98.62351,515.04744 -259.29788,756.05899c66.1727,-246.20138 124.76958,-486.7209 235.69015,-737.22457c-54.22567,43.50575 -107.62252,88.03003 -160.22938,133.47574c-25.50788,237.94775 -120.93335,476.39288 -283.46077,693.74883c75.76721,-223.41612 143.98586,-444.9451 261.48258,-674.66909c-54.96137,47.94669 -109.05915,96.89268 -162.33818,146.72583c-29.34018,211.05167 -124.5305,416.13247 -277.1444,604.94325c79.25649,-193.30851 151.03934,-383.8144 255.98123,-585.06191c-55.93472,52.77658 -110.96626,106.52243 -165.14711,161.10621c-32.53975,174.49418 -113.66408,338.36962 -236.83412,486.9557c73.21463,-154.13605 140.86099,-311.05624 219.92568,-469.86653c-58.15178,58.96242 -115.32354,118.88054 -171.58082,179.59037c-29.68972,127.27109 -84.63172,241.30549 -159.34487,340.27616c57.03614,-110.20542 107.53052,-222.27991 150.57972,-330.8029c-2.24469,2.42972 -4.48793,4.86069 -6.72972,7.2929c-124.44969,135.02071 -241.44798,276.65769 -362.34,414.82c-0.72,0.83 -1.98,0.93 -2.82,0.2c-0.83,-0.72 -0.93,-1.98 -0.2,-2.82c122.26115,-143.31519 240.4778,-290.1752 366.87472,-429.9199c-124.0347,22.74724 -290.20246,51.58637 -475.36472,65.2299c128.62425,-83.11105 306.19583,-117.27478 487.19116,-78.2765c56.02308,-61.67965 112.93803,-122.59083 170.83003,-182.55953c-178.60008,31.78949 -413.68089,52.61581 -665.02119,42.83603c209.51727,-94.87575 451.26614,-119.428 680.84388,-59.1776c54.37182,-55.98728 109.60697,-111.13443 165.77537,-165.29863c-235.62469,24.30427 -505.47832,19.79635 -792.61925,-13.52376c269.81262,-81.04262 556.23059,-89.80311 811.95024,-5.04308c52.7492,-50.46103 106.32223,-100.0474 160.77634,-148.64217c-277.16293,4.20929 -576.04563,-31.45625 -879.72658,-86.31474c311.12219,-59.26137 627.12203,-42.43136 902.71403,65.90638c51.28617,-45.29657 103.35387,-89.70709 156.25027,-133.13519c-301.48694,-21.43455 -615.22562,-88.21912 -928.9643,-160.77119c345.39918,-32.56621 676.19013,10.83041 955.85178,138.83958c40.29549,-32.65395 81.07139,-64.73446 122.34822,-96.19958c10.088,-7.69003 20.20309,-15.3526 30.34791,-22.98136c-305.51117,-59.02275 -619.43694,-147.28514 -928.54791,-232.65864c350.1086,-2.95866 680.76455,65.08486 956.4763,211.80441c48.76947,-36.14908 98.27327,-71.39234 148.7985,-105.03509c-287.56349,-101.07546 -586.31941,-205.64315 -880.2748,-296.76932c339.28133,22.61876 649.54897,113.90325 910.82998,276.70675c12.98829,-8.40584 26.04671,-16.69859 39.18002,-24.86675c36.45911,-22.67545 73.50425,-44.35093 110.7954,-65.60638c-254.63661,-130.40041 -510.30518,-250.71091 -770.8054,-336.23362c295.45972,39.39463 566.67044,146.68649 801.21349,319.00975z\"/></g><g id=\"Hero_Botanical_Olive_Shadow_TopLeft\" data-name=\"Hero Botanical Olive Shadow TopLeft\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"453\" data-vm-oy=\"524.33\"><path id=\"Olive_Sprig_TL_Shadow_Multiply\" d=\"M0,210c65.87588,28.45838 131.19628,60.11073 195.66848,94.95704c118.27502,-106.87927 255.30327,-150.49005 392.33152,-128.95704c-90.54624,81.11434 -225.57284,139.09888 -353.05755,150.45972l1.32503,0.92752c49.09746,27.71961 97.66118,57.31293 145.55962,88.77997c129.85137,-95.16828 270.81678,-119.41745 402.1729,-82.16721c-100.71496,69.0084 -236.21561,111.92754 -361.08699,107.67192l13.08699,8.32808c-0.1887,0.78811 -0.37864,1.57529 -0.5698,2.36155c41.95505,29.10803 83.34978,59.68521 124.09288,91.73153c118.65532,-72.99064 235.32081,-82.08871 346.47692,-36.09308c-89.09214,50.66024 -201.07186,79.95874 -298.62223,71.90255c-0.1318,0.81037 -0.26506,1.61968 -0.39977,2.42794c34.87737,28.78507 69.23788,58.67491 103.022,89.66951l-0.53301,0.60916c66.76027,33.51141 111.68969,78.0601 136.53301,135.39084c-65.34737,-15.37585 -121.45971,-58.4568 -152.36241,-122.14302c-30.03152,-27.20879 -60.47829,-53.50826 -91.27772,-78.90883c-23.74144,113.57106 -77.40882,204.95329 -156.35987,271.05185c33.32868,-109.24399 80.37094,-201.346 128.4308,-293.76301c-47.67377,-38.22353 -96.13665,-74.32944 -145.16106,-108.35566c-36.4787,129.77861 -107.42544,232.92012 -201.26974,306.11867c44.89191,-125.32326 105.52823,-229.65397 172.09233,-326.08097c-55.46224,-37.40191 -111.57981,-72.1746 -168.02745,-104.37229c-49.38234,126.90993 -133.13497,219.72769 -224.06489,278.45326c48.08971,-122.07388 118.41616,-218.49 193.57854,-295.5759c-66.99198,-37.04399 -134.36501,-70.48866 -201.57854,-100.4241z\" fill=\"url(#olive_tl_v2_Multiply)\" style=\"mix-blend-mode: multiply\"/></g><g id=\"Hero_Botanical_Olive_Shadow_BottomRight\" data-name=\"Hero Botanical Olive Shadow BottomRight\" data-vm-role=\"foreground\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4808\" data-vm-oy=\"2041\"><path id=\"Olive_Branch_BR_Shadow_Multiply\" d=\"M5334,2420c-95.61772,-43.10635 -195.22817,-96.96237 -296.66491,-160.66537l7.66491,5.66537c-160,67 -333,71 -483,13c141.51375,-55.41797 309.46918,-71.66309 455.40914,-31.29079c-60.15942,-38.45512 -120.90869,-80.33748 -181.79895,-125.46004l16.38981,14.75083c-152,52 -314,46 -450,-18c139.47218,-43.83411 296.80889,-47.96927 428.50592,-0.54068c-52.94633,-39.38819 -105.98976,-81.22172 -158.83526,-125.37769c-136.895,33.88629 -276.7612,13.86388 -389.67065,-54.08163c124.73894,-24.94779 255.00208,-18.59183 360.75251,29.66913c-27.66758,-23.59654 -55.26592,-47.82549 -82.75251,-72.66913l7.04774,-7.48822c-89.48505,-46.02034 -151.12541,-117.8013 -173.04774,-199.51178c88,32 154,100 188,188l-4.19857,3.59877c64.79671,57.47269 129.9635,111.5639 194.9212,162.02318c-17.45214,-142.27137 26.44927,-280.42467 135.27736,-379.62195c5.87681,143.00234 -28.53941,280.24854 -103.24865,404.2213c50.43069,38.29175 100.67745,74.3638 150.46821,108.09849c-32.49493,-153.04348 -0.69515,-304.70599 99.78044,-424.31979c22.36502,150.72082 0.28934,306.16937 -64.38816,447.9568c53.33754,35.10492 106.07204,67.4701 157.8643,96.94886c-47.09254,-154.05184 -29.71772,-315.7521 56.52386,-449.90566c38.98124,146.17964 27.62782,311.35349 -22.954,468.6814c51.80029,28.45729 102.56756,53.94697 151.954,76.3186z\" fill=\"url(#olive_br_v2_Multiply)\" style=\"mix-blend-mode: multiply\"/></g></svg>",
+  "totalSvgChars": 18539,
+  "svgTruncated": false
+}

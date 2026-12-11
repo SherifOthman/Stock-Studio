@@ -1,0 +1,413 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:16:41.849Z",
+  "project": {
+    "id": "doc_mxaw4y0p_lpsw",
+    "name": "Eco_Modern_Botanical_Leaves_CopySpace_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0D1220",
+    "isPattern": false,
+    "updatedAt": 1796573476154,
+    "updatedAtIso": "2026-12-06T16:11:16.154Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 6,
+    "topLevelLayers": [
+      {
+        "id": "Background",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Botanical_Composition",
+        "name": "Hero Botanical Composition",
+        "childCount": 4
+      }
+    ],
+    "dominantColors": [
+      "#D46B42",
+      "#0D7A52",
+      "#769C32",
+      "#A3D93B",
+      "#F9FBF4",
+      "#EFF5E4",
+      "#E1EBD0",
+      "#19A36E"
+    ],
+    "svgCharLength": 4673
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0D1220"
+  },
+  "layerCount": 6,
+  "layers": [
+    {
+      "id": "Background",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DDE8C8",
+        "#E38B62",
+        "#D46B42",
+        "#EAF2DC",
+        "#F9FBF4",
+        "#EFF5E4",
+        "#E1EBD0"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Hero_Botanical_Composition",
+      "name": "Hero Botanical Composition",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Ground_And_Shadows",
+        "Supporting_Horizon_Arcs",
+        "Hero_Botanical_Planes",
+        "Highlight_Leaf_Veins"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1560
+      },
+      "colors": [
+        "#C4D4AE",
+        "#0B4732",
+        "#2A4216",
+        "#B8CCA0",
+        "#D46B42",
+        "#82A340",
+        "#5D7D26",
+        "#C5E67A",
+        "#D5E3BE",
+        "#08593B",
+        "#6AA81A",
+        "#0D7A52",
+        "#62E0AD",
+        "#E4FF9E",
+        "#F7B092",
+        "#AED45D",
+        "#A3D93B",
+        "#769C32",
+        "#19A36E",
+        "#87C724",
+        "#B9EB4B",
+        "#4A6B22",
+        "#B8522E",
+        "#E37A52"
+      ],
+      "elementCount": 26
+    },
+    {
+      "id": "Ground_And_Shadows",
+      "name": "Ground And Shadows",
+      "parentId": "Hero_Botanical_Composition",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C4D4AE",
+        "#0B4732",
+        "#2A4216"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Supporting_Horizon_Arcs",
+      "name": "Supporting Horizon Arcs",
+      "parentId": "Hero_Botanical_Composition",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2663,
+        "originY": 1560
+      },
+      "colors": [
+        "#B8CCA0",
+        "#D46B42",
+        "#82A340",
+        "#5D7D26",
+        "#C5E67A",
+        "#D5E3BE"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Hero_Botanical_Planes",
+      "name": "Hero Botanical Planes",
+      "parentId": "Hero_Botanical_Composition",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#08593B",
+        "#6AA81A",
+        "#0D7A52",
+        "#19A36E",
+        "#87C724",
+        "#B9EB4B",
+        "#4A6B22",
+        "#769C32",
+        "#B8522E",
+        "#E37A52"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Highlight_Leaf_Veins",
+      "name": "Highlight Leaf Veins",
+      "parentId": "Hero_Botanical_Composition",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3413,
+        "originY": 1799
+      },
+      "colors": [
+        "#62E0AD",
+        "#E4FF9E",
+        "#F7B092",
+        "#AED45D",
+        "#A3D93B",
+        "#0D7A52",
+        "#D46B42",
+        "#769C32"
+      ],
+      "elementCount": 9
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "Background",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Botanical_Composition",
+      "name": "Hero Botanical Composition",
+      "x": 0,
+      "y": 120,
+      "width": 5334,
+      "height": 2880,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Ground_And_Shadows",
+      "name": "Ground And Shadows",
+      "x": 2480,
+      "y": 1460,
+      "width": 2854,
+      "height": 1540,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Supporting_Horizon_Arcs",
+      "name": "Supporting Horizon Arcs",
+      "x": 0,
+      "y": 120,
+      "width": 5326,
+      "height": 2880,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Botanical_Planes",
+      "name": "Hero Botanical Planes",
+      "x": 2250,
+      "y": 880,
+      "width": 3084,
+      "height": 2120,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Highlight_Leaf_Veins",
+      "name": "Highlight Leaf Veins",
+      "x": 1492,
+      "y": 598,
+      "width": 3842,
+      "height": 2402,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "Background",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Botanical_Composition",
+        "x": 0,
+        "y": 120,
+        "width": 5334,
+        "height": 2880,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1560
+      },
+      {
+        "id": "Ground_And_Shadows",
+        "x": 2480,
+        "y": 1460,
+        "width": 2854,
+        "height": 1540,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 3907,
+        "cy": 2230
+      },
+      {
+        "id": "Supporting_Horizon_Arcs",
+        "x": 0,
+        "y": 120,
+        "width": 5326,
+        "height": 2880,
+        "right": 5326,
+        "bottom": 3000,
+        "cx": 2663,
+        "cy": 1560
+      },
+      {
+        "id": "Hero_Botanical_Planes",
+        "x": 2250,
+        "y": 880,
+        "width": 3084,
+        "height": 2120,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 3792,
+        "cy": 1940
+      },
+      {
+        "id": "Highlight_Leaf_Veins",
+        "x": 1492,
+        "y": 598,
+        "width": 3842,
+        "height": 2402,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 3413,
+        "cy": 1799
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "PASS",
+    "issues": [],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FLAT_HIERARCHY",
+        "message": "Only 2 top-level semantic group(s) detected (< 3). Group independent subjects cleanly."
+      }
+    ],
+    "summary": "EPS-10 Ready — 0 technical Illustrator hazards",
+    "checkedAt": 1796732201844,
+    "canAutoFlatten": false,
+    "hazardCount": {
+      "fail": 0,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 6,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 6 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"t9_bg_grad\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#F9FBF4\"/><stop offset=\"55%\" stop-color=\"#EFF5E4\"/><stop offset=\"100%\" stop-color=\"#E1EBD0\"/></linearGradient><linearGradient id=\"t9_emerald_grad\" x1=\"2500\" y1=\"2800\" x2=\"5200\" y2=\"900\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0D7A52\"/><stop offset=\"100%\" stop-color=\"#19A36E\"/></linearGradient><linearGradient id=\"t9_olive_grad\" x1=\"3000\" y1=\"3000\" x2=\"5334\" y2=\"1500\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#4A6B22\"/><stop offset=\"100%\" stop-color=\"#769C32\"/></linearGradient><linearGradient id=\"t9_lime_grad\" x1=\"2200\" y1=\"2900\" x2=\"4300\" y2=\"1400\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#87C724\"/><stop offset=\"100%\" stop-color=\"#B9EB4B\"/></linearGradient><linearGradient id=\"t9_clay_grad\" x1=\"3500\" y1=\"3000\" x2=\"5334\" y2=\"2000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#B8522E\"/><stop offset=\"100%\" stop-color=\"#E37A52\"/></linearGradient></defs>\n  <g id=\"Background\" data-name=\"Background\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#t9_bg_grad)\"/><path d=\"M 2180 3000 A 1920 1920 0 0 1 5334 1280 L 5334 3000 Z\" fill=\"#DDE8C8\"/><circle cx=\"3380\" cy=\"860\" r=\"340\" fill=\"#E38B62\"/><circle cx=\"3380\" cy=\"860\" r=\"240\" fill=\"#D46B42\"/><path d=\"M 0 0 L 1420 0 C 1180 460, 740 760, 0 920 Z\" fill=\"#EAF2DC\"/></g>\n<g id=\"Hero_Botanical_Composition\" data-name=\"Hero Botanical Composition\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1560\"><g id=\"Ground_And_Shadows\" data-name=\"Ground And Shadows\"><path d=\"M 2480 3000 C 2960 2260, 3820 1620, 5334 1460 L 5334 3000 Z\" fill=\"#C4D4AE\"/><path d=\"M 3080 3000 C 3520 2380, 4240 1920, 5334 1820 L 5334 3000 Z\" fill=\"#0B4732\"/><path d=\"M 3820 3000 C 4220 2600, 4720 2340, 5334 2260 L 5334 3000 Z\" fill=\"#2A4216\"/></g><g id=\"Supporting_Horizon_Arcs\" data-name=\"Supporting Horizon Arcs\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2663\" data-vm-oy=\"1560\"><path d=\"M 1924 2992 A 2180 2180 0 0 1 5326 1024\" fill=\"none\" stroke=\"#B8CCA0\" stroke-width=\"8\"/><path d=\"M 2064 2992 A 2040 2040 0 0 1 5326 1164\" fill=\"none\" stroke=\"#D46B42\" stroke-width=\"6\"/><path d=\"M 2840 860 A 540 540 0 0 1 3920 860\" fill=\"none\" stroke=\"#D46B42\" stroke-width=\"7\"/><path d=\"M 4180 1240 C 4240 680, 4640 240, 5260 120 C 5160 720, 4760 1140, 4180 1240 Z\" fill=\"#82A340\"/><path d=\"M 4180 1240 C 4540 820, 4880 440, 5260 120 C 5180 540, 4860 980, 4180 1240 Z\" fill=\"#5D7D26\"/><path d=\"M 4180 1240 C 4540 820, 4880 440, 5260 120\" fill=\"none\" stroke=\"#C5E67A\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M 0 2560 C 560 2420, 1180 2540, 1740 3000 L 0 3000 Z\" fill=\"#D5E3BE\"/></g><g id=\"Hero_Botanical_Planes\" data-name=\"Hero Botanical Planes\"><path d=\"M 2720 3000 C 2760 1980, 3560 1120, 4960 880 C 4780 1920, 3980 2780, 2720 3000 Z\" fill=\"url(#t9_emerald_grad)\"/><path d=\"M 2720 3000 C 3440 2260, 4180 1560, 4960 880 C 4780 1920, 3980 2780, 2720 3000 Z\" fill=\"#08593B\"/><path d=\"M 2260 3000 C 2180 2260, 2580 1580, 3440 1280 C 3520 2020, 3120 2700, 2260 3000 Z\" fill=\"url(#t9_lime_grad)\"/><path d=\"M 2260 3000 C 2660 2420, 3040 1840, 3440 1280 C 3520 2020, 3120 2700, 2260 3000 Z\" fill=\"#6AA81A\"/><path d=\"M 3320 3000 C 3620 2180, 4340 1620, 5334 1480 L 5334 3000 Z\" fill=\"url(#t9_olive_grad)\"/><path d=\"M 3840 3000 C 4140 2440, 4640 2060, 5334 1940 L 5334 3000 Z\" fill=\"url(#t9_clay_grad)\"/><path d=\"M 4420 3000 C 4640 2640, 4960 2420, 5334 2340 L 5334 3000 Z\" fill=\"#0D7A52\"/></g><g id=\"Highlight_Leaf_Veins\" data-name=\"Highlight Leaf Veins\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3413\" data-vm-oy=\"1799\"><path d=\"M 2728 2992 C 3440 2260, 4180 1560, 4960 880\" fill=\"none\" stroke=\"#62E0AD\" stroke-width=\"10\" stroke-linecap=\"round\"/><path d=\"M 2268 2992 C 2660 2420, 3040 1840, 3440 1280\" fill=\"none\" stroke=\"#E4FF9E\" stroke-width=\"9\" stroke-linecap=\"round\"/><path d=\"M 3840 3000 C 4140 2440, 4640 2060, 5334 1940 L 5334 1982 C 4660 2100, 4175 2475, 3895 3000 Z\" fill=\"#F7B092\"/><path d=\"M 3320 3000 C 3620 2180, 4340 1620, 5334 1480 L 5334 1520 C 4360 1658, 3658 2212, 3375 3000 Z\" fill=\"#AED45D\"/><circle cx=\"3880\" cy=\"640\" r=\"42\" fill=\"#A3D93B\"/><circle cx=\"4010\" cy=\"730\" r=\"22\" fill=\"#0D7A52\"/><circle cx=\"2480\" cy=\"1440\" r=\"34\" fill=\"#D46B42\"/><circle cx=\"2360\" cy=\"1560\" r=\"18\" fill=\"#769C32\"/><circle cx=\"1520\" cy=\"2420\" r=\"28\" fill=\"#A3D93B\"/></g></g></svg>",
+  "totalSvgChars": 4673,
+  "svgTruncated": false
+}

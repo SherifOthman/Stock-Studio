@@ -1,0 +1,547 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:48:00.496Z",
+  "project": {
+    "id": "doc_mx6flf56_v1xu",
+    "name": "Cozy_Winter_Coffee_Seamless_Pattern",
+    "preset": "1:1-3k",
+    "width": 4000,
+    "height": 4000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#143633",
+    "isPattern": true,
+    "updatedAt": 1796241685896,
+    "updatedAtIso": "2026-12-02T20:01:25.896Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 7,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "BG_Snowfall_Dots",
+        "name": "BG Snowfall Dots",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Winter_Coffee_Pattern",
+        "name": "Hero Winter Coffee Pattern",
+        "childCount": 4
+      }
+    ],
+    "dominantColors": [
+      "#FAF2E1",
+      "#247F6A",
+      "#329980",
+      "#0D2624",
+      "#CE624C",
+      "#EAB348",
+      "#7D5238",
+      "#9E6B4B"
+    ],
+    "svgCharLength": 22487
+  },
+  "artboard": {
+    "preset": "1:1-3k",
+    "width": 4000,
+    "height": 4000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#143633"
+  },
+  "layerCount": 7,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": true,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2000,
+        "originY": 2000
+      },
+      "colors": [
+        "#143633"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 2000,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 4000,
+        "rectHeight": 4000
+      }
+    },
+    {
+      "id": "BG_Snowfall_Dots",
+      "name": "BG Snowfall Dots",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2000,
+        "originY": 2000
+      },
+      "colors": [
+        "#1E4D49"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Hero_Winter_Coffee_Pattern",
+      "name": "Hero Winter Coffee Pattern",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Pattern_Snowy_Pines",
+        "Pattern_Coffee_Mugs",
+        "Pattern_Snowflakes_And_Beans",
+        "Pattern_Winter_Edge_Accents"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2000,
+        "originY": 2000
+      },
+      "colors": [
+        "#0D2624",
+        "#7D5238",
+        "#9E6B4B",
+        "#1B6655",
+        "#247F6A",
+        "#329980",
+        "#46B59A",
+        "#F5F9FC",
+        "#DCEAF2",
+        "#EAB348",
+        "#A84A38",
+        "#CE624C",
+        "#FAF2E1",
+        "#1F6F56",
+        "#FFFDF5",
+        "#C98F24",
+        "#143633",
+        "#8C583B",
+        "#4D2C1B",
+        "#1E4D49"
+      ],
+      "elementCount": 243
+    },
+    {
+      "id": "Pattern_Snowy_Pines",
+      "name": "Pattern Snowy Pines",
+      "parentId": "Hero_Winter_Coffee_Pattern",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2000,
+        "originY": 2008.68
+      },
+      "colors": [
+        "#0D2624",
+        "#7D5238",
+        "#9E6B4B",
+        "#1B6655",
+        "#247F6A",
+        "#329980",
+        "#46B59A",
+        "#F5F9FC",
+        "#DCEAF2"
+      ],
+      "elementCount": 88
+    },
+    {
+      "id": "Pattern_Coffee_Mugs",
+      "name": "Pattern Coffee Mugs",
+      "parentId": "Hero_Winter_Coffee_Pattern",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2019.21,
+        "originY": 1982.92
+      },
+      "colors": [
+        "#0D2624",
+        "#EAB348",
+        "#A84A38",
+        "#CE624C",
+        "#FAF2E1",
+        "#1F6F56",
+        "#FFFDF5",
+        "#C98F24"
+      ],
+      "elementCount": 72
+    },
+    {
+      "id": "Pattern_Snowflakes_And_Beans",
+      "name": "Pattern Snowflakes And Beans",
+      "parentId": "Hero_Winter_Coffee_Pattern",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2000,
+        "originY": 2000
+      },
+      "colors": [
+        "#FAF2E1",
+        "#143633",
+        "#8C583B",
+        "#4D2C1B"
+      ],
+      "elementCount": 28
+    },
+    {
+      "id": "Pattern_Winter_Edge_Accents",
+      "name": "Pattern Winter Edge Accents",
+      "parentId": "Hero_Winter_Coffee_Pattern",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2000,
+        "originY": 2000
+      },
+      "colors": [
+        "#1E4D49",
+        "#FAF2E1",
+        "#EAB348",
+        "#9E6B4B",
+        "#7D5238",
+        "#247F6A",
+        "#1B6655",
+        "#46B59A",
+        "#329980",
+        "#F5F9FC",
+        "#143633",
+        "#8C583B",
+        "#4D2C1B"
+      ],
+      "elementCount": 55
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 4000,
+      "height": 4000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Snowfall_Dots",
+      "name": "BG Snowfall Dots",
+      "x": 228,
+      "y": 228,
+      "width": 3544,
+      "height": 3544,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Winter_Coffee_Pattern",
+      "name": "Hero Winter Coffee Pattern",
+      "x": 0,
+      "y": 0,
+      "width": 4000,
+      "height": 4000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Pattern_Snowy_Pines",
+      "name": "Pattern Snowy Pines",
+      "x": 277,
+      "y": 230,
+      "width": 3446,
+      "height": 3558,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Pattern_Coffee_Mugs",
+      "name": "Pattern Coffee Mugs",
+      "x": 346,
+      "y": 205,
+      "width": 3346,
+      "height": 3556,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Pattern_Snowflakes_And_Beans",
+      "name": "Pattern Snowflakes And Beans",
+      "x": 906,
+      "y": 892,
+      "width": 2188,
+      "height": 2216,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Pattern_Winter_Edge_Accents",
+      "name": "Pattern Winter Edge Accents",
+      "x": 0,
+      "y": 0,
+      "width": 4000,
+      "height": 4000,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 4000,
+        "height": 4000,
+        "right": 4000,
+        "bottom": 4000,
+        "cx": 2000,
+        "cy": 2000
+      },
+      {
+        "id": "BG_Snowfall_Dots",
+        "x": 228,
+        "y": 228,
+        "width": 3544,
+        "height": 3544,
+        "right": 3772,
+        "bottom": 3772,
+        "cx": 2000,
+        "cy": 2000
+      },
+      {
+        "id": "Hero_Winter_Coffee_Pattern",
+        "x": 0,
+        "y": 0,
+        "width": 4000,
+        "height": 4000,
+        "right": 4000,
+        "bottom": 4000,
+        "cx": 2000,
+        "cy": 2000
+      },
+      {
+        "id": "Pattern_Snowy_Pines",
+        "x": 277,
+        "y": 230,
+        "width": 3446,
+        "height": 3558,
+        "right": 3723,
+        "bottom": 3788,
+        "cx": 2000,
+        "cy": 2009
+      },
+      {
+        "id": "Pattern_Coffee_Mugs",
+        "x": 346,
+        "y": 205,
+        "width": 3346,
+        "height": 3556,
+        "right": 3692,
+        "bottom": 3761,
+        "cx": 2019,
+        "cy": 1983
+      },
+      {
+        "id": "Pattern_Snowflakes_And_Beans",
+        "x": 906,
+        "y": 892,
+        "width": 2188,
+        "height": 2216,
+        "right": 3094,
+        "bottom": 3108,
+        "cx": 2000,
+        "cy": 2000
+      },
+      {
+        "id": "Pattern_Winter_Edge_Accents",
+        "x": 0,
+        "y": 0,
+        "width": 4000,
+        "height": 4000,
+        "right": 4000,
+        "bottom": 4000,
+        "cx": 2000,
+        "cy": 2000
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Pattern_Snowy_Pines",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.88\") on <path> in Pattern_Snowy_Pines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Pattern_Snowy_Pines",
+        "elementTag": "path",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.88\") on <path> in Pattern_Snowy_Pines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Pattern_Snowy_Pines",
+        "elementTag": "path",
+        "elementIndex": 5,
+        "message": "Banned live transparency (opacity=\"0.88\") on <path> in Pattern_Snowy_Pines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Pattern_Snowy_Pines",
+        "elementTag": "path",
+        "elementIndex": 7,
+        "message": "Banned live transparency (opacity=\"0.88\") on <path> in Pattern_Snowy_Pines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Pattern_Snowy_Pines",
+        "elementTag": "path",
+        "elementIndex": 9,
+        "message": "Banned live transparency (opacity=\"0.88\") on <path> in Pattern_Snowy_Pines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Pattern_Snowy_Pines",
+        "elementTag": "path",
+        "elementIndex": 11,
+        "message": "Banned live transparency (opacity=\"0.88\") on <path> in Pattern_Snowy_Pines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Pattern_Snowy_Pines",
+        "elementTag": "path",
+        "elementIndex": 13,
+        "message": "Banned live transparency (opacity=\"0.88\") on <path> in Pattern_Snowy_Pines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Pattern_Snowy_Pines",
+        "elementTag": "path",
+        "elementIndex": 15,
+        "message": "Banned live transparency (opacity=\"0.88\") on <path> in Pattern_Snowy_Pines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "8 critical blockers",
+    "checkedAt": 1796737680386,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 8,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 4000,
+      "height": 4000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 7,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 7 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4000 4000\" width=\"4000\" height=\"4000\">\n  <defs/>\n  <g id=\"BG_Backdrop\" data-name=\"Background\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2000\" data-vm-oy=\"2000\">\n    <rect x=\"0\" y=\"0\" width=\"4000\" height=\"4000\" fill=\"#143633\"/>\n  </g>\n<g id=\"BG_Snowfall_Dots\" data-name=\"BG Snowfall Dots\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2000\" data-vm-oy=\"2000\"><g fill=\"#1E4D49\">\n  <circle cx=\"1000\" cy=\"1000\" r=\"118\"/><circle cx=\"3000\" cy=\"1000\" r=\"118\"/>\n  <circle cx=\"2000\" cy=\"2000\" r=\"118\"/><circle cx=\"1000\" cy=\"3000\" r=\"118\"/><circle cx=\"3000\" cy=\"3000\" r=\"118\"/>\n  <circle cx=\"250\" cy=\"250\" r=\"22\"/><circle cx=\"1250\" cy=\"250\" r=\"18\"/><circle cx=\"2250\" cy=\"250\" r=\"22\"/><circle cx=\"3250\" cy=\"250\" r=\"18\"/>\n  <circle cx=\"750\" cy=\"3750\" r=\"18\"/><circle cx=\"1750\" cy=\"3750\" r=\"22\"/><circle cx=\"2750\" cy=\"3750\" r=\"18\"/><circle cx=\"3750\" cy=\"3750\" r=\"22\"/>\n</g></g><g id=\"Hero_Winter_Coffee_Pattern\" data-name=\"Hero Winter Coffee Pattern\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2000\" data-vm-oy=\"2000\"><g id=\"Pattern_Snowy_Pines\" data-name=\"Pattern Snowy Pines\" data-vm-role=\"foreground\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2000\" data-vm-oy=\"2008.68\"><g transform=\"translate(500 500) scale(1.24)\">\n  <ellipse cx=\"0\" cy=\"212\" rx=\"140\" ry=\"20\" fill=\"#0D2624\"/>\n  <rect x=\"-26\" y=\"130\" width=\"52\" height=\"84\" rx=\"8\" fill=\"#7D5238\"/>\n  <rect x=\"-26\" y=\"130\" width=\"24\" height=\"84\" rx=\"6\" fill=\"#9E6B4B\"/>\n  <polygon points=\"0,-54 180,142 -180,142\" fill=\"#1B6655\"/>\n  <polygon points=\"0,-54 0,142 -180,142\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 146,42 -146,42\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 0,42 -146,42\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 106,-50 -106,-50\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 0,-50 -106,-50\" fill=\"#46B59A\"/>\n  <path d=\"M 0 -218 L 54 -132 C 36 -122 18 -134 0 -122 C -18 -134 -36 -122 -54 -132 Z\" fill=\"#F5F9FC\"/>\n  <path d=\"M -94 -22 C -70 -10 -44 -24 -18 -12 C 12 -26 42 -10 74 -22 L 42 -72 L -42 -72 Z\" fill=\"#DCEAF2\" opacity=\"0.88\"/>\n</g><g transform=\"translate(2500 500) scale(1.24)\">\n  <ellipse cx=\"0\" cy=\"212\" rx=\"140\" ry=\"20\" fill=\"#0D2624\"/>\n  <rect x=\"-26\" y=\"130\" width=\"52\" height=\"84\" rx=\"8\" fill=\"#7D5238\"/>\n  <rect x=\"-26\" y=\"130\" width=\"24\" height=\"84\" rx=\"6\" fill=\"#9E6B4B\"/>\n  <polygon points=\"0,-54 180,142 -180,142\" fill=\"#1B6655\"/>\n  <polygon points=\"0,-54 0,142 -180,142\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 146,42 -146,42\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 0,42 -146,42\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 106,-50 -106,-50\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 0,-50 -106,-50\" fill=\"#46B59A\"/>\n  <path d=\"M 0 -218 L 54 -132 C 36 -122 18 -134 0 -122 C -18 -134 -36 -122 -54 -132 Z\" fill=\"#F5F9FC\"/>\n  <path d=\"M -94 -22 C -70 -10 -44 -24 -18 -12 C 12 -26 42 -10 74 -22 L 42 -72 L -42 -72 Z\" fill=\"#DCEAF2\" opacity=\"0.88\"/>\n</g><g transform=\"translate(1500 1500) scale(1.24)\">\n  <ellipse cx=\"0\" cy=\"212\" rx=\"140\" ry=\"20\" fill=\"#0D2624\"/>\n  <rect x=\"-26\" y=\"130\" width=\"52\" height=\"84\" rx=\"8\" fill=\"#7D5238\"/>\n  <rect x=\"-26\" y=\"130\" width=\"24\" height=\"84\" rx=\"6\" fill=\"#9E6B4B\"/>\n  <polygon points=\"0,-54 180,142 -180,142\" fill=\"#1B6655\"/>\n  <polygon points=\"0,-54 0,142 -180,142\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 146,42 -146,42\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 0,42 -146,42\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 106,-50 -106,-50\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 0,-50 -106,-50\" fill=\"#46B59A\"/>\n  <path d=\"M 0 -218 L 54 -132 C 36 -122 18 -134 0 -122 C -18 -134 -36 -122 -54 -132 Z\" fill=\"#F5F9FC\"/>\n  <path d=\"M -94 -22 C -70 -10 -44 -24 -18 -12 C 12 -26 42 -10 74 -22 L 42 -72 L -42 -72 Z\" fill=\"#DCEAF2\" opacity=\"0.88\"/>\n</g><g transform=\"translate(3500 1500) scale(1.24)\">\n  <ellipse cx=\"0\" cy=\"212\" rx=\"140\" ry=\"20\" fill=\"#0D2624\"/>\n  <rect x=\"-26\" y=\"130\" width=\"52\" height=\"84\" rx=\"8\" fill=\"#7D5238\"/>\n  <rect x=\"-26\" y=\"130\" width=\"24\" height=\"84\" rx=\"6\" fill=\"#9E6B4B\"/>\n  <polygon points=\"0,-54 180,142 -180,142\" fill=\"#1B6655\"/>\n  <polygon points=\"0,-54 0,142 -180,142\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 146,42 -146,42\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 0,42 -146,42\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 106,-50 -106,-50\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 0,-50 -106,-50\" fill=\"#46B59A\"/>\n  <path d=\"M 0 -218 L 54 -132 C 36 -122 18 -134 0 -122 C -18 -134 -36 -122 -54 -132 Z\" fill=\"#F5F9FC\"/>\n  <path d=\"M -94 -22 C -70 -10 -44 -24 -18 -12 C 12 -26 42 -10 74 -22 L 42 -72 L -42 -72 Z\" fill=\"#DCEAF2\" opacity=\"0.88\"/>\n</g><g transform=\"translate(500 2500) scale(1.24)\">\n  <ellipse cx=\"0\" cy=\"212\" rx=\"140\" ry=\"20\" fill=\"#0D2624\"/>\n  <rect x=\"-26\" y=\"130\" width=\"52\" height=\"84\" rx=\"8\" fill=\"#7D5238\"/>\n  <rect x=\"-26\" y=\"130\" width=\"24\" height=\"84\" rx=\"6\" fill=\"#9E6B4B\"/>\n  <polygon points=\"0,-54 180,142 -180,142\" fill=\"#1B6655\"/>\n  <polygon points=\"0,-54 0,142 -180,142\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 146,42 -146,42\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 0,42 -146,42\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 106,-50 -106,-50\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 0,-50 -106,-50\" fill=\"#46B59A\"/>\n  <path d=\"M 0 -218 L 54 -132 C 36 -122 18 -134 0 -122 C -18 -134 -36 -122 -54 -132 Z\" fill=\"#F5F9FC\"/>\n  <path d=\"M -94 -22 C -70 -10 -44 -24 -18 -12 C 12 -26 42 -10 74 -22 L 42 -72 L -42 -72 Z\" fill=\"#DCEAF2\" opacity=\"0.88\"/>\n</g><g transform=\"translate(2500 2500) scale(1.24)\">\n  <ellipse cx=\"0\" cy=\"212\" rx=\"140\" ry=\"20\" fill=\"#0D2624\"/>\n  <rect x=\"-26\" y=\"130\" width=\"52\" height=\"84\" rx=\"8\" fill=\"#7D5238\"/>\n  <rect x=\"-26\" y=\"130\" width=\"24\" height=\"84\" rx=\"6\" fill=\"#9E6B4B\"/>\n  <polygon points=\"0,-54 180,142 -180,142\" fill=\"#1B6655\"/>\n  <polygon points=\"0,-54 0,142 -180,142\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 146,42 -146,42\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 0,42 -146,42\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 106,-50 -106,-50\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 0,-50 -106,-50\" fill=\"#46B59A\"/>\n  <path d=\"M 0 -218 L 54 -132 C 36 -122 18 -134 0 -122 C -18 -134 -36 -122 -54 -132 Z\" fill=\"#F5F9FC\"/>\n  <path d=\"M -94 -22 C -70 -10 -44 -24 -18 -12 C 12 -26 42 -10 74 -22 L 42 -72 L -42 -72 Z\" fill=\"#DCEAF2\" opacity=\"0.88\"/>\n</g><g transform=\"translate(1500 3500) scale(1.24)\">\n  <ellipse cx=\"0\" cy=\"212\" rx=\"140\" ry=\"20\" fill=\"#0D2624\"/>\n  <rect x=\"-26\" y=\"130\" width=\"52\" height=\"84\" rx=\"8\" fill=\"#7D5238\"/>\n  <rect x=\"-26\" y=\"130\" width=\"24\" height=\"84\" rx=\"6\" fill=\"#9E6B4B\"/>\n  <polygon points=\"0,-54 180,142 -180,142\" fill=\"#1B6655\"/>\n  <polygon points=\"0,-54 0,142 -180,142\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 146,42 -146,42\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 0,42 -146,42\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 106,-50 -106,-50\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 0,-50 -106,-50\" fill=\"#46B59A\"/>\n  <path d=\"M 0 -218 L 54 -132 C 36 -122 18 -134 0 -122 C -18 -134 -36 -122 -54 -132 Z\" fill=\"#F5F9FC\"/>\n  <path d=\"M -94 -22 C -70 -10 -44 -24 -18 -12 C 12 -26 42 -10 74 -22 L 42 -72 L -42 -72 Z\" fill=\"#DCEAF2\" opacity=\"0.88\"/>\n</g><g transform=\"translate(3500 3500) scale(1.24)\">\n  <ellipse cx=\"0\" cy=\"212\" rx=\"140\" ry=\"20\" fill=\"#0D2624\"/>\n  <rect x=\"-26\" y=\"130\" width=\"52\" height=\"84\" rx=\"8\" fill=\"#7D5238\"/>\n  <rect x=\"-26\" y=\"130\" width=\"24\" height=\"84\" rx=\"6\" fill=\"#9E6B4B\"/>\n  <polygon points=\"0,-54 180,142 -180,142\" fill=\"#1B6655\"/>\n  <polygon points=\"0,-54 0,142 -180,142\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 146,42 -146,42\" fill=\"#247F6A\"/>\n  <polygon points=\"0,-136 0,42 -146,42\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 106,-50 -106,-50\" fill=\"#329980\"/>\n  <polygon points=\"0,-218 0,-50 -106,-50\" fill=\"#46B59A\"/>\n  <path d=\"M 0 -218 L 54 -132 C 36 -122 18 -134 0 -122 C -18 -134 -36 -122 -54 -132 Z\" fill=\"#F5F9FC\"/>\n  <path d=\"M -94 -22 C -70 -10 -44 -24 -18 -12 C 12 -26 42 -10 74 -22 L 42 -72 L -42 -72 Z\" fill=\"#DCEAF2\" opacity=\"0.88\"/>\n</g></g><g id=\"Pattern_Coffee_Mugs\" data-name=\"Pattern Coffee Mugs\" data-vm-role=\"foreground\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2019.21\" data-vm-oy=\"1982.92\"><g transform=\"translate(1500 500) scale(1.22)\">\n  <ellipse cx=\"0\" cy=\"196\" rx=\"126\" ry=\"18\" fill=\"#0D2624\"/>\n  <path d=\"M 102 -34 C 176 -34 176 92 102 92\" fill=\"none\" stroke=\"#EAB348\" stroke-width=\"28\" stroke-linecap=\"round\"/>\n  <path d=\"M -114 -86 L 114 -86 L 114 104 C 114 154 74 186 24 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#A84A38\"/>\n  <path d=\"M -114 -86 L 26 -86 L 26 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#CE624C\"/>\n  <rect x=\"-114\" y=\"4\" width=\"228\" height=\"74\" fill=\"#FAF2E1\"/>\n  <polygon points=\"-114,40 -76,12 -38,40 0,12 38,40 76,12 114,40 114,64 76,36 38,64 0,36 -38,64 -76,36 -114,64\" fill=\"#1F6F56\"/>\n  <path d=\"M -98 -86 C -98 -138 -42 -152 -14 -128 C 12 -162 72 -152 84 -114 C 104 -112 110 -96 100 -86 Z\" fill=\"#FFFDF5\"/>\n  <rect x=\"-122\" y=\"-98\" width=\"244\" height=\"22\" rx=\"11\" fill=\"#EAB348\"/>\n  <path d=\"M -38 -158 Q -58 -198 -34 -236 M 26 -168 Q 46 -204 22 -242\" fill=\"none\" stroke=\"#FAF2E1\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n</g><g transform=\"translate(3500 500) scale(1.22)\">\n  <ellipse cx=\"0\" cy=\"196\" rx=\"126\" ry=\"18\" fill=\"#0D2624\"/>\n  <path d=\"M 102 -34 C 176 -34 176 92 102 92\" fill=\"none\" stroke=\"#EAB348\" stroke-width=\"28\" stroke-linecap=\"round\"/>\n  <path d=\"M -114 -86 L 114 -86 L 114 104 C 114 154 74 186 24 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#A84A38\"/>\n  <path d=\"M -114 -86 L 26 -86 L 26 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#CE624C\"/>\n  <rect x=\"-114\" y=\"4\" width=\"228\" height=\"74\" fill=\"#FAF2E1\"/>\n  <polygon points=\"-114,40 -76,12 -38,40 0,12 38,40 76,12 114,40 114,64 76,36 38,64 0,36 -38,64 -76,36 -114,64\" fill=\"#1F6F56\"/>\n  <path d=\"M -98 -86 C -98 -138 -42 -152 -14 -128 C 12 -162 72 -152 84 -114 C 104 -112 110 -96 100 -86 Z\" fill=\"#FFFDF5\"/>\n  <rect x=\"-122\" y=\"-98\" width=\"244\" height=\"22\" rx=\"11\" fill=\"#EAB348\"/>\n  <path d=\"M -38 -158 Q -58 -198 -34 -236 M 26 -168 Q 46 -204 22 -242\" fill=\"none\" stroke=\"#FAF2E1\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n</g><g transform=\"translate(500 1500) scale(1.22)\">\n  <ellipse cx=\"0\" cy=\"196\" rx=\"126\" ry=\"18\" fill=\"#0D2624\"/>\n  <path d=\"M 102 -34 C 176 -34 176 92 102 92\" fill=\"none\" stroke=\"#CE624C\" stroke-width=\"28\" stroke-linecap=\"round\"/>\n  <path d=\"M -114 -86 L 114 -86 L 114 104 C 114 154 74 186 24 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#C98F24\"/>\n  <path d=\"M -114 -86 L 26 -86 L 26 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#EAB348\"/>\n  <rect x=\"-114\" y=\"4\" width=\"228\" height=\"74\" fill=\"#FAF2E1\"/>\n  <polygon points=\"-114,40 -76,12 -38,40 0,12 38,40 76,12 114,40 114,64 76,36 38,64 0,36 -38,64 -76,36 -114,64\" fill=\"#CE624C\"/>\n  <path d=\"M -98 -86 C -98 -138 -42 -152 -14 -128 C 12 -162 72 -152 84 -114 C 104 -112 110 -96 100 -86 Z\" fill=\"#FFFDF5\"/>\n  <rect x=\"-122\" y=\"-98\" width=\"244\" height=\"22\" rx=\"11\" fill=\"#CE624C\"/>\n  <path d=\"M -38 -158 Q -58 -198 -34 -236 M 26 -168 Q 46 -204 22 -242\" fill=\"none\" stroke=\"#FAF2E1\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n</g><g transform=\"translate(2500 1500) scale(1.22)\">\n  <ellipse cx=\"0\" cy=\"196\" rx=\"126\" ry=\"18\" fill=\"#0D2624\"/>\n  <path d=\"M 102 -34 C 176 -34 176 92 102 92\" fill=\"none\" stroke=\"#CE624C\" stroke-width=\"28\" stroke-linecap=\"round\"/>\n  <path d=\"M -114 -86 L 114 -86 L 114 104 C 114 154 74 186 24 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#C98F24\"/>\n  <path d=\"M -114 -86 L 26 -86 L 26 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#EAB348\"/>\n  <rect x=\"-114\" y=\"4\" width=\"228\" height=\"74\" fill=\"#FAF2E1\"/>\n  <polygon points=\"-114,40 -76,12 -38,40 0,12 38,40 76,12 114,40 114,64 76,36 38,64 0,36 -38,64 -76,36 -114,64\" fill=\"#CE624C\"/>\n  <path d=\"M -98 -86 C -98 -138 -42 -152 -14 -128 C 12 -162 72 -152 84 -114 C 104 -112 110 -96 100 -86 Z\" fill=\"#FFFDF5\"/>\n  <rect x=\"-122\" y=\"-98\" width=\"244\" height=\"22\" rx=\"11\" fill=\"#CE624C\"/>\n  <path d=\"M -38 -158 Q -58 -198 -34 -236 M 26 -168 Q 46 -204 22 -242\" fill=\"none\" stroke=\"#FAF2E1\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n</g><g transform=\"translate(1500 2500) scale(1.22)\">\n  <ellipse cx=\"0\" cy=\"196\" rx=\"126\" ry=\"18\" fill=\"#0D2624\"/>\n  <path d=\"M 102 -34 C 176 -34 176 92 102 92\" fill=\"none\" stroke=\"#EAB348\" stroke-width=\"28\" stroke-linecap=\"round\"/>\n  <path d=\"M -114 -86 L 114 -86 L 114 104 C 114 154 74 186 24 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#A84A38\"/>\n  <path d=\"M -114 -86 L 26 -86 L 26 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#CE624C\"/>\n  <rect x=\"-114\" y=\"4\" width=\"228\" height=\"74\" fill=\"#FAF2E1\"/>\n  <polygon points=\"-114,40 -76,12 -38,40 0,12 38,40 76,12 114,40 114,64 76,36 38,64 0,36 -38,64 -76,36 -114,64\" fill=\"#1F6F56\"/>\n  <path d=\"M -98 -86 C -98 -138 -42 -152 -14 -128 C 12 -162 72 -152 84 -114 C 104 -112 110 -96 100 -86 Z\" fill=\"#FFFDF5\"/>\n  <rect x=\"-122\" y=\"-98\" width=\"244\" height=\"22\" rx=\"11\" fill=\"#EAB348\"/>\n  <path d=\"M -38 -158 Q -58 -198 -34 -236 M 26 -168 Q 46 -204 22 -242\" fill=\"none\" stroke=\"#FAF2E1\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n</g><g transform=\"translate(3500 2500) scale(1.22)\">\n  <ellipse cx=\"0\" cy=\"196\" rx=\"126\" ry=\"18\" fill=\"#0D2624\"/>\n  <path d=\"M 102 -34 C 176 -34 176 92 102 92\" fill=\"none\" stroke=\"#EAB348\" stroke-width=\"28\" stroke-linecap=\"round\"/>\n  <path d=\"M -114 -86 L 114 -86 L 114 104 C 114 154 74 186 24 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#A84A38\"/>\n  <path d=\"M -114 -86 L 26 -86 L 26 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#CE624C\"/>\n  <rect x=\"-114\" y=\"4\" width=\"228\" height=\"74\" fill=\"#FAF2E1\"/>\n  <polygon points=\"-114,40 -76,12 -38,40 0,12 38,40 76,12 114,40 114,64 76,36 38,64 0,36 -38,64 -76,36 -114,64\" fill=\"#1F6F56\"/>\n  <path d=\"M -98 -86 C -98 -138 -42 -152 -14 -128 C 12 -162 72 -152 84 -114 C 104 -112 110 -96 100 -86 Z\" fill=\"#FFFDF5\"/>\n  <rect x=\"-122\" y=\"-98\" width=\"244\" height=\"22\" rx=\"11\" fill=\"#EAB348\"/>\n  <path d=\"M -38 -158 Q -58 -198 -34 -236 M 26 -168 Q 46 -204 22 -242\" fill=\"none\" stroke=\"#FAF2E1\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n</g><g transform=\"translate(500 3500) scale(1.22)\">\n  <ellipse cx=\"0\" cy=\"196\" rx=\"126\" ry=\"18\" fill=\"#0D2624\"/>\n  <path d=\"M 102 -34 C 176 -34 176 92 102 92\" fill=\"none\" stroke=\"#CE624C\" stroke-width=\"28\" stroke-linecap=\"round\"/>\n  <path d=\"M -114 -86 L 114 -86 L 114 104 C 114 154 74 186 24 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#C98F24\"/>\n  <path d=\"M -114 -86 L 26 -86 L 26 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#EAB348\"/>\n  <rect x=\"-114\" y=\"4\" width=\"228\" height=\"74\" fill=\"#FAF2E1\"/>\n  <polygon points=\"-114,40 -76,12 -38,40 0,12 38,40 76,12 114,40 114,64 76,36 38,64 0,36 -38,64 -76,36 -114,64\" fill=\"#CE624C\"/>\n  <path d=\"M -98 -86 C -98 -138 -42 -152 -14 -128 C 12 -162 72 -152 84 -114 C 104 -112 110 -96 100 -86 Z\" fill=\"#FFFDF5\"/>\n  <rect x=\"-122\" y=\"-98\" width=\"244\" height=\"22\" rx=\"11\" fill=\"#CE624C\"/>\n  <path d=\"M -38 -158 Q -58 -198 -34 -236 M 26 -168 Q 46 -204 22 -242\" fill=\"none\" stroke=\"#FAF2E1\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n</g><g transform=\"translate(2500 3500) scale(1.22)\">\n  <ellipse cx=\"0\" cy=\"196\" rx=\"126\" ry=\"18\" fill=\"#0D2624\"/>\n  <path d=\"M 102 -34 C 176 -34 176 92 102 92\" fill=\"none\" stroke=\"#CE624C\" stroke-width=\"28\" stroke-linecap=\"round\"/>\n  <path d=\"M -114 -86 L 114 -86 L 114 104 C 114 154 74 186 24 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#C98F24\"/>\n  <path d=\"M -114 -86 L 26 -86 L 26 186 L -24 186 C -74 186 -114 154 -114 104 Z\" fill=\"#EAB348\"/>\n  <rect x=\"-114\" y=\"4\" width=\"228\" height=\"74\" fill=\"#FAF2E1\"/>\n  <polygon points=\"-114,40 -76,12 -38,40 0,12 38,40 76,12 114,40 114,64 76,36 38,64 0,36 -38,64 -76,36 -114,64\" fill=\"#CE624C\"/>\n  <path d=\"M -98 -86 C -98 -138 -42 -152 -14 -128 C 12 -162 72 -152 84 -114 C 104 -112 110 -96 100 -86 Z\" fill=\"#FFFDF5\"/>\n  <rect x=\"-122\" y=\"-98\" width=\"244\" height=\"22\" rx=\"11\" fill=\"#CE624C\"/>\n  <path d=\"M -38 -158 Q -58 -198 -34 -236 M 26 -168 Q 46 -204 22 -242\" fill=\"none\" stroke=\"#FAF2E1\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n</g></g><g id=\"Pattern_Snowflakes_And_Beans\" data-name=\"Pattern Snowflakes And Beans\" data-vm-role=\"foreground\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2000\" data-vm-oy=\"2000\"><g stroke=\"#FAF2E1\" stroke-width=\"14\" stroke-linecap=\"round\">\n  <g transform=\"translate(1000 1000)\"><line x1=\"0\" y1=\"-108\" x2=\"0\" y2=\"108\"/><line x1=\"-94\" y1=\"-54\" x2=\"94\" y2=\"54\"/><line x1=\"-94\" y1=\"54\" x2=\"94\" y2=\"-54\"/><circle cx=\"0\" cy=\"0\" r=\"26\" fill=\"#143633\"/></g>\n  <g transform=\"translate(3000 1000)\"><line x1=\"0\" y1=\"-108\" x2=\"0\" y2=\"108\"/><line x1=\"-94\" y1=\"-54\" x2=\"94\" y2=\"54\"/><line x1=\"-94\" y1=\"54\" x2=\"94\" y2=\"-54\"/><circle cx=\"0\" cy=\"0\" r=\"26\" fill=\"#143633\"/></g>\n  <g transform=\"translate(2000 2000)\"><line x1=\"0\" y1=\"-108\" x2=\"0\" y2=\"108\"/><line x1=\"-94\" y1=\"-54\" x2=\"94\" y2=\"54\"/><line x1=\"-94\" y1=\"54\" x2=\"94\" y2=\"-54\"/><circle cx=\"0\" cy=\"0\" r=\"26\" fill=\"#143633\"/></g>\n  <g transform=\"translate(1000 3000)\"><line x1=\"0\" y1=\"-108\" x2=\"0\" y2=\"108\"/><line x1=\"-94\" y1=\"-54\" x2=\"94\" y2=\"54\"/><line x1=\"-94\" y1=\"54\" x2=\"94\" y2=\"-54\"/><circle cx=\"0\" cy=\"0\" r=\"26\" fill=\"#143633\"/></g>\n  <g transform=\"translate(3000 3000)\"><line x1=\"0\" y1=\"-108\" x2=\"0\" y2=\"108\"/><line x1=\"-94\" y1=\"-54\" x2=\"94\" y2=\"54\"/><line x1=\"-94\" y1=\"54\" x2=\"94\" y2=\"-54\"/><circle cx=\"0\" cy=\"0\" r=\"26\" fill=\"#143633\"/></g>\n</g><g>\n  <g transform=\"translate(2000 1000) rotate(-22)\"><ellipse cx=\"0\" cy=\"0\" rx=\"44\" ry=\"30\" fill=\"#8C583B\"/><path d=\"M -38 -4 Q 0 10 38 -4\" fill=\"none\" stroke=\"#4D2C1B\" stroke-width=\"8\" stroke-linecap=\"round\"/></g>\n  <g transform=\"translate(1000 2000) rotate(22)\"><ellipse cx=\"0\" cy=\"0\" rx=\"44\" ry=\"30\" fill=\"#8C583B\"/><path d=\"M -38 -4 Q 0 10 38 -4\" fill=\"none\" stroke=\"#4D2C1B\" stroke-width=\"8\" stroke-linecap=\"round\"/></g>\n  <g transform=\"translate(3000 2000) rotate(-22)\"><ellipse cx=\"0\" cy=\"0\" rx=\"44\" ry=\"30\" fill=\"#8C583B\"/><path d=\"M -38 -4 Q 0 10 38 -4\" fill=\"none\" stroke=\"#4D2C1B\" stroke-width=\"8\" stroke-linecap=\"round\"/></g>\n  <g transform=\"translate(2000 3000) rotate(22)\"><ellipse cx=\"0\" cy=\"0\" rx=\"44\" ry=\"30\" fill=\"#8C583B\"/><path d=\"M -38 -4 Q 0 10 38 -4\" fill=\"none\" stroke=\"#4D2C1B\" stroke-width=\"8\" stroke-linecap=\"round\"/></g>\n</g></g><g id=\"Pattern_Winter_Edge_Accents\" data-name=\"Pattern Winter Edge Accents\" data-vm-role=\"foreground\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2000\" data-vm-oy=\"2000\"><path d=\"M 0 0 L 128 0 A 128 128 0 0 1 0 128 Z\" fill=\"#1E4D49\"/><path d=\"M 4000 0 L 4000 128 A 128 128 0 0 1 3872 0 Z\" fill=\"#1E4D49\"/><path d=\"M 0 4000 L 0 3872 A 128 128 0 0 1 128 4000 Z\" fill=\"#1E4D49\"/><path d=\"M 4000 4000 L 3872 4000 A 128 128 0 0 1 4000 3872 Z\" fill=\"#1E4D49\"/><g stroke=\"#FAF2E1\" stroke-width=\"12\" stroke-linecap=\"round\">\n  <line x1=\"22\" y1=\"22\" x2=\"108\" y2=\"108\"/><line x1=\"22\" y1=\"22\" x2=\"116\" y2=\"48\"/><line x1=\"22\" y1=\"22\" x2=\"48\" y2=\"116\"/>\n  <line x1=\"3978\" y1=\"22\" x2=\"3892\" y2=\"108\"/><line x1=\"3978\" y1=\"22\" x2=\"3884\" y2=\"48\"/><line x1=\"3978\" y1=\"22\" x2=\"3952\" y2=\"116\"/>\n  <line x1=\"22\" y1=\"3978\" x2=\"108\" y2=\"3892\"/><line x1=\"22\" y1=\"3978\" x2=\"116\" y2=\"3952\"/><line x1=\"22\" y1=\"3978\" x2=\"48\" y2=\"3884\"/>\n  <line x1=\"3978\" y1=\"3978\" x2=\"3892\" y2=\"3892\"/><line x1=\"3978\" y1=\"3978\" x2=\"3884\" y2=\"3952\"/><line x1=\"3978\" y1=\"3978\" x2=\"3952\" y2=\"3884\"/>\n</g><g fill=\"#EAB348\">\n  <path d=\"M 0 0 L 42 0 A 42 42 0 0 1 0 42 Z\"/>\n  <path d=\"M 4000 0 L 4000 42 A 42 42 0 0 1 3958 0 Z\"/>\n  <path d=\"M 0 4000 L 0 3958 A 42 42 0 0 1 42 4000 Z\"/>\n  <path d=\"M 4000 4000 L 3958 4000 A 42 42 0 0 1 4000 3958 Z\"/>\n</g><rect x=\"1974\" y=\"96\" width=\"52\" height=\"72\" rx=\"6\" fill=\"#9E6B4B\"/><rect x=\"2000\" y=\"96\" width=\"26\" height=\"72\" rx=\"4\" fill=\"#7D5238\"/><polygon points=\"1842,102 1924,0 2076,0 2158,102\" fill=\"#247F6A\"/><polygon points=\"2000,102 2000,0 2076,0 2158,102\" fill=\"#1B6655\"/><polygon points=\"2000,3826 2116,4000 1884,4000\" fill=\"#46B59A\"/><polygon points=\"2000,3826 2116,4000 2000,4000\" fill=\"#329980\"/><polygon points=\"2000,3826 2052,3904 2016,3896 2000,3914 1984,3896 1948,3904\" fill=\"#F5F9FC\"/><path d=\"M 0 1880 A 120 120 0 0 1 0 2120 Z\" fill=\"#1E4D49\"/><path d=\"M 4000 1880 L 4000 2120 A 120 120 0 0 1 4000 1880 Z\" fill=\"#1E4D49\"/><g stroke=\"#FAF2E1\" stroke-width=\"14\" stroke-linecap=\"round\">\n  <line x1=\"14\" y1=\"2000\" x2=\"104\" y2=\"2000\"/>\n  <line x1=\"14\" y1=\"1992\" x2=\"72\" y2=\"1912\"/>\n  <line x1=\"14\" y1=\"2008\" x2=\"72\" y2=\"2088\"/>\n  <line x1=\"68\" y1=\"1976\" x2=\"94\" y2=\"2000\"/><line x1=\"68\" y1=\"2024\" x2=\"94\" y2=\"2000\"/>\n\n  <line x1=\"3986\" y1=\"2000\" x2=\"3896\" y2=\"2000\"/>\n  <line x1=\"3986\" y1=\"1992\" x2=\"3928\" y2=\"1912\"/>\n  <line x1=\"3986\" y1=\"2008\" x2=\"3928\" y2=\"2088\"/>\n  <line x1=\"3932\" y1=\"1976\" x2=\"3906\" y2=\"2000\"/><line x1=\"3932\" y1=\"2024\" x2=\"3906\" y2=\"2000\"/>\n</g><path d=\"M 0 1972 A 28 28 0 0 1 0 2028 Z\" fill=\"#FAF2E1\"/><path d=\"M 0 1986 A 14 14 0 0 1 0 2014 Z\" fill=\"#143633\"/><path d=\"M 4000 1972 L 4000 2028 A 28 28 0 0 1 4000 1972 Z\" fill=\"#FAF2E1\"/><path d=\"M 4000 1986 L 4000 2014 A 14 14 0 0 1 4000 1986 Z\" fill=\"#143633\"/><g>\n  <g transform=\"translate(990 540) rotate(-32)\"><ellipse cx=\"0\" cy=\"0\" rx=\"34\" ry=\"50\" fill=\"#8C583B\"/><path d=\"M -4 -44 Q 14 0 -4 44\" fill=\"none\" stroke=\"#4D2C1B\" stroke-width=\"8\" stroke-linecap=\"round\"/></g>\n  <g transform=\"translate(3010 1520) rotate(28)\"><ellipse cx=\"0\" cy=\"0\" rx=\"34\" ry=\"50\" fill=\"#8C583B\"/><path d=\"M -4 -44 Q 14 0 -4 44\" fill=\"none\" stroke=\"#4D2C1B\" stroke-width=\"8\" stroke-linecap=\"round\"/></g>\n  <g transform=\"translate(1990 2500) rotate(-22)\"><ellipse cx=\"0\" cy=\"0\" rx=\"34\" ry=\"50\" fill=\"#8C583B\"/><path d=\"M -4 -44 Q 14 0 -4 44\" fill=\"none\" stroke=\"#4D2C1B\" stroke-width=\"8\" stroke-linecap=\"round\"/></g>\n  <g transform=\"translate(990 3470) rotate(36)\"><ellipse cx=\"0\" cy=\"0\" rx=\"34\" ry=\"50\" fill=\"#8C583B\"/><path d=\"M -4 -44 Q 14 0 -4 44\" fill=\"none\" stroke=\"#4D2C1B\" stroke-width=\"8\" stroke-linecap=\"round\"/></g>\n</g><g fill=\"#FAF2E1\">\n  <polygon points=\"2000,484 2012,520 2048,532 2012,544 2000,580 1988,544 1952,532 1988,520\"/>\n  <polygon points=\"1000,1484 1012,1520 1048,1532 1012,1544 1000,1580 988,1544 952,1532 988,1520\"/>\n  <polygon points=\"3000,2484 3012,2520 3048,2532 3012,2544 3000,2580 2988,2544 2952,2532 2988,2520\"/>\n  <polygon points=\"3000,3434 3012,3470 3048,3482 3012,3494 3000,3530 2988,3494 2952,3482 2988,3470\"/>\n</g></g></g></svg>",
+  "totalSvgChars": 22487,
+  "svgTruncated": false
+}

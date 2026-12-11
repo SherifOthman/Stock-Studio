@@ -1,0 +1,440 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:27:18.806Z",
+  "project": {
+    "id": "doc_mx6fhy6i_cb4n",
+    "name": "Ramadan_Lanterns_Flat_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#093530",
+    "isPattern": false,
+    "updatedAt": 1796241218235,
+    "updatedAtIso": "2026-12-02T19:53:38.235Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 5,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "BG_Islamic_Arch_Frame",
+        "name": "BG Islamic Arch Frame",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Ramadan_Decor",
+        "name": "Hero Ramadan Decor",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#F4C150",
+      "#D49226",
+      "#FFF7DF",
+      "#FFE08A",
+      "#E87A5D",
+      "#2AA88D",
+      "#D66248",
+      "#4CC9A4"
+    ],
+    "svgCharLength": 12568
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#093530"
+  },
+  "layerCount": 5,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": true,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#093530"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "BG_Islamic_Arch_Frame",
+      "name": "BG Islamic Arch Frame",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#08302B",
+        "#0C453E",
+        "#F4C150",
+        "#228578",
+        "#0E4A43",
+        "#062622",
+        "#041C19",
+        "#18665C",
+        "#1E7D71",
+        "#11574E",
+        "#0A3D37"
+      ],
+      "elementCount": 22
+    },
+    {
+      "id": "Hero_Ramadan_Decor",
+      "name": "Hero Ramadan Decor",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Hero_Hanging_Lanterns",
+        "Prop_Crescent_And_Stars"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 943
+      },
+      "colors": [
+        "#F4C150",
+        "#D49226",
+        "#FAD77A",
+        "#2AA88D",
+        "#52D6B6",
+        "#FFF7DF",
+        "#FFE08A",
+        "#F2941D",
+        "#D66248",
+        "#E87A5D",
+        "#4CC9A4",
+        "#E6C36A",
+        "#593E10",
+        "#000000"
+      ],
+      "elementCount": 100
+    },
+    {
+      "id": "Hero_Hanging_Lanterns",
+      "name": "Hero Hanging Lanterns",
+      "parentId": "Hero_Ramadan_Decor",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 781
+      },
+      "colors": [
+        "#F4C150",
+        "#D49226",
+        "#FAD77A",
+        "#2AA88D",
+        "#52D6B6",
+        "#FFF7DF",
+        "#FFE08A",
+        "#F2941D",
+        "#D66248",
+        "#E87A5D",
+        "#4CC9A4",
+        "#E6C36A",
+        "#593E10",
+        "#000000"
+      ],
+      "elementCount": 84
+    },
+    {
+      "id": "Prop_Crescent_And_Stars",
+      "name": "Prop Crescent And Stars",
+      "parentId": "Hero_Ramadan_Decor",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 943
+      },
+      "colors": [
+        "#F4C150",
+        "#D49226",
+        "#4CC9A4",
+        "#FFF7DF",
+        "#E6C36A",
+        "#593E10",
+        "#000000"
+      ],
+      "elementCount": 16
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Islamic_Arch_Frame",
+      "name": "BG Islamic Arch Frame",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Ramadan_Decor",
+      "name": "Hero Ramadan Decor",
+      "x": 515,
+      "y": 10,
+      "width": 4304,
+      "height": 1866,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Hanging_Lanterns",
+      "name": "Hero Hanging Lanterns",
+      "x": 515,
+      "y": 10,
+      "width": 4304,
+      "height": 1542,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Crescent_And_Stars",
+      "name": "Prop Crescent And Stars",
+      "x": 734,
+      "y": 10,
+      "width": 3866,
+      "height": 1866,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Islamic_Arch_Frame",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Ramadan_Decor",
+        "x": 515,
+        "y": 10,
+        "width": 4304,
+        "height": 1866,
+        "right": 4819,
+        "bottom": 1876,
+        "cx": 2667,
+        "cy": 943
+      },
+      {
+        "id": "Hero_Hanging_Lanterns",
+        "x": 515,
+        "y": 10,
+        "width": 4304,
+        "height": 1542,
+        "right": 4819,
+        "bottom": 1552,
+        "cx": 2667,
+        "cy": 781
+      },
+      {
+        "id": "Prop_Crescent_And_Stars",
+        "x": 734,
+        "y": 10,
+        "width": 3866,
+        "height": 1866,
+        "right": 4600,
+        "bottom": 1876,
+        "cx": 2667,
+        "cy": 943
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Hanging_Lanterns",
+        "elementTag": "circle",
+        "elementIndex": 12,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Hero_Hanging_Lanterns. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Hanging_Lanterns",
+        "elementTag": "circle",
+        "elementIndex": 27,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Hero_Hanging_Lanterns. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Hanging_Lanterns",
+        "elementTag": "circle",
+        "elementIndex": 37,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Hero_Hanging_Lanterns. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Hanging_Lanterns",
+        "elementTag": "circle",
+        "elementIndex": 48,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Hero_Hanging_Lanterns. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Hanging_Lanterns",
+        "elementTag": "circle",
+        "elementIndex": 59,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Hero_Hanging_Lanterns. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Hanging_Lanterns",
+        "elementTag": "circle",
+        "elementIndex": 69,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Hero_Hanging_Lanterns. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Prop_Crescent_And_Stars",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Prop_Crescent_And_Stars. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "7 critical blockers",
+    "checkedAt": 1796736438801,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 7,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 5,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 5 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"emeraldArchGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n  <stop offset=\"0%\" stop-color=\"#176B61\"/>\n  <stop offset=\"55%\" stop-color=\"#0F524A\"/>\n  <stop offset=\"100%\" stop-color=\"#093833\"/>\n</linearGradient><radialGradient id=\"archCenterWarm\" cx=\"50%\" cy=\"46%\" r=\"54%\">\n  <stop offset=\"0%\" stop-color=\"#1E7D71\"/>\n  <stop offset=\"58%\" stop-color=\"#11574E\"/>\n  <stop offset=\"100%\" stop-color=\"#0A3D37\"/>\n</radialGradient><radialGradient id=\"bannerLanternGlow_scr\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n  <stop offset=\"0%\" stop-color=\"#FFD478\"/>\n  <stop offset=\"36%\" stop-color=\"#8C5D1C\"/>\n  <stop offset=\"72%\" stop-color=\"#291B07\"/>\n  <stop offset=\"100%\" stop-color=\"#000000\"/>\n</radialGradient><linearGradient id=\"ramBanBgGrad\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n  <stop offset=\"0%\" stop-color=\"#062926\"/>\n  <stop offset=\"52%\" stop-color=\"#0D4A43\"/>\n  <stop offset=\"100%\" stop-color=\"#17695E\"/>\n</linearGradient><linearGradient id=\"ramArchInner\" x1=\"0\" y1=\"300\" x2=\"0\" y2=\"2800\" gradientUnits=\"userSpaceOnUse\">\n  <stop offset=\"0%\" stop-color=\"#11544C\"/>\n  <stop offset=\"55%\" stop-color=\"#186E62\"/>\n  <stop offset=\"100%\" stop-color=\"#0E4740\"/>\n</linearGradient><radialGradient id=\"ramBanGlow_scr\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n  <stop offset=\"0%\" stop-color=\"#E6C36A\"/>\n  <stop offset=\"46%\" stop-color=\"#593E10\"/>\n  <stop offset=\"100%\" stop-color=\"#000000\"/>\n</radialGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"Background\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#093530\"/>\n  </g>\n<g id=\"BG_Islamic_Arch_Frame\" data-name=\"BG Islamic Arch Frame\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#08302B\"/><path d=\"M 330 3000 L 330 1200 C 330 620 1440 240 2667 120 C 3894 240 5004 620 5004 1200 L 5004 3000 Z\" fill=\"#0C453E\"/><path d=\"M 460 3000 L 460 1250 C 460 720 1520 360 2667 240 C 3814 360 4874 720 4874 1250 L 4874 3000 Z\" fill=\"url(#archCenterWarm)\"/><path d=\"M 520 2990 L 520 1270 C 520 770 1560 420 2667 302 C 3774 420 4814 770 4814 1270 L 4814 2990\" fill=\"none\" stroke=\"#F4C150\" stroke-width=\"10\"/><path d=\"M 564 2990 L 564 1290 C 564 810 1590 470 2667 354 C 3744 470 4770 810 4770 1290 L 4770 2990\" fill=\"none\" stroke=\"#228578\" stroke-width=\"5\" stroke-dasharray=\"16 14\"/><g fill=\"#0E4A43\">\n  <rect x=\"112\" y=\"340\" width=\"96\" height=\"96\"/><rect x=\"112\" y=\"340\" width=\"96\" height=\"96\" transform=\"rotate(45 160 388)\"/>\n  <rect x=\"5126\" y=\"340\" width=\"96\" height=\"96\"/><rect x=\"5126\" y=\"340\" width=\"96\" height=\"96\" transform=\"rotate(45 5174 388)\"/>\n  <rect x=\"112\" y=\"1640\" width=\"96\" height=\"96\"/><rect x=\"112\" y=\"1640\" width=\"96\" height=\"96\" transform=\"rotate(45 160 1688)\"/>\n  <rect x=\"5126\" y=\"1640\" width=\"96\" height=\"96\"/><rect x=\"5126\" y=\"1640\" width=\"96\" height=\"96\" transform=\"rotate(45 5174 1688)\"/>\n</g><path d=\"M 0 3000 L 0 2560 L 160 2560 L 160 2140 L 200 2020 L 240 2140 L 240 2560 L 340 2560 C 370 2320 710 2320 740 2560 L 860 2560 L 860 2390 C 890 2270 1070 2270 1100 2390 L 1100 2560 L 1280 2560 L 1280 2680 L 4054 2680 L 4054 2560 L 4234 2560 L 4234 2390 C 4264 2270 4444 2270 4474 2390 L 4474 2560 L 4594 2560 C 4624 2320 4964 2320 4994 2560 L 5094 2560 L 5094 2140 L 5134 2020 L 5174 2140 L 5174 2560 L 5334 2560 L 5334 3000 Z\" fill=\"#062622\"/><g fill=\"#F4C150\">\n  <rect x=\"536\" y=\"2294\" width=\"8\" height=\"60\"/><rect x=\"4790\" y=\"2294\" width=\"8\" height=\"60\"/>\n  <path d=\"M 500 2690 L 500 2594 C 500 2556 580 2556 580 2594 L 580 2690 Z\"/>\n  <path d=\"M 946 2690 L 946 2610 C 946 2578 1014 2578 1014 2610 L 1014 2690 Z\"/>\n  <path d=\"M 4320 2690 L 4320 2610 C 4320 2578 4388 2578 4388 2610 L 4388 2690 Z\"/>\n  <path d=\"M 4754 2690 L 4754 2594 C 4754 2556 4834 2556 4834 2594 L 4834 2690 Z\"/>\n</g><rect x=\"0\" y=\"2760\" width=\"5334\" height=\"240\" fill=\"#041C19\"/><rect x=\"0\" y=\"2756\" width=\"5334\" height=\"8\" fill=\"#18665C\"/></g><g id=\"Hero_Ramadan_Decor\" data-name=\"Hero Ramadan Decor\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"943\"><g id=\"Hero_Hanging_Lanterns\" data-name=\"Hero Hanging Lanterns\" data-vm-role=\"foreground\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"781\"><g fill=\"#F4C150\">\n  <rect x=\"756\" y=\"10\" width=\"8\" height=\"720\"/>\n  <rect x=\"1196\" y=\"10\" width=\"8\" height=\"1040\"/>\n  <rect x=\"1636\" y=\"10\" width=\"8\" height=\"580\"/>\n  <rect x=\"3690\" y=\"10\" width=\"8\" height=\"580\"/>\n  <rect x=\"4130\" y=\"10\" width=\"8\" height=\"1040\"/>\n  <rect x=\"4570\" y=\"10\" width=\"8\" height=\"720\"/>\n  <circle cx=\"760\" cy=\"360\" r=\"13\"/><circle cx=\"1200\" cy=\"540\" r=\"13\"/><circle cx=\"1640\" cy=\"290\" r=\"11\"/>\n  <circle cx=\"3694\" cy=\"290\" r=\"11\"/><circle cx=\"4134\" cy=\"540\" r=\"13\"/><circle cx=\"4574\" cy=\"360\" r=\"13\"/>\n</g><g transform=\"translate(760 960)\">\n  <circle id=\"BanLant1_Glow_Screen\" cx=\"0\" cy=\"-10\" r=\"245\" fill=\"url(#ramBanGlow_scr)\" style=\"mix-blend-mode: screen\"/>\n  <path d=\"M -22 -232 C -12 -250 12 -250 22 -232 L 66 -166 L -66 -166 Z\" fill=\"#D49226\"/>\n  <path d=\"M -22 -232 C -12 -250 0 -250 0 -232 L 0 -166 L -66 -166 Z\" fill=\"#FAD77A\"/>\n  <path d=\"M -108 -148 C -108 -196 108 -196 108 -148 Z\" fill=\"#2AA88D\"/>\n  <path d=\"M -108 -148 C -108 -196 0 -196 0 -148 Z\" fill=\"#52D6B6\"/>\n  <rect x=\"-126\" y=\"-154\" width=\"252\" height=\"28\" rx=\"14\" fill=\"#F4C150\"/>\n  <polygon points=\"-110,-126 110,-126 138,118 -138,118\" fill=\"#D49226\"/>\n  <polygon points=\"-110,-126 0,-126 0,118 -138,118\" fill=\"#F4C150\"/>\n  <polygon points=\"-86,-108 86,-108 108,98 -108,98\" fill=\"#FFF7DF\"/>\n  <path d=\"M -48 98 L -48 -28 C -48 -76 0 -104 0 -104 C 0 -104 48 -76 48 -28 L 48 98 Z\" fill=\"#FFE08A\"/>\n  <path d=\"M 0 -46 C 20 -16 24 14 0 36 C -24 14 -20 -16 0 -46 Z\" fill=\"#F2941D\"/>\n  <rect x=\"-148\" y=\"118\" width=\"296\" height=\"28\" rx=\"14\" fill=\"#F4C150\"/>\n  <polygon points=\"-108,146 108,146 72,202 -72,202\" fill=\"#2AA88D\"/>\n  <polygon points=\"-44,202 44,202 16,258 -16,258\" fill=\"#D49226\"/>\n  <circle cx=\"0\" cy=\"278\" r=\"16\" fill=\"#FFE08A\"/>\n</g><g transform=\"translate(1200 1270)\">\n  <circle id=\"BanLant2_Glow_Screen\" cx=\"0\" cy=\"0\" r=\"230\" fill=\"url(#ramBanGlow_scr)\" style=\"mix-blend-mode: screen\"/>\n  <path d=\"M -18 -216 L 18 -216 L 62 -148 L -62 -148 Z\" fill=\"#F4C150\"/>\n  <rect x=\"-92\" y=\"-148\" width=\"184\" height=\"24\" rx=\"12\" fill=\"#D66248\"/>\n  <path d=\"M -92 -124 C -156 -40 -156 64 -84 128 L 84 128 C 156 64 156 -40 92 -124 Z\" fill=\"#D49226\"/>\n  <path d=\"M -92 -124 C -156 -40 -156 64 -84 128 L 0 128 L 0 -124 Z\" fill=\"#F4C150\"/>\n  <path d=\"M -66 -104 C -114 -34 -114 54 -62 108 L 62 108 C 114 54 114 -34 66 -104 Z\" fill=\"#FFF7DF\"/>\n  <path d=\"M 0 -56 C 24 -20 28 16 0 42 C -28 16 -24 -20 0 -56 Z\" fill=\"#E87A5D\"/>\n  <rect x=\"-102\" y=\"128\" width=\"204\" height=\"24\" rx=\"12\" fill=\"#D66248\"/>\n  <polygon points=\"-58,152 58,152 18,224 -18,224\" fill=\"#F4C150\"/>\n  <rect x=\"-6\" y=\"224\" width=\"12\" height=\"58\" rx=\"6\" fill=\"#4CC9A4\"/>\n</g><g transform=\"translate(1640 790) scale(0.84)\">\n  <circle id=\"BanLant3_Glow_Screen\" cx=\"0\" cy=\"-10\" r=\"220\" fill=\"url(#ramBanGlow_scr)\" style=\"mix-blend-mode: screen\"/>\n  <path d=\"M -22 -232 C -12 -250 12 -250 22 -232 L 66 -166 L -66 -166 Z\" fill=\"#F4C150\"/>\n  <path d=\"M -108 -148 C -108 -196 108 -196 108 -148 Z\" fill=\"#E87A5D\"/>\n  <rect x=\"-126\" y=\"-154\" width=\"252\" height=\"28\" rx=\"14\" fill=\"#F4C150\"/>\n  <polygon points=\"-110,-126 110,-126 138,118 -138,118\" fill=\"#D49226\"/>\n  <polygon points=\"-110,-126 0,-126 0,118 -138,118\" fill=\"#F4C150\"/>\n  <polygon points=\"-86,-108 86,-108 108,98 -108,98\" fill=\"#FFF7DF\"/>\n  <path d=\"M -48 98 L -48 -28 C -48 -76 0 -104 0 -104 C 0 -104 48 -76 48 -28 L 48 98 Z\" fill=\"#FFE08A\"/>\n  <rect x=\"-148\" y=\"118\" width=\"296\" height=\"28\" rx=\"14\" fill=\"#F4C150\"/>\n  <polygon points=\"-108,146 108,146 72,202 -72,202\" fill=\"#E87A5D\"/>\n  <polygon points=\"-44,202 44,202 16,258 -16,258\" fill=\"#F4C150\"/>\n</g><g transform=\"translate(3694 790) scale(0.84)\">\n  <circle id=\"BanLant4_Glow_Screen\" cx=\"0\" cy=\"-10\" r=\"220\" fill=\"url(#ramBanGlow_scr)\" style=\"mix-blend-mode: screen\"/>\n  <path d=\"M -22 -232 C -12 -250 12 -250 22 -232 L 66 -166 L -66 -166 Z\" fill=\"#F4C150\"/>\n  <path d=\"M -108 -148 C -108 -196 108 -196 108 -148 Z\" fill=\"#E87A5D\"/>\n  <rect x=\"-126\" y=\"-154\" width=\"252\" height=\"28\" rx=\"14\" fill=\"#F4C150\"/>\n  <polygon points=\"-110,-126 110,-126 138,118 -138,118\" fill=\"#D49226\"/>\n  <polygon points=\"-110,-126 0,-126 0,118 -138,118\" fill=\"#F4C150\"/>\n  <polygon points=\"-86,-108 86,-108 108,98 -108,98\" fill=\"#FFF7DF\"/>\n  <path d=\"M -48 98 L -48 -28 C -48 -76 0 -104 0 -104 C 0 -104 48 -76 48 -28 L 48 98 Z\" fill=\"#FFE08A\"/>\n  <rect x=\"-148\" y=\"118\" width=\"296\" height=\"28\" rx=\"14\" fill=\"#F4C150\"/>\n  <polygon points=\"-108,146 108,146 72,202 -72,202\" fill=\"#E87A5D\"/>\n  <polygon points=\"-44,202 44,202 16,258 -16,258\" fill=\"#F4C150\"/>\n</g><g transform=\"translate(4134 1270)\">\n  <circle id=\"BanLant5_Glow_Screen\" cx=\"0\" cy=\"0\" r=\"230\" fill=\"url(#ramBanGlow_scr)\" style=\"mix-blend-mode: screen\"/>\n  <path d=\"M -18 -216 L 18 -216 L 62 -148 L -62 -148 Z\" fill=\"#F4C150\"/>\n  <rect x=\"-92\" y=\"-148\" width=\"184\" height=\"24\" rx=\"12\" fill=\"#D66248\"/>\n  <path d=\"M -92 -124 C -156 -40 -156 64 -84 128 L 84 128 C 156 64 156 -40 92 -124 Z\" fill=\"#D49226\"/>\n  <path d=\"M -92 -124 C -156 -40 -156 64 -84 128 L 0 128 L 0 -124 Z\" fill=\"#F4C150\"/>\n  <path d=\"M -66 -104 C -114 -34 -114 54 -62 108 L 62 108 C 114 54 114 -34 66 -104 Z\" fill=\"#FFF7DF\"/>\n  <path d=\"M 0 -56 C 24 -20 28 16 0 42 C -28 16 -24 -20 0 -56 Z\" fill=\"#E87A5D\"/>\n  <rect x=\"-102\" y=\"128\" width=\"204\" height=\"24\" rx=\"12\" fill=\"#D66248\"/>\n  <polygon points=\"-58,152 58,152 18,224 -18,224\" fill=\"#F4C150\"/>\n  <rect x=\"-6\" y=\"224\" width=\"12\" height=\"58\" rx=\"6\" fill=\"#4CC9A4\"/>\n</g><g transform=\"translate(4574 960)\">\n  <circle id=\"BanLant6_Glow_Screen\" cx=\"0\" cy=\"-10\" r=\"245\" fill=\"url(#ramBanGlow_scr)\" style=\"mix-blend-mode: screen\"/>\n  <path d=\"M -22 -232 C -12 -250 12 -250 22 -232 L 66 -166 L -66 -166 Z\" fill=\"#D49226\"/>\n  <path d=\"M -22 -232 C -12 -250 0 -250 0 -232 L 0 -166 L -66 -166 Z\" fill=\"#FAD77A\"/>\n  <path d=\"M -108 -148 C -108 -196 108 -196 108 -148 Z\" fill=\"#2AA88D\"/>\n  <path d=\"M -108 -148 C -108 -196 0 -196 0 -148 Z\" fill=\"#52D6B6\"/>\n  <rect x=\"-126\" y=\"-154\" width=\"252\" height=\"28\" rx=\"14\" fill=\"#F4C150\"/>\n  <polygon points=\"-110,-126 110,-126 138,118 -138,118\" fill=\"#D49226\"/>\n  <polygon points=\"-110,-126 0,-126 0,118 -138,118\" fill=\"#F4C150\"/>\n  <polygon points=\"-86,-108 86,-108 108,98 -108,98\" fill=\"#FFF7DF\"/>\n  <path d=\"M -48 98 L -48 -28 C -48 -76 0 -104 0 -104 C 0 -104 48 -76 48 -28 L 48 98 Z\" fill=\"#FFE08A\"/>\n  <path d=\"M 0 -46 C 20 -16 24 14 0 36 C -24 14 -20 -16 0 -46 Z\" fill=\"#F2941D\"/>\n  <rect x=\"-148\" y=\"118\" width=\"296\" height=\"28\" rx=\"14\" fill=\"#F4C150\"/>\n  <polygon points=\"-108,146 108,146 72,202 -72,202\" fill=\"#2AA88D\"/>\n  <polygon points=\"-44,202 44,202 16,258 -16,258\" fill=\"#D49226\"/>\n  <circle cx=\"0\" cy=\"278\" r=\"16\" fill=\"#FFE08A\"/>\n</g></g><g id=\"Prop_Crescent_And_Stars\" data-name=\"Prop Crescent And Stars\" data-vm-role=\"foreground\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"943\"><rect x=\"2663\" y=\"10\" width=\"8\" height=\"440\" fill=\"#F4C150\"/><circle id=\"RamMoon_Glow_Screen\" cx=\"2667\" cy=\"640\" r=\"290\" fill=\"url(#ramBanGlow_scr)\" style=\"mix-blend-mode: screen\"/><path d=\"M 2714 452 A 206 206 0 1 0 2852 772 A 164 164 0 1 1 2714 452 Z\" fill=\"#F4C150\"/><path d=\"M 2652 464 A 206 206 0 0 0 2826 786 A 184 184 0 0 1 2652 464 Z\" fill=\"#D49226\"/><rect x=\"2762\" y=\"556\" width=\"8\" height=\"120\" rx=\"4\" fill=\"#F4C150\"/><rect x=\"2724\" y=\"652\" width=\"84\" height=\"84\" fill=\"#4CC9A4\"/><rect x=\"2724\" y=\"652\" width=\"84\" height=\"84\" transform=\"rotate(45 2766 694)\" fill=\"#4CC9A4\"/><circle cx=\"2766\" cy=\"694\" r=\"20\" fill=\"#FFF7DF\"/><g fill=\"#FFF7DF\">\n  <polygon points=\"1960,520 1974,562 2016,576 1974,590 1960,632 1946,590 1904,576 1946,562\"/>\n  <polygon points=\"3374,520 3388,562 3430,576 3388,590 3374,632 3360,590 3318,576 3360,562\"/>\n  <polygon points=\"780,1760 792,1794 826,1806 792,1818 780,1852 768,1818 734,1806 768,1794\"/>\n  <polygon points=\"4554,1760 4566,1794 4600,1806 4566,1818 4554,1852 4542,1818 4508,1806 4542,1794\"/>\n</g><g fill=\"#F4C150\">\n  <circle cx=\"2180\" cy=\"480\" r=\"14\"/><circle cx=\"3154\" cy=\"480\" r=\"14\"/>\n  <circle cx=\"1320\" cy=\"1860\" r=\"16\"/><circle cx=\"4014\" cy=\"1860\" r=\"16\"/>\n</g></g></g></svg>",
+  "totalSvgChars": 12568,
+  "svgTruncated": false
+}

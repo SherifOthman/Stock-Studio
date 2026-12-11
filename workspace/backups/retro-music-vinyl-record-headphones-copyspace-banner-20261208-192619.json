@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T17:26:19.530Z",
+  "project": {
+    "id": "doc_mxcds7b7_jea6",
+    "name": "Retro_Music_Vinyl_Record_Headphones_CopySpace_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF4EA",
+    "isPattern": false,
+    "updatedAt": 1796594850176,
+    "updatedAtIso": "2026-12-06T22:07:30.176Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 9,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Vinyl_Record_And_Sleeve",
+        "name": "Hero Vinyl Record And Sleeve",
+        "childCount": 2
+      },
+      {
+        "id": "Prop_OverEar_Headphones",
+        "name": "Prop OverEar Headphones",
+        "childCount": 0
+      },
+      {
+        "id": "FG_Music_Equalizer_Accents",
+        "name": "FG Music Equalizer Accents",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#0D3B46",
+      "#FAF4EA",
+      "#0F172A",
+      "#D95D39",
+      "#C9BCAA",
+      "#1E293B",
+      "#F0A500",
+      "#1A6B78"
+    ],
+    "svgCharLength": 7580
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF4EA"
+  },
+  "layerCount": 9,
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs>\n    <linearGradient id=\"vnBg\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FCF7EE\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#F0E4D2\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"vnTeal\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#1A6B78\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#0D3B46\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"vnTerra\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#EA6B47\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#C44525\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"vnGold\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#FACC15\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#D97706\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <radialGradient id=\"vnDisc\" cx=\"50%\" cy=\"50%\" r=\"55%\">\n      <stop offset=\"0%\" stop-color=\"#272D38\" stop-opacity=\"1\"/>\n      <stop offset=\"55%\" stop-color=\"#14181F\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#0A0C10\" stop-opacity=\"1\"/>\n    </radialGradient>\n    <linearGradient id=\"vnBand\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#334155\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#0F172A\" stop-opacity=\"1\"/>\n    </linearGradient>\n  </defs>\n\n  <g id=\"BG_Backdrop\" data-name=\"BG Backdrop\" data-vm-role=\"backdrop\" data-vm-group=\"true\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#vnBg)\"/>\n    <path d=\"M 3320,0 L 5334,0 L 5334,3000 L 2960,3000 C 3140,2140 3180,960 3320,0 Z\" fill=\"#EAE0CE\"/>\n    <circle cx=\"4120\" cy=\"1460\" r=\"1120\" fill=\"#E3D6C0\"/>\n    <g id=\"BG_Editorial_Lines\" data-name=\"BG Editorial Lines\" stroke=\"#D9CCB6\" stroke-width=\"4\" fill=\"none\">\n      <line x1=\"260\" y1=\"260\" x2=\"2180\" y2=\"260\"/>\n      <line x1=\"260\" y1=\"2740\" x2=\"2180\" y2=\"2740\"/>\n      <line x1=\"260\" y1=\"260\" x2=\"260\" y2=\"520\"/>\n    </g>\n  </g>\n\n  <g id=\"Hero_Vinyl_Record_And_Sleeve\" data-name=\"Hero Vinyl Record And Sleeve\" data-vm-group=\"true\">\n    <g id=\"Vinyl_LP_Disc\" data-name=\"Vinyl LP Disc\" transform=\"translate(4140, 1460)\" data-vm-group=\"true\">\n      <circle cx=\"24\" cy=\"34\" r=\"856\" fill=\"#C9BCAA\"/>\n      <circle cx=\"0\" cy=\"0\" r=\"856\" fill=\"url(#vnDisc)\" stroke=\"#2A313E\" stroke-width=\"8\"/>\n      <path d=\"M 0,0 L -624,-584 A 856 856 0 0 1 -286,-806 Z\" fill=\"#232936\"/>\n      <path d=\"M 0,0 L 624,584 A 856 856 0 0 1 286,806 Z\" fill=\"#232936\"/>\n      <path d=\"M 0,0 L -508,-688 A 856 856 0 0 1 -402,-756 Z\" fill=\"#323A4B\"/>\n      <path d=\"M 0,0 L 508,688 A 856 856 0 0 1 402,756 Z\" fill=\"#323A4B\"/>\n\n      <g fill=\"none\" stroke=\"#2D3442\" stroke-width=\"4\">\n        <circle cx=\"0\" cy=\"0\" r=\"780\"/>\n        <circle cx=\"0\" cy=\"0\" r=\"716\"/>\n        <circle cx=\"0\" cy=\"0\" r=\"652\"/>\n        <circle cx=\"0\" cy=\"0\" r=\"588\"/>\n        <circle cx=\"0\" cy=\"0\" r=\"524\"/>\n        <circle cx=\"0\" cy=\"0\" r=\"460\"/>\n        <circle cx=\"0\" cy=\"0\" r=\"396\"/>\n      </g>\n\n      <circle cx=\"0\" cy=\"0\" r=\"308\" fill=\"url(#vnTerra)\" stroke=\"#FAF4EA\" stroke-width=\"10\"/>\n      <path d=\"M -308,0 A 308 308 0 0 1 308,0 Z\" fill=\"url(#vnGold)\"/>\n      <rect x=\"-252\" y=\"-14\" width=\"504\" height=\"28\" fill=\"#0F172A\"/>\n      <circle cx=\"0\" cy=\"0\" r=\"108\" fill=\"#FAF4EA\"/>\n      <circle cx=\"0\" cy=\"0\" r=\"34\" fill=\"#14181F\"/>\n    </g>\n\n    <g id=\"Vinyl_Album_Sleeve\" data-name=\"Vinyl Album Sleeve\" transform=\"translate(2480, 590)\">\n      <rect x=\"34\" y=\"38\" width=\"1740\" height=\"1740\" rx=\"22\" fill=\"#C9BCAA\"/>\n      <rect x=\"0\" y=\"0\" width=\"1740\" height=\"1740\" rx=\"22\" fill=\"#FAF4EA\" stroke=\"#1E293B\" stroke-width=\"8\"/>\n      <rect x=\"52\" y=\"52\" width=\"1636\" height=\"1636\" rx=\"12\" fill=\"url(#vnTeal)\"/>\n\n      <path d=\"M 52,870 A 818 818 0 0 1 870,52 L 870,870 Z\" fill=\"url(#vnTerra)\"/>\n      <path d=\"M 1688,870 A 818 818 0 0 1 870,1688 L 870,870 Z\" fill=\"url(#vnGold)\"/>\n      <circle cx=\"870\" cy=\"870\" r=\"462\" fill=\"#FAF4EA\"/>\n      <circle cx=\"870\" cy=\"870\" r=\"324\" fill=\"#0F172A\"/>\n      <circle cx=\"870\" cy=\"870\" r=\"154\" fill=\"url(#vnTerra)\"/>\n      <circle cx=\"870\" cy=\"870\" r=\"56\" fill=\"#FAF4EA\"/>\n\n      <rect x=\"148\" y=\"1388\" width=\"440\" height=\"32\" rx=\"16\" fill=\"#FAF4EA\"/>\n      <rect x=\"148\" y=\"1454\" width=\"290\" height=\"22\" rx=\"11\" fill=\"#FACC15\"/>\n      <rect x=\"148\" y=\"1508\" width=\"190\" height=\"22\" rx=\"11\" fill=\"#EA6B47\"/>\n      <circle cx=\"1518\" cy=\"222\" r=\"78\" fill=\"#FAF4EA\"/>\n      <circle cx=\"1518\" cy=\"222\" r=\"32\" fill=\"#0D3B46\"/>\n    </g>\n  </g>\n\n  <g id=\"Prop_OverEar_Headphones\" data-name=\"Prop OverEar Headphones\" data-vm-group=\"true\" transform=\"translate(2230 2300)\" data-vm-x=\"2230\" data-vm-y=\"2300\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"0\" data-vm-oy=\"0\"><ellipse cx=\"-240\" cy=\"296\" rx=\"146\" ry=\"26\" fill=\"#C9BCAA\"/><ellipse cx=\"268\" cy=\"256\" rx=\"146\" ry=\"26\" fill=\"#C9BCAA\"/><g transform=\"rotate(-7)\"><path d=\"M -312,72 C -312,-216 -172,-356 0,-356 C 172,-356 312,-216 312,72\" fill=\"none\" stroke=\"#1E293B\" stroke-width=\"58\" stroke-linecap=\"round\"/><path d=\"M -276,-34 C -244,-242 -136,-324 0,-324 C 136,-324 244,-242 276,-34\" fill=\"none\" stroke=\"#475569\" stroke-width=\"14\" stroke-linecap=\"round\"/><rect x=\"-336\" y=\"-44\" width=\"48\" height=\"92\" rx=\"14\" fill=\"url(#vnGold)\"/><rect x=\"288\" y=\"-44\" width=\"48\" height=\"92\" rx=\"14\" fill=\"url(#vnGold)\"/><rect x=\"-368\" y=\"34\" width=\"132\" height=\"252\" rx=\"64\" fill=\"url(#vnTerra)\" stroke=\"#0F172A\" stroke-width=\"10\"/><rect x=\"-258\" y=\"48\" width=\"76\" height=\"224\" rx=\"38\" fill=\"#1E293B\"/><line x1=\"-320\" y1=\"92\" x2=\"-320\" y2=\"228\" stroke=\"#FCA5A5\" stroke-width=\"10\" stroke-linecap=\"round\"/><rect x=\"236\" y=\"34\" width=\"132\" height=\"252\" rx=\"64\" fill=\"url(#vnTerra)\" stroke=\"#0F172A\" stroke-width=\"10\"/><rect x=\"182\" y=\"48\" width=\"76\" height=\"224\" rx=\"38\" fill=\"#1E293B\"/><line x1=\"320\" y1=\"92\" x2=\"320\" y2=\"228\" stroke=\"#FCA5A5\" stroke-width=\"10\" stroke-linecap=\"round\"/></g></g>\n\n  <g id=\"FG_Music_Equalizer_Accents\" data-name=\"FG Music Equalizer Accents\" data-vm-group=\"true\">\n    <g id=\"CopySpace_Equalizer_Bars\" data-name=\"CopySpace Equalizer Bars\" transform=\"translate(260, 2480)\">\n      <rect x=\"0\" y=\"64\" width=\"34\" height=\"106\" rx=\"17\" fill=\"#0D3B46\"/>\n      <rect x=\"58\" y=\"14\" width=\"34\" height=\"156\" rx=\"17\" fill=\"#D95D39\"/>\n      <rect x=\"116\" y=\"44\" width=\"34\" height=\"126\" rx=\"17\" fill=\"#F0A500\"/>\n      <rect x=\"174\" y=\"-12\" width=\"34\" height=\"182\" rx=\"17\" fill=\"#0D3B46\"/>\n      <rect x=\"232\" y=\"34\" width=\"34\" height=\"136\" rx=\"17\" fill=\"#D95D39\"/>\n      <rect x=\"290\" y=\"76\" width=\"34\" height=\"94\" rx=\"17\" fill=\"#1A6B78\"/>\n      <rect x=\"348\" y=\"24\" width=\"34\" height=\"146\" rx=\"17\" fill=\"#F0A500\"/>\n    </g>\n\n    <g id=\"Floating_Music_Notes\" data-name=\"Floating Music Notes\" data-vm-group=\"true\">\n      <g transform=\"translate(4740, 420)\">\n        <ellipse cx=\"0\" cy=\"148\" rx=\"44\" ry=\"30\" transform=\"rotate(-18 0 148)\" fill=\"#0D3B46\"/>\n        <ellipse cx=\"148\" cy=\"116\" rx=\"44\" ry=\"30\" transform=\"rotate(-18 148 116)\" fill=\"#0D3B46\"/>\n        <path d=\"M 32,140 L 32,-12 L 180,-44 L 180,108\" fill=\"none\" stroke=\"#0D3B46\" stroke-width=\"22\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n        <polygon points=\"21,-12 191,-48 191,-4 21,32\" fill=\"#D95D39\"/>\n      </g>\n      <circle cx=\"4960\" cy=\"2420\" r=\"34\" fill=\"#F0A500\"/>\n      <circle cx=\"4850\" cy=\"2520\" r=\"18\" fill=\"#D95D39\"/>\n      <polygon points=\"2310,480 2324,522 2366,536 2324,550 2310,592 2296,550 2254,536 2296,522\" fill=\"#D95D39\"/>\n    </g>\n  </g>\n</svg>",
+  "totalSvgChars": 7580,
+  "svgTruncated": false
+}

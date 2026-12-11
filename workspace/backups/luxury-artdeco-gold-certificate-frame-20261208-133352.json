@@ -1,0 +1,818 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T11:33:52.735Z",
+  "project": {
+    "id": "doc_mx84tnwf_y8r3",
+    "name": "Luxury_ArtDeco_Gold_Certificate_Frame",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0C2320",
+    "isPattern": false,
+    "updatedAt": 1796576226913,
+    "updatedAtIso": "2026-12-06T16:57:06.913Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 13,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Gold_ArtDeco_Frame",
+        "name": "Hero_Gold_ArtDeco_Frame",
+        "childCount": 6
+      },
+      {
+        "id": "Prop_Gold_Award_Seal",
+        "name": "Prop_Gold_Award_Seal",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#0F332D",
+      "#C5983B",
+      "#143D36",
+      "#E5C063",
+      "#C99B3B",
+      "#1E5248",
+      "#0B2622",
+      "#FBF0B8"
+    ],
+    "svgCharLength": 12473
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0C2320"
+  },
+  "layerCount": 13,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Outer_Emerald_Geometric_Accents",
+        "Subtle_Parchment_Watermark"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F332D",
+        "#1E5248",
+        "#071815",
+        "#E9DEC8",
+        "#F2E9D6",
+        "#E6DAC0",
+        "#0B2622",
+        "#143D36",
+        "#081C19",
+        "#FFFDF8",
+        "#FAF5EA",
+        "#EFE5D1"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "Outer_Emerald_Geometric_Accents",
+      "name": "Outer Emerald Geometric Accents",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F332D",
+        "#1E5248"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Subtle_Parchment_Watermark",
+      "name": "Subtle Parchment Watermark",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E9DEC8",
+        "#F2E9D6",
+        "#E6DAC0"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Hero_Gold_ArtDeco_Frame",
+      "name": "Hero_Gold_ArtDeco_Frame",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Outer_Gold_Metallic_Border",
+        "ArtDeco_Corner_TopLeft",
+        "ArtDeco_Corner_TopRight",
+        "ArtDeco_Corner_BottomLeft",
+        "ArtDeco_Corner_BottomRight",
+        "Top_Header_Flourish_And_Side_Accents"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C5983B",
+        "#B88B30",
+        "#0F332D",
+        "#143D36",
+        "#E5C063",
+        "#A67A27",
+        "#E8C66D",
+        "#FBF0B8",
+        "#C99B3B",
+        "#F2D47E",
+        "#9A6D1E"
+      ],
+      "elementCount": 56
+    },
+    {
+      "id": "Outer_Gold_Metallic_Border",
+      "name": "Outer Gold Metallic Border",
+      "parentId": "Hero_Gold_ArtDeco_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C5983B",
+        "#B88B30",
+        "#A67A27",
+        "#E8C66D",
+        "#FBF0B8",
+        "#C99B3B",
+        "#F2D47E",
+        "#9A6D1E"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "ArtDeco_Corner_TopLeft",
+      "name": "ArtDeco Corner TopLeft",
+      "parentId": "Hero_Gold_ArtDeco_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F332D",
+        "#143D36",
+        "#E5C063",
+        "#C5983B",
+        "#A67A27",
+        "#E8C66D",
+        "#FBF0B8",
+        "#C99B3B",
+        "#F2D47E",
+        "#9A6D1E"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "ArtDeco_Corner_TopRight",
+      "name": "ArtDeco Corner TopRight",
+      "parentId": "Hero_Gold_ArtDeco_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F332D",
+        "#143D36",
+        "#E5C063",
+        "#C5983B",
+        "#A67A27",
+        "#E8C66D",
+        "#FBF0B8",
+        "#C99B3B",
+        "#F2D47E",
+        "#9A6D1E"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "ArtDeco_Corner_BottomLeft",
+      "name": "ArtDeco Corner BottomLeft",
+      "parentId": "Hero_Gold_ArtDeco_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F332D",
+        "#143D36",
+        "#E5C063",
+        "#C5983B",
+        "#A67A27",
+        "#E8C66D",
+        "#FBF0B8",
+        "#C99B3B",
+        "#F2D47E",
+        "#9A6D1E"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "ArtDeco_Corner_BottomRight",
+      "name": "ArtDeco Corner BottomRight",
+      "parentId": "Hero_Gold_ArtDeco_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F332D",
+        "#143D36",
+        "#E5C063",
+        "#C5983B",
+        "#A67A27",
+        "#E8C66D",
+        "#FBF0B8",
+        "#C99B3B",
+        "#F2D47E",
+        "#9A6D1E"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "Top_Header_Flourish_And_Side_Accents",
+      "name": "Top Header Flourish And Side Accents",
+      "parentId": "Hero_Gold_ArtDeco_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#143D36",
+        "#C5983B",
+        "#A67A27",
+        "#E8C66D",
+        "#FBF0B8",
+        "#C99B3B",
+        "#F2D47E",
+        "#9A6D1E"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Prop_Gold_Award_Seal",
+      "name": "Prop_Gold_Award_Seal",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Signature_Baseline_Rules",
+        "Seal_Ribbons"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 2470
+      },
+      "colors": [
+        "#B89038",
+        "#C99B3B",
+        "#E5C063",
+        "#9A6D1E",
+        "#8A5F16",
+        "#123831",
+        "#FFF8D2",
+        "#194D44",
+        "#0B2622",
+        "#8F8270",
+        "#D6CCBC",
+        "#FFFFFF",
+        "#FBF0B8",
+        "#E5BC5E",
+        "#B08124",
+        "#E8C66D",
+        "#B5862A",
+        "#F7E39C",
+        "#9A6D1D"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Signature_Baseline_Rules",
+      "name": "Signature Baseline Rules",
+      "parentId": "Prop_Gold_Award_Seal",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B89038",
+        "#C99B3B"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Seal_Ribbons",
+      "name": "Seal Ribbons",
+      "parentId": "Prop_Gold_Award_Seal",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C99B3B",
+        "#E5C063",
+        "#194D44",
+        "#0B2622"
+      ],
+      "elementCount": 4
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Outer_Emerald_Geometric_Accents",
+      "name": "Outer Emerald Geometric Accents",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_Parchment_Watermark",
+      "name": "Subtle Parchment Watermark",
+      "x": 2027,
+      "y": 800,
+      "width": 1280,
+      "height": 1280,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Gold_ArtDeco_Frame",
+      "name": "Hero_Gold_ArtDeco_Frame",
+      "x": 275,
+      "y": 225,
+      "width": 4784,
+      "height": 2550,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Outer_Gold_Metallic_Border",
+      "name": "Outer Gold Metallic Border",
+      "x": 275,
+      "y": 225,
+      "width": 4784,
+      "height": 2550,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "ArtDeco_Corner_TopLeft",
+      "name": "ArtDeco Corner TopLeft",
+      "x": 285,
+      "y": 235,
+      "width": 480,
+      "height": 480,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "ArtDeco_Corner_TopRight",
+      "name": "ArtDeco Corner TopRight",
+      "x": 4569,
+      "y": 235,
+      "width": 480,
+      "height": 480,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "ArtDeco_Corner_BottomLeft",
+      "name": "ArtDeco Corner BottomLeft",
+      "x": 285,
+      "y": 2285,
+      "width": 480,
+      "height": 480,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "ArtDeco_Corner_BottomRight",
+      "name": "ArtDeco Corner BottomRight",
+      "x": 4569,
+      "y": 2285,
+      "width": 480,
+      "height": 480,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Top_Header_Flourish_And_Side_Accents",
+      "name": "Top Header Flourish And Side Accents",
+      "x": 406,
+      "y": 340,
+      "width": 4522,
+      "height": 1215,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Gold_Award_Seal",
+      "name": "Prop_Gold_Award_Seal",
+      "x": 1080,
+      "y": 2195,
+      "width": 3174,
+      "height": 550,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Signature_Baseline_Rules",
+      "name": "Signature Baseline Rules",
+      "x": 1080,
+      "y": 2420,
+      "width": 3174,
+      "height": 50,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Seal_Ribbons",
+      "name": "Seal Ribbons",
+      "x": 2450,
+      "y": 2475,
+      "width": 434,
+      "height": 270,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Outer_Emerald_Geometric_Accents",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Subtle_Parchment_Watermark",
+        "x": 2027,
+        "y": 800,
+        "width": 1280,
+        "height": 1280,
+        "right": 3307,
+        "bottom": 2080,
+        "cx": 2667,
+        "cy": 1440
+      },
+      {
+        "id": "Hero_Gold_ArtDeco_Frame",
+        "x": 275,
+        "y": 225,
+        "width": 4784,
+        "height": 2550,
+        "right": 5059,
+        "bottom": 2775,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Outer_Gold_Metallic_Border",
+        "x": 275,
+        "y": 225,
+        "width": 4784,
+        "height": 2550,
+        "right": 5059,
+        "bottom": 2775,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "ArtDeco_Corner_TopLeft",
+        "x": 285,
+        "y": 235,
+        "width": 480,
+        "height": 480,
+        "right": 765,
+        "bottom": 715,
+        "cx": 525,
+        "cy": 475
+      },
+      {
+        "id": "ArtDeco_Corner_TopRight",
+        "x": 4569,
+        "y": 235,
+        "width": 480,
+        "height": 480,
+        "right": 5049,
+        "bottom": 715,
+        "cx": 4809,
+        "cy": 475
+      },
+      {
+        "id": "ArtDeco_Corner_BottomLeft",
+        "x": 285,
+        "y": 2285,
+        "width": 480,
+        "height": 480,
+        "right": 765,
+        "bottom": 2765,
+        "cx": 525,
+        "cy": 2525
+      },
+      {
+        "id": "ArtDeco_Corner_BottomRight",
+        "x": 4569,
+        "y": 2285,
+        "width": 480,
+        "height": 480,
+        "right": 5049,
+        "bottom": 2765,
+        "cx": 4809,
+        "cy": 2525
+      },
+      {
+        "id": "Top_Header_Flourish_And_Side_Accents",
+        "x": 406,
+        "y": 340,
+        "width": 4522,
+        "height": 1215,
+        "right": 4928,
+        "bottom": 1555,
+        "cx": 2667,
+        "cy": 948
+      },
+      {
+        "id": "Prop_Gold_Award_Seal",
+        "x": 1080,
+        "y": 2195,
+        "width": 3174,
+        "height": 550,
+        "right": 4254,
+        "bottom": 2745,
+        "cx": 2667,
+        "cy": 2470
+      },
+      {
+        "id": "Signature_Baseline_Rules",
+        "x": 1080,
+        "y": 2420,
+        "width": 3174,
+        "height": 50,
+        "right": 4254,
+        "bottom": 2470,
+        "cx": 2667,
+        "cy": 2445
+      },
+      {
+        "id": "Seal_Ribbons",
+        "x": 2450,
+        "y": 2475,
+        "width": 434,
+        "height": 270,
+        "right": 2884,
+        "bottom": 2745,
+        "cx": 2667,
+        "cy": 2610
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Outer_Gold_Metallic_Border",
+        "layerB": "Signature_Baseline_Rules",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 1080,
+          "y": 2420,
+          "width": 3174,
+          "height": 50
+        }
+      },
+      {
+        "layerA": "Outer_Gold_Metallic_Border",
+        "layerB": "Seal_Ribbons",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 2450,
+          "y": 2475,
+          "width": 434,
+          "height": 270
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Prop_Gold_Award_Seal",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <circle> in Prop_Gold_Award_Seal. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "infoSummary": {
+      "CLIP_OR_MASK_COMPLEXITY": 8
+    },
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Outer_Gold_Metallic_Border",
+        "message": "Foreground layers \"Outer_Gold_Metallic_Border\" and \"Signature_Baseline_Rules\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Outer_Gold_Metallic_Border",
+        "message": "Foreground layers \"Outer_Gold_Metallic_Border\" and \"Seal_Ribbons\" overlap by 100%. Verify intentional layering."
+      }
+    ],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796729632683,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 8
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 13,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 13 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"cert_bg_emerald\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0B2622\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#143D36\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#081C19\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"cert_parchment_g\" cx=\"2667\" cy=\"1500\" r=\"2650\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFDF8\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#FAF5EA\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EFE5D1\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"cert_card_sh_Multiply\" x1=\"2667\" y1=\"240\" x2=\"2667\" y2=\"2815\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#C8C4BC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#8A847A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"seal_gold_outer\" x1=\"2460\" y1=\"2200\" x2=\"2874\" y2=\"2620\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FBF0B8\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#E5BC5E\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#B08124\" stop-opacity=\"1\"/><stop offset=\"82%\" stop-color=\"#E8C66D\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#8A5F16\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"seal_gold_inner\" x1=\"2520\" y1=\"2260\" x2=\"2814\" y2=\"2554\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#B5862A\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#F7E39C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#9A6D1D\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ribbon_em_g\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#194D44\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0B2622\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"seal_sh_Multiply\" cx=\"2667\" cy=\"2425\" r=\"235\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#8F8270\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#D6CCBC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"gold_foil_h\" x1=\"285\" y1=\"235\" x2=\"5049\" y2=\"2765\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#A67A27\" stop-opacity=\"1\"/><stop offset=\"22%\" stop-color=\"#E8C66D\" stop-opacity=\"1\"/><stop offset=\"44%\" stop-color=\"#FBF0B8\" stop-opacity=\"1\"/><stop offset=\"66%\" stop-color=\"#C99B3B\" stop-opacity=\"1\"/><stop offset=\"86%\" stop-color=\"#F2D47E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#9A6D1E\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"gold_foil_dark\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#966A1D\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#C99A3A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#7D5615\" stop-opacity=\"1\"/></linearGradient><clipPath id=\"corner_clip_TL\"><polygon points=\"362,312 630,312 362,580\"/></clipPath><clipPath id=\"corner_clip_TR\"><polygon points=\"4972,312 4704,312 4972,580\"/></clipPath><clipPath id=\"corner_clip_BL\"><polygon points=\"362,2688 630,2688 362,2420\"/></clipPath><clipPath id=\"corner_clip_BR\"><polygon points=\"4972,2688 4704,2688 4972,2420\"/></clipPath></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#cert_bg_emerald)\"/><g id=\"Outer_Emerald_Geometric_Accents\" fill=\"#0F332D\" stroke=\"#1E5248\" stroke-width=\"3\" data-name=\"Outer Emerald Geometric Accents\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><polygon points=\"0,0 740,0 0,740\" fill=\"#0F332D\" stroke=\"none\"/><polygon points=\"5334,0 4594,0 5334,740\" fill=\"#0F332D\" stroke=\"none\"/><polygon points=\"0,3000 740,3000 0,2260\" fill=\"#0F332D\" stroke=\"none\"/><polygon points=\"5334,3000 4594,3000 5334,2260\" fill=\"#0F332D\" stroke=\"none\"/><line x1=\"734\" y1=\"6\" x2=\"6\" y2=\"734\" stroke=\"#1E5248\" stroke-width=\"3\"/><line x1=\"4600\" y1=\"6\" x2=\"5328\" y2=\"734\" stroke=\"#1E5248\" stroke-width=\"3\"/><line x1=\"734\" y1=\"2994\" x2=\"6\" y2=\"2266\" stroke=\"#1E5248\" stroke-width=\"3\"/><line x1=\"4600\" y1=\"2994\" x2=\"5328\" y2=\"2266\" stroke=\"#1E5248\" stroke-width=\"3\"/></g><rect x=\"260\" y=\"210\" width=\"4814\" height=\"2580\" fill=\"#071815\"/><rect x=\"285\" y=\"235\" width=\"4764\" height=\"2530\" fill=\"url(#cert_parchment_g)\"/><g id=\"Subtle_Parchment_Watermark\" fill=\"none\" stroke=\"#E9DEC8\" data-name=\"Subtle Parchment Watermark\"><circle cx=\"2667\" cy=\"1440\" r=\"640\" stroke-width=\"4\"/><circle cx=\"2667\" cy=\"1440\" r=\"590\" stroke-width=\"2\" stroke-dasharray=\"14 14\"/><circle cx=\"2667\" cy=\"1440\" r=\"460\" stroke-width=\"3\"/><polygon points=\"2667,850 3257,1440 2667,2030 2077,1440\" stroke-width=\"2.5\"/><polygon points=\"2250,1023 3084,1023 3084,1857 2250,1857\" stroke-width=\"2\"/><circle cx=\"2667\" cy=\"1440\" r=\"240\" stroke-width=\"2.5\"/><path d=\"M2667,1200 L2712,1395 L2907,1440 L2712,1485 L2667,1680 L2622,1485 L2427,1440 L2622,1395 Z\" fill=\"#F2E9D6\" stroke=\"#E6DAC0\" stroke-width=\"2\"/></g></g>\n<g id=\"Hero_Gold_ArtDeco_Frame\" data-name=\"Hero_Gold_ArtDeco_Frame\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"Outer_Gold_Metallic_Border\" data-name=\"Outer Gold Metallic Border\"><path d=\"M275,225 L5059,225 L5059,2775 L275,2775 Z M297,247 L297,2753 L5037,2753 L5037,247 Z\" fill=\"url(#gold_foil_h)\" fill-rule=\"evenodd\"/><path d=\"M350,300 L4984,300 L4984,2700 L350,2700 Z M362,312 L362,2688 L4972,2688 L4972,312 Z\" fill=\"url(#gold_foil_h)\" fill-rule=\"evenodd\"/><rect x=\"394\" y=\"344\" width=\"4546\" height=\"2312\" fill=\"none\" stroke=\"#C5983B\" stroke-width=\"4\"/><path d=\"M440,580 L630,390 L4704,390 L4894,580 L4894,2420 L4704,2610 L630,2610 L440,2420 Z\" fill=\"none\" stroke=\"#B88B30\" stroke-width=\"3.5\"/></g><g id=\"ArtDeco_Corner_TopLeft\" data-name=\"ArtDeco Corner TopLeft\"><polygon points=\"285,235 765,235 715,285 335,285 335,665 285,715\" fill=\"url(#gold_foil_h)\"/><polygon points=\"356,306 646,306 616,336 386,336 386,566 356,596\" fill=\"#0F332D\"/><polygon points=\"362,312 630,312 362,580\" fill=\"#143D36\"/><g clip-path=\"url(#corner_clip_TL)\" stroke=\"#E5C063\" stroke-width=\"4.5\" fill=\"none\"><line x1=\"362\" y1=\"312\" x2=\"540\" y2=\"490\"/><line x1=\"362\" y1=\"312\" x2=\"585\" y2=\"405\"/><line x1=\"362\" y1=\"312\" x2=\"455\" y2=\"535\"/><circle cx=\"362\" cy=\"312\" r=\"102\"/><circle cx=\"362\" cy=\"312\" r=\"158\"/></g><polygon points=\"362,312 630,312 362,580\" fill=\"none\" stroke=\"#C5983B\" stroke-width=\"4.5\"/><polygon points=\"414,344 434,364 414,384 394,364\" fill=\"url(#gold_foil_h)\"/><polygon points=\"502,424 524,446 502,468 480,446\" fill=\"url(#gold_foil_h)\" stroke=\"#0F332D\" stroke-width=\"3\"/></g><g id=\"ArtDeco_Corner_TopRight\" data-name=\"ArtDeco Corner TopRight\"><polygon points=\"5049,235 4569,235 4619,285 4999,285 4999,665 5049,715\" fill=\"url(#gold_foil_h)\"/><polygon points=\"4978,306 4688,306 4718,336 4948,336 4948,566 4978,596\" fill=\"#0F332D\"/><polygon points=\"4972,312 4704,312 4972,580\" fill=\"#143D36\"/><g clip-path=\"url(#corner_clip_TR)\" stroke=\"#E5C063\" stroke-width=\"4.5\" fill=\"none\"><line x1=\"4972\" y1=\"312\" x2=\"4794\" y2=\"490\"/><line x1=\"4972\" y1=\"312\" x2=\"4749\" y2=\"405\"/><line x1=\"4972\" y1=\"312\" x2=\"4879\" y2=\"535\"/><circle cx=\"4972\" cy=\"312\" r=\"102\"/><circle cx=\"4972\" cy=\"312\" r=\"158\"/></g><polygon points=\"4972,312 4704,312 4972,580\" fill=\"none\" stroke=\"#C5983B\" stroke-width=\"4.5\"/><polygon points=\"4920,344 4900,364 4920,384 4940,364\" fill=\"url(#gold_foil_h)\"/><polygon points=\"4832,424 4810,446 4832,468 4854,446\" fill=\"url(#gold_foil_h)\" stroke=\"#0F332D\" stroke-width=\"3\"/></g><g id=\"ArtDeco_Corner_BottomLeft\" data-name=\"ArtDeco Corner BottomLeft\"><polygon points=\"285,2765 765,2765 715,2715 335,2715 335,2335 285,2285\" fill=\"url(#gold_foil_h)\"/><polygon points=\"356,2694 646,2694 616,2664 386,2664 386,2434 356,2404\" fill=\"#0F332D\"/><polygon points=\"362,2688 630,2688 362,2420\" fill=\"#143D36\"/><g clip-path=\"url(#corner_clip_BL)\" stroke=\"#E5C063\" stroke-width=\"4.5\" fill=\"none\"><line x1=\"362\" y1=\"2688\" x2=\"540\" y2=\"2510\"/><line x1=\"362\" y1=\"2688\" x2=\"585\" y2=\"2595\"/><line x1=\"362\" y1=\"2688\" x2=\"455\" y2=\"2465\"/><circle cx=\"362\" cy=\"2688\" r=\"102\"/><circle cx=\"362\" cy=\"2688\" r=\"158\"/></g><polygon points=\"362,2688 630,2688 362,2420\" fill=\"none\" stroke=\"#C5983B\" stroke-width=\"4.5\"/><polygon points=\"414,2656 434,2636 414,2616 394,2636\" fill=\"url(#gold_foil_h)\"/><polygon points=\"502,2576 524,2554 502,2532 480,2554\" fill=\"url(#gold_foil_h)\" stroke=\"#0F332D\" stroke-width=\"3\"/></g><g id=\"ArtDeco_Corner_BottomRight\" data-name=\"ArtDeco Corner BottomRight\"><polygon points=\"5049,2765 4569,2765 4619,2715 4999,2715 4999,2335 5049,2285\" fill=\"url(#gold_foil_h)\"/><polygon points=\"4978,2694 4688,2694 4718,2664 4948,2664 4948,2434 4978,2404\" fill=\"#0F332D\"/><polygon points=\"4972,2688 4704,2688 4972,2420\" fill=\"#143D36\"/><g clip-path=\"url(#corner_clip_BR)\" stroke=\"#E5C063\" stroke-width=\"4.5\" fill=\"none\"><line x1=\"4972\" y1=\"2688\" x2=\"4794\" y2=\"2510\"/><line x1=\"4972\" y1=\"2688\" x2=\"4749\" y2=\"2595\"/><line x1=\"4972\" y1=\"2688\" x2=\"4879\" y2=\"2465\"/><circle cx=\"4972\" cy=\"2688\" r=\"102\"/><circle cx=\"4972\" cy=\"2688\" r=\"158\"/></g><polygon points=\"4972,2688 4704,2688 4972,2420\" fill=\"none\" stroke=\"#C5983B\" stroke-width=\"4.5\"/><polygon points=\"4920,2656 4900,2636 4920,2616 4940,2636\" fill=\"url(#gold_foil_h)\"/><polygon points=\"4832,2576 4810,2554 4832,2532 4854,2554\" fill=\"url(#gold_foil_h)\" stroke=\"#0F332D\" stroke-width=\"3\"/></g><g id=\"Top_Header_Flourish_And_Side_Accents\" data-name=\"Top Header Flourish And Side Accents\"><polygon points=\"2667,340 2735,390 2667,440 2599,390\" fill=\"#143D36\" stroke=\"#C5983B\" stroke-width=\"5\"/><polygon points=\"2667,362 2705,390 2667,418 2629,390\" fill=\"url(#gold_foil_h)\"/><line x1=\"1760\" y1=\"390\" x2=\"2565\" y2=\"390\" stroke=\"#C5983B\" stroke-width=\"4\"/><line x1=\"2769\" y1=\"390\" x2=\"3574\" y2=\"390\" stroke=\"#C5983B\" stroke-width=\"4\"/><circle cx=\"1740\" cy=\"390\" r=\"9\" fill=\"#C5983B\"/><circle cx=\"3594\" cy=\"390\" r=\"9\" fill=\"#C5983B\"/><polygon points=\"440,1445 474,1500 440,1555 406,1500\" fill=\"#143D36\" stroke=\"#C5983B\" stroke-width=\"4\"/><polygon points=\"4894,1445 4928,1500 4894,1555 4860,1500\" fill=\"#143D36\" stroke=\"#C5983B\" stroke-width=\"4\"/></g></g><g id=\"Prop_Gold_Award_Seal\" data-name=\"Prop_Gold_Award_Seal\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"2470\"><g id=\"Signature_Baseline_Rules\" stroke=\"#B89038\" stroke-width=\"3.5\" stroke-linecap=\"round\" data-name=\"Signature Baseline Rules\"><line x1=\"1080\" y1=\"2420\" x2=\"2060\" y2=\"2420\"/><line x1=\"3274\" y1=\"2420\" x2=\"4254\" y2=\"2420\"/><circle cx=\"1570\" cy=\"2465\" r=\"5\" fill=\"#C99B3B\" stroke=\"none\"/><circle cx=\"3764\" cy=\"2465\" r=\"5\" fill=\"#C99B3B\" stroke=\"none\"/></g><g id=\"Seal_Ribbons\" data-name=\"Seal Ribbons\"><polygon points=\"2560,2475 2450,2725 2536,2678 2588,2745 2662,2500\" fill=\"url(#ribbon_em_g)\" stroke=\"#C99B3B\" stroke-width=\"4\"/><polygon points=\"2774,2475 2884,2725 2798,2678 2746,2745 2672,2500\" fill=\"url(#ribbon_em_g)\" stroke=\"#C99B3B\" stroke-width=\"4\"/><line x1=\"2574\" y1=\"2495\" x2=\"2496\" y2=\"2675\" stroke=\"#E5C063\" stroke-width=\"3\"/><line x1=\"2760\" y1=\"2495\" x2=\"2838\" y2=\"2675\" stroke=\"#E5C063\" stroke-width=\"3\"/></g><circle id=\"Seal_Shadow_Multiply\" cx=\"2667\" cy=\"2425\" r=\"230\" fill=\"url(#seal_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><path d=\"M2667,2195 L2698,2222 L2738,2206 L2758,2242 L2800,2238 L2808,2280 L2848,2290 L2842,2332 L2876,2356 L2856,2394 L2880,2428 L2848,2458 L2860,2498 L2820,2516 L2818,2558 L2776,2564 L2760,2602 L2718,2594 L2690,2624 L2667,2606 L2644,2624 L2616,2594 L2574,2602 L2558,2564 L2516,2558 L2514,2516 L2474,2498 L2486,2458 L2454,2428 L2478,2394 L2458,2356 L2492,2332 L2486,2290 L2526,2280 L2534,2238 L2576,2242 L2596,2206 L2636,2222 Z\" fill=\"url(#seal_gold_outer)\" stroke=\"#9A6D1E\" stroke-width=\"3.5\"/><circle cx=\"2667\" cy=\"2408\" r=\"164\" fill=\"url(#seal_gold_inner)\" stroke=\"#8A5F16\" stroke-width=\"4\"/><circle cx=\"2667\" cy=\"2408\" r=\"144\" fill=\"#123831\" stroke=\"#E5C063\" stroke-width=\"3.5\"/><circle cx=\"2667\" cy=\"2408\" r=\"126\" fill=\"none\" stroke=\"#C99B3B\" stroke-width=\"2\" stroke-dasharray=\"9 9\"/><path d=\"M2667,2316 L2690,2385 L2759,2408 L2690,2431 L2667,2500 L2644,2431 L2575,2408 L2644,2385 Z\" fill=\"url(#seal_gold_outer)\"/><circle cx=\"2667\" cy=\"2408\" r=\"24\" fill=\"#FFF8D2\"/></g></svg>",
+  "totalSvgChars": 12473,
+  "svgTruncated": false
+}

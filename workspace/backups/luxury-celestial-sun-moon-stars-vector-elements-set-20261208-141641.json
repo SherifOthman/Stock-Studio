@@ -1,0 +1,961 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:16:41.329Z",
+  "project": {
+    "id": "doc_mx8w1nyd_jax0",
+    "name": "Luxury_Celestial_Sun_Moon_Stars_Vector_Elements_Set",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF6EE",
+    "isPattern": false,
+    "updatedAt": 1796383106273,
+    "updatedAtIso": "2026-12-04T11:18:26.273Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 17,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Row1_Sun_Moon_Stars_Celestial",
+        "name": "Hero_Row1_Sun_Moon_Stars_Celestial",
+        "childCount": 4
+      },
+      {
+        "id": "Hero_Row2_MoonPhases_Eye_Comet",
+        "name": "Hero_Row2_MoonPhases_Eye_Comet",
+        "childCount": 4
+      },
+      {
+        "id": "Hero_Row3_Planet_Sparkles_Eclipse",
+        "name": "Hero_Row3_Planet_Sparkles_Eclipse",
+        "childCount": 4
+      }
+    ],
+    "dominantColors": [
+      "#CFA041",
+      "#16223A",
+      "#FAF5EC",
+      "#FFFDF9",
+      "#F7DF92",
+      "#B8872B",
+      "#F2E9DA",
+      "#966A1A"
+    ],
+    "svgCharLength": 12153
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF6EE"
+  },
+  "layerCount": 17,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Celestial_Showcase_Hairlines"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E5DAC8",
+        "#FFFDF9",
+        "#FAF5EC",
+        "#F2E9DA"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Celestial_Showcase_Hairlines",
+      "name": "Celestial Showcase Hairlines",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E5DAC8"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Hero_Row1_Sun_Moon_Stars_Celestial",
+      "name": "Hero_Row1_Sun_Moon_Stars_Celestial",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Celestial_01_Radiant_Sunburst",
+        "Celestial_02_Crescent_Moon_Hanging_Star",
+        "Celestial_03_Ornate_North_Star",
+        "Celestial_04_Twin_Crescent_Halo"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2658,
+        "originY": 580
+      },
+      "colors": [
+        "#B8872B",
+        "#FFFDF9",
+        "#CFA041",
+        "#16223A",
+        "#FAF5EC",
+        "#F7DF92",
+        "#966A1A",
+        "#253657",
+        "#0F182B"
+      ],
+      "elementCount": 40
+    },
+    {
+      "id": "Celestial_01_Radiant_Sunburst",
+      "name": "Celestial 01 Radiant Sunburst",
+      "parentId": "Hero_Row1_Sun_Moon_Stars_Celestial",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 867,
+        "y": 580,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B8872B",
+        "#FFFDF9",
+        "#F7DF92",
+        "#CFA041",
+        "#966A1A"
+      ],
+      "elementCount": 19
+    },
+    {
+      "id": "Celestial_02_Crescent_Moon_Hanging_Star",
+      "name": "Celestial 02 Crescent Moon Hanging Star",
+      "parentId": "Hero_Row1_Sun_Moon_Stars_Celestial",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2067,
+        "y": 580,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA041",
+        "#16223A",
+        "#253657",
+        "#0F182B",
+        "#F7DF92",
+        "#966A1A"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Celestial_03_Ornate_North_Star",
+      "name": "Celestial 03 Ornate North Star",
+      "parentId": "Hero_Row1_Sun_Moon_Stars_Celestial",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3267,
+        "y": 580,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA041",
+        "#16223A",
+        "#FAF5EC",
+        "#F7DF92",
+        "#966A1A",
+        "#253657",
+        "#0F182B"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Celestial_04_Twin_Crescent_Halo",
+      "name": "Celestial 04 Twin Crescent Halo",
+      "parentId": "Hero_Row1_Sun_Moon_Stars_Celestial",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4467,
+        "y": 580,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA041",
+        "#16223A",
+        "#F7DF92",
+        "#966A1A",
+        "#253657",
+        "#0F182B"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Hero_Row2_MoonPhases_Eye_Comet",
+      "name": "Hero_Row2_MoonPhases_Eye_Comet",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Celestial_05_Moon_Phases_Strip",
+        "Celestial_06_Mystic_Eye_Rays",
+        "Celestial_07_Shooting_Comet_Star",
+        "Celestial_08_Diamond_Starburst_Frame"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2573,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA041",
+        "#16223A",
+        "#FAF5EC",
+        "#B8872B",
+        "#F7DF92",
+        "#966A1A",
+        "#253657",
+        "#0F182B"
+      ],
+      "elementCount": 45
+    },
+    {
+      "id": "Celestial_05_Moon_Phases_Strip",
+      "name": "Celestial 05 Moon Phases Strip",
+      "parentId": "Hero_Row2_MoonPhases_Eye_Comet",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 867,
+        "y": 1500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA041",
+        "#16223A",
+        "#FAF5EC",
+        "#F7DF92",
+        "#966A1A",
+        "#253657",
+        "#0F182B"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "Celestial_06_Mystic_Eye_Rays",
+      "name": "Celestial 06 Mystic Eye Rays",
+      "parentId": "Hero_Row2_MoonPhases_Eye_Comet",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2067,
+        "y": 1500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA041",
+        "#FAF5EC",
+        "#16223A",
+        "#253657",
+        "#0F182B",
+        "#F7DF92",
+        "#966A1A"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Celestial_07_Shooting_Comet_Star",
+      "name": "Celestial 07 Shooting Comet Star",
+      "parentId": "Hero_Row2_MoonPhases_Eye_Comet",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3267,
+        "y": 1500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#16223A",
+        "#CFA041",
+        "#F7DF92",
+        "#966A1A"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Celestial_08_Diamond_Starburst_Frame",
+      "name": "Celestial 08 Diamond Starburst Frame",
+      "parentId": "Hero_Row2_MoonPhases_Eye_Comet",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4467,
+        "y": 1500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA041",
+        "#16223A",
+        "#B8872B",
+        "#253657",
+        "#0F182B",
+        "#F7DF92",
+        "#966A1A"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Hero_Row3_Planet_Sparkles_Eclipse",
+      "name": "Hero_Row3_Planet_Sparkles_Eclipse",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Celestial_09_Orbital_Saturn_Planet",
+        "Celestial_10_Sparkle_Cluster_Trio",
+        "Celestial_11_Eclipse_Sun_And_Moon",
+        "Celestial_12_Sacred_Arch_Celestial_Crest"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2648.56,
+        "originY": 2410
+      },
+      "colors": [
+        "#CFA041",
+        "#F7DF92",
+        "#16223A",
+        "#FAF5EC",
+        "#253657",
+        "#0F182B",
+        "#966A1A"
+      ],
+      "elementCount": 32
+    },
+    {
+      "id": "Celestial_09_Orbital_Saturn_Planet",
+      "name": "Celestial 09 Orbital Saturn Planet",
+      "parentId": "Hero_Row3_Planet_Sparkles_Eclipse",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 867,
+        "y": 2420,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA041",
+        "#F7DF92",
+        "#16223A",
+        "#253657",
+        "#0F182B",
+        "#966A1A"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Celestial_10_Sparkle_Cluster_Trio",
+      "name": "Celestial 10 Sparkle Cluster Trio",
+      "parentId": "Hero_Row3_Planet_Sparkles_Eclipse",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2067,
+        "y": 2420,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#16223A",
+        "#CFA041",
+        "#F7DF92",
+        "#966A1A",
+        "#253657",
+        "#0F182B"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Celestial_11_Eclipse_Sun_And_Moon",
+      "name": "Celestial 11 Eclipse Sun And Moon",
+      "parentId": "Hero_Row3_Planet_Sparkles_Eclipse",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3267,
+        "y": 2420,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA041",
+        "#FAF5EC",
+        "#F7DF92",
+        "#966A1A",
+        "#253657",
+        "#0F182B"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "Celestial_12_Sacred_Arch_Celestial_Crest",
+      "name": "Celestial 12 Sacred Arch Celestial Crest",
+      "parentId": "Hero_Row3_Planet_Sparkles_Eclipse",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4467,
+        "y": 2420,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFA041",
+        "#16223A",
+        "#FAF5EC",
+        "#F7DF92",
+        "#966A1A",
+        "#253657",
+        "#0F182B"
+      ],
+      "elementCount": 7
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Celestial_Showcase_Hairlines",
+      "name": "Celestial Showcase Hairlines",
+      "x": 280,
+      "y": 180,
+      "width": 4774,
+      "height": 2640,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row1_Sun_Moon_Stars_Celestial",
+      "name": "Hero_Row1_Sun_Moon_Stars_Celestial",
+      "x": 625,
+      "y": 336,
+      "width": 4066,
+      "height": 488,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Celestial_01_Radiant_Sunburst",
+      "name": "Celestial 01 Radiant Sunburst",
+      "x": 625,
+      "y": 338,
+      "width": 484,
+      "height": 484,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Celestial_02_Crescent_Moon_Hanging_Star",
+      "name": "Celestial 02 Crescent Moon Hanging Star",
+      "x": 1878,
+      "y": 370,
+      "width": 382,
+      "height": 433,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Celestial_03_Ornate_North_Star",
+      "name": "Celestial 03 Ornate North Star",
+      "x": 3023,
+      "y": 336,
+      "width": 488,
+      "height": 488,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Celestial_04_Twin_Crescent_Halo",
+      "name": "Celestial 04 Twin Crescent Halo",
+      "x": 4243,
+      "y": 354,
+      "width": 448,
+      "height": 452,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row2_MoonPhases_Eye_Comet",
+      "name": "Hero_Row2_MoonPhases_Eye_Comet",
+      "x": 447,
+      "y": 1242,
+      "width": 4252,
+      "height": 516,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Celestial_05_Moon_Phases_Strip",
+      "name": "Celestial 05 Moon Phases Strip",
+      "x": 447,
+      "y": 1332,
+      "width": 840,
+      "height": 336,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Celestial_06_Mystic_Eye_Rays",
+      "name": "Celestial 06 Mystic Eye Rays",
+      "x": 1831,
+      "y": 1276,
+      "width": 472,
+      "height": 448,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Celestial_07_Shooting_Comet_Star",
+      "name": "Celestial 07 Shooting Comet Star",
+      "x": 3039,
+      "y": 1292,
+      "width": 454,
+      "height": 422,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Celestial_08_Diamond_Starburst_Frame",
+      "name": "Celestial 08 Diamond Starburst Frame",
+      "x": 4235,
+      "y": 1242,
+      "width": 464,
+      "height": 516,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row3_Planet_Sparkles_Eclipse",
+      "name": "Hero_Row3_Planet_Sparkles_Eclipse",
+      "x": 622,
+      "y": 2164,
+      "width": 4053,
+      "height": 492,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Celestial_09_Orbital_Saturn_Planet",
+      "name": "Celestial 09 Orbital Saturn Planet",
+      "x": 622,
+      "y": 2258,
+      "width": 490,
+      "height": 324,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Celestial_10_Sparkle_Cluster_Trio",
+      "name": "Celestial 10 Sparkle Cluster Trio",
+      "x": 1853,
+      "y": 2212,
+      "width": 430,
+      "height": 414,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Celestial_11_Eclipse_Sun_And_Moon",
+      "name": "Celestial 11 Eclipse Sun And Moon",
+      "x": 3031,
+      "y": 2184,
+      "width": 472,
+      "height": 472,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Celestial_12_Sacred_Arch_Celestial_Crest",
+      "name": "Celestial 12 Sacred Arch Celestial Crest",
+      "x": 4259,
+      "y": 2164,
+      "width": 416,
+      "height": 470,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Celestial_Showcase_Hairlines",
+        "x": 280,
+        "y": 180,
+        "width": 4774,
+        "height": 2640,
+        "right": 5054,
+        "bottom": 2820,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Row1_Sun_Moon_Stars_Celestial",
+        "x": 625,
+        "y": 336,
+        "width": 4066,
+        "height": 488,
+        "right": 4691,
+        "bottom": 824,
+        "cx": 2658,
+        "cy": 580
+      },
+      {
+        "id": "Celestial_01_Radiant_Sunburst",
+        "x": 625,
+        "y": 338,
+        "width": 484,
+        "height": 484,
+        "right": 1109,
+        "bottom": 822,
+        "cx": 867,
+        "cy": 580
+      },
+      {
+        "id": "Celestial_02_Crescent_Moon_Hanging_Star",
+        "x": 1878,
+        "y": 370,
+        "width": 382,
+        "height": 433,
+        "right": 2260,
+        "bottom": 803,
+        "cx": 2069,
+        "cy": 587
+      },
+      {
+        "id": "Celestial_03_Ornate_North_Star",
+        "x": 3023,
+        "y": 336,
+        "width": 488,
+        "height": 488,
+        "right": 3511,
+        "bottom": 824,
+        "cx": 3267,
+        "cy": 580
+      },
+      {
+        "id": "Celestial_04_Twin_Crescent_Halo",
+        "x": 4243,
+        "y": 354,
+        "width": 448,
+        "height": 452,
+        "right": 4691,
+        "bottom": 806,
+        "cx": 4467,
+        "cy": 580
+      },
+      {
+        "id": "Hero_Row2_MoonPhases_Eye_Comet",
+        "x": 447,
+        "y": 1242,
+        "width": 4252,
+        "height": 516,
+        "right": 4699,
+        "bottom": 1758,
+        "cx": 2573,
+        "cy": 1500
+      },
+      {
+        "id": "Celestial_05_Moon_Phases_Strip",
+        "x": 447,
+        "y": 1332,
+        "width": 840,
+        "height": 336,
+        "right": 1287,
+        "bottom": 1668,
+        "cx": 867,
+        "cy": 1500
+      },
+      {
+        "id": "Celestial_06_Mystic_Eye_Rays",
+        "x": 1831,
+        "y": 1276,
+        "width": 472,
+        "height": 448,
+        "right": 2303,
+        "bottom": 1724,
+        "cx": 2067,
+        "cy": 1500
+      },
+      {
+        "id": "Celestial_07_Shooting_Comet_Star",
+        "x": 3039,
+        "y": 1292,
+        "width": 454,
+        "height": 422,
+        "right": 3493,
+        "bottom": 1714,
+        "cx": 3266,
+        "cy": 1503
+      },
+      {
+        "id": "Celestial_08_Diamond_Starburst_Frame",
+        "x": 4235,
+        "y": 1242,
+        "width": 464,
+        "height": 516,
+        "right": 4699,
+        "bottom": 1758,
+        "cx": 4467,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Row3_Planet_Sparkles_Eclipse",
+        "x": 622,
+        "y": 2164,
+        "width": 4053,
+        "height": 492,
+        "right": 4675,
+        "bottom": 2656,
+        "cx": 2649,
+        "cy": 2410
+      },
+      {
+        "id": "Celestial_09_Orbital_Saturn_Planet",
+        "x": 622,
+        "y": 2258,
+        "width": 490,
+        "height": 324,
+        "right": 1112,
+        "bottom": 2582,
+        "cx": 867,
+        "cy": 2420
+      },
+      {
+        "id": "Celestial_10_Sparkle_Cluster_Trio",
+        "x": 1853,
+        "y": 2212,
+        "width": 430,
+        "height": 414,
+        "right": 2283,
+        "bottom": 2626,
+        "cx": 2068,
+        "cy": 2419
+      },
+      {
+        "id": "Celestial_11_Eclipse_Sun_And_Moon",
+        "x": 3031,
+        "y": 2184,
+        "width": 472,
+        "height": 472,
+        "right": 3503,
+        "bottom": 2656,
+        "cx": 3267,
+        "cy": 2420
+      },
+      {
+        "id": "Celestial_12_Sacred_Arch_Celestial_Crest",
+        "x": 4259,
+        "y": 2164,
+        "width": 416,
+        "height": 470,
+        "right": 4675,
+        "bottom": 2634,
+        "cx": 4467,
+        "cy": 2399
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Celestial_09_Orbital_Saturn_Planet",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.72\") on <path> in Celestial_09_Orbital_Saturn_Planet. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Celestial_09_Orbital_Saturn_Planet",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.6\") on <path> in Celestial_09_Orbital_Saturn_Planet. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "2 critical blockers",
+    "checkedAt": 1796732201316,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 2,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 4,
+    "checkedLayerCount": 17,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 17 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"cel_bg_g\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFDF9\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#FAF5EC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F2E9DA\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"cel_gold_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F7DF92\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#CFA041\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#966A1A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"cel_ink_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#253657\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0F182B\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#cel_bg_g)\"/><g id=\"Celestial_Showcase_Hairlines\" fill=\"none\" stroke=\"#E5DAC8\" stroke-width=\"2.5\" data-name=\"Celestial Showcase Hairlines\"><line x1=\"1467\" y1=\"180\" x2=\"1467\" y2=\"2820\"/><line x1=\"2667\" y1=\"180\" x2=\"2667\" y2=\"2820\"/><line x1=\"3867\" y1=\"180\" x2=\"3867\" y2=\"2820\"/><line x1=\"280\" y1=\"1040\" x2=\"5054\" y2=\"1040\"/><line x1=\"280\" y1=\"1960\" x2=\"5054\" y2=\"1960\"/></g></g>\n<g id=\"Hero_Row1_Sun_Moon_Stars_Celestial\" data-name=\"Hero_Row1_Sun_Moon_Stars_Celestial\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2658\" data-vm-oy=\"580\"><g id=\"Celestial_01_Radiant_Sunburst\" transform=\"translate(867,580)\" data-name=\"Celestial 01 Radiant Sunburst\"><g fill=\"url(#cel_gold_g)\"><polygon points=\"0,-242 18,-126 -18,-126\"/><polygon points=\"0,242 18,126 -18,126\"/><polygon points=\"242,0 126,18 126,-18\"/><polygon points=\"-242,0 -126,18 -126,-18\"/><polygon points=\"171,-171 102,-78 78,-102\"/><polygon points=\"-171,171 -102,78 -78,102\"/><polygon points=\"171,171 78,102 102,78\"/><polygon points=\"-171,-171 -78,-102 -102,-78\"/></g><g stroke=\"#B8872B\" stroke-width=\"5\" stroke-linecap=\"round\"><line x1=\"82\" y1=\"-198\" x2=\"52\" y2=\"-126\"/><line x1=\"198\" y1=\"-82\" x2=\"126\" y2=\"-52\"/><line x1=\"198\" y1=\"82\" x2=\"126\" y2=\"52\"/><line x1=\"82\" y1=\"198\" x2=\"52\" y2=\"126\"/><line x1=\"-82\" y1=\"198\" x2=\"-52\" y2=\"126\"/><line x1=\"-198\" y1=\"82\" x2=\"-126\" y2=\"52\"/><line x1=\"-198\" y1=\"-82\" x2=\"-126\" y2=\"-52\"/><line x1=\"-82\" y1=\"-198\" x2=\"-52\" y2=\"-126\"/></g><circle cx=\"0\" cy=\"0\" r=\"102\" fill=\"url(#cel_gold_g)\"/><circle cx=\"0\" cy=\"0\" r=\"82\" fill=\"none\" stroke=\"#FFFDF9\" stroke-width=\"5\"/><polygon points=\"0,-54 12,-12 54,0 12,12 0,54 -12,12 -54,0 -12,-12\" fill=\"#FFFDF9\"/></g><g id=\"Celestial_02_Crescent_Moon_Hanging_Star\" transform=\"translate(2067,580)\" data-name=\"Celestial 02 Crescent Moon Hanging Star\"><path d=\"M56,-208 C-62,-224 -174,-138 -188,-18 C-202,102 -116,210 6,222 C74,228 136,202 178,156 C126,174 68,166 22,128 C-46,72 -58,-30 -4,-102 C18,-132 48,-154 84,-166 C74,-184 66,-196 56,-208 Z\" fill=\"url(#cel_ink_g)\"/><line x1=\"84\" y1=\"-166\" x2=\"84\" y2=\"-32\" stroke=\"#CFA041\" stroke-width=\"4.5\"/><polygon points=\"84,-32 100,12 144,28 100,44 84,88 68,44 24,28 68,12\" fill=\"url(#cel_gold_g)\"/><circle cx=\"152\" cy=\"-78\" r=\"10\" fill=\"#CFA041\"/><circle cx=\"186\" cy=\"-14\" r=\"7\" fill=\"#16223A\"/><circle cx=\"144\" cy=\"112\" r=\"8\" fill=\"#CFA041\"/></g><g id=\"Celestial_03_Ornate_North_Star\" transform=\"translate(3267,580)\" data-name=\"Celestial 03 Ornate North Star\"><circle cx=\"0\" cy=\"0\" r=\"172\" fill=\"none\" stroke=\"#CFA041\" stroke-width=\"3.5\" stroke-dasharray=\"10 10\"/><circle cx=\"0\" cy=\"0\" r=\"118\" fill=\"none\" stroke=\"#16223A\" stroke-width=\"3\"/><polygon points=\"0,-244 28,-28 244,0 28,28 0,244 -28,28 -244,0 -28,-28\" fill=\"url(#cel_gold_g)\"/><polygon points=\"118,-118 22,0 118,118 0,22 -118,118 -22,0 -118,-118 0,-22\" fill=\"url(#cel_ink_g)\"/><polygon points=\"0,-164 16,-16 164,0 16,16 0,164 -16,16 -164,0 -16,-16\" fill=\"#FAF5EC\"/><circle cx=\"0\" cy=\"0\" r=\"22\" fill=\"url(#cel_gold_g)\"/></g><g id=\"Celestial_04_Twin_Crescent_Halo\" transform=\"translate(4467,580)\" data-name=\"Celestial 04 Twin Crescent Halo\"><circle cx=\"0\" cy=\"0\" r=\"178\" fill=\"none\" stroke=\"#CFA041\" stroke-width=\"4.5\"/><circle cx=\"0\" cy=\"0\" r=\"154\" fill=\"none\" stroke=\"#16223A\" stroke-width=\"3\"/><path d=\"M-24,-154 A154,154 0 0,0 -24,154 A118,140 0 0,1 -24,-154 Z\" fill=\"url(#cel_gold_g)\"/><path d=\"M24,-154 A154,154 0 0,1 24,154 A118,140 0 0,0 24,-154 Z\" fill=\"url(#cel_ink_g)\"/><polygon points=\"0,-78 14,-14 78,0 14,14 0,78 -14,14 -78,0 -14,-14\" fill=\"url(#cel_gold_g)\"/><circle cx=\"0\" cy=\"-214\" r=\"12\" fill=\"#16223A\"/><circle cx=\"0\" cy=\"214\" r=\"12\" fill=\"#CFA041\"/><circle cx=\"-214\" cy=\"0\" r=\"10\" fill=\"#CFA041\"/><circle cx=\"214\" cy=\"0\" r=\"10\" fill=\"#16223A\"/></g></g><g id=\"Hero_Row2_MoonPhases_Eye_Comet\" data-name=\"Hero_Row2_MoonPhases_Eye_Comet\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2573\" data-vm-oy=\"1500\"><g id=\"Celestial_05_Moon_Phases_Strip\" transform=\"translate(867,1500)\" data-name=\"Celestial 05 Moon Phases Strip\"><line x1=\"-420\" y1=\"0\" x2=\"420\" y2=\"0\" stroke=\"#CFA041\" stroke-width=\"4\"/><circle cx=\"0\" cy=\"0\" r=\"78\" fill=\"url(#cel_gold_g)\"/><circle cx=\"0\" cy=\"0\" r=\"96\" fill=\"none\" stroke=\"#16223A\" stroke-width=\"3.5\" stroke-dasharray=\"8 8\"/><g transform=\"translate(-186,0)\"><circle cx=\"0\" cy=\"0\" r=\"58\" fill=\"#FAF5EC\" stroke=\"#16223A\" stroke-width=\"4\"/><path d=\"M0,-58 A58,58 0 0,1 0,58 A24,58 0 0,1 0,-58 Z\" fill=\"url(#cel_ink_g)\"/></g><g transform=\"translate(186,0)\"><circle cx=\"0\" cy=\"0\" r=\"58\" fill=\"#FAF5EC\" stroke=\"#16223A\" stroke-width=\"4\"/><path d=\"M0,-58 A58,58 0 0,0 0,58 A24,58 0 0,0 0,-58 Z\" fill=\"url(#cel_ink_g)\"/></g><g transform=\"translate(-342,0)\"><path d=\"M22,-48 A52,52 0 1,0 22,48 A36,48 0 0,1 22,-48 Z\" fill=\"url(#cel_gold_g)\"/></g><g transform=\"translate(342,0)\"><path d=\"M-22,-48 A52,52 0 1,1 -22,48 A36,48 0 0,0 -22,-48 Z\" fill=\"url(#cel_gold_g)\"/></g><polygon points=\"0,-168 10,-138 40,-128 10,-118 0,-88 -10,-118 -40,-128 -10,-138\" fill=\"#16223A\"/><polygon points=\"0,88 10,118 40,128 10,138 0,168 -10,138 -40,128 -10,118\" fill=\"#16223A\"/></g><g id=\"Celestial_06_Mystic_Eye_Rays\" transform=\"translate(2067,1500)\" data-name=\"Celestial 06 Mystic Eye Rays\"><g stroke=\"#CFA041\" stroke-width=\"5.5\" stroke-linecap=\"round\"><line x1=\"0\" y1=\"-224\" x2=\"0\" y2=\"-136\"/><line x1=\"-68\" y1=\"-206\" x2=\"-42\" y2=\"-128\"/><line x1=\"68\" y1=\"-206\" x2=\"42\" y2=\"-128\"/><line x1=\"-132\" y1=\"-168\" x2=\"-84\" y2=\"-104\"/><line x1=\"132\" y1=\"-168\" x2=\"84\" y2=\"-104\"/><line x1=\"0\" y1=\"224\" x2=\"0\" y2=\"136\"/><line x1=\"-68\" y1=\"206\" x2=\"-42\" y2=\"128\"/><line x1=\"68\" y1=\"206\" x2=\"42\" y2=\"128\"/><line x1=\"-132\" y1=\"168\" x2=\"-84\" y2=\"104\"/><line x1=\"132\" y1=\"168\" x2=\"84\" y2=\"104\"/></g><path d=\"M-236,0 C-152,-132 152,-132 236,0 C152,132 -152,132 -236,0 Z\" fill=\"#FAF5EC\" stroke=\"#16223A\" stroke-width=\"11\" stroke-linejoin=\"round\"/><circle cx=\"0\" cy=\"0\" r=\"86\" fill=\"url(#cel_ink_g)\"/><circle cx=\"0\" cy=\"0\" r=\"68\" fill=\"none\" stroke=\"#CFA041\" stroke-width=\"4\"/><polygon points=\"0,-54 12,-12 54,0 12,12 0,54 -12,12 -54,0 -12,-12\" fill=\"url(#cel_gold_g)\"/><circle cx=\"0\" cy=\"0\" r=\"12\" fill=\"#FAF5EC\"/></g><g id=\"Celestial_07_Shooting_Comet_Star\" transform=\"translate(3267,1500)\" data-name=\"Celestial 07 Shooting Comet Star\"><path d=\"M-212,174 C-112,86 -16,12 106,-78 C16,28 -78,124 -174,212 Z\" fill=\"url(#cel_gold_g)\"/><path d=\"M-228,118 C-146,52 -58,-8 58,-92\" fill=\"none\" stroke=\"#16223A\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M-126,214 C-42,136 28,62 114,-36\" fill=\"none\" stroke=\"#CFA041\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-dasharray=\"18 14\"/><polygon points=\"116,-208 136,-118 226,-98 136,-78 116,12 96,-78 6,-98 96,-118\" fill=\"url(#cel_gold_g)\"/><polygon points=\"116,-156 126,-108 174,-98 126,-88 116,-40 106,-88 58,-98 106,-108\" fill=\"#16223A\"/><circle cx=\"-38\" cy=\"-84\" r=\"12\" fill=\"#CFA041\"/><circle cx=\"28\" cy=\"96\" r=\"10\" fill=\"#16223A\"/></g><g id=\"Celestial_08_Diamond_Starburst_Frame\" transform=\"translate(4467,1500)\" data-name=\"Celestial 08 Diamond Starburst Frame\"><polygon points=\"0,-244 218,0 0,244 -218,0\" fill=\"none\" stroke=\"#CFA041\" stroke-width=\"6\"/><polygon points=\"0,-206 184,0 0,206 -184,0\" fill=\"none\" stroke=\"#16223A\" stroke-width=\"3.5\"/><g stroke=\"#B8872B\" stroke-width=\"4.5\" stroke-linecap=\"round\"><line x1=\"0\" y1=\"-156\" x2=\"0\" y2=\"156\"/><line x1=\"-138\" y1=\"0\" x2=\"138\" y2=\"0\"/><line x1=\"-96\" y1=\"-96\" x2=\"96\" y2=\"96\"/><line x1=\"96\" y1=\"-96\" x2=\"-96\" y2=\"96\"/></g><circle cx=\"0\" cy=\"0\" r=\"56\" fill=\"url(#cel_ink_g)\"/><polygon points=\"0,-42 10,-10 42,0 10,10 0,42 -10,10 -42,0 -10,-10\" fill=\"url(#cel_gold_g)\"/><circle cx=\"0\" cy=\"-244\" r=\"14\" fill=\"#16223A\"/><circle cx=\"0\" cy=\"244\" r=\"14\" fill=\"#16223A\"/><circle cx=\"-218\" cy=\"0\" r=\"14\" fill=\"#CFA041\"/><circle cx=\"218\" cy=\"0\" r=\"14\" fill=\"#CFA041\"/></g></g><g id=\"Hero_Row3_Planet_Sparkles_Eclipse\" data-name=\"Hero_Row3_Planet_Sparkles_Eclipse\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2648.56\" data-vm-oy=\"2410\"><g id=\"Celestial_09_Orbital_Saturn_Planet\" transform=\"translate(867,2420)\" data-name=\"Celestial 09 Orbital Saturn Planet\"><ellipse cx=\"0\" cy=\"0\" rx=\"236\" ry=\"72\" transform=\"rotate(-24)\" fill=\"none\" stroke=\"#CFA041\" stroke-width=\"14\"/><circle cx=\"0\" cy=\"0\" r=\"118\" fill=\"url(#cel_ink_g)\"/><path d=\"M-112,-34 C-42,-16 42,-44 110,-46\" fill=\"none\" stroke=\"#CFA041\" stroke-width=\"5\" opacity=\"0.72\"/><path d=\"M-116,24 C-38,44 48,14 114,12\" fill=\"none\" stroke=\"#CFA041\" stroke-width=\"4\" opacity=\"0.6\"/><path d=\"M-216,96 A236,72 -24 0,0 216,-96\" fill=\"none\" stroke=\"#F7DF92\" stroke-width=\"14\" stroke-linecap=\"round\"/><polygon points=\"178,-146 188,-118 216,-108 188,-98 178,-70 168,-98 140,-108 168,-118\" fill=\"url(#cel_gold_g)\"/><circle cx=\"-178\" cy=\"-124\" r=\"12\" fill=\"#CFA041\"/><circle cx=\"152\" cy=\"136\" r=\"10\" fill=\"#16223A\"/></g><g id=\"Celestial_10_Sparkle_Cluster_Trio\" transform=\"translate(2067,2420)\" data-name=\"Celestial 10 Sparkle Cluster Trio\"><polygon points=\"-46,-208 -22,-64 122,-40 -22,-16 -46,128 -70,-16 -214,-40 -70,-64\" fill=\"url(#cel_gold_g)\"/><polygon points=\"134,-184 148,-116 216,-102 148,-88 134,-20 120,-88 52,-102 120,-116\" fill=\"url(#cel_ink_g)\"/><polygon points=\"116,42 132,108 198,124 132,140 116,206 100,140 34,124 100,108\" fill=\"url(#cel_gold_g)\"/><circle cx=\"-164\" cy=\"128\" r=\"16\" fill=\"#16223A\"/><circle cx=\"-116\" cy=\"176\" r=\"10\" fill=\"#CFA041\"/><circle cx=\"28\" cy=\"-188\" r=\"10\" fill=\"#CFA041\"/></g><g id=\"Celestial_11_Eclipse_Sun_And_Moon\" transform=\"translate(3267,2420)\" data-name=\"Celestial 11 Eclipse Sun And Moon\"><g stroke=\"#CFA041\" stroke-width=\"6\" stroke-linecap=\"round\"><line x1=\"0\" y1=\"-236\" x2=\"0\" y2=\"-168\"/><line x1=\"0\" y1=\"236\" x2=\"0\" y2=\"168\"/><line x1=\"-236\" y1=\"0\" x2=\"-168\" y2=\"0\"/><line x1=\"236\" y1=\"0\" x2=\"168\" y2=\"0\"/><line x1=\"-166\" y1=\"-166\" x2=\"-118\" y2=\"-118\"/><line x1=\"166\" y1=\"-166\" x2=\"118\" y2=\"-118\"/><line x1=\"-166\" y1=\"166\" x2=\"-118\" y2=\"118\"/><line x1=\"166\" y1=\"166\" x2=\"118\" y2=\"118\"/></g><circle cx=\"0\" cy=\"0\" r=\"142\" fill=\"url(#cel_gold_g)\"/><circle cx=\"38\" cy=\"-14\" r=\"118\" fill=\"url(#cel_ink_g)\"/><polygon points=\"38,-68 50,-26 92,-14 50,-2 38,40 26,-2 -16,-14 26,-26\" fill=\"#FAF5EC\"/></g><g id=\"Celestial_12_Sacred_Arch_Celestial_Crest\" transform=\"translate(4467,2420)\" data-name=\"Celestial 12 Sacred Arch Celestial Crest\"><path d=\"M-168,214 L-168,-44 A168,168 0 0,1 168,-44 L168,214 Z\" fill=\"none\" stroke=\"#CFA041\" stroke-width=\"6.5\"/><path d=\"M-142,190 L-142,-44 A142,142 0 0,1 142,-44 L142,190 Z\" fill=\"none\" stroke=\"#16223A\" stroke-width=\"3.5\"/><circle cx=\"0\" cy=\"-46\" r=\"78\" fill=\"url(#cel_gold_g)\"/><path d=\"M-86,104 A98,98 0 0,0 86,104 A82,66 0 0,1 -86,104 Z\" fill=\"url(#cel_ink_g)\"/><polygon points=\"0,-98 11,-57 52,-46 11,-35 0,6 -11,-35 -52,-46 -11,-57\" fill=\"#FAF5EC\"/><line x1=\"-208\" y1=\"214\" x2=\"208\" y2=\"214\" stroke=\"#16223A\" stroke-width=\"6\" stroke-linecap=\"round\"/><circle cx=\"0\" cy=\"-242\" r=\"14\" fill=\"url(#cel_gold_g)\"/></g></g></svg>",
+  "totalSvgChars": 12153,
+  "svgTruncated": false
+}

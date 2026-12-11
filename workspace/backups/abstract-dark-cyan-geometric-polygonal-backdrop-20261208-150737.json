@@ -1,0 +1,615 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:07:37.797Z",
+  "project": {
+    "id": "doc_mx88g75b_vf5n",
+    "name": "Abstract_Dark_Cyan_Geometric_Polygonal_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#071426",
+    "isPattern": false,
+    "updatedAt": 1796574888584,
+    "updatedAtIso": "2026-12-06T16:34:48.584Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 9,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_LowPoly_Geometric_Facets",
+        "name": "Hero_LowPoly_Geometric_Facets",
+        "childCount": 3
+      },
+      {
+        "id": "FG_Tech_Nodes_And_CopyAccents",
+        "name": "FG_Tech_Nodes_And_CopyAccents",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#2D7599",
+      "#38BDF8",
+      "#0284C7",
+      "#22D3EE",
+      "#081A33",
+      "#14B8A6",
+      "#E0F7FA",
+      "#67E8F9"
+    ],
+    "svgCharLength": 7229
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#071426"
+  },
+  "layerCount": 9,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Subtle_Tech_Dot_Grid_TL"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E4470",
+        "#0E2C52",
+        "#081A33",
+        "#040C1A"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Subtle_Tech_Dot_Grid_TL",
+      "name": "Subtle Tech Dot Grid TL",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E4470"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Hero_LowPoly_Geometric_Facets",
+      "name": "Hero_LowPoly_Geometric_Facets",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Right_Crystal_Mesh_Facets",
+        "BottomLeft_Subtle_Shards",
+        "Polygonal_Wireframe_Edges"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F2D54",
+        "#164278",
+        "#1D5A9E",
+        "#0A1F3D",
+        "#123E70",
+        "#19528E",
+        "#0E2E57",
+        "#0EA5E9",
+        "#0284C7",
+        "#0B2344",
+        "#0E4B63",
+        "#0B2E4F",
+        "#14699C",
+        "#0D7A8C",
+        "#114C82",
+        "#081C38",
+        "#103863",
+        "#0A2347",
+        "#14568A",
+        "#0D3C66",
+        "#0D2C54",
+        "#081A33",
+        "#0B264A",
+        "#081E3B",
+        "#0E345E",
+        "#0A2447",
+        "#124B75",
+        "#2D7599",
+        "#1A4B84",
+        "#0C2445",
+        "#38BDF8",
+        "#14B8A6",
+        "#0F766E"
+      ],
+      "elementCount": 39
+    },
+    {
+      "id": "Right_Crystal_Mesh_Facets",
+      "name": "Right Crystal Mesh Facets",
+      "parentId": "Hero_LowPoly_Geometric_Facets",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F2D54",
+        "#164278",
+        "#1D5A9E",
+        "#0A1F3D",
+        "#123E70",
+        "#19528E",
+        "#0E2E57",
+        "#0EA5E9",
+        "#0284C7",
+        "#0B2344",
+        "#0E4B63",
+        "#0B2E4F",
+        "#14699C",
+        "#0D7A8C",
+        "#114C82",
+        "#081C38",
+        "#103863",
+        "#0A2347",
+        "#14568A",
+        "#0D3C66",
+        "#0D2C54",
+        "#081A33",
+        "#0B264A",
+        "#081E3B",
+        "#1A4B84",
+        "#0C2445",
+        "#38BDF8",
+        "#14B8A6",
+        "#0F766E"
+      ],
+      "elementCount": 27
+    },
+    {
+      "id": "BottomLeft_Subtle_Shards",
+      "name": "BottomLeft Subtle Shards",
+      "parentId": "Hero_LowPoly_Geometric_Facets",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0E345E",
+        "#0A2447",
+        "#124B75"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Polygonal_Wireframe_Edges",
+      "name": "Polygonal Wireframe Edges",
+      "parentId": "Hero_LowPoly_Geometric_Facets",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3984,
+        "originY": 1412
+      },
+      "colors": [
+        "#2D7599"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "FG_Tech_Nodes_And_CopyAccents",
+      "name": "FG_Tech_Nodes_And_CopyAccents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Crisp_Vertex_Nodes",
+        "Left_CopySpace_Brand_Accents"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "lighting",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2585.5,
+        "originY": 1584.5
+      },
+      "colors": [
+        "#E0F7FA",
+        "#38BDF8",
+        "#67E8F9",
+        "#2DD4BF",
+        "#22D3EE",
+        "#14B8A6",
+        "#0284C7",
+        "#083344",
+        "#000000"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "Crisp_Vertex_Nodes",
+      "name": "Crisp Vertex Nodes",
+      "parentId": "FG_Tech_Nodes_And_CopyAccents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E0F7FA",
+        "#38BDF8",
+        "#67E8F9",
+        "#2DD4BF"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Left_CopySpace_Brand_Accents",
+      "name": "Left CopySpace Brand Accents",
+      "parentId": "FG_Tech_Nodes_And_CopyAccents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#22D3EE",
+        "#14B8A6",
+        "#0284C7"
+      ],
+      "elementCount": 4
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_Tech_Dot_Grid_TL",
+      "name": "Subtle Tech Dot Grid TL",
+      "x": 233,
+      "y": 233,
+      "width": 224,
+      "height": 154,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_LowPoly_Geometric_Facets",
+      "name": "Hero_LowPoly_Geometric_Facets",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Right_Crystal_Mesh_Facets",
+      "name": "Right Crystal Mesh Facets",
+      "x": 2280,
+      "y": 0,
+      "width": 3054,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BottomLeft_Subtle_Shards",
+      "name": "BottomLeft Subtle Shards",
+      "x": 0,
+      "y": 2620,
+      "width": 1420,
+      "height": 380,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Polygonal_Wireframe_Edges",
+      "name": "Polygonal Wireframe Edges",
+      "x": 2640,
+      "y": 4,
+      "width": 2688,
+      "height": 2816,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Tech_Nodes_And_CopyAccents",
+      "name": "FG_Tech_Nodes_And_CopyAccents",
+      "x": 240,
+      "y": 480,
+      "width": 4691,
+      "height": 2209,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Crisp_Vertex_Nodes",
+      "name": "Crisp Vertex Nodes",
+      "x": 2971,
+      "y": 550,
+      "width": 1960,
+      "height": 2139,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Left_CopySpace_Brand_Accents",
+      "name": "Left CopySpace Brand Accents",
+      "x": 240,
+      "y": 480,
+      "width": 565,
+      "height": 2004,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Subtle_Tech_Dot_Grid_TL",
+        "x": 233,
+        "y": 233,
+        "width": 224,
+        "height": 154,
+        "right": 457,
+        "bottom": 387,
+        "cx": 345,
+        "cy": 310
+      },
+      {
+        "id": "Hero_LowPoly_Geometric_Facets",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Right_Crystal_Mesh_Facets",
+        "x": 2280,
+        "y": 0,
+        "width": 3054,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 3807,
+        "cy": 1500
+      },
+      {
+        "id": "BottomLeft_Subtle_Shards",
+        "x": 0,
+        "y": 2620,
+        "width": 1420,
+        "height": 380,
+        "right": 1420,
+        "bottom": 3000,
+        "cx": 710,
+        "cy": 2810
+      },
+      {
+        "id": "Polygonal_Wireframe_Edges",
+        "x": 2640,
+        "y": 4,
+        "width": 2688,
+        "height": 2816,
+        "right": 5328,
+        "bottom": 2820,
+        "cx": 3984,
+        "cy": 1412
+      },
+      {
+        "id": "FG_Tech_Nodes_And_CopyAccents",
+        "x": 240,
+        "y": 480,
+        "width": 4691,
+        "height": 2209,
+        "right": 4931,
+        "bottom": 2689,
+        "cx": 2586,
+        "cy": 1585
+      },
+      {
+        "id": "Crisp_Vertex_Nodes",
+        "x": 2971,
+        "y": 550,
+        "width": 1960,
+        "height": 2139,
+        "right": 4931,
+        "bottom": 2689,
+        "cx": 3951,
+        "cy": 1620
+      },
+      {
+        "id": "Left_CopySpace_Brand_Accents",
+        "x": 240,
+        "y": 480,
+        "width": 565,
+        "height": 2004,
+        "right": 805,
+        "bottom": 2484,
+        "cx": 523,
+        "cy": 1482
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Tech_Nodes_And_CopyAccents",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Tech_Nodes_And_CopyAccents. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Tech_Nodes_And_CopyAccents",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Tech_Nodes_And_CopyAccents. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Tech_Nodes_And_CopyAccents",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Tech_Nodes_And_CopyAccents. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Tech_Nodes_And_CopyAccents",
+        "elementTag": "circle",
+        "elementIndex": 3,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Tech_Nodes_And_CopyAccents. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "4 critical blockers",
+    "checkedAt": 1796735257784,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 4,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 9,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 9 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"poly_navy_bg\" cx=\"3900\" cy=\"1450\" r=\"3600\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0E2C52\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#081A33\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#040C1A\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"poly_cyan_hi\" x1=\"3600\" y1=\"200\" x2=\"5200\" y2=\"1400\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#38BDF8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0284C7\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"poly_teal_mid\" x1=\"3200\" y1=\"900\" x2=\"4900\" y2=\"2300\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#14B8A6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0F766E\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"poly_blue_deep\" x1=\"2800\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#1A4B84\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0C2445\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"poly_node_glow_Screen\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#E0F7FA\" stop-opacity=\"1\"/><stop offset=\"32%\" stop-color=\"#22D3EE\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#083344\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#poly_navy_bg)\"/><g id=\"Subtle_Tech_Dot_Grid_TL\" fill=\"#1E4470\" data-name=\"Subtle Tech Dot Grid TL\"><circle cx=\"240\" cy=\"240\" r=\"7\"/><circle cx=\"310\" cy=\"240\" r=\"7\"/><circle cx=\"380\" cy=\"240\" r=\"7\"/><circle cx=\"450\" cy=\"240\" r=\"7\"/><circle cx=\"240\" cy=\"310\" r=\"7\"/><circle cx=\"310\" cy=\"310\" r=\"7\"/><circle cx=\"380\" cy=\"310\" r=\"7\"/><circle cx=\"450\" cy=\"310\" r=\"7\"/><circle cx=\"240\" cy=\"380\" r=\"7\"/><circle cx=\"310\" cy=\"380\" r=\"7\"/><circle cx=\"380\" cy=\"380\" r=\"7\"/><circle cx=\"450\" cy=\"380\" r=\"7\"/></g></g>\n<g id=\"Hero_LowPoly_Geometric_Facets\" data-name=\"Hero_LowPoly_Geometric_Facets\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"Right_Crystal_Mesh_Facets\" data-name=\"Right Crystal Mesh Facets\"><polygon points=\"3380,0 4260,0 3820,560\" fill=\"#0F2D54\"/><polygon points=\"4260,0 5334,0 4780,620\" fill=\"#164278\"/><polygon points=\"4260,0 4780,620 3820,560\" fill=\"url(#poly_blue_deep)\"/><polygon points=\"5334,0 5334,880 4780,620\" fill=\"#1D5A9E\"/><polygon points=\"3380,0 3820,560 3260,940\" fill=\"#0A1F3D\"/><polygon points=\"3820,560 4780,620 4360,1240\" fill=\"#123E70\"/><polygon points=\"3820,560 4360,1240 3560,1360\" fill=\"#19528E\"/><polygon points=\"3820,560 3560,1360 3260,940\" fill=\"#0E2E57\"/><polygon points=\"4780,620 5334,880 4920,1480\" fill=\"url(#poly_cyan_hi)\"/><polygon points=\"4780,620 4920,1480 4360,1240\" fill=\"#0EA5E9\"/><polygon points=\"5334,880 5334,1740 4920,1480\" fill=\"#0284C7\"/><polygon points=\"3260,940 3560,1360 2980,1640\" fill=\"#0B2344\"/><polygon points=\"3560,1360 4360,1240 3980,1920\" fill=\"url(#poly_teal_mid)\"/><polygon points=\"3560,1360 3980,1920 3320,2140\" fill=\"#0E4B63\"/><polygon points=\"3560,1360 3320,2140 2980,1640\" fill=\"#0B2E4F\"/><polygon points=\"4360,1240 4920,1480 4560,2160\" fill=\"#14699C\"/><polygon points=\"4360,1240 4560,2160 3980,1920\" fill=\"#0D7A8C\"/><polygon points=\"4920,1480 5334,1740 5334,2420 4560,2160\" fill=\"#114C82\"/><polygon points=\"2980,1640 3320,2140 2640,2560\" fill=\"#081C38\"/><polygon points=\"3320,2140 3980,1920 3640,2680\" fill=\"#103863\"/><polygon points=\"3320,2140 3640,2680 2640,2560\" fill=\"#0A2347\"/><polygon points=\"3980,1920 4560,2160 4260,2820\" fill=\"#14568A\"/><polygon points=\"3980,1920 4260,2820 3640,2680\" fill=\"#0D3C66\"/><polygon points=\"4560,2160 5334,2420 5334,3000 4260,2820\" fill=\"#0D2C54\"/><polygon points=\"2640,2560 3640,2680 3180,3000 2280,3000\" fill=\"#081A33\"/><polygon points=\"3640,2680 4260,2820 4120,3000 3180,3000\" fill=\"#0B264A\"/><polygon points=\"4260,2820 5334,3000 4120,3000\" fill=\"#081E3B\"/></g><g id=\"BottomLeft_Subtle_Shards\" data-name=\"BottomLeft Subtle Shards\"><polygon points=\"0,2660 660,2845 0,3000\" fill=\"#0E345E\"/><polygon points=\"660,2845 1420,3000 0,3000\" fill=\"#0A2447\"/><polygon points=\"0,2660 430,2620 660,2845\" fill=\"#124B75\"/></g><g id=\"Polygonal_Wireframe_Edges\" data-name=\"Polygonal Wireframe Edges\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3984\" data-vm-oy=\"1412\"><polyline points=\"3384,4 3820,560 4780,620 5328,877\" fill=\"none\" stroke=\"#2D7599\" stroke-width=\"2.5\"/><polyline points=\"4256,4 3820,560 3560,1360 3980,1920 4560,2160 5328,2418\" fill=\"none\" stroke=\"#2D7599\" stroke-width=\"2.5\"/><polyline points=\"4780,620 4360,1240 4920,1480 4560,2160 4260,2820 3640,2680 3320,2140 2980,1640 3260,940 3820,560\" fill=\"none\" stroke=\"#2D7599\" stroke-width=\"2.5\"/><line x1=\"3560\" y1=\"1360\" x2=\"4360\" y2=\"1240\" stroke=\"#2D7599\" stroke-width=\"2.5\"/><line x1=\"4360\" y1=\"1240\" x2=\"3980\" y2=\"1920\" stroke=\"#2D7599\" stroke-width=\"2.5\"/><line x1=\"3320\" y1=\"2140\" x2=\"3980\" y2=\"1920\" stroke=\"#2D7599\" stroke-width=\"2.5\"/><line x1=\"3980\" y1=\"1920\" x2=\"3640\" y2=\"2680\" stroke=\"#2D7599\" stroke-width=\"2.5\"/><line x1=\"2980\" y1=\"1640\" x2=\"2640\" y2=\"2560\" stroke=\"#2D7599\" stroke-width=\"2.5\"/><line x1=\"3320\" y1=\"2140\" x2=\"2640\" y2=\"2560\" stroke=\"#2D7599\" stroke-width=\"2.5\"/></g></g><g id=\"FG_Tech_Nodes_And_CopyAccents\" data-name=\"FG_Tech_Nodes_And_CopyAccents\" data-vm-role=\"lighting\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2585.5\" data-vm-oy=\"1584.5\"><circle id=\"Node_Glow_1_Screen\" cx=\"4360\" cy=\"1240\" r=\"145\" fill=\"url(#poly_node_glow_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Node_Glow_2_Screen\" cx=\"3560\" cy=\"1360\" r=\"125\" fill=\"url(#poly_node_glow_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Node_Glow_3_Screen\" cx=\"3980\" cy=\"1920\" r=\"135\" fill=\"url(#poly_node_glow_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Node_Glow_4_Screen\" cx=\"4780\" cy=\"620\" r=\"120\" fill=\"url(#poly_node_glow_Screen)\" style=\"mix-blend-mode: screen\"/><g id=\"Crisp_Vertex_Nodes\" fill=\"#E0F7FA\" data-name=\"Crisp Vertex Nodes\"><circle cx=\"4360\" cy=\"1240\" r=\"16\"/><circle cx=\"3560\" cy=\"1360\" r=\"14\"/><circle cx=\"3980\" cy=\"1920\" r=\"15\"/><circle cx=\"4780\" cy=\"620\" r=\"14\"/><circle cx=\"3820\" cy=\"560\" r=\"10\" fill=\"#38BDF8\"/><circle cx=\"4920\" cy=\"1480\" r=\"11\" fill=\"#67E8F9\"/><circle cx=\"4560\" cy=\"2160\" r=\"11\" fill=\"#38BDF8\"/><circle cx=\"3320\" cy=\"2140\" r=\"10\" fill=\"#2DD4BF\"/><circle cx=\"3640\" cy=\"2680\" r=\"9\" fill=\"#38BDF8\"/><circle cx=\"2980\" cy=\"1640\" r=\"9\" fill=\"#67E8F9\"/></g><g id=\"Left_CopySpace_Brand_Accents\" data-name=\"Left CopySpace Brand Accents\"><rect x=\"240\" y=\"480\" width=\"140\" height=\"14\" rx=\"7\" fill=\"#22D3EE\"/><rect x=\"405\" y=\"480\" width=\"48\" height=\"14\" rx=\"7\" fill=\"#14B8A6\"/><rect x=\"240\" y=\"2470\" width=\"420\" height=\"14\" rx=\"7\" fill=\"#0284C7\"/><rect x=\"685\" y=\"2470\" width=\"120\" height=\"14\" rx=\"7\" fill=\"#22D3EE\"/></g></g></svg>",
+  "totalSvgChars": 7229,
+  "svgTruncated": false
+}

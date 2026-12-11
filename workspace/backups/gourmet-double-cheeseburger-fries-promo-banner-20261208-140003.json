@@ -1,0 +1,537 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:00:03.671Z",
+  "project": {
+    "id": "doc_mxaw53c1_dhcp",
+    "name": "Gourmet_Double_Cheeseburger_Fries_Promo_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#A8121B",
+    "isPattern": false,
+    "updatedAt": 1796573856351,
+    "updatedAtIso": "2026-12-06T16:17:36.351Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 8,
+    "topLevelLayers": [
+      {
+        "id": "BG_Burger_Backdrop",
+        "name": "BG Burger Backdrop",
+        "childCount": 0
+      },
+      {
+        "id": "BG_Wood_Counter",
+        "name": "BG Wood Counter",
+        "childCount": 0
+      },
+      {
+        "id": "Prop_Promo_Badges",
+        "name": "Prop Promo Badges",
+        "childCount": 2
+      },
+      {
+        "id": "Prop_Golden_Fries_Carton",
+        "name": "Prop Golden Fries Carton",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Double_Cheeseburger",
+        "name": "Hero Double Cheeseburger",
+        "childCount": 0
+      },
+      {
+        "id": "Prop_Ketchup_And_Loose_Fries",
+        "name": "Prop Ketchup And Loose Fries",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#FFF7DE",
+      "#FFB81C",
+      "#FFFFFF",
+      "#FFE073",
+      "#8C0A12",
+      "#DE852B",
+      "#B5700A",
+      "#FFF4C2"
+    ],
+    "svgCharLength": 12079
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#A8121B"
+  },
+  "layerCount": 8,
+  "layers": [
+    {
+      "id": "BG_Burger_Backdrop",
+      "name": "BG Burger Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1130
+      },
+      "colors": [
+        "#B3141C",
+        "#8C0B12",
+        "#FFB81C",
+        "#FFF7E2",
+        "#D91B24",
+        "#8C0A12"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "BG_Wood_Counter",
+      "name": "BG Wood Counter",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 2610
+      },
+      "colors": [
+        "#C99C6B",
+        "#B88754",
+        "#9E6A3A",
+        "#F7DFC0",
+        "#E3BC8E",
+        "#A87442"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Prop_Promo_Badges",
+      "name": "Prop Promo Badges",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Prop_Promo_Badges_Part_1",
+        "Prop_Promo_Badges_Part_2"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B5700A",
+        "#FFB81C",
+        "#FFF4C2",
+        "#780910",
+        "#FFF8E8",
+        "#DE852B",
+        "#FFD24C",
+        "#FFFFFF"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Prop_Promo_Badges_Part_1",
+      "name": "Prop Promo Badges Part 1",
+      "parentId": "Prop_Promo_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 150,
+        "y": 1955,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B5700A",
+        "#FFB81C",
+        "#FFF4C2"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Prop_Promo_Badges_Part_2",
+      "name": "Prop Promo Badges Part 2",
+      "parentId": "Prop_Promo_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4680,
+        "y": 740,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#780910",
+        "#FFB81C",
+        "#FFF8E8",
+        "#DE852B"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Prop_Golden_Fries_Carton",
+      "name": "Prop Golden Fries Carton",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B88E63",
+        "#8C0A12",
+        "#F7BA36",
+        "#FFE073",
+        "#F7B32B",
+        "#FFE680",
+        "#F0A51E",
+        "#F5B832",
+        "#FFD452",
+        "#FFD966",
+        "#FFB81C",
+        "#FFF8E8",
+        "#E8242C",
+        "#BD131B",
+        "#87090F"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Hero_Double_Cheeseburger",
+      "name": "Hero Double Cheeseburger",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3470,
+        "originY": 1631
+      },
+      "colors": [
+        "#FAD496",
+        "#46B849",
+        "#85E678",
+        "#361609",
+        "#FFF7C2",
+        "#E32B24",
+        "#FF786B",
+        "#FBD58E",
+        "#FFF7DE",
+        "#875832",
+        "#B8906B",
+        "#FFFFFF",
+        "#F7BA5C",
+        "#DE852B",
+        "#A84F14",
+        "#6E351A",
+        "#4A210F",
+        "#2E1106",
+        "#FFE666",
+        "#FFB81C",
+        "#E68A00"
+      ],
+      "elementCount": 28
+    },
+    {
+      "id": "Prop_Ketchup_And_Loose_Fries",
+      "name": "Prop Ketchup And Loose Fries",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B88E63",
+        "#F7F1E8",
+        "#FFFFFF",
+        "#E32B19",
+        "#FF8F75",
+        "#F7BA36",
+        "#FFE073"
+      ],
+      "elementCount": 7
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Burger_Backdrop",
+      "name": "BG Burger Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 2260,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Wood_Counter",
+      "name": "BG Wood Counter",
+      "x": 0,
+      "y": 2220,
+      "width": 5334,
+      "height": 780,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Promo_Badges",
+      "name": "Prop Promo Badges",
+      "x": 150,
+      "y": 375,
+      "width": 4913,
+      "height": 1915,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Promo_Badges_Part_1",
+      "name": "Prop Promo Badges Part 1",
+      "x": 150,
+      "y": 1950,
+      "width": 1540,
+      "height": 340,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Promo_Badges_Part_2",
+      "name": "Prop Promo Badges Part 2",
+      "x": 4315,
+      "y": 375,
+      "width": 748,
+      "height": 752,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Golden_Fries_Carton",
+      "name": "Prop Golden Fries Carton",
+      "x": 2129,
+      "y": 1229,
+      "width": 586,
+      "height": 1189,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Double_Cheeseburger",
+      "name": "Hero Double Cheeseburger",
+      "x": 2680,
+      "y": 735,
+      "width": 1580,
+      "height": 1792,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Ketchup_And_Loose_Fries",
+      "name": "Prop Ketchup And Loose Fries",
+      "x": 4149,
+      "y": 2143,
+      "width": 641,
+      "height": 393,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Burger_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 2260,
+        "right": 5334,
+        "bottom": 2260,
+        "cx": 2667,
+        "cy": 1130
+      },
+      {
+        "id": "BG_Wood_Counter",
+        "x": 0,
+        "y": 2220,
+        "width": 5334,
+        "height": 780,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2610
+      },
+      {
+        "id": "Prop_Promo_Badges",
+        "x": 150,
+        "y": 375,
+        "width": 4913,
+        "height": 1915,
+        "right": 5063,
+        "bottom": 2290,
+        "cx": 2607,
+        "cy": 1333
+      },
+      {
+        "id": "Prop_Promo_Badges_Part_1",
+        "x": 150,
+        "y": 1950,
+        "width": 1540,
+        "height": 340,
+        "right": 1690,
+        "bottom": 2290,
+        "cx": 920,
+        "cy": 2120
+      },
+      {
+        "id": "Prop_Promo_Badges_Part_2",
+        "x": 4315,
+        "y": 375,
+        "width": 748,
+        "height": 752,
+        "right": 5063,
+        "bottom": 1127,
+        "cx": 4689,
+        "cy": 751
+      },
+      {
+        "id": "Prop_Golden_Fries_Carton",
+        "x": 2129,
+        "y": 1229,
+        "width": 586,
+        "height": 1189,
+        "right": 2715,
+        "bottom": 2418,
+        "cx": 2422,
+        "cy": 1824
+      },
+      {
+        "id": "Hero_Double_Cheeseburger",
+        "x": 2680,
+        "y": 735,
+        "width": 1580,
+        "height": 1792,
+        "right": 4260,
+        "bottom": 2527,
+        "cx": 3470,
+        "cy": 1631
+      },
+      {
+        "id": "Prop_Ketchup_And_Loose_Fries",
+        "x": 4149,
+        "y": 2143,
+        "width": 641,
+        "height": 393,
+        "right": 4790,
+        "bottom": 2536,
+        "cx": 4470,
+        "cy": 2340
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Double_Cheeseburger",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_Double_Cheeseburger. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "infoSummary": {
+      "CLIP_OR_MASK_COMPLEXITY": 2
+    },
+    "compositionHints": [],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796731203623,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 2
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 8,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 8 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs>\n    <linearGradient id=\"bgRed16\" x1=\"1850\" y1=\"0\" x2=\"5334\" y2=\"2300\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#D91B24\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#8C0A12\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"bgWood16\" x1=\"0\" y1=\"2200\" x2=\"0\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#F7DFC0\" stop-opacity=\"1\"/>\n      <stop offset=\"62%\" stop-color=\"#E3BC8E\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#A87442\" stop-opacity=\"1\"/>\n    </linearGradient>\n    \n    \n    \n    <linearGradient id=\"fryBox16\" x1=\"2150\" y1=\"1850\" x2=\"2710\" y2=\"1850\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#E8242C\" stop-opacity=\"1\"/>\n      <stop offset=\"68%\" stop-color=\"#BD131B\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#87090F\" stop-opacity=\"1\"/>\n    </linearGradient>\n    \n    <clipPath id=\"fryOpeningClip16\">\n      <path d=\"M 2060,1150 L 2810,1150 L 2810,1840 C 2640,1920 2220,1920 2060,1840 Z\"/>\n    </clipPath>\n  <linearGradient id=\"bunTop16\" x1=\"3470\" y1=\"740\" x2=\"3470\" y2=\"1360\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#F7BA5C\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#DE852B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#A84F14\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"patty16\" x1=\"2740\" y1=\"1580\" x2=\"4200\" y2=\"1580\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#6E351A\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#4A210F\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#2E1106\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"cheese16\" x1=\"3470\" y1=\"1380\" x2=\"3470\" y2=\"1760\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFE666\" stop-opacity=\"1\"/><stop offset=\"65%\" stop-color=\"#FFB81C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E68A00\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"bgShadow_Multiply\" x1=\"2100\" y1=\"2380\" x2=\"4650\" y2=\"2460\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#875832\" stop-opacity=\"1\"/><stop offset=\"70%\" stop-color=\"#B8906B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient></defs>\n\n  <g id=\"BG_Burger_Backdrop\" data-name=\"BG Burger Backdrop\" data-vm-role=\"backdrop\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1130\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"2260\" fill=\"url(#bgRed16)\"/><g fill=\"#B3141C\"><polygon points=\"3540,1360 2220,0 2640,0\"/><polygon points=\"3540,1360 3180,0 3640,0\"/><polygon points=\"3540,1360 4220,0 4720,0\"/><polygon points=\"3540,1360 5334,240 5334,740\"/><polygon points=\"3540,1360 5334,1240 5334,1740\"/><polygon points=\"3540,1360 2180,1980 2040,1480\"/></g><polygon points=\"0,0 2140,0 1805,2260 0,2260\" fill=\"#8C0B12\"/><polygon points=\"2125,0 2180,0 1845,2260 1790,2260\" fill=\"#FFB81C\"/><polygon points=\"0,0 440,0 0,440\" fill=\"#FFB81C\"/><polygon points=\"0,0 290,0 0,290\" fill=\"#FFF7E2\"/></g>\n\n  <g id=\"BG_Wood_Counter\" data-name=\"BG Wood Counter\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"2610\"><rect x=\"0\" y=\"2220\" width=\"5334\" height=\"780\" fill=\"url(#bgWood16)\"/><line x1=\"8\" y1=\"2425\" x2=\"5326\" y2=\"2425\" stroke=\"#C99C6B\" stroke-width=\"6\"/><line x1=\"8\" y1=\"2595\" x2=\"5326\" y2=\"2595\" stroke=\"#B88754\" stroke-width=\"6\"/><rect x=\"0\" y=\"2765\" width=\"5334\" height=\"235\" fill=\"#9E6A3A\"/></g>\n\n  <g id=\"Prop_Promo_Badges\" data-name=\"Prop Promo Badges\" data-vm-group=\"true\">\n    <g transform=\"translate(150, 1955)\" id=\"Prop_Promo_Badges_Part_1\" data-name=\"Prop Promo Badges Part 1\">\n      <polygon points=\"0,95 165,95 165,335 0,335 52,215\" fill=\"#B5700A\"/>\n      <polygon points=\"1540,95 1375,95 1375,335 1540,335 1488,215\" fill=\"#B5700A\"/>\n      <path d=\"M 115,40 C 480,-20 1060,-20 1425,40 L 1425,280 C 1060,220 480,220 115,280 Z\" fill=\"#FFB81C\"/>\n      <path d=\"M 155,74 C 495,18 1045,18 1385,74\" fill=\"none\" stroke=\"#FFF4C2\" stroke-width=\"8\" stroke-dasharray=\"24 18\"/>\n      <path d=\"M 155,244 C 495,188 1045,188 1385,244\" fill=\"none\" stroke=\"#FFF4C2\" stroke-width=\"8\" stroke-dasharray=\"24 18\"/>\n    </g>\n\n    <g transform=\"translate(4680, 740)\" id=\"Prop_Promo_Badges_Part_2\" data-name=\"Prop Promo Badges Part 2\">\n      <polygon points=\"0,-365 92,-285 215,-315 245,-190 355,-130 305,-10 365,100 250,175 235,300 110,285 10,365 -92,285 -215,315 -245,190 -355,130 -305,10 -365,-100 -250,-175 -235,-300 -110,-285\" fill=\"#780910\" transform=\"translate(18, 22)\"/>\n      <polygon points=\"0,-365 92,-285 215,-315 245,-190 355,-130 305,-10 365,100 250,175 235,300 110,285 10,365 -92,285 -215,315 -245,190 -355,130 -305,10 -365,-100 -250,-175 -235,-300 -110,-285\" fill=\"#FFB81C\"/>\n      <circle cx=\"0\" cy=\"0\" r=\"248\" fill=\"#FFF8E8\"/>\n      <circle cx=\"0\" cy=\"0\" r=\"218\" fill=\"none\" stroke=\"#DE852B\" stroke-width=\"8\" stroke-dasharray=\"20 16\"/>\n    </g>\n\n    <polygon points=\"2560,730 2588,798 2656,826 2588,854 2560,922 2532,854 2464,826 2532,798\" fill=\"#FFD24C\"/>\n    <circle cx=\"2435\" cy=\"1030\" r=\"22\" fill=\"#FFFFFF\"/>\n    <polygon points=\"4440,1310 4464,1368 4522,1392 4464,1416 4440,1474 4416,1416 4358,1392 4416,1368\" fill=\"#FFD24C\"/>\n    <circle cx=\"4355\" cy=\"1515\" r=\"18\" fill=\"#FFFFFF\"/>\n  </g>\n\n  <g id=\"Prop_Golden_Fries_Carton\" data-name=\"Prop Golden Fries Carton\" data-vm-group=\"true\">\n    <ellipse cx=\"2430\" cy=\"2370\" rx=\"285\" ry=\"48\" fill=\"#B88E63\"/>\n    <path d=\"M 2145,1780 C 2280,1705 2580,1705 2715,1780 L 2650,2340 L 2210,2340 Z\" fill=\"#8C0A12\"/>\n\n    <g clip-path=\"url(#fryOpeningClip16)\">\n      <rect x=\"2190\" y=\"1390\" width=\"44\" height=\"510\" rx=\"10\" transform=\"rotate(-14 2212 1645)\" fill=\"#F7BA36\"/>\n      <rect x=\"2250\" y=\"1310\" width=\"46\" height=\"560\" rx=\"10\" transform=\"rotate(-8 2273 1590)\" fill=\"#FFE073\"/>\n      <rect x=\"2325\" y=\"1260\" width=\"48\" height=\"600\" rx=\"10\" transform=\"rotate(-3 2349 1560)\" fill=\"#F7B32B\"/>\n      <rect x=\"2395\" y=\"1230\" width=\"48\" height=\"620\" rx=\"10\" transform=\"rotate(2 2419 1540)\" fill=\"#FFE680\"/>\n      <rect x=\"2465\" y=\"1275\" width=\"46\" height=\"590\" rx=\"10\" transform=\"rotate(6 2488 1570)\" fill=\"#F0A51E\"/>\n      <rect x=\"2535\" y=\"1320\" width=\"46\" height=\"560\" rx=\"10\" transform=\"rotate(11 2558 1600)\" fill=\"#FFE073\"/>\n      <rect x=\"2600\" y=\"1395\" width=\"44\" height=\"510\" rx=\"10\" transform=\"rotate(16 2622 1650)\" fill=\"#F5B832\"/>\n      <rect x=\"2295\" y=\"1365\" width=\"44\" height=\"520\" rx=\"10\" transform=\"rotate(-5 2317 1625)\" fill=\"#FFD452\"/>\n      <rect x=\"2435\" y=\"1340\" width=\"46\" height=\"540\" rx=\"10\" transform=\"rotate(4 2458 1610)\" fill=\"#FFD966\"/>\n    </g>\n\n    <path d=\"M 2145,1785 C 2285,1870 2575,1870 2715,1785 L 2645,2335 C 2635,2375 2225,2375 2215,2335 Z\" fill=\"url(#fryBox16)\"/>\n    <path d=\"M 2145,1785 C 2285,1870 2575,1870 2715,1785 L 2708,1822 C 2570,1905 2290,1905 2152,1822 Z\" fill=\"#FFB81C\"/>\n    <circle cx=\"2430\" cy=\"2110\" r=\"88\" fill=\"#FFB81C\"/>\n    <circle cx=\"2430\" cy=\"2110\" r=\"66\" fill=\"#FFF8E8\"/>\n  </g>\n\n  <g id=\"Hero_Double_Cheeseburger\" data-name=\"Hero Double Cheeseburger\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3470\" data-vm-oy=\"1631\"><ellipse id=\"Burger_Shadow_Multiply\" cx=\"3470\" cy=\"2425\" rx=\"790\" ry=\"102\" fill=\"url(#bgShadow_Multiply)\" style=\"mix-blend-mode: multiply\"/><path d=\"M 2780,2185 L 4160,2185 L 4140,2315 C 4120,2405 3850,2425 3470,2425 C 3090,2425 2820,2405 2800,2315 Z\" fill=\"url(#bunTop16)\"/><path d=\"M 2775,2165 L 4165,2165 L 4160,2215 L 2780,2215 Z\" fill=\"#FAD496\"/><path d=\"M 2690,2115 C 2755,2045 2865,2055 2945,2105 C 3035,2045 3165,2045 3255,2105 C 3355,2045 3585,2045 3685,2105 C 3775,2045 3905,2045 3995,2105 C 4075,2055 4185,2045 4250,2115 C 4255,2175 4145,2210 4035,2195 C 3925,2225 3775,2215 3665,2195 C 3545,2225 3395,2225 3275,2195 C 3165,2215 3015,2225 2905,2195 C 2795,2210 2685,2175 2690,2115 Z\" fill=\"#46B849\"/><path d=\"M 2720,2135 C 2820,2175 2945,2175 3045,2145 C 3165,2185 3345,2185 3470,2155 C 3595,2185 3775,2185 3895,2145 C 3995,2175 4120,2175 4220,2135\" fill=\"none\" stroke=\"#85E678\" stroke-width=\"14\" stroke-linecap=\"round\"/><rect x=\"2735\" y=\"1875\" width=\"1470\" height=\"235\" rx=\"115\" fill=\"url(#patty16)\"/><path d=\"M 2940,1915 L 3035,2065 M 3220,1915 L 3315,2065 M 3560,1915 L 3655,2065 M 3880,1915 L 3975,2065\" fill=\"none\" stroke=\"#361609\" stroke-width=\"18\" stroke-linecap=\"round\"/><path d=\"M 2710,1805 L 4230,1805 L 4215,1875 C 4095,1885 4015,2015 3915,2015 C 3815,2015 3765,1885 3645,1885 C 3535,1885 3485,2085 3385,2085 C 3285,2085 3235,1885 3115,1885 C 2995,1885 2945,1995 2865,1995 C 2795,1995 2745,1885 2710,1875 Z\" fill=\"url(#cheese16)\"/><path d=\"M 3355,2030 C 3375,2058 3400,2058 3415,2030\" fill=\"none\" stroke=\"#FFF7C2\" stroke-width=\"12\" stroke-linecap=\"round\"/><rect x=\"2790\" y=\"1695\" width=\"1360\" height=\"115\" rx=\"52\" fill=\"#E32B24\"/><path d=\"M 2880,1732 L 4060,1732\" fill=\"none\" stroke=\"#FF786B\" stroke-width=\"16\" stroke-linecap=\"round\"/><rect x=\"2735\" y=\"1485\" width=\"1470\" height=\"225\" rx=\"112\" fill=\"url(#patty16)\"/><path d=\"M 2940,1525 L 3035,1675 M 3220,1525 L 3315,1675 M 3560,1525 L 3655,1675 M 3880,1525 L 3975,1675\" fill=\"none\" stroke=\"#361609\" stroke-width=\"18\" stroke-linecap=\"round\"/><path d=\"M 2710,1415 L 4230,1415 L 4215,1485 C 4095,1495 4035,1655 3935,1655 C 3835,1655 3775,1495 3655,1495 C 3545,1495 3495,1735 3395,1735 C 3295,1735 3245,1495 3125,1495 C 3005,1495 2945,1635 2865,1635 C 2795,1635 2745,1495 2710,1485 Z\" fill=\"url(#cheese16)\"/><path d=\"M 3365,1675 C 3385,1705 3410,1705 3425,1675\" fill=\"none\" stroke=\"#FFF7C2\" stroke-width=\"12\" stroke-linecap=\"round\"/><path d=\"M 2690,1365 C 2755,1295 2865,1305 2945,1355 C 3035,1295 3165,1295 3255,1355 C 3355,1295 3585,1295 3685,1355 C 3775,1295 3905,1295 3995,1355 C 4075,1305 4185,1295 4250,1365 C 4255,1425 4145,1455 4035,1440 C 3925,1470 3775,1460 3665,1440 C 3545,1470 3395,1470 3275,1440 C 3165,1460 3015,1470 2905,1440 C 2795,1455 2685,1425 2690,1365 Z\" fill=\"#46B849\"/><path d=\"M 2770,1320 C 2770,920 3045,735 3470,735 C 3895,735 4170,920 4170,1320 C 4170,1360 4020,1375 3470,1375 C 2920,1375 2770,1360 2770,1320 Z\" fill=\"url(#bunTop16)\"/><path d=\"M 2915,1135 C 2955,955 3130,835 3355,815\" fill=\"none\" stroke=\"#FBD58E\" stroke-width=\"46\" stroke-linecap=\"round\"/><ellipse cx=\"3220\" cy=\"915\" rx=\"34\" ry=\"15\" transform=\"rotate(-22 3220 915)\" fill=\"#FFF7DE\"/><ellipse cx=\"3480\" cy=\"865\" rx=\"36\" ry=\"15\" transform=\"rotate(6 3480 865)\" fill=\"#FFF7DE\"/><ellipse cx=\"3725\" cy=\"925\" rx=\"34\" ry=\"15\" transform=\"rotate(24 3725 925)\" fill=\"#FFF7DE\"/><ellipse cx=\"3085\" cy=\"1055\" rx=\"32\" ry=\"14\" transform=\"rotate(-16 3085 1055)\" fill=\"#FFF7DE\"/><ellipse cx=\"3375\" cy=\"1025\" rx=\"34\" ry=\"15\" transform=\"rotate(14 3375 1025)\" fill=\"#FFF7DE\"/><ellipse cx=\"3645\" cy=\"1040\" rx=\"34\" ry=\"15\" transform=\"rotate(-12 3645 1040)\" fill=\"#FFF7DE\"/><ellipse cx=\"3895\" cy=\"1075\" rx=\"32\" ry=\"14\" transform=\"rotate(28 3895 1075)\" fill=\"#FFF7DE\"/><ellipse cx=\"3240\" cy=\"1165\" rx=\"32\" ry=\"14\" transform=\"rotate(-8 3240 1165)\" fill=\"#FFF7DE\"/><ellipse cx=\"3525\" cy=\"1155\" rx=\"34\" ry=\"15\" transform=\"rotate(10 3525 1155)\" fill=\"#FFF7DE\"/><ellipse cx=\"3785\" cy=\"1180\" rx=\"32\" ry=\"14\" transform=\"rotate(-18 3785 1180)\" fill=\"#FFF7DE\"/></g>\n\n  <g id=\"Prop_Ketchup_And_Loose_Fries\" data-name=\"Prop Ketchup And Loose Fries\">\n    <ellipse cx=\"4565\" cy=\"2420\" rx=\"225\" ry=\"44\" fill=\"#B88E63\"/>\n    <path d=\"M 4380,2185 L 4750,2185 L 4710,2405 C 4700,2435 4430,2435 4420,2405 Z\" fill=\"#F7F1E8\"/>\n    <ellipse cx=\"4565\" cy=\"2185\" rx=\"185\" ry=\"42\" fill=\"#FFFFFF\"/>\n    <ellipse cx=\"4565\" cy=\"2188\" rx=\"152\" ry=\"30\" fill=\"#E32B19\"/>\n    <path d=\"M 4465,2182 C 4505,2170 4565,2170 4605,2182\" fill=\"none\" stroke=\"#FF8F75\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n\n    <rect x=\"4150\" y=\"2425\" width=\"245\" height=\"36\" rx=\"10\" transform=\"rotate(-12 4272 2443)\" fill=\"#F7BA36\"/>\n    <rect x=\"4280\" y=\"2485\" width=\"250\" height=\"36\" rx=\"10\" transform=\"rotate(-7 4405 2503)\" fill=\"#FFE073\"/>\n  </g>\n</svg>",
+  "totalSvgChars": 12079,
+  "svgTruncated": false
+}

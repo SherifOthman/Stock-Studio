@@ -1,0 +1,543 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:48:02.048Z",
+  "project": {
+    "id": "doc_mx88vcn2_h85b",
+    "name": "Abstract_Soft_Blue_Teal_Corporate_Wave_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F8FAFD",
+    "isPattern": false,
+    "updatedAt": 1796344179559,
+    "updatedAtIso": "2026-12-04T00:29:39.559Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 7,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Layered_Corporate_Waves",
+        "name": "Hero_Layered_Corporate_Waves",
+        "childCount": 1
+      },
+      {
+        "id": "FG_Minimal_Corporate_Accents",
+        "name": "FG_Minimal_Corporate_Accents",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#14B8A6",
+      "#1E3A8A",
+      "#3B82F6",
+      "#2563EB",
+      "#1D4ED8",
+      "#5EEAD4",
+      "#60A5FA"
+    ],
+    "svgCharLength": 5498
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F8FAFD"
+  },
+  "layerCount": 7,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "TopLeft_Corporate_Dots"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CBD8EC",
+        "#FFFFFF",
+        "#F5F9FF",
+        "#E5EFFA"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "TopLeft_Corporate_Dots",
+      "name": "TopLeft Corporate Dots",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CBD8EC"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Hero_Layered_Corporate_Waves",
+      "name": "Hero_Layered_Corporate_Waves",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Corporate_Wave_Silk_Lines"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#93C5FD",
+        "#60A5FA",
+        "#FFFFFF",
+        "#CCFBF1",
+        "#DBEAFE",
+        "#BFDBFE",
+        "#1E3A8A",
+        "#172554",
+        "#0F172A",
+        "#3B82F6",
+        "#2563EB",
+        "#1D4ED8",
+        "#5EEAD4",
+        "#14B8A6",
+        "#0284C7",
+        "#0EA5E9"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Corporate_Wave_Silk_Lines",
+      "name": "Corporate Wave Silk Lines",
+      "parentId": "Hero_Layered_Corporate_Waves",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#93C5FD",
+        "#60A5FA",
+        "#FFFFFF",
+        "#CCFBF1"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "FG_Minimal_Corporate_Accents",
+      "name": "FG_Minimal_Corporate_Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Frosted_Geometric_Accents",
+        "Left_CopySpace_Brand_Accents"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2537,
+        "originY": 1499.5
+      },
+      "colors": [
+        "#FFFFFF",
+        "#99F6E4",
+        "#60A5FA",
+        "#2DD4BF",
+        "#3B82F6",
+        "#2563EB",
+        "#14B8A6",
+        "#1E3A8A"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Frosted_Geometric_Accents",
+      "name": "Frosted Geometric Accents",
+      "parentId": "FG_Minimal_Corporate_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#99F6E4",
+        "#60A5FA",
+        "#2DD4BF",
+        "#3B82F6"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Left_CopySpace_Brand_Accents",
+      "name": "Left CopySpace Brand Accents",
+      "parentId": "FG_Minimal_Corporate_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2563EB",
+        "#14B8A6",
+        "#1E3A8A"
+      ],
+      "elementCount": 4
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TopLeft_Corporate_Dots",
+      "name": "TopLeft Corporate Dots",
+      "x": 233,
+      "y": 233,
+      "width": 224,
+      "height": 154,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Layered_Corporate_Waves",
+      "name": "Hero_Layered_Corporate_Waves",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Corporate_Wave_Silk_Lines",
+      "name": "Corporate Wave Silk Lines",
+      "x": 2110,
+      "y": 10,
+      "width": 3130,
+      "height": 2980,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Minimal_Corporate_Accents",
+      "name": "FG_Minimal_Corporate_Accents",
+      "x": 240,
+      "y": 490,
+      "width": 4594,
+      "height": 2019,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Frosted_Geometric_Accents",
+      "name": "Frosted Geometric Accents",
+      "x": 3308,
+      "y": 598,
+      "width": 1526,
+      "height": 1578,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Left_CopySpace_Brand_Accents",
+      "name": "Left CopySpace Brand Accents",
+      "x": 240,
+      "y": 490,
+      "width": 585,
+      "height": 2019,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "TopLeft_Corporate_Dots",
+        "x": 233,
+        "y": 233,
+        "width": 224,
+        "height": 154,
+        "right": 457,
+        "bottom": 387,
+        "cx": 345,
+        "cy": 310
+      },
+      {
+        "id": "Hero_Layered_Corporate_Waves",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Corporate_Wave_Silk_Lines",
+        "x": 2110,
+        "y": 10,
+        "width": 3130,
+        "height": 2980,
+        "right": 5240,
+        "bottom": 2990,
+        "cx": 3675,
+        "cy": 1500
+      },
+      {
+        "id": "FG_Minimal_Corporate_Accents",
+        "x": 240,
+        "y": 490,
+        "width": 4594,
+        "height": 2019,
+        "right": 4834,
+        "bottom": 2509,
+        "cx": 2537,
+        "cy": 1500
+      },
+      {
+        "id": "Frosted_Geometric_Accents",
+        "x": 3308,
+        "y": 598,
+        "width": 1526,
+        "height": 1578,
+        "right": 4834,
+        "bottom": 2176,
+        "cx": 4071,
+        "cy": 1387
+      },
+      {
+        "id": "Left_CopySpace_Brand_Accents",
+        "x": 240,
+        "y": 490,
+        "width": 585,
+        "height": 2019,
+        "right": 825,
+        "bottom": 2509,
+        "cx": 533,
+        "cy": 1500
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Corporate_Wave_Silk_Lines",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.68\") on <path> in Corporate_Wave_Silk_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Corporate_Wave_Silk_Lines",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.52\") on <path> in Corporate_Wave_Silk_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Corporate_Wave_Silk_Lines",
+        "elementTag": "path",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.55\") on <path> in Corporate_Wave_Silk_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Corporate_Wave_Silk_Lines",
+        "elementTag": "path",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.72\") on <path> in Corporate_Wave_Silk_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Frosted_Geometric_Accents",
+        "elementTag": "polygon",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.16\") on <polygon> in Frosted_Geometric_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Frosted_Geometric_Accents",
+        "elementTag": "polygon",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.55\") on <polygon> in Frosted_Geometric_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Frosted_Geometric_Accents",
+        "elementTag": "polygon",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.14\") on <polygon> in Frosted_Geometric_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Frosted_Geometric_Accents",
+        "elementTag": "polygon",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.62\") on <polygon> in Frosted_Geometric_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Frosted_Geometric_Accents",
+        "elementTag": "circle",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.72\") on <circle> in Frosted_Geometric_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_10",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Frosted_Geometric_Accents",
+        "elementTag": "circle",
+        "elementIndex": 5,
+        "message": "Banned live transparency (opacity=\"0.75\") on <circle> in Frosted_Geometric_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "10 critical blockers",
+    "checkedAt": 1796737682014,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 10,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 7,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 7 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"corp_wave_bg\" cx=\"1650\" cy=\"1450\" r=\"3500\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#F5F9FF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E5EFFA\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"cw_soft_blue\" x1=\"2800\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#DBEAFE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#BFDBFE\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"cw_navy_g\" x1=\"3300\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#1E3A8A\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#172554\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0F172A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"cw_cobalt_g\" x1=\"3600\" y1=\"0\" x2=\"5334\" y2=\"2800\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#3B82F6\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#2563EB\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1D4ED8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"cw_teal_g\" x1=\"4000\" y1=\"0\" x2=\"5334\" y2=\"2400\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#5EEAD4\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#14B8A6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0284C7\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"cw_bottom_g\" x1=\"0\" y1=\"2650\" x2=\"2300\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#1D4ED8\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#0EA5E9\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#5EEAD4\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#corp_wave_bg)\"/><g id=\"TopLeft_Corporate_Dots\" fill=\"#CBD8EC\" data-name=\"TopLeft Corporate Dots\"><circle cx=\"240\" cy=\"240\" r=\"7\"/><circle cx=\"310\" cy=\"240\" r=\"7\"/><circle cx=\"380\" cy=\"240\" r=\"7\"/><circle cx=\"450\" cy=\"240\" r=\"7\"/><circle cx=\"240\" cy=\"310\" r=\"7\"/><circle cx=\"310\" cy=\"310\" r=\"7\"/><circle cx=\"380\" cy=\"310\" r=\"7\"/><circle cx=\"450\" cy=\"310\" r=\"7\"/><circle cx=\"240\" cy=\"380\" r=\"7\"/><circle cx=\"310\" cy=\"380\" r=\"7\"/><circle cx=\"380\" cy=\"380\" r=\"7\"/><circle cx=\"450\" cy=\"380\" r=\"7\"/></g></g>\n<g id=\"Hero_Layered_Corporate_Waves\" data-name=\"Hero_Layered_Corporate_Waves\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><path d=\"M3180,0 L5334,0 L5334,3000 L2260,3000 C2580,2480 3180,2140 3380,1480 C3580,820 2940,480 3180,0 Z\" fill=\"url(#cw_soft_blue)\"/><path d=\"M3520,0 L5334,0 L5334,3000 L2640,3000 C2980,2420 3560,2060 3740,1420 C3920,780 3280,440 3520,0 Z\" fill=\"url(#cw_navy_g)\"/><path d=\"M3940,0 L5334,0 L5334,3000 L3180,3000 C3520,2400 4120,2020 4260,1360 C4400,720 3740,400 3940,0 Z\" fill=\"url(#cw_cobalt_g)\"/><path d=\"M4460,0 L5334,0 L5334,2560 C4920,2360 4620,1980 4640,1440 C4660,880 4920,460 4460,0 Z\" fill=\"url(#cw_teal_g)\"/><path d=\"M0,2710 C420,2600 960,2680 1480,2840 C1820,2945 2060,2980 2380,3000 L0,3000 Z\" fill=\"url(#cw_bottom_g)\"/><g id=\"Corporate_Wave_Silk_Lines\" fill=\"none\" stroke-linecap=\"round\" data-name=\"Corporate Wave Silk Lines\"><path d=\"M3020,10 C2780,490 3420,830 3220,1490 C3020,2150 2420,2490 2110,2990\" stroke=\"#93C5FD\" stroke-width=\"4.5\" opacity=\"0.68\"/><path d=\"M3110,10 C2870,490 3510,830 3310,1490 C3110,2150 2510,2490 2200,2990\" stroke=\"#60A5FA\" stroke-width=\"3.5\" opacity=\"0.52\"/><path d=\"M3800,10 C3600,410 4260,730 4120,1370 C3980,2030 3380,2410 3040,2990\" stroke=\"#FFFFFF\" stroke-width=\"5\" opacity=\"0.55\"/><path d=\"M4320,10 C4780,470 4520,890 4500,1450 C4480,1990 4780,2370 5240,2590\" stroke=\"#CCFBF1\" stroke-width=\"4.5\" opacity=\"0.72\"/></g></g><g id=\"FG_Minimal_Corporate_Accents\" data-name=\"FG_Minimal_Corporate_Accents\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2537\" data-vm-oy=\"1499.5\"><g id=\"Frosted_Geometric_Accents\" data-name=\"Frosted Geometric Accents\"><polygon points=\"3660,1180 3980,980 4180,1300 3860,1500\" fill=\"#FFFFFF\" opacity=\"0.16\"/><polygon points=\"3660,1180 3980,980 4180,1300 3860,1500\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"4\" opacity=\"0.55\"/><polygon points=\"4340,1880 4620,1705 4795,1985 4515,2160\" fill=\"#FFFFFF\" opacity=\"0.14\"/><polygon points=\"4340,1880 4620,1705 4795,1985 4515,2160\" fill=\"none\" stroke=\"#99F6E4\" stroke-width=\"4\" opacity=\"0.62\"/><circle cx=\"3480\" cy=\"2120\" r=\"56\" fill=\"none\" stroke=\"#60A5FA\" stroke-width=\"6\" opacity=\"0.72\"/><circle cx=\"4360\" cy=\"640\" r=\"42\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"5\" opacity=\"0.75\"/><circle cx=\"3780\" cy=\"660\" r=\"14\" fill=\"#2DD4BF\"/><circle cx=\"3320\" cy=\"1760\" r=\"12\" fill=\"#3B82F6\"/><circle cx=\"4820\" cy=\"1280\" r=\"14\" fill=\"#FFFFFF\"/></g><g id=\"Left_CopySpace_Brand_Accents\" data-name=\"Left CopySpace Brand Accents\"><rect x=\"240\" y=\"490\" width=\"160\" height=\"14\" rx=\"7\" fill=\"#2563EB\"/><rect x=\"425\" y=\"490\" width=\"56\" height=\"14\" rx=\"7\" fill=\"#14B8A6\"/><rect x=\"240\" y=\"2495\" width=\"440\" height=\"14\" rx=\"7\" fill=\"#1E3A8A\"/><rect x=\"705\" y=\"2495\" width=\"120\" height=\"14\" rx=\"7\" fill=\"#14B8A6\"/></g></g></svg>",
+  "totalSvgChars": 5498,
+  "svgTruncated": false
+}

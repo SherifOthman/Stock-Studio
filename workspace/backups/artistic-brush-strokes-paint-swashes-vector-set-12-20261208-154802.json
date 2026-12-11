@@ -1,0 +1,1027 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:48:02.433Z",
+  "project": {
+    "id": "doc_mxatjyag_b9pi",
+    "name": "Artistic_Brush_Strokes_Paint_Swashes_Vector_Set_12",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFFFFF",
+    "isPattern": false,
+    "updatedAt": 1796500755856,
+    "updatedAtIso": "2026-12-05T19:59:15.856Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 17,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Row1_Bold_Headline_Brush_Strokes",
+        "name": "Hero_Row1_Bold_Headline_Brush_Strokes",
+        "childCount": 4
+      },
+      {
+        "id": "Hero_Row2_Textured_DryBrush_Swashes",
+        "name": "Hero_Row2_Textured_DryBrush_Swashes",
+        "childCount": 4
+      },
+      {
+        "id": "Hero_Row3_Organic_Paint_Patches_And_Marks",
+        "name": "Hero_Row3_Organic_Paint_Patches_And_Marks",
+        "childCount": 4
+      }
+    ],
+    "dominantColors": [
+      "#1E293B",
+      "#334155",
+      "#0F172A",
+      "#D9A438",
+      "#E88B6E",
+      "#487D66",
+      "#6DA38B",
+      "#818CF8"
+    ],
+    "svgCharLength": 12277
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFFFFF"
+  },
+  "layerCount": 17,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Brush_Sheet_Grid"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#F1F5F9"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Brush_Sheet_Grid",
+      "name": "Brush Sheet Grid",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F1F5F9"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Hero_Row1_Bold_Headline_Brush_Strokes",
+      "name": "Hero_Row1_Bold_Headline_Brush_Strokes",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Brush_01_Charcoal_Ink_Sweep",
+        "Brush_02_Gold_Foil_Text_Bar",
+        "Brush_03_Terracotta_Double_Stroke",
+        "Brush_04_Sage_Botanical_Swash"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2661,
+        "originY": 576.7
+      },
+      "colors": [
+        "#1E293B",
+        "#334155",
+        "#0F172A",
+        "#FFF4C2",
+        "#8C5E10",
+        "#D9A438",
+        "#E5B64B",
+        "#C95A3C",
+        "#E88B6E",
+        "#8CC2A9",
+        "#487D66",
+        "#6DA38B",
+        "#F7DF8A",
+        "#A67216",
+        "#B84B30",
+        "#D96B4C",
+        "#274E3E"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "Brush_01_Charcoal_Ink_Sweep",
+      "name": "Brush 01 Charcoal Ink Sweep",
+      "parentId": "Hero_Row1_Bold_Headline_Brush_Strokes",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 760,
+        "y": 580,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E293B",
+        "#334155",
+        "#0F172A"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Brush_02_Gold_Foil_Text_Bar",
+      "name": "Brush 02 Gold Foil Text Bar",
+      "parentId": "Hero_Row1_Bold_Headline_Brush_Strokes",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2031,
+        "y": 580,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF4C2",
+        "#8C5E10",
+        "#D9A438",
+        "#E5B64B",
+        "#F7DF8A",
+        "#A67216"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Brush_03_Terracotta_Double_Stroke",
+      "name": "Brush 03 Terracotta Double Stroke",
+      "parentId": "Hero_Row1_Bold_Headline_Brush_Strokes",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3303,
+        "y": 580,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C95A3C",
+        "#E88B6E",
+        "#B84B30",
+        "#D96B4C"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Brush_04_Sage_Botanical_Swash",
+      "name": "Brush 04 Sage Botanical Swash",
+      "parentId": "Hero_Row1_Bold_Headline_Brush_Strokes",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4574,
+        "y": 580,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#8CC2A9",
+        "#487D66",
+        "#6DA38B",
+        "#274E3E"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Hero_Row2_Textured_DryBrush_Swashes",
+      "name": "Hero_Row2_Textured_DryBrush_Swashes",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Brush_05_Indigo_DryBrush_Streak",
+        "Brush_06_Rose_Soft_Watercolor_Patch",
+        "Brush_07_Teal_Calligraphic_Slash",
+        "Brush_08_Mustard_Highlighter_Bar"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2666.5,
+        "originY": 1502.93
+      },
+      "colors": [
+        "#818CF8",
+        "#F472B6",
+        "#F9A8D4",
+        "#EC4899",
+        "#0F766E",
+        "#2DD4BF",
+        "#FEF08A",
+        "#D97706",
+        "#312E81",
+        "#4F46E5",
+        "#BE185D",
+        "#115E59",
+        "#14B8A6",
+        "#5EEAD4",
+        "#F59E0B",
+        "#FDE047"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "Brush_05_Indigo_DryBrush_Streak",
+      "name": "Brush_05_Indigo_DryBrush_Streak",
+      "parentId": "Hero_Row2_Textured_DryBrush_Swashes",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 760,
+        "y": 1500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 0,
+        "originY": 0
+      },
+      "colors": [
+        "#818CF8",
+        "#312E81",
+        "#4F46E5"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Brush_06_Rose_Soft_Watercolor_Patch",
+      "name": "Brush_06_Rose_Soft_Watercolor_Patch",
+      "parentId": "Hero_Row2_Textured_DryBrush_Swashes",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2031,
+        "y": 1500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 0,
+        "originY": 0
+      },
+      "colors": [
+        "#F472B6",
+        "#F9A8D4",
+        "#EC4899",
+        "#BE185D"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Brush_07_Teal_Calligraphic_Slash",
+      "name": "Brush 07 Teal Calligraphic Slash",
+      "parentId": "Hero_Row2_Textured_DryBrush_Swashes",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3303,
+        "y": 1500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -6,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F766E",
+        "#2DD4BF",
+        "#115E59",
+        "#14B8A6",
+        "#5EEAD4"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Brush_08_Mustard_Highlighter_Bar",
+      "name": "Brush_08_Mustard_Highlighter_Bar",
+      "parentId": "Hero_Row2_Textured_DryBrush_Swashes",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4574,
+        "y": 1500,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 0,
+        "originY": 0
+      },
+      "colors": [
+        "#FEF08A",
+        "#D97706",
+        "#F59E0B",
+        "#FDE047"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Hero_Row3_Organic_Paint_Patches_And_Marks",
+      "name": "Hero_Row3_Organic_Paint_Patches_And_Marks",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Brush_09_Crimson_Enso_Paint_Circle",
+        "Brush_10_Lavender_Cross_Hatch_Patch",
+        "Brush_11_Navy_Curved_Underline_Swash",
+        "Brush_12_Bronze_Wide_Brush_Banner"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2776.8,
+        "originY": 2431.51
+      },
+      "colors": [
+        "#E11D48",
+        "#9F1239",
+        "#A78BFA",
+        "#8B5CF6",
+        "#3B82F6",
+        "#1E3A8A",
+        "#F4CFA4",
+        "#3B1406",
+        "#FB7185",
+        "#C4B5FD",
+        "#5B21B6",
+        "#172554",
+        "#D97736",
+        "#9A411A",
+        "#5C220B"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Brush_09_Crimson_Enso_Paint_Circle",
+      "name": "Brush 09 Crimson Enso Paint Circle",
+      "parentId": "Hero_Row3_Organic_Paint_Patches_And_Marks",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 760,
+        "y": 2420,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E11D48",
+        "#9F1239",
+        "#FB7185"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Brush_10_Lavender_Cross_Hatch_Patch",
+      "name": "Brush_10_Lavender_Cross_Hatch_Patch",
+      "parentId": "Hero_Row3_Organic_Paint_Patches_And_Marks",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2031,
+        "y": 2420,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 0,
+        "originY": 0
+      },
+      "colors": [
+        "#A78BFA",
+        "#8B5CF6",
+        "#C4B5FD",
+        "#5B21B6"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Brush_11_Navy_Curved_Underline_Swash",
+      "name": "Brush_11_Navy_Curved_Underline_Swash",
+      "parentId": "Hero_Row3_Organic_Paint_Patches_And_Marks",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3303,
+        "y": 2420,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 0,
+        "originY": 0
+      },
+      "colors": [
+        "#3B82F6",
+        "#1E3A8A",
+        "#172554"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Brush_12_Bronze_Wide_Brush_Banner",
+      "name": "Brush 12 Bronze Wide Brush Banner",
+      "parentId": "Hero_Row3_Organic_Paint_Patches_And_Marks",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4574,
+        "y": 2420,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F4CFA4",
+        "#3B1406",
+        "#D97736",
+        "#9A411A",
+        "#5C220B"
+      ],
+      "elementCount": 3
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Brush_Sheet_Grid",
+      "name": "Brush Sheet Grid",
+      "x": 160,
+      "y": 140,
+      "width": 5014,
+      "height": 2720,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row1_Bold_Headline_Brush_Strokes",
+      "name": "Hero_Row1_Bold_Headline_Brush_Strokes",
+      "x": 252,
+      "y": 421,
+      "width": 4818,
+      "height": 311,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Brush_01_Charcoal_Ink_Sweep",
+      "name": "Brush 01 Charcoal Ink Sweep",
+      "x": 252,
+      "y": 445,
+      "width": 1015,
+      "height": 283,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Brush_02_Gold_Foil_Text_Bar",
+      "name": "Brush 02 Gold Foil Text Bar",
+      "x": 1533,
+      "y": 459,
+      "width": 995,
+      "height": 251,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Brush_03_Terracotta_Double_Stroke",
+      "name": "Brush 03 Terracotta Double Stroke",
+      "x": 2811,
+      "y": 421,
+      "width": 984,
+      "height": 304,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Brush_04_Sage_Botanical_Swash",
+      "name": "Brush 04 Sage Botanical Swash",
+      "x": 4083,
+      "y": 434,
+      "width": 987,
+      "height": 298,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row2_Textured_DryBrush_Swashes",
+      "name": "Hero_Row2_Textured_DryBrush_Swashes",
+      "x": 263,
+      "y": 1321,
+      "width": 4807,
+      "height": 369,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Brush_05_Indigo_DryBrush_Streak",
+      "name": "Brush_05_Indigo_DryBrush_Streak",
+      "x": 263,
+      "y": 1392,
+      "width": 993,
+      "height": 270,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Brush_06_Rose_Soft_Watercolor_Patch",
+      "name": "Brush_06_Rose_Soft_Watercolor_Patch",
+      "x": 1541,
+      "y": 1345,
+      "width": 988,
+      "height": 303,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Brush_07_Teal_Calligraphic_Slash",
+      "name": "Brush 07 Teal Calligraphic Slash",
+      "x": 2797,
+      "y": 1321,
+      "width": 1013,
+      "height": 369,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Brush_08_Mustard_Highlighter_Bar",
+      "name": "Brush_08_Mustard_Highlighter_Bar",
+      "x": 4080,
+      "y": 1390,
+      "width": 990,
+      "height": 262,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row3_Organic_Paint_Patches_And_Marks",
+      "name": "Hero_Row3_Organic_Paint_Patches_And_Marks",
+      "x": 492,
+      "y": 2174,
+      "width": 4570,
+      "height": 516,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Brush_09_Crimson_Enso_Paint_Circle",
+      "name": "Brush 09 Crimson Enso Paint Circle",
+      "x": 492,
+      "y": 2174,
+      "width": 548,
+      "height": 516,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Brush_10_Lavender_Cross_Hatch_Patch",
+      "name": "Brush_10_Lavender_Cross_Hatch_Patch",
+      "x": 1528,
+      "y": 2247,
+      "width": 999,
+      "height": 343,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Brush_11_Navy_Curved_Underline_Swash",
+      "name": "Brush_11_Navy_Curved_Underline_Swash",
+      "x": 2803,
+      "y": 2303,
+      "width": 984,
+      "height": 302,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Brush_12_Bronze_Wide_Brush_Banner",
+      "name": "Brush 12 Bronze Wide Brush Banner",
+      "x": 4088,
+      "y": 2255,
+      "width": 974,
+      "height": 328,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Brush_Sheet_Grid",
+        "x": 160,
+        "y": 140,
+        "width": 5014,
+        "height": 2720,
+        "right": 5174,
+        "bottom": 2860,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Row1_Bold_Headline_Brush_Strokes",
+        "x": 252,
+        "y": 421,
+        "width": 4818,
+        "height": 311,
+        "right": 5070,
+        "bottom": 732,
+        "cx": 2661,
+        "cy": 577
+      },
+      {
+        "id": "Brush_01_Charcoal_Ink_Sweep",
+        "x": 252,
+        "y": 445,
+        "width": 1015,
+        "height": 283,
+        "right": 1267,
+        "bottom": 728,
+        "cx": 760,
+        "cy": 587
+      },
+      {
+        "id": "Brush_02_Gold_Foil_Text_Bar",
+        "x": 1533,
+        "y": 459,
+        "width": 995,
+        "height": 251,
+        "right": 2528,
+        "bottom": 710,
+        "cx": 2031,
+        "cy": 585
+      },
+      {
+        "id": "Brush_03_Terracotta_Double_Stroke",
+        "x": 2811,
+        "y": 421,
+        "width": 984,
+        "height": 304,
+        "right": 3795,
+        "bottom": 725,
+        "cx": 3303,
+        "cy": 573
+      },
+      {
+        "id": "Brush_04_Sage_Botanical_Swash",
+        "x": 4083,
+        "y": 434,
+        "width": 987,
+        "height": 298,
+        "right": 5070,
+        "bottom": 732,
+        "cx": 4577,
+        "cy": 583
+      },
+      {
+        "id": "Hero_Row2_Textured_DryBrush_Swashes",
+        "x": 263,
+        "y": 1321,
+        "width": 4807,
+        "height": 369,
+        "right": 5070,
+        "bottom": 1690,
+        "cx": 2667,
+        "cy": 1506
+      },
+      {
+        "id": "Brush_05_Indigo_DryBrush_Streak",
+        "x": 263,
+        "y": 1392,
+        "width": 993,
+        "height": 270,
+        "right": 1256,
+        "bottom": 1662,
+        "cx": 760,
+        "cy": 1527
+      },
+      {
+        "id": "Brush_06_Rose_Soft_Watercolor_Patch",
+        "x": 1541,
+        "y": 1345,
+        "width": 988,
+        "height": 303,
+        "right": 2529,
+        "bottom": 1648,
+        "cx": 2035,
+        "cy": 1497
+      },
+      {
+        "id": "Brush_07_Teal_Calligraphic_Slash",
+        "x": 2797,
+        "y": 1321,
+        "width": 1013,
+        "height": 369,
+        "right": 3810,
+        "bottom": 1690,
+        "cx": 3304,
+        "cy": 1506
+      },
+      {
+        "id": "Brush_08_Mustard_Highlighter_Bar",
+        "x": 4080,
+        "y": 1390,
+        "width": 990,
+        "height": 262,
+        "right": 5070,
+        "bottom": 1652,
+        "cx": 4575,
+        "cy": 1521
+      },
+      {
+        "id": "Hero_Row3_Organic_Paint_Patches_And_Marks",
+        "x": 492,
+        "y": 2174,
+        "width": 4570,
+        "height": 516,
+        "right": 5062,
+        "bottom": 2690,
+        "cx": 2777,
+        "cy": 2432
+      },
+      {
+        "id": "Brush_09_Crimson_Enso_Paint_Circle",
+        "x": 492,
+        "y": 2174,
+        "width": 548,
+        "height": 516,
+        "right": 1040,
+        "bottom": 2690,
+        "cx": 766,
+        "cy": 2432
+      },
+      {
+        "id": "Brush_10_Lavender_Cross_Hatch_Patch",
+        "x": 1528,
+        "y": 2247,
+        "width": 999,
+        "height": 343,
+        "right": 2527,
+        "bottom": 2590,
+        "cx": 2028,
+        "cy": 2419
+      },
+      {
+        "id": "Brush_11_Navy_Curved_Underline_Swash",
+        "x": 2803,
+        "y": 2303,
+        "width": 984,
+        "height": 302,
+        "right": 3787,
+        "bottom": 2605,
+        "cx": 3295,
+        "cy": 2454
+      },
+      {
+        "id": "Brush_12_Bronze_Wide_Brush_Banner",
+        "x": 4088,
+        "y": 2255,
+        "width": 974,
+        "height": 328,
+        "right": 5062,
+        "bottom": 2583,
+        "cx": 4575,
+        "cy": 2419
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Brush_02_Gold_Foil_Text_Bar",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in Brush_02_Gold_Foil_Text_Bar. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Brush_02_Gold_Foil_Text_Bar",
+        "elementTag": "path",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.28\") on <path> in Brush_02_Gold_Foil_Text_Bar. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Brush_03_Terracotta_Double_Stroke",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.86\") on <path> in Brush_03_Terracotta_Double_Stroke. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Brush_04_Sage_Botanical_Swash",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.72\") on <path> in Brush_04_Sage_Botanical_Swash. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Brush_07_Teal_Calligraphic_Slash",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in Brush_07_Teal_Calligraphic_Slash. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Brush_07_Teal_Calligraphic_Slash",
+        "elementTag": "path",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.75\") on <path> in Brush_07_Teal_Calligraphic_Slash. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Brush_08_Mustard_Highlighter_Bar",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in Brush_08_Mustard_Highlighter_Bar. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Brush_12_Bronze_Wide_Brush_Banner",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.44\") on <path> in Brush_12_Bronze_Wide_Brush_Banner. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Brush_12_Bronze_Wide_Brush_Banner",
+        "elementTag": "path",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.34\") on <path> in Brush_12_Bronze_Wide_Brush_Banner. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "9 critical blockers",
+    "checkedAt": 1796737682389,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 9,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 4,
+    "checkedLayerCount": 17,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 17 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"br_ink_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#0F172A\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#1E293B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#334155\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"br_gold_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F7DF8A\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#D9A438\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#A67216\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"br_terra_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#B84B30\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#D96B4C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E88B6E\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"br_sage_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#274E3E\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#487D66\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#6DA38B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"br_ind_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#312E81\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#4F46E5\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#818CF8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"br_rose_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F9A8D4\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#EC4899\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#BE185D\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"br_teal_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#115E59\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#14B8A6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#5EEAD4\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"br_must_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#D97706\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#F59E0B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FDE047\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"br_red_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FB7185\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#E11D48\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#9F1239\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"br_lav_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#C4B5FD\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#8B5CF6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#5B21B6\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"br_navy_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#3B82F6\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#1E3A8A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#172554\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"br_brz_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#D97736\" stop-opacity=\"1\"/><stop offset=\"54%\" stop-color=\"#9A411A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#5C220B\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#FFFFFF\"/><g id=\"Brush_Sheet_Grid\" stroke=\"#F1F5F9\" stroke-width=\"2.5\" data-name=\"Brush Sheet Grid\"><line x1=\"1396\" y1=\"140\" x2=\"1396\" y2=\"2860\"/><line x1=\"2667\" y1=\"140\" x2=\"2667\" y2=\"2860\"/><line x1=\"3938\" y1=\"140\" x2=\"3938\" y2=\"2860\"/><line x1=\"160\" y1=\"1040\" x2=\"5174\" y2=\"1040\"/><line x1=\"160\" y1=\"1960\" x2=\"5174\" y2=\"1960\"/></g></g>\n<g id=\"Hero_Row1_Bold_Headline_Brush_Strokes\" data-name=\"Hero_Row1_Bold_Headline_Brush_Strokes\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2661\" data-vm-oy=\"576.7\"><g id=\"Brush_01_Charcoal_Ink_Sweep\" transform=\"translate(760,580)\" data-name=\"Brush 01 Charcoal Ink Sweep\"><path d=\"M-478,-52 C-386,-94 -244,-118 -86,-106 C86,-92 264,-116 426,-88 C472,-80 512,-52 486,-22 C442,-16 498,14 468,46 C428,88 308,118 148,112 C-36,104 -238,122 -412,96 C-474,86 -512,56 -474,26 C-424,18 -518,-18 -478,-52 Z\" fill=\"url(#br_ink_g)\"/><path d=\"M-384,-128 C-212,-142 18,-132 198,-126 C118,-112 -184,-104 -384,-128 Z\" fill=\"#1E293B\"/><path d=\"M-196,136 C-22,126 218,144 398,124 C244,154 -48,154 -196,136 Z\" fill=\"#334155\"/><circle cx=\"-494\" cy=\"-98\" r=\"14\" fill=\"#1E293B\"/><circle cx=\"496\" cy=\"96\" r=\"11\" fill=\"#334155\"/><circle cx=\"458\" cy=\"-118\" r=\"9\" fill=\"#0F172A\"/></g><g id=\"Brush_02_Gold_Foil_Text_Bar\" transform=\"translate(2031,580)\" data-name=\"Brush 02 Gold Foil Text Bar\"><path d=\"M-488,-76 C-342,-124 -116,-112 96,-118 C274,-122 414,-108 492,-64 C462,-42 512,-12 478,24 C456,48 492,76 446,96 C322,134 114,116 -108,124 C-296,130 -432,108 -496,64 C-464,40 -514,4 -478,-26 C-452,-46 -508,-62 -488,-76 Z\" fill=\"url(#br_gold_g)\"/><path d=\"M-412,-48 C-196,-72 124,-64 388,-46 C148,-36 -184,-34 -412,-48 Z\" fill=\"#FFF4C2\" opacity=\"0.58\"/><path d=\"M-362,56 C-128,44 166,68 418,46 C214,82 -144,78 -362,56 Z\" fill=\"#8C5E10\" opacity=\"0.28\"/><circle cx=\"-486\" cy=\"118\" r=\"12\" fill=\"#D9A438\"/><circle cx=\"482\" cy=\"-106\" r=\"15\" fill=\"#E5B64B\"/></g><g id=\"Brush_03_Terracotta_Double_Stroke\" transform=\"translate(3303,580)\" data-name=\"Brush 03 Terracotta Double Stroke\"><path d=\"M-474,-102 C-312,-142 -64,-124 176,-132 C328,-136 442,-112 486,-66 C452,-42 496,-8 446,16 C312,38 78,26 -146,34 C-312,40 -436,24 -486,-16 C-454,-42 -504,-76 -474,-102 Z\" fill=\"url(#br_terra_g)\"/><path d=\"M-436,8 C-262,-18 22,-8 242,-16 C374,-20 468,6 492,52 C454,78 486,112 426,132 C264,158 -24,136 -228,144 C-366,148 -466,124 -492,82 C-458,58 -484,26 -436,8 Z\" fill=\"#C95A3C\" opacity=\"0.86\"/><path d=\"M-342,-154 C-112,-164 146,-156 346,-146 C168,-138 -142,-136 -342,-154 Z\" fill=\"#E88B6E\"/></g><g id=\"Brush_04_Sage_Botanical_Swash\" transform=\"translate(4574,580)\" data-name=\"Brush 04 Sage Botanical Swash\"><path d=\"M-482,66 C-342,-74 -116,-146 138,-128 C312,-116 442,-58 494,16 C458,42 496,86 442,118 C362,64 236,22 86,14 C-116,4 -304,58 -422,152 C-474,146 -508,104 -482,66 Z\" fill=\"url(#br_sage_g)\"/><path d=\"M-388,-28 C-196,-146 98,-178 366,-112 C126,-144 -158,-112 -388,-28 Z\" fill=\"#8CC2A9\" opacity=\"0.72\"/><circle cx=\"-464\" cy=\"-34\" r=\"14\" fill=\"#487D66\"/><circle cx=\"484\" cy=\"-58\" r=\"12\" fill=\"#6DA38B\"/></g></g><g id=\"Hero_Row2_Textured_DryBrush_Swashes\" data-name=\"Hero_Row2_Textured_DryBrush_Swashes\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2666.5\" data-vm-oy=\"1502.93\"><g id=\"Brush_05_Indigo_DryBrush_Streak\" transform=\"translate(760 1500)\" data-name=\"Brush_05_Indigo_DryBrush_Streak\" data-vm-x=\"760\" data-vm-y=\"1500\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"0\" data-vm-oy=\"0\"><path d=\"M-496,-84 C-318,-112 -74,-96 156,-106 C332,-114 446,-96 496,-68 C422,-48 486,-22 448,-4 C274,16 -44,6 -276,18 C-396,24 -468,8 -496,-14 C-436,-34 -506,-62 -496,-84 Z\" fill=\"url(#br_ind_g)\"/><path d=\"M-464,18 C-262,-6 44,12 296,-2 C412,-8 476,12 496,42 C428,66 474,98 416,118 C218,136 -96,122 -334,130 C-432,134 -484,112 -496,86 C-434,66 -494,38 -464,18 Z\" fill=\"url(#br_ind_g)\"/><path d=\"M-384,148 C-144,136 142,154 374,138 C212,168 -164,168 -384,148 Z\" fill=\"#818CF8\"/></g><g id=\"Brush_06_Rose_Soft_Watercolor_Patch\" transform=\"translate(2031 1500)\" data-name=\"Brush_06_Rose_Soft_Watercolor_Patch\" data-vm-x=\"2031\" data-vm-y=\"1500\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"0\" data-vm-oy=\"0\"><path d=\"M-478,-58 C-342,-128 -116,-146 138,-128 C306,-116 446,-88 492,-46 C446,-18 498,16 454,48 C346,104 114,126 -146,118 C-318,112 -442,88 -488,44 C-446,18 -512,-24 -478,-58 Z\" fill=\"url(#br_rose_g)\"/><path d=\"M-386,-132 C-182,-162 84,-164 316,-126 C112,-142 -154,-138 -386,-132 Z\" fill=\"#F472B6\"/><path d=\"M-342,134 C-112,158 176,154 402,112 C164,132 -128,136 -342,134 Z\" fill=\"#F9A8D4\"/><circle cx=\"-476\" cy=\"96\" r=\"14\" fill=\"#EC4899\"/><circle cx=\"486\" cy=\"-94\" r=\"12\" fill=\"#F472B6\"/></g><g id=\"Brush_07_Teal_Calligraphic_Slash\" transform=\"translate(3303,1500) rotate(-6)\" data-name=\"Brush 07 Teal Calligraphic Slash\"><path d=\"M-494,-18 C-342,-92 -128,-132 124,-116 C318,-104 448,-62 496,-14 C462,28 492,68 432,96 C294,148 54,132 -184,122 C-348,114 -458,82 -496,34 C-468,14 -504,-6 -494,-18 Z\" fill=\"url(#br_teal_g)\"/><path d=\"M-426,-116 C-212,-154 78,-156 322,-124 C104,-134 -202,-126 -426,-116 Z\" fill=\"#0F766E\" opacity=\"0.58\"/><path d=\"M-362,138 C-112,162 184,156 412,118 C178,136 -124,142 -362,138 Z\" fill=\"#2DD4BF\" opacity=\"0.75\"/></g><g id=\"Brush_08_Mustard_Highlighter_Bar\" transform=\"translate(4574 1500)\" data-name=\"Brush_08_Mustard_Highlighter_Bar\" data-vm-x=\"4574\" data-vm-y=\"1500\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"0\" data-vm-oy=\"0\"><path d=\"M-488,-82 C-312,-112 -64,-96 184,-108 C342,-116 452,-98 496,-72 C432,-48 496,-14 468,26 C494,64 462,102 418,114 C228,136 -64,118 -296,126 C-412,130 -476,104 -494,68 C-436,42 -508,8 -474,-28 C-442,-52 -514,-68 -488,-82 Z\" fill=\"url(#br_must_g)\"/><path d=\"M-426,-36 C-188,-54 134,-50 404,-38 C162,-26 -174,-24 -426,-36 Z\" fill=\"#FEF08A\" opacity=\"0.58\"/><path d=\"M-378,138 C-144,132 162,148 412,126 C214,158 -154,158 -378,138 Z\" fill=\"#D97706\"/></g></g><g id=\"Hero_Row3_Organic_Paint_Patches_And_Marks\" data-name=\"Hero_Row3_Organic_Paint_Patches_And_Marks\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2776.8\" data-vm-oy=\"2431.51\"><g id=\"Brush_09_Crimson_Enso_Paint_Circle\" transform=\"translate(760,2420)\" data-name=\"Brush 09 Crimson Enso Paint Circle\"><path d=\"M-162,-196 C-42,-282 146,-256 226,-132 C304,-10 272,162 152,232 C32,302 -142,272 -224,156 C-296,54 -276,-98 -196,-172 C-178,-188 -144,-166 -156,-136 C-212,-62 -218,54 -158,128 C-94,206 38,224 124,166 C206,112 222,-18 164,-104 C104,-192 -32,-206 -124,-154 C-148,-140 -184,-180 -162,-196 Z\" fill=\"url(#br_red_g)\"/><circle cx=\"-246\" cy=\"-168\" r=\"14\" fill=\"#E11D48\"/><circle cx=\"268\" cy=\"146\" r=\"12\" fill=\"#9F1239\"/></g><g id=\"Brush_10_Lavender_Cross_Hatch_Patch\" transform=\"translate(2031 2420)\" data-name=\"Brush_10_Lavender_Cross_Hatch_Patch\" data-vm-x=\"2031\" data-vm-y=\"2420\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"0\" data-vm-oy=\"0\"><path d=\"M-486,-108 C-286,-148 -32,-126 218,-138 C362,-144 462,-116 492,-76 C444,-48 496,-16 442,8 C264,34 -24,18 -268,28 C-396,34 -468,14 -494,-24 C-448,-52 -512,-84 -486,-108 Z\" fill=\"#A78BFA\" transform=\"rotate(-4)\"/><path d=\"M-464,12 C-246,-14 48,4 286,-12 C412,-20 478,8 492,48 C442,74 484,108 424,128 C228,154 -64,134 -296,144 C-412,148 -478,124 -496,88 C-446,64 -496,34 -464,12 Z\" fill=\"url(#br_lav_g)\" transform=\"rotate(3)\"/><circle cx=\"484\" cy=\"-126\" r=\"12\" fill=\"#8B5CF6\"/><circle cx=\"-482\" cy=\"138\" r=\"14\" fill=\"#A78BFA\"/></g><g id=\"Brush_11_Navy_Curved_Underline_Swash\" transform=\"translate(3303 2420)\" data-name=\"Brush_11_Navy_Curved_Underline_Swash\" data-vm-x=\"3303\" data-vm-y=\"2420\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"0\" data-vm-oy=\"0\"><path d=\"M-494,92 C-262,-68 142,-126 484,-34 C458,-12 504,16 462,38 C164,-34 -198,8 -446,144 C-482,152 -514,116 -494,92 Z\" fill=\"url(#br_navy_g)\"/><path d=\"M-362,148 C-122,52 168,26 426,72 C398,88 438,110 398,124 C174,86 -88,108 -308,184 C-342,192 -382,164 -362,148 Z\" fill=\"#3B82F6\"/><path d=\"M-212,-68 C-24,-126 196,-132 378,-88 C196,-112 -22,-104 -212,-68 Z\" fill=\"#1E3A8A\"/></g><g id=\"Brush_12_Bronze_Wide_Brush_Banner\" transform=\"translate(4574,2420)\" data-name=\"Brush 12 Bronze Wide Brush Banner\"><path d=\"M-478,-146 C-286,-168 -44,-154 196,-164 C354,-170 448,-152 488,-118 C454,-82 508,-38 476,8 C448,48 502,94 462,134 C324,166 76,152 -168,162 C-336,168 -442,152 -486,118 C-452,82 -506,36 -474,-12 C-446,-54 -504,-106 -478,-146 Z\" fill=\"url(#br_brz_g)\"/><path d=\"M-412,-84 C-164,-102 146,-96 402,-86 C158,-74 -152,-72 -412,-84 Z\" fill=\"#F4CFA4\" opacity=\"0.44\"/><path d=\"M-396,74 C-144,62 162,78 414,66 C182,92 -156,92 -396,74 Z\" fill=\"#3B1406\" opacity=\"0.34\"/></g></g></svg>",
+  "totalSvgChars": 12277,
+  "svgTruncated": false
+}

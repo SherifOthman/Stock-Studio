@@ -1,0 +1,1147 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:27:20.572Z",
+  "project": {
+    "id": "doc_mx8uh6zo_09vc",
+    "name": "Abstract_White_Geometric_Origami_Light_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F8FAFC",
+    "isPattern": false,
+    "updatedAt": 1796387163367,
+    "updatedAtIso": "2026-12-04T12:26:03.367Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 19,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_White_Origami_Folded_Facets",
+        "name": "Hero_White_Origami_Folded_Facets",
+        "childCount": 4
+      },
+      {
+        "id": "FG_Architectural_Silver_Accents",
+        "name": "FG_Architectural_Silver_Accents",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#DCE7F4",
+      "#F7FAFE",
+      "#F1F6FC",
+      "#E2ECF7",
+      "#F6F9FD",
+      "#EDF3FA",
+      "#E1EBF6"
+    ],
+    "svgCharLength": 23408
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F8FAFC"
+  },
+  "layerCount": 19,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Architectural_Background_Hex_Relief"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFE8F4",
+        "#FFFFFF",
+        "#F6F9FD",
+        "#E2ECF7"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Architectural_Background_Hex_Relief",
+      "name": "Architectural Background Hex Relief",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFE8F4"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Hero_White_Origami_Folded_Facets",
+      "name": "Hero_White_Origami_Folded_Facets",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Sculpted_Right_Origami_Canopy",
+        "Raised_3D_Origami_Prisms",
+        "Architectural_Corner_Origami_Folds",
+        "Floating_Geometric_Gems"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#B0C3D9",
+        "#DCE7F4",
+        "#A8BDD6",
+        "#D8E5F3",
+        "#EEF4FB",
+        "#F5F9FE",
+        "#E3EDF8",
+        "#C3D4E8",
+        "#D2E0F0",
+        "#AEC3DC",
+        "#F0F9FF",
+        "#CBE7FA",
+        "#9BB1CC",
+        "#D2DFEE"
+      ],
+      "elementCount": 54
+    },
+    {
+      "id": "Sculpted_Right_Origami_Canopy",
+      "name": "Sculpted Right Origami Canopy",
+      "parentId": "Hero_White_Origami_Folded_Facets",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B0C3D9",
+        "#DCE7F4",
+        "#FFFFFF",
+        "#A8BDD6",
+        "#D8E5F3",
+        "#EEF4FB",
+        "#F5F9FE",
+        "#E3EDF8",
+        "#C3D4E8",
+        "#D2E0F0",
+        "#AEC3DC",
+        "#F0F9FF",
+        "#CBE7FA"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Raised_3D_Origami_Prisms",
+      "name": "Raised 3D Origami Prisms",
+      "parentId": "Hero_White_Origami_Folded_Facets",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Prism_UpperRight",
+        "Prism_CenterHero",
+        "Prism_LowerRight"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#A8BDD6",
+        "#D8E5F3",
+        "#EEF4FB",
+        "#F5F9FE",
+        "#DCE7F4",
+        "#E3EDF8",
+        "#C3D4E8",
+        "#D2E0F0",
+        "#AEC3DC"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Prism_UpperRight",
+      "name": "Prism UpperRight",
+      "parentId": "Raised_3D_Origami_Prisms",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#A8BDD6",
+        "#D8E5F3",
+        "#FFFFFF",
+        "#EEF4FB",
+        "#F5F9FE",
+        "#DCE7F4",
+        "#E3EDF8",
+        "#C3D4E8"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Prism_CenterHero",
+      "name": "Prism CenterHero",
+      "parentId": "Raised_3D_Origami_Prisms",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#A8BDD6",
+        "#D8E5F3",
+        "#F5F9FE",
+        "#DCE7F4",
+        "#E3EDF8",
+        "#C3D4E8",
+        "#D2E0F0",
+        "#AEC3DC"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Prism_LowerRight",
+      "name": "Prism LowerRight",
+      "parentId": "Raised_3D_Origami_Prisms",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#F5F9FE",
+        "#DCE7F4",
+        "#E3EDF8",
+        "#C3D4E8",
+        "#D2E0F0",
+        "#AEC3DC"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Architectural_Corner_Origami_Folds",
+      "name": "Architectural Corner Origami Folds",
+      "parentId": "Hero_White_Origami_Folded_Facets",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "TopLeft_Mini_Origami",
+        "BottomLeft_Sculpted_Sweep"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#F5F9FE",
+        "#DCE7F4",
+        "#E3EDF8",
+        "#C3D4E8",
+        "#EEF4FB",
+        "#D2E0F0",
+        "#AEC3DC"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "TopLeft_Mini_Origami",
+      "name": "TopLeft Mini Origami",
+      "parentId": "Architectural_Corner_Origami_Folds",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#F5F9FE",
+        "#DCE7F4",
+        "#E3EDF8",
+        "#C3D4E8",
+        "#EEF4FB"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "BottomLeft_Sculpted_Sweep",
+      "name": "BottomLeft Sculpted Sweep",
+      "parentId": "Architectural_Corner_Origami_Folds",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E3EDF8",
+        "#C3D4E8",
+        "#F5F9FE",
+        "#DCE7F4",
+        "#EEF4FB",
+        "#D2E0F0",
+        "#AEC3DC"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Floating_Geometric_Gems",
+      "name": "Floating Geometric Gems",
+      "parentId": "Hero_White_Origami_Folded_Facets",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Floating_Gem_Top",
+        "Floating_Gem_Mid",
+        "Floating_Gem_Low"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#9BB1CC",
+        "#D2DFEE",
+        "#F5F9FE",
+        "#DCE7F4",
+        "#E3EDF8",
+        "#C3D4E8",
+        "#D2E0F0",
+        "#AEC3DC",
+        "#F0F9FF",
+        "#CBE7FA"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Floating_Gem_Top",
+      "name": "Floating Gem Top",
+      "parentId": "Floating_Geometric_Gems",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3120,
+        "y": 460,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#9BB1CC",
+        "#D2DFEE",
+        "#F5F9FE",
+        "#DCE7F4",
+        "#E3EDF8",
+        "#C3D4E8",
+        "#D2E0F0",
+        "#AEC3DC"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Floating_Gem_Mid",
+      "name": "Floating Gem Mid",
+      "parentId": "Floating_Geometric_Gems",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2920,
+        "y": 1640,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#9BB1CC",
+        "#D2DFEE",
+        "#F0F9FF",
+        "#CBE7FA",
+        "#E3EDF8",
+        "#C3D4E8",
+        "#D2E0F0",
+        "#AEC3DC"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Floating_Gem_Low",
+      "name": "Floating Gem Low",
+      "parentId": "Floating_Geometric_Gems",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2320,
+        "y": 2580,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#9BB1CC",
+        "#D2DFEE",
+        "#F5F9FE",
+        "#DCE7F4",
+        "#E3EDF8",
+        "#C3D4E8",
+        "#D2E0F0",
+        "#AEC3DC"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "FG_Architectural_Silver_Accents",
+      "name": "FG_Architectural_Silver_Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Parametric_Ribbon_Contour_Lines",
+        "Crisp_White_Specular_Creases",
+        "Gold_And_Silver_Precision_Nodes"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2589,
+        "originY": 1500
+      },
+      "colors": [
+        "#D1AD5E",
+        "#E5CA84",
+        "#B7C8DC",
+        "#FFFFFF",
+        "#94A3B8",
+        "#38BDF8",
+        "#F5DF9F",
+        "#D4AE5B",
+        "#B38A36"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "Parametric_Ribbon_Contour_Lines",
+      "name": "Parametric Ribbon Contour Lines",
+      "parentId": "FG_Architectural_Silver_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D1AD5E",
+        "#E5CA84",
+        "#B7C8DC"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Crisp_White_Specular_Creases",
+      "name": "Crisp White Specular Creases",
+      "parentId": "FG_Architectural_Silver_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Gold_And_Silver_Precision_Nodes",
+      "name": "Gold And Silver Precision Nodes",
+      "parentId": "FG_Architectural_Silver_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#94A3B8",
+        "#38BDF8",
+        "#F5DF9F",
+        "#D4AE5B",
+        "#B38A36"
+      ],
+      "elementCount": 8
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Architectural_Background_Hex_Relief",
+      "name": "Architectural Background Hex Relief",
+      "x": 320,
+      "y": 150,
+      "width": 3060,
+      "height": 2720,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_White_Origami_Folded_Facets",
+      "name": "Hero_White_Origami_Folded_Facets",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Sculpted_Right_Origami_Canopy",
+      "name": "Sculpted Right Origami Canopy",
+      "x": 2680,
+      "y": 0,
+      "width": 2654,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Raised_3D_Origami_Prisms",
+      "name": "Raised 3D Origami Prisms",
+      "x": 3420,
+      "y": 220,
+      "width": 1740,
+      "height": 2600,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prism_UpperRight",
+      "name": "Prism UpperRight",
+      "x": 3780,
+      "y": 220,
+      "width": 1080,
+      "height": 1100,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prism_CenterHero",
+      "name": "Prism CenterHero",
+      "x": 3420,
+      "y": 1180,
+      "width": 1100,
+      "height": 1000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prism_LowerRight",
+      "name": "Prism LowerRight",
+      "x": 4240,
+      "y": 1920,
+      "width": 920,
+      "height": 900,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Architectural_Corner_Origami_Folds",
+      "name": "Architectural Corner Origami Folds",
+      "x": 0,
+      "y": 0,
+      "width": 2120,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TopLeft_Mini_Origami",
+      "name": "TopLeft Mini Origami",
+      "x": 0,
+      "y": 0,
+      "width": 1080,
+      "height": 820,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BottomLeft_Sculpted_Sweep",
+      "name": "BottomLeft Sculpted Sweep",
+      "x": 0,
+      "y": 2120,
+      "width": 2120,
+      "height": 880,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Floating_Geometric_Gems",
+      "name": "Floating Geometric Gems",
+      "x": 2248,
+      "y": 342,
+      "width": 968,
+      "height": 2349,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Floating_Gem_Top",
+      "name": "Floating Gem Top",
+      "x": 3010,
+      "y": 342,
+      "width": 206,
+      "height": 288,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Floating_Gem_Mid",
+      "name": "Floating Gem Mid",
+      "x": 2832,
+      "y": 1548,
+      "width": 166,
+      "height": 230,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Floating_Gem_Low",
+      "name": "Floating Gem Low",
+      "x": 2248,
+      "y": 2508,
+      "width": 136,
+      "height": 183,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Architectural_Silver_Accents",
+      "name": "FG_Architectural_Silver_Accents",
+      "x": 18,
+      "y": 10,
+      "width": 5142,
+      "height": 2980,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Parametric_Ribbon_Contour_Lines",
+      "name": "Parametric Ribbon Contour Lines",
+      "x": 18,
+      "y": 14,
+      "width": 4822,
+      "height": 2976,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Crisp_White_Specular_Creases",
+      "name": "Crisp White Specular Creases",
+      "x": 580,
+      "y": 10,
+      "width": 4580,
+      "height": 2980,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gold_And_Silver_Precision_Nodes",
+      "name": "Gold And Silver Precision Nodes",
+      "x": 570,
+      "y": 333,
+      "width": 4123,
+      "height": 1797,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Architectural_Background_Hex_Relief",
+        "x": 320,
+        "y": 150,
+        "width": 3060,
+        "height": 2720,
+        "right": 3380,
+        "bottom": 2870,
+        "cx": 1850,
+        "cy": 1510
+      },
+      {
+        "id": "Hero_White_Origami_Folded_Facets",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Sculpted_Right_Origami_Canopy",
+        "x": 2680,
+        "y": 0,
+        "width": 2654,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 4007,
+        "cy": 1500
+      },
+      {
+        "id": "Raised_3D_Origami_Prisms",
+        "x": 3420,
+        "y": 220,
+        "width": 1740,
+        "height": 2600,
+        "right": 5160,
+        "bottom": 2820,
+        "cx": 4290,
+        "cy": 1520
+      },
+      {
+        "id": "Prism_UpperRight",
+        "x": 3780,
+        "y": 220,
+        "width": 1080,
+        "height": 1100,
+        "right": 4860,
+        "bottom": 1320,
+        "cx": 4320,
+        "cy": 770
+      },
+      {
+        "id": "Prism_CenterHero",
+        "x": 3420,
+        "y": 1180,
+        "width": 1100,
+        "height": 1000,
+        "right": 4520,
+        "bottom": 2180,
+        "cx": 3970,
+        "cy": 1680
+      },
+      {
+        "id": "Prism_LowerRight",
+        "x": 4240,
+        "y": 1920,
+        "width": 920,
+        "height": 900,
+        "right": 5160,
+        "bottom": 2820,
+        "cx": 4700,
+        "cy": 2370
+      },
+      {
+        "id": "Architectural_Corner_Origami_Folds",
+        "x": 0,
+        "y": 0,
+        "width": 2120,
+        "height": 3000,
+        "right": 2120,
+        "bottom": 3000,
+        "cx": 1060,
+        "cy": 1500
+      },
+      {
+        "id": "TopLeft_Mini_Origami",
+        "x": 0,
+        "y": 0,
+        "width": 1080,
+        "height": 820,
+        "right": 1080,
+        "bottom": 820,
+        "cx": 540,
+        "cy": 410
+      },
+      {
+        "id": "BottomLeft_Sculpted_Sweep",
+        "x": 0,
+        "y": 2120,
+        "width": 2120,
+        "height": 880,
+        "right": 2120,
+        "bottom": 3000,
+        "cx": 1060,
+        "cy": 2560
+      },
+      {
+        "id": "Floating_Geometric_Gems",
+        "x": 2248,
+        "y": 342,
+        "width": 968,
+        "height": 2349,
+        "right": 3216,
+        "bottom": 2691,
+        "cx": 2732,
+        "cy": 1517
+      },
+      {
+        "id": "Floating_Gem_Top",
+        "x": 3010,
+        "y": 342,
+        "width": 206,
+        "height": 288,
+        "right": 3216,
+        "bottom": 630,
+        "cx": 3113,
+        "cy": 486
+      },
+      {
+        "id": "Floating_Gem_Mid",
+        "x": 2832,
+        "y": 1548,
+        "width": 166,
+        "height": 230,
+        "right": 2998,
+        "bottom": 1778,
+        "cx": 2915,
+        "cy": 1663
+      },
+      {
+        "id": "Floating_Gem_Low",
+        "x": 2248,
+        "y": 2508,
+        "width": 136,
+        "height": 183,
+        "right": 2384,
+        "bottom": 2691,
+        "cx": 2316,
+        "cy": 2600
+      },
+      {
+        "id": "FG_Architectural_Silver_Accents",
+        "x": 18,
+        "y": 10,
+        "width": 5142,
+        "height": 2980,
+        "right": 5160,
+        "bottom": 2990,
+        "cx": 2589,
+        "cy": 1500
+      },
+      {
+        "id": "Parametric_Ribbon_Contour_Lines",
+        "x": 18,
+        "y": 14,
+        "width": 4822,
+        "height": 2976,
+        "right": 4840,
+        "bottom": 2990,
+        "cx": 2429,
+        "cy": 1502
+      },
+      {
+        "id": "Crisp_White_Specular_Creases",
+        "x": 580,
+        "y": 10,
+        "width": 4580,
+        "height": 2980,
+        "right": 5160,
+        "bottom": 2990,
+        "cx": 2870,
+        "cy": 1500
+      },
+      {
+        "id": "Gold_And_Silver_Precision_Nodes",
+        "x": 570,
+        "y": 333,
+        "width": 4123,
+        "height": 1797,
+        "right": 4693,
+        "bottom": 2130,
+        "cx": 2632,
+        "cy": 1232
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Sculpted_Right_Origami_Canopy",
+        "elementTag": "polygon",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <polygon> in Sculpted_Right_Origami_Canopy. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Sculpted_Right_Origami_Canopy",
+        "elementTag": "polygon",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"multiply\" on <polygon> in Sculpted_Right_Origami_Canopy. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Sculpted_Right_Origami_Canopy",
+        "elementTag": "polygon",
+        "elementIndex": 2,
+        "message": "Banned mix-blend-mode=\"multiply\" on <polygon> in Sculpted_Right_Origami_Canopy. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Prism_UpperRight",
+        "elementTag": "polygon",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <polygon> in Prism_UpperRight. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Prism_CenterHero",
+        "elementTag": "polygon",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <polygon> in Prism_CenterHero. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Floating_Gem_Top",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Floating_Gem_Top. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Floating_Gem_Mid",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Floating_Gem_Mid. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Floating_Gem_Low",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Floating_Gem_Low. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "8 critical blockers",
+    "checkedAt": 1796736440562,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 8,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 6,
+    "checkedLayerCount": 19,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 19 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"ori_white_bg\" cx=\"1750\" cy=\"1450\" r=\"3600\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#F7FAFE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E6EEF7\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"ori_facet_bright\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EDF3FA\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori_facet_mid\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F1F6FC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DCE7F3\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori_facet_shade\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#E2ECF7\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C8D7E8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori_facet_deep\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#D3E0EF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#BACCE1\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori_accent_ice\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#E0F2FE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#BAE6FD\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"ori2_bg\" cx=\"1600\" cy=\"1450\" r=\"3800\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"58%\" stop-color=\"#F6F9FC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E4ECF5\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"ori2_sh_1_Multiply\" x1=\"2550\" y1=\"0\" x2=\"3650\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#B9C9DC\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#DBE6F2\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori2_sh_2_Multiply\" x1=\"3350\" y1=\"0\" x2=\"4450\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#A8BBD2\" stop-opacity=\"1\"/><stop offset=\"60%\" stop-color=\"#D4E0EE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori2_sh_3_Multiply\" x1=\"4050\" y1=\"0\" x2=\"5050\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#9EB4CE\" stop-opacity=\"1\"/><stop offset=\"60%\" stop-color=\"#CFDCEE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori2_fold_top\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EDF3FA\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori2_fold_mid\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F4F8FD\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DCE7F4\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori2_fold_deep\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#E5EEF8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C6D6E9\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori2_rib_light\" x1=\"2800\" y1=\"0\" x2=\"4900\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#F1F6FC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D6E3F2\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori2_rib_silver\" x1=\"3400\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#F7FAFE\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#E1EBF6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C2D3E7\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori2_gold_edge\" x1=\"2900\" y1=\"0\" x2=\"4800\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#E5C67A\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#C9A24B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EED492\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"ori3_bg\" cx=\"1550\" cy=\"1450\" r=\"3800\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#F7FAFD\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E8EFF7\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"ori3_sh_l1_Multiply\" x1=\"3360\" y1=\"1500\" x2=\"3060\" y2=\"1420\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#BDCDDF\" stop-opacity=\"1\"/><stop offset=\"45%\" stop-color=\"#DFEAFA\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori3_sh_l2_Multiply\" x1=\"4080\" y1=\"1500\" x2=\"3760\" y2=\"1440\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#B0C3D9\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#D9E5F4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori3_sh_l3_Multiply\" x1=\"4760\" y1=\"1500\" x2=\"4440\" y2=\"1440\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#A6BAD3\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#D4E1F1\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori3_paper_bright\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EEF4FA\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori3_paper_mid\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F6F9FD\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DFEAFA\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori3_paper_shade\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#E9F0F8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#CEDCEB\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori3_paper_deep\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#DDE7F4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C2D3E6\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori4_paper_bright\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F1F6FC\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori4_paper_mid\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F8FBFE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E4EDF7\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori4_paper_shade\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#EEF3F9\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D6E2F0\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori4_paper_deep\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#E3ECF6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#CBD9E9\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"ori4_bg\" cx=\"1500\" cy=\"1450\" r=\"3800\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"58%\" stop-color=\"#F7FAFE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E9F0F8\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"ori4_sh_u1_Multiply\" x1=\"3350\" y1=\"620\" x2=\"3140\" y2=\"690\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#C8D6E6\" stop-opacity=\"1\"/><stop offset=\"45%\" stop-color=\"#E7EFF8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori4_sh_l1_Multiply\" x1=\"3320\" y1=\"2100\" x2=\"3120\" y2=\"2010\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#C4D3E4\" stop-opacity=\"1\"/><stop offset=\"45%\" stop-color=\"#E5EEF7\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori4_sh_u2_Multiply\" x1=\"4060\" y1=\"740\" x2=\"3860\" y2=\"660\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#B9CADD\" stop-opacity=\"1\"/><stop offset=\"45%\" stop-color=\"#E1EAF5\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori4_sh_l2_Multiply\" x1=\"4040\" y1=\"2240\" x2=\"3840\" y2=\"2330\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#B5C7DC\" stop-opacity=\"1\"/><stop offset=\"45%\" stop-color=\"#DFE8F4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori4_sh_u3_Multiply\" x1=\"4840\" y1=\"650\" x2=\"4640\" y2=\"715\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#AFC3D9\" stop-opacity=\"1\"/><stop offset=\"45%\" stop-color=\"#DCE6F3\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori4_sh_l3_Multiply\" x1=\"4820\" y1=\"2160\" x2=\"4620\" y2=\"2080\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#ABC0D7\" stop-opacity=\"1\"/><stop offset=\"45%\" stop-color=\"#DAE5F2\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori4_p_bright\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F0F5FB\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori4_p_mid\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F6F9FD\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E2ECF7\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori4_p_shade\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#EBF2FA\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D2E0EF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori4_p_deep\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#E0EAF6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C6D6E8\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"ori5_bg\" cx=\"1450\" cy=\"1450\" r=\"3900\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#F8FAFD\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EBF1F8\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"ori5_plane1\" x1=\"2860\" y1=\"0\" x2=\"4500\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#F7FAFE\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#EAF1F9\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DCE7F4\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori5_plane2\" x1=\"3560\" y1=\"0\" x2=\"5334\" y2=\"2400\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#F1F6FC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DFEAF6\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori5_plane3\" x1=\"3900\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#EEF4FB\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#DCE7F4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C8D8EA\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori5_plane4\" x1=\"4260\" y1=\"200\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"58%\" stop-color=\"#F3F7FC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E2ECF7\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori5_sh1_Multiply\" x1=\"3300\" y1=\"1500\" x2=\"3125\" y2=\"1449\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#C5D4E5\" stop-opacity=\"1\"/><stop offset=\"42%\" stop-color=\"#E5EEF7\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori5_sh2_Multiply\" x1=\"4000\" y1=\"1500\" x2=\"3825\" y2=\"1551\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#BDCDE0\" stop-opacity=\"1\"/><stop offset=\"44%\" stop-color=\"#E1EBF6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori5_sh3_Multiply\" x1=\"4700\" y1=\"1500\" x2=\"4525\" y2=\"1449\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#B5C7DC\" stop-opacity=\"1\"/><stop offset=\"42%\" stop-color=\"#DDE8F4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"ori6_bg\" cx=\"1550\" cy=\"1350\" r=\"3950\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#F6F9FD\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E2ECF7\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"ori6_lit_pure\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EEF4FB\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori6_mid_pearl\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F5F9FE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DCE7F4\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori6_shade_silver\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#E3EDF8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C3D4E8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori6_deep_slate\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#D2E0F0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#AEC3DC\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori6_ice_tint\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F0F9FF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#CBE7FA\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori6_gold_champ\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F5DF9F\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#D4AE5B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B38A36\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori6_sh_right_Multiply\" x1=\"100%\" y1=\"0%\" x2=\"0%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#B0C3D9\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#DCE7F4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ori6_sh_diag_Multiply\" x1=\"80%\" y1=\"20%\" x2=\"10%\" y2=\"90%\"><stop offset=\"0%\" stop-color=\"#A8BDD6\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#D8E5F3\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"ori6_gem_sh_Multiply\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#9BB1CC\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#D2DFEE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></radialGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#ori6_bg)\"/><g id=\"Architectural_Background_Hex_Relief\" fill=\"none\" stroke=\"#DFE8F4\" stroke-width=\"3\" data-name=\"Architectural Background Hex Relief\"><polygon points=\"2780,320 3080,150 3380,320 3380,660 3080,830 2780,660\"/><polygon points=\"2480,830 2780,660 3080,830 3080,1170 2780,1340 2480,1170\"/><polygon points=\"2780,1340 3080,1170 3380,1340 3380,1680 3080,1850 2780,1680\"/><polygon points=\"2480,1850 2780,1680 3080,1850 3080,2190 2780,2360 2480,2190\"/><polygon points=\"2180,2360 2480,2190 2780,2360 2780,2700 2480,2870 2180,2700\"/><polygon points=\"320,2140 540,2015 760,2140 760,2390 540,2515 320,2390\"/><polygon points=\"760,2390 980,2265 1200,2390 1200,2640 980,2765 760,2640\"/></g></g>\n<g id=\"Hero_White_Origami_Folded_Facets\" data-name=\"Hero_White_Origami_Folded_Facets\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"Sculpted_Right_Origami_Canopy\" data-name=\"Sculpted Right Origami Canopy\"><polygon id=\"Canopy_Sh_1_Multiply\" points=\"3540,0 3260,720 3090,660 3370,0\" fill=\"url(#ori6_sh_right_Multiply)\" style=\"mix-blend-mode: multiply\"/><polygon id=\"Canopy_Sh_2_Multiply\" points=\"3260,720 3680,1560 3510,1620 3090,660\" fill=\"url(#ori6_sh_diag_Multiply)\" style=\"mix-blend-mode: multiply\"/><polygon id=\"Canopy_Sh_3_Multiply\" points=\"3680,1560 2860,3000 2680,3000 3510,1620\" fill=\"url(#ori6_sh_right_Multiply)\" style=\"mix-blend-mode: multiply\"/><polygon points=\"3540,0 4480,0 4020,580 3260,720\" fill=\"url(#ori6_lit_pure)\"/><polygon points=\"4480,0 5334,0 4860,640 4020,580\" fill=\"url(#ori6_mid_pearl)\"/><polygon points=\"5334,0 5334,1160 4860,640\" fill=\"url(#ori6_shade_silver)\"/><polygon points=\"3260,720 4020,580 4340,1260 3680,1560\" fill=\"url(#ori6_shade_silver)\"/><polygon points=\"4020,580 4860,640 4340,1260\" fill=\"url(#ori6_lit_pure)\"/><polygon points=\"4860,640 5334,1160 4920,1720 4340,1260\" fill=\"url(#ori6_deep_slate)\"/><polygon points=\"5334,1160 5334,2180 4920,1720\" fill=\"url(#ori6_mid_pearl)\"/><polygon points=\"3680,1560 4340,1260 4560,2040 3880,2280\" fill=\"url(#ori6_lit_pure)\"/><polygon points=\"4340,1260 4920,1720 4560,2040\" fill=\"url(#ori6_ice_tint)\"/><polygon points=\"4920,1720 5334,2180 4720,2560 4560,2040\" fill=\"url(#ori6_shade_silver)\"/><polygon points=\"3680,1560 3880,2280 3180,2440\" fill=\"url(#ori6_mid_pearl)\"/><polygon points=\"3680,1560 3180,2440 2860,3000 3560,3000 3880,2280\" fill=\"url(#ori6_lit_pure)\"/><polygon points=\"3880,2280 4560,2040 4720,2560 4180,3000 3560,3000\" fill=\"url(#ori6_deep_slate)\"/><polygon points=\"4720,2560 5334,2180 5334,3000 4180,3000\" fill=\"url(#ori6_lit_pure)\"/></g><g id=\"Raised_3D_Origami_Prisms\" data-name=\"Raised 3D Origami Prisms\"><g id=\"Prism_UpperRight\" data-name=\"Prism UpperRight\"><polygon id=\"Prism_UR_Sh_Multiply\" points=\"4020,580 4380,1320 3980,1280 3780,740\" fill=\"url(#ori6_sh_diag_Multiply)\" style=\"mix-blend-mode: multiply\"/><polygon points=\"4440,220 4860,640 4340,940\" fill=\"url(#ori6_lit_pure)\"/><polygon points=\"4440,220 4340,940 3940,680\" fill=\"url(#ori6_mid_pearl)\"/><polygon points=\"3940,680 4340,940 4860,640 4340,1260\" fill=\"url(#ori6_shade_silver)\"/></g><g id=\"Prism_CenterHero\" data-name=\"Prism CenterHero\"><polygon id=\"Prism_C_Sh_Multiply\" points=\"3840,1220 4380,1680 3820,2180 3420,1740\" fill=\"url(#ori6_sh_diag_Multiply)\" style=\"mix-blend-mode: multiply\"/><polygon points=\"4040,1180 4520,1620 4020,1740\" fill=\"#FFFFFF\"/><polygon points=\"4040,1180 4020,1740 3560,1600\" fill=\"url(#ori6_mid_pearl)\"/><polygon points=\"3560,1600 4020,1740 4040,2180\" fill=\"url(#ori6_shade_silver)\"/><polygon points=\"4520,1620 4040,2180 4020,1740\" fill=\"url(#ori6_deep_slate)\"/></g><g id=\"Prism_LowerRight\" data-name=\"Prism LowerRight\"><polygon points=\"4680,1920 5160,2240 4720,2420\" fill=\"#FFFFFF\"/><polygon points=\"4680,1920 4720,2420 4240,2360\" fill=\"url(#ori6_mid_pearl)\"/><polygon points=\"4240,2360 4720,2420 4720,2820\" fill=\"url(#ori6_shade_silver)\"/><polygon points=\"5160,2240 4720,2820 4720,2420\" fill=\"url(#ori6_deep_slate)\"/></g></g><g id=\"Architectural_Corner_Origami_Folds\" data-name=\"Architectural Corner Origami Folds\"><g id=\"TopLeft_Mini_Origami\" data-name=\"TopLeft Mini Origami\"><polygon points=\"0,0 1080,0 540,360 0,480\" fill=\"url(#ori6_mid_pearl)\"/><polygon points=\"0,0 640,0 320,220 0,290\" fill=\"#FFFFFF\"/><polygon points=\"640,0 1080,0 540,360 320,220\" fill=\"url(#ori6_shade_silver)\"/><polygon points=\"0,480 540,360 180,740 0,820\" fill=\"url(#ori6_lit_pure)\"/></g><g id=\"BottomLeft_Sculpted_Sweep\" data-name=\"BottomLeft Sculpted Sweep\"><polygon points=\"0,2220 740,2560 1640,3000 0,3000\" fill=\"url(#ori6_shade_silver)\"/><polygon points=\"0,2220 580,2120 740,2560\" fill=\"#FFFFFF\"/><polygon points=\"580,2120 1280,2620 740,2560\" fill=\"url(#ori6_mid_pearl)\"/><polygon points=\"1280,2620 2120,3000 1640,3000 740,2560\" fill=\"url(#ori6_lit_pure)\"/><polygon points=\"0,2560 740,2560 420,3000 0,3000\" fill=\"url(#ori6_deep_slate)\"/></g></g><g id=\"Floating_Geometric_Gems\" data-name=\"Floating Geometric Gems\"><g id=\"Floating_Gem_Top\" transform=\"translate(3120,460)\" data-name=\"Floating Gem Top\"><ellipse id=\"Gem_Top_Sh_Multiply\" cx=\"-18\" cy=\"148\" rx=\"92\" ry=\"22\" fill=\"url(#ori6_gem_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><polygon points=\"0,-118 96,-12 0,18\" fill=\"#FFFFFF\"/><polygon points=\"0,-118 0,18 -96,-12\" fill=\"url(#ori6_mid_pearl)\"/><polygon points=\"-96,-12 0,18 0,118\" fill=\"url(#ori6_shade_silver)\"/><polygon points=\"96,-12 0,118 0,18\" fill=\"url(#ori6_deep_slate)\"/></g><g id=\"Floating_Gem_Mid\" transform=\"translate(2920,1640)\" data-name=\"Floating Gem Mid\"><ellipse id=\"Gem_Mid_Sh_Multiply\" cx=\"-14\" cy=\"120\" rx=\"74\" ry=\"18\" fill=\"url(#ori6_gem_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><polygon points=\"0,-92 78,-8 0,14\" fill=\"#FFFFFF\"/><polygon points=\"0,-92 0,14 -78,-8\" fill=\"url(#ori6_ice_tint)\"/><polygon points=\"-78,-8 0,14 0,92\" fill=\"url(#ori6_shade_silver)\"/><polygon points=\"78,-8 0,92 0,14\" fill=\"url(#ori6_deep_slate)\"/></g><g id=\"Floating_Gem_Low\" transform=\"translate(2320,2580)\" data-name=\"Floating Gem Low\"><ellipse id=\"Gem_Low_Sh_Multiply\" cx=\"-10\" cy=\"96\" rx=\"62\" ry=\"15\" fill=\"url(#ori6_gem_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><polygon points=\"0,-72 64,-6 0,12\" fill=\"#FFFFFF\"/><polygon points=\"0,-72 0,12 -64,-6\" fill=\"url(#ori6_mid_pearl)\"/><polygon points=\"-64,-6 0,12 0,72\" fill=\"url(#ori6_shade_silver)\"/><polygon points=\"64,-6 0,72 0,12\" fill=\"url(#ori6_deep_slate)\"/></g></g></g><g id=\"FG_Architectural_Silver_Accents\" data-name=\"FG_Architectural_Silver_Accents\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2589\" data-vm-oy=\"1500\"><g id=\"Parametric_Ribbon_Contour_Lines\" fill=\"none\" stroke-linecap=\"round\" data-name=\"Parametric Ribbon Contour Lines\"><path d=\"M2760,2990 C3180,2540 3420,2140 3680,1560 C3940,980 4340,460 4780,14\" stroke=\"#D1AD5E\" stroke-width=\"4.5\"/><path d=\"M2820,2990 C3240,2555 3480,2155 3740,1575 C4000,995 4400,475 4840,28\" stroke=\"#E5CA84\" stroke-width=\"2.5\"/><path d=\"M2700,2990 C3120,2525 3360,2125 3620,1545 C3880,965 4280,445 4720,14\" stroke=\"#B7C8DC\" stroke-width=\"2.5\"/><path d=\"M18,2140 C480,2100 940,2320 1440,2640 C1720,2820 1980,2930 2260,2990\" stroke=\"#D1AD5E\" stroke-width=\"3.5\"/></g><g id=\"Crisp_White_Specular_Creases\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"4.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Crisp White Specular Creases\"><polyline points=\"3540,10 3260,720 3680,1560 2864,2990\"/><polyline points=\"4020,580 4860,640 4340,1260 4920,1720 4560,2040 4720,2560\"/><polyline points=\"4040,1180 4020,1740 4520,1620\"/><line x1=\"4020\" y1=\"1740\" x2=\"3560\" y2=\"1600\"/><polyline points=\"4680,1920 4720,2420 5160,2240\"/><line x1=\"580\" y1=\"2120\" x2=\"740\" y2=\"2560\"/></g><g id=\"Gold_And_Silver_Precision_Nodes\" data-name=\"Gold And Silver Precision Nodes\"><circle cx=\"4040\" cy=\"1180\" r=\"14\" fill=\"url(#ori6_gold_champ)\" stroke=\"#FFFFFF\" stroke-width=\"4\"/><circle cx=\"3680\" cy=\"1560\" r=\"13\" fill=\"url(#ori6_gold_champ)\" stroke=\"#FFFFFF\" stroke-width=\"4\"/><circle cx=\"4340\" cy=\"1260\" r=\"11\" fill=\"#94A3B8\" stroke=\"#FFFFFF\" stroke-width=\"3.5\"/><circle cx=\"3260\" cy=\"720\" r=\"11\" fill=\"#94A3B8\" stroke=\"#FFFFFF\" stroke-width=\"3.5\"/><circle cx=\"4680\" cy=\"1920\" r=\"13\" fill=\"url(#ori6_gold_champ)\" stroke=\"#FFFFFF\" stroke-width=\"4\"/><circle cx=\"580\" cy=\"2120\" r=\"10\" fill=\"url(#ori6_gold_champ)\" stroke=\"#FFFFFF\" stroke-width=\"3\"/><circle cx=\"3120\" cy=\"342\" r=\"9\" fill=\"#38BDF8\" stroke=\"#FFFFFF\" stroke-width=\"3\"/><circle cx=\"2920\" cy=\"1548\" r=\"8\" fill=\"#38BDF8\" stroke=\"#FFFFFF\" stroke-width=\"3\"/></g></g></svg>",
+  "totalSvgChars": 23408,
+  "svgTruncated": false
+}

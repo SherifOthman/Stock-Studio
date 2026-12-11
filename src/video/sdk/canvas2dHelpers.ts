@@ -352,14 +352,267 @@ export function drawAmbientParticles2D(
   ctx.restore();
 }
 
+export function drawGlassCard(
+  ctx: CanvasRenderingContext2D,
+  opts: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    radius?: number;
+    fillTop?: string;
+    fillBottom?: string;
+    borderColor?: string;
+  }
+): void {
+  const { x, y, width, height } = opts;
+  const r = Math.min(opts.radius ?? 18, width * 0.5, height * 0.5);
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + width - r, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+  ctx.lineTo(x + width, y + height - r);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+  ctx.lineTo(x + r, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+
+  const grad = ctx.createLinearGradient(x, y, x, y + height);
+  grad.addColorStop(0, opts.fillTop ?? 'rgba(255, 255, 255, 0.14)');
+  grad.addColorStop(1, opts.fillBottom ?? 'rgba(255, 255, 255, 0.03)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.strokeStyle = opts.borderColor ?? 'rgba(255, 255, 255, 0.22)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function drawRadialGlow(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  innerColor = 'rgba(56, 189, 248, 0.35)',
+  outerColor = 'rgba(56, 189, 248, 0)'
+): void {
+  if (radius <= 0) return;
+  ctx.save();
+  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+  grad.addColorStop(0, innerColor);
+  grad.addColorStop(1, outerColor);
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Sample an open or closed Catmull-Rom spline into evenly distributed polyline points.
+ */
+export function sampleCatmullRom(
+  points: Point2D[],
+  segments = 96,
+  closed = false
+): Point2D[] {
+  if (points.length < 2) return [...points];
+  const n = points.length;
+  const segCount = closed ? n : n - 1;
+  const totalSamples = Math.max(segCount * 2, Math.round(segments));
+  const perSeg = Math.max(2, Math.round(totalSamples / segCount));
+  const out: Point2D[] = [];
+
+  for (let i = 0; i < segCount; i++) {
+    const p0 = closed ? points[(i - 1 + n) % n] : points[Math.max(0, i - 1)];
+    const p1 = points[i % n];
+    const p2 = points[(i + 1) % n];
+    const p3 = closed ? points[(i + 2) % n] : points[Math.min(n - 1, i + 2)];
+    const startS = i === 0 ? 0 : 1;
+    for (let s = startS; s <= perSeg; s++) {
+      out.push(catmullRomPoint(p0, p1, p2, p3, s / perSeg));
+    }
+  }
+  return out;
+}
+
+/**
+ * After Effects Trim-Path stroke reveal along a smooth Catmull-Rom curve for `[startT, endT]` in `[0, 1]`.
+ */
+export function drawTrimmedCurve(
+  ctx: CanvasRenderingContext2D,
+  points: Point2D[],
+  startT: number,
+  endT: number,
+  opts: {
+    closed?: boolean;
+    segments?: number;
+    strokeStyle?: string | CanvasGradient;
+    lineWidth?: number;
+    lineCap?: CanvasLineCap;
+    glowColor?: string;
+    glowBlur?: number;
+  } = {}
+): void {
+  if (points.length < 2) return;
+  const s = clamp01(Math.min(startT, endT));
+  const e = clamp01(Math.max(startT, endT));
+  if (e - s <= 0.0005) return;
+
+  const sampled = sampleCatmullRom(points, opts.segments ?? 96, Boolean(opts.closed));
+  if (sampled.length < 2) return;
+
+  const cumLen = [0];
+  let totalLen = 0;
+  for (let i = 1; i < sampled.length; i++) {
+    totalLen += Math.hypot(sampled[i].x - sampled[i - 1].x, sampled[i].y - sampled[i - 1].y);
+    cumLen.push(totalLen);
+  }
+  if (totalLen <= 0.0001) return;
+
+  const targetStart = s * totalLen;
+  const targetEnd = e * totalLen;
+  const subPts: Point2D[] = [];
+
+  for (let i = 0; i < sampled.length - 1; i++) {
+    const d0 = cumLen[i];
+    const d1 = cumLen[i + 1];
+    const segLen = Math.max(1e-6, d1 - d0);
+    if (d1 < targetStart) continue;
+    if (d0 > targetEnd) break;
+
+    if (subPts.length === 0) {
+      const fStart = clamp01((targetStart - d0) / segLen);
+      subPts.push({
+        x: sampled[i].x + (sampled[i + 1].x - sampled[i].x) * fStart,
+        y: sampled[i].y + (sampled[i + 1].y - sampled[i].y) * fStart,
+      });
+    }
+    if (d1 <= targetEnd) {
+      subPts.push(sampled[i + 1]);
+    } else {
+      const fEnd = clamp01((targetEnd - d0) / segLen);
+      subPts.push({
+        x: sampled[i].x + (sampled[i + 1].x - sampled[i].x) * fEnd,
+        y: sampled[i].y + (sampled[i + 1].y - sampled[i].y) * fEnd,
+      });
+      break;
+    }
+  }
+
+  if (subPts.length < 2) return;
+  ctx.save();
+  ctx.lineCap = opts.lineCap ?? 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = opts.lineWidth ?? 4;
+  ctx.strokeStyle = opts.strokeStyle ?? '#38BDF8';
+  if (opts.glowColor && (opts.glowBlur ?? 0) > 0) {
+    ctx.shadowColor = opts.glowColor;
+    ctx.shadowBlur = opts.glowBlur ?? 16;
+  }
+  ctx.beginPath();
+  ctx.moveTo(subPts[0].x, subPts[0].y);
+  for (let i = 1; i < subPts.length; i++) {
+    ctx.lineTo(subPts[i].x, subPts[i].y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Clean bridge to render & animate any SVG path `d` string inside 2D Canvas via native `Path2D`.
+ */
+export function drawSvgPath(
+  ctx: CanvasRenderingContext2D,
+  pathData: string,
+  opts: {
+    x?: number;
+    y?: number;
+    scale?: number;
+    scaleX?: number;
+    scaleY?: number;
+    rotation?: number;
+    fillStyle?: string | CanvasGradient;
+    strokeStyle?: string | CanvasGradient;
+    lineWidth?: number;
+    glowColor?: string;
+    glowBlur?: number;
+    trimEnd?: number;
+    pathTotalLength?: number;
+  } = {}
+): void {
+  if (!pathData.trim() || typeof Path2D === 'undefined') return;
+  const path = new Path2D(pathData);
+  ctx.save();
+  ctx.translate(opts.x ?? 0, opts.y ?? 0);
+  if (opts.rotation) ctx.rotate(opts.rotation);
+  const sx = opts.scaleX ?? opts.scale ?? 1;
+  const sy = opts.scaleY ?? opts.scale ?? 1;
+  if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
+
+  if (opts.glowColor && (opts.glowBlur ?? 0) > 0) {
+    ctx.shadowColor = opts.glowColor;
+    ctx.shadowBlur = opts.glowBlur ?? 14;
+  }
+  if (opts.fillStyle) {
+    ctx.fillStyle = opts.fillStyle;
+    ctx.fill(path);
+  }
+  if (opts.strokeStyle) {
+    ctx.strokeStyle = opts.strokeStyle;
+    ctx.lineWidth = opts.lineWidth ?? 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (opts.trimEnd !== undefined && opts.pathTotalLength && opts.pathTotalLength > 0) {
+      const vis = clamp01(opts.trimEnd) * opts.pathTotalLength;
+      ctx.setLineDash([vis, opts.pathTotalLength]);
+      ctx.lineDashOffset = 0;
+    }
+    ctx.stroke(path);
+  }
+  ctx.restore();
+}
+
+/**
+ * Execute a drawing callback under soft depth shadow / ambient glow safely scoped to `ctx.save/restore`.
+ */
+export function drawSoftShadowLayer(
+  ctx: CanvasRenderingContext2D,
+  drawFn: (ctx: CanvasRenderingContext2D) => void,
+  opts: {
+    blur?: number;
+    color?: string;
+    offsetX?: number;
+    offsetY?: number;
+  } = {}
+): void {
+  ctx.save();
+  ctx.shadowBlur = opts.blur ?? 24;
+  ctx.shadowColor = opts.color ?? 'rgba(0, 0, 0, 0.45)';
+  ctx.shadowOffsetX = opts.offsetX ?? 0;
+  ctx.shadowOffsetY = opts.offsetY ?? 10;
+  drawFn(ctx);
+  ctx.restore();
+}
+
 export const canvas2d = {
   paintBackground2D,
   withVirtualSpace,
   drawDotGrid,
   drawRoundedTopBar,
+  drawGlassCard,
+  drawRadialGlow,
   buildSmoothCurve,
   sampleSmoothCurve,
+  sampleCatmullRom,
+  drawTrimmedCurve,
   drawGlowingCurve,
+  drawSvgPath,
+  drawSoftShadowLayer,
   drawArrowhead,
   drawHudArc,
   drawAmbientParticles2D,

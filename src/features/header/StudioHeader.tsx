@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Bell,
+  BellOff,
   ChevronDown,
   Code2,
   Download,
@@ -42,6 +44,12 @@ import { ENABLE_MOTION_STUDIO } from '../../core/config/features';
 import { ARTBOARD_PRESETS, ArtboardPresetId } from '../../core/types';
 import { useStudioStore } from '../../store/useStudioStore';
 import { WorkspaceModeSwitch } from '../../video/WorkspaceModeSwitch';
+import {
+  getDesktopNotificationPermission,
+  isStudioAlertsEnabled,
+  requestDesktopNotificationPermission,
+  setStudioAlertsEnabled,
+} from '../../utils/studioNotifications';
 import { ShortcutsPopover } from './ShortcutsModal';
 
 export const StudioHeader: React.FC = () => {
@@ -89,6 +97,32 @@ export const StudioHeader: React.FC = () => {
   const shortcutsAnchorRef = useRef<HTMLDivElement>(null);
 
   const [nowTick, setNowTick] = useState(() => Date.now());
+  const [alertsEnabled, setAlertsEnabled] = useState(() => isStudioAlertsEnabled());
+  const [notifPerm, setNotifPerm] = useState(() => getDesktopNotificationPermission());
+
+  const handleToggleAlerts = async () => {
+    if (!alertsEnabled) {
+      setStudioAlertsEnabled(true);
+      setAlertsEnabled(true);
+      if (notifPerm === 'default') {
+        const perm = await requestDesktopNotificationPermission();
+        setNotifPerm(perm);
+      }
+      showToast('AI Sound & Desktop Alerts ON');
+      return;
+    }
+    if (notifPerm === 'default') {
+      const perm = await requestDesktopNotificationPermission();
+      setNotifPerm(perm);
+      if (perm === 'granted') {
+        showToast('Windows Desktop Notifications enabled');
+        return;
+      }
+    }
+    setStudioAlertsEnabled(false);
+    setAlertsEnabled(false);
+    showToast('AI Sound & Desktop Alerts muted');
+  };
 
   useEffect(() => {
     setWidthDraft(String(artboard.width));
@@ -690,6 +724,38 @@ export const StudioHeader: React.FC = () => {
 
             <ShortcutsPopover anchorRef={shortcutsAnchorRef} />
           </div>
+
+          <StudioTooltip
+            content={
+              !alertsEnabled
+                ? 'AI Alerts muted (click to enable sound + Windows notifications)'
+                : notifPerm === 'granted'
+                  ? 'AI Sound & Windows Notifications ON (click to mute)'
+                  : 'Sound Alerts ON — click to also enable Windows Desktop Notifications'
+            }
+            side="bottom"
+          >
+            <Button
+              variant={alertsEnabled ? 'ghost' : 'secondary'}
+              size="icon"
+              onClick={() => void handleToggleAlerts()}
+              aria-label="Toggle AI Notifications"
+              aria-pressed={alertsEnabled}
+              className={
+                alertsEnabled
+                  ? notifPerm === 'granted'
+                    ? 'text-[#34D399]'
+                    : 'text-[#FBBF24]'
+                  : 'text-[#64748B]'
+              }
+            >
+              {alertsEnabled ? (
+                <Bell className="w-3.5 h-3.5" />
+              ) : (
+                <BellOff className="w-3.5 h-3.5" />
+              )}
+            </Button>
+          </StudioTooltip>
 
           <StudioTooltip
             content={showRightDock ? 'Hide Inspector' : 'Show Inspector'}

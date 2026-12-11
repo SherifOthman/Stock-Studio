@@ -1,0 +1,407 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:47:15.783Z",
+  "project": {
+    "id": "doc_mx6fldxf_59e1",
+    "name": "Eid_Festive_Mosque_Flat_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#152047",
+    "isPattern": false,
+    "updatedAt": 1796242539812,
+    "updatedAtIso": "2026-12-02T20:15:39.812Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 5,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "BG_Twilight_Mosque_Skyline",
+        "name": "BG Twilight Mosque Skyline",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Eid_Decor",
+        "name": "Hero Eid Decor",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#F5C451",
+      "#E86F68",
+      "#4CC9A4",
+      "#FFF5DF",
+      "#C9524C",
+      "#D99B2B",
+      "#32A382",
+      "#FFF7DF"
+    ],
+    "svgCharLength": 11086
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#152047"
+  },
+  "layerCount": 5,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": true,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#152047"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "BG_Twilight_Mosque_Skyline",
+      "name": "BG Twilight Mosque Skyline",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D98862",
+        "#131D42",
+        "#F5C451",
+        "#0D1533",
+        "#283A73",
+        "#111A3D",
+        "#1D2E63",
+        "#3E497A",
+        "#C97F6B",
+        "#F5BD82",
+        "#293B73",
+        "#4A5485",
+        "#F7C78C",
+        "#E69A6E",
+        "#C2705A"
+      ],
+      "elementCount": 25
+    },
+    {
+      "id": "Hero_Eid_Decor",
+      "name": "Hero Eid Decor",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Festive_Bunting_And_Lanterns",
+        "Hero_Eid_Moon_Stars"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 659.3
+      },
+      "colors": [
+        "#F5C451",
+        "#FFF5DF",
+        "#D99B2B",
+        "#E86F68",
+        "#C9524C",
+        "#4CC9A4",
+        "#32A382",
+        "#FFF7DF",
+        "#FFE08A",
+        "#D49226",
+        "#9E7D38",
+        "#38280E",
+        "#000000"
+      ],
+      "elementCount": 81
+    },
+    {
+      "id": "Festive_Bunting_And_Lanterns",
+      "name": "Festive Bunting And Lanterns",
+      "parentId": "Hero_Eid_Decor",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 659.3
+      },
+      "colors": [
+        "#F5C451",
+        "#FFF5DF",
+        "#D99B2B",
+        "#E86F68",
+        "#C9524C",
+        "#4CC9A4",
+        "#32A382",
+        "#FFF7DF",
+        "#FFE08A",
+        "#9E7D38",
+        "#38280E",
+        "#000000"
+      ],
+      "elementCount": 72
+    },
+    {
+      "id": "Hero_Eid_Moon_Stars",
+      "name": "Hero Eid Moon Stars",
+      "parentId": "Hero_Eid_Decor",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 455.38
+      },
+      "colors": [
+        "#F5C451",
+        "#D49226",
+        "#FFF5DF"
+      ],
+      "elementCount": 9
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Twilight_Mosque_Skyline",
+      "name": "BG Twilight Mosque Skyline",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Eid_Decor",
+      "name": "Hero Eid Decor",
+      "x": 10,
+      "y": 10,
+      "width": 5314,
+      "height": 1299,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Festive_Bunting_And_Lanterns",
+      "name": "Festive Bunting And Lanterns",
+      "x": 10,
+      "y": 10,
+      "width": 5314,
+      "height": 1299,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Eid_Moon_Stars",
+      "name": "Hero Eid Moon Stars",
+      "x": 1906,
+      "y": 210,
+      "width": 1522,
+      "height": 491,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Twilight_Mosque_Skyline",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Eid_Decor",
+        "x": 10,
+        "y": 10,
+        "width": 5314,
+        "height": 1299,
+        "right": 5324,
+        "bottom": 1309,
+        "cx": 2667,
+        "cy": 660
+      },
+      {
+        "id": "Festive_Bunting_And_Lanterns",
+        "x": 10,
+        "y": 10,
+        "width": 5314,
+        "height": 1299,
+        "right": 5324,
+        "bottom": 1309,
+        "cx": 2667,
+        "cy": 660
+      },
+      {
+        "id": "Hero_Eid_Moon_Stars",
+        "x": 1906,
+        "y": 210,
+        "width": 1522,
+        "height": 491,
+        "right": 3428,
+        "bottom": 701,
+        "cx": 2667,
+        "cy": 456
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Festive_Bunting_And_Lanterns",
+        "elementTag": "circle",
+        "elementIndex": 36,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Festive_Bunting_And_Lanterns. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Festive_Bunting_And_Lanterns",
+        "elementTag": "circle",
+        "elementIndex": 45,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Festive_Bunting_And_Lanterns. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Festive_Bunting_And_Lanterns",
+        "elementTag": "circle",
+        "elementIndex": 54,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Festive_Bunting_And_Lanterns. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Festive_Bunting_And_Lanterns",
+        "elementTag": "circle",
+        "elementIndex": 63,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Festive_Bunting_And_Lanterns. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "4 critical blockers",
+    "checkedAt": 1796734035776,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 4,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 5,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 5 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"eidDuskSky\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"2640\" gradientUnits=\"userSpaceOnUse\">\n  <stop offset=\"0%\" stop-color=\"#111A3D\"/>\n  <stop offset=\"48%\" stop-color=\"#1D2E63\"/>\n  <stop offset=\"74%\" stop-color=\"#3E497A\"/>\n  <stop offset=\"90%\" stop-color=\"#C97F6B\"/>\n  <stop offset=\"100%\" stop-color=\"#F5BD82\"/>\n</linearGradient><linearGradient id=\"eidCloudBack\" x1=\"0\" y1=\"1680\" x2=\"0\" y2=\"2350\" gradientUnits=\"userSpaceOnUse\">\n  <stop offset=\"0%\" stop-color=\"#293B73\"/>\n  <stop offset=\"100%\" stop-color=\"#4A5485\"/>\n</linearGradient><linearGradient id=\"eidHorizonGlow\" x1=\"0\" y1=\"2050\" x2=\"0\" y2=\"2620\" gradientUnits=\"userSpaceOnUse\">\n  <stop offset=\"0%\" stop-color=\"#F7C78C\"/>\n  <stop offset=\"55%\" stop-color=\"#E69A6E\"/>\n  <stop offset=\"100%\" stop-color=\"#C2705A\"/>\n</linearGradient><linearGradient id=\"eidTwilightSky\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"2600\" gradientUnits=\"userSpaceOnUse\">\n  <stop offset=\"0%\" stop-color=\"#111C42\"/>\n  <stop offset=\"46%\" stop-color=\"#1E3066\"/>\n  <stop offset=\"76%\" stop-color=\"#4A4E78\"/>\n  <stop offset=\"92%\" stop-color=\"#D48B6A\"/>\n  <stop offset=\"100%\" stop-color=\"#F5BE84\"/>\n</linearGradient><radialGradient id=\"eidGlow_scr\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n  <stop offset=\"0%\" stop-color=\"#FFE696\"/>\n  <stop offset=\"46%\" stop-color=\"#755218\"/>\n  <stop offset=\"100%\" stop-color=\"#000000\"/>\n</radialGradient><radialGradient id=\"eidSoftLantern_scr\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n  <stop offset=\"0%\" stop-color=\"#9E7D38\"/>\n  <stop offset=\"48%\" stop-color=\"#38280E\"/>\n  <stop offset=\"100%\" stop-color=\"#000000\"/>\n</radialGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"Background\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#152047\"/>\n  </g>\n<g id=\"BG_Twilight_Mosque_Skyline\" data-name=\"BG Twilight Mosque Skyline\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"2660\" fill=\"url(#eidDuskSky)\"/><path d=\"M 0 1890 C 920 1740 1780 1760 2667 1760 C 3554 1760 4414 1740 5334 1890 L 5334 2660 L 0 2660 Z\" fill=\"url(#eidCloudBack)\"/><path d=\"M 0 2180 C 980 2070 1820 2080 2667 2080 C 3514 2080 4354 2070 5334 2180 L 5334 2660 L 0 2660 Z\" fill=\"url(#eidHorizonGlow)\"/><path d=\"M 0 2320 C 1100 2250 1880 2260 2667 2260 C 3454 2260 4234 2250 5334 2320 L 5334 2660 L 0 2660 Z\" fill=\"#D98862\"/><path d=\"M 0 3000 L 0 2320 L 140 2320 L 140 1810 L 185 1670 L 230 1810 L 230 2320 L 380 2320 C 420 2020 880 2020 920 2320 L 1040 2320 L 1040 2130 C 1076 2000 1264 2000 1300 2130 L 1300 2320 L 1420 2320 L 1420 2060 L 1456 1960 L 1492 2060 L 1492 2580 L 3842 2580 L 3842 2060 L 3878 1960 L 3914 2060 L 3914 2320 L 4034 2320 L 4034 2130 C 4070 2000 4258 2000 4294 2130 L 4294 2320 L 4414 2320 C 4454 2020 4914 2020 4954 2320 L 5104 2320 L 5104 1810 L 5149 1670 L 5194 1810 L 5194 2320 L 5334 2320 L 5334 3000 Z\" fill=\"#131D42\"/><g fill=\"#F5C451\">\n  <!-- Left dome finial welded solidly into dome apex y=2095 -->\n  <ellipse cx=\"650\" cy=\"2096\" rx=\"26\" ry=\"10\"/>\n  <rect x=\"644\" y=\"2014\" width=\"12\" height=\"84\" rx=\"4\"/>\n  <circle cx=\"650\" cy=\"2052\" r=\"14\"/>\n  <path d=\"M 624.4 1954.7 A 36 36 0 1 0 675.6 1954.7 A 28 28 0 1 1 624.4 1954.7 Z\"/>\n  <!-- Right dome finial welded solidly into dome apex y=2095 -->\n  <ellipse cx=\"4684\" cy=\"2096\" rx=\"26\" ry=\"10\"/>\n  <rect x=\"4678\" y=\"2014\" width=\"12\" height=\"84\" rx=\"4\"/>\n  <circle cx=\"4684\" cy=\"2052\" r=\"14\"/>\n  <path d=\"M 4658.4 1954.7 A 36 36 0 1 0 4709.6 1954.7 A 28 28 0 1 1 4658.4 1954.7 Z\"/>\n  <rect x=\"132\" y=\"1940\" width=\"106\" height=\"16\" rx=\"6\"/><rect x=\"5096\" y=\"1940\" width=\"106\" height=\"16\" rx=\"6\"/>\n  <path d=\"M 604 2600 L 604 2460 C 604 2410 696 2410 696 2460 L 696 2600 Z\"/>\n  <path d=\"M 460 2600 L 460 2496 C 460 2462 520 2462 520 2496 L 520 2600 Z\"/>\n  <path d=\"M 780 2600 L 780 2496 C 780 2462 840 2462 840 2496 L 840 2600 Z\"/>\n  <path d=\"M 1136 2600 L 1136 2484 C 1136 2446 1204 2446 1204 2484 L 1204 2600 Z\"/>\n  <path d=\"M 4130 2600 L 4130 2484 C 4130 2446 4198 2446 4198 2484 L 4198 2600 Z\"/>\n  <path d=\"M 4494 2600 L 4494 2496 C 4494 2462 4554 2462 4554 2496 L 4554 2600 Z\"/>\n  <path d=\"M 4638 2600 L 4638 2460 C 4638 2410 4730 2410 4730 2460 L 4730 2600 Z\"/>\n  <path d=\"M 4814 2600 L 4814 2496 C 4814 2462 4874 2462 4874 2496 L 4874 2600 Z\"/>\n</g><rect x=\"0\" y=\"2640\" width=\"5334\" height=\"360\" fill=\"#0D1533\"/><rect x=\"0\" y=\"2636\" width=\"5334\" height=\"8\" fill=\"#283A73\"/></g><g id=\"Hero_Eid_Decor\" data-name=\"Hero Eid Decor\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"659.3\"><g id=\"Festive_Bunting_And_Lanterns\" data-name=\"Festive Bunting And Lanterns\" data-vm-role=\"foreground\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"659.3\"><g fill=\"#F5C451\">\n  <rect x=\"732\" y=\"500\" width=\"8\" height=\"480\"/>\n  <rect x=\"1114\" y=\"412\" width=\"8\" height=\"330\"/>\n  <rect x=\"4212\" y=\"412\" width=\"8\" height=\"330\"/>\n  <rect x=\"4594\" y=\"500\" width=\"8\" height=\"480\"/>\n</g><path d=\"M 10 380 Q 860 760 1820 10\" fill=\"none\" stroke=\"#FFF5DF\" stroke-width=\"10\"/><path d=\"M 5324 380 Q 4474 760 3514 10\" fill=\"none\" stroke=\"#FFF5DF\" stroke-width=\"10\"/><g fill=\"#F5C451\">\n  <circle cx=\"736\" cy=\"501\" r=\"11\"/>\n  <circle cx=\"1118\" cy=\"413\" r=\"11\"/>\n  <circle cx=\"4216\" cy=\"413\" r=\"11\"/>\n  <circle cx=\"4598\" cy=\"501\" r=\"11\"/>\n</g><g>\n  <polygon points=\"180,448 340,498 228,638\" fill=\"#F5C451\"/><polygon points=\"260,473 340,498 228,638\" fill=\"#D99B2B\"/>\n  <polygon points=\"360,502 528,536 426,684\" fill=\"#E86F68\"/><polygon points=\"444,519 528,536 426,684\" fill=\"#C9524C\"/>\n  <polygon points=\"550,538 724,548 634,704\" fill=\"#4CC9A4\"/><polygon points=\"637,543 724,548 634,704\" fill=\"#32A382\"/>\n  <polygon points=\"748,546 918,528 846,690\" fill=\"#FFF5DF\"/>\n  <polygon points=\"942,522 1106,478 1062,648\" fill=\"#F5C451\"/><polygon points=\"1024,500 1106,478 1062,648\" fill=\"#D99B2B\"/>\n  <polygon points=\"1130,468 1286,396 1268,572\" fill=\"#E86F68\"/><polygon points=\"1208,432 1286,396 1268,572\" fill=\"#C9524C\"/>\n  <polygon points=\"1308,384 1456,288 1466,466\" fill=\"#4CC9A4\"/>\n  <polygon points=\"1478,274 1612,162 1648,334\" fill=\"#F5C451\"/>\n\n  <polygon points=\"5154,448 4994,498 5106,638\" fill=\"#F5C451\"/><polygon points=\"5074,473 4994,498 5106,638\" fill=\"#D99B2B\"/>\n  <polygon points=\"4974,502 4806,536 4908,684\" fill=\"#E86F68\"/><polygon points=\"4890,519 4806,536 4908,684\" fill=\"#C9524C\"/>\n  <polygon points=\"4784,538 4610,548 4700,704\" fill=\"#4CC9A4\"/><polygon points=\"4697,543 4610,548 4700,704\" fill=\"#32A382\"/>\n  <polygon points=\"4586,546 4416,528 4488,690\" fill=\"#FFF5DF\"/>\n  <polygon points=\"4392,522 4228,478 4272,648\" fill=\"#F5C451\"/><polygon points=\"4310,500 4228,478 4272,648\" fill=\"#D99B2B\"/>\n  <polygon points=\"4204,468 4048,396 4066,572\" fill=\"#E86F68\"/><polygon points=\"4126,432 4048,396 4066,572\" fill=\"#C9524C\"/>\n  <polygon points=\"4026,384 3878,288 3868,466\" fill=\"#4CC9A4\"/>\n  <polygon points=\"3856,274 3722,162 3686,334\" fill=\"#F5C451\"/>\n</g><g transform=\"translate(736 1168) scale(0.95)\">\n  <circle id=\"EidLant1_Glow_Screen\" cx=\"0\" cy=\"-40\" r=\"175\" fill=\"url(#eidSoftLantern_scr)\" style=\"mix-blend-mode: screen\"/>\n  <path d=\"M -20 -206 L 20 -206 L 56 -178 L -56 -178 Z\" fill=\"#F5C451\"/>\n  <rect x=\"-86\" y=\"-178\" width=\"172\" height=\"24\" rx=\"12\" fill=\"#F5C451\"/>\n  <polygon points=\"-76,-154 76,-154 98,64 -98,64\" fill=\"#C9524C\"/>\n  <polygon points=\"-76,-154 0,-154 0,64 -98,64\" fill=\"#E86F68\"/>\n  <polygon points=\"-58,-138 58,-138 74,48 -74,48\" fill=\"#FFF7DF\"/>\n  <path d=\"M -32 48 L -32 -40 C -32 -76 0 -98 0 -98 C 0 -98 32 -76 32 -40 L 32 48 Z\" fill=\"#FFE08A\"/>\n  <rect x=\"-106\" y=\"64\" width=\"212\" height=\"24\" rx=\"12\" fill=\"#F5C451\"/>\n  <polygon points=\"-60,88 60,88 22,148 -22,148\" fill=\"#4CC9A4\"/>\n</g><g transform=\"translate(1118 892) scale(0.78)\">\n  <circle id=\"EidLant2_Glow_Screen\" cx=\"0\" cy=\"-40\" r=\"160\" fill=\"url(#eidSoftLantern_scr)\" style=\"mix-blend-mode: screen\"/>\n  <path d=\"M -20 -206 L 20 -206 L 56 -178 L -56 -178 Z\" fill=\"#F5C451\"/>\n  <rect x=\"-86\" y=\"-178\" width=\"172\" height=\"24\" rx=\"12\" fill=\"#F5C451\"/>\n  <polygon points=\"-76,-154 76,-154 98,64 -98,64\" fill=\"#32A382\"/>\n  <polygon points=\"-76,-154 0,-154 0,64 -98,64\" fill=\"#4CC9A4\"/>\n  <polygon points=\"-58,-138 58,-138 74,48 -74,48\" fill=\"#FFF7DF\"/>\n  <path d=\"M -32 48 L -32 -40 C -32 -76 0 -98 0 -98 C 0 -98 32 -76 32 -40 L 32 48 Z\" fill=\"#FFE08A\"/>\n  <rect x=\"-106\" y=\"64\" width=\"212\" height=\"24\" rx=\"12\" fill=\"#F5C451\"/>\n  <polygon points=\"-60,88 60,88 22,148 -22,148\" fill=\"#E86F68\"/>\n</g><g transform=\"translate(4216 892) scale(0.78)\">\n  <circle id=\"EidLant3_Glow_Screen\" cx=\"0\" cy=\"-40\" r=\"160\" fill=\"url(#eidSoftLantern_scr)\" style=\"mix-blend-mode: screen\"/>\n  <path d=\"M -20 -206 L 20 -206 L 56 -178 L -56 -178 Z\" fill=\"#F5C451\"/>\n  <rect x=\"-86\" y=\"-178\" width=\"172\" height=\"24\" rx=\"12\" fill=\"#F5C451\"/>\n  <polygon points=\"-76,-154 76,-154 98,64 -98,64\" fill=\"#32A382\"/>\n  <polygon points=\"-76,-154 0,-154 0,64 -98,64\" fill=\"#4CC9A4\"/>\n  <polygon points=\"-58,-138 58,-138 74,48 -74,48\" fill=\"#FFF7DF\"/>\n  <path d=\"M -32 48 L -32 -40 C -32 -76 0 -98 0 -98 C 0 -98 32 -76 32 -40 L 32 48 Z\" fill=\"#FFE08A\"/>\n  <rect x=\"-106\" y=\"64\" width=\"212\" height=\"24\" rx=\"12\" fill=\"#F5C451\"/>\n  <polygon points=\"-60,88 60,88 22,148 -22,148\" fill=\"#E86F68\"/>\n</g><g transform=\"translate(4598 1168) scale(0.95)\">\n  <circle id=\"EidLant4_Glow_Screen\" cx=\"0\" cy=\"-40\" r=\"175\" fill=\"url(#eidSoftLantern_scr)\" style=\"mix-blend-mode: screen\"/>\n  <path d=\"M -20 -206 L 20 -206 L 56 -178 L -56 -178 Z\" fill=\"#F5C451\"/>\n  <rect x=\"-86\" y=\"-178\" width=\"172\" height=\"24\" rx=\"12\" fill=\"#F5C451\"/>\n  <polygon points=\"-76,-154 76,-154 98,64 -98,64\" fill=\"#C9524C\"/>\n  <polygon points=\"-76,-154 0,-154 0,64 -98,64\" fill=\"#E86F68\"/>\n  <polygon points=\"-58,-138 58,-138 74,48 -74,48\" fill=\"#FFF7DF\"/>\n  <path d=\"M -32 48 L -32 -40 C -32 -76 0 -98 0 -98 C 0 -98 32 -76 32 -40 L 32 48 Z\" fill=\"#FFE08A\"/>\n  <rect x=\"-106\" y=\"64\" width=\"212\" height=\"24\" rx=\"12\" fill=\"#F5C451\"/>\n  <polygon points=\"-60,88 60,88 22,148 -22,148\" fill=\"#4CC9A4\"/>\n</g></g><g id=\"Hero_Eid_Moon_Stars\" data-name=\"Hero Eid Moon Stars\" data-vm-role=\"foreground\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"455.38\"><path d=\"M 2710 310 A 196 196 0 1 0 2848 618 A 154 154 0 1 1 2710 310 Z\" fill=\"#F5C451\"/><path d=\"M 2648 326 A 196 196 0 0 0 2822 630 A 176 176 0 0 1 2648 326 Z\" fill=\"#D49226\"/><polygon points=\"2744,398 2764,454 2820,474 2764,494 2744,550 2724,494 2668,474 2724,454\" fill=\"#FFF5DF\"/><g fill=\"#FFF5DF\">\n  <polygon points=\"2120,380 2134,420 2174,434 2134,448 2120,488 2106,448 2066,434 2106,420\"/>\n  <polygon points=\"3214,380 3228,420 3268,434 3228,448 3214,488 3200,448 3160,434 3200,420\"/>\n  <circle cx=\"1920\" cy=\"680\" r=\"14\"/><circle cx=\"3414\" cy=\"680\" r=\"14\"/>\n  <circle cx=\"2360\" cy=\"220\" r=\"10\"/><circle cx=\"2974\" cy=\"220\" r=\"10\"/>\n</g></g></g></svg>",
+  "totalSvgChars": 11086,
+  "svgTruncated": false
+}

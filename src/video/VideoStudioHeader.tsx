@@ -1,42 +1,110 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  Bell,
+  BellOff,
   BookOpen,
-  ChevronDown,
+  Download,
+  Eye,
+  EyeOff,
   FolderOpen,
+  Images,
+  Loader2,
   PanelRight,
   Plug,
   PlugZap,
-  Sparkles,
 } from 'lucide-react';
 import { StudioTooltip } from '../components/ui/Primitives';
 import { Button } from '../components/ui/shadcn/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '../components/ui/shadcn/dropdown-menu';
 import { StudioDivider } from '../components/ui/StudioControls';
-import { VIDEO_STARTER_SCENES } from './starters';
 import { useVideoStudioStore } from './useVideoStudioStore';
+import {
+  getDesktopNotificationPermission,
+  isStudioAlertsEnabled,
+  requestDesktopNotificationPermission,
+  setStudioAlertsEnabled,
+} from '../utils/studioNotifications';
 import { WorkspaceModeSwitch } from './WorkspaceModeSwitch';
 
 export const VideoStudioHeader: React.FC = () => {
   const bridgeStatus = useVideoStudioStore((s) => s.bridgeStatus);
   const bridgeDetail = useVideoStudioStore((s) => s.bridgeDetail);
   const bridgeHealth = useVideoStudioStore((s) => s.bridgeHealth);
+  const activeMcpTool = useVideoStudioStore((s) => s.activeMcpTool);
+  const renderJob = useVideoStudioStore((s) => s.renderJob);
+  const exportQueue = useVideoStudioStore((s) => s.exportQueue);
+  const artifacts = useVideoStudioStore((s) => s.artifacts);
+  const scene = useVideoStudioStore((s) => s.scene);
   const catalogOpen = useVideoStudioStore((s) => s.catalogOpen);
   const catalogCount = useVideoStudioStore((s) => s.catalogCount);
+  const followAiLive = useVideoStudioStore((s) => s.followAiLive);
+  const toggleFollowAiLive = useVideoStudioStore((s) => s.toggleFollowAiLive);
   const toggleBridgeConnection = useVideoStudioStore((s) => s.toggleBridgeConnection);
-  const loadStarterScene = useVideoStudioStore((s) => s.loadStarterScene);
   const setCatalogOpen = useVideoStudioStore((s) => s.setCatalogOpen);
+  const setExportDialogOpen = useVideoStudioStore((s) => s.setExportDialogOpen);
+  const setRightPanelTab = useVideoStudioStore((s) => s.setRightPanelTab);
   const openOutputFolder = useVideoStudioStore((s) => s.openOutputFolder);
   const showRightPanel = useVideoStudioStore((s) => s.showRightPanel);
   const toggleRightPanel = useVideoStudioStore((s) => s.toggleRightPanel);
+  const showToast = useVideoStudioStore((s) => s.showToast);
+
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  const [alertsEnabled, setAlertsEnabled] = useState(() => isStudioAlertsEnabled());
+  const [notifPerm, setNotifPerm] = useState(() => getDesktopNotificationPermission());
+
+  const handleToggleAlerts = async () => {
+    if (!alertsEnabled) {
+      setStudioAlertsEnabled(true);
+      setAlertsEnabled(true);
+      if (notifPerm === 'default') {
+        const perm = await requestDesktopNotificationPermission();
+        setNotifPerm(perm);
+      }
+      showToast('AI & Export Alerts ON');
+      return;
+    }
+    if (notifPerm === 'default') {
+      const perm = await requestDesktopNotificationPermission();
+      setNotifPerm(perm);
+      if (perm === 'granted') {
+        showToast('Windows Desktop Notifications enabled');
+        return;
+      }
+    }
+    setStudioAlertsEnabled(false);
+    setAlertsEnabled(false);
+    showToast('AI & Export Alerts muted');
+  };
+
+  useEffect(() => {
+    if (!bridgeHealth.wsConnected || !bridgeHealth.lastMcpRequestAt) return;
+    const timer = setInterval(() => setNowTick(Date.now()), 5_000);
+    return () => clearInterval(timer);
+  }, [bridgeHealth.wsConnected, bridgeHealth.lastMcpRequestAt]);
+
+  const formatElapsed = (ts: number | null): string => {
+    if (!ts) return 'no MCP calls yet';
+    const sec = Math.max(0, Math.round((nowTick - ts) / 1000));
+    if (sec < 5) return 'just now';
+    if (sec < 60) return `${sec}s ago`;
+    const min = Math.floor(sec / 60);
+    if (min < 60) return `${min}m ago`;
+    const hr = Math.floor(min / 60);
+    return `${hr}h ${min % 60}m ago`;
+  };
 
   const isWsConnected = bridgeHealth.wsConnected || bridgeStatus === 'connected';
   const isTunnelActive = isWsConnected && bridgeHealth.tunnelActive;
+  const activeQueueJobs = exportQueue.filter(
+    (q) => q.status === 'rendering' || q.status === 'queued'
+  );
+  const activeExport = activeQueueJobs.find((q) => q.status === 'rendering');
+  const isRendering =
+    renderJob.status === 'drafting' ||
+    renderJob.status === 'rendering' ||
+    activeQueueJobs.length > 0;
+  const isAiWorking = Boolean(activeMcpTool) || isRendering;
+
   const bridgeState: 'live' | 'local-only' | 'connecting' | 'offline' =
     isWsConnected && isTunnelActive
       ? 'live'
@@ -46,27 +114,34 @@ export const VideoStudioHeader: React.FC = () => {
           ? 'connecting'
           : 'offline';
 
-  const bridgeLabel =
-    bridgeState === 'live'
-      ? 'Video Live'
+  const bridgeLabel = isAiWorking
+    ? activeMcpTool
+      ? `AI: ${activeMcpTool}`
+      : activeExport && activeExport.totalFrames > 0
+        ? `Export ${Math.round((activeExport.frame / activeExport.totalFrames) * 100)}%`
+        : 'Rendering...'
+    : bridgeState === 'live'
+      ? 'Live'
       : bridgeState === 'local-only'
-        ? 'Video Local'
+        ? 'Local'
         : bridgeState === 'connecting'
           ? 'Connecting'
-          : 'Video Offline';
+          : 'Offline';
 
   const bridgeTooltip =
     bridgeState === 'live'
-      ? `Video MCP Live · ${bridgeHealth.tunnelUrl ?? 'Public HTTPS tunnel active'} (Port 4120)`
+      ? `Video MCP Live · ${bridgeHealth.tunnelUrl ?? 'Public HTTPS tunnel active'} · Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)} (click to view MCP activity)`
       : bridgeState === 'local-only'
-        ? 'Local Video MCP Connected (ws://localhost:4120) · Remote tunnel inactive'
+        ? `Local Video MCP Connected (ws://localhost:4120) · Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)} (click to view MCP activity)`
         : bridgeState === 'connecting'
           ? 'Connecting to Video MCP on ws://localhost:4120...'
           : `${bridgeDetail || 'Video MCP offline'} · ws://localhost:4120 (click to reconnect)`;
 
+  const hasShots = Boolean(artifacts.draftMp4Path || artifacts.contactSheetPath);
+
   return (
     <header className="h-11 shrink-0 bg-[#10141C] border-b border-[#1F2636] px-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 select-none relative z-30">
-      {/* Left: Brand Icon + Starters + Lightweight Metadata Catalog */}
+      {/* Left: Brand Icon + Saved Projects / Catalog */}
       <div className="flex items-center gap-1.5 min-w-0 justify-self-start">
         <StudioTooltip content="VectorMotion Video Studio" side="bottom">
           <div
@@ -86,34 +161,7 @@ export const VideoStudioHeader: React.FC = () => {
           </div>
         </StudioTooltip>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="xs" className="px-2 text-[#CBD5E1] hover:text-white shrink-0">
-              <Sparkles className="w-3.5 h-3.5 text-[#38BDF8]" />
-              <span>Starters</span>
-              <ChevronDown className="w-3 h-3 opacity-70" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-64">
-            {VIDEO_STARTER_SCENES.map((starter) => (
-              <DropdownMenuItem
-                key={starter.id}
-                onSelect={() => loadStarterScene(starter.id)}
-                className="flex flex-col items-start gap-0.5 py-1.5"
-              >
-                <div className="w-full flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#E6ECF8]">{starter.title}</span>
-                  <span className="text-[10px] font-mono text-[#7DD3FC]">
-                    {starter.engine === '3d-webgl' ? '3D' : '2D'} · {starter.recommendedDurationSec}s
-                  </span>
-                </div>
-                <span className="text-[10px] text-[#7D8CA8] line-clamp-1">{starter.description}</span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-
-        <StudioTooltip content="Browse lightweight on-disk Video Production Catalog" side="bottom">
+        <StudioTooltip content="Browse Saved Projects & Exported Video Catalog" side="bottom">
           <Button
             variant={catalogOpen ? 'default' : 'secondary'}
             size="xs"
@@ -129,73 +177,165 @@ export const VideoStudioHeader: React.FC = () => {
         </StudioTooltip>
       </div>
 
-      {/* Center: Prominent Studio Mode Switcher (SVG Studio | Video Studio) */}
+      {/* Center: Studio Mode Switcher (SVG Studio | Video Studio) */}
       <div className="justify-self-center">
         <WorkspaceModeSwitch />
       </div>
 
-      {/* Right: Video MCP Bridge (4120) | Single Output Folder Menu | Controls Toggle */}
+      {/* Right: Unified SVG-like Action Bar (MCP Activity Pill | Shots | Export | Inspector) */}
       <div className="flex items-center gap-1.5 shrink-0 justify-self-end">
         <StudioTooltip content={bridgeTooltip} side="bottom">
           <button
             type="button"
-            onClick={toggleBridgeConnection}
-            className={`h-7 px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-              bridgeState === 'live'
-                ? 'bg-[#0F241B] border-[#1E5B42] text-[#34D399]'
-                : bridgeState === 'local-only'
-                  ? 'bg-[#2B210E] border-[#664A18] text-[#FBBF24]'
-                  : bridgeState === 'connecting'
-                    ? 'bg-[#0E1119] border-[#242B3D] text-[#8B97B4] hover:text-[#E6ECF8]'
-                    : 'bg-[#251518] border-[#532B30] text-[#F87171]'
+            onClick={() => {
+              if (isWsConnected) {
+                setRightPanelTab('mcp');
+              } else {
+                toggleBridgeConnection();
+              }
+            }}
+            className={`h-7 px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer max-w-[175px] ${
+              isAiWorking
+                ? 'bg-[#11243E] border-[#38BDF8]/70 text-[#BAE6FD]'
+                : bridgeState === 'live'
+                  ? 'bg-[#0F241B] border-[#1E5B42] text-[#34D399]'
+                  : bridgeState === 'local-only'
+                    ? 'bg-[#2B210E] border-[#664A18] text-[#FBBF24]'
+                    : bridgeState === 'connecting'
+                      ? 'bg-[#0E1119] border-[#242B3D] text-[#8B97B4] hover:text-[#E6ECF8]'
+                      : 'bg-[#251518] border-[#532B30] text-[#F87171]'
             }`}
           >
-            {bridgeState === 'live' ? (
-              <PlugZap className="w-3.5 h-3.5 text-[#34D399]" />
+            {isAiWorking ? (
+              <Loader2 className="w-3.5 h-3.5 text-[#38BDF8] animate-spin shrink-0" />
+            ) : bridgeState === 'live' ? (
+              <PlugZap className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
             ) : bridgeState === 'local-only' ? (
-              <AlertTriangle className="w-3.5 h-3.5 text-[#FBBF24]" />
+              <AlertTriangle className="w-3.5 h-3.5 text-[#FBBF24] shrink-0" />
             ) : (
-              <Plug className="w-3.5 h-3.5" />
+              <Plug className="w-3.5 h-3.5 shrink-0" />
             )}
-            <span>{bridgeLabel}</span>
+            <span className="truncate">{bridgeLabel}</span>
+          </button>
+        </StudioTooltip>
+
+        <StudioTooltip
+          content={
+            followAiLive
+              ? 'Follow AI: ON — automatically switches to active AI tab'
+              : 'Follow AI: OFF — viewport stays locked on your selected tab while AI works in background'
+          }
+          side="bottom"
+        >
+          <button
+            type="button"
+            onClick={toggleFollowAiLive}
+            aria-pressed={followAiLive}
+            className={`h-7 px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              followAiLive
+                ? 'bg-[#0F241B] border-[#1E5B42] text-[#34D399]'
+                : 'bg-[#171C28] border-[#263044] text-[#94A3B8] hover:text-white'
+            }`}
+          >
+            {followAiLive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+            <span className="hidden md:inline">Follow AI</span>
           </button>
         </StudioTooltip>
 
         <StudioDivider orientation="vertical" className="h-4" />
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="secondary" size="xs" className="px-2.5 whitespace-nowrap shrink-0">
-              <FolderOpen className="w-3.5 h-3.5" />
-              <span>Output Folder</span>
-              <ChevronDown className="w-3 h-3 opacity-70" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuItem onSelect={() => void openOutputFolder('drafts')}>
-              <FolderOpen className="w-3.5 h-3.5 text-[#38BDF8]" />
-              <span>Open Drafts Folder</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void openOutputFolder('exports')}>
-              <FolderOpen className="w-3.5 h-3.5 text-[#34D399]" />
-              <span>Open Exports Folder</span>
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void openOutputFolder('root')}>
-              <FolderOpen className="w-3.5 h-3.5 text-[#94A3B8]" />
-              <span>Open Output Root</span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <StudioTooltip content="Open Video Inspection Shots Folder" side="bottom">
+          <Button
+            variant="secondary"
+            size="xs"
+            onClick={() => void openOutputFolder('drafts')}
+            className="px-2 whitespace-nowrap shrink-0 relative"
+          >
+            <Images className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <span>Shots</span>
+            {hasShots && (
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]"
+              />
+            )}
+          </Button>
+        </StudioTooltip>
+
+        <StudioTooltip content="Open Exported Videos Folder (4K / 1080p)" side="bottom">
+          <Button
+            variant="secondary"
+            size="xs"
+            onClick={() => void openOutputFolder('exports')}
+            className="px-2 whitespace-nowrap shrink-0"
+          >
+            <FolderOpen className="w-3.5 h-3.5 text-[#34D399]" />
+            <span className="hidden lg:inline">Exports</span>
+          </Button>
+        </StudioTooltip>
+
+        <Button
+          variant="default"
+          size="xs"
+          disabled={!scene && activeQueueJobs.length === 0}
+          onClick={() => setExportDialogOpen(true)}
+          className="px-2.5 whitespace-nowrap shrink-0"
+        >
+          {activeExport ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <Download className="w-3.5 h-3.5" />
+          )}
+          <span>
+            {activeExport
+              ? activeExport.paused
+                ? 'Paused'
+                : activeExport.totalFrames > 0 && activeExport.frame > 0
+                  ? `Export ${Math.round((activeExport.frame / activeExport.totalFrames) * 100)}%`
+                  : 'Exporting...'
+              : activeQueueJobs.length > 0
+                ? `Export (${activeQueueJobs.length})`
+                : 'Export'}
+          </span>
+        </Button>
 
         <StudioTooltip
-          content={showRightPanel ? 'Hide Video Controls' : 'Show Video Controls'}
+          content={
+            !alertsEnabled
+              ? 'AI & Export Alerts muted (click to enable sound + Windows notifications)'
+              : notifPerm === 'granted'
+                ? 'Sound & Windows Notifications ON (click to mute)'
+                : 'Sound Alerts ON — click to enable Windows Desktop Notifications'
+          }
+          side="bottom"
+        >
+          <Button
+            variant={alertsEnabled ? 'ghost' : 'secondary'}
+            size="icon"
+            onClick={() => void handleToggleAlerts()}
+            aria-label="Toggle AI and Export Notifications"
+            aria-pressed={alertsEnabled}
+            className={
+              alertsEnabled
+                ? notifPerm === 'granted'
+                  ? 'text-[#34D399]'
+                  : 'text-[#FBBF24]'
+                : 'text-[#64748B]'
+            }
+          >
+            {alertsEnabled ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
+          </Button>
+        </StudioTooltip>
+
+        <StudioTooltip
+          content={showRightPanel ? 'Hide Inspector' : 'Show Inspector'}
           side="bottom"
         >
           <Button
             variant={showRightPanel ? 'secondary' : 'ghost'}
             size="icon"
             onClick={toggleRightPanel}
-            aria-label={showRightPanel ? 'Hide Video Controls' : 'Show Video Controls'}
+            aria-label={showRightPanel ? 'Hide Inspector' : 'Show Inspector'}
             aria-pressed={showRightPanel}
           >
             <PanelRight className="w-3.5 h-3.5" />

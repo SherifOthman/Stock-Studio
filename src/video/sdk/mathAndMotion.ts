@@ -36,6 +36,131 @@ export function hash2D(ix: number, iz: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+/** Deterministic smooth 2D value noise in [-1, 1] (zero external noise dependencies). */
+export function noise2D(x: number, y: number, seed = 1337): number {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  const xf = x - xi;
+  const yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf);
+  const v = yf * yf * (3 - 2 * yf);
+  const sx = (seed * 17) | 0;
+  const sy = (seed * 31) | 0;
+  const n00 = hash2D(xi + sx, yi + sy) * 2 - 1;
+  const n10 = hash2D(xi + 1 + sx, yi + sy) * 2 - 1;
+  const n01 = hash2D(xi + sx, yi + 1 + sy) * 2 - 1;
+  const n11 = hash2D(xi + 1 + sx, yi + 1 + sy) * 2 - 1;
+  return lerp(lerp(n00, n10, u), lerp(n01, n11, u), v);
+}
+
+/** Smooth tileable periodic 2D noise on a [0, period) × [0, period) torus so procedural textures tile seamlessly. */
+export function tileableNoise2D(
+  x: number,
+  y: number,
+  periodX = 16,
+  periodY = 16,
+  seed = 1337
+): number {
+  const px = Math.max(2, Math.round(periodX));
+  const py = Math.max(2, Math.round(periodY));
+  const wx = ((x % px) + px) % px;
+  const wy = ((y % py) + py) % py;
+  const xi = Math.floor(wx);
+  const yi = Math.floor(wy);
+  const xf = wx - xi;
+  const yf = wy - yi;
+  const u = xf * xf * xf * (xf * (xf * 6 - 15) + 10);
+  const v = yf * yf * yf * (yf * (yf * 6 - 15) + 10);
+  const sx = (seed * 17) | 0;
+  const sy = (seed * 31) | 0;
+  const x0 = xi % px;
+  const x1 = (xi + 1) % px;
+  const y0 = yi % py;
+  const y1 = (yi + 1) % py;
+  const n00 = hash2D(x0 + sx, y0 + sy) * 2 - 1;
+  const n10 = hash2D(x1 + sx, y0 + sy) * 2 - 1;
+  const n01 = hash2D(x0 + sx, y1 + sy) * 2 - 1;
+  const n11 = hash2D(x1 + sx, y1 + sy) * 2 - 1;
+  return lerp(lerp(n00, n10, u), lerp(n01, n11, u), v);
+}
+
+/**
+ * After Effects-style staggered element timeline helper in [0, 1].
+ * Returns eased normalized progress for element `index` starting at `index * delaySec` over `durationSec`.
+ */
+export function stagger(
+  timeSec: number,
+  index: number,
+  delaySec: number,
+  durationSec: number,
+  easeFn: (t: number) => number = (t) => 1 - Math.pow(1 - clamp01(t), 3)
+): number {
+  const dur = Math.max(0.01, durationSec);
+  const start = Math.max(0, index * Math.max(0, delaySec));
+  const localT = clamp01((timeSec - start) / dur);
+  return easeFn(localT);
+}
+
+/**
+ * Analytical damped harmonic spring step curve in [0, ~1.x -> 1] (normalized t in [0, 1]).
+ * f(0) === 0 and f(1) settles cleanly to 1.0 without frame-to-frame state drift.
+ */
+export function spring(
+  t: number,
+  opts: { stiffness?: number; damping?: number; mass?: number } = {}
+): number {
+  const x = clamp01(t);
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const stiffness = Math.max(10, opts.stiffness ?? 180);
+  const damping = Math.max(1, opts.damping ?? 18);
+  const mass = Math.max(0.1, opts.mass ?? 1);
+  const omega0 = Math.sqrt(stiffness / mass);
+  const zeta = damping / (2 * Math.sqrt(stiffness * mass));
+  // Scale time so response completes cleanly inside normalized [0, 1]
+  const tau = x * 1.15;
+
+  let val: number;
+  if (zeta < 1) {
+    const omegaD = omega0 * Math.sqrt(1 - zeta * zeta);
+    val =
+      1 -
+      Math.exp(-zeta * omega0 * tau) *
+        (Math.cos(omegaD * tau) + ((zeta * omega0) / omegaD) * Math.sin(omegaD * tau));
+  } else {
+    val = 1 - Math.exp(-omega0 * tau) * (1 + omega0 * tau);
+  }
+  // Smooth end-blend over final 8% so f(1) === 1.0 exact
+  const tailBlend = smoothstep(0.9, 1.0, x);
+  return lerp(val, 1, tailBlend);
+}
+
+/** Multi-octave deterministic Fractal Brownian Motion (fBM) in roughly [-1, 1]. */
+export function fbm2D(x: number, y: number, octaves = 4, seed = 1337): number {
+  const count = Math.max(1, Math.min(8, Math.round(octaves)));
+  let amp = 0.5;
+  let freq = 1;
+  let sum = 0;
+  let norm = 0;
+  for (let i = 0; i < count; i++) {
+    sum += amp * noise2D(x * freq, y * freq, seed + i * 97);
+    norm += amp;
+    amp *= 0.5;
+    freq *= 2.02;
+  }
+  return norm > 0 ? sum / norm : 0;
+}
+
+/**
+ * Periodic 2D noise sampled along a closed circle of radius `radius` as `phase` advances 0..2*PI.
+ * Guarantees exact seamless loop continuity f(0) === f(2*PI).
+ */
+export function periodicNoise2D(phase: number, yOffset = 0, radius = 1.5, seed = 1337): number {
+  const nx = Math.cos(phase) * radius;
+  const ny = Math.sin(phase) * radius + yOffset;
+  return fbm2D(nx, ny, 3, seed);
+}
+
 // =========================================================================
 // Studio Easing Curves (all guarantee f(0) = 0, f(1) = 1)
 // =========================================================================

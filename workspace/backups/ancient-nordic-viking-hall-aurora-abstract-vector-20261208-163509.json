@@ -1,0 +1,507 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T14:35:09.789Z",
+  "project": {
+    "id": "doc_mxaw4x48_0at7",
+    "name": "Ancient_Nordic_Viking_Hall_Aurora_Abstract_Vector",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0B1B2E",
+    "isPattern": false,
+    "updatedAt": 1796513574508,
+    "updatedAtIso": "2026-12-05T23:32:54.508Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 6,
+    "topLevelLayers": [
+      {
+        "id": "BG_Nordic_Sky_Aurora",
+        "name": "BG Nordic Sky Aurora",
+        "childCount": 0
+      },
+      {
+        "id": "BG_Fjord_Mountains_Water",
+        "name": "BG Fjord Mountains Water",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Nordic_Stave_Hall",
+        "name": "Hero Nordic Stave Hall",
+        "childCount": 0
+      },
+      {
+        "id": "Prop_Nordic_Pines_And_Border",
+        "name": "Prop Nordic Pines And Border",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#23120D",
+      "#B8F0E8",
+      "#F29E44",
+      "#2AE0B0",
+      "#E6F7FF",
+      "#B56527",
+      "#7D3B14",
+      "#F2C14E"
+    ],
+    "svgCharLength": 10721
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0B1B2E"
+  },
+  "layerCount": 6,
+  "layers": [
+    {
+      "id": "BG_Nordic_Sky_Aurora",
+      "name": "BG Nordic Sky Aurora",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E6F7FF",
+        "#B8F0E8",
+        "#05131F",
+        "#0C2A3B",
+        "#174D5C",
+        "#4EB6C4",
+        "#1C5261",
+        "#081C24",
+        "#000000",
+        "#10696A",
+        "#2AE0B0",
+        "#1EC9A8",
+        "#0E5E63",
+        "#0D454E",
+        "#198F82",
+        "#0B424D"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "BG_Fjord_Mountains_Water",
+      "name": "BG Fjord Mountains Water",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#13324A",
+        "#0B1F30",
+        "#1E4663",
+        "#10293D",
+        "#E6F7FF",
+        "#1C425E",
+        "#0F2638",
+        "#2D7B8E",
+        "#236173",
+        "#1A4B5C",
+        "#081724",
+        "#0C2A3C",
+        "#061724",
+        "#1E4154",
+        "#0E2433"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "Hero_Nordic_Stave_Hall",
+      "name": "Hero Nordic Stave Hall",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B56527",
+        "#7D3B14",
+        "#23120D",
+        "#F2C14E",
+        "#17111A",
+        "#63260F",
+        "#9E5220",
+        "#E39D2E",
+        "#F2B463",
+        "#D9893C",
+        "#964C1E",
+        "#F29E44",
+        "#C25E24",
+        "#9E451B",
+        "#5E230E"
+      ],
+      "elementCount": 27
+    },
+    {
+      "id": "Prop_Nordic_Pines_And_Border",
+      "name": "Prop Nordic Pines And Border",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Prop_Nordic_Pines_And_Border_Part_1",
+        "Prop_Nordic_Pines_And_Border_Part_2"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#133D47",
+        "#0B272E",
+        "#194E59",
+        "#0E313A",
+        "#1B5561",
+        "#103640",
+        "#081A28",
+        "#F29E44",
+        "#2AE0B0"
+      ],
+      "elementCount": 38
+    },
+    {
+      "id": "Prop_Nordic_Pines_And_Border_Part_1",
+      "name": "Prop Nordic Pines And Border Part 1",
+      "parentId": "Prop_Nordic_Pines_And_Border",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F29E44"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Prop_Nordic_Pines_And_Border_Part_2",
+      "name": "Prop Nordic Pines And Border Part 2",
+      "parentId": "Prop_Nordic_Pines_And_Border",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2AE0B0"
+      ],
+      "elementCount": 13
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Nordic_Sky_Aurora",
+      "name": "BG Nordic Sky Aurora",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Fjord_Mountains_Water",
+      "name": "BG Fjord Mountains Water",
+      "x": 0,
+      "y": 1140,
+      "width": 5334,
+      "height": 1620,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Nordic_Stave_Hall",
+      "name": "Hero Nordic Stave Hall",
+      "x": 2180,
+      "y": 435,
+      "width": 2600,
+      "height": 1855,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Nordic_Pines_And_Border",
+      "name": "Prop Nordic Pines And Border",
+      "x": 0,
+      "y": 2140,
+      "width": 5334,
+      "height": 860,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Nordic_Pines_And_Border_Part_1",
+      "name": "Prop Nordic Pines And Border Part 1",
+      "x": 106,
+      "y": 2812,
+      "width": 5120,
+      "height": 132,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Nordic_Pines_And_Border_Part_2",
+      "name": "Prop Nordic Pines And Border Part 2",
+      "x": 196,
+      "y": 2846,
+      "width": 4940,
+      "height": 64,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Nordic_Sky_Aurora",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Fjord_Mountains_Water",
+        "x": 0,
+        "y": 1140,
+        "width": 5334,
+        "height": 1620,
+        "right": 5334,
+        "bottom": 2760,
+        "cx": 2667,
+        "cy": 1950
+      },
+      {
+        "id": "Hero_Nordic_Stave_Hall",
+        "x": 2180,
+        "y": 435,
+        "width": 2600,
+        "height": 1855,
+        "right": 4780,
+        "bottom": 2290,
+        "cx": 3480,
+        "cy": 1363
+      },
+      {
+        "id": "Prop_Nordic_Pines_And_Border",
+        "x": 0,
+        "y": 2140,
+        "width": 5334,
+        "height": 860,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2570
+      },
+      {
+        "id": "Prop_Nordic_Pines_And_Border_Part_1",
+        "x": 106,
+        "y": 2812,
+        "width": 5120,
+        "height": 132,
+        "right": 5226,
+        "bottom": 2944,
+        "cx": 2666,
+        "cy": 2878
+      },
+      {
+        "id": "Prop_Nordic_Pines_And_Border_Part_2",
+        "x": 196,
+        "y": 2846,
+        "width": 4940,
+        "height": 64,
+        "right": 5136,
+        "bottom": 2910,
+        "cx": 2666,
+        "cy": 2878
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "BG_Nordic_Sky_Aurora",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in BG_Nordic_Sky_Aurora. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Nordic_Stave_Hall",
+        "elementTag": "rect",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.45\") on <rect> in Hero_Nordic_Stave_Hall. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Nordic_Stave_Hall",
+        "elementTag": "rect",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.45\") on <rect> in Hero_Nordic_Stave_Hall. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Nordic_Stave_Hall",
+        "elementTag": "rect",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.45\") on <rect> in Hero_Nordic_Stave_Hall. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Nordic_Stave_Hall",
+        "elementTag": "rect",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.45\") on <rect> in Hero_Nordic_Stave_Hall. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Nordic_Stave_Hall",
+        "elementTag": "rect",
+        "elementIndex": 11,
+        "message": "Banned live transparency (opacity=\"0.4\") on <rect> in Hero_Nordic_Stave_Hall. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Nordic_Stave_Hall",
+        "elementTag": "rect",
+        "elementIndex": 13,
+        "message": "Banned live transparency (opacity=\"0.45\") on <rect> in Hero_Nordic_Stave_Hall. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Nordic_Stave_Hall",
+        "elementTag": "rect",
+        "elementIndex": 14,
+        "message": "Banned live transparency (opacity=\"0.45\") on <rect> in Hero_Nordic_Stave_Hall. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Nordic_Stave_Hall",
+        "elementTag": "rect",
+        "elementIndex": 15,
+        "message": "Banned live transparency (opacity=\"0.45\") on <rect> in Hero_Nordic_Stave_Hall. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "9 critical blockers",
+    "checkedAt": 1796740509781,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 9,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 6,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 6 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs>\n    \n    \n    \n    \n    <linearGradient id=\"nWater07\" x1=\"0\" y1=\"2150\" x2=\"0\" y2=\"2760\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#0C2A3C\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#061724\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"nWallWood07\" x1=\"2520\" y1=\"1500\" x2=\"4440\" y2=\"1500\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#F2B463\" stop-opacity=\"1\"/>\n      <stop offset=\"52%\" stop-color=\"#D9893C\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#964C1E\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"nRoofLit07\" x1=\"2400\" y1=\"900\" x2=\"3480\" y2=\"1700\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#F29E44\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#C25E24\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"nRoofDark07\" x1=\"3480\" y1=\"900\" x2=\"4560\" y2=\"1700\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#9E451B\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#5E230E\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"nGroundPen07\" x1=\"1800\" y1=\"2180\" x2=\"5334\" y2=\"2760\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#1E4154\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#0E2433\" stop-opacity=\"1\"/>\n    </linearGradient>\n  <radialGradient id=\"nMoonHalo07\" cx=\"1280\" cy=\"840\" r=\"680\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#276F7D\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#144454\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0A2434\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"nSky07\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"2250\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#05131F\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#0C2A3B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#174D5C\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"nMoonHalo07_Screen\" cx=\"1280\" cy=\"840\" r=\"660\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#4EB6C4\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#1C5261\" stop-opacity=\"1\"/><stop offset=\"80%\" stop-color=\"#081C24\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"nAuroraTop07\" x1=\"0\" y1=\"540\" x2=\"5334\" y2=\"620\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#10696A\" stop-opacity=\"1\"/><stop offset=\"32%\" stop-color=\"#2AE0B0\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#1EC9A8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0E5E63\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"nAuroraLow07\" x1=\"0\" y1=\"860\" x2=\"5334\" y2=\"920\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0D454E\" stop-opacity=\"1\"/><stop offset=\"45%\" stop-color=\"#198F82\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0B424D\" stop-opacity=\"1\"/></linearGradient></defs>\n\n  <g id=\"BG_Nordic_Sky_Aurora\" data-name=\"BG Nordic Sky Aurora\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#nSky07)\"/><circle id=\"Nordic_Moon_Glow_Screen\" cx=\"1280\" cy=\"840\" r=\"660\" fill=\"url(#nMoonHalo07_Screen)\" style=\"mix-blend-mode: screen\"/><path d=\"M 0,660 C 860,340 1680,520 2640,700 C 3580,875 4420,440 5334,470 L 5334,690 C 4400,660 3560,1080 2620,900 C 1660,715 840,565 0,880 Z\" fill=\"url(#nAuroraTop07)\"/><path d=\"M 0,940 C 920,670 1760,820 2720,970 C 3660,1115 4460,760 5334,790 L 5334,945 C 4440,915 3640,1265 2700,1120 C 1740,970 900,835 0,1095 Z\" fill=\"url(#nAuroraLow07)\"/><circle cx=\"1280\" cy=\"840\" r=\"345\" fill=\"#E6F7FF\"/><circle cx=\"480\" cy=\"340\" r=\"9\" fill=\"#B8F0E8\"/><circle cx=\"2240\" cy=\"280\" r=\"10\" fill=\"#B8F0E8\"/><circle cx=\"4680\" cy=\"250\" r=\"9\" fill=\"#B8F0E8\"/><circle cx=\"4120\" cy=\"360\" r=\"7\" fill=\"#B8F0E8\"/></g>\n\n  <g id=\"BG_Fjord_Mountains_Water\" data-name=\"BG Fjord Mountains Water\" data-vm-role=\"backdrop\">\n    <polygon points=\"0,2180 680,1280 1320,2180\" fill=\"#13324A\"/>\n    <polygon points=\"680,1280 1320,2180 940,2180\" fill=\"#0B1F30\"/>\n\n    <polygon points=\"740,2180 1560,1140 2420,2180\" fill=\"#1E4663\"/>\n    <polygon points=\"1560,1140 2420,2180 1860,2180\" fill=\"#10293D\"/>\n    <polygon points=\"1560,1140 1365,1390 1480,1360 1565,1425 1665,1380 1770,1395\" fill=\"#E6F7FF\"/>\n\n    <polygon points=\"3940,2180 4680,1210 5334,2050 5334,2180\" fill=\"#1C425E\"/>\n    <polygon points=\"4680,1210 5334,2050 5334,2180 4940,2180\" fill=\"#0F2638\"/>\n    <polygon points=\"4680,1210 4510,1435 4620,1405 4700,1465 4800,1420 4875,1455\" fill=\"#E6F7FF\"/>\n\n    <rect x=\"0\" y=\"2180\" width=\"5334\" height=\"580\" fill=\"url(#nWater07)\"/>\n    <line x1=\"880\" y1=\"2270\" x2=\"1680\" y2=\"2270\" stroke=\"#2D7B8E\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n    <line x1=\"1040\" y1=\"2330\" x2=\"1540\" y2=\"2330\" stroke=\"#236173\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n    <line x1=\"1150\" y1=\"2388\" x2=\"1420\" y2=\"2388\" stroke=\"#1A4B5C\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n\n    <path d=\"M 1820,2760 C 2040,2400 2260,2240 2640,2220 L 4480,2220 C 4820,2240 5080,2420 5334,2640 L 5334,2760 Z\" fill=\"url(#nGroundPen07)\"/>\n    <path d=\"M 2260,2290 L 4660,2290 L 4840,2430 L 2440,2430 Z\" fill=\"#081724\"/>\n  </g>\n\n  <g id=\"Hero_Nordic_Stave_Hall\" data-name=\"Hero Nordic Stave Hall\">\n    <rect x=\"2420\" y=\"1820\" width=\"2120\" height=\"470\" fill=\"url(#nWallWood07)\"/>\n    <rect x=\"2660\" y=\"1820\" width=\"32\" height=\"470\" fill=\"#B56527\" opacity=\"0.45\"/>\n    <rect x=\"2960\" y=\"1820\" width=\"32\" height=\"470\" fill=\"#B56527\" opacity=\"0.45\"/>\n    <rect x=\"3970\" y=\"1820\" width=\"32\" height=\"470\" fill=\"#7D3B14\" opacity=\"0.45\"/>\n    <rect x=\"4270\" y=\"1820\" width=\"32\" height=\"470\" fill=\"#7D3B14\" opacity=\"0.45\"/>\n\n    <rect x=\"2755\" y=\"1965\" width=\"125\" height=\"205\" rx=\"10\" fill=\"#23120D\"/>\n    <rect x=\"4080\" y=\"1965\" width=\"125\" height=\"205\" rx=\"10\" fill=\"#23120D\"/>\n    <path d=\"M 3325,2290 L 3325,2045 C 3325,1955 3395,1890 3480,1890 C 3565,1890 3635,1955 3635,2045 L 3635,2290 Z\" fill=\"#F2C14E\"/>\n    <path d=\"M 3365,2290 L 3365,2055 C 3365,1988 3416,1936 3480,1936 C 3544,1936 3595,1988 3595,2055 L 3595,2290 Z\" fill=\"#17111A\"/>\n\n    <polygon points=\"3480,1520 2180,1840 2320,1915 3480,1645\" fill=\"url(#nRoofLit07)\"/>\n    <polygon points=\"3480,1520 4780,1840 4640,1915 3480,1645\" fill=\"url(#nRoofDark07)\"/>\n    <rect x=\"2420\" y=\"1820\" width=\"2120\" height=\"28\" fill=\"#63260F\" opacity=\"0.4\"/>\n\n    <rect x=\"2740\" y=\"1365\" width=\"1480\" height=\"360\" fill=\"url(#nWallWood07)\"/>\n    <rect x=\"2980\" y=\"1365\" width=\"28\" height=\"360\" fill=\"#B56527\" opacity=\"0.45\"/>\n    <rect x=\"3466\" y=\"1365\" width=\"28\" height=\"360\" fill=\"#9E5220\" opacity=\"0.45\"/>\n    <rect x=\"3950\" y=\"1365\" width=\"28\" height=\"360\" fill=\"#7D3B14\" opacity=\"0.45\"/>\n    <rect x=\"3210\" y=\"1475\" width=\"90\" height=\"145\" rx=\"8\" fill=\"#23120D\"/>\n    <rect x=\"3660\" y=\"1475\" width=\"90\" height=\"145\" rx=\"8\" fill=\"#23120D\"/>\n\n    <polygon points=\"3480,1040 2500,1410 2640,1475 3480,1160\" fill=\"url(#nRoofLit07)\"/>\n    <polygon points=\"3480,1040 4460,1410 4320,1475 3480,1160\" fill=\"url(#nRoofDark07)\"/>\n    <path d=\"M 2500,1410 L 2365,1275 L 2410,1240 L 2545,1375 Z\" fill=\"#F2C14E\"/>\n    <path d=\"M 4460,1410 L 4595,1275 L 4550,1240 L 4415,1375 Z\" fill=\"#E39D2E\"/>\n\n    <rect x=\"3040\" y=\"960\" width=\"880\" height=\"295\" fill=\"url(#nWallWood07)\"/>\n    <rect x=\"3435\" y=\"1040\" width=\"90\" height=\"145\" rx=\"8\" fill=\"#23120D\"/>\n\n    <polygon points=\"3480,620 2860,1010 3010,1065 3480,750\" fill=\"url(#nRoofLit07)\"/>\n    <polygon points=\"3480,620 4100,1010 3950,1065 3480,750\" fill=\"url(#nRoofDark07)\"/>\n\n    <path d=\"M 3480,635 L 3335,470 L 3380,435 L 3480,555 L 3580,435 L 3625,470 Z\" fill=\"#F2C14E\"/>\n  </g>\n\n  <g id=\"Prop_Nordic_Pines_And_Border\" data-name=\"Prop Nordic Pines And Border\" data-vm-group=\"true\">\n    <polygon points=\"480,2760 660,2140 840,2760\" fill=\"#133D47\"/>\n    <polygon points=\"660,2140 840,2760 695,2760\" fill=\"#0B272E\"/>\n    <polygon points=\"240,2760 395,2280 550,2760\" fill=\"#194E59\"/>\n    <polygon points=\"395,2280 550,2760 420,2760\" fill=\"#0E313A\"/>\n    <polygon points=\"750,2760 885,2350 1020,2760\" fill=\"#1B5561\"/>\n    <polygon points=\"885,2350 1020,2760 905,2760\" fill=\"#103640\"/>\n\n    <polygon points=\"4820,2760 4990,2180 5160,2760\" fill=\"#133D47\"/>\n    <polygon points=\"4990,2180 5160,2760 5020,2760\" fill=\"#0B272E\"/>\n    <polygon points=\"5040,2760 5180,2320 5320,2760\" fill=\"#194E59\"/>\n\n    <rect x=\"0\" y=\"2760\" width=\"5334\" height=\"240\" fill=\"#081A28\"/>\n    <rect x=\"0\" y=\"2756\" width=\"5334\" height=\"24\" fill=\"#F29E44\"/>\n    <rect x=\"0\" y=\"2972\" width=\"5334\" height=\"28\" fill=\"#2AE0B0\"/>\n    <g fill=\"none\" stroke=\"#F29E44\" stroke-width=\"18\" id=\"Prop_Nordic_Pines_And_Border_Part_1\" data-name=\"Prop Nordic Pines And Border Part 1\">\n      <polygon points=\"266,2812 426,2878 266,2944 106,2878\"/>\n      <polygon points=\"666,2812 826,2878 666,2944 506,2878\"/>\n      <polygon points=\"1066,2812 1226,2878 1066,2944 906,2878\"/>\n      <polygon points=\"1466,2812 1626,2878 1466,2944 1306,2878\"/>\n      <polygon points=\"1866,2812 2026,2878 1866,2944 1706,2878\"/>\n      <polygon points=\"2266,2812 2426,2878 2266,2944 2106,2878\"/>\n      <polygon points=\"2666,2812 2826,2878 2666,2944 2506,2878\"/>\n      <polygon points=\"3066,2812 3226,2878 3066,2944 2906,2878\"/>\n      <polygon points=\"3466,2812 3626,2878 3466,2944 3306,2878\"/>\n      <polygon points=\"3866,2812 4026,2878 3866,2944 3706,2878\"/>\n      <polygon points=\"4266,2812 4426,2878 4266,2944 4106,2878\"/>\n      <polygon points=\"4666,2812 4826,2878 4666,2944 4506,2878\"/>\n      <polygon points=\"5066,2812 5226,2878 5066,2944 4906,2878\"/>\n    </g>\n    <g fill=\"#2AE0B0\" id=\"Prop_Nordic_Pines_And_Border_Part_2\" data-name=\"Prop Nordic Pines And Border Part 2\">\n      <polygon points=\"266,2846 336,2878 266,2910 196,2878\"/>\n      <polygon points=\"666,2846 736,2878 666,2910 596,2878\"/>\n      <polygon points=\"1066,2846 1136,2878 1066,2910 996,2878\"/>\n      <polygon points=\"1466,2846 1536,2878 1466,2910 1396,2878\"/>\n      <polygon points=\"1866,2846 1936,2878 1866,2910 1796,2878\"/>\n      <polygon points=\"2266,2846 2336,2878 2266,2910 2196,2878\"/>\n      <polygon points=\"2666,2846 2736,2878 2666,2910 2596,2878\"/>\n      <polygon points=\"3066,2846 3136,2878 3066,2910 2996,2878\"/>\n      <polygon points=\"3466,2846 3536,2878 3466,2910 3396,2878\"/>\n      <polygon points=\"3866,2846 3936,2878 3866,2910 3796,2878\"/>\n      <polygon points=\"4266,2846 4336,2878 4266,2910 4196,2878\"/>\n      <polygon points=\"4666,2846 4736,2878 4666,2910 4596,2878\"/>\n      <polygon points=\"5066,2846 5136,2878 5066,2910 4996,2878\"/>\n    </g>\n  </g>\n</svg>",
+  "totalSvgChars": 10721,
+  "svgTruncated": false
+}

@@ -1,0 +1,1054 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T11:33:52.888Z",
+  "project": {
+    "id": "doc_mx88vd73_x6xm",
+    "name": "Modern_4_Tier_Pyramid_Hierarchy_Infographic_Template",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F5F8FC",
+    "isPattern": false,
+    "updatedAt": 1796344715203,
+    "updatedAtIso": "2026-12-04T00:38:35.203Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 17,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_4_Tier_Pyramid",
+        "name": "Hero_4_Tier_Pyramid",
+        "childCount": 4
+      },
+      {
+        "id": "Prop_4_Tier_Callout_Cards",
+        "name": "Prop_4_Tier_Callout_Cards",
+        "childCount": 5
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#E2E8F0",
+      "#1D4ED8",
+      "#0D9488",
+      "#D97706",
+      "#E11D48",
+      "#CBD5E1",
+      "#0F172A"
+    ],
+    "svgCharLength": 12554
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F5F8FC"
+  },
+  "layerCount": 17,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Pyramid_Header_Accent",
+        "Corner_Dots_Grid"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CBD5E1",
+        "#E11D48",
+        "#FDFCFB",
+        "#F6F7FA",
+        "#EBEEF5"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Pyramid_Header_Accent",
+      "name": "Pyramid Header Accent",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CBD5E1",
+        "#E11D48"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Corner_Dots_Grid",
+      "name": "Corner Dots Grid",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CBD5E1"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Hero_4_Tier_Pyramid",
+      "name": "Hero_4_Tier_Pyramid",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Pyramid_Tier_04_Base",
+        "Pyramid_Tier_03_MidLow",
+        "Pyramid_Tier_02_MidHigh",
+        "Pyramid_Tier_01_Apex"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1613
+      },
+      "colors": [
+        "#FFFFFF",
+        "#AEBBD0",
+        "#DCE3EE",
+        "#3B82F6",
+        "#1D4ED8",
+        "#1E3A8A",
+        "#0F172A",
+        "#2DD4BF",
+        "#0D9488",
+        "#0F766E",
+        "#134E4A",
+        "#FBBF24",
+        "#D97706",
+        "#B45309",
+        "#78350F",
+        "#FB7185",
+        "#E11D48",
+        "#BE123C",
+        "#881337"
+      ],
+      "elementCount": 19
+    },
+    {
+      "id": "Pyramid_Tier_04_Base",
+      "name": "Pyramid Tier 04 Base",
+      "parentId": "Hero_4_Tier_Pyramid",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Icon_P4_Foundation"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#3B82F6",
+        "#1D4ED8",
+        "#1E3A8A",
+        "#0F172A"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Icon_P4_Foundation",
+      "name": "Icon P4 Foundation",
+      "parentId": "Pyramid_Tier_04_Base",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Pyramid_Tier_03_MidLow",
+      "name": "Pyramid Tier 03 MidLow",
+      "parentId": "Hero_4_Tier_Pyramid",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Icon_P3_Layers"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#2DD4BF",
+        "#0D9488",
+        "#0F766E",
+        "#134E4A"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Icon_P3_Layers",
+      "name": "Icon P3 Layers",
+      "parentId": "Pyramid_Tier_03_MidLow",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Pyramid_Tier_02_MidHigh",
+      "name": "Pyramid Tier 02 MidHigh",
+      "parentId": "Hero_4_Tier_Pyramid",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Icon_P2_Target"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#FBBF24",
+        "#D97706",
+        "#B45309",
+        "#78350F"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Icon_P2_Target",
+      "name": "Icon P2 Target",
+      "parentId": "Pyramid_Tier_02_MidHigh",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Pyramid_Tier_01_Apex",
+      "name": "Pyramid Tier 01 Apex",
+      "parentId": "Hero_4_Tier_Pyramid",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#FB7185",
+        "#E11D48",
+        "#BE123C",
+        "#881337"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Prop_4_Tier_Callout_Cards",
+      "name": "Prop_4_Tier_Callout_Cards",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Alternating_Connector_Lines",
+        "Callout_01_Left_Rose",
+        "Callout_02_Right_Amber",
+        "Callout_03_Left_Teal",
+        "Callout_04_Right_Cobalt"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2685,
+        "originY": 1562.5
+      },
+      "colors": [
+        "#E11D48",
+        "#D97706",
+        "#0D9488",
+        "#1D4ED8",
+        "#FFFFFF",
+        "#E2E8F0",
+        "#FFE4E6",
+        "#0F172A",
+        "#64748B",
+        "#CBD5E1",
+        "#FEF3C7",
+        "#CCFBF1",
+        "#DBEAFE",
+        "#D7DFE9",
+        "#C4CFE0"
+      ],
+      "elementCount": 44
+    },
+    {
+      "id": "Alternating_Connector_Lines",
+      "name": "Alternating Connector Lines",
+      "parentId": "Prop_4_Tier_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E11D48",
+        "#D97706",
+        "#0D9488",
+        "#1D4ED8"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Callout_01_Left_Rose",
+      "name": "Callout 01 Left Rose",
+      "parentId": "Prop_4_Tier_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#E11D48",
+        "#FFE4E6",
+        "#0F172A",
+        "#64748B",
+        "#CBD5E1",
+        "#D7DFE9",
+        "#C4CFE0"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Callout_02_Right_Amber",
+      "name": "Callout 02 Right Amber",
+      "parentId": "Prop_4_Tier_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#D97706",
+        "#FEF3C7",
+        "#0F172A",
+        "#64748B",
+        "#CBD5E1",
+        "#D7DFE9",
+        "#C4CFE0"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Callout_03_Left_Teal",
+      "name": "Callout 03 Left Teal",
+      "parentId": "Prop_4_Tier_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#0D9488",
+        "#CCFBF1",
+        "#0F172A",
+        "#64748B",
+        "#CBD5E1",
+        "#D7DFE9",
+        "#C4CFE0"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Callout_04_Right_Cobalt",
+      "name": "Callout 04 Right Cobalt",
+      "parentId": "Prop_4_Tier_Callout_Cards",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#1D4ED8",
+        "#DBEAFE",
+        "#0F172A",
+        "#64748B",
+        "#CBD5E1",
+        "#D7DFE9",
+        "#C4CFE0"
+      ],
+      "elementCount": 10
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Pyramid_Header_Accent",
+      "name": "Pyramid Header Accent",
+      "x": 2267,
+      "y": 185,
+      "width": 800,
+      "height": 16,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Corner_Dots_Grid",
+      "name": "Corner Dots Grid",
+      "x": 212,
+      "y": 202,
+      "width": 4910,
+      "height": 71,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_4_Tier_Pyramid",
+      "name": "Hero_4_Tier_Pyramid",
+      "x": 1527,
+      "y": 460,
+      "width": 2280,
+      "height": 2306,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Pyramid_Tier_04_Base",
+      "name": "Pyramid Tier 04 Base",
+      "x": 1540,
+      "y": 2110,
+      "width": 2254,
+      "height": 490,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Icon_P4_Foundation",
+      "name": "Icon P4 Foundation",
+      "x": 2135,
+      "y": 2254,
+      "width": 166,
+      "height": 127,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Pyramid_Tier_03_MidLow",
+      "name": "Pyramid Tier 03 MidLow",
+      "x": 1842,
+      "y": 1560,
+      "width": 1650,
+      "height": 490,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Icon_P3_Layers",
+      "name": "Icon P3 Layers",
+      "x": 2245,
+      "y": 1748,
+      "width": 140,
+      "height": 132,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Pyramid_Tier_02_MidHigh",
+      "name": "Pyramid Tier 02 MidHigh",
+      "x": 2132,
+      "y": 1010,
+      "width": 1070,
+      "height": 490,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Icon_P2_Target",
+      "name": "Icon P2 Target",
+      "x": 2388,
+      "y": 1211,
+      "width": 108,
+      "height": 108,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Pyramid_Tier_01_Apex",
+      "name": "Pyramid Tier 01 Apex",
+      "x": 2418,
+      "y": 460,
+      "width": 498,
+      "height": 490,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_4_Tier_Callout_Cards",
+      "name": "Prop_4_Tier_Callout_Cards",
+      "x": 310,
+      "y": 520,
+      "width": 4750,
+      "height": 2085,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Alternating_Connector_Lines",
+      "name": "Alternating Connector Lines",
+      "x": 1685,
+      "y": 740,
+      "width": 2255,
+      "height": 1620,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Callout_01_Left_Rose",
+      "name": "Callout 01 Left Rose",
+      "x": 310,
+      "y": 520,
+      "width": 1384,
+      "height": 465,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Callout_02_Right_Amber",
+      "name": "Callout 02 Right Amber",
+      "x": 3626,
+      "y": 1040,
+      "width": 1404,
+      "height": 465,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Callout_03_Left_Teal",
+      "name": "Callout 03 Left Teal",
+      "x": 310,
+      "y": 1590,
+      "width": 1384,
+      "height": 465,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Callout_04_Right_Cobalt",
+      "name": "Callout 04 Right Cobalt",
+      "x": 3916,
+      "y": 2140,
+      "width": 1144,
+      "height": 465,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Pyramid_Header_Accent",
+        "x": 2267,
+        "y": 185,
+        "width": 800,
+        "height": 16,
+        "right": 3067,
+        "bottom": 201,
+        "cx": 2667,
+        "cy": 193
+      },
+      {
+        "id": "Corner_Dots_Grid",
+        "x": 212,
+        "y": 202,
+        "width": 4910,
+        "height": 71,
+        "right": 5122,
+        "bottom": 273,
+        "cx": 2667,
+        "cy": 238
+      },
+      {
+        "id": "Hero_4_Tier_Pyramid",
+        "x": 1527,
+        "y": 460,
+        "width": 2280,
+        "height": 2306,
+        "right": 3807,
+        "bottom": 2766,
+        "cx": 2667,
+        "cy": 1613
+      },
+      {
+        "id": "Pyramid_Tier_04_Base",
+        "x": 1540,
+        "y": 2110,
+        "width": 2254,
+        "height": 490,
+        "right": 3794,
+        "bottom": 2600,
+        "cx": 2667,
+        "cy": 2355
+      },
+      {
+        "id": "Icon_P4_Foundation",
+        "x": 2135,
+        "y": 2254,
+        "width": 166,
+        "height": 127,
+        "right": 2301,
+        "bottom": 2381,
+        "cx": 2218,
+        "cy": 2318
+      },
+      {
+        "id": "Pyramid_Tier_03_MidLow",
+        "x": 1842,
+        "y": 1560,
+        "width": 1650,
+        "height": 490,
+        "right": 3492,
+        "bottom": 2050,
+        "cx": 2667,
+        "cy": 1805
+      },
+      {
+        "id": "Icon_P3_Layers",
+        "x": 2245,
+        "y": 1748,
+        "width": 140,
+        "height": 132,
+        "right": 2385,
+        "bottom": 1880,
+        "cx": 2315,
+        "cy": 1814
+      },
+      {
+        "id": "Pyramid_Tier_02_MidHigh",
+        "x": 2132,
+        "y": 1010,
+        "width": 1070,
+        "height": 490,
+        "right": 3202,
+        "bottom": 1500,
+        "cx": 2667,
+        "cy": 1255
+      },
+      {
+        "id": "Icon_P2_Target",
+        "x": 2388,
+        "y": 1211,
+        "width": 108,
+        "height": 108,
+        "right": 2496,
+        "bottom": 1319,
+        "cx": 2442,
+        "cy": 1265
+      },
+      {
+        "id": "Pyramid_Tier_01_Apex",
+        "x": 2418,
+        "y": 460,
+        "width": 498,
+        "height": 490,
+        "right": 2916,
+        "bottom": 950,
+        "cx": 2667,
+        "cy": 705
+      },
+      {
+        "id": "Prop_4_Tier_Callout_Cards",
+        "x": 310,
+        "y": 520,
+        "width": 4750,
+        "height": 2085,
+        "right": 5060,
+        "bottom": 2605,
+        "cx": 2685,
+        "cy": 1563
+      },
+      {
+        "id": "Alternating_Connector_Lines",
+        "x": 1685,
+        "y": 740,
+        "width": 2255,
+        "height": 1620,
+        "right": 3940,
+        "bottom": 2360,
+        "cx": 2813,
+        "cy": 1550
+      },
+      {
+        "id": "Callout_01_Left_Rose",
+        "x": 310,
+        "y": 520,
+        "width": 1384,
+        "height": 465,
+        "right": 1694,
+        "bottom": 985,
+        "cx": 1002,
+        "cy": 753
+      },
+      {
+        "id": "Callout_02_Right_Amber",
+        "x": 3626,
+        "y": 1040,
+        "width": 1404,
+        "height": 465,
+        "right": 5030,
+        "bottom": 1505,
+        "cx": 4328,
+        "cy": 1273
+      },
+      {
+        "id": "Callout_03_Left_Teal",
+        "x": 310,
+        "y": 1590,
+        "width": 1384,
+        "height": 465,
+        "right": 1694,
+        "bottom": 2055,
+        "cx": 1002,
+        "cy": 1823
+      },
+      {
+        "id": "Callout_04_Right_Cobalt",
+        "x": 3916,
+        "y": 2140,
+        "width": 1144,
+        "height": 465,
+        "right": 5060,
+        "bottom": 2605,
+        "cx": 4488,
+        "cy": 2373
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Icon_P4_Foundation",
+        "layerB": "Alternating_Connector_Lines",
+        "overlapPct": 83.5,
+        "intersectedBox": {
+          "x": 2135,
+          "y": 2254,
+          "width": 166,
+          "height": 106
+        }
+      },
+      {
+        "layerA": "Icon_P3_Layers",
+        "layerB": "Alternating_Connector_Lines",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 2245,
+          "y": 1748,
+          "width": 140,
+          "height": 132
+        }
+      },
+      {
+        "layerA": "Icon_P2_Target",
+        "layerB": "Alternating_Connector_Lines",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 2388,
+          "y": 1211,
+          "width": 108,
+          "height": 108
+        }
+      },
+      {
+        "layerA": "Pyramid_Tier_01_Apex",
+        "layerB": "Alternating_Connector_Lines",
+        "overlapPct": 42.9,
+        "intersectedBox": {
+          "x": 2418,
+          "y": 740,
+          "width": 498,
+          "height": 210
+        }
+      }
+    ],
+    "occlusions": [
+      {
+        "upperLayer": "Alternating_Connector_Lines",
+        "lowerLayer": "Icon_P4_Foundation",
+        "coveredPct": 83.5
+      },
+      {
+        "upperLayer": "Alternating_Connector_Lines",
+        "lowerLayer": "Icon_P3_Layers",
+        "coveredPct": 100
+      },
+      {
+        "upperLayer": "Alternating_Connector_Lines",
+        "lowerLayer": "Icon_P2_Target",
+        "coveredPct": 100
+      }
+    ],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_4_Tier_Pyramid",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_4_Tier_Pyramid. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Icon_P4_Foundation",
+        "message": "Foreground layers \"Icon_P4_Foundation\" and \"Alternating_Connector_Lines\" overlap by 83.5%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Icon_P3_Layers",
+        "message": "Foreground layers \"Icon_P3_Layers\" and \"Alternating_Connector_Lines\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Icon_P2_Target",
+        "message": "Foreground layers \"Icon_P2_Target\" and \"Alternating_Connector_Lines\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_4",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Pyramid_Tier_01_Apex",
+        "message": "Foreground layers \"Pyramid_Tier_01_Apex\" and \"Alternating_Connector_Lines\" overlap by 42.9%. Verify intentional layering."
+      },
+      {
+        "id": "hint_5",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Alternating_Connector_Lines",
+        "message": "Upper layer \"Alternating_Connector_Lines\" covers 83.5% of \"Icon_P4_Foundation\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_6",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Alternating_Connector_Lines",
+        "message": "Upper layer \"Alternating_Connector_Lines\" covers 100% of \"Icon_P3_Layers\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_7",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Alternating_Connector_Lines",
+        "message": "Upper layer \"Alternating_Connector_Lines\" covers 100% of \"Icon_P2_Target\". Check Z-order if unintended."
+      }
+    ],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796729632858,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 6,
+    "checkedLayerCount": 17,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 17 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"pyr_bg_g\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#F5F8FD\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E6EEF8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"p1_left\" x1=\"1150\" y1=\"450\" x2=\"1460\" y2=\"960\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#818CF8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#4F46E5\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"p1_right\" x1=\"1460\" y1=\"450\" x2=\"1770\" y2=\"960\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#4338CA\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#312E81\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"p2_left\" x1=\"840\" y1=\"1010\" x2=\"1460\" y2=\"1500\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#60A5FA\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#2563EB\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"p2_right\" x1=\"1460\" y1=\"1010\" x2=\"2080\" y2=\"1500\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#1D4ED8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1E3A8A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"p3_left\" x1=\"530\" y1=\"1560\" x2=\"1460\" y2=\"2050\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#2DD4BF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0D9488\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"p3_right\" x1=\"1460\" y1=\"1560\" x2=\"2390\" y2=\"2050\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0F766E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#134E4A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"p4_left\" x1=\"240\" y1=\"2110\" x2=\"1460\" y2=\"2600\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FCD34D\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F59E0B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"p4_right\" x1=\"1460\" y1=\"2110\" x2=\"2680\" y2=\"2600\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#D97706\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#92400E\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"pyr_floor_sh_Multiply\" cx=\"1460\" cy=\"2695\" r=\"1220\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#B0C0D8\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#DCE5F2\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"pyr_card_sh\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#D7E2F2\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C4D3E8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"pyr_v2_bg\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FDFCFB\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#F6F7FA\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EBEEF5\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"pv2_t1_l\" x1=\"2380\" y1=\"450\" x2=\"2667\" y2=\"960\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FB7185\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E11D48\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"pv2_t1_r\" x1=\"2667\" y1=\"450\" x2=\"2954\" y2=\"960\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#BE123C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#881337\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"pv2_t2_l\" x1=\"2090\" y1=\"1010\" x2=\"2667\" y2=\"1500\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FBBF24\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D97706\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"pv2_t2_r\" x1=\"2667\" y1=\"1010\" x2=\"3244\" y2=\"1500\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#B45309\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#78350F\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"pv2_t3_l\" x1=\"1810\" y1=\"1560\" x2=\"2667\" y2=\"2050\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#2DD4BF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0D9488\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"pv2_t3_r\" x1=\"2667\" y1=\"1560\" x2=\"3524\" y2=\"2050\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0F766E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#134E4A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"pv2_t4_l\" x1=\"1530\" y1=\"2110\" x2=\"2667\" y2=\"2600\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#3B82F6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1D4ED8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"pv2_t4_r\" x1=\"2667\" y1=\"2110\" x2=\"3804\" y2=\"2600\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#1E3A8A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0F172A\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"pv2_floor_sh_Multiply\" cx=\"2667\" cy=\"2700\" r=\"1180\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#AEBBD0\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#DCE3EE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"pv2_card_sh\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#D7DFE9\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C4CFE0\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#pyr_v2_bg)\"/><g id=\"Pyramid_Header_Accent\" data-name=\"Pyramid Header Accent\"><rect x=\"2267\" y=\"185\" width=\"800\" height=\"16\" rx=\"8\" fill=\"#CBD5E1\"/><rect x=\"2517\" y=\"185\" width=\"300\" height=\"16\" rx=\"8\" fill=\"#E11D48\"/></g><g id=\"Corner_Dots_Grid\" fill=\"#CBD5E1\" data-name=\"Corner Dots Grid\"><circle cx=\"220\" cy=\"210\" r=\"8\"/><circle cx=\"275\" cy=\"210\" r=\"8\"/><circle cx=\"330\" cy=\"210\" r=\"8\"/><circle cx=\"220\" cy=\"265\" r=\"8\"/><circle cx=\"275\" cy=\"265\" r=\"8\"/><circle cx=\"330\" cy=\"265\" r=\"8\"/><circle cx=\"5004\" cy=\"210\" r=\"8\"/><circle cx=\"5059\" cy=\"210\" r=\"8\"/><circle cx=\"5114\" cy=\"210\" r=\"8\"/><circle cx=\"5004\" cy=\"265\" r=\"8\"/><circle cx=\"5059\" cy=\"265\" r=\"8\"/><circle cx=\"5114\" cy=\"265\" r=\"8\"/></g></g>\n<g id=\"Hero_4_Tier_Pyramid\" data-name=\"Hero_4_Tier_Pyramid\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1613\"><ellipse id=\"Pyramid_Floor_Shadow_Multiply\" cx=\"2667\" cy=\"2700\" rx=\"1140\" ry=\"66\" fill=\"url(#pv2_floor_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Pyramid_Tier_04_Base\" data-name=\"Pyramid Tier 04 Base\"><polygon points=\"1810,2110 2667,2110 2667,2600 1540,2600\" fill=\"url(#pv2_t4_l)\"/><polygon points=\"2667,2110 3524,2110 3794,2600 2667,2600\" fill=\"url(#pv2_t4_r)\"/><g id=\"Icon_P4_Foundation\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Icon P4 Foundation\"><rect x=\"2135\" y=\"2325\" width=\"74\" height=\"56\" rx=\"10\"/><rect x=\"2227\" y=\"2325\" width=\"74\" height=\"56\" rx=\"10\"/><rect x=\"2181\" y=\"2254\" width=\"74\" height=\"56\" rx=\"10\"/></g></g><g id=\"Pyramid_Tier_03_MidLow\" data-name=\"Pyramid Tier 03 MidLow\"><polygon points=\"2100,1560 2667,1560 2667,2050 1842,2050\" fill=\"url(#pv2_t3_l)\"/><polygon points=\"2667,1560 3234,1560 3492,2050 2667,2050\" fill=\"url(#pv2_t3_r)\"/><g id=\"Icon_P3_Layers\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Icon P3 Layers\"><polygon points=\"2315,1748 2385,1784 2315,1820 2245,1784\"/><polyline points=\"2245,1814 2315,1850 2385,1814\"/><polyline points=\"2245,1844 2315,1880 2385,1844\"/></g></g><g id=\"Pyramid_Tier_02_MidHigh\" data-name=\"Pyramid Tier 02 MidHigh\"><polygon points=\"2385,1010 2667,1010 2667,1500 2132,1500\" fill=\"url(#pv2_t2_l)\"/><polygon points=\"2667,1010 2949,1010 3202,1500 2667,1500\" fill=\"url(#pv2_t2_r)\"/><g id=\"Icon_P2_Target\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"11\" stroke-linecap=\"round\" data-name=\"Icon P2 Target\"><circle cx=\"2442\" cy=\"1265\" r=\"54\"/><circle cx=\"2442\" cy=\"1265\" r=\"28\"/><circle cx=\"2442\" cy=\"1265\" r=\"9\" fill=\"#FFFFFF\" stroke=\"none\"/></g></g><g id=\"Pyramid_Tier_01_Apex\" data-name=\"Pyramid Tier 01 Apex\"><polygon points=\"2667,460 2667,950 2418,950\" fill=\"url(#pv2_t1_l)\"/><polygon points=\"2667,460 2916,950 2667,950\" fill=\"url(#pv2_t1_r)\"/><polygon points=\"2667,675 2683,716 2727,720 2693,748 2703,792 2667,768 2631,792 2641,748 2607,720 2651,716\" fill=\"#FFFFFF\"/></g></g><g id=\"Prop_4_Tier_Callout_Cards\" data-name=\"Prop_4_Tier_Callout_Cards\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2685\" data-vm-oy=\"1562.5\"><g id=\"Alternating_Connector_Lines\" fill=\"none\" stroke-width=\"9\" stroke-linecap=\"round\" data-name=\"Alternating Connector Lines\"><line x1=\"1685\" y1=\"740\" x2=\"2505\" y2=\"740\" stroke=\"#E11D48\"/><line x1=\"3115\" y1=\"1265\" x2=\"3650\" y2=\"1265\" stroke=\"#D97706\"/><line x1=\"1685\" y1=\"1810\" x2=\"1950\" y2=\"1810\" stroke=\"#0D9488\"/><line x1=\"3690\" y1=\"2360\" x2=\"3940\" y2=\"2360\" stroke=\"#1D4ED8\"/></g><g id=\"Callout_01_Left_Rose\" data-name=\"Callout 01 Left Rose\"><rect x=\"330\" y=\"545\" width=\"1360\" height=\"440\" rx=\"44\" fill=\"url(#pv2_card_sh)\"/><rect x=\"310\" y=\"520\" width=\"1360\" height=\"440\" rx=\"44\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><path d=\"M320,556 A44,44 0 0,1 354,520 L1626,520 A44,44 0 0,1 1660,556 Z\" fill=\"#E11D48\"/><circle cx=\"1670\" cy=\"740\" r=\"24\" fill=\"#FFFFFF\" stroke=\"#E11D48\" stroke-width=\"11\"/><circle cx=\"445\" cy=\"665\" r=\"56\" fill=\"#FFE4E6\"/><circle cx=\"445\" cy=\"665\" r=\"22\" fill=\"#E11D48\"/><rect x=\"545\" y=\"638\" width=\"440\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"545\" y=\"688\" width=\"280\" height=\"16\" rx=\"8\" fill=\"#64748B\"/><rect x=\"395\" y=\"790\" width=\"1140\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"395\" y=\"855\" width=\"960\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/></g><g id=\"Callout_02_Right_Amber\" data-name=\"Callout 02 Right Amber\"><rect x=\"3670\" y=\"1065\" width=\"1360\" height=\"440\" rx=\"44\" fill=\"url(#pv2_card_sh)\"/><rect x=\"3650\" y=\"1040\" width=\"1360\" height=\"440\" rx=\"44\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><path d=\"M3660,1076 A44,44 0 0,1 3694,1040 L4966,1040 A44,44 0 0,1 5000,1076 Z\" fill=\"#D97706\"/><circle cx=\"3650\" cy=\"1265\" r=\"24\" fill=\"#FFFFFF\" stroke=\"#D97706\" stroke-width=\"11\"/><circle cx=\"3785\" cy=\"1185\" r=\"56\" fill=\"#FEF3C7\"/><circle cx=\"3785\" cy=\"1185\" r=\"22\" fill=\"#D97706\"/><rect x=\"3885\" y=\"1158\" width=\"440\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"3885\" y=\"1208\" width=\"280\" height=\"16\" rx=\"8\" fill=\"#64748B\"/><rect x=\"3735\" y=\"1310\" width=\"1140\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"3735\" y=\"1375\" width=\"960\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/></g><g id=\"Callout_03_Left_Teal\" data-name=\"Callout 03 Left Teal\"><rect x=\"330\" y=\"1615\" width=\"1360\" height=\"440\" rx=\"44\" fill=\"url(#pv2_card_sh)\"/><rect x=\"310\" y=\"1590\" width=\"1360\" height=\"440\" rx=\"44\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><path d=\"M320,1626 A44,44 0 0,1 354,1590 L1626,1590 A44,44 0 0,1 1660,1626 Z\" fill=\"#0D9488\"/><circle cx=\"1670\" cy=\"1810\" r=\"24\" fill=\"#FFFFFF\" stroke=\"#0D9488\" stroke-width=\"11\"/><circle cx=\"445\" cy=\"1735\" r=\"56\" fill=\"#CCFBF1\"/><circle cx=\"445\" cy=\"1735\" r=\"22\" fill=\"#0D9488\"/><rect x=\"545\" y=\"1708\" width=\"440\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"545\" y=\"1758\" width=\"280\" height=\"16\" rx=\"8\" fill=\"#64748B\"/><rect x=\"395\" y=\"1860\" width=\"1140\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"395\" y=\"1925\" width=\"960\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/></g><g id=\"Callout_04_Right_Cobalt\" data-name=\"Callout 04 Right Cobalt\"><rect x=\"3960\" y=\"2165\" width=\"1100\" height=\"440\" rx=\"44\" fill=\"url(#pv2_card_sh)\"/><rect x=\"3940\" y=\"2140\" width=\"1100\" height=\"440\" rx=\"44\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><path d=\"M3950,2176 A44,44 0 0,1 3984,2140 L4996,2140 A44,44 0 0,1 5030,2176 Z\" fill=\"#1D4ED8\"/><circle cx=\"3940\" cy=\"2360\" r=\"24\" fill=\"#FFFFFF\" stroke=\"#1D4ED8\" stroke-width=\"11\"/><circle cx=\"4065\" cy=\"2285\" r=\"56\" fill=\"#DBEAFE\"/><circle cx=\"4065\" cy=\"2285\" r=\"22\" fill=\"#1D4ED8\"/><rect x=\"4160\" y=\"2258\" width=\"400\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"4160\" y=\"2308\" width=\"250\" height=\"16\" rx=\"8\" fill=\"#64748B\"/><rect x=\"4020\" y=\"2410\" width=\"920\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"4020\" y=\"2475\" width=\"760\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/></g></g></svg>",
+  "totalSvgChars": 12554,
+  "svgTruncated": false
+}

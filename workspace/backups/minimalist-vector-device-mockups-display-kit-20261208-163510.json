@@ -1,0 +1,949 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T14:35:10.245Z",
+  "project": {
+    "id": "doc_mx8w1nj6_fvc6",
+    "name": "Minimalist_Vector_Device_Mockups_Display_Kit",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F3F6FB",
+    "isPattern": false,
+    "updatedAt": 1796383161661,
+    "updatedAtIso": "2026-12-04T11:19:21.661Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 13,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Desktop_Monitor_Mockup",
+        "name": "Hero_Desktop_Monitor_Mockup",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Ultrabook_Laptop_Mockup",
+        "name": "Hero_Ultrabook_Laptop_Mockup",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Tablet_Mockup",
+        "name": "Hero_Tablet_Mockup",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Smartphone_Mockup",
+        "name": "Hero_Smartphone_Mockup",
+        "childCount": 1
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#CBD5E1",
+      "#E2E8F0",
+      "#475569",
+      "#64748B",
+      "#94A3B8",
+      "#EFF6FF",
+      "#334155"
+    ],
+    "svgCharLength": 10139
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F3F6FB"
+  },
+  "layerCount": 13,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#F2F6FC",
+        "#DFE8F4",
+        "#E7EEF7",
+        "#D5E0EE"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Hero_Desktop_Monitor_Mockup",
+      "name": "Hero_Desktop_Monitor_Mockup",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Monitor_Stand_Assembly",
+        "Monitor_Display_Head"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2420,
+        "originY": 1439.5
+      },
+      "colors": [
+        "#94A3B8",
+        "#64748B",
+        "#475569",
+        "#FFFFFF",
+        "#334155",
+        "#FB7185",
+        "#FBBF24",
+        "#34D399",
+        "#E2E8F0",
+        "#1E293B",
+        "#CBD5E1",
+        "#EFF6FF",
+        "#2563EB",
+        "#F8FAFC",
+        "#8FA4BE",
+        "#C7D5E6",
+        "#F1F5F9",
+        "#273142",
+        "#141A26",
+        "#0B0F17",
+        "#DBEAFE",
+        "#BFDBFE"
+      ],
+      "elementCount": 28
+    },
+    {
+      "id": "Monitor_Stand_Assembly",
+      "name": "Monitor Stand Assembly",
+      "parentId": "Hero_Desktop_Monitor_Mockup",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#94A3B8",
+        "#64748B",
+        "#F1F5F9",
+        "#CBD5E1",
+        "#E2E8F0",
+        "#F8FAFC"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Monitor_Display_Head",
+      "name": "Monitor Display Head",
+      "parentId": "Hero_Desktop_Monitor_Mockup",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Monitor_Minimal_UI_Placeholder"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#475569",
+        "#64748B",
+        "#FFFFFF",
+        "#334155",
+        "#FB7185",
+        "#FBBF24",
+        "#34D399",
+        "#E2E8F0",
+        "#1E293B",
+        "#CBD5E1",
+        "#EFF6FF",
+        "#2563EB",
+        "#F8FAFC",
+        "#273142",
+        "#141A26",
+        "#0B0F17",
+        "#F1F5F9",
+        "#94A3B8",
+        "#DBEAFE",
+        "#BFDBFE"
+      ],
+      "elementCount": 23
+    },
+    {
+      "id": "Monitor_Minimal_UI_Placeholder",
+      "name": "Monitor Minimal UI Placeholder",
+      "parentId": "Monitor_Display_Head",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#FB7185",
+        "#FBBF24",
+        "#34D399",
+        "#E2E8F0",
+        "#1E293B",
+        "#CBD5E1",
+        "#EFF6FF",
+        "#2563EB",
+        "#F8FAFC"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Hero_Ultrabook_Laptop_Mockup",
+      "name": "Hero_Ultrabook_Laptop_Mockup",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Laptop_Screen_Lid",
+        "Laptop_Aluminum_Base"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 1310,
+        "originY": 1955
+      },
+      "colors": [
+        "#475569",
+        "#FFFFFF",
+        "#334155",
+        "#2563EB",
+        "#0F172A",
+        "#CBD5E1",
+        "#E2E8F0",
+        "#EFF6FF",
+        "#94A3B8",
+        "#8FA4BE",
+        "#C7D5E6",
+        "#273142",
+        "#141A26",
+        "#0B0F17",
+        "#DBEAFE",
+        "#BFDBFE",
+        "#F8FAFC",
+        "#64748B"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Laptop_Screen_Lid",
+      "name": "Laptop Screen Lid",
+      "parentId": "Hero_Ultrabook_Laptop_Mockup",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Laptop_Minimal_UI_Placeholder"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#475569",
+        "#FFFFFF",
+        "#334155",
+        "#2563EB",
+        "#0F172A",
+        "#CBD5E1",
+        "#E2E8F0",
+        "#EFF6FF",
+        "#273142",
+        "#141A26",
+        "#0B0F17",
+        "#DBEAFE",
+        "#BFDBFE"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Laptop_Minimal_UI_Placeholder",
+      "name": "Laptop Minimal UI Placeholder",
+      "parentId": "Laptop_Screen_Lid",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#2563EB",
+        "#0F172A",
+        "#CBD5E1",
+        "#E2E8F0",
+        "#EFF6FF"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Laptop_Aluminum_Base",
+      "name": "Laptop Aluminum Base",
+      "parentId": "Hero_Ultrabook_Laptop_Mockup",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#94A3B8",
+        "#E2E8F0",
+        "#F8FAFC",
+        "#CBD5E1",
+        "#64748B"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Hero_Tablet_Mockup",
+      "name": "Hero_Tablet_Mockup",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Tablet_Minimal_UI_Placeholder"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3790,
+        "originY": 1884
+      },
+      "colors": [
+        "#475569",
+        "#FFFFFF",
+        "#334155",
+        "#64748B",
+        "#0F172A",
+        "#CBD5E1",
+        "#E2E8F0",
+        "#2563EB",
+        "#8FA4BE",
+        "#C7D5E6",
+        "#273142",
+        "#141A26",
+        "#0B0F17",
+        "#EFF6FF",
+        "#DBEAFE",
+        "#BFDBFE"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "Tablet_Minimal_UI_Placeholder",
+      "name": "Tablet Minimal UI Placeholder",
+      "parentId": "Hero_Tablet_Mockup",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#0F172A",
+        "#CBD5E1",
+        "#E2E8F0",
+        "#2563EB"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Hero_Smartphone_Mockup",
+      "name": "Hero_Smartphone_Mockup",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Phone_Minimal_UI_Placeholder"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4685,
+        "originY": 2051
+      },
+      "colors": [
+        "#64748B",
+        "#475569",
+        "#FFFFFF",
+        "#0B0F17",
+        "#0F172A",
+        "#CBD5E1",
+        "#E2E8F0",
+        "#0D9488",
+        "#8FA4BE",
+        "#C7D5E6",
+        "#273142",
+        "#141A26",
+        "#EFF6FF",
+        "#DBEAFE",
+        "#BFDBFE"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Phone_Minimal_UI_Placeholder",
+      "name": "Phone Minimal UI Placeholder",
+      "parentId": "Hero_Smartphone_Mockup",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#0F172A",
+        "#CBD5E1",
+        "#E2E8F0",
+        "#0D9488"
+      ],
+      "elementCount": 8
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Desktop_Monitor_Mockup",
+      "name": "Hero_Desktop_Monitor_Mockup",
+      "x": 1150,
+      "y": 340,
+      "width": 2540,
+      "height": 2199,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Monitor_Stand_Assembly",
+      "name": "Monitor Stand Assembly",
+      "x": 2060,
+      "y": 2080,
+      "width": 720,
+      "height": 404,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Monitor_Display_Head",
+      "name": "Monitor Display Head",
+      "x": 1150,
+      "y": 340,
+      "width": 2540,
+      "height": 1750,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Monitor_Minimal_UI_Placeholder",
+      "name": "Monitor Minimal UI Placeholder",
+      "x": 1310,
+      "y": 490,
+      "width": 2220,
+      "height": 1265,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Ultrabook_Laptop_Mockup",
+      "name": "Hero_Ultrabook_Laptop_Mockup",
+      "x": 250,
+      "y": 1290,
+      "width": 2120,
+      "height": 1330,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Laptop_Screen_Lid",
+      "name": "Laptop Screen Lid",
+      "x": 460,
+      "y": 1290,
+      "width": 1700,
+      "height": 1175,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Laptop_Minimal_UI_Placeholder",
+      "name": "Laptop Minimal UI Placeholder",
+      "x": 576,
+      "y": 1408,
+      "width": 1468,
+      "height": 925,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Laptop_Aluminum_Base",
+      "name": "Laptop Aluminum Base",
+      "x": 260,
+      "y": 2465,
+      "width": 2100,
+      "height": 103,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Tablet_Mockup",
+      "name": "Hero_Tablet_Mockup",
+      "x": 3250,
+      "y": 1140,
+      "width": 1080,
+      "height": 1488,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Tablet_Minimal_UI_Placeholder",
+      "name": "Tablet Minimal UI Placeholder",
+      "x": 3412,
+      "y": 1256,
+      "width": 756,
+      "height": 1178,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Smartphone_Mockup",
+      "name": "Hero_Smartphone_Mockup",
+      "x": 4365,
+      "y": 1450,
+      "width": 640,
+      "height": 1202,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Phone_Minimal_UI_Placeholder",
+      "name": "Phone Minimal UI Placeholder",
+      "x": 4482,
+      "y": 1580,
+      "width": 406,
+      "height": 902,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Desktop_Monitor_Mockup",
+        "x": 1150,
+        "y": 340,
+        "width": 2540,
+        "height": 2199,
+        "right": 3690,
+        "bottom": 2539,
+        "cx": 2420,
+        "cy": 1440
+      },
+      {
+        "id": "Monitor_Stand_Assembly",
+        "x": 2060,
+        "y": 2080,
+        "width": 720,
+        "height": 404,
+        "right": 2780,
+        "bottom": 2484,
+        "cx": 2420,
+        "cy": 2282
+      },
+      {
+        "id": "Monitor_Display_Head",
+        "x": 1150,
+        "y": 340,
+        "width": 2540,
+        "height": 1750,
+        "right": 3690,
+        "bottom": 2090,
+        "cx": 2420,
+        "cy": 1215
+      },
+      {
+        "id": "Monitor_Minimal_UI_Placeholder",
+        "x": 1310,
+        "y": 490,
+        "width": 2220,
+        "height": 1265,
+        "right": 3530,
+        "bottom": 1755,
+        "cx": 2420,
+        "cy": 1123
+      },
+      {
+        "id": "Hero_Ultrabook_Laptop_Mockup",
+        "x": 250,
+        "y": 1290,
+        "width": 2120,
+        "height": 1330,
+        "right": 2370,
+        "bottom": 2620,
+        "cx": 1310,
+        "cy": 1955
+      },
+      {
+        "id": "Laptop_Screen_Lid",
+        "x": 460,
+        "y": 1290,
+        "width": 1700,
+        "height": 1175,
+        "right": 2160,
+        "bottom": 2465,
+        "cx": 1310,
+        "cy": 1878
+      },
+      {
+        "id": "Laptop_Minimal_UI_Placeholder",
+        "x": 576,
+        "y": 1408,
+        "width": 1468,
+        "height": 925,
+        "right": 2044,
+        "bottom": 2333,
+        "cx": 1310,
+        "cy": 1871
+      },
+      {
+        "id": "Laptop_Aluminum_Base",
+        "x": 260,
+        "y": 2465,
+        "width": 2100,
+        "height": 103,
+        "right": 2360,
+        "bottom": 2568,
+        "cx": 1310,
+        "cy": 2517
+      },
+      {
+        "id": "Hero_Tablet_Mockup",
+        "x": 3250,
+        "y": 1140,
+        "width": 1080,
+        "height": 1488,
+        "right": 4330,
+        "bottom": 2628,
+        "cx": 3790,
+        "cy": 1884
+      },
+      {
+        "id": "Tablet_Minimal_UI_Placeholder",
+        "x": 3412,
+        "y": 1256,
+        "width": 756,
+        "height": 1178,
+        "right": 4168,
+        "bottom": 2434,
+        "cx": 3790,
+        "cy": 1845
+      },
+      {
+        "id": "Hero_Smartphone_Mockup",
+        "x": 4365,
+        "y": 1450,
+        "width": 640,
+        "height": 1202,
+        "right": 5005,
+        "bottom": 2652,
+        "cx": 4685,
+        "cy": 2051
+      },
+      {
+        "id": "Phone_Minimal_UI_Placeholder",
+        "x": 4482,
+        "y": 1580,
+        "width": 406,
+        "height": 902,
+        "right": 4888,
+        "bottom": 2482,
+        "cx": 4685,
+        "cy": 2031
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Monitor_Minimal_UI_Placeholder",
+        "layerB": "Laptop_Minimal_UI_Placeholder",
+        "overlapPct": 18.8,
+        "intersectedBox": {
+          "x": 1310,
+          "y": 1408,
+          "width": 734,
+          "height": 347
+        }
+      },
+      {
+        "layerA": "Monitor_Minimal_UI_Placeholder",
+        "layerB": "Tablet_Minimal_UI_Placeholder",
+        "overlapPct": 6.6,
+        "intersectedBox": {
+          "x": 3412,
+          "y": 1256,
+          "width": 118,
+          "height": 499
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Desktop_Monitor_Mockup",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_Desktop_Monitor_Mockup. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Monitor_Display_Head",
+        "elementTag": "polygon",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.28\") on <polygon> in Monitor_Display_Head. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Ultrabook_Laptop_Mockup",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_Ultrabook_Laptop_Mockup. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Laptop_Screen_Lid",
+        "elementTag": "g",
+        "message": "Legacy blend marker ID \"Laptop_Screen_Lid\" on <g>. Remove *_Screen/*_Multiply blend naming and convert lighting/shadows to 100% opaque EPS-10 colors or gradients.",
+        "autoFixable": false
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Laptop_Screen_Lid",
+        "elementTag": "polygon",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.28\") on <polygon> in Laptop_Screen_Lid. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Laptop_Aluminum_Base",
+        "elementTag": "rect",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.65\") on <rect> in Laptop_Aluminum_Base. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Tablet_Mockup",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_Tablet_Mockup. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Tablet_Mockup",
+        "elementTag": "polygon",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.28\") on <polygon> in Hero_Tablet_Mockup. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Smartphone_Mockup",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_Smartphone_Mockup. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_10",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Smartphone_Mockup",
+        "elementTag": "polygon",
+        "elementIndex": 6,
+        "message": "Banned live transparency (opacity=\"0.28\") on <polygon> in Hero_Smartphone_Mockup. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Monitor_Minimal_UI_Placeholder",
+        "message": "Foreground layers \"Monitor_Minimal_UI_Placeholder\" and \"Laptop_Minimal_UI_Placeholder\" overlap by 18.8%. Verify intentional layering."
+      }
+    ],
+    "summary": "10 critical blockers",
+    "checkedAt": 1796740510225,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 10,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 6,
+    "checkedLayerCount": 13,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 13 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"dev_chassis_dark\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#273142\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#141A26\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0B0F17\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"dev_alu_body\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F1F5F9\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#CBD5E1\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#94A3B8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"dev_alu_horiz\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#94A3B8\" stop-opacity=\"1\"/><stop offset=\"12%\" stop-color=\"#E2E8F0\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#F8FAFC\" stop-opacity=\"1\"/><stop offset=\"88%\" stop-color=\"#CBD5E1\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#64748B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"dev_screen_blue\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#EFF6FF\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#DBEAFE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#BFDBFE\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"dev_shadow_Multiply\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#8FA4BE\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#C7D5E6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"dev_studio_bg\" cx=\"2667\" cy=\"1280\" r=\"3400\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#F2F6FC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DFE8F4\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"dev_floor_g\" x1=\"0\" y1=\"2420\" x2=\"0\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#E7EEF7\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D5E0EE\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#dev_studio_bg)\"/><rect x=\"0\" y=\"2420\" width=\"5334\" height=\"580\" fill=\"url(#dev_floor_g)\"/><rect x=\"0\" y=\"2418\" width=\"5334\" height=\"4\" fill=\"#FFFFFF\"/></g>\n<g id=\"Hero_Desktop_Monitor_Mockup\" data-name=\"Hero_Desktop_Monitor_Mockup\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2420\" data-vm-oy=\"1439.5\"><ellipse id=\"Monitor_Contact_Shadow_Multiply\" cx=\"2420\" cy=\"2495\" rx=\"760\" ry=\"44\" fill=\"url(#dev_shadow_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Monitor_Stand_Assembly\" data-name=\"Monitor Stand Assembly\"><polygon points=\"2225,2080 2615,2080 2685,2465 2155,2465\" fill=\"url(#dev_alu_body)\"/><polygon points=\"2225,2080 2615,2080 2630,2175 2210,2175\" fill=\"#94A3B8\"/><rect x=\"2060\" y=\"2452\" width=\"720\" height=\"32\" rx=\"14\" fill=\"url(#dev_alu_horiz)\"/><rect x=\"2060\" y=\"2474\" width=\"720\" height=\"10\" rx=\"5\" fill=\"#64748B\"/></g><g id=\"Monitor_Display_Head\" data-name=\"Monitor Display Head\"><rect x=\"1150\" y=\"340\" width=\"2540\" height=\"1750\" rx=\"56\" fill=\"url(#dev_chassis_dark)\" stroke=\"#475569\" stroke-width=\"5\"/><path d=\"M1150,1915 L3690,1915 L3690,2034 A56,56 0 0,1 3634,2090 L1206,2090 A56,56 0 0,1 1150,2034 Z\" fill=\"url(#dev_alu_body)\"/><circle cx=\"2420\" cy=\"2002\" r=\"24\" fill=\"#64748B\"/><rect x=\"1220\" y=\"410\" width=\"2400\" height=\"1435\" rx=\"18\" fill=\"url(#dev_screen_blue)\"/><polygon points=\"1220,410 2180,410 1560,1845 1220,1845\" fill=\"#FFFFFF\" opacity=\"0.28\"/><circle cx=\"2420\" cy=\"376\" r=\"10\" fill=\"#334155\"/><g id=\"Monitor_Minimal_UI_Placeholder\" data-name=\"Monitor Minimal UI Placeholder\"><rect x=\"1310\" y=\"490\" width=\"2220\" height=\"100\" rx=\"22\" fill=\"#FFFFFF\"/><circle cx=\"1370\" cy=\"540\" r=\"14\" fill=\"#FB7185\"/><circle cx=\"1414\" cy=\"540\" r=\"14\" fill=\"#FBBF24\"/><circle cx=\"1458\" cy=\"540\" r=\"14\" fill=\"#34D399\"/><rect x=\"1550\" y=\"528\" width=\"420\" height=\"24\" rx=\"12\" fill=\"#E2E8F0\"/><rect x=\"1310\" y=\"640\" width=\"680\" height=\"1115\" rx=\"26\" fill=\"#FFFFFF\"/><rect x=\"2040\" y=\"640\" width=\"1490\" height=\"520\" rx=\"26\" fill=\"#FFFFFF\"/><rect x=\"2040\" y=\"1210\" width=\"720\" height=\"545\" rx=\"26\" fill=\"#FFFFFF\"/><rect x=\"2810\" y=\"1210\" width=\"720\" height=\"545\" rx=\"26\" fill=\"#FFFFFF\"/><rect x=\"1370\" y=\"710\" width=\"380\" height=\"28\" rx=\"14\" fill=\"#1E293B\"/><rect x=\"1370\" y=\"775\" width=\"540\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"1370\" y=\"825\" width=\"460\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/><rect x=\"1370\" y=\"920\" width=\"560\" height=\"180\" rx=\"20\" fill=\"#EFF6FF\"/><rect x=\"2110\" y=\"715\" width=\"480\" height=\"32\" rx=\"16\" fill=\"#2563EB\"/><rect x=\"2110\" y=\"785\" width=\"840\" height=\"20\" rx=\"10\" fill=\"#CBD5E1\"/><rect x=\"2110\" y=\"835\" width=\"680\" height=\"20\" rx=\"10\" fill=\"#E2E8F0\"/><rect x=\"2110\" y=\"925\" width=\"1350\" height=\"175\" rx=\"22\" fill=\"#F8FAFC\"/></g></g></g><g id=\"Hero_Ultrabook_Laptop_Mockup\" data-name=\"Hero_Ultrabook_Laptop_Mockup\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"1310\" data-vm-oy=\"1955\"><ellipse id=\"Laptop_Contact_Shadow_Multiply\" cx=\"1310\" cy=\"2578\" rx=\"1060\" ry=\"42\" fill=\"url(#dev_shadow_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Laptop_Screen_Lid\" data-name=\"Laptop Screen Lid\"><rect x=\"460\" y=\"1290\" width=\"1700\" height=\"1175\" rx=\"44\" fill=\"url(#dev_chassis_dark)\" stroke=\"#475569\" stroke-width=\"4\"/><rect x=\"516\" y=\"1348\" width=\"1588\" height=\"1045\" rx=\"14\" fill=\"url(#dev_screen_blue)\"/><polygon points=\"516,1348 1190,1348 760,2393 516,2393\" fill=\"#FFFFFF\" opacity=\"0.28\"/><circle cx=\"1310\" cy=\"1320\" r=\"8\" fill=\"#334155\"/><g id=\"Laptop_Minimal_UI_Placeholder\" data-name=\"Laptop Minimal UI Placeholder\"><rect x=\"576\" y=\"1408\" width=\"1468\" height=\"72\" rx=\"18\" fill=\"#FFFFFF\"/><rect x=\"616\" y=\"1434\" width=\"260\" height=\"20\" rx=\"10\" fill=\"#2563EB\"/><rect x=\"576\" y=\"1518\" width=\"920\" height=\"815\" rx=\"22\" fill=\"#FFFFFF\"/><rect x=\"1534\" y=\"1518\" width=\"510\" height=\"388\" rx=\"22\" fill=\"#FFFFFF\"/><rect x=\"1534\" y=\"1944\" width=\"510\" height=\"389\" rx=\"22\" fill=\"#FFFFFF\"/><rect x=\"630\" y=\"1580\" width=\"420\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"630\" y=\"1640\" width=\"760\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"630\" y=\"1688\" width=\"640\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/><rect x=\"630\" y=\"1770\" width=\"810\" height=\"500\" rx=\"20\" fill=\"#EFF6FF\"/></g></g><g id=\"Laptop_Aluminum_Base\" data-name=\"Laptop Aluminum Base\"><path d=\"M260,2465 L2360,2465 L2360,2512 C2360,2546 2324,2568 2280,2568 L340,2568 C296,2568 260,2546 260,2512 Z\" fill=\"url(#dev_alu_horiz)\"/><rect x=\"260\" y=\"2465\" width=\"2100\" height=\"16\" fill=\"#FFFFFF\" opacity=\"0.65\"/><path d=\"M1130,2465 L1490,2465 L1472,2494 C1466,2502 1456,2506 1444,2506 L1176,2506 C1164,2506 1154,2502 1148,2494 Z\" fill=\"#94A3B8\"/></g></g><g id=\"Hero_Tablet_Mockup\" data-name=\"Hero_Tablet_Mockup\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3790\" data-vm-oy=\"1884\"><ellipse id=\"Tablet_Contact_Shadow_Multiply\" cx=\"3790\" cy=\"2590\" rx=\"540\" ry=\"38\" fill=\"url(#dev_shadow_Multiply)\" style=\"mix-blend-mode: multiply\"/><rect x=\"3310\" y=\"1140\" width=\"960\" height=\"1430\" rx=\"58\" fill=\"url(#dev_chassis_dark)\" stroke=\"#475569\" stroke-width=\"4.5\"/><rect x=\"3358\" y=\"1192\" width=\"864\" height=\"1326\" rx=\"28\" fill=\"url(#dev_screen_blue)\"/><polygon points=\"3358,1192 3840,1192 3510,2518 3358,2518\" fill=\"#FFFFFF\" opacity=\"0.28\"/><circle cx=\"3790\" cy=\"1166\" r=\"8\" fill=\"#334155\"/><rect x=\"3665\" y=\"2486\" width=\"250\" height=\"12\" rx=\"6\" fill=\"#64748B\"/><g id=\"Tablet_Minimal_UI_Placeholder\" data-name=\"Tablet Minimal UI Placeholder\"><rect x=\"3412\" y=\"1256\" width=\"756\" height=\"390\" rx=\"28\" fill=\"#FFFFFF\"/><rect x=\"3464\" y=\"1318\" width=\"340\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"3464\" y=\"1376\" width=\"620\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"3464\" y=\"1424\" width=\"520\" height=\"18\" rx=\"9\" fill=\"#E2E8F0\"/><rect x=\"3464\" y=\"1505\" width=\"240\" height=\"72\" rx=\"36\" fill=\"#2563EB\"/><rect x=\"3412\" y=\"1690\" width=\"358\" height=\"370\" rx=\"28\" fill=\"#FFFFFF\"/><rect x=\"3810\" y=\"1690\" width=\"358\" height=\"370\" rx=\"28\" fill=\"#FFFFFF\"/><rect x=\"3412\" y=\"2104\" width=\"756\" height=\"330\" rx=\"28\" fill=\"#FFFFFF\"/></g></g><g id=\"Hero_Smartphone_Mockup\" data-name=\"Hero_Smartphone_Mockup\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4685\" data-vm-oy=\"2051\"><ellipse id=\"Phone_Contact_Shadow_Multiply\" cx=\"4685\" cy=\"2622\" rx=\"320\" ry=\"30\" fill=\"url(#dev_shadow_Multiply)\" style=\"mix-blend-mode: multiply\"/><rect x=\"4412\" y=\"1450\" width=\"546\" height=\"1152\" rx=\"76\" fill=\"url(#dev_chassis_dark)\" stroke=\"#64748B\" stroke-width=\"5\"/><rect x=\"4958\" y=\"1720\" width=\"10\" height=\"120\" rx=\"5\" fill=\"#475569\"/><rect x=\"4402\" y=\"1680\" width=\"10\" height=\"78\" rx=\"5\" fill=\"#475569\"/><rect x=\"4402\" y=\"1782\" width=\"10\" height=\"78\" rx=\"5\" fill=\"#475569\"/><rect x=\"4442\" y=\"1482\" width=\"486\" height=\"1088\" rx=\"54\" fill=\"url(#dev_screen_blue)\"/><polygon points=\"4442,1482 4760,1482 4540,2570 4442,2570\" fill=\"#FFFFFF\" opacity=\"0.28\"/><rect x=\"4615\" y=\"1506\" width=\"140\" height=\"32\" rx=\"16\" fill=\"#0B0F17\"/><rect x=\"4595\" y=\"2540\" width=\"180\" height=\"10\" rx=\"5\" fill=\"#475569\"/><g id=\"Phone_Minimal_UI_Placeholder\" data-name=\"Phone Minimal UI Placeholder\"><rect x=\"4482\" y=\"1580\" width=\"406\" height=\"320\" rx=\"32\" fill=\"#FFFFFF\"/><rect x=\"4522\" y=\"1632\" width=\"220\" height=\"24\" rx=\"12\" fill=\"#0F172A\"/><rect x=\"4522\" y=\"1684\" width=\"320\" height=\"16\" rx=\"8\" fill=\"#CBD5E1\"/><rect x=\"4522\" y=\"1724\" width=\"260\" height=\"16\" rx=\"8\" fill=\"#E2E8F0\"/><rect x=\"4522\" y=\"1796\" width=\"180\" height=\"58\" rx=\"29\" fill=\"#0D9488\"/><rect x=\"4482\" y=\"1936\" width=\"190\" height=\"240\" rx=\"28\" fill=\"#FFFFFF\"/><rect x=\"4698\" y=\"1936\" width=\"190\" height=\"240\" rx=\"28\" fill=\"#FFFFFF\"/><rect x=\"4482\" y=\"2212\" width=\"406\" height=\"270\" rx=\"28\" fill=\"#FFFFFF\"/></g></g></svg>",
+  "totalSvgChars": 10139,
+  "svgTruncated": false
+}

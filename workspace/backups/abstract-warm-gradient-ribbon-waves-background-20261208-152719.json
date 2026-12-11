@@ -1,0 +1,529 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:27:19.475Z",
+  "project": {
+    "id": "doc_mx87jkui_3mfh",
+    "name": "Abstract_Warm_Gradient_Ribbon_Waves_Background",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#101538",
+    "isPattern": false,
+    "updatedAt": 1796341950859,
+    "updatedAtIso": "2026-12-03T23:52:30.859Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 7,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Fluid_Sunset_Ribbons",
+        "name": "Hero_Fluid_Sunset_Ribbons",
+        "childCount": 1
+      },
+      {
+        "id": "FG_Luminous_Accent_Orbs",
+        "name": "FG_Luminous_Accent_Orbs",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#FFE09E",
+      "#FF785A",
+      "#E13D64",
+      "#FFE082",
+      "#FFF7D6",
+      "#FFFFFF",
+      "#3B235A",
+      "#1E1845"
+    ],
+    "svgCharLength": 5874
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#101538"
+  },
+  "layerCount": 7,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Subtle_Editorial_Grid_Dots"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#463E7A",
+        "#3B235A",
+        "#1E1845",
+        "#0B0E26"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Subtle_Editorial_Grid_Dots",
+      "name": "Subtle Editorial Grid Dots",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#463E7A"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Hero_Fluid_Sunset_Ribbons",
+      "name": "Hero_Fluid_Sunset_Ribbons",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Fluid_Ribbon_Contour_Lines"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#A8558F",
+        "#D96B8A",
+        "#FFB284",
+        "#FFE09E",
+        "#FFF4C8",
+        "#7C2D6E",
+        "#4A1D5E",
+        "#1F1445",
+        "#FF785A",
+        "#E13D64",
+        "#7B1E58",
+        "#FFE082",
+        "#FF944D",
+        "#C82A54",
+        "#FFF5C0",
+        "#F7B74F",
+        "#E04F5F",
+        "#6D2468",
+        "#1A1540"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Fluid_Ribbon_Contour_Lines",
+      "name": "Fluid Ribbon Contour Lines",
+      "parentId": "Hero_Fluid_Sunset_Ribbons",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#A8558F",
+        "#D96B8A",
+        "#FFB284",
+        "#FFE09E",
+        "#FFF4C8"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "FG_Luminous_Accent_Orbs",
+      "name": "FG_Luminous_Accent_Orbs",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Crisp_Floating_Particles",
+        "Minimal_CopySpace_Accents"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "lighting",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2532.5,
+        "originY": 1526.5
+      },
+      "colors": [
+        "#FFF7D6",
+        "#FFE09E",
+        "#FF9E6D",
+        "#F472B6",
+        "#FFFFFF",
+        "#FF785A",
+        "#FFE082",
+        "#FFF7CC",
+        "#FF8F5A",
+        "#5E173B",
+        "#000000"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Crisp_Floating_Particles",
+      "name": "Crisp Floating Particles",
+      "parentId": "FG_Luminous_Accent_Orbs",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF7D6",
+        "#FFE09E",
+        "#FF9E6D",
+        "#F472B6",
+        "#FFFFFF"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Minimal_CopySpace_Accents",
+      "name": "Minimal CopySpace Accents",
+      "parentId": "FG_Luminous_Accent_Orbs",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FF785A",
+        "#FFE082"
+      ],
+      "elementCount": 2
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_Editorial_Grid_Dots",
+      "name": "Subtle Editorial Grid Dots",
+      "x": 233,
+      "y": 233,
+      "width": 224,
+      "height": 154,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Fluid_Sunset_Ribbons",
+      "name": "Hero_Fluid_Sunset_Ribbons",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Fluid_Ribbon_Contour_Lines",
+      "name": "Fluid Ribbon Contour Lines",
+      "x": 1620,
+      "y": 10,
+      "width": 3580,
+      "height": 2980,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Luminous_Accent_Orbs",
+      "name": "FG_Luminous_Accent_Orbs",
+      "x": 240,
+      "y": 329,
+      "width": 4585,
+      "height": 2395,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Crisp_Floating_Particles",
+      "name": "Crisp Floating Particles",
+      "x": 2704,
+      "y": 329,
+      "width": 1994,
+      "height": 2322,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Minimal_CopySpace_Accents",
+      "name": "Minimal CopySpace Accents",
+      "x": 240,
+      "y": 2710,
+      "width": 515,
+      "height": 14,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Subtle_Editorial_Grid_Dots",
+        "x": 233,
+        "y": 233,
+        "width": 224,
+        "height": 154,
+        "right": 457,
+        "bottom": 387,
+        "cx": 345,
+        "cy": 310
+      },
+      {
+        "id": "Hero_Fluid_Sunset_Ribbons",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Fluid_Ribbon_Contour_Lines",
+        "x": 1620,
+        "y": 10,
+        "width": 3580,
+        "height": 2980,
+        "right": 5200,
+        "bottom": 2990,
+        "cx": 3410,
+        "cy": 1500
+      },
+      {
+        "id": "FG_Luminous_Accent_Orbs",
+        "x": 240,
+        "y": 329,
+        "width": 4585,
+        "height": 2395,
+        "right": 4825,
+        "bottom": 2724,
+        "cx": 2533,
+        "cy": 1527
+      },
+      {
+        "id": "Crisp_Floating_Particles",
+        "x": 2704,
+        "y": 329,
+        "width": 1994,
+        "height": 2322,
+        "right": 4698,
+        "bottom": 2651,
+        "cx": 3701,
+        "cy": 1490
+      },
+      {
+        "id": "Minimal_CopySpace_Accents",
+        "x": 240,
+        "y": 2710,
+        "width": 515,
+        "height": 14,
+        "right": 755,
+        "bottom": 2724,
+        "cx": 498,
+        "cy": 2717
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Fluid_Ribbon_Contour_Lines",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in Fluid_Ribbon_Contour_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Fluid_Ribbon_Contour_Lines",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.52\") on <path> in Fluid_Ribbon_Contour_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Fluid_Ribbon_Contour_Lines",
+        "elementTag": "path",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.65\") on <path> in Fluid_Ribbon_Contour_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Fluid_Ribbon_Contour_Lines",
+        "elementTag": "path",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.62\") on <path> in Fluid_Ribbon_Contour_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Fluid_Ribbon_Contour_Lines",
+        "elementTag": "path",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.72\") on <path> in Fluid_Ribbon_Contour_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Luminous_Accent_Orbs",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Luminous_Accent_Orbs. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Luminous_Accent_Orbs",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Luminous_Accent_Orbs. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Luminous_Accent_Orbs",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Luminous_Accent_Orbs. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "8 critical blockers",
+    "checkedAt": 1796736439472,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 8,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 7,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 7 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"warm_abs_bg\" cx=\"3850\" cy=\"1450\" r=\"3400\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#3B235A\" stop-opacity=\"1\"/><stop offset=\"45%\" stop-color=\"#1E1845\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0B0E26\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"ribbon_plum_g\" x1=\"2200\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#7C2D6E\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#4A1D5E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1F1445\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ribbon_coral_g\" x1=\"2600\" y1=\"0\" x2=\"5334\" y2=\"2800\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FF785A\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#E13D64\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#7B1E58\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ribbon_amber_g\" x1=\"3100\" y1=\"0\" x2=\"5334\" y2=\"2500\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFE082\" stop-opacity=\"1\"/><stop offset=\"45%\" stop-color=\"#FF944D\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C82A54\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ribbon_gold_g\" x1=\"3500\" y1=\"0\" x2=\"5334\" y2=\"2200\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFF5C0\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#F7B74F\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E04F5F\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ribbon_bottom_g\" x1=\"0\" y1=\"2200\" x2=\"2900\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#E13D64\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#6D2468\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1A1540\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"warm_orb_Screen\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#FFF7CC\" stop-opacity=\"1\"/><stop offset=\"30%\" stop-color=\"#FF8F5A\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#5E173B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#warm_abs_bg)\"/><g id=\"Subtle_Editorial_Grid_Dots\" fill=\"#463E7A\" data-name=\"Subtle Editorial Grid Dots\"><circle cx=\"240\" cy=\"240\" r=\"7\"/><circle cx=\"310\" cy=\"240\" r=\"7\"/><circle cx=\"380\" cy=\"240\" r=\"7\"/><circle cx=\"450\" cy=\"240\" r=\"7\"/><circle cx=\"240\" cy=\"310\" r=\"7\"/><circle cx=\"310\" cy=\"310\" r=\"7\"/><circle cx=\"380\" cy=\"310\" r=\"7\"/><circle cx=\"450\" cy=\"310\" r=\"7\"/><circle cx=\"240\" cy=\"380\" r=\"7\"/><circle cx=\"310\" cy=\"380\" r=\"7\"/><circle cx=\"380\" cy=\"380\" r=\"7\"/><circle cx=\"450\" cy=\"380\" r=\"7\"/></g></g>\n<g id=\"Hero_Fluid_Sunset_Ribbons\" data-name=\"Hero_Fluid_Sunset_Ribbons\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><path d=\"M2980,0 L5334,0 L5334,3000 L1820,3000 C2160,2480 2780,2140 3180,1580 C3560,1040 2740,560 2980,0 Z\" fill=\"url(#ribbon_plum_g)\"/><path d=\"M3580,0 L5334,0 L5334,3000 L2480,3000 C2880,2420 3560,2060 3840,1420 C4100,820 3320,480 3580,0 Z\" fill=\"url(#ribbon_coral_g)\"/><path d=\"M4120,0 L5334,0 L5334,2740 C4860,2560 4480,2240 4340,1740 C4180,1180 4680,740 4120,0 Z\" fill=\"url(#ribbon_amber_g)\"/><path d=\"M4640,0 L5334,0 L5334,1960 C4980,1760 4720,1460 4740,1020 C4760,640 4980,340 4640,0 Z\" fill=\"url(#ribbon_gold_g)\"/><path d=\"M0,2540 C480,2360 1120,2480 1660,2720 C2060,2900 2420,2960 2840,3000 L0,3000 Z\" fill=\"url(#ribbon_bottom_g)\"/><g id=\"Fluid_Ribbon_Contour_Lines\" fill=\"none\" stroke-linecap=\"round\" data-name=\"Fluid Ribbon Contour Lines\"><path d=\"M2760,10 C2520,580 3340,1060 2960,1600 C2560,2160 1940,2500 1620,2990\" stroke=\"#A8558F\" stroke-width=\"5\" opacity=\"0.58\"/><path d=\"M2860,10 C2620,580 3440,1060 3060,1600 C2660,2160 2040,2500 1720,2990\" stroke=\"#D96B8A\" stroke-width=\"4\" opacity=\"0.52\"/><path d=\"M3380,10 C3120,490 3900,830 3640,1430 C3360,2070 2680,2430 2280,2990\" stroke=\"#FFB284\" stroke-width=\"5\" opacity=\"0.65\"/><path d=\"M3480,10 C3220,490 4000,830 3740,1430 C3460,2070 2780,2430 2380,2990\" stroke=\"#FFE09E\" stroke-width=\"3.5\" opacity=\"0.62\"/><path d=\"M3980,10 C4540,750 4040,1190 4200,1750 C4340,2250 4720,2570 5200,2760\" stroke=\"#FFF4C8\" stroke-width=\"4.5\" opacity=\"0.72\"/></g></g><g id=\"FG_Luminous_Accent_Orbs\" data-name=\"FG_Luminous_Accent_Orbs\" data-vm-role=\"lighting\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2532.5\" data-vm-oy=\"1526.5\"><circle id=\"Orb_Glow_1_Screen\" cx=\"3780\" cy=\"1440\" r=\"175\" fill=\"url(#warm_orb_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Orb_Glow_2_Screen\" cx=\"4680\" cy=\"760\" r=\"145\" fill=\"url(#warm_orb_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Orb_Glow_3_Screen\" cx=\"2720\" cy=\"2420\" r=\"130\" fill=\"url(#warm_orb_Screen)\" style=\"mix-blend-mode: screen\"/><g id=\"Crisp_Floating_Particles\" data-name=\"Crisp Floating Particles\"><circle cx=\"3780\" cy=\"1440\" r=\"22\" fill=\"#FFF7D6\"/><circle cx=\"4680\" cy=\"760\" r=\"18\" fill=\"#FFF7D6\"/><circle cx=\"2720\" cy=\"2420\" r=\"16\" fill=\"#FFE09E\"/><circle cx=\"3220\" cy=\"680\" r=\"12\" fill=\"#FF9E6D\"/><circle cx=\"2980\" cy=\"1960\" r=\"14\" fill=\"#F472B6\"/><circle cx=\"4180\" cy=\"2180\" r=\"16\" fill=\"#FFE09E\"/><circle cx=\"3480\" cy=\"2640\" r=\"11\" fill=\"#FFFFFF\"/><circle cx=\"4420\" cy=\"340\" r=\"11\" fill=\"#FFFFFF\"/></g><g id=\"Minimal_CopySpace_Accents\" data-name=\"Minimal CopySpace Accents\"><rect x=\"240\" y=\"2710\" width=\"380\" height=\"14\" rx=\"7\" fill=\"#FF785A\"/><rect x=\"645\" y=\"2710\" width=\"110\" height=\"14\" rx=\"7\" fill=\"#FFE082\"/></g></g></svg>",
+  "totalSvgChars": 5874,
+  "svgTruncated": false
+}

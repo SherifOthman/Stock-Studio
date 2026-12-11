@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http, { IncomingMessage, ServerResponse } from 'node:http';
@@ -17,13 +18,18 @@ import {
 } from './outputPaths.js';
 import { VideoRenderPipeline } from './renderPipeline.js';
 import { resolveRepoRoot } from './repoRoot.js';
-import { VideoSessionStore } from './sessionState.js';
+import { VideoSessionStore, type VideoTabWorkflowStatus } from './sessionState.js';
 import { registerVideoStudioTools, VIDEO_MCP_INSTRUCTIONS } from './tools.js';
 import {
   deleteVideoCatalogEntry,
+  exportCatalogBackupBundle,
   filterVideoCatalog,
   getVideoCatalogPath,
+  importCatalogBackupBundle,
+  loadCatalogSceneCode,
   loadVideoCatalog,
+  resolveCatalogThumbnailPath,
+  saveCatalogThumbnailBuffer,
 } from './videoCatalog.js';
 
 loadVideoMcpEnv();
@@ -171,11 +177,26 @@ function stripOptionalVideoPrefix(pathname: string): { normalizedPath: string; m
   return { normalizedPath: pathname, mountPrefix: '' };
 }
 
+function normalizeMountPrefix(raw: string | undefined): string {
+  if (!raw) return '';
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  if (!trimmed || trimmed === '/') return '';
+  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+}
+
+function isLoopbackHost(hostHeader: string | undefined): boolean {
+  if (!hostHeader) return true;
+  const hostOnly = hostHeader.split(',')[0].trim().replace(/^\[([^\]]+)\].*$/, '$1').split(':')[0].toLowerCase();
+  return hostOnly === '127.0.0.1' || hostOnly === 'localhost' || hostOnly === '::1';
+}
+
 function getBaseUrl(req: IncomingMessage, port: number, mountPrefix: string): string {
   const xfProto = req.headers['x-forwarded-proto'];
   const xfHost = req.headers['x-forwarded-host'];
+  const xfPrefixRaw = req.headers['x-forwarded-prefix'];
   const proto = Array.isArray(xfProto) ? xfProto[0] : xfProto;
   const host = Array.isArray(xfHost) ? xfHost[0] : xfHost || req.headers.host;
+  const xfPrefix = Array.isArray(xfPrefixRaw) ? xfPrefixRaw[0] : xfPrefixRaw;
   let origin: string;
   if (proto && host) {
     origin = `${proto.split(',')[0].trim()}://${host.split(',')[0].trim()}`;
@@ -185,7 +206,11 @@ function getBaseUrl(req: IncomingMessage, port: number, mountPrefix: string): st
   } else {
     origin = process.env.VIDEO_PUBLIC_URL || `http://127.0.0.1:${port}`;
   }
-  return `${origin.replace(/\/+$/, '')}${mountPrefix}`;
+  const effectivePrefix =
+    normalizeMountPrefix(mountPrefix) ||
+    normalizeMountPrefix(xfPrefix) ||
+    (!isLoopbackHost(host) ? normalizeMountPrefix(process.env.VIDEO_PUBLIC_PREFIX) : '');
+  return `${origin.replace(/\/+$/, '')}${effectivePrefix}`;
 }
 
 function setCorsHeaders(res: ServerResponse): void {
@@ -364,8 +389,54 @@ export interface VideoMcpHttpAppOptions {
   sessionStore?: VideoSessionStore;
   bridge?: VideoStudioWebSocketBridge;
   renderPipeline?: VideoRenderPipeline;
+  /** Enable disk workspace persistence (`video-workspace-state.json`). Default false for isolated tests. */
+  persistWorkspace?: boolean;
   /** Pass null to keep tokens strictly in memory (ideal for isolated tests). */
   tokensPath?: string | null;
+}
+
+const FOLDER_PICKER_PS_SCRIPT = `
+Add-Type -AssemblyName System.Windows.Forms
+$dialog = New-Object System.Windows.Forms.FolderBrowserDialog
+$dialog.Description = 'Select Default Exports Folder for VectorMotion Video Studio'
+$dialog.UseDescriptionForTitle = $true
+if ($env:VM_INITIAL_DIR -and (Test-Path $env:VM_INITIAL_DIR)) {
+  $dialog.SelectedPath = $env:VM_INITIAL_DIR
+}
+$top = New-Object System.Windows.Forms.Form
+$top.TopMost = $true
+$result = $dialog.ShowDialog($top)
+$top.Dispose()
+if ($result -eq [System.Windows.Forms.DialogResult]::OK -and $dialog.SelectedPath) {
+  Write-Output $dialog.SelectedPath
+}
+`.trim();
+
+const FOLDER_PICKER_PS_ENCODED = Buffer.from(FOLDER_PICKER_PS_SCRIPT, 'utf16le').toString('base64');
+
+async function pickFolderOnWindows(initialDir: string): Promise<string | null> {
+  if (process.platform !== 'win32') return null;
+  return new Promise<string | null>((resolve) => {
+    let stdout = '';
+    const child = spawn(
+      'powershell.exe',
+      ['-NoProfile', '-STA', '-WindowStyle', 'Hidden', '-EncodedCommand', FOLDER_PICKER_PS_ENCODED],
+      {
+        stdio: ['ignore', 'pipe', 'ignore'],
+        shell: false,
+        windowsHide: true,
+        env: { ...process.env, VM_INITIAL_DIR: initialDir },
+      }
+    );
+    child.stdout?.on('data', (chunk: Buffer | string) => {
+      stdout += chunk.toString();
+    });
+    child.on('error', () => resolve(null));
+    child.on('close', () => {
+      const selected = stdout.trim().split(/\r?\n/).pop()?.trim() || '';
+      resolve(selected || null);
+    });
+  });
 }
 
 function getArtifactMimeType(filePath: string): string {
@@ -435,7 +506,9 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
   stopCleanup: () => void;
 } {
   const cfg = options?.config ?? loadOrCreateVideoEnvMcp();
-  const sessionStore = options?.sessionStore ?? new VideoSessionStore();
+  const sessionStore =
+    options?.sessionStore ??
+    new VideoSessionStore({ persist: Boolean(options?.persistWorkspace) });
   const bridge = options?.bridge ?? new VideoStudioWebSocketBridge(sessionStore, cfg.VIDEO_MCP_HTTP_PORT);
   const renderPipeline =
     options?.renderPipeline ??
@@ -501,7 +574,11 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
           sendJson(res, 403, { error: 'Forbidden: session state is localhost-only.' });
           return;
         }
-        sendJson(res, 200, { ok: true, snapshot: sessionStore.getSnapshot() });
+        if (req.headers.origin) {
+          res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        }
+        const tabIdParam = url.searchParams.get('tabId') || undefined;
+        sendJson(res, 200, { ok: true, snapshot: sessionStore.getSnapshot(tabIdParam) });
         return;
       }
 
@@ -542,28 +619,286 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
         }
         const raw = await readRawBody(req, 64 * 1024);
         let tier: 'draft' | 'final' = 'draft';
+        let tabId: string | undefined;
         if (raw.trim()) {
           try {
-            const parsed = JSON.parse(raw) as { tier?: string };
+            const parsed = JSON.parse(raw) as { tier?: string; tabId?: string };
             if (parsed.tier === 'final') tier = 'final';
+            if (typeof parsed.tabId === 'string' && parsed.tabId.trim()) tabId = parsed.tabId.trim();
           } catch {
             // default draft
           }
         }
-        if (renderPipeline.isBusy()) {
-          sendJson(res, 409, { ok: false, error: 'A render job is already in progress.' });
-          return;
-        }
-        if (!sessionStore.getSnapshot().scene) {
+        const tabState = sessionStore.getTabState(tabId);
+        if (!tabState.scene) {
           sendJson(res, 400, {
             ok: false,
-            error: 'No active video scene loaded. Select a starter or author a scene first.',
+            error: 'No active video scene in this tab. Create or load a scene first.',
           });
           return;
         }
-        // Trigger asynchronously so UI receives immediate acknowledgement & live WS frame progress
-        void (tier === 'final' ? renderPipeline.renderFinal() : renderPipeline.renderDraft());
-        sendJson(res, 202, { ok: true, accepted: true, tier });
+        if (tier === 'draft') {
+          if (renderPipeline.isDraftBusy()) {
+            sendJson(res, 409, { ok: false, error: 'A Draft Preview render is already in progress.' });
+            return;
+          }
+          void renderPipeline.renderDraft({ tabId: tabState.tabId });
+          sendJson(res, 202, {
+            ok: true,
+            accepted: true,
+            tier: 'draft',
+            tabId: tabState.tabId,
+            snapshot: sessionStore.getSnapshot(tabState.tabId),
+          });
+          return;
+        }
+        const queued = renderPipeline.enqueueFinalExport({ tabId: tabState.tabId });
+        if (!queued.ok) {
+          sendJson(res, 400, queued);
+          return;
+        }
+        sendJson(res, 202, {
+          ...queued,
+          accepted: true,
+          tier: 'final',
+          snapshot: sessionStore.getSnapshot(tabState.tabId),
+        });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/render/queue') {
+        if (!isLocalhostRequest(req)) {
+          sendJson(res, 403, { error: 'Forbidden: export queue is localhost-only.' });
+          return;
+        }
+        if (req.headers.origin) {
+          res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        }
+        const raw = await readRawBody(req, 64 * 1024);
+        let body: { tabIds?: string[]; tabId?: string; queueReady?: boolean } = {};
+        if (raw.trim()) {
+          try {
+            body = JSON.parse(raw) as typeof body;
+          } catch {
+            // default empty
+          }
+        }
+        let targetIds: string[] = [];
+        if (Array.isArray(body.tabIds) && body.tabIds.length > 0) {
+          targetIds = body.tabIds;
+        } else if (body.queueReady) {
+          targetIds = sessionStore
+            .listTabs()
+            .filter((t) => t.hasScene && (t.status === 'ready' || t.status === 'in_progress'))
+            .map((t) => t.tabId);
+        } else {
+          targetIds = [body.tabId || sessionStore.getActiveTabId()];
+        }
+        const results = targetIds.map((id) => renderPipeline.enqueueFinalExport({ tabId: id }));
+        const queuedCount = results.filter((r) => r.ok).length;
+        sendJson(res, queuedCount > 0 ? 202 : 400, {
+          ok: queuedCount > 0,
+          queuedCount,
+          results,
+          snapshot: sessionStore.getSnapshot(),
+        });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/render/wake-lock') {
+        if (!isLocalhostRequest(req)) {
+          sendJson(res, 403, { error: 'Forbidden: wake lock settings are localhost-only.' });
+          return;
+        }
+        if (req.headers.origin) {
+          res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        }
+        const raw = await readRawBody(req, 16 * 1024);
+        let enabled = true;
+        if (raw.trim()) {
+          try {
+            const parsed = JSON.parse(raw) as { enabled?: boolean };
+            if (typeof parsed.enabled === 'boolean') enabled = parsed.enabled;
+          } catch {
+            // default true
+          }
+        }
+        const wakeLockActive = renderPipeline.setKeepAwakeEnabled(enabled);
+        sendJson(res, 200, { ok: true, keepAwakeEnabled: enabled, wakeLockActive });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/choose-exports-folder') {
+        if (!isLocalhostRequest(req)) {
+          sendJson(res, 403, { error: 'Forbidden: folder selection is localhost-only.' });
+          return;
+        }
+        if (req.headers.origin) {
+          res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        }
+        const selected = await pickFolderOnWindows(sessionStore.getEffectiveExportsDir());
+        if (selected) {
+          sessionStore.setCustomExportsDir(selected);
+          bridge.broadcastStateSync();
+        }
+        sendJson(res, 200, {
+          ok: true,
+          selected: Boolean(selected),
+          exportsDir: sessionStore.getEffectiveExportsDir(),
+        });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/tabs/create') {
+        if (!isLocalhostRequest(req)) {
+          sendJson(res, 403, { error: 'Forbidden: tab controls are localhost-only.' });
+          return;
+        }
+        if (req.headers.origin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        const raw = await readRawBody(req, 32 * 1024);
+        const body = raw.trim() ? (JSON.parse(raw) as { title?: string }) : {};
+        const tab = sessionStore.createTab({ title: body.title, switchTo: true });
+        bridge.broadcastStateSync();
+        sendJson(res, 200, { ok: true, tab, snapshot: sessionStore.getSnapshot() });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/tabs/switch') {
+        if (!isLocalhostRequest(req)) {
+          sendJson(res, 403, { error: 'Forbidden: tab controls are localhost-only.' });
+          return;
+        }
+        if (req.headers.origin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        const raw = await readRawBody(req, 16 * 1024);
+        const body = raw.trim() ? (JSON.parse(raw) as { tabId?: string }) : {};
+        if (!body.tabId) {
+          sendJson(res, 400, { ok: false, error: 'Missing tabId' });
+          return;
+        }
+        const tab = sessionStore.switchTab(body.tabId);
+        bridge.broadcastStateSync();
+        sendJson(res, 200, { ok: true, tab, snapshot: sessionStore.getSnapshot() });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/tabs/close') {
+        if (!isLocalhostRequest(req)) {
+          sendJson(res, 403, { error: 'Forbidden: tab controls are localhost-only.' });
+          return;
+        }
+        if (req.headers.origin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        const raw = await readRawBody(req, 16 * 1024);
+        const body = raw.trim() ? (JSON.parse(raw) as { tabId?: string }) : {};
+        if (!body.tabId) {
+          sendJson(res, 400, { ok: false, error: 'Missing tabId' });
+          return;
+        }
+        const result = sessionStore.closeTab(body.tabId);
+        bridge.broadcastStateSync();
+        sendJson(res, 200, { ok: true, ...result, snapshot: sessionStore.getSnapshot() });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/tabs/status') {
+        if (!isLocalhostRequest(req)) {
+          sendJson(res, 403, { error: 'Forbidden: tab controls are localhost-only.' });
+          return;
+        }
+        if (req.headers.origin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        const raw = await readRawBody(req, 16 * 1024);
+        const body = raw.trim()
+          ? (JSON.parse(raw) as { tabId?: string; status?: VideoTabWorkflowStatus })
+          : {};
+        if (body.status !== 'in_progress' && body.status !== 'ready') {
+          sendJson(res, 400, { ok: false, error: 'status must be "in_progress" or "ready"' });
+          return;
+        }
+        const tab = sessionStore.setTabStatus(body.status, body.tabId);
+        bridge.broadcastStateSync();
+        sendJson(res, 200, { ok: true, tab, snapshot: sessionStore.getSnapshot() });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/catalog/load') {
+        if (!isLocalhostRequest(req)) {
+          sendJson(res, 403, { error: 'Forbidden: catalog loading is localhost-only.' });
+          return;
+        }
+        if (req.headers.origin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        const raw = await readRawBody(req, 16 * 1024);
+        const body = raw.trim()
+          ? (JSON.parse(raw) as { id?: string; tabId?: string; newTab?: boolean })
+          : {};
+        if (!body.id) {
+          sendJson(res, 400, { ok: false, error: 'Missing catalog id' });
+          return;
+        }
+        const entry = loadVideoCatalog().find((e) => e.id === body.id!.trim());
+        const savedCode = entry ? loadCatalogSceneCode(entry.id) : null;
+        if (!entry || !savedCode) {
+          sendJson(res, 404, { ok: false, error: 'Saved scene source code not found on disk.' });
+          return;
+        }
+        const existingTarget = body.newTab ? null : sessionStore.getTabState(body.tabId);
+        const isBusyExportTab =
+          existingTarget &&
+          (existingTarget.status === 'rendering' || existingTarget.status === 'queued');
+        const targetTab =
+          body.newTab || isBusyExportTab
+            ? sessionStore.createTab({ title: entry.title, switchTo: true })
+            : existingTarget!;
+        sessionStore.updateSettings(
+          {
+            resolution: entry.resolution,
+            aspectRatio: entry.aspectRatio ?? '16:9',
+            fps: entry.fps,
+            durationSec: entry.durationSec,
+            loopMode: entry.loopMode,
+            backgroundMode: entry.backgroundMode,
+          },
+          targetTab.tabId
+        );
+        sessionStore.setScene(
+          {
+            sceneId: entry.id,
+            title: entry.title,
+            engine: entry.engine,
+            code: savedCode,
+            description: entry.summary,
+            niche: entry.niche,
+            tags: entry.tags,
+            saveToCatalogDraft: false,
+          },
+          targetTab.tabId
+        );
+        bridge.broadcastStateSync();
+        sendJson(res, 200, { ok: true, tabId: targetTab.tabId, snapshot: sessionStore.getSnapshot() });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/render/pause') {
+        if (!isLocalhostRequest(req)) {
+          sendJson(res, 403, { error: 'Forbidden: render pause is localhost-only.' });
+          return;
+        }
+        if (req.headers.origin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        sendJson(res, 200, {
+          ...renderPipeline.pauseActiveExport(),
+          snapshot: sessionStore.getSnapshot(),
+        });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/render/resume') {
+        if (!isLocalhostRequest(req)) {
+          sendJson(res, 403, { error: 'Forbidden: render resume is localhost-only.' });
+          return;
+        }
+        if (req.headers.origin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        sendJson(res, 200, {
+          ...renderPipeline.resumeActiveExport(),
+          snapshot: sessionStore.getSnapshot(),
+        });
         return;
       }
 
@@ -575,8 +910,20 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
         if (req.headers.origin) {
           res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
         }
-        const result = await renderPipeline.cancelActiveRender();
-        sendJson(res, 200, { ok: true, ...result });
+        const raw = await readRawBody(req, 16 * 1024);
+        let jobId: string | undefined;
+        let tier: 'draft' | 'final' | undefined;
+        if (raw.trim()) {
+          try {
+            const parsed = JSON.parse(raw) as { jobId?: string; tier?: 'draft' | 'final' };
+            jobId = parsed.jobId;
+            tier = parsed.tier;
+          } catch {
+            // cancel all
+          }
+        }
+        const result = await renderPipeline.cancelActiveRender({ jobId, tier });
+        sendJson(res, 200, { ok: true, ...result, snapshot: sessionStore.getSnapshot() });
         return;
       }
 
@@ -590,16 +937,34 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
         }
         const raw = await readRawBody(req, 64 * 1024);
         let includePixelProbe = true;
+        let tabId: string | undefined;
         if (raw.trim()) {
           try {
-            const parsed = JSON.parse(raw) as { includePixelProbe?: boolean };
+            const parsed = JSON.parse(raw) as { includePixelProbe?: boolean; tabId?: string };
             if (parsed.includePixelProbe === false) includePixelProbe = false;
+            if (typeof parsed.tabId === 'string' && parsed.tabId.trim()) tabId = parsed.tabId.trim();
           } catch {
             // default true
           }
         }
-        const result = await renderPipeline.runSceneAudit({ includePixelProbe });
+        const result = await renderPipeline.runSceneAudit({ tabId, includePixelProbe });
         sendJson(res, 200, result);
+        return;
+      }
+
+      if (req.method === 'GET' && pathname.startsWith('/artifacts/thumbs/')) {
+        if (!isLocalhostRequest(req)) {
+          sendJson(res, 403, { error: 'Forbidden: thumbnails are localhost-only.' });
+          return;
+        }
+        if (req.headers.origin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        const rawName = decodeURIComponent(pathname.slice('/artifacts/thumbs/'.length));
+        const targetPath = resolveCatalogThumbnailPath(rawName);
+        if (!targetPath) {
+          sendJson(res, 404, { error: 'Thumbnail not found' });
+          return;
+        }
+        streamLocalArtifactFile(req, res, targetPath);
         return;
       }
 
@@ -618,11 +983,66 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
           sendJson(res, 400, { error: 'Invalid artifact filename.' });
           return;
         }
+        if (!isDraftBucket) {
+          const resolvedExport = renderPipeline.resolveExportedFilePath(rawName);
+          if (resolvedExport) {
+            streamLocalArtifactFile(req, res, resolvedExport);
+            return;
+          }
+        }
         const dirs = resolveVideoOutputDirs();
-        const baseDir = isDraftBucket ? dirs.draftsDir : dirs.exportsDir;
+        const baseDir = isDraftBucket ? dirs.draftsDir : sessionStore.getEffectiveExportsDir() || dirs.exportsDir;
         const targetPath = path.join(baseDir, rawName);
         assertPathInsideDir(baseDir, targetPath);
         streamLocalArtifactFile(req, res, targetPath);
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/catalog/thumbnail') {
+        if (!isLocalhostRequest(req)) {
+          sendJson(res, 403, { error: 'Forbidden: catalog thumbnails are localhost-only.' });
+          return;
+        }
+        if (req.headers.origin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        const raw = await readRawBody(req, 2 * 1024 * 1024);
+        const body = raw.trim() ? (JSON.parse(raw) as { id?: string; dataUrl?: string }) : {};
+        if (!body.id || !body.dataUrl || !body.dataUrl.includes('base64,')) {
+          sendJson(res, 400, { ok: false, error: 'Missing id or base64 dataUrl' });
+          return;
+        }
+        const b64 = body.dataUrl.split('base64,').pop() || '';
+        const savedName = saveCatalogThumbnailBuffer(body.id, Buffer.from(b64, 'base64'));
+        sendJson(res, 200, {
+          ok: Boolean(savedName),
+          thumbnailFilename: savedName,
+          thumbnailUrl: savedName
+            ? `http://127.0.0.1:${cfg.VIDEO_MCP_HTTP_PORT}/artifacts/thumbs/${encodeURIComponent(savedName)}?v=${Date.now()}`
+            : null,
+        });
+        return;
+      }
+
+      if (req.method === 'GET' && pathname === '/catalog/export') {
+        if (!isLocalhostRequest(req)) {
+          sendJson(res, 403, { error: 'Forbidden: catalog backup export is localhost-only.' });
+          return;
+        }
+        if (req.headers.origin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        sendJson(res, 200, exportCatalogBackupBundle());
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/catalog/import') {
+        if (!isLocalhostRequest(req)) {
+          sendJson(res, 403, { error: 'Forbidden: catalog backup import is localhost-only.' });
+          return;
+        }
+        if (req.headers.origin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        const raw = await readRawBody(req, MAX_VIDEO_HTTP_BODY_BYTES);
+        const parsed = JSON.parse(raw || '{}') as { entries?: unknown[] };
+        const resImport = importCatalogBackupBundle(parsed);
+        bridge.broadcastStateSync();
+        sendJson(res, 200, { ok: true, ...resImport });
         return;
       }
 
@@ -649,6 +1069,21 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
             bgParam === 'transparent'
               ? bgParam
               : undefined,
+        }).map((entry) => {
+          const thumbCandidate =
+            entry.thumbnailFilename || `${entry.id.replace(/[^a-zA-Z0-9_-]/g, '_')}.jpg`;
+          const existsOnDisk = Boolean(resolveCatalogThumbnailPath(thumbCandidate));
+          return {
+            ...entry,
+            ...(existsOnDisk
+              ? {
+                  thumbnailFilename: thumbCandidate,
+                  thumbnailUrl: `http://127.0.0.1:${cfg.VIDEO_MCP_HTTP_PORT}/artifacts/thumbs/${encodeURIComponent(
+                    thumbCandidate
+                  )}?v=${encodeURIComponent(entry.updatedAt || entry.createdAt)}`,
+                }
+              : {}),
+          };
         });
         sendJson(res, 200, {
           ok: true,
@@ -681,32 +1116,40 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
         return;
       }
 
-      // RFC 9728 Protected Resource Metadata
+      // RFC 9728 Protected Resource Metadata (supports root and path-inserted /video forms)
       if (
         req.method === 'GET' &&
         (pathname === '/.well-known/oauth-protected-resource' ||
-          pathname === '/.well-known/oauth-protected-resource/mcp')
+          pathname === '/.well-known/oauth-protected-resource/mcp' ||
+          pathname === '/.well-known/oauth-protected-resource/video' ||
+          pathname === '/.well-known/oauth-protected-resource/video/mcp')
       ) {
+        const effectiveBase =
+          pathname.includes('/video') && !baseUrl.endsWith('/video') ? `${baseUrl}/video` : baseUrl;
         sendJson(res, 200, {
-          resource: `${baseUrl}/mcp`,
-          authorization_servers: [baseUrl],
+          resource: `${effectiveBase}/mcp`,
+          authorization_servers: [effectiveBase],
           bearer_methods_supported: ['header'],
           scopes_supported: ['mcp:tools'],
         });
         return;
       }
 
-      // RFC 8414 Authorization Server Metadata
+      // RFC 8414 Authorization Server Metadata (supports root and path-inserted /video forms)
       if (
         req.method === 'GET' &&
         (pathname === '/.well-known/oauth-authorization-server' ||
-          pathname === '/.well-known/openid-configuration')
+          pathname === '/.well-known/oauth-authorization-server/video' ||
+          pathname === '/.well-known/openid-configuration' ||
+          pathname === '/.well-known/openid-configuration/video')
       ) {
+        const effectiveBase =
+          pathname.endsWith('/video') && !baseUrl.endsWith('/video') ? `${baseUrl}/video` : baseUrl;
         sendJson(res, 200, {
-          issuer: baseUrl,
-          authorization_endpoint: `${baseUrl}/authorize`,
-          token_endpoint: `${baseUrl}/token`,
-          registration_endpoint: `${baseUrl}/register`,
+          issuer: effectiveBase,
+          authorization_endpoint: `${effectiveBase}/authorize`,
+          token_endpoint: `${effectiveBase}/token`,
+          registration_endpoint: `${effectiveBase}/register`,
           response_types_supported: ['code'],
           grant_types_supported: ['authorization_code'],
           code_challenge_methods_supported: ['S256'],
@@ -1120,13 +1563,23 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
 
 export async function startVideoHttpServer(): Promise<void> {
   warnIfDistStale(__dirname);
-  const { httpServer, bridge, renderPipeline, config: cfg, stopCleanup } = createVideoMcpHttpApp();
+  const { httpServer, bridge, renderPipeline, config: cfg, stopCleanup } = createVideoMcpHttpApp({
+    persistWorkspace: true,
+  });
   bridge.start(httpServer);
   const stopTunnelMonitor = startVideoTunnelMonitor({
     port: cfg.VIDEO_MCP_HTTP_PORT,
     intervalMs: 10_000,
     timeoutMs: 2_000,
     onUpdate: (result) => bridge.updateHealth(result),
+  });
+
+  // Guard against uncaught Chromium / Playwright / FFmpeg rejections crashing port 4120 -> 502
+  process.on('uncaughtException', (err) => {
+    console.error('[vectormotion-video] Recovered from uncaughtException:', err);
+  });
+  process.on('unhandledRejection', (reason) => {
+    console.error('[vectormotion-video] Recovered from unhandledRejection:', reason);
   });
 
   await new Promise<void>((resolve) => {
@@ -1140,6 +1593,7 @@ export async function startVideoHttpServer(): Promise<void> {
   });
 
   const shutdown = async () => {
+    renderPipeline.getWakeLock().forceReleaseAll();
     await renderPipeline.cancelActiveRender().catch(() => {});
     stopCleanup();
     stopTunnelMonitor();

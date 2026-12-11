@@ -1,5 +1,7 @@
+import crypto from 'node:crypto';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { chromium, type Browser, type Page } from 'playwright-core';
@@ -7,6 +9,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import {
   auditFramePurityAndFraming,
   auditLoopContinuity,
+  auditMotionActivity,
   auditSceneSource,
   combineVideoAuditReport,
   type PixelFrameSample,
@@ -29,8 +32,19 @@ import {
   ensureVideoOutputDirs,
   openVideoOutputFolderInOS,
 } from './outputPaths.js';
-import type { VideoAuditState, VideoSessionStore } from './sessionState.js';
-import { appendVideoCatalogEntry, type VideoCatalogEntry } from './videoCatalog.js';
+import type {
+  VideoAuditState,
+  VideoRenderQueueItem,
+  VideoSceneRecord,
+  VideoSessionStore,
+  VideoSettings,
+} from './sessionState.js';
+import {
+  appendVideoCatalogEntry,
+  saveCatalogThumbnailBuffer,
+  type VideoCatalogEntry,
+} from './videoCatalog.js';
+import { WindowsWakeLockController } from './wakeLock.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -56,25 +70,56 @@ interface VmRunnerWindow {
     error?: string;
   }>;
   __vmRenderAbort?: () => void;
+  __vmRenderSetPaused?: (paused: boolean) => void;
   __vmRenderDispose?: () => void;
 }
 
-const DRAFT_WIDTH = 640;
-const DRAFT_HEIGHT = 360;
-const DRAFT_FPS = 15;
+const DRAFT_FPS = 24;
 const AUDIT_WIDTH = 320;
 const AUDIT_HEIGHT = 180;
-const MAX_INGEST_PAYLOAD_BYTES = 64 * 1024 * 1024; // 64MB (supports 4K RGBA raw frames)
+const MAX_INGEST_PAYLOAD_BYTES = 64 * 1024 * 1024;
+const INSPECTION_STILL_WIDTH = 1280;
+const INSPECTION_STILL_HEIGHT = 720;
+
+export type DraftResolutionPreset = '360p' | '480p' | '720p';
+
+function resolveDraftDimensions(
+  preset: DraftResolutionPreset = '480p',
+  aspectRatio: '16:9' | '9:16' = '16:9'
+): { width: number; height: number } {
+  const pair =
+    preset === '360p'
+      ? { long: 640, short: 360 }
+      : preset === '720p'
+        ? { long: 1280, short: 720 }
+        : { long: 854, short: 480 };
+  return aspectRatio === '9:16'
+    ? { width: pair.short, height: pair.long }
+    : { width: pair.long, height: pair.short };
+}
 
 interface ActiveRenderHandle {
+  jobId: string;
   cancelled: boolean;
+  paused: boolean;
+  pause: () => void;
+  resume: () => void;
   cancel: () => Promise<void>;
+}
+
+interface QueuedFinalJobInternal {
+  item: VideoRenderQueueItem;
+  scene: VideoSceneRecord;
+  settings: VideoSettings;
+  resolveWaiters: Array<(res: VideoRenderResult) => void>;
 }
 
 export interface VideoRenderResult {
   ok: boolean;
   cancelled?: boolean;
   tier: 'draft' | 'final';
+  tabId?: string;
+  jobId?: string;
   outputPath?: string;
   outputUrl?: string;
   contactSheetPath?: string;
@@ -90,6 +135,7 @@ export interface VideoRenderResult {
 
 export interface VideoAuditRunResult {
   ok: boolean;
+  tabId?: string;
   pixelProbeUsed: boolean;
   pixelProbeNote?: string;
   audit: VideoAuditState;
@@ -102,11 +148,14 @@ export interface VideoInspectionFileItem {
   url: string;
   kind: 'draft-video' | 'contact-sheet' | 'seam-compare' | 'keyframe';
   label: string;
+  fileSizeKb: number;
   frameIndex?: number;
   percent?: number;
 }
 
 export interface VideoInspectionPackageOptions {
+  tabId?: string;
+  draftResolution?: DraftResolutionPreset;
   includeDraftVideo?: boolean;
   includeContactSheet?: boolean;
   includeSeamCompare?: boolean;
@@ -119,9 +168,11 @@ export interface VideoInspectionPackageOptions {
 
 export interface VideoInspectionPackageResult {
   ok: boolean;
+  tabId?: string;
   folderPath: string;
   clearedPreviousFiles: boolean;
   totalItems: number;
+  totalSizeKb: number;
   maxItems: number;
   truncatedKeyframes: number;
   files: VideoInspectionFileItem[];
@@ -146,6 +197,16 @@ function sanitizeFileSlug(raw: string): string {
   );
 }
 
+function makeShortTabPrefix(tabId: string): string {
+  const clean = tabId
+    .trim()
+    .toLowerCase()
+    .replace(/^tab_/, 't')
+    .replace(/[^a-z0-9_-]+/g, '')
+    .slice(0, 12);
+  return clean || 'tab';
+}
+
 function formatTimestampTag(): string {
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -154,20 +215,21 @@ function formatTimestampTag(): string {
   )}${pad(d.getSeconds())}`;
 }
 
-const INSPECTION_STILL_WIDTH = 1280;
-const INSPECTION_STILL_HEIGHT = 720;
+function isManagedDraftFilename(name: string): boolean {
+  return (
+    (name.startsWith('draft_') && name.endsWith('.mp4')) ||
+    (name.startsWith('sheet_') && name.endsWith('.jpg')) ||
+    (/^(?:[a-z0-9-]+_)?\d{2}_/.test(name) &&
+      (name.endsWith('.mp4') || name.endsWith('.jpg') || name.endsWith('.png'))) ||
+    (name.startsWith('_tmp_seam_') && name.endsWith('.jpg'))
+  );
+}
 
 function cleanStaleDraftFiles(draftsDir: string): void {
   try {
     const entries = fs.readdirSync(draftsDir);
     for (const name of entries) {
-      const isManagedDraft =
-        (name.startsWith('draft_') && name.endsWith('.mp4')) ||
-        (name.startsWith('sheet_') && name.endsWith('.jpg')) ||
-        (/^\d{2}_/.test(name) &&
-          (name.endsWith('.mp4') || name.endsWith('.jpg') || name.endsWith('.png'))) ||
-        (name.startsWith('_tmp_seam_') && name.endsWith('.jpg'));
-      if (isManagedDraft) {
+      if (isManagedDraftFilename(name)) {
         const fullPath = path.join(draftsDir, name);
         assertPathInsideDir(draftsDir, fullPath);
         try {
@@ -182,7 +244,48 @@ function cleanStaleDraftFiles(draftsDir: string): void {
   }
 }
 
-/** Composite a top-down RGBA frame over a dark neutral checkerboard so transparent halos are unmistakable in JPG inspection stills. */
+function enforceDraftsMaxItems(draftsDir: string, maxItems = MAX_GEMINI_VISUAL_ITEMS, keepNames?: Set<string>): number {
+  try {
+    const candidates = fs
+      .readdirSync(draftsDir)
+      .filter((name) => isManagedDraftFilename(name) && !name.startsWith('_tmp_seam_'))
+      .map((name) => {
+        const full = path.join(draftsDir, name);
+        const stat = fs.statSync(full);
+        return { name, full, mtimeMs: stat.mtimeMs };
+      });
+    if (candidates.length <= maxItems) return 0;
+
+    candidates.sort((a, b) => a.mtimeMs - b.mtimeMs);
+    let removed = 0;
+    let remaining = candidates.length;
+    for (const item of candidates) {
+      if (remaining <= maxItems) break;
+      if (keepNames?.has(item.name)) continue;
+      assertPathInsideDir(draftsDir, item.full);
+      try {
+        fs.unlinkSync(item.full);
+        removed++;
+        remaining--;
+      } catch {
+        // ignore locked file
+      }
+    }
+    return removed;
+  } catch {
+    return 0;
+  }
+}
+
+function getFileSizeKb(filePath: string): number {
+  try {
+    const bytes = fs.statSync(filePath).size;
+    return Math.round((bytes / 1024) * 10) / 10;
+  } catch {
+    return 0;
+  }
+}
+
 function compositeAlphaOverCheckerboard(
   rgba: Uint8Array,
   width: number,
@@ -214,7 +317,7 @@ async function encodeRgbaBufferToJpg(
   height: number,
   outPath: string
 ): Promise<void> {
-  const args = buildRgbaStillJpgArgs({ width, height, outPath, quality: 2 });
+  const args = buildRgbaStillJpgArgs({ width, height, outPath, quality: 5 });
   await new Promise<void>((resolve, reject) => {
     const proc = spawn(ffmpegBin, args, {
       stdio: ['pipe', 'ignore', 'pipe'],
@@ -234,16 +337,18 @@ async function encodeRgbaBufferToJpg(
 }
 
 async function launchHeadlessBrowser(): Promise<Browser> {
+  const perfFlags = [
+    '--enable-webgl',
+    '--ignore-gpu-blocklist',
+    '--disable-background-timer-throttling',
+    '--disable-renderer-backgrounding',
+    '--disable-backgrounding-occluded-windows',
+    '--disable-ipc-flooding-protection',
+  ];
   const args =
     process.platform === 'win32'
-      ? [
-          '--use-gl=angle',
-          '--use-angle=d3d11',
-          '--enable-webgl',
-          '--ignore-gpu-blocklist',
-          '--disable-gpu-sandbox',
-        ]
-      : ['--enable-webgl', '--ignore-gpu-blocklist', '--no-sandbox'];
+      ? ['--use-gl=angle', '--use-angle=d3d11', '--disable-gpu-sandbox', ...perfFlags]
+      : ['--no-sandbox', ...perfFlags];
 
   const channels: Array<'chrome' | 'msedge' | undefined> =
     process.platform === 'win32' ? ['chrome', 'msedge', undefined] : ['chrome', undefined];
@@ -295,25 +400,76 @@ function killProcessCleanly(child: ChildProcess | null): void {
 export class VideoRenderPipeline {
   private sessionStore: VideoSessionStore;
   private bridge: VideoStudioWebSocketBridge;
+  private wakeLock: WindowsWakeLockController;
   private httpPort: number;
-  private activeHandle: ActiveRenderHandle | null = null;
+
+  // Strictly isolated render slots so Draft/Audit NEVER collide with Final Export Queue!
+  private activeDraftHandle: ActiveRenderHandle | null = null;
+  private activeFinalHandle: ActiveRenderHandle | null = null;
+  private finalQueue: QueuedFinalJobInternal[] = [];
+  private isProcessingQueue = false;
+  private exportedPathByFilename = new Map<string, string>();
 
   constructor(
     sessionStore: VideoSessionStore,
     bridge: VideoStudioWebSocketBridge,
-    httpPort = Number(process.env.VIDEO_MCP_HTTP_PORT || 4120)
+    httpPort = Number(process.env.VIDEO_MCP_HTTP_PORT || 4120),
+    wakeLock?: WindowsWakeLockController
   ) {
     this.sessionStore = sessionStore;
     this.bridge = bridge;
     this.httpPort = httpPort;
+    this.wakeLock = wakeLock ?? new WindowsWakeLockController();
   }
 
   setHttpPort(port: number): void {
     this.httpPort = port;
   }
 
+  getWakeLock(): WindowsWakeLockController {
+    return this.wakeLock;
+  }
+
+  setKeepAwakeEnabled(enabled: boolean): boolean {
+    const active = this.wakeLock.setEnabled(enabled);
+    this.sessionStore.setKeepAwakeEnabled(enabled);
+    this.sessionStore.setWakeLockActive(active);
+    this.bridge.broadcastStateSync();
+    return active;
+  }
+
+  resolveExportedFilePath(fileName: string): string | null {
+    const mapped = this.exportedPathByFilename.get(fileName);
+    if (mapped && fs.existsSync(mapped)) return mapped;
+    const exportsDir = this.sessionStore.getEffectiveExportsDir();
+    const candidate = path.join(exportsDir, fileName);
+    try {
+      assertPathInsideDir(exportsDir, candidate);
+      if (fs.existsSync(candidate)) return candidate;
+    } catch {
+      // ignore
+    }
+    const defaultExports = ensureVideoOutputDirs().exportsDir;
+    const defaultCandidate = path.join(defaultExports, fileName);
+    try {
+      assertPathInsideDir(defaultExports, defaultCandidate);
+      if (fs.existsSync(defaultCandidate)) return defaultCandidate;
+    } catch {
+      // ignore
+    }
+    return null;
+  }
+
   isBusy(): boolean {
-    return this.activeHandle !== null;
+    return this.activeDraftHandle !== null || this.activeFinalHandle !== null;
+  }
+
+  isDraftBusy(): boolean {
+    return this.activeDraftHandle !== null;
+  }
+
+  isFinalQueueBusy(): boolean {
+    return this.activeFinalHandle !== null || this.finalQueue.some((j) => j.item.status === 'queued' || j.item.status === 'rendering');
   }
 
   private getRunnerUrl(): string {
@@ -327,66 +483,397 @@ export class VideoRenderPipeline {
     )}?v=${Date.now()}`;
   }
 
-  async cancelActiveRender(): Promise<{ cancelled: boolean; message: string }> {
-    const handle = this.activeHandle;
+  pauseActiveExport(): { ok: boolean; paused: boolean; message: string } {
+    const handle = this.activeFinalHandle;
     if (!handle) {
-      return { cancelled: false, message: 'No active video render job to cancel.' };
+      return { ok: false, paused: false, message: 'No active final export running.' };
     }
-    handle.cancelled = true;
-    await handle.cancel();
-    this.sessionStore.updateRenderJob({
-      status: 'cancelled',
-      etaSec: null,
-      message: 'Render cancelled cleanly (zero orphan processes).',
-    });
+    if (!handle.paused) {
+      handle.pause();
+    }
+    return { ok: true, paused: true, message: 'Export paused.' };
+  }
+
+  resumeActiveExport(): { ok: boolean; paused: boolean; message: string } {
+    const handle = this.activeFinalHandle;
+    if (!handle) {
+      return { ok: false, paused: false, message: 'No active final export running.' };
+    }
+    if (handle.paused) {
+      handle.resume();
+    }
+    return { ok: true, paused: false, message: 'Export resumed.' };
+  }
+
+  private syncQueueSnapshot(): void {
+    this.sessionStore.setExportQueue(this.finalQueue.map((q) => ({ ...q.item })));
+    this.sessionStore.setWakeLockActive(this.wakeLock.isActive());
     this.bridge.broadcastStateSync();
-    return { cancelled: true, message: 'Active video render cancelled cleanly.' };
+  }
+
+  async cancelActiveRender(options?: {
+    jobId?: string;
+    tier?: 'draft' | 'final';
+  }): Promise<{ cancelled: boolean; message: string }> {
+    if (options?.jobId) {
+      const targetIdx = this.finalQueue.findIndex((q) => q.item.jobId === options.jobId);
+      if (targetIdx >= 0) {
+        const job = this.finalQueue[targetIdx];
+        if (job.item.status === 'queued') {
+          job.item.status = 'cancelled';
+          job.item.etaSec = null;
+          this.sessionStore.setTabStatus('ready', job.item.tabId);
+          this.sessionStore.updateRenderJob(
+            { status: 'cancelled', etaSec: null, message: 'Removed from export queue.' },
+            job.item.tabId
+          );
+          for (const resFn of job.resolveWaiters) {
+            resFn({ ok: false, cancelled: true, tier: 'final', tabId: job.item.tabId, jobId: job.item.jobId, error: 'Cancelled from queue.' });
+          }
+          job.resolveWaiters = [];
+          this.syncQueueSnapshot();
+          return { cancelled: true, message: `Cancelled queued export job ${options.jobId}.` };
+        }
+        if (this.activeFinalHandle && this.activeFinalHandle.jobId === options.jobId) {
+          this.activeFinalHandle.cancelled = true;
+          await this.activeFinalHandle.cancel();
+          return { cancelled: true, message: `Cancelling active final export ${options.jobId}.` };
+        }
+      }
+    }
+
+    let cancelledAny = false;
+    if (options?.tier !== 'final' && this.activeDraftHandle) {
+      this.activeDraftHandle.cancelled = true;
+      await this.activeDraftHandle.cancel();
+      cancelledAny = true;
+    }
+
+    if (options?.tier !== 'draft') {
+      for (const job of this.finalQueue) {
+        if (job.item.status === 'queued') {
+          job.item.status = 'cancelled';
+          job.item.etaSec = null;
+          this.sessionStore.setTabStatus('ready', job.item.tabId);
+          for (const resFn of job.resolveWaiters) {
+            resFn({ ok: false, cancelled: true, tier: 'final', tabId: job.item.tabId, jobId: job.item.jobId, error: 'Queue cancelled.' });
+          }
+          job.resolveWaiters = [];
+          cancelledAny = true;
+        }
+      }
+      if (this.activeFinalHandle) {
+        this.activeFinalHandle.cancelled = true;
+        await this.activeFinalHandle.cancel();
+        cancelledAny = true;
+      }
+    }
+
+    if (cancelledAny) {
+      this.syncQueueSnapshot();
+      return { cancelled: true, message: 'Active render/queue cancelled cleanly.' };
+    }
+
+    return { cancelled: false, message: 'No active video render job to cancel.' };
   }
 
   async renderDraft(options?: {
+    tabId?: string;
+    draftResolution?: DraftResolutionPreset;
     draftFileName?: string;
     contactSheetFileName?: string;
     includeContactSheet?: boolean;
     clearDrafts?: boolean;
   }): Promise<VideoRenderResult> {
-    return this.executeRender('draft', options);
+    const tab = this.sessionStore.getTabState(options?.tabId);
+    if (!tab.scene) {
+      return {
+        ok: false,
+        tier: 'draft',
+        tabId: tab.tabId,
+        error: 'No video scene loaded in this tab. Call create_or_update_scene first.',
+      };
+    }
+    return this.executeRender(
+      'draft',
+      tab.tabId,
+      tab.scene,
+      tab.settings,
+      undefined,
+      options
+    );
   }
 
-  async renderFinal(): Promise<VideoRenderResult> {
-    return this.executeRender('final');
+  enqueueFinalExport(options?: {
+    tabId?: string;
+    outputDirOverride?: string;
+  }): {
+    ok: boolean;
+    status: 'queued' | 'rendering' | 'error';
+    jobId?: string;
+    tabId?: string;
+    queuePosition?: number;
+    message?: string;
+    error?: string;
+  } {
+    const tab = this.sessionStore.getTabState(options?.tabId);
+    if (!tab.scene) {
+      return {
+        ok: false,
+        status: 'error',
+        tabId: tab.tabId,
+        error: 'No video scene loaded in this tab. Author a scene first before exporting.',
+      };
+    }
+
+    // Avoid duplicate queued/rendering entry for the same tab
+    const existing = this.finalQueue.find(
+      (q) =>
+        q.item.tabId === tab.tabId &&
+        (q.item.status === 'queued' || q.item.status === 'rendering')
+    );
+    if (existing) {
+      return {
+        ok: true,
+        status: existing.item.status === 'rendering' ? 'rendering' : 'queued',
+        jobId: existing.item.jobId,
+        tabId: tab.tabId,
+        queuePosition: this.finalQueue.filter((q) => q.item.status === 'queued').indexOf(existing) + 1,
+        message: `Tab "${tab.title}" is already in the export queue (${existing.item.status}).`,
+      };
+    }
+
+    const dirs = ensureVideoOutputDirs();
+    const targetExportDir =
+      options?.outputDirOverride?.trim() ||
+      this.sessionStore.getEffectiveExportsDir() ||
+      dirs.exportsDir;
+
+    const aspect = tab.settings.aspectRatio ?? '16:9';
+    const longEdge = tab.settings.resolution === '4k' ? 3840 : 1920;
+    const shortEdge = tab.settings.resolution === '4k' ? 2160 : 1080;
+    const w = aspect === '9:16' ? shortEdge : longEdge;
+    const h = aspect === '9:16' ? longEdge : shortEdge;
+    const totalFrames = Math.max(1, Math.round(tab.settings.durationSec * tab.settings.fps));
+    const jobId = `job_${Date.now().toString(36)}_${crypto.randomBytes(2).toString('hex')}`;
+
+    const item: VideoRenderQueueItem = {
+      jobId,
+      tabId: tab.tabId,
+      title: tab.scene.title,
+      resolution: tab.settings.resolution,
+      aspectRatio: aspect,
+      fps: tab.settings.fps,
+      backgroundMode: tab.settings.backgroundMode,
+      format: tab.settings.format,
+      status: 'queued',
+      frame: 0,
+      totalFrames,
+      elapsedSec: 0,
+      etaSec: null,
+      outputDir: targetExportDir,
+      createdAt: new Date().toISOString(),
+    };
+
+    this.finalQueue.push({
+      item,
+      scene: { ...tab.scene },
+      settings: { ...tab.settings },
+      resolveWaiters: [],
+    });
+
+    // Keep finished items trimmed to latest 8
+    const finished = this.finalQueue.filter(
+      (q) => q.item.status === 'complete' || q.item.status === 'cancelled' || q.item.status === 'error'
+    );
+    if (finished.length > 8) {
+      const dropSet = new Set(finished.slice(0, finished.length - 8));
+      this.finalQueue = this.finalQueue.filter((q) => !dropSet.has(q));
+    }
+
+    this.sessionStore.setTabStatus('queued', tab.tabId);
+    this.sessionStore.updateRenderJob(
+      {
+        status: 'rendering',
+        tier: 'final',
+        jobId,
+        frame: 0,
+        totalFrames,
+        elapsedSec: 0,
+        etaSec: null,
+        error: undefined,
+        message: `Queued Final ${tab.settings.resolution.toUpperCase()} (${w}×${h} @ ${tab.settings.fps}fps)...`,
+      },
+      tab.tabId
+    );
+    this.syncQueueSnapshot();
+
+    void this.pumpFinalQueue();
+
+    const activeCount = this.finalQueue.filter(
+      (q) => q.item.status === 'queued' || q.item.status === 'rendering'
+    ).length;
+
+    return {
+      ok: true,
+      status: activeCount === 1 && !this.activeFinalHandle ? 'rendering' : 'queued',
+      jobId,
+      tabId: tab.tabId,
+      queuePosition: activeCount,
+      message: `Added "${tab.scene.title}" to sequential export queue (${w}×${h} @ ${tab.settings.fps}fps, ${totalFrames} frames).`,
+    };
+  }
+
+  startFinalRenderAsync(options?: { tabId?: string; outputDirOverride?: string }) {
+    return this.enqueueFinalExport(options);
+  }
+
+  async renderFinal(options?: {
+    tabId?: string;
+    outputDirOverride?: string;
+  }): Promise<VideoRenderResult> {
+    const enq = this.enqueueFinalExport(options);
+    if (!enq.ok || !enq.jobId) {
+      return {
+        ok: false,
+        tier: 'final',
+        tabId: enq.tabId,
+        error: enq.error || 'Could not enqueue final export.',
+      };
+    }
+    const job = this.finalQueue.find((q) => q.item.jobId === enq.jobId);
+    if (!job) {
+      return { ok: false, tier: 'final', error: 'Export job missing from queue.' };
+    }
+    return new Promise<VideoRenderResult>((resolve) => {
+      job.resolveWaiters.push(resolve);
+    });
+  }
+
+  private async pumpFinalQueue(): Promise<void> {
+    if (this.isProcessingQueue) return;
+    this.isProcessingQueue = true;
+
+    try {
+      while (true) {
+        const nextJob = this.finalQueue.find((q) => q.item.status === 'queued');
+        if (!nextJob) break;
+
+        nextJob.item.status = 'rendering';
+        try {
+          this.sessionStore.setTabStatus('rendering', nextJob.item.tabId);
+        } catch {
+          // User may have closed the tab right after clicking Export — continue exporting safely in background
+        }
+        this.wakeLock.acquire(nextJob.item.jobId);
+        this.syncQueueSnapshot();
+
+        let result: VideoRenderResult;
+        try {
+          result = await this.executeRender(
+            'final',
+            nextJob.item.tabId,
+            nextJob.scene,
+            nextJob.settings,
+            nextJob.item.jobId,
+            undefined,
+            nextJob
+          );
+        } catch (err) {
+          result = {
+            ok: false,
+            tier: 'final',
+            tabId: nextJob.item.tabId,
+            jobId: nextJob.item.jobId,
+            error: err instanceof Error ? err.message : String(err),
+          };
+        } finally {
+          this.wakeLock.release(nextJob.item.jobId);
+        }
+
+        if (result.ok) {
+          nextJob.item.status = 'complete';
+          nextJob.item.frame = nextJob.item.totalFrames;
+          nextJob.item.etaSec = 0;
+          nextJob.item.elapsedSec = result.elapsedSec ?? nextJob.item.elapsedSec;
+          nextJob.item.outputPath = result.outputPath ?? null;
+          nextJob.item.outputUrl = result.outputUrl ?? null;
+          try {
+            this.sessionStore.closeTab(nextJob.item.tabId);
+          } catch {
+            // Tab was already closed manually
+          }
+        } else if (result.cancelled) {
+          nextJob.item.status = 'cancelled';
+          nextJob.item.etaSec = null;
+          try {
+            this.sessionStore.setTabStatus('ready', nextJob.item.tabId);
+          } catch {
+            // ignore
+          }
+        } else {
+          nextJob.item.status = 'error';
+          nextJob.item.etaSec = null;
+          nextJob.item.error = result.error;
+          try {
+            this.sessionStore.setTabStatus('in_progress', nextJob.item.tabId);
+          } catch {
+            // ignore
+          }
+        }
+
+        for (const resFn of nextJob.resolveWaiters) {
+          resFn(result);
+        }
+        nextJob.resolveWaiters = [];
+        this.syncQueueSnapshot();
+      }
+    } finally {
+      this.isProcessingQueue = false;
+      this.sessionStore.setWakeLockActive(this.wakeLock.isActive());
+      this.bridge.broadcastStateSync();
+    }
   }
 
   private async executeRender(
     tier: 'draft' | 'final',
+    tabId: string,
+    scene: VideoSceneRecord,
+    settings: VideoSettings,
+    preassignedJobId?: string,
     draftOpts?: {
+      draftResolution?: DraftResolutionPreset;
       draftFileName?: string;
       contactSheetFileName?: string;
       includeContactSheet?: boolean;
       clearDrafts?: boolean;
-    }
+    },
+    queueJobRef?: QueuedFinalJobInternal
   ): Promise<VideoRenderResult> {
-    if (this.activeHandle) {
+    if (tier === 'draft' && this.activeDraftHandle) {
       return {
         ok: false,
-        tier,
-        error: 'A video render job is already in progress. Cancel or wait for it to finish.',
+        tier: 'draft',
+        tabId,
+        error: 'A Draft Preview render is already in progress.',
+      };
+    }
+    if (tier === 'final' && this.activeFinalHandle) {
+      return {
+        ok: false,
+        tier: 'final',
+        tabId,
+        error: 'A Final Export is already executing.',
       };
     }
 
-    const snapshot = this.sessionStore.getSnapshot();
-    const scene = snapshot.scene;
-    if (!scene) {
-      return {
-        ok: false,
-        tier,
-        error: 'No active video scene loaded. Load a starter or call create_or_update_scene first.',
-      };
-    }
-
-    const { settings } = snapshot;
     const isDraft = tier === 'draft';
-    const width = isDraft ? DRAFT_WIDTH : settings.resolution === '4k' ? 3840 : 1920;
-    const height = isDraft ? DRAFT_HEIGHT : settings.resolution === '4k' ? 2160 : 1080;
+    const aspect = settings.aspectRatio ?? '16:9';
+    const draftDims = resolveDraftDimensions(draftOpts?.draftResolution ?? '480p', aspect);
+    const finalLong = settings.resolution === '4k' ? 3840 : 1920;
+    const finalShort = settings.resolution === '4k' ? 2160 : 1080;
+    const width = isDraft ? draftDims.width : aspect === '9:16' ? finalShort : finalLong;
+    const height = isDraft ? draftDims.height : aspect === '9:16' ? finalLong : finalShort;
     const fps = isDraft ? DRAFT_FPS : settings.fps;
     const totalFrames = Math.max(1, Math.round(settings.durationSec * fps));
     const expectedFrameBytes = width * height * 4;
@@ -396,7 +883,10 @@ export class VideoRenderPipeline {
 
     const dirs = ensureVideoOutputDirs();
     const bucket = isDraft ? 'drafts' : 'exports';
-    const targetDir = isDraft ? dirs.draftsDir : dirs.exportsDir;
+    const targetDir = isDraft
+      ? dirs.draftsDir
+      : queueJobRef?.item.outputDir || this.sessionStore.getEffectiveExportsDir() || dirs.exportsDir;
+    fs.mkdirSync(targetDir, { recursive: true });
 
     if (isDraft && draftOpts?.clearDrafts !== false) {
       cleanStaleDraftFiles(dirs.draftsDir);
@@ -409,6 +899,25 @@ export class VideoRenderPipeline {
       : `${slug}_${settings.resolution}_${fps}fps_${settings.backgroundMode}_${ts}.${ext}`;
     const outPath = path.join(targetDir, fileName);
     assertPathInsideDir(targetDir, outPath);
+
+    const jobId =
+      preassignedJobId ??
+      `job_${Date.now().toString(36)}_${crypto.randomBytes(2).toString('hex')}`;
+
+    const updateTabJob = (patch: Parameters<VideoSessionStore['updateRenderJob']>[0]) => {
+      try {
+        this.sessionStore.updateRenderJob(patch, tabId);
+      } catch {
+        // Tab closed while export running — non-fatal
+      }
+      if (queueJobRef) {
+        if (typeof patch.frame === 'number') queueJobRef.item.frame = patch.frame;
+        if (typeof patch.totalFrames === 'number') queueJobRef.item.totalFrames = patch.totalFrames;
+        if (typeof patch.elapsedSec === 'number') queueJobRef.item.elapsedSec = patch.elapsedSec;
+        if (patch.etaSec !== undefined) queueJobRef.item.etaSec = patch.etaSec;
+        if (patch.paused !== undefined) queueJobRef.item.paused = patch.paused;
+      }
+    };
 
     let ffmpegBin: string;
     let ffprobeBin: string | null = null;
@@ -423,17 +932,14 @@ export class VideoRenderPipeline {
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      this.sessionStore.updateRenderJob({
-        status: 'error',
-        tier,
-        error: msg,
-        etaSec: null,
-      });
-      this.bridge.broadcastStateSync();
-      return { ok: false, tier, error: msg };
+      updateTabJob({ status: 'error', tier, jobId, error: msg, etaSec: null });
+      this.syncQueueSnapshot();
+      return { ok: false, tier, tabId, jobId, error: msg };
     }
 
     const startedAt = Date.now();
+    let pausedAtMs: number | null = null;
+    let totalPausedMs = 0;
     let browser: Browser | null = null;
     let page: Page | null = null;
     let ffmpegProc: ChildProcess | null = null;
@@ -444,7 +950,50 @@ export class VideoRenderPipeline {
     let ffmpegStderr = '';
 
     const handle: ActiveRenderHandle = {
+      jobId,
       cancelled: false,
+      paused: false,
+      pause: () => {
+        if (handle.paused || handle.cancelled) return;
+        handle.paused = true;
+        pausedAtMs = Date.now();
+        if (activeSocket && activeSocket.readyState === WebSocket.OPEN) {
+          try {
+            activeSocket.send('pause');
+          } catch {
+            // ignore
+          }
+        }
+        if (page) {
+          void page
+            .evaluate(() => (window as unknown as VmRunnerWindow).__vmRenderSetPaused?.(true))
+            .catch(() => {});
+        }
+        updateTabJob({ paused: true, message: 'Export paused — click Resume to continue' });
+        this.syncQueueSnapshot();
+      },
+      resume: () => {
+        if (!handle.paused || handle.cancelled) return;
+        handle.paused = false;
+        if (pausedAtMs !== null) {
+          totalPausedMs += Math.max(0, Date.now() - pausedAtMs);
+          pausedAtMs = null;
+        }
+        if (activeSocket && activeSocket.readyState === WebSocket.OPEN) {
+          try {
+            activeSocket.send('resume');
+          } catch {
+            // ignore
+          }
+        }
+        if (page) {
+          void page
+            .evaluate(() => (window as unknown as VmRunnerWindow).__vmRenderSetPaused?.(false))
+            .catch(() => {});
+        }
+        updateTabJob({ paused: false, message: 'Resuming export...' });
+        this.syncQueueSnapshot();
+      },
       cancel: async () => {
         if (activeSocket && activeSocket.readyState === WebSocket.OPEN) {
           try {
@@ -479,11 +1028,14 @@ export class VideoRenderPipeline {
         }
       },
     };
-    this.activeHandle = handle;
 
-    this.sessionStore.updateRenderJob({
+    if (isDraft) this.activeDraftHandle = handle;
+    else this.activeFinalHandle = handle;
+
+    updateTabJob({
       status: isDraft ? 'drafting' : 'rendering',
       tier,
+      jobId,
       frame: 0,
       totalFrames,
       elapsedSec: 0,
@@ -493,10 +1045,9 @@ export class VideoRenderPipeline {
         : `Rendering Final ${settings.resolution.toUpperCase()} (${width}×${height} @ ${fps}fps)...`,
       error: undefined,
     });
-    this.bridge.broadcastStateSync();
+    this.syncQueueSnapshot();
 
     try {
-      // 1. Start ephemeral loopback Binary Ingest WebSocket server
       ingestWss = new WebSocketServer({
         host: '127.0.0.1',
         port: 0,
@@ -512,7 +1063,6 @@ export class VideoRenderPipeline {
       }
       const wsIngestUrl = `ws://127.0.0.1:${addr.port}`;
 
-      // 2. Spawn FFmpeg encoder reading raw RGBA frames from stdin (with -vf vflip for 3D WebGL)
       const ffmpegArgs = buildFfmpegEncodeArgs({
         tier,
         engine: scene.engine,
@@ -528,6 +1078,14 @@ export class VideoRenderPipeline {
         stdio: ['pipe', 'ignore', 'pipe'],
         windowsHide: true,
       });
+      if (typeof ffmpegProc.pid === 'number') {
+        try {
+          // Run FFmpeg at below-normal OS priority: full speed when idle, zero UI lag when browsing
+          os.setPriority(ffmpegProc.pid, os.constants.priority.PRIORITY_BELOW_NORMAL);
+        } catch {
+          // Non-fatal on restricted environments
+        }
+      }
       ffmpegProc.stderr?.on('data', (chunk: Buffer | string) => {
         ffmpegStderr += chunk.toString();
         if (ffmpegStderr.length > 8192) {
@@ -540,8 +1098,39 @@ export class VideoRenderPipeline {
         ffmpegProc!.once('close', (code) => resolve(code ?? 1));
       });
 
-      // 3. Wire backpressure-aware Binary WS -> FFmpeg stdin streaming
       const streamDonePromise = new Promise<void>((resolve, reject) => {
+        let receivedDone = false;
+        let waitingForDrain = false;
+        let heldAck = false;
+
+        const maybeFinishStream = () => {
+          if (receivedDone && !waitingForDrain) {
+            ffmpegProc?.stdin?.end();
+            resolve();
+          }
+        };
+
+        const reportFrameProgress = () => {
+          framesWritten++;
+          const now = Date.now();
+          const pausedDelta = totalPausedMs + (pausedAtMs !== null ? now - pausedAtMs : 0);
+          const elapsedSec = Math.max(0.05, (now - startedAt - pausedDelta) / 1000);
+          const rate = framesWritten / elapsedSec;
+          const remaining = Math.max(0, totalFrames - framesWritten);
+          const etaSec = remaining > 0 ? remaining / Math.max(0.1, rate) : 0;
+
+          if (now - lastBroadcastAt >= 250 || framesWritten === totalFrames) {
+            lastBroadcastAt = now;
+            updateTabJob({
+              frame: framesWritten,
+              totalFrames,
+              elapsedSec: Number(elapsedSec.toFixed(1)),
+              etaSec: Number(etaSec.toFixed(1)),
+            });
+            this.syncQueueSnapshot();
+          }
+        };
+
         ingestWss!.on('connection', (ws) => {
           activeSocket = ws;
           ws.on('message', (data, isBinary) => {
@@ -556,8 +1145,8 @@ export class VideoRenderPipeline {
             if (!isBinary) {
               const txt = data.toString();
               if (txt === 'done') {
-                ffmpegProc?.stdin?.end();
-                resolve();
+                receivedDone = true;
+                maybeFinishStream();
               }
               return;
             }
@@ -583,35 +1172,32 @@ export class VideoRenderPipeline {
               return;
             }
 
-            const finishFrameAck = () => {
-              framesWritten++;
-              const now = Date.now();
-              const elapsedSec = (now - startedAt) / 1000;
-              const rate = framesWritten / Math.max(0.05, elapsedSec);
-              const remaining = Math.max(0, totalFrames - framesWritten);
-              const etaSec = remaining > 0 ? remaining / Math.max(0.1, rate) : 0;
-
-              if (now - lastBroadcastAt >= 250 || framesWritten === totalFrames) {
-                lastBroadcastAt = now;
-                this.sessionStore.updateRenderJob({
-                  frame: framesWritten,
-                  totalFrames,
-                  elapsedSec: Number(elapsedSec.toFixed(1)),
-                  etaSec: Number(etaSec.toFixed(1)),
-                });
-                this.bridge.broadcastStateSync();
-              }
-
+            const ok = stdin.write(buf);
+            if (ok) {
+              reportFrameProgress();
               if (ws.readyState === WebSocket.OPEN) {
                 ws.send(handle.cancelled ? 'abort' : 'ok');
               }
-            };
-
-            const ok = stdin.write(buf);
-            if (ok) {
-              finishFrameAck();
+              maybeFinishStream();
+            } else if (!waitingForDrain) {
+              // Pipeline 1 extra frame in flight so GPU renders next frame while FFmpeg consumes stdin!
+              waitingForDrain = true;
+              reportFrameProgress();
+              if (ws.readyState === WebSocket.OPEN) {
+                ws.send(handle.cancelled ? 'abort' : 'ok');
+              }
+              stdin.once('drain', () => {
+                waitingForDrain = false;
+                if (heldAck && ws.readyState === WebSocket.OPEN) {
+                  heldAck = false;
+                  ws.send(handle.cancelled ? 'abort' : 'ok');
+                }
+                maybeFinishStream();
+              });
             } else {
-              stdin.once('drain', finishFrameAck);
+              // Second write while draining: hold ack until drain clears to bound memory
+              heldAck = true;
+              reportFrameProgress();
             }
           });
 
@@ -621,7 +1207,6 @@ export class VideoRenderPipeline {
         });
       });
 
-      // 4. Launch Playwright headless browser & stream frames from /?renderRunner=1
       browser = await launchHeadlessBrowser();
       const context = await browser.newContext({
         viewport: { width, height },
@@ -629,8 +1214,7 @@ export class VideoRenderPipeline {
       });
       page = await context.newPage();
 
-      const runnerUrl = this.getRunnerUrl();
-      await page.goto(runnerUrl, { waitUntil: 'domcontentloaded', timeout: 20_000 });
+      await page.goto(this.getRunnerUrl(), { waitUntil: 'domcontentloaded', timeout: 25_000 });
       await page.waitForFunction(
         () => Boolean((window as unknown as VmRunnerWindow).__vmRunnerReady),
         null,
@@ -674,7 +1258,7 @@ export class VideoRenderPipeline {
         {
           wsIngestUrl,
           totalFrames,
-          frameTimeoutMs: isDraft ? 15_000 : 30_000,
+          frameTimeoutMs: isDraft ? 20_000 : 45_000,
         }
       );
 
@@ -700,9 +1284,8 @@ export class VideoRenderPipeline {
         // ignore
       }
 
-      const elapsedSec = Number(((Date.now() - startedAt) / 1000).toFixed(2));
+      const elapsedSec = Number(((Date.now() - startedAt - totalPausedMs) / 1000).toFixed(2));
 
-      // 5. Post-render actions: Contact Sheet (Draft) or FFprobe Pillar 4 Audit (Final)
       if (isDraft) {
         const sheetName = draftOpts?.contactSheetFileName || `02_contact_sheet_3x3.jpg`;
         const sheetPath = path.join(dirs.draftsDir, sheetName);
@@ -725,7 +1308,6 @@ export class VideoRenderPipeline {
                 })
               );
             } catch {
-              // Fallback without drawtext if FFmpeg lacks libfreetype
               await execFileAsync(
                 ffmpegBin,
                 buildContactSheetArgs({
@@ -743,32 +1325,42 @@ export class VideoRenderPipeline {
               contactSheetUrl = this.buildArtifactUrl('drafts', sheetName);
             }
           } catch {
-            // Non-fatal: Draft MP4 is still ready
+            // Non-fatal
           }
         }
 
         const draftMp4Url = this.buildArtifactUrl('drafts', fileName);
-        this.sessionStore.updateArtifacts({
-          draftMp4Path: outPath,
-          draftMp4Url,
-          contactSheetPath: contactSheetPath ?? null,
-          contactSheetUrl: contactSheetUrl ?? null,
-          renderedAt: new Date().toISOString(),
-        });
-        this.sessionStore.updateRenderJob({
+        try {
+          this.sessionStore.updateArtifacts(
+            {
+              draftMp4Path: outPath,
+              draftMp4Url,
+              contactSheetPath: contactSheetPath ?? null,
+              contactSheetUrl: contactSheetUrl ?? null,
+              renderedAt: new Date().toISOString(),
+            },
+            tabId
+          );
+        } catch {
+          // ignore if tab removed
+        }
+        updateTabJob({
           status: 'complete',
           tier: 'draft',
+          jobId,
           frame: totalFrames,
           totalFrames,
           elapsedSec,
           etaSec: 0,
           message: `Draft ready (${width}×${height} @ ${fps}fps in ${elapsedSec}s).`,
         });
-        this.bridge.broadcastStateSync();
+        this.syncQueueSnapshot();
 
         return {
           ok: true,
           tier: 'draft',
+          tabId,
+          jobId,
           outputPath: outPath,
           outputUrl: draftMp4Url,
           contactSheetPath,
@@ -798,16 +1390,18 @@ export class VideoRenderPipeline {
             sourceChecks,
             deliverableChecks,
           });
-          this.sessionStore.setAudit(updatedAudit);
+          this.sessionStore.setAudit(updatedAudit, tabId);
         } catch {
           // Non-fatal probe skip
         }
       }
 
-      // Auto-record lightweight metadata-only entry into <VIDEO_OUTPUT_DIR>/video-catalog.json
+      this.exportedPathByFilename.set(fileName, outPath);
+
       let catalogEntry: VideoCatalogEntry | undefined;
       try {
         const saved = appendVideoCatalogEntry({
+          id: scene.sceneId,
           title: scene.title,
           engine: scene.engine,
           niche: scene.niche || '',
@@ -815,36 +1409,49 @@ export class VideoRenderPipeline {
           tags: scene.tags || [],
           backgroundMode: settings.backgroundMode,
           resolution: settings.resolution,
+          aspectRatio: settings.aspectRatio ?? '16:9',
           fps: settings.fps,
           durationSec: settings.durationSec,
           loopMode: settings.loopMode,
           exportFilename: fileName,
+          status: 'exported',
+          code: scene.code,
         });
         catalogEntry = saved.entry;
       } catch {
-        // Non-fatal: final render output is still valid
+        // Non-fatal
       }
 
       const finalOutputUrl = this.buildArtifactUrl(bucket, fileName);
-      this.sessionStore.updateArtifacts({
-        finalOutputPath: outPath,
-        finalOutputUrl,
-        renderedAt: new Date().toISOString(),
-      });
-      this.sessionStore.updateRenderJob({
+      try {
+        this.sessionStore.updateArtifacts(
+          {
+            finalOutputPath: outPath,
+            finalOutputUrl,
+            renderedAt: new Date().toISOString(),
+          },
+          tabId
+        );
+      } catch {
+        // ignore if tab removed
+      }
+      updateTabJob({
         status: 'complete',
         tier: 'final',
+        jobId,
         frame: totalFrames,
         totalFrames,
         elapsedSec,
         etaSec: 0,
         message: `Final ${settings.resolution.toUpperCase()} ${ext.toUpperCase()} exported in ${elapsedSec}s.`,
       });
-      this.bridge.broadcastStateSync();
+      this.syncQueueSnapshot();
 
       return {
         ok: true,
         tier: 'final',
+        tabId,
+        jobId,
         outputPath: outPath,
         outputUrl: finalOutputUrl,
         framesRendered: framesWritten,
@@ -858,7 +1465,6 @@ export class VideoRenderPipeline {
       const wasCancelled = handle.cancelled;
       const errMsg = err instanceof Error ? err.message : String(err);
 
-      // Clean up partial incomplete file on cancel/error
       if (fs.existsSync(outPath)) {
         try {
           fs.unlinkSync(outPath);
@@ -868,25 +1474,27 @@ export class VideoRenderPipeline {
       }
 
       if (wasCancelled) {
-        this.sessionStore.updateRenderJob({
+        updateTabJob({
           status: 'cancelled',
           tier,
+          jobId,
           etaSec: null,
           message: 'Render cancelled cleanly.',
         });
-        this.bridge.broadcastStateSync();
-        return { ok: false, cancelled: true, tier, error: 'Render cancelled by user.' };
+        this.syncQueueSnapshot();
+        return { ok: false, cancelled: true, tier, tabId, jobId, error: 'Render cancelled by user.' };
       }
 
-      this.sessionStore.updateRenderJob({
+      updateTabJob({
         status: 'error',
         tier,
+        jobId,
         etaSec: null,
         error: errMsg,
         message: `Render failed: ${errMsg}`,
       });
-      this.bridge.broadcastStateSync();
-      return { ok: false, tier, error: errMsg };
+      this.syncQueueSnapshot();
+      return { ok: false, tier, tabId, jobId, error: errMsg };
     } finally {
       killProcessCleanly(ffmpegProc);
       if (ingestWss) {
@@ -903,17 +1511,20 @@ export class VideoRenderPipeline {
           // ignore
         }
       }
-      this.activeHandle = null;
+      if (isDraft) this.activeDraftHandle = null;
+      else this.activeFinalHandle = null;
     }
   }
 
   /**
-   * Executes the deterministic Video Audit Engine (Pillar 1 source hygiene + Pillars 2 & 3 pixel probe).
-   * Gracefully falls back to source-only audit if the local UI or Chromium is unavailable.
+   * Executes the deterministic Video Audit Engine (Pillar 1 source hygiene + Pillars 2 & 3 pixel + 4x4 regional glare probe).
    */
-  async runSceneAudit(options?: { includePixelProbe?: boolean }): Promise<VideoAuditRunResult> {
-    const snapshot = this.sessionStore.getSnapshot();
-    const scene = snapshot.scene;
+  async runSceneAudit(options?: {
+    tabId?: string;
+    includePixelProbe?: boolean;
+  }): Promise<VideoAuditRunResult> {
+    const tab = this.sessionStore.getTabState(options?.tabId);
+    const scene = tab.scene;
     if (!scene) {
       const emptyAudit: VideoAuditState = {
         status: 'fail',
@@ -927,34 +1538,42 @@ export class VideoRenderPipeline {
             id: 'scene_present',
             label: 'Active Scene',
             status: 'fail',
-            detail: 'Load a starter or call set_video_scene before running audit.',
+            detail: 'Create or load a scene before running audit.',
           },
         ],
       };
-      this.sessionStore.setAudit(emptyAudit);
+      this.sessionStore.setAudit(emptyAudit, tab.tabId);
       this.bridge.broadcastStateSync();
-      return { ok: false, pixelProbeUsed: false, audit: emptyAudit };
+      return { ok: false, tabId: tab.tabId, pixelProbeUsed: false, audit: emptyAudit };
     }
 
-    const { settings } = snapshot;
+    const { settings } = tab;
     const sourceChecks = auditSceneSource(scene.code, scene.engine);
     const includePixelProbe = options?.includePixelProbe !== false;
 
     if (!includePixelProbe) {
       const audit = combineVideoAuditReport({ sourceChecks });
-      this.sessionStore.setAudit(audit);
+      this.sessionStore.setAudit(audit, tab.tabId);
       this.bridge.broadcastStateSync();
-      return { ok: true, pixelProbeUsed: false, audit };
+      return { ok: true, tabId: tab.tabId, pixelProbeUsed: false, audit };
     }
 
-    // Attempt fast 320x180 headless pixel capture for Pillar 2 (Loop MAE) & Pillar 3 (Purity/Exposure)
     const totalFrames = Math.max(4, Math.round(settings.durationSec * settings.fps));
     const midA = Math.floor(totalFrames * 0.5);
     const midB = Math.min(totalFrames - 1, midA + 1);
-    const frameIndices =
-      settings.loopMode === 'seamless'
-        ? [0, midA, midB, totalFrames - 1, totalFrames]
-        : [0, Math.floor(totalFrames * 0.35), midA, totalFrames - 1];
+    const sampleSet = new Set<number>([
+      0,
+      Math.floor(totalFrames * 0.25),
+      midA,
+      midB,
+      Math.floor(totalFrames * 0.65),
+      Math.floor(totalFrames * 0.75),
+      totalFrames - 1,
+    ]);
+    if (settings.loopMode === 'seamless') {
+      sampleSet.add(totalFrames);
+    }
+    const frameIndices = Array.from(sampleSet).sort((a, b) => a - b);
 
     let browser: Browser | null = null;
     try {
@@ -964,11 +1583,11 @@ export class VideoRenderPipeline {
         deviceScaleFactor: 1,
       });
       const page = await context.newPage();
-      await page.goto(this.getRunnerUrl(), { waitUntil: 'domcontentloaded', timeout: 10_000 });
+      await page.goto(this.getRunnerUrl(), { waitUntil: 'domcontentloaded', timeout: 12_000 });
       await page.waitForFunction(
         () => Boolean((window as unknown as VmRunnerWindow).__vmRunnerReady),
         null,
-        { timeout: 10_000 }
+        { timeout: 12_000 }
       );
 
       const initRes = await page.evaluate(
@@ -1038,6 +1657,7 @@ export class VideoRenderPipeline {
       });
 
       const purityFrames = decoded.filter((d) => d.frameIndex < totalFrames);
+      const motionCheck = auditMotionActivity(purityFrames);
       const purityResult = auditFramePurityAndFraming({
         frames: purityFrames,
         backgroundMode: settings.backgroundMode,
@@ -1046,11 +1666,46 @@ export class VideoRenderPipeline {
       const audit = combineVideoAuditReport({
         sourceChecks,
         loopResult,
+        motionCheck,
         purityResult,
       });
-      this.sessionStore.setAudit(audit);
+
+      // Auto-save 320x180 visual thumbnail from middle sampled frame for Saved Projects grid
+      const thumbSample = byIndex.get(midA) ?? decoded[0];
+      if (thumbSample) {
+        try {
+          const ffmpegBin = await resolveFfmpegBinary('ffmpeg');
+          const displayRgba =
+            settings.backgroundMode === 'transparent'
+              ? compositeAlphaOverCheckerboard(thumbSample.rgba, thumbSample.width, thumbSample.height)
+              : thumbSample.rgba;
+          const tmpThumbPath = path.join(
+            ensureVideoOutputDirs().rootDir,
+            `_tmp_thumb_${process.pid}_${Date.now()}.jpg`
+          );
+          await encodeRgbaBufferToJpg(
+            ffmpegBin,
+            displayRgba,
+            thumbSample.width,
+            thumbSample.height,
+            tmpThumbPath
+          );
+          if (fs.existsSync(tmpThumbPath)) {
+            saveCatalogThumbnailBuffer(scene.sceneId, fs.readFileSync(tmpThumbPath));
+            try {
+              fs.unlinkSync(tmpThumbPath);
+            } catch {
+              // ignore
+            }
+          }
+        } catch {
+          // Non-fatal: browser live stage also captures thumbnails automatically
+        }
+      }
+
+      this.sessionStore.setAudit(audit, tab.tabId);
       this.bridge.broadcastStateSync();
-      return { ok: true, pixelProbeUsed: true, audit };
+      return { ok: true, tabId: tab.tabId, pixelProbeUsed: true, audit };
     } catch (err) {
       const note = `Pixel probe skipped (${
         err instanceof Error ? err.message : String(err)
@@ -1066,9 +1721,15 @@ export class VideoRenderPipeline {
           },
         ],
       });
-      this.sessionStore.setAudit(audit);
+      this.sessionStore.setAudit(audit, tab.tabId);
       this.bridge.broadcastStateSync();
-      return { ok: true, pixelProbeUsed: false, pixelProbeNote: note, audit };
+      return {
+        ok: true,
+        tabId: tab.tabId,
+        pixelProbeUsed: false,
+        pixelProbeNote: note,
+        audit,
+      };
     } finally {
       if (browser) {
         try {
@@ -1081,24 +1742,23 @@ export class VideoRenderPipeline {
   }
 
   /**
-   * Video-native visual inspection protocol (mirroring SVG's flat-wiped inspection-shots UX).
-   * Saves <= 10 numbered flat files into `<VIDEO_OUTPUT_DIR>/drafts/` for drag-and-drop into Gemini Web Chat:
-   * - Default 2-item pack: `01_draft_preview.mp4` + `02_contact_sheet_3x3.jpg`
-   * - Optional `seamCompare`: side-by-side `F0 vs F-end` seamless loop check (`NN_seam_F0_vs_Fend.jpg`)
-   * - Optional crisp 720p targeted keyframe stills (`NN_kf_XXpct_FYYY.jpg`, with checkerboard behind transparent alpha)
+   * Video-native visual inspection protocol (strict <= 10 items in `<VIDEO_OUTPUT_DIR>/drafts/`).
+   * Supports `clearFolder: false` multi-tab prefixing (`t1_01_...`, `t2_01_...`) while strictly capping total files <= 10.
    */
   async captureInspectionPackage(
     options?: VideoInspectionPackageOptions
   ): Promise<VideoInspectionPackageResult> {
     const dirs = ensureVideoOutputDirs();
-    const snapshot = this.sessionStore.getSnapshot();
-    const scene = snapshot.scene;
+    const tab = this.sessionStore.getTabState(options?.tabId);
+    const scene = tab.scene;
     if (!scene) {
       return {
         ok: false,
+        tabId: tab.tabId,
         folderPath: dirs.draftsDir,
         clearedPreviousFiles: false,
         totalItems: 0,
+        totalSizeKb: 0,
         maxItems: MAX_GEMINI_VISUAL_ITEMS,
         truncatedKeyframes: 0,
         files: [],
@@ -1107,11 +1767,11 @@ export class VideoRenderPipeline {
         seamComparePath: null,
         explorerOpened: false,
         dragDropNote: 'No active video scene loaded.',
-        error: 'No active video scene loaded. Load a starter or call create_or_update_scene first.',
+        error: 'No video scene loaded in this tab. Call create_or_update_scene first.',
       };
     }
 
-    const { settings } = snapshot;
+    const { settings } = tab;
     const targetTotalFrames = Math.max(2, Math.round(settings.durationSec * settings.fps));
     const plan = computeInspectionPlan({
       totalFrames: targetTotalFrames,
@@ -1129,34 +1789,37 @@ export class VideoRenderPipeline {
       cleanStaleDraftFiles(dirs.draftsDir);
     }
 
+    const namePrefix = clearFolder ? '' : `${makeShortTabPrefix(tab.tabId)}_`;
     const files: VideoInspectionFileItem[] = [];
     const warnings: string[] = [];
     let nextIndex = 1;
     let draftMp4Path: string | null = null;
     let contactSheetPath: string | null = null;
     let seamComparePath: string | null = null;
-
     const padIdx = (n: number) => String(n).padStart(2, '0');
 
-    // 1. Draft MP4 + 3x3 Contact Sheet (if requested)
     if (plan.includeDraftVideo || plan.includeContactSheet) {
-      const draftFilename = `${padIdx(nextIndex)}_draft_preview.mp4`;
+      const draftFilename = `${namePrefix}${padIdx(nextIndex)}_draft_preview.mp4`;
       const sheetIndex = plan.includeDraftVideo ? nextIndex + 1 : nextIndex;
-      const sheetFilename = `${padIdx(sheetIndex)}_contact_sheet_3x3.jpg`;
+      const sheetFilename = `${namePrefix}${padIdx(sheetIndex)}_contact_sheet_3x3.jpg`;
 
       const draftRes = await this.renderDraft({
+        tabId: tab.tabId,
+        draftResolution: options?.draftResolution,
         draftFileName: draftFilename,
         contactSheetFileName: sheetFilename,
         includeContactSheet: plan.includeContactSheet,
-        clearDrafts: false, // already cleared above if requested
+        clearDrafts: false,
       });
 
       if (!draftRes.ok) {
         return {
           ok: false,
+          tabId: tab.tabId,
           folderPath: dirs.draftsDir,
           clearedPreviousFiles: clearFolder,
           totalItems: 0,
+          totalSizeKb: 0,
           maxItems: plan.maxItems,
           truncatedKeyframes: plan.truncatedKeyframes,
           files: [],
@@ -1170,6 +1833,8 @@ export class VideoRenderPipeline {
       }
 
       if (plan.includeDraftVideo && draftRes.outputPath && draftRes.outputUrl) {
+        const aspect = settings.aspectRatio ?? '16:9';
+        const dDims = resolveDraftDimensions(options?.draftResolution ?? '480p', aspect);
         draftMp4Path = draftRes.outputPath;
         files.push({
           index: nextIndex++,
@@ -1177,10 +1842,10 @@ export class VideoRenderPipeline {
           fullPath: draftRes.outputPath,
           url: draftRes.outputUrl,
           kind: 'draft-video',
-          label: `Fast Draft Preview (640×360 @ 15fps, ${settings.durationSec}s)`,
+          fileSizeKb: getFileSizeKb(draftRes.outputPath),
+          label: `Fast Draft Preview (${dDims.width}×${dDims.height} @ ${DRAFT_FPS}fps, ${settings.durationSec}s)`,
         });
       } else if (!plan.includeDraftVideo && draftRes.outputPath && fs.existsSync(draftRes.outputPath)) {
-        // Remove temporary draft MP4 if only contact sheet was requested
         try {
           fs.unlinkSync(draftRes.outputPath);
         } catch {
@@ -1196,12 +1861,12 @@ export class VideoRenderPipeline {
           fullPath: draftRes.contactSheetPath,
           url: draftRes.contactSheetUrl,
           kind: 'contact-sheet',
+          fileSizeKb: getFileSizeKb(draftRes.contactSheetPath),
           label: '3×3 Timestamped Contact Sheet (F0 → F-end)',
         });
       }
     }
 
-    // 2. Crisp 720p Seam Compare & Targeted Keyframes (single Playwright pass)
     const needStills = plan.includeSeamCompare || plan.keyframes.length > 0;
     if (needStills) {
       let ffmpegBin: string | null = null;
@@ -1224,11 +1889,13 @@ export class VideoRenderPipeline {
         }
         const uniqueFrames = Array.from(frameSet).sort((a, b) => a - b);
 
+        const stillW = settings.aspectRatio === '9:16' ? INSPECTION_STILL_HEIGHT : INSPECTION_STILL_WIDTH;
+        const stillH = settings.aspectRatio === '9:16' ? INSPECTION_STILL_WIDTH : INSPECTION_STILL_HEIGHT;
         let browser: Browser | null = null;
         try {
           browser = await launchHeadlessBrowser();
           const context = await browser.newContext({
-            viewport: { width: INSPECTION_STILL_WIDTH, height: INSPECTION_STILL_HEIGHT },
+            viewport: { width: stillW, height: stillH },
             deviceScaleFactor: 1,
           });
           const page = await context.newPage();
@@ -1248,8 +1915,8 @@ export class VideoRenderPipeline {
             {
               code: scene.code,
               engine: scene.engine,
-              width: INSPECTION_STILL_WIDTH,
-              height: INSPECTION_STILL_HEIGHT,
+              width: stillW,
+              height: stillH,
               fps: settings.fps,
               durationSec: settings.durationSec,
               loopMode: settings.loopMode,
@@ -1294,33 +1961,20 @@ export class VideoRenderPipeline {
             byFrame.set(sample.frameIndex, displayRgba);
           }
 
-          // Write optional side-by-side F0 vs F-end seam comparison image
           if (plan.includeSeamCompare) {
             const f0Buf = byFrame.get(0);
             const fEndBuf = byFrame.get(targetTotalFrames - 1);
             if (f0Buf && fEndBuf) {
               const tmpLeft = path.join(dirs.draftsDir, '_tmp_seam_left.jpg');
               const tmpRight = path.join(dirs.draftsDir, '_tmp_seam_right.jpg');
-              const seamName = `${padIdx(nextIndex)}_seam_F0_vs_Fend.jpg`;
+              const seamName = `${namePrefix}${padIdx(nextIndex)}_seam_F0_vs_Fend.jpg`;
               const seamPath = path.join(dirs.draftsDir, seamName);
               assertPathInsideDir(dirs.draftsDir, tmpLeft);
               assertPathInsideDir(dirs.draftsDir, tmpRight);
               assertPathInsideDir(dirs.draftsDir, seamPath);
               try {
-                await encodeRgbaBufferToJpg(
-                  ffmpegBin,
-                  f0Buf,
-                  INSPECTION_STILL_WIDTH,
-                  INSPECTION_STILL_HEIGHT,
-                  tmpLeft
-                );
-                await encodeRgbaBufferToJpg(
-                  ffmpegBin,
-                  fEndBuf,
-                  INSPECTION_STILL_WIDTH,
-                  INSPECTION_STILL_HEIGHT,
-                  tmpRight
-                );
+                await encodeRgbaBufferToJpg(ffmpegBin, f0Buf, stillW, stillH, tmpLeft);
+                await encodeRgbaBufferToJpg(ffmpegBin, fEndBuf, stillW, stillH, tmpRight);
                 try {
                   await execFileAsync(
                     ffmpegBin,
@@ -1350,6 +2004,7 @@ export class VideoRenderPipeline {
                     fullPath: seamPath,
                     url: this.buildArtifactUrl('drafts', seamName),
                     kind: 'seam-compare',
+                    fileSizeKb: getFileSizeKb(seamPath),
                     label: `Loop Seam Compare (F0 Start vs F${targetTotalFrames - 1} End)`,
                   });
                 }
@@ -1364,27 +2019,21 @@ export class VideoRenderPipeline {
             }
           }
 
-          // Write targeted crisp 720p keyframes
           for (const kf of plan.keyframes) {
             const buf = byFrame.get(kf.frameIndex);
             if (!buf) continue;
             const pctStr = String(kf.percent).padStart(2, '0');
-            const kfName = `${padIdx(nextIndex)}_kf_${pctStr}pct_F${kf.frameIndex}.jpg`;
+            const kfName = `${namePrefix}${padIdx(nextIndex)}_kf_${pctStr}pct_F${kf.frameIndex}.jpg`;
             const kfPath = path.join(dirs.draftsDir, kfName);
             assertPathInsideDir(dirs.draftsDir, kfPath);
-            await encodeRgbaBufferToJpg(
-              ffmpegBin,
-              buf,
-              INSPECTION_STILL_WIDTH,
-              INSPECTION_STILL_HEIGHT,
-              kfPath
-            );
+            await encodeRgbaBufferToJpg(ffmpegBin, buf, stillW, stillH, kfPath);
             files.push({
               index: nextIndex++,
               filename: kfName,
               fullPath: kfPath,
               url: this.buildArtifactUrl('drafts', kfName),
               kind: 'keyframe',
+              fileSizeKb: getFileSizeKb(kfPath),
               label: `720p Keyframe ${kf.percent}% (Frame ${kf.frameIndex}/${targetTotalFrames})${
                 settings.backgroundMode === 'transparent' ? ' [Alpha Checkerboard]' : ''
               }`,
@@ -1408,6 +2057,16 @@ export class VideoRenderPipeline {
       }
     }
 
+    if (!clearFolder) {
+      const keepSet = new Set(files.map((f) => f.filename));
+      const pruned = enforceDraftsMaxItems(dirs.draftsDir, MAX_GEMINI_VISUAL_ITEMS, keepSet);
+      if (pruned > 0) {
+        warnings.push(
+          `Pruned ${pruned} oldest file(s) in drafts/ to respect Gemini Web Chat's ${MAX_GEMINI_VISUAL_ITEMS}-item cap.`
+        );
+      }
+    }
+
     if (plan.truncatedKeyframes > 0) {
       warnings.push(
         `Truncated ${plan.truncatedKeyframes} extra keyframe(s) to respect Gemini Web Chat's ${plan.maxItems}-item attachment limit.`
@@ -1422,18 +2081,30 @@ export class VideoRenderPipeline {
       reusedExplorerWindow = opened.reusedExistingWindow;
     }
 
+    if (files.length > 0) {
+      this.bridge.broadcastInspectionReady({
+        count: files.length,
+        folderPath: dirs.draftsDir,
+        files: files.map((f) => f.filename),
+      });
+    }
+
+    const totalSizeKb = Math.round(files.reduce((sum, f) => sum + f.fileSizeKb, 0) * 10) / 10;
+
     const dragDropNote =
       files.length > 0
-        ? `Ready for visual inspection (${files.length}/${plan.maxItems} items in ${dirs.draftsDir}). Drag and drop these numbered file(s) into chat: ${files
+        ? `Ready for visual inspection (${files.length}/${plan.maxItems} items, ${totalSizeKb} KB in ${dirs.draftsDir}). Drag and drop: ${files
             .map((f) => f.filename)
             .join(', ')}`
         : 'No inspection files were produced.';
 
     return {
       ok: files.length > 0,
+      tabId: tab.tabId,
       folderPath: dirs.draftsDir,
       clearedPreviousFiles: clearFolder,
       totalItems: files.length,
+      totalSizeKb,
       maxItems: plan.maxItems,
       truncatedKeyframes: plan.truncatedKeyframes,
       files,

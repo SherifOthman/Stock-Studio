@@ -1,0 +1,602 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:07:36.814Z",
+  "project": {
+    "id": "doc_mx8ut140_eof5",
+    "name": "Abstract_Isometric_3D_Paper_Blocks_Architectural_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F4F6FA",
+    "isPattern": false,
+    "updatedAt": 1796575535839,
+    "updatedAtIso": "2026-12-06T16:45:35.839Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 9,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Isometric_Stepped_Blocks_Matrix",
+        "name": "Hero_Isometric_Stepped_Blocks_Matrix",
+        "childCount": 0
+      },
+      {
+        "id": "FG_Isometric_Floating_Cubes_And_Edges",
+        "name": "FG_Isometric_Floating_Cubes_And_Edges",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#DCE5F1",
+      "#FFFFFF",
+      "#2563EB",
+      "#0F766E",
+      "#F5F8FC",
+      "#E2EAF4",
+      "#EDF3FA",
+      "#E3ECF6"
+    ],
+    "svgCharLength": 11292
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F4F6FA"
+  },
+  "layerCount": 9,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Subtle_Isometric_Drafting_Lines"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DCE5F1",
+        "#FFFFFF",
+        "#F5F8FC",
+        "#E2EAF4"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Subtle_Isometric_Drafting_Lines",
+      "name": "Subtle Isometric Drafting Lines",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3208.5,
+        "originY": 1500
+      },
+      "colors": [
+        "#DCE5F1"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Hero_Isometric_Stepped_Blocks_Matrix",
+      "name": "Hero_Isometric_Stepped_Blocks_Matrix",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3867,
+        "originY": 1560
+      },
+      "colors": [
+        "#BAE6FD",
+        "#CCFBF1",
+        "#A6B9D0",
+        "#D5E1EF",
+        "#FFFFFF",
+        "#EDF3FA",
+        "#E3ECF6",
+        "#C8D6E8",
+        "#C1D1E4",
+        "#9EB3CE",
+        "#38BDF8",
+        "#2563EB",
+        "#1D4ED8",
+        "#1E3A8A",
+        "#0F172A",
+        "#5EEAD4",
+        "#0D9488",
+        "#14B8A6",
+        "#0F766E",
+        "#115E59"
+      ],
+      "elementCount": 63
+    },
+    {
+      "id": "FG_Isometric_Floating_Cubes_And_Edges",
+      "name": "FG_Isometric_Floating_Cubes_And_Edges",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Floating_Micro_Isometric_Cubes",
+        "Crisp_Architectural_Edge_Highlights"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3490,
+        "originY": 1740
+      },
+      "colors": [
+        "#FFFFFF",
+        "#38BDF8",
+        "#2563EB",
+        "#1D4ED8",
+        "#1E3A8A",
+        "#0F172A",
+        "#5EEAD4",
+        "#0D9488",
+        "#14B8A6",
+        "#0F766E",
+        "#115E59",
+        "#EDF3FA",
+        "#E3ECF6",
+        "#C8D6E8",
+        "#C1D1E4",
+        "#9EB3CE"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Floating_Micro_Isometric_Cubes",
+      "name": "Floating Micro Isometric Cubes",
+      "parentId": "FG_Isometric_Floating_Cubes_And_Edges",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "MiniCube_1",
+        "MiniCube_2",
+        "MiniCube_3"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#38BDF8",
+        "#2563EB",
+        "#1D4ED8",
+        "#1E3A8A",
+        "#0F172A",
+        "#5EEAD4",
+        "#0D9488",
+        "#14B8A6",
+        "#0F766E",
+        "#115E59",
+        "#FFFFFF",
+        "#EDF3FA",
+        "#E3ECF6",
+        "#C8D6E8",
+        "#C1D1E4",
+        "#9EB3CE"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "MiniCube_1",
+      "name": "MiniCube 1",
+      "parentId": "Floating_Micro_Isometric_Cubes",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#38BDF8",
+        "#2563EB",
+        "#1D4ED8",
+        "#1E3A8A",
+        "#0F172A"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "MiniCube_2",
+      "name": "MiniCube 2",
+      "parentId": "Floating_Micro_Isometric_Cubes",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#5EEAD4",
+        "#0D9488",
+        "#14B8A6",
+        "#0F766E",
+        "#115E59"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "MiniCube_3",
+      "name": "MiniCube 3",
+      "parentId": "Floating_Micro_Isometric_Cubes",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#EDF3FA",
+        "#E3ECF6",
+        "#C8D6E8",
+        "#C1D1E4",
+        "#9EB3CE"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Crisp_Architectural_Edge_Highlights",
+      "name": "Crisp Architectural Edge Highlights",
+      "parentId": "FG_Isometric_Floating_Cubes_And_Edges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF"
+      ],
+      "elementCount": 6
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_Isometric_Drafting_Lines",
+      "name": "Subtle Isometric Drafting Lines",
+      "x": 1087,
+      "y": 4,
+      "width": 4243,
+      "height": 2992,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Isometric_Stepped_Blocks_Matrix",
+      "name": "Hero_Isometric_Stepped_Blocks_Matrix",
+      "x": 2400,
+      "y": 120,
+      "width": 2934,
+      "height": 2880,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Isometric_Floating_Cubes_And_Edges",
+      "name": "FG_Isometric_Floating_Cubes_And_Edges",
+      "x": 2240,
+      "y": 640,
+      "width": 2500,
+      "height": 2200,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Floating_Micro_Isometric_Cubes",
+      "name": "Floating Micro Isometric Cubes",
+      "x": 2240,
+      "y": 640,
+      "width": 1140,
+      "height": 2200,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "MiniCube_1",
+      "name": "MiniCube 1",
+      "x": 3140,
+      "y": 640,
+      "width": 240,
+      "height": 280,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "MiniCube_2",
+      "name": "MiniCube 2",
+      "x": 2640,
+      "y": 1260,
+      "width": 200,
+      "height": 232,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "MiniCube_3",
+      "name": "MiniCube 3",
+      "x": 2240,
+      "y": 2560,
+      "width": 240,
+      "height": 280,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Crisp_Architectural_Edge_Highlights",
+      "name": "Crisp Architectural Edge Highlights",
+      "x": 2920,
+      "y": 910,
+      "width": 1820,
+      "height": 1610,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Subtle_Isometric_Drafting_Lines",
+        "x": 1087,
+        "y": 4,
+        "width": 4243,
+        "height": 2992,
+        "right": 5330,
+        "bottom": 2996,
+        "cx": 3209,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Isometric_Stepped_Blocks_Matrix",
+        "x": 2400,
+        "y": 120,
+        "width": 2934,
+        "height": 2880,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 3867,
+        "cy": 1560
+      },
+      {
+        "id": "FG_Isometric_Floating_Cubes_And_Edges",
+        "x": 2240,
+        "y": 640,
+        "width": 2500,
+        "height": 2200,
+        "right": 4740,
+        "bottom": 2840,
+        "cx": 3490,
+        "cy": 1740
+      },
+      {
+        "id": "Floating_Micro_Isometric_Cubes",
+        "x": 2240,
+        "y": 640,
+        "width": 1140,
+        "height": 2200,
+        "right": 3380,
+        "bottom": 2840,
+        "cx": 2810,
+        "cy": 1740
+      },
+      {
+        "id": "MiniCube_1",
+        "x": 3140,
+        "y": 640,
+        "width": 240,
+        "height": 280,
+        "right": 3380,
+        "bottom": 920,
+        "cx": 3260,
+        "cy": 780
+      },
+      {
+        "id": "MiniCube_2",
+        "x": 2640,
+        "y": 1260,
+        "width": 200,
+        "height": 232,
+        "right": 2840,
+        "bottom": 1492,
+        "cx": 2740,
+        "cy": 1376
+      },
+      {
+        "id": "MiniCube_3",
+        "x": 2240,
+        "y": 2560,
+        "width": 240,
+        "height": 280,
+        "right": 2480,
+        "bottom": 2840,
+        "cx": 2360,
+        "cy": 2700
+      },
+      {
+        "id": "Crisp_Architectural_Edge_Highlights",
+        "x": 2920,
+        "y": 910,
+        "width": 1820,
+        "height": 1610,
+        "right": 4740,
+        "bottom": 2520,
+        "cx": 3830,
+        "cy": 1715
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Isometric_Stepped_Blocks_Matrix",
+        "elementTag": "polygon",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <polygon> in Hero_Isometric_Stepped_Blocks_Matrix. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Isometric_Stepped_Blocks_Matrix",
+        "elementTag": "polygon",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"multiply\" on <polygon> in Hero_Isometric_Stepped_Blocks_Matrix. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Isometric_Stepped_Blocks_Matrix",
+        "elementTag": "polygon",
+        "elementIndex": 2,
+        "message": "Banned mix-blend-mode=\"multiply\" on <polygon> in Hero_Isometric_Stepped_Blocks_Matrix. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Isometric_Stepped_Blocks_Matrix",
+        "elementTag": "polygon",
+        "elementIndex": 3,
+        "message": "Banned mix-blend-mode=\"multiply\" on <polygon> in Hero_Isometric_Stepped_Blocks_Matrix. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "4 critical blockers",
+    "checkedAt": 1796735256799,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 4,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 9,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 9 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"iso_bg_g\" cx=\"1500\" cy=\"1150\" r=\"3800\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#F5F8FC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E2EAF4\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"iso_top_white\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EDF3FA\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"iso_left_silver\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#E3ECF6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C8D6E8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"iso_right_slate\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#C1D1E4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#9EB3CE\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"iso_top_cobalt\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#38BDF8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#2563EB\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"iso_left_cobalt\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#2563EB\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1D4ED8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"iso_right_cobalt\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#1E3A8A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0F172A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"iso_top_teal\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#5EEAD4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0D9488\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"iso_left_teal\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#14B8A6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0F766E\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"iso_right_teal\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#0F766E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#115E59\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"iso_floor_sh_Multiply\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#A6B9D0\" stop-opacity=\"1\"/><stop offset=\"65%\" stop-color=\"#D5E1EF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#iso_bg_g)\"/><g id=\"Subtle_Isometric_Drafting_Lines\" fill=\"none\" stroke=\"#DCE5F1\" stroke-width=\"2.5\" data-name=\"Subtle Isometric Drafting Lines\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3208.5\" data-vm-oy=\"1500\"><line x1=\"1607\" y1=\"2996\" x2=\"5330\" y2=\"846\" stroke=\"#DCE5F1\" stroke-width=\"2.5\"/><line x1=\"2127\" y1=\"2996\" x2=\"5330\" y2=\"1146\" stroke=\"#DCE5F1\" stroke-width=\"2.5\"/><line x1=\"1087\" y1=\"2996\" x2=\"5330\" y2=\"546\" stroke=\"#DCE5F1\" stroke-width=\"2.5\"/><line x1=\"2647\" y1=\"2996\" x2=\"5330\" y2=\"1446\" stroke=\"#DCE5F1\" stroke-width=\"2.5\"/><line x1=\"2207\" y1=\"4\" x2=\"5330\" y2=\"1808\" stroke=\"#DCE5F1\" stroke-width=\"2.5\"/><line x1=\"2727\" y1=\"4\" x2=\"5330\" y2=\"1508\" stroke=\"#DCE5F1\" stroke-width=\"2.5\"/><line x1=\"1687\" y1=\"4\" x2=\"5330\" y2=\"2108\" stroke=\"#DCE5F1\" stroke-width=\"2.5\"/></g></g>\n<g id=\"Hero_Isometric_Stepped_Blocks_Matrix\" data-name=\"Hero_Isometric_Stepped_Blocks_Matrix\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3867\" data-vm-oy=\"1560\"><polygon id=\"Isometric_Shadow_1_Multiply\" points=\"3440,1450 3700,1600 3180,1900 2920,1750\" fill=\"url(#iso_floor_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><polygon id=\"Isometric_Shadow_2_Multiply\" points=\"2920,2050 3180,2200 2660,2500 2400,2350\" fill=\"url(#iso_floor_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><polygon id=\"Isometric_Shadow_3_Multiply\" points=\"3700,1900 3960,2050 3440,2350 3180,2200\" fill=\"url(#iso_floor_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><polygon id=\"Isometric_Shadow_4_Multiply\" points=\"3180,2500 3440,2650 2920,2950 2660,2800\" fill=\"url(#iso_floor_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><polygon points=\"4480,120 4740,270 4480,420 4220,270\" fill=\"url(#iso_top_white)\"/><polygon points=\"4220,270 4480,420 4480,3000 4220,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"4480,420 4740,270 4740,3000 4480,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"5000,120 5260,270 5000,420 4740,270\" fill=\"url(#iso_top_white)\"/><polygon points=\"4740,270 5000,420 5000,3000 4740,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"5000,420 5260,270 5260,3000 5000,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"3960,340 4220,490 3960,640 3700,490\" fill=\"url(#iso_top_white)\"/><polygon points=\"3700,490 3960,640 3960,3000 3700,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"3960,640 4220,490 4220,3000 3960,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"4740,340 5000,490 4740,640 4480,490\" fill=\"url(#iso_top_cobalt)\"/><polygon points=\"4480,490 4740,640 4740,3000 4480,3000\" fill=\"url(#iso_left_cobalt)\"/><polygon points=\"4740,640 5000,490 5000,3000 4740,3000\" fill=\"url(#iso_right_cobalt)\"/><polygon points=\"4740,376 4938,490 4740,604 4542,490\" fill=\"none\" stroke=\"#BAE6FD\" stroke-width=\"4\"/><polygon points=\"5260,540 5334,583 5334,797 5260,840 5000,690\" fill=\"url(#iso_top_white)\"/><polygon points=\"5000,690 5260,840 5260,3000 5000,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"5260,840 5334,797 5334,3000 5260,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"3700,820 3960,970 3700,1120 3440,970\" fill=\"url(#iso_top_white)\"/><polygon points=\"3440,970 3700,1120 3700,3000 3440,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"3700,1120 3960,970 3960,3000 3700,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"4220,760 4480,910 4220,1060 3960,910\" fill=\"url(#iso_top_white)\"/><polygon points=\"3960,910 4220,1060 4220,3000 3960,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"4220,1060 4480,910 4480,3000 4220,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"5000,820 5260,970 5000,1120 4740,970\" fill=\"url(#iso_top_white)\"/><polygon points=\"4740,970 5000,1120 5000,3000 4740,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"5000,1120 5260,970 5260,3000 5000,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"3960,1180 4220,1330 3960,1480 3700,1330\" fill=\"url(#iso_top_teal)\"/><polygon points=\"3700,1330 3960,1480 3960,3000 3700,3000\" fill=\"url(#iso_left_teal)\"/><polygon points=\"3960,1480 4220,1330 4220,3000 3960,3000\" fill=\"url(#iso_right_teal)\"/><polygon points=\"3960,1216 4158,1330 3960,1444 3762,1330\" fill=\"none\" stroke=\"#CCFBF1\" stroke-width=\"4\"/><polygon points=\"4480,1260 4740,1410 4480,1560 4220,1410\" fill=\"url(#iso_top_white)\"/><polygon points=\"4220,1410 4480,1560 4480,3000 4220,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"4480,1560 4740,1410 4740,3000 4480,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"5260,1340 5334,1383 5334,1597 5260,1640 5000,1490\" fill=\"url(#iso_top_white)\"/><polygon points=\"5000,1490 5260,1640 5260,3000 5000,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"5260,1640 5334,1597 5334,3000 5260,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"3180,1540 3440,1690 3180,1840 2920,1690\" fill=\"url(#iso_top_white)\"/><polygon points=\"2920,1690 3180,1840 3180,3000 2920,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"3180,1840 3440,1690 3440,3000 3180,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"3440,1860 3700,2010 3440,2160 3180,2010\" fill=\"url(#iso_top_white)\"/><polygon points=\"3180,2010 3440,2160 3440,3000 3180,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"3440,2160 3700,2010 3700,3000 3440,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"4220,1740 4480,1890 4220,2040 3960,1890\" fill=\"url(#iso_top_white)\"/><polygon points=\"3960,1890 4220,2040 4220,3000 3960,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"4220,2040 4480,1890 4480,3000 4220,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"4740,1780 5000,1930 4740,2080 4480,1930\" fill=\"url(#iso_top_cobalt)\"/><polygon points=\"4480,1930 4740,2080 4740,3000 4480,3000\" fill=\"url(#iso_left_cobalt)\"/><polygon points=\"4740,2080 5000,1930 5000,3000 4740,3000\" fill=\"url(#iso_right_cobalt)\"/><polygon points=\"2920,2220 3180,2370 2920,2520 2660,2370\" fill=\"url(#iso_top_white)\"/><polygon points=\"2660,2370 2920,2520 2920,3000 2660,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"2920,2520 3180,2370 3180,3000 2920,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"3700,2260 3960,2410 3700,2560 3440,2410\" fill=\"url(#iso_top_white)\"/><polygon points=\"3440,2410 3700,2560 3700,3000 3440,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"3700,2560 3960,2410 3960,3000 3700,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"4480,2360 4740,2510 4480,2660 4220,2510\" fill=\"url(#iso_top_white)\"/><polygon points=\"4220,2510 4480,2660 4480,3000 4220,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"4480,2660 4740,2510 4740,3000 4480,3000\" fill=\"url(#iso_right_slate)\"/><polygon points=\"5000,2320 5260,2470 5000,2620 4740,2470\" fill=\"url(#iso_top_white)\"/><polygon points=\"4740,2470 5000,2620 5000,3000 4740,3000\" fill=\"url(#iso_left_silver)\"/><polygon points=\"5000,2620 5260,2470 5260,3000 5000,3000\" fill=\"url(#iso_right_slate)\"/></g><g id=\"FG_Isometric_Floating_Cubes_And_Edges\" data-name=\"FG_Isometric_Floating_Cubes_And_Edges\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3490\" data-vm-oy=\"1740\"><g id=\"Floating_Micro_Isometric_Cubes\" data-name=\"Floating Micro Isometric Cubes\"><g id=\"MiniCube_1\" data-name=\"MiniCube 1\"><polygon points=\"3260,640 3380,710 3260,780 3140,710\" fill=\"url(#iso_top_cobalt)\"/><polygon points=\"3140,710 3260,780 3260,920 3140,850\" fill=\"url(#iso_left_cobalt)\"/><polygon points=\"3260,780 3380,710 3380,850 3260,920\" fill=\"url(#iso_right_cobalt)\"/></g><g id=\"MiniCube_2\" data-name=\"MiniCube 2\"><polygon points=\"2740,1260 2840,1318 2740,1376 2640,1318\" fill=\"url(#iso_top_teal)\"/><polygon points=\"2640,1318 2740,1376 2740,1492 2640,1434\" fill=\"url(#iso_left_teal)\"/><polygon points=\"2740,1376 2840,1318 2840,1434 2740,1492\" fill=\"url(#iso_right_teal)\"/></g><g id=\"MiniCube_3\" data-name=\"MiniCube 3\"><polygon points=\"2360,2560 2480,2630 2360,2700 2240,2630\" fill=\"url(#iso_top_white)\"/><polygon points=\"2240,2630 2360,2700 2360,2840 2240,2770\" fill=\"url(#iso_left_silver)\"/><polygon points=\"2360,2700 2480,2630 2480,2770 2360,2840\" fill=\"url(#iso_right_slate)\"/></g></g><g id=\"Crisp_Architectural_Edge_Highlights\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"3.5\" stroke-linecap=\"round\" data-name=\"Crisp Architectural Edge Highlights\"><polyline points=\"3700,1120 3960,970\"/><polyline points=\"4220,1060 4480,910\"/><polyline points=\"4480,1560 4740,1410\"/><polyline points=\"4220,2040 4480,1890\"/><polyline points=\"3440,2160 3700,2010\"/><polyline points=\"2920,2520 3180,2370\"/></g></g></svg>",
+  "totalSvgChars": 11292,
+  "svgTruncated": false
+}

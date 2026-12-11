@@ -1,0 +1,756 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:37:44.452Z",
+  "project": {
+    "id": "doc_mx8737qr_cnxb",
+    "name": "Luxury_Real_Estate_Architecture_Banner_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF8F5",
+    "isPattern": false,
+    "updatedAt": 1796573860530,
+    "updatedAtIso": "2026-12-06T16:17:40.530Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 13,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Architecture_Photo_Frame_Grid",
+        "name": "Hero_Architecture_Photo_Frame_Grid",
+        "childCount": 3
+      },
+      {
+        "id": "FG_RealEstate_Brand_And_CopySpace_Accents",
+        "name": "FG_RealEstate_Brand_And_CopySpace_Accents",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#E5DDD0",
+      "#5D6F8A",
+      "#647794",
+      "#C89D48",
+      "#182030",
+      "#0B0F17",
+      "#9B854E",
+      "#FAF8F5"
+    ],
+    "svgCharLength": 8106
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF8F5"
+  },
+  "layerCount": 13,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Subtle_Architectural_Blueprint_Lines"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E5DDD0",
+        "#232C3E",
+        "#FFFDFB",
+        "#F7F3EC",
+        "#ECE4D8",
+        "#1E2534",
+        "#131823",
+        "#0B0F17"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Subtle_Architectural_Blueprint_Lines",
+      "name": "Subtle Architectural Blueprint Lines",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 1600,
+        "originY": 1500
+      },
+      "colors": [
+        "#E5DDD0"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Hero_Architecture_Photo_Frame_Grid",
+      "name": "Hero_Architecture_Photo_Frame_Grid",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Architectural_Photo_Frame_Large",
+        "Architectural_Photo_Frame_BottomLeft",
+        "Architectural_Photo_Frame_BottomRight"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3754.5,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B0F17",
+        "#FAF8F5",
+        "#D4AF5A",
+        "#8CA0BD",
+        "#5D6F8A",
+        "#9B854E",
+        "#647794",
+        "#D9B664",
+        "#B08435",
+        "#E8CA7C",
+        "#C89D48",
+        "#966D24",
+        "#303D54",
+        "#1A2232",
+        "#3A4963",
+        "#1E2738"
+      ],
+      "elementCount": 25
+    },
+    {
+      "id": "Architectural_Photo_Frame_Large",
+      "name": "Architectural Photo Frame Large",
+      "parentId": "Hero_Architecture_Photo_Frame_Grid",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Modern_Villa_Linework_Top"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4087,
+        "originY": 795
+      },
+      "colors": [
+        "#0B0F17",
+        "#FAF8F5",
+        "#D4AF5A",
+        "#8CA0BD",
+        "#5D6F8A",
+        "#9B854E",
+        "#303D54",
+        "#1A2232"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Modern_Villa_Linework_Top",
+      "name": "Modern Villa Linework Top",
+      "parentId": "Architectural_Photo_Frame_Large",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3970,
+        "originY": 845
+      },
+      "colors": [
+        "#8CA0BD",
+        "#5D6F8A",
+        "#9B854E"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Architectural_Photo_Frame_BottomLeft",
+      "name": "Architectural Photo Frame BottomLeft",
+      "parentId": "Hero_Architecture_Photo_Frame_Grid",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Tower_Facade_Linework_BL"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3335,
+        "originY": 2110
+      },
+      "colors": [
+        "#0B0F17",
+        "#FAF8F5",
+        "#8CA0BD",
+        "#647794",
+        "#3A4963",
+        "#1E2738"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Tower_Facade_Linework_BL",
+      "name": "Tower Facade Linework BL",
+      "parentId": "Architectural_Photo_Frame_BottomLeft",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3340,
+        "originY": 2090
+      },
+      "colors": [
+        "#8CA0BD",
+        "#647794"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Architectural_Photo_Frame_BottomRight",
+      "name": "Architectural Photo Frame BottomRight",
+      "parentId": "Hero_Architecture_Photo_Frame_Grid",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Interior_Arch_Linework_BR"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4286,
+        "originY": 2104
+      },
+      "colors": [
+        "#0B0F17",
+        "#D9B664",
+        "#9B854E",
+        "#B08435",
+        "#E8CA7C",
+        "#C89D48",
+        "#966D24",
+        "#303D54",
+        "#1A2232"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Interior_Arch_Linework_BR",
+      "name": "Interior Arch Linework BR",
+      "parentId": "Architectural_Photo_Frame_BottomRight",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4170,
+        "originY": 2221.25
+      },
+      "colors": [
+        "#D9B664",
+        "#9B854E"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "FG_RealEstate_Brand_And_CopySpace_Accents",
+      "name": "FG_RealEstate_Brand_And_CopySpace_Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Minimal_Architectural_Logo_Mark",
+        "Left_Edge_Ruler_Ticks",
+        "BottomLeft_Contact_And_CTA_Accents"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 735,
+        "originY": 1488.5
+      },
+      "colors": [
+        "#182030",
+        "#C89D48",
+        "#9E9384",
+        "#FFFFFF"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Minimal_Architectural_Logo_Mark",
+      "name": "Minimal Architectural Logo Mark",
+      "parentId": "FG_RealEstate_Brand_And_CopySpace_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#182030",
+        "#C89D48",
+        "#9E9384"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Left_Edge_Ruler_Ticks",
+      "name": "Left Edge Ruler Ticks",
+      "parentId": "FG_RealEstate_Brand_And_CopySpace_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C89D48"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "BottomLeft_Contact_And_CTA_Accents",
+      "name": "BottomLeft Contact And CTA Accents",
+      "parentId": "FG_RealEstate_Brand_And_CopySpace_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#182030",
+        "#FFFFFF",
+        "#C89D48"
+      ],
+      "elementCount": 6
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_Architectural_Blueprint_Lines",
+      "name": "Subtle Architectural Blueprint Lines",
+      "x": 220,
+      "y": 6,
+      "width": 2760,
+      "height": 2988,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Architecture_Photo_Frame_Grid",
+      "name": "Hero_Architecture_Photo_Frame_Grid",
+      "x": 2415,
+      "y": 0,
+      "width": 2679,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Architectural_Photo_Frame_Large",
+      "name": "Architectural Photo Frame Large",
+      "x": 3080,
+      "y": 260,
+      "width": 2014,
+      "height": 1070,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Modern_Villa_Linework_Top",
+      "name": "Modern Villa Linework Top",
+      "x": 3180,
+      "y": 510,
+      "width": 1580,
+      "height": 670,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Architectural_Photo_Frame_BottomLeft",
+      "name": "Architectural Photo Frame BottomLeft",
+      "x": 2700,
+      "y": 1460,
+      "width": 1270,
+      "height": 1300,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Tower_Facade_Linework_BL",
+      "name": "Tower Facade Linework BL",
+      "x": 2870,
+      "y": 1560,
+      "width": 940,
+      "height": 1060,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Architectural_Photo_Frame_BottomRight",
+      "name": "Architectural Photo Frame BottomRight",
+      "x": 3757,
+      "y": 1448,
+      "width": 1058,
+      "height": 1312,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Interior_Arch_Linework_BR",
+      "name": "Interior Arch Linework BR",
+      "x": 3910,
+      "y": 1883,
+      "width": 520,
+      "height": 678,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_RealEstate_Brand_And_CopySpace_Accents",
+      "name": "FG_RealEstate_Brand_And_CopySpace_Accents",
+      "x": 150,
+      "y": 225,
+      "width": 1170,
+      "height": 2527,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Minimal_Architectural_Logo_Mark",
+      "name": "Minimal Architectural Logo Mark",
+      "x": 240,
+      "y": 225,
+      "width": 745,
+      "height": 220,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Left_Edge_Ruler_Ticks",
+      "name": "Left Edge Ruler Ticks",
+      "x": 150,
+      "y": 920,
+      "width": 70,
+      "height": 720,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BottomLeft_Contact_And_CTA_Accents",
+      "name": "BottomLeft Contact And CTA Accents",
+      "x": 240,
+      "y": 2565,
+      "width": 1080,
+      "height": 187,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Subtle_Architectural_Blueprint_Lines",
+        "x": 220,
+        "y": 6,
+        "width": 2760,
+        "height": 2988,
+        "right": 2980,
+        "bottom": 2994,
+        "cx": 1600,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Architecture_Photo_Frame_Grid",
+        "x": 2415,
+        "y": 0,
+        "width": 2679,
+        "height": 3000,
+        "right": 5094,
+        "bottom": 3000,
+        "cx": 3755,
+        "cy": 1500
+      },
+      {
+        "id": "Architectural_Photo_Frame_Large",
+        "x": 3080,
+        "y": 260,
+        "width": 2014,
+        "height": 1070,
+        "right": 5094,
+        "bottom": 1330,
+        "cx": 4087,
+        "cy": 795
+      },
+      {
+        "id": "Modern_Villa_Linework_Top",
+        "x": 3180,
+        "y": 510,
+        "width": 1580,
+        "height": 670,
+        "right": 4760,
+        "bottom": 1180,
+        "cx": 3970,
+        "cy": 845
+      },
+      {
+        "id": "Architectural_Photo_Frame_BottomLeft",
+        "x": 2700,
+        "y": 1460,
+        "width": 1270,
+        "height": 1300,
+        "right": 3970,
+        "bottom": 2760,
+        "cx": 3335,
+        "cy": 2110
+      },
+      {
+        "id": "Tower_Facade_Linework_BL",
+        "x": 2870,
+        "y": 1560,
+        "width": 940,
+        "height": 1060,
+        "right": 3810,
+        "bottom": 2620,
+        "cx": 3340,
+        "cy": 2090
+      },
+      {
+        "id": "Architectural_Photo_Frame_BottomRight",
+        "x": 3757,
+        "y": 1448,
+        "width": 1058,
+        "height": 1312,
+        "right": 4815,
+        "bottom": 2760,
+        "cx": 4286,
+        "cy": 2104
+      },
+      {
+        "id": "Interior_Arch_Linework_BR",
+        "x": 3910,
+        "y": 1883,
+        "width": 520,
+        "height": 678,
+        "right": 4430,
+        "bottom": 2561,
+        "cx": 4170,
+        "cy": 2222
+      },
+      {
+        "id": "FG_RealEstate_Brand_And_CopySpace_Accents",
+        "x": 150,
+        "y": 225,
+        "width": 1170,
+        "height": 2527,
+        "right": 1320,
+        "bottom": 2752,
+        "cx": 735,
+        "cy": 1489
+      },
+      {
+        "id": "Minimal_Architectural_Logo_Mark",
+        "x": 240,
+        "y": 225,
+        "width": 745,
+        "height": 220,
+        "right": 985,
+        "bottom": 445,
+        "cx": 613,
+        "cy": 335
+      },
+      {
+        "id": "Left_Edge_Ruler_Ticks",
+        "x": 150,
+        "y": 920,
+        "width": 70,
+        "height": 720,
+        "right": 220,
+        "bottom": 1640,
+        "cx": 185,
+        "cy": 1280
+      },
+      {
+        "id": "BottomLeft_Contact_And_CTA_Accents",
+        "x": 240,
+        "y": 2565,
+        "width": 1080,
+        "height": 187,
+        "right": 1320,
+        "bottom": 2752,
+        "cx": 780,
+        "cy": 2659
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Modern_Villa_Linework_Top",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.55\") on <g> in Modern_Villa_Linework_Top. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Tower_Facade_Linework_BL",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.55\") on <g> in Tower_Facade_Linework_BL. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Interior_Arch_Linework_BR",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.62\") on <g> in Interior_Arch_Linework_BR. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "3 critical blockers",
+    "checkedAt": 1796733464430,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 3,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 6,
+    "checkedLayerCount": 13,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 13 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"re_ivory_bg\" x1=\"0\" y1=\"0\" x2=\"3200\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFDFB\" stop-opacity=\"1\"/><stop offset=\"58%\" stop-color=\"#F7F3EC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#ECE4D8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"re_charcoal_panel\" x1=\"2800\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#1E2534\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#131823\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0B0F17\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"re_gold_g\" x1=\"2400\" y1=\"0\" x2=\"5100\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#B08435\" stop-opacity=\"1\"/><stop offset=\"32%\" stop-color=\"#E8CA7C\" stop-opacity=\"1\"/><stop offset=\"65%\" stop-color=\"#C89D48\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#966D24\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"re_frame_sky_1\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#303D54\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1A2232\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"re_frame_sky_2\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#3A4963\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1E2738\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#re_ivory_bg)\"/><g id=\"Subtle_Architectural_Blueprint_Lines\" fill=\"none\" stroke=\"#E5DDD0\" stroke-width=\"3\" data-name=\"Subtle Architectural Blueprint Lines\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"1600\" data-vm-oy=\"1500\"><line x1=\"220\" y1=\"6\" x2=\"220\" y2=\"2994\" stroke=\"#E5DDD0\" stroke-width=\"3\"/><line x1=\"220\" y1=\"540\" x2=\"2980\" y2=\"540\" stroke=\"#E5DDD0\" stroke-width=\"3\"/><line x1=\"220\" y1=\"2460\" x2=\"2980\" y2=\"2460\" stroke=\"#E5DDD0\" stroke-width=\"3\"/><line x1=\"1680\" y1=\"6\" x2=\"1680\" y2=\"2994\" stroke=\"#E5DDD0\" stroke-width=\"3\"/><rect x=\"220\" y=\"540\" width=\"1460\" height=\"1920\" fill=\"none\" stroke=\"#E5DDD0\" stroke-width=\"3\"/></g><polygon points=\"3240,0 5334,0 5334,3000 2460,3000\" fill=\"url(#re_charcoal_panel)\"/><polygon points=\"3240,0 3390,0 2610,3000 2460,3000\" fill=\"#232C3E\"/></g>\n<g id=\"Hero_Architecture_Photo_Frame_Grid\" data-name=\"Hero_Architecture_Photo_Frame_Grid\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3754.5\" data-vm-oy=\"1500\"><polygon points=\"3195,0 3255,0 2475,3000 2415,3000\" fill=\"url(#re_gold_g)\"/><g id=\"Architectural_Photo_Frame_Large\" data-name=\"Architectural Photo Frame Large\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4087\" data-vm-oy=\"795\"><polygon points=\"3380,290 5094,290 4824,1330 3110,1330\" fill=\"#0B0F17\"/><polygon points=\"3350,260 5064,260 4794,1300 3080,1300\" fill=\"url(#re_frame_sky_1)\" stroke=\"#FAF8F5\" stroke-width=\"18\"/><polygon points=\"3350,260 5064,260 4794,1300 3080,1300\" fill=\"none\" stroke=\"#D4AF5A\" stroke-width=\"5\"/><g id=\"Modern_Villa_Linework_Top\" fill=\"none\" stroke=\"#8CA0BD\" stroke-width=\"4\" opacity=\"0.55\" data-name=\"Modern Villa Linework Top\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3970\" data-vm-oy=\"845\"><polyline points=\"3250,1180 3250,740 4260,740 4260,1180\" fill=\"none\" stroke=\"#5D6F8A\" stroke-width=\"4\"/><polyline points=\"3550,740 3550,510 4720,510 4720,1180\" fill=\"none\" stroke=\"#5D6F8A\" stroke-width=\"4\"/><line x1=\"3180\" y1=\"1180\" x2=\"4760\" y2=\"1180\" stroke=\"#9B854E\" stroke-width=\"5\"/><rect x=\"3360\" y=\"830\" width=\"260\" height=\"240\" fill=\"none\" stroke=\"#5D6F8A\" stroke-width=\"4\"/><rect x=\"3700\" y=\"830\" width=\"440\" height=\"240\" fill=\"none\" stroke=\"#5D6F8A\" stroke-width=\"4\"/><rect x=\"3660\" y=\"590\" width=\"420\" height=\"150\" fill=\"none\" stroke=\"#5D6F8A\" stroke-width=\"4\"/><rect x=\"4160\" y=\"590\" width=\"420\" height=\"150\" fill=\"none\" stroke=\"#5D6F8A\" stroke-width=\"4\"/></g></g><g id=\"Architectural_Photo_Frame_BottomLeft\" data-name=\"Architectural Photo Frame BottomLeft\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3335\" data-vm-oy=\"2110\"><polygon points=\"3060,1490 3970,1490 3640,2760 2730,2760\" fill=\"#0B0F17\"/><polygon points=\"3030,1460 3940,1460 3610,2730 2700,2730\" fill=\"url(#re_frame_sky_2)\" stroke=\"#FAF8F5\" stroke-width=\"18\"/><g id=\"Tower_Facade_Linework_BL\" fill=\"none\" stroke=\"#8CA0BD\" stroke-width=\"4\" opacity=\"0.55\" data-name=\"Tower Facade Linework BL\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3340\" data-vm-oy=\"2090\"><line x1=\"3050\" y1=\"1680\" x2=\"3810\" y2=\"1680\" stroke=\"#647794\" stroke-width=\"4\"/><line x1=\"2990\" y1=\"1910\" x2=\"3750\" y2=\"1910\" stroke=\"#647794\" stroke-width=\"4\"/><line x1=\"2930\" y1=\"2140\" x2=\"3690\" y2=\"2140\" stroke=\"#647794\" stroke-width=\"4\"/><line x1=\"2870\" y1=\"2370\" x2=\"3630\" y2=\"2370\" stroke=\"#647794\" stroke-width=\"4\"/><line x1=\"3310\" y1=\"1560\" x2=\"3035\" y2=\"2620\" stroke=\"#647794\" stroke-width=\"4\"/><line x1=\"3580\" y1=\"1560\" x2=\"3305\" y2=\"2620\" stroke=\"#647794\" stroke-width=\"4\"/></g></g><g id=\"Architectural_Photo_Frame_BottomRight\" data-name=\"Architectural Photo Frame BottomRight\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4286\" data-vm-oy=\"2104\"><polygon points=\"4135,1490 4815,1490 4485,2760 3805,2760\" fill=\"#0B0F17\"/><polygon points=\"4093,1448 4800,1448 4464,2742 3757,2742\" fill=\"url(#re_gold_g)\"/><polygon points=\"4109,1464 4779,1464 4451,2726 3781,2726\" fill=\"url(#re_frame_sky_1)\"/><g id=\"Interior_Arch_Linework_BR\" fill=\"none\" stroke=\"#D9B664\" stroke-width=\"4.5\" opacity=\"0.62\" data-name=\"Interior Arch Linework BR\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4170\" data-vm-oy=\"2221.25\"><path d=\"M4020,2560 L4020,2040 C4020,1830 4340,1830 4340,2040 L4340,2560\" fill=\"none\" stroke=\"#9B854E\" stroke-width=\"4.5\"/><path d=\"M4100,2560 L4100,2060 C4100,1930 4260,1930 4260,2060 L4260,2560\" fill=\"none\" stroke=\"#9B854E\" stroke-width=\"4.5\"/><line x1=\"3910\" y1=\"2560\" x2=\"4430\" y2=\"2560\" stroke=\"#9B854E\" stroke-width=\"4.5\"/></g></g></g><g id=\"FG_RealEstate_Brand_And_CopySpace_Accents\" data-name=\"FG_RealEstate_Brand_And_CopySpace_Accents\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"735\" data-vm-oy=\"1488.5\"><g id=\"Minimal_Architectural_Logo_Mark\" data-name=\"Minimal Architectural Logo Mark\"><polygon points=\"240,340 365,225 490,340 490,445 450,445 450,355 365,278 280,355 280,445 240,445\" fill=\"#182030\"/><rect x=\"336\" y=\"348\" width=\"58\" height=\"97\" fill=\"#C89D48\"/><rect x=\"545\" y=\"295\" width=\"440\" height=\"22\" rx=\"11\" fill=\"#182030\"/><rect x=\"545\" y=\"345\" width=\"290\" height=\"14\" rx=\"7\" fill=\"#9E9384\"/></g><g id=\"Left_Edge_Ruler_Ticks\" stroke=\"#C89D48\" stroke-width=\"4\" stroke-linecap=\"round\" data-name=\"Left Edge Ruler Ticks\"><line x1=\"150\" y1=\"920\" x2=\"220\" y2=\"920\"/><line x1=\"175\" y1=\"1040\" x2=\"220\" y2=\"1040\"/><line x1=\"175\" y1=\"1160\" x2=\"220\" y2=\"1160\"/><line x1=\"150\" y1=\"1280\" x2=\"220\" y2=\"1280\"/><line x1=\"175\" y1=\"1400\" x2=\"220\" y2=\"1400\"/><line x1=\"175\" y1=\"1520\" x2=\"220\" y2=\"1520\"/><line x1=\"150\" y1=\"1640\" x2=\"220\" y2=\"1640\"/></g><g id=\"BottomLeft_Contact_And_CTA_Accents\" data-name=\"BottomLeft Contact And CTA Accents\"><rect x=\"240\" y=\"2565\" width=\"540\" height=\"106\" rx=\"10\" fill=\"#182030\"/><rect x=\"345\" y=\"2608\" width=\"330\" height=\"20\" rx=\"10\" fill=\"#FFFFFF\"/><rect x=\"840\" y=\"2565\" width=\"480\" height=\"106\" rx=\"10\" fill=\"none\" stroke=\"#C89D48\" stroke-width=\"5\"/><rect x=\"935\" y=\"2608\" width=\"290\" height=\"20\" rx=\"10\" fill=\"#182030\"/><rect x=\"240\" y=\"2740\" width=\"240\" height=\"12\" rx=\"6\" fill=\"#C89D48\"/><rect x=\"505\" y=\"2740\" width=\"90\" height=\"12\" rx=\"6\" fill=\"#182030\"/></g></g></svg>",
+  "totalSvgChars": 8106,
+  "svgTruncated": false
+}

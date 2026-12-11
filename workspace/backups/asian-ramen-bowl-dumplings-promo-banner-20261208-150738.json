@@ -1,0 +1,881 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:07:38.051Z",
+  "project": {
+    "id": "doc_mxaw4xey_3509",
+    "name": "Asian_Ramen_Bowl_Dumplings_Promo_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#1A2238",
+    "isPattern": false,
+    "updatedAt": 1796505664610,
+    "updatedAtIso": "2026-12-05T21:21:04.610Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 14,
+    "topLevelLayers": [
+      {
+        "id": "Background",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "name": "Backdrop Atmosphere",
+        "childCount": 0
+      },
+      {
+        "id": "Ground_Grounded_Shadows",
+        "name": "Ground Grounded Shadows",
+        "childCount": 0
+      },
+      {
+        "id": "Supporting_Culinary_Elements",
+        "name": "Supporting Culinary Elements",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Asian_Ramen_Bowl",
+        "name": "Hero Asian Ramen Bowl",
+        "childCount": 0
+      },
+      {
+        "id": "Blank_Promo_Framing",
+        "name": "Blank Promo Framing",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#182B1D",
+      "#1A2238",
+      "#F2B830",
+      "#1F2430",
+      "#253152",
+      "#D92B21",
+      "#FFF3D9",
+      "#FFE680"
+    ],
+    "svgCharLength": 13497
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#1A2238"
+  },
+  "layerCount": 14,
+  "layers": [
+    {
+      "id": "Background",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1A2238"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#253152",
+        "#1A2238",
+        "#2B395E",
+        "#13192B",
+        "#D92B21",
+        "#F2B830",
+        "#FFF3D9",
+        "#111729",
+        "#101526",
+        "#E63928",
+        "#B81D18"
+      ],
+      "elementCount": 16
+    },
+    {
+      "id": "Ground_Grounded_Shadows",
+      "name": "Ground Grounded Shadows",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 2590
+      },
+      "colors": [
+        "#FFF2D6",
+        "#CCA46E",
+        "#C29862",
+        "#E6C896",
+        "#B58E58",
+        "#8C6434",
+        "#F5DFB8",
+        "#D9B782",
+        "#B88E56",
+        "#8C6635"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Supporting_Culinary_Elements",
+      "name": "Supporting Culinary Elements",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Crispy_Dumplings_Plate",
+        "Soy_Dipping_Dish"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3450,
+        "originY": 2307.24
+      },
+      "colors": [
+        "#1F2430",
+        "#323A4D",
+        "#9E4A10",
+        "#D1A662",
+        "#3B150A",
+        "#592212",
+        "#A65E42",
+        "#FFF5DA",
+        "#E8C688",
+        "#B86B22"
+      ],
+      "elementCount": 16
+    },
+    {
+      "id": "Crispy_Dumplings_Plate",
+      "name": "Crispy Dumplings Plate",
+      "parentId": "Supporting_Culinary_Elements",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Gyoza_Left",
+        "Gyoza_Center",
+        "Gyoza_Right"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2275,
+        "originY": 2307.24
+      },
+      "colors": [
+        "#1F2430",
+        "#323A4D",
+        "#9E4A10",
+        "#D1A662",
+        "#FFF5DA",
+        "#E8C688",
+        "#B86B22"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "Gyoza_Left",
+      "name": "Gyoza Left",
+      "parentId": "Crispy_Dumplings_Plate",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#9E4A10",
+        "#D1A662",
+        "#FFF5DA",
+        "#E8C688",
+        "#B86B22"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Gyoza_Center",
+      "name": "Gyoza Center",
+      "parentId": "Crispy_Dumplings_Plate",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#9E4A10",
+        "#D1A662",
+        "#FFF5DA",
+        "#E8C688",
+        "#B86B22"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Gyoza_Right",
+      "name": "Gyoza Right",
+      "parentId": "Crispy_Dumplings_Plate",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#9E4A10",
+        "#D1A662",
+        "#FFF5DA",
+        "#E8C688",
+        "#B86B22"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Soy_Dipping_Dish",
+      "name": "Soy Dipping Dish",
+      "parentId": "Supporting_Culinary_Elements",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1F2430",
+        "#323A4D",
+        "#3B150A",
+        "#592212",
+        "#A65E42"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Hero_Asian_Ramen_Bowl",
+      "name": "Hero Asian Ramen Bowl",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3511,
+        "originY": 1383.5
+      },
+      "colors": [
+        "#FFF3D9",
+        "#FFE6BD",
+        "#182B1D",
+        "#26422E",
+        "#1F2430",
+        "#F29E3F",
+        "#7A2D12",
+        "#F7D5BA",
+        "#F5E6CC",
+        "#FFFFFF",
+        "#F2790F",
+        "#FFB833",
+        "#FFE699",
+        "#F26B8A",
+        "#27731B",
+        "#9EE87D",
+        "#D49E48",
+        "#FFE2A8",
+        "#D99716",
+        "#FFE680",
+        "#E8A922",
+        "#FFF2A8",
+        "#D49212",
+        "#F7D088",
+        "#F2B830",
+        "#EB9034",
+        "#B04D0E",
+        "#E6A078",
+        "#B5633A",
+        "#DF2F24",
+        "#A81812",
+        "#6B0B08"
+      ],
+      "elementCount": 54
+    },
+    {
+      "id": "Blank_Promo_Framing",
+      "name": "Blank Promo Framing",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Blank_Promo_Banner_09",
+        "Blank_Stamp_Seal_09",
+        "Spark_Left_09"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B0F1C",
+        "#FFF5E0",
+        "#F2B830",
+        "#D92B21",
+        "#FFF3D9",
+        "#F23B2E",
+        "#BD1B15"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "Blank_Promo_Banner_09",
+      "name": "Blank Promo Banner 09",
+      "parentId": "Blank_Promo_Framing",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B0F1C",
+        "#FFF5E0",
+        "#F2B830",
+        "#F23B2E",
+        "#BD1B15"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Blank_Stamp_Seal_09",
+      "name": "Blank Stamp Seal 09",
+      "parentId": "Blank_Promo_Framing",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B0F1C",
+        "#D92B21",
+        "#FFF5E0",
+        "#F2B830"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Spark_Left_09",
+      "name": "Spark Left 09",
+      "parentId": "Blank_Promo_Framing",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F2B830",
+        "#FFF3D9"
+      ],
+      "elementCount": 2
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "Background",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Ground_Grounded_Shadows",
+      "name": "Ground Grounded Shadows",
+      "x": 0,
+      "y": 2180,
+      "width": 5334,
+      "height": 820,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Supporting_Culinary_Elements",
+      "name": "Supporting Culinary Elements",
+      "x": 1985,
+      "y": 2187,
+      "width": 2930,
+      "height": 240,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Crispy_Dumplings_Plate",
+      "name": "Crispy Dumplings Plate",
+      "x": 1985,
+      "y": 2187,
+      "width": 580,
+      "height": 240,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gyoza_Left",
+      "name": "Gyoza Left",
+      "x": 2042,
+      "y": 2215,
+      "width": 213,
+      "height": 135,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gyoza_Center",
+      "name": "Gyoza Center",
+      "x": 2180,
+      "y": 2187,
+      "width": 226,
+      "height": 145,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gyoza_Right",
+      "name": "Gyoza Right",
+      "x": 2310,
+      "y": 2225,
+      "width": 208,
+      "height": 134,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Soy_Dipping_Dish",
+      "name": "Soy Dipping Dish",
+      "x": 4555,
+      "y": 2193,
+      "width": 360,
+      "height": 202,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Asian_Ramen_Bowl",
+      "name": "Hero Asian Ramen Bowl",
+      "x": 2670,
+      "y": 312,
+      "width": 1682,
+      "height": 2143,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Blank_Promo_Framing",
+      "name": "Blank Promo Framing",
+      "x": 150,
+      "y": 275,
+      "width": 4880,
+      "height": 1990,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Blank_Promo_Banner_09",
+      "name": "Blank Promo Banner 09",
+      "x": 150,
+      "y": 1830,
+      "width": 1635,
+      "height": 435,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Blank_Stamp_Seal_09",
+      "name": "Blank Stamp Seal 09",
+      "x": 4505,
+      "y": 275,
+      "width": 525,
+      "height": 525,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Spark_Left_09",
+      "name": "Spark Left 09",
+      "x": 2178,
+      "y": 580,
+      "width": 232,
+      "height": 322,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "Background",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Ground_Grounded_Shadows",
+        "x": 0,
+        "y": 2180,
+        "width": 5334,
+        "height": 820,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2590
+      },
+      {
+        "id": "Supporting_Culinary_Elements",
+        "x": 1985,
+        "y": 2187,
+        "width": 2930,
+        "height": 240,
+        "right": 4915,
+        "bottom": 2427,
+        "cx": 3450,
+        "cy": 2307
+      },
+      {
+        "id": "Crispy_Dumplings_Plate",
+        "x": 1985,
+        "y": 2187,
+        "width": 580,
+        "height": 240,
+        "right": 2565,
+        "bottom": 2427,
+        "cx": 2275,
+        "cy": 2307
+      },
+      {
+        "id": "Gyoza_Left",
+        "x": 2042,
+        "y": 2215,
+        "width": 213,
+        "height": 135,
+        "right": 2255,
+        "bottom": 2350,
+        "cx": 2149,
+        "cy": 2283
+      },
+      {
+        "id": "Gyoza_Center",
+        "x": 2180,
+        "y": 2187,
+        "width": 226,
+        "height": 145,
+        "right": 2406,
+        "bottom": 2332,
+        "cx": 2293,
+        "cy": 2260
+      },
+      {
+        "id": "Gyoza_Right",
+        "x": 2310,
+        "y": 2225,
+        "width": 208,
+        "height": 134,
+        "right": 2518,
+        "bottom": 2359,
+        "cx": 2414,
+        "cy": 2292
+      },
+      {
+        "id": "Soy_Dipping_Dish",
+        "x": 4555,
+        "y": 2193,
+        "width": 360,
+        "height": 202,
+        "right": 4915,
+        "bottom": 2395,
+        "cx": 4735,
+        "cy": 2294
+      },
+      {
+        "id": "Hero_Asian_Ramen_Bowl",
+        "x": 2670,
+        "y": 312,
+        "width": 1682,
+        "height": 2143,
+        "right": 4352,
+        "bottom": 2455,
+        "cx": 3511,
+        "cy": 1384
+      },
+      {
+        "id": "Blank_Promo_Framing",
+        "x": 150,
+        "y": 275,
+        "width": 4880,
+        "height": 1990,
+        "right": 5030,
+        "bottom": 2265,
+        "cx": 2590,
+        "cy": 1270
+      },
+      {
+        "id": "Blank_Promo_Banner_09",
+        "x": 150,
+        "y": 1830,
+        "width": 1635,
+        "height": 435,
+        "right": 1785,
+        "bottom": 2265,
+        "cx": 968,
+        "cy": 2048
+      },
+      {
+        "id": "Blank_Stamp_Seal_09",
+        "x": 4505,
+        "y": 275,
+        "width": 525,
+        "height": 525,
+        "right": 5030,
+        "bottom": 800,
+        "cx": 4768,
+        "cy": 538
+      },
+      {
+        "id": "Spark_Left_09",
+        "x": 2178,
+        "y": 580,
+        "width": 232,
+        "height": 322,
+        "right": 2410,
+        "bottom": 902,
+        "cx": 2294,
+        "cy": 741
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Asian_Ramen_Bowl",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.72\") on <path> in Hero_Asian_Ramen_Bowl. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Asian_Ramen_Bowl",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.64\") on <path> in Hero_Asian_Ramen_Bowl. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Asian_Ramen_Bowl",
+        "elementTag": "path",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.7\") on <path> in Hero_Asian_Ramen_Bowl. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Asian_Ramen_Bowl",
+        "elementTag": "ellipse",
+        "elementIndex": 13,
+        "message": "Banned live transparency (opacity=\"0.35\") on <ellipse> in Hero_Asian_Ramen_Bowl. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Asian_Ramen_Bowl",
+        "elementTag": "path",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.65\") on <path> in Hero_Asian_Ramen_Bowl. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "5 critical blockers",
+    "checkedAt": 1796735258025,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 5,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 14,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 14 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"bgIndigo09\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#111729\"/><stop offset=\"55%\" stop-color=\"#1A2238\"/><stop offset=\"100%\" stop-color=\"#101526\"/></linearGradient><radialGradient id=\"sunDisc09\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#E63928\"/><stop offset=\"100%\" stop-color=\"#B81D18\"/></radialGradient><linearGradient id=\"bannerVerm09\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#F23B2E\"/><stop offset=\"100%\" stop-color=\"#BD1B15\"/></linearGradient><linearGradient id=\"bambooTop09\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F5DFB8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D9B782\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"bambooEdge09\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#B88E56\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#8C6635\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"bowlGrad09\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#DF2F24\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#A81812\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#6B0B08\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"brothGrad09\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#EB9034\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B04D0E\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"noodleGrad09\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#FFF0A0\" stop-opacity=\"1\"/><stop offset=\"58%\" stop-color=\"#F7C545\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D49212\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"chashuGrad09\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#E6A078\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B5633A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"gyozaGrad09\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFF5DA\" stop-opacity=\"1\"/><stop offset=\"62%\" stop-color=\"#E8C688\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B86B22\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"Background\" data-name=\"Background\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#1A2238\"/>\n  </g>\n<g id=\"Backdrop_Atmosphere\" data-name=\"Backdrop Atmosphere\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#bgIndigo09)\"/><circle cx=\"3480\" cy=\"1380\" r=\"1080\" fill=\"url(#sunDisc09)\"/><circle cx=\"2420\" cy=\"2180\" r=\"560\" fill=\"#253152\"/><circle cx=\"2420\" cy=\"2180\" r=\"440\" fill=\"#1A2238\"/><circle cx=\"2420\" cy=\"2180\" r=\"320\" fill=\"#253152\"/><circle cx=\"3480\" cy=\"2180\" r=\"560\" fill=\"#2B395E\"/><circle cx=\"3480\" cy=\"2180\" r=\"440\" fill=\"#1A2238\"/><circle cx=\"3480\" cy=\"2180\" r=\"320\" fill=\"#2B395E\"/><circle cx=\"4540\" cy=\"2180\" r=\"560\" fill=\"#253152\"/><circle cx=\"4540\" cy=\"2180\" r=\"440\" fill=\"#1A2238\"/><circle cx=\"4540\" cy=\"2180\" r=\"320\" fill=\"#253152\"/><polygon points=\"0,0 2060,0 1760,2180 0,2180\" fill=\"#13192B\"/><polygon points=\"2060,0 2120,0 1820,2180 1760,2180\" fill=\"#D92B21\"/><polygon points=\"2120,0 2158,0 1858,2180 1820,2180\" fill=\"#F2B830\"/><polygon points=\"0,0 460,0 0,400\" fill=\"#D92B21\"/><polygon points=\"0,0 270,0 0,235\" fill=\"#FFF3D9\"/></g><g id=\"Ground_Grounded_Shadows\" data-name=\"Ground Grounded Shadows\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"2590\"><rect x=\"0\" y=\"2180\" width=\"5334\" height=\"560\" fill=\"url(#bambooTop09)\"/><rect x=\"0\" y=\"2180\" width=\"5334\" height=\"22\" fill=\"#FFF2D6\"/><rect x=\"0\" y=\"2370\" width=\"5334\" height=\"10\" fill=\"#CCA46E\"/><rect x=\"0\" y=\"2555\" width=\"5334\" height=\"10\" fill=\"#C29862\"/><rect x=\"0\" y=\"2740\" width=\"5334\" height=\"260\" fill=\"url(#bambooEdge09)\"/><rect x=\"0\" y=\"2740\" width=\"5334\" height=\"16\" fill=\"#E6C896\"/><ellipse cx=\"3480\" cy=\"2424\" rx=\"730\" ry=\"112\" fill=\"#B58E58\"/><ellipse cx=\"3480\" cy=\"2410\" rx=\"600\" ry=\"82\" fill=\"#8C6434\"/><ellipse cx=\"2275\" cy=\"2394\" rx=\"305\" ry=\"58\" fill=\"#B58E58\"/><ellipse cx=\"2275\" cy=\"2384\" rx=\"250\" ry=\"42\" fill=\"#8C6434\"/><ellipse cx=\"4735\" cy=\"2394\" rx=\"212\" ry=\"48\" fill=\"#B58E58\"/><ellipse cx=\"4735\" cy=\"2384\" rx=\"168\" ry=\"34\" fill=\"#8C6434\"/></g><g id=\"Supporting_Culinary_Elements\" data-name=\"Supporting Culinary Elements\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3450\" data-vm-oy=\"2307.24\"><g id=\"Crispy_Dumplings_Plate\" data-name=\"Crispy Dumplings Plate\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2275\" data-vm-oy=\"2307.24\"><ellipse cx=\"2275\" cy=\"2355\" rx=\"290\" ry=\"72\" fill=\"#1F2430\"/><ellipse cx=\"2275\" cy=\"2342\" rx=\"265\" ry=\"58\" fill=\"#323A4D\"/><g id=\"Gyoza_Left\" data-name=\"Gyoza Left\"><path d=\"M 2042,2328 C 2042,2262 2088,2222 2142,2216 C 2195,2210 2258,2252 2255,2324 C 2235,2356 2078,2362 2042,2328 Z\" fill=\"url(#gyozaGrad09)\"/><path d=\"M 2068,2332 C 2112,2352 2192,2352 2232,2330 C 2212,2306 2092,2306 2068,2332 Z\" fill=\"#9E4A10\"/><path d=\"M 2088,2248 Q 2108,2268 2114,2296 M 2138,2232 Q 2148,2258 2152,2292 M 2188,2242 Q 2192,2268 2190,2295\" fill=\"none\" stroke=\"#D1A662\" stroke-width=\"7\" stroke-linecap=\"round\"/></g><g id=\"Gyoza_Center\" data-name=\"Gyoza Center\"><path d=\"M 2180,2308 C 2180,2238 2230,2194 2288,2188 C 2346,2182 2412,2228 2406,2304 C 2384,2338 2216,2344 2180,2308 Z\" fill=\"url(#gyozaGrad09)\"/><path d=\"M 2208,2312 C 2254,2332 2338,2332 2380,2310 C 2358,2284 2234,2284 2208,2312 Z\" fill=\"#9E4A10\"/><path d=\"M 2228,2222 Q 2248,2244 2254,2274 M 2282,2206 Q 2292,2234 2296,2270 M 2336,2216 Q 2340,2244 2338,2272\" fill=\"none\" stroke=\"#D1A662\" stroke-width=\"7\" stroke-linecap=\"round\"/></g><g id=\"Gyoza_Right\" data-name=\"Gyoza Right\"><path d=\"M 2310,2338 C 2310,2272 2356,2232 2410,2226 C 2462,2220 2522,2262 2518,2334 C 2498,2364 2346,2370 2310,2338 Z\" fill=\"url(#gyozaGrad09)\"/><path d=\"M 2336,2342 C 2380,2360 2458,2360 2496,2340 C 2476,2316 2360,2316 2336,2342 Z\" fill=\"#9E4A10\"/><path d=\"M 2356,2256 Q 2376,2276 2382,2304 M 2406,2242 Q 2416,2268 2420,2300 M 2454,2252 Q 2458,2276 2456,2302\" fill=\"none\" stroke=\"#D1A662\" stroke-width=\"7\" stroke-linecap=\"round\"/></g></g><g id=\"Soy_Dipping_Dish\" data-name=\"Soy Dipping Dish\"><path d=\"M 4555,2245 L 4915,2245 L 4875,2375 Q 4735,2415 4595,2375 Z\" fill=\"#1F2430\"/><ellipse cx=\"4735\" cy=\"2245\" rx=\"180\" ry=\"52\" fill=\"#323A4D\"/><ellipse cx=\"4735\" cy=\"2245\" rx=\"152\" ry=\"38\" fill=\"#3B150A\"/><ellipse cx=\"4722\" cy=\"2240\" rx=\"115\" ry=\"22\" fill=\"#592212\"/><path d=\"M 4645,2234 Q 4698,2222 4748,2232 Q 4702,2242 4645,2234 Z\" fill=\"#A65E42\"/></g></g><g id=\"Hero_Asian_Ramen_Bowl\" data-name=\"Hero Asian Ramen Bowl\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3511\" data-vm-oy=\"1383.5\"><path d=\"M 3055,855 C 2998,745 3085,635 3045,515 C 3015,435 3058,365 3085,335 C 3062,405 3095,465 3110,535 C 3132,645 3048,745 3095,845 Z\" fill=\"#FFF3D9\" opacity=\"0.72\"/><path d=\"M 3268,802 C 3218,698 3298,595 3262,482 C 3238,408 3275,342 3298,312 C 3278,378 3308,435 3322,502 C 3342,605 3265,698 3305,795 Z\" fill=\"#FFE6BD\" opacity=\"0.64\"/><path d=\"M 3902,855 C 3845,745 3932,635 3892,515 C 3862,435 3905,365 3932,335 C 3908,405 3942,465 3958,535 C 3978,645 3895,745 3942,845 Z\" fill=\"#FFF3D9\" opacity=\"0.7\"/><polygon points=\"2895,1275 3210,1115 3298,1475 2978,1610\" fill=\"#182B1D\"/><polygon points=\"2930,1284 3190,1152 3262,1448 3004,1562\" fill=\"#26422E\"/><line x1=\"2975\" y1=\"1332\" x2=\"3205\" y2=\"1220\" stroke=\"#182B1D\" stroke-width=\"6\"/><line x1=\"2995\" y1=\"1410\" x2=\"3225\" y2=\"1298\" stroke=\"#182B1D\" stroke-width=\"6\"/><polygon points=\"3750,1115 4065,1275 3982,1610 3662,1475\" fill=\"#182B1D\"/><polygon points=\"3770,1152 4030,1284 3956,1562 3698,1448\" fill=\"#26422E\"/><line x1=\"3755\" y1=\"1220\" x2=\"3985\" y2=\"1332\" stroke=\"#182B1D\" stroke-width=\"6\"/><line x1=\"3735\" y1=\"1298\" x2=\"3965\" y2=\"1410\" stroke=\"#182B1D\" stroke-width=\"6\"/><ellipse cx=\"3480\" cy=\"1595\" rx=\"810\" ry=\"225\" fill=\"#1F2430\"/><ellipse cx=\"3480\" cy=\"1595\" rx=\"760\" ry=\"195\" fill=\"url(#brothGrad09)\"/><ellipse cx=\"3480\" cy=\"1615\" rx=\"680\" ry=\"152\" fill=\"#F29E3F\" opacity=\"0.35\"/><ellipse cx=\"3695\" cy=\"1505\" rx=\"165\" ry=\"96\" fill=\"#7A2D12\"/><ellipse cx=\"3695\" cy=\"1505\" rx=\"146\" ry=\"82\" fill=\"url(#chashuGrad09)\"/><path d=\"M 3585,1505 C 3625,1468 3755,1468 3795,1505 C 3755,1528 3625,1528 3585,1505 Z\" fill=\"#F7D5BA\" opacity=\"0.65\"/><ellipse cx=\"3075\" cy=\"1565\" rx=\"145\" ry=\"95\" fill=\"#F5E6CC\"/><ellipse cx=\"3075\" cy=\"1565\" rx=\"124\" ry=\"78\" fill=\"#FFFFFF\"/><ellipse cx=\"3075\" cy=\"1565\" rx=\"70\" ry=\"45\" fill=\"#F2790F\"/><ellipse cx=\"3064\" cy=\"1556\" rx=\"48\" ry=\"28\" fill=\"#FFB833\"/><ellipse cx=\"3052\" cy=\"1548\" rx=\"18\" ry=\"10\" fill=\"#FFE699\"/><ellipse cx=\"3905\" cy=\"1580\" rx=\"142\" ry=\"92\" fill=\"#F5E6CC\"/><ellipse cx=\"3905\" cy=\"1580\" rx=\"120\" ry=\"75\" fill=\"#FFFFFF\"/><ellipse cx=\"3905\" cy=\"1580\" rx=\"68\" ry=\"44\" fill=\"#F2790F\"/><ellipse cx=\"3894\" cy=\"1572\" rx=\"46\" ry=\"27\" fill=\"#FFB833\"/><ellipse cx=\"3882\" cy=\"1564\" rx=\"16\" ry=\"9\" fill=\"#FFE699\"/><path d=\"M 3172,1678 C 3162,1648 3185,1624 3222,1622 C 3255,1608 3298,1610 3328,1626 C 3366,1628 3386,1654 3374,1682 C 3362,1712 3322,1725 3274,1722 C 3222,1725 3182,1708 3172,1678 Z\" fill=\"#FFFFFF\"/><path d=\"M 3228,1668 C 3238,1642 3302,1642 3312,1668 C 3302,1694 3248,1694 3248,1672 C 3248,1658 3284,1658 3284,1672\" fill=\"none\" stroke=\"#F26B8A\" stroke-width=\"14\" stroke-linecap=\"round\"/><circle cx=\"3665\" cy=\"1665\" r=\"34\" fill=\"#27731B\"/><circle cx=\"3665\" cy=\"1665\" r=\"18\" fill=\"#9EE87D\"/><circle cx=\"3755\" cy=\"1698\" r=\"30\" fill=\"#27731B\"/><circle cx=\"3755\" cy=\"1698\" r=\"15\" fill=\"#9EE87D\"/><circle cx=\"3595\" cy=\"1712\" r=\"24\" fill=\"#27731B\"/><circle cx=\"3595\" cy=\"1712\" r=\"12\" fill=\"#9EE87D\"/><polygon points=\"3255,955 4325,755 4338,792 3265,998\" fill=\"#D49E48\"/><polygon points=\"3255,955 4325,755 4331,772 3260,975\" fill=\"#FFE2A8\"/><path d=\"M 3320,1655 C 3295,1495 3358,1375 3340,1215 C 3325,1105 3355,1015 3380,958\" fill=\"none\" stroke=\"#D99716\" stroke-width=\"32\" stroke-linecap=\"round\"/><path d=\"M 3320,1655 C 3295,1495 3358,1375 3340,1215 C 3325,1105 3355,1015 3380,958\" fill=\"none\" stroke=\"#FFE680\" stroke-width=\"16\" stroke-linecap=\"round\"/><path d=\"M 3392,1675 C 3420,1515 3365,1375 3405,1215 C 3432,1105 3415,1015 3438,948\" fill=\"none\" stroke=\"#E8A922\" stroke-width=\"34\" stroke-linecap=\"round\"/><path d=\"M 3392,1675 C 3420,1515 3365,1375 3405,1215 C 3432,1105 3415,1015 3438,948\" fill=\"none\" stroke=\"#FFF2A8\" stroke-width=\"16\" stroke-linecap=\"round\"/><path d=\"M 3478,1682 C 3452,1515 3512,1365 3482,1205 C 3465,1095 3495,1005 3508,938\" fill=\"none\" stroke=\"#D99716\" stroke-width=\"34\" stroke-linecap=\"round\"/><path d=\"M 3478,1682 C 3452,1515 3512,1365 3482,1205 C 3465,1095 3495,1005 3508,938\" fill=\"none\" stroke=\"#FFE680\" stroke-width=\"16\" stroke-linecap=\"round\"/><path d=\"M 3558,1668 C 3592,1505 3538,1365 3572,1205 C 3595,1095 3568,1000 3585,926\" fill=\"none\" stroke=\"#E8A922\" stroke-width=\"32\" stroke-linecap=\"round\"/><path d=\"M 3558,1668 C 3592,1505 3538,1365 3572,1205 C 3595,1095 3568,1000 3585,926\" fill=\"none\" stroke=\"#FFF2A8\" stroke-width=\"15\" stroke-linecap=\"round\"/><path d=\"M 3628,1648 C 3605,1495 3655,1365 3628,1210 C 3612,1105 3638,1005 3648,918\" fill=\"none\" stroke=\"#D49212\" stroke-width=\"28\" stroke-linecap=\"round\"/><path d=\"M 3628,1648 C 3605,1495 3655,1365 3628,1210 C 3612,1105 3638,1005 3648,918\" fill=\"none\" stroke=\"#FFE680\" stroke-width=\"13\" stroke-linecap=\"round\"/><polygon points=\"3265,1015 4345,865 4352,902 3272,1055\" fill=\"#D49E48\"/><polygon points=\"3265,1015 4345,865 4348,882 3268,1034\" fill=\"#F7D088\"/><path d=\"M 3435,968 C 3465,935 3535,932 3562,962 C 3568,988 3555,1035 3532,1072\" fill=\"none\" stroke=\"#FFE680\" stroke-width=\"26\" stroke-linecap=\"round\"/><path d=\"M 2670,1595 C 2670,1715 3030,1815 3480,1815 C 3930,1815 4290,1715 4290,1595 L 4240,1925 C 4175,2195 3875,2355 3480,2355 C 3085,2355 2785,2195 2720,1925 Z\" fill=\"url(#bowlGrad09)\"/><path d=\"M 3145,2315 L 3815,2315 L 3785,2415 C 3770,2440 3645,2455 3480,2455 C 3315,2455 3190,2440 3175,2415 Z\" fill=\"#1F2430\"/><path d=\"M 2670,1595 C 2670,1715 3030,1815 3480,1815 C 3930,1815 4290,1715 4290,1595 L 4282,1645 C 4255,1760 3910,1855 3480,1855 C 3050,1855 2705,1760 2678,1645 Z\" fill=\"#F2B830\"/><path d=\"M 2785,1875 C 2965,1965 3215,2005 3480,2005 C 3745,2005 3995,1965 4175,1875 L 4155,1945 C 3985,2030 3740,2070 3480,2070 C 3220,2070 2975,2030 2805,1945 Z\" fill=\"#1F2430\"/></g><g id=\"Blank_Promo_Framing\" data-name=\"Blank Promo Framing\" data-vm-group=\"true\"><g id=\"Blank_Promo_Banner_09\" data-name=\"Blank Promo Banner 09\"><polygon points=\"220,1955 1785,1855 1735,2165 170,2265\" fill=\"#0B0F1C\"/><polygon points=\"200,1930 1765,1830 1715,2140 150,2240\" fill=\"url(#bannerVerm09)\"/><polygon points=\"235,1965 1720,1870 1680,2108 195,2203\" fill=\"#FFF5E0\"/><polygon points=\"200,1930 295,1924 245,2234 150,2240\" fill=\"#F2B830\"/></g><g id=\"Blank_Stamp_Seal_09\" data-name=\"Blank Stamp Seal 09\"><circle cx=\"4775\" cy=\"545\" r=\"255\" fill=\"#0B0F1C\"/><circle cx=\"4760\" cy=\"530\" r=\"255\" fill=\"#D92B21\"/><circle cx=\"4760\" cy=\"530\" r=\"222\" fill=\"#FFF5E0\"/><circle cx=\"4760\" cy=\"530\" r=\"192\" fill=\"none\" stroke=\"#D92B21\" stroke-width=\"14\"/><circle cx=\"4760\" cy=\"530\" r=\"164\" fill=\"none\" stroke=\"#F2B830\" stroke-width=\"7\" stroke-dasharray=\"16 12\"/></g><g id=\"Spark_Left_09\" data-name=\"Spark Left 09\"><polygon points=\"2320,580 2345,645 2410,670 2345,695 2320,760 2295,695 2230,670 2295,645\" fill=\"#F2B830\"/><circle cx=\"2200\" cy=\"880\" r=\"22\" fill=\"#FFF3D9\"/></g></g></svg>",
+  "totalSvgChars": 13497,
+  "svgTruncated": false
+}

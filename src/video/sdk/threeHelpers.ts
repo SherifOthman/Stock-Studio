@@ -1,14 +1,23 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { Line2 } from 'three/examples/jsm/lines/Line2.js';
+import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { seededRandom } from './mathAndMotion';
+import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { color as colorHelper, seededRandom, tileableNoise2D } from './mathAndMotion';
 import type {
   MaterialPresetName,
+  ProceduralTextureKind,
+  ShaderBackdropPreset,
   StudioRigPreset,
   VideoBloomConfig,
   VideoGradeConfig,
+  VideoPostProcessingConfig,
   VideoSdkBackgroundMode,
 } from './types';
 
@@ -120,7 +129,7 @@ interface StudioPanelSpec {
 }
 
 const STUDIO_RIG_SPECS: Record<
-  StudioRigPreset,
+  Exclude<StudioRigPreset, 'neutral-studio'>,
   {
     bg: number;
     panels: StudioPanelSpec[];
@@ -128,80 +137,99 @@ const STUDIO_RIG_SPECS: Record<
   }
 > = {
   'luxury-dark': {
-    bg: 0x030815,
+    bg: 0x050914,
     panels: [
-      { color: 0xffe0ad, intensity: 4.0, pos: [-8, 6.5, 6], scale: [9, 6, 1], rot: [0.45, 0.65, 0] },
-      { color: 0x52dcff, intensity: 4.5, pos: [8.5, 4.5, -5.5], scale: [10, 4.5, 1], rot: [0.35, -0.85, 0] },
-      { color: 0xf5f9ff, intensity: 3.4, pos: [0, 9.5, 2], scale: [12, 2.2, 1], rot: [Math.PI * 0.45, 0, 0] },
-      { color: 0x1648b8, intensity: 1.8, pos: [0, -8, 3], scale: [14, 10, 1], rot: [-Math.PI * 0.42, 0, 0] },
-      { color: 0xffbe66, intensity: 2.3, pos: [-6, -2.5, -8], scale: [7, 5, 1], rot: [0, 0.55, 0] },
+      { color: 0xffe7c2, intensity: 3.4, pos: [-8, 6.5, 6], scale: [9, 6, 1], rot: [0.45, 0.65, 0] },
+      { color: 0xdbe6f5, intensity: 1.4, pos: [8.5, 4.5, -5.5], scale: [10, 4.5, 1], rot: [0.35, -0.85, 0] },
+      { color: 0xf5f9ff, intensity: 2.8, pos: [0, 9.5, 2], scale: [12, 2.5, 1], rot: [Math.PI * 0.45, 0, 0] },
+      { color: 0x1b3460, intensity: 1.1, pos: [0, -8, 3], scale: [14, 10, 1], rot: [-Math.PI * 0.42, 0, 0] },
+      { color: 0xffc880, intensity: 1.9, pos: [-6, -2.5, -8], scale: [7, 5, 1], rot: [0, 0.55, 0] },
     ],
     lights: [
-      { color: 0xffe4b8, intensity: 2.3, pos: [-5.5, 6.0, 5.5] },
-      { color: 0x5ae0ff, intensity: 2.5, pos: [6.0, 3.5, -5.0] },
-      { color: 0x1e56cc, intensity: 1.15, pos: [1.5, -5.0, 4.0] },
+      { color: 0xffe8c6, intensity: 2.1, pos: [-5.5, 6.0, 5.5] },
+      { color: 0xc8d8ee, intensity: 0.85, pos: [6.0, 3.5, -5.0] },
+      { color: 0x223e75, intensity: 0.7, pos: [1.5, -5.0, 4.0] },
     ],
   },
   'clean-white': {
     bg: 0xeaf0f8,
     panels: [
-      { color: 0xffffff, intensity: 3.6, pos: [0, 9, 4], scale: [14, 8, 1], rot: [Math.PI * 0.42, 0, 0] },
-      { color: 0xdbeafe, intensity: 2.8, pos: [-9, 4, 2], scale: [8, 8, 1], rot: [0, Math.PI * 0.45, 0] },
-      { color: 0xfef3c7, intensity: 2.5, pos: [9, 3, -2], scale: [8, 8, 1], rot: [0, -Math.PI * 0.45, 0] },
+      { color: 0xffffff, intensity: 3.0, pos: [0, 9, 4], scale: [14, 8, 1], rot: [Math.PI * 0.42, 0, 0] },
+      { color: 0xe2ecfb, intensity: 2.2, pos: [-9, 4, 2], scale: [8, 8, 1], rot: [0, Math.PI * 0.45, 0] },
+      { color: 0xfef5dc, intensity: 2.0, pos: [9, 3, -2], scale: [8, 8, 1], rot: [0, -Math.PI * 0.45, 0] },
     ],
     lights: [
-      { color: 0xffffff, intensity: 2.2, pos: [-4, 8, 6] },
-      { color: 0xdbeafe, intensity: 1.4, pos: [6, 3, -4] },
-      { color: 0xfef3c7, intensity: 0.9, pos: [0, -4, 4] },
+      { color: 0xffffff, intensity: 1.85, pos: [-4, 8, 6] },
+      { color: 0xdbeafe, intensity: 1.1, pos: [6, 3, -4] },
+      { color: 0xfef3c7, intensity: 0.75, pos: [0, -4, 4] },
     ],
   },
   'golden-hour': {
     bg: 0x120904,
     panels: [
-      { color: 0xffb347, intensity: 4.6, pos: [-8, 5, 6], scale: [10, 6, 1], rot: [0.3, 0.7, 0] },
-      { color: 0xffe7b8, intensity: 3.2, pos: [0, 9, 2], scale: [12, 3, 1], rot: [Math.PI * 0.45, 0, 0] },
-      { color: 0x4f6d9a, intensity: 2.0, pos: [8, 4, -6], scale: [10, 5, 1], rot: [0.25, -0.8, 0] },
+      { color: 0xffbe6b, intensity: 3.4, pos: [-8, 5, 6], scale: [10, 6, 1], rot: [0.3, 0.7, 0] },
+      { color: 0xffe9c7, intensity: 2.6, pos: [0, 9, 2], scale: [12, 3, 1], rot: [Math.PI * 0.45, 0, 0] },
+      { color: 0x7a8ca8, intensity: 1.4, pos: [8, 4, -6], scale: [10, 5, 1], rot: [0.25, -0.8, 0] },
     ],
     lights: [
-      { color: 0xffbe6b, intensity: 2.6, pos: [-6, 5, 5] },
-      { color: 0xff8c42, intensity: 1.6, pos: [5, 2, -5] },
-      { color: 0x3b5998, intensity: 0.9, pos: [0, -5, 4] },
+      { color: 0xffc67d, intensity: 2.1, pos: [-6, 5, 5] },
+      { color: 0xffa65e, intensity: 1.15, pos: [5, 2, -5] },
+      { color: 0x5c7299, intensity: 0.7, pos: [0, -5, 4] },
     ],
   },
   'cyber-cyan': {
     bg: 0x020814,
     panels: [
-      { color: 0x22d3ee, intensity: 4.8, pos: [7, 6, 5], scale: [10, 5, 1], rot: [0.3, -0.6, 0] },
-      { color: 0x38bdf8, intensity: 3.5, pos: [-8, 4, -4], scale: [10, 4, 1], rot: [0.2, 0.7, 0] },
-      { color: 0xf59e0b, intensity: 2.6, pos: [-6, -3, 6], scale: [8, 4, 1], rot: [-0.3, 0.6, 0] },
+      { color: 0x38bdf8, intensity: 3.4, pos: [7, 6, 5], scale: [10, 5, 1], rot: [0.3, -0.6, 0] },
+      { color: 0x60a5fa, intensity: 2.4, pos: [-8, 4, -4], scale: [10, 4, 1], rot: [0.2, 0.7, 0] },
+      { color: 0xf5b041, intensity: 1.8, pos: [-6, -3, 6], scale: [8, 4, 1], rot: [-0.3, 0.6, 0] },
     ],
     lights: [
-      { color: 0x38bdf8, intensity: 2.5, pos: [6, 6, 5] },
-      { color: 0xfbbf24, intensity: 1.8, pos: [-6, 2, 4] },
-      { color: 0x1d4ed8, intensity: 1.2, pos: [0, -5, -4] },
+      { color: 0x38bdf8, intensity: 1.9, pos: [6, 6, 5] },
+      { color: 0xfbbf24, intensity: 1.25, pos: [-6, 2, 4] },
+      { color: 0x2563eb, intensity: 0.9, pos: [0, -5, -4] },
     ],
   },
   'editorial-neutral': {
     bg: 0x14171f,
     panels: [
-      { color: 0xf8fafc, intensity: 3.8, pos: [-7, 7, 5], scale: [9, 7, 1], rot: [0.4, 0.6, 0] },
-      { color: 0xcbd5e1, intensity: 2.8, pos: [8, 4, -4], scale: [9, 6, 1], rot: [0.3, -0.8, 0] },
-      { color: 0x64748b, intensity: 1.4, pos: [0, -7, 3], scale: [12, 8, 1], rot: [-Math.PI * 0.42, 0, 0] },
+      { color: 0xf8fafc, intensity: 3.1, pos: [-7, 7, 5], scale: [9, 7, 1], rot: [0.4, 0.6, 0] },
+      { color: 0xcbd5e1, intensity: 2.1, pos: [8, 4, -4], scale: [9, 6, 1], rot: [0.3, -0.8, 0] },
+      { color: 0x64748b, intensity: 1.1, pos: [0, -7, 3], scale: [12, 8, 1], rot: [-Math.PI * 0.42, 0, 0] },
     ],
     lights: [
-      { color: 0xf8fafc, intensity: 2.1, pos: [-5, 7, 6] },
-      { color: 0x94a3b8, intensity: 1.4, pos: [6, 3, -5] },
+      { color: 0xf8fafc, intensity: 1.85, pos: [-5, 7, 6] },
+      { color: 0x94a3b8, intensity: 1.1, pos: [6, 3, -5] },
     ],
   },
 };
 
-/** Build a procedural PMREM studio environment + matching 3-point lighting rig. */
+/** Build a calibrated procedural PMREM studio environment + matching 3-point lighting rig. */
 export function buildStudioLightingRig(
   renderer: THREE.WebGLRenderer,
   scene: THREE.Scene,
   preset: StudioRigPreset = 'luxury-dark',
   tracker?: ThreeResourceTracker
 ): { envRT: THREE.WebGLRenderTarget; lights: THREE.DirectionalLight[] } {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+
+  if (preset === 'neutral-studio') {
+    const roomEnv = new RoomEnvironment();
+    const envRT = pmrem.fromScene(roomEnv, 0.04);
+    roomEnv.dispose();
+    pmrem.dispose();
+    scene.environment = envRT.texture;
+    tracker?.track(envRT);
+
+    const key = new THREE.DirectionalLight(0xfffaf0, 1.8);
+    key.position.set(-5, 7, 6);
+    const fill = new THREE.DirectionalLight(0xe2e8f0, 0.95);
+    fill.position.set(6, 3, -5);
+    scene.add(key, fill);
+    return { envRT, lights: [key, fill] };
+  }
+
   const spec = STUDIO_RIG_SPECS[preset] ?? STUDIO_RIG_SPECS['luxury-dark'];
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color(spec.bg);
@@ -221,9 +249,7 @@ export function buildStudioLightingRig(
     tempDisposables.push({ geometry: geo, material: mat });
   }
 
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  pmrem.compileEquirectangularShader();
-  const envRT = pmrem.fromScene(envScene, 0.035);
+  const envRT = pmrem.fromScene(envScene, 0.04);
   pmrem.dispose();
 
   for (const item of tempDisposables) {
@@ -277,6 +303,10 @@ export function createBrushedMetalTexture(
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
   tex.repeat.set(6, 1);
   tracker?.track(tex);
   return tex;
@@ -516,27 +546,52 @@ export function createStudioPostPipeline(params: {
   backgroundMode: VideoSdkBackgroundMode;
   bloom?: VideoBloomConfig;
   grade?: VideoGradeConfig;
+  postProcessing?: VideoPostProcessingConfig;
   backdrop?: THREE.Object3D | null;
 }): StudioPostPipeline {
-  const { renderer, scene, camera, width, height, backgroundMode, bloom, grade, backdrop } = params;
+  const { renderer, scene, camera, width, height, backgroundMode, bloom, grade, postProcessing, backdrop } = params;
 
   if (backdrop) {
     backdrop.visible = backgroundMode === 'studio';
   }
 
-  // Strict Alpha-Safe (transparent) & Chroma-Safe (greenscreen) direct path
-  if (backgroundMode === 'transparent' || backgroundMode === 'greenscreen') {
+  const ppDisabled =
+    postProcessing === false ||
+    (postProcessing !== undefined && postProcessing.enabled === false);
+
+  const effectiveGrade: VideoGradeConfig | false | undefined =
+    postProcessing && typeof postProcessing === 'object' && postProcessing.grade !== undefined
+      ? postProcessing.grade === false
+        ? false
+        : { ...grade, ...postProcessing.grade }
+      : grade;
+
+  const effectiveBloom: VideoBloomConfig | false | undefined =
+    postProcessing && typeof postProcessing === 'object' && postProcessing.bloom !== undefined
+      ? postProcessing.bloom === false
+        ? false
+        : { ...bloom, ...postProcessing.bloom }
+      : bloom;
+
+  // Strict Alpha-Safe (transparent), Chroma-Safe (greenscreen), OR explicit postProcessing: false direct path
+  if (backgroundMode === 'transparent' || backgroundMode === 'greenscreen' || ppDisabled) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = grade?.exposure ?? 1.0;
+    renderer.toneMappingExposure =
+      effectiveGrade && typeof effectiveGrade === 'object' ? (effectiveGrade.exposure ?? 1.0) : 1.0;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     if (backgroundMode === 'transparent') {
       scene.background = null;
       renderer.setClearColor(0x000000, 0);
-    } else {
+    } else if (backgroundMode === 'greenscreen') {
       // Exact sRGB #00FF00 chroma key background rendered cleanly without tone-mapping distortion
       scene.background = null;
       renderer.setClearColor(0x00ff00, 1);
+    } else if (backgroundMode === 'black') {
+      scene.background = new THREE.Color(0x000000);
+      renderer.setClearColor(0x000000, 1);
+    } else {
+      renderer.setClearColor(0x020612, 1);
     }
 
     return {
@@ -575,23 +630,33 @@ export function createStudioPostPipeline(params: {
   composer.setSize(width, height);
   composer.addPass(new RenderPass(scene, camera));
 
-  const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(width, height),
-    bloom?.strength ?? 0.34,
-    bloom?.radius ?? 0.58,
-    bloom?.threshold ?? 0.78
-  );
-  composer.addPass(bloomPass);
+  const bloomEnabled =
+    effectiveBloom !== false && (effectiveBloom?.enabled ?? true);
+  let bloomPass: UnrealBloomPass | null = null;
+  if (bloomEnabled) {
+    const cfgBloom = typeof effectiveBloom === 'object' ? effectiveBloom : {};
+    bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(width, height),
+      cfgBloom.strength ?? 0.24,
+      cfgBloom.radius ?? 0.38,
+      cfgBloom.threshold ?? 0.92
+    );
+    composer.addPass(bloomPass);
+  }
 
-  const gradePass = new ShaderPass(CINEMATIC_GRADE_SHADER);
-  gradePass.uniforms.uResolution.value.set(width, height);
-  gradePass.uniforms.uChromaticAberration.value =
-    backgroundMode === 'black' ? 0 : (grade?.chromaticAberration ?? 0.0007);
-  gradePass.uniforms.uVignetteStrength.value =
-    backgroundMode === 'black' ? 0 : (grade?.vignetteStrength ?? 0.28);
-  gradePass.uniforms.uExposure.value = grade?.exposure ?? 1.0;
-  gradePass.uniforms.uContrast.value = grade?.contrast ?? 1.06;
-  composer.addPass(gradePass);
+  let gradePass: ShaderPass | null = null;
+  if (effectiveGrade !== false) {
+    const cfgGrade = typeof effectiveGrade === 'object' ? effectiveGrade : {};
+    gradePass = new ShaderPass(CINEMATIC_GRADE_SHADER);
+    gradePass.uniforms.uResolution.value.set(width, height);
+    gradePass.uniforms.uChromaticAberration.value =
+      backgroundMode === 'black' ? 0 : (cfgGrade.chromaticAberration ?? 0.0007);
+    gradePass.uniforms.uVignetteStrength.value =
+      backgroundMode === 'black' ? 0 : (cfgGrade.vignetteStrength ?? 0.28);
+    gradePass.uniforms.uExposure.value = cfgGrade.exposure ?? 1.0;
+    gradePass.uniforms.uContrast.value = cfgGrade.contrast ?? 1.06;
+    composer.addPass(gradePass);
+  }
 
   return {
     render() {
@@ -600,14 +665,16 @@ export function createStudioPostPipeline(params: {
     setSize(w: number, h: number) {
       renderer.setSize(w, h, false);
       composer.setSize(w, h);
-      bloomPass.setSize(w, h);
-      gradePass.uniforms.uResolution.value.set(w, h);
+      bloomPass?.setSize(w, h);
+      if (gradePass) {
+        gradePass.uniforms.uResolution.value.set(w, h);
+      }
       camera.aspect = w / Math.max(1, h);
       camera.updateProjectionMatrix();
     },
     dispose() {
       try {
-        bloomPass.dispose();
+        bloomPass?.dispose();
         composer.dispose();
         rt.dispose();
       } catch {
@@ -617,12 +684,550 @@ export function createStudioPostPipeline(params: {
   };
 }
 
+/** Deterministic soft radial glow particle field (`THREE.Points`) with periodic loop animation helper. */
+export function createParticleField(
+  opts: {
+    count?: number;
+    radius?: [number, number, number];
+    size?: number;
+    color?: number;
+    opacity?: number;
+    seed?: number;
+  } = {},
+  tracker?: ThreeResourceTracker
+): { points: THREE.Points; update: (phase: number, driftAmp?: number) => void } {
+  const count = opts.count ?? 140;
+  const rx = opts.radius?.[0] ?? 9;
+  const ry = opts.radius?.[1] ?? 5;
+  const rz = opts.radius?.[2] ?? 8;
+  const rand = seededRandom(opts.seed ?? 8821);
+
+  const positions = new Float32Array(count * 3);
+  const basePositions = new Float32Array(count * 3);
+  const phases = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const x = (rand() * 2 - 1) * rx;
+    const y = (rand() * 2 - 1) * ry;
+    const z = (rand() * 2 - 1) * rz;
+    positions[i * 3] = x;
+    positions[i * 3 + 1] = y;
+    positions[i * 3 + 2] = z;
+    basePositions[i * 3] = x;
+    basePositions[i * 3 + 1] = y;
+    basePositions[i * 3 + 2] = z;
+    phases[i] = rand() * Math.PI * 2;
+  }
+
+  const spriteCanvas = document.createElement('canvas');
+  spriteCanvas.width = 64;
+  spriteCanvas.height = 64;
+  const sctx = spriteCanvas.getContext('2d');
+  if (sctx) {
+    const grad = sctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.35, 'rgba(255,255,255,0.65)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    sctx.fillStyle = grad;
+    sctx.fillRect(0, 0, 64, 64);
+  }
+  const spriteTex = new THREE.CanvasTexture(spriteCanvas);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({
+    color: opts.color ?? 0xfde68a,
+    size: opts.size ?? 0.14,
+    map: spriteTex,
+    transparent: true,
+    opacity: opts.opacity ?? 0.72,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    sizeAttenuation: true,
+  });
+
+  const points = new THREE.Points(geo, mat);
+  tracker?.track(points);
+  tracker?.track(spriteTex);
+
+  return {
+    points,
+    update(phase: number, driftAmp = 0.25) {
+      const attr = geo.getAttribute('position') as THREE.BufferAttribute;
+      const arr = attr.array as Float32Array;
+      for (let i = 0; i < count; i++) {
+        const p = phase + phases[i];
+        arr[i * 3] = basePositions[i * 3] + Math.sin(p) * driftAmp;
+        arr[i * 3 + 1] = basePositions[i * 3 + 1] + Math.cos(p * 1.0) * driftAmp * 0.7;
+        arr[i * 3 + 2] = basePositions[i * 3 + 2] + Math.sin(p + 1.1) * driftAmp * 0.5;
+      }
+      attr.needsUpdate = true;
+    },
+  };
+}
+
+function heightFieldToNormalDataUrlCanvas(
+  size: number,
+  sampleHeight: (x: number, y: number) => number,
+  strength = 1.6
+): HTMLCanvasElement {
+  const heights = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      heights[y * size + x] = sampleHeight(x, y);
+    }
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const img = ctx.createImageData(size, size);
+    const data = img.data;
+    const at = (x: number, y: number) =>
+      heights[((y + size) % size) * size + ((x + size) % size)];
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        // Smooth 3x3 Sobel normal derivation (eliminates harsh 1px aliasing)
+        const tl = at(x - 1, y - 1);
+        const t = at(x, y - 1);
+        const tr = at(x + 1, y - 1);
+        const l = at(x - 1, y);
+        const r = at(x + 1, y);
+        const bl = at(x - 1, y + 1);
+        const b = at(x, y + 1);
+        const br = at(x + 1, y + 1);
+
+        const dX = (tr + 2 * r + br - (tl + 2 * l + bl)) * strength;
+        const dY = (bl + 2 * b + br - (tl + 2 * t + tr)) * strength;
+        const len = Math.hypot(dX, dY, 1.0);
+        const nx = -dX / len;
+        const ny = -dY / len;
+        const nz = 1.0 / len;
+        const idx = (y * size + x) * 4;
+        data[idx] = Math.round((nx * 0.5 + 0.5) * 255);
+        data[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+        data[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+        data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  return canvas;
+}
+
+/**
+ * Deterministic, mipmapped, anisotropic procedural normal/surface texture.
+ * Uses smooth band-limited periodic noise + Sobel normal derivation (zero sand-like pixel aliasing!).
+ */
+export function createProceduralNormalTexture(
+  kind: ProceduralTextureKind = 'micro-grain',
+  seed = 5051,
+  tracker?: ThreeResourceTracker,
+  anisotropy = 8
+): THREE.CanvasTexture {
+  const size = 256;
+  let canvas: HTMLCanvasElement;
+
+  if (kind === 'micro-grain') {
+    canvas = heightFieldToNormalDataUrlCanvas(
+      size,
+      (x, y) => {
+        const u = (x / size) * 24;
+        const v = (y / size) * 24;
+        return (
+          tileableNoise2D(u, v, 24, 24, seed) * 0.65 +
+          tileableNoise2D(u * 2, v * 2, 48, 48, seed + 41) * 0.35
+        );
+      },
+      0.85
+    );
+  } else if (kind === 'satin-metal') {
+    canvas = heightFieldToNormalDataUrlCanvas(
+      size,
+      (x, y) => {
+        const u = (x / size) * 8;
+        const v = (y / size) * 48;
+        return (
+          tileableNoise2D(u, v, 8, 48, seed) * 0.7 +
+          Math.sin((y / size) * Math.PI * 2 * 24) * 0.15
+        );
+      },
+      0.6
+    );
+  } else if (kind === 'brushed-radial') {
+    const cx = size * 0.5;
+    const cy = size * 0.5;
+    canvas = heightFieldToNormalDataUrlCanvas(
+      size,
+      (x, y) => {
+        const ang = Math.atan2(y - cy, x - cx);
+        const rad = Math.hypot(x - cx, y - cy);
+        return Math.sin(rad * 0.55) * 0.45 + tileableNoise2D(Math.cos(ang) * 4 + 8, Math.sin(ang) * 4 + 8, 16, 16, seed) * 0.35;
+      },
+      0.8
+    );
+  } else {
+    canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const rand = seededRandom(seed);
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, size, size);
+      if (kind === 'carbon-weave') {
+        const step = 16;
+        for (let y = 0; y < size; y += step) {
+          for (let x = 0; x < size; x += step) {
+            const alt = ((x / step + y / step) % 2) === 0;
+            ctx.fillStyle = alt ? '#949494' : '#6c6c6c';
+            ctx.fillRect(x + 1, y + 1, step - 2, step - 2);
+          }
+        }
+      } else if (kind === 'hex-grid') {
+        ctx.strokeStyle = '#626262';
+        ctx.lineWidth = 2;
+        const r = 20;
+        const dx = r * 1.5;
+        const dy = r * Math.sqrt(3);
+        for (let row = -1; row < size / dy + 2; row++) {
+          for (let col = -1; col < size / dx + 2; col++) {
+            const cx = col * dx;
+            const cy = row * dy + (col % 2 === 0 ? 0 : dy * 0.5);
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+              const ang = (Math.PI / 3) * k;
+              const px = cx + Math.cos(ang) * r;
+              const py = cy + Math.sin(ang) * r;
+              if (k === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.stroke();
+          }
+        }
+      } else {
+        for (let y = 0; y < size; y += 2) {
+          const v = Math.floor(128 + Math.sin((y / size) * Math.PI * 12) * 24 + (rand() - 0.5) * 6);
+          ctx.fillStyle = `rgb(${v},${v},${v})`;
+          ctx.fillRect(0, y, size, 2);
+        }
+      }
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.max(1, Math.min(16, anisotropy));
+  tracker?.track(tex);
+  return tex;
+}
+
+/** Smooth Catmull-Rom 3D spline tube / ribbon mesh with optional perceptual OKLab vertex color gradient. */
+export function createTubeRibbon(
+  points: Array<[number, number, number] | THREE.Vector3>,
+  opts: {
+    radius?: number;
+    tubularSegments?: number;
+    radialSegments?: number;
+    closed?: boolean;
+    colorStart?: string;
+    colorEnd?: string;
+    roughness?: number;
+    metalness?: number;
+    material?: THREE.Material;
+  } = {},
+  tracker?: ThreeResourceTracker
+): THREE.Mesh {
+  const vectors = points.map((p) =>
+    p instanceof THREE.Vector3 ? p.clone() : new THREE.Vector3(p[0], p[1], p[2])
+  );
+  const curve = new THREE.CatmullRomCurve3(vectors, Boolean(opts.closed));
+  const tubularSegs = opts.tubularSegments ?? 96;
+  const radialSegs = opts.radialSegments ?? 16;
+  const geo = new THREE.TubeGeometry(curve, tubularSegs, opts.radius ?? 0.14, radialSegs, Boolean(opts.closed));
+
+  let mat = opts.material;
+  if (!mat) {
+    const useVertexGrad = Boolean(opts.colorStart && opts.colorEnd);
+    if (useVertexGrad && opts.colorStart && opts.colorEnd) {
+      const posAttr = geo.getAttribute('position');
+      const colors = new Float32Array(posAttr.count * 3);
+      const ringVerts = radialSegs + 1;
+      const tmpColor = new THREE.Color();
+      for (let i = 0; i < posAttr.count; i++) {
+        const ringIdx = Math.floor(i / ringVerts);
+        const t = tubularSegs > 0 ? ringIdx / tubularSegs : 0;
+        const hex = colorHelper.oklabLerp(opts.colorStart, opts.colorEnd, t);
+        tmpColor.set(hex);
+        colors[i * 3] = tmpColor.r;
+        colors[i * 3 + 1] = tmpColor.g;
+        colors[i * 3 + 2] = tmpColor.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    }
+    mat = new THREE.MeshStandardMaterial({
+      color: opts.colorStart ? 0xffffff : 0x38bdf8,
+      vertexColors: useVertexGrad,
+      roughness: opts.roughness ?? 0.28,
+      metalness: opts.metalness ?? 0.65,
+      envMapIntensity: 1.5,
+    });
+  }
+
+  const mesh = new THREE.Mesh(geo, mat);
+  tracker?.track(mesh);
+  return mesh;
+}
+
+const GLSL_NOISE_LIB = /* glsl */ `
+  vec4 permute4(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
+  vec4 taylorInvSqrt4(vec4 r){return 1.79284291400159 - 0.85373472095314 * r;}
+  float snoise(vec3 v){
+    const vec2 C = vec2(1.0/6.0, 1.0/3.0);
+    const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+    vec3 i  = floor(v + dot(v, C.yyy));
+    vec3 x0 = v - i + dot(i, C.xxx);
+    vec3 g = step(x0.yzx, x0.xyz);
+    vec3 l = 1.0 - g;
+    vec3 i1 = min(g.xyz, l.zxy);
+    vec3 i2 = max(g.xyz, l.zxy);
+    vec3 x1 = x0 - i1 + C.xxx;
+    vec3 x2 = x0 - i2 + C.yyy;
+    vec3 x3 = x0 - D.yyy;
+    i = mod(i, 289.0);
+    vec4 p = permute4(permute4(permute4(
+              i.z + vec4(0.0, i1.z, i2.z, 1.0))
+            + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+            + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+    float n_ = 1.0/7.0;
+    vec3 ns = n_ * D.wyz - D.xzx;
+    vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+    vec4 x_ = floor(j * ns.z);
+    vec4 y_ = floor(j - 7.0 * x_);
+    vec4 x = x_ *ns.x + ns.yyyy;
+    vec4 y = y_ *ns.x + ns.yyyy;
+    vec4 h = 1.0 - abs(x) - abs(y);
+    vec4 b0 = vec4(x.xy, y.xy);
+    vec4 b1 = vec4(x.zw, y.zw);
+    vec4 s0 = floor(b0)*2.0 + 1.0;
+    vec4 s1 = floor(b1)*2.0 + 1.0;
+    vec4 sh = -step(h, vec4(0.0));
+    vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy;
+    vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+    vec3 p0 = vec3(a0.xy,h.x);
+    vec3 p1 = vec3(a0.zw,h.y);
+    vec3 p2 = vec3(a1.xy,h.z);
+    vec3 p3 = vec3(a1.zw,h.w);
+    vec4 norm = taylorInvSqrt4(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+    p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+    vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+    m = m * m;
+    return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+  }
+  float fbmPeriodic(vec2 p, float phase, float rad) {
+    vec3 loopPt = vec3(cos(phase) * rad, sin(phase) * rad, 0.0);
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 4; i++) {
+      v += a * snoise(vec3(p, 0.0) + loopPt * (1.0 + float(i) * 0.25));
+      p *= 2.05;
+      a *= 0.5;
+    }
+    return v * 0.5 + 0.5;
+  }
+`;
+
+function getShaderPresetBody(preset: ShaderBackdropPreset): string {
+  switch (preset) {
+    case 'aurora':
+      return /* glsl */ `
+        float band1 = smoothstep(0.32, 0.78, fbmPeriodic(vUv * vec2(2.8, 1.4), uPhase * uSpeedCycles, 0.9));
+        float curtain = sin(vUv.x * 6.2831 + band1 * 4.5 + uPhase * uSpeedCycles) * 0.5 + 0.5;
+        float glowMask = smoothstep(0.15, 0.85, vUv.y) * (1.0 - smoothstep(0.62, 0.98, vUv.y));
+        vec3 col = mix(uColorA, uColorB, band1 * glowMask);
+        col = mix(col, uColorC, pow(curtain * band1, 1.8) * glowMask * 0.85);
+      `;
+    case 'caustics':
+      return /* glsl */ `
+        float n1 = fbmPeriodic(vUv * 4.2, uPhase * uSpeedCycles, 0.85);
+        float n2 = fbmPeriodic(vUv * 4.2 + vec2(3.1, -2.4), -uPhase * uSpeedCycles, 0.85);
+        float web = pow(1.0 - abs(n1 - n2), 5.0);
+        vec3 col = mix(uColorA, uColorB, smoothstep(0.2, 0.85, n1));
+        col += uColorC * web * 0.75;
+      `;
+    case 'quantum-waves':
+      return /* glsl */ `
+        float w = sin(vUv.x * 12.566 + fbmPeriodic(vUv * 2.5, uPhase * uSpeedCycles, 0.7) * 5.0) * 0.5 + 0.5;
+        float ridge = pow(w, 3.0) * smoothstep(0.05, 0.5, 1.0 - abs(vUv.y - 0.5) * 1.8);
+        vec3 col = mix(uColorA, uColorB, smoothstep(0.15, 0.9, vUv.y));
+        col += uColorC * ridge * 0.9;
+      `;
+    case 'frosted-glass':
+      return /* glsl */ `
+        float frost = fbmPeriodic(vUv * 3.0, uPhase * uSpeedCycles, 0.65);
+        vec3 col = mix(uColorA, uColorB, smoothstep(0.1, 0.9, vUv.x * 0.4 + frost * 0.6));
+        col = mix(col, uColorC, pow(frost, 2.2) * 0.45);
+      `;
+    case 'bokeh':
+      return /* glsl */ `
+        vec3 col = mix(uColorA, uColorB, smoothstep(0.0, 1.0, vUv.y));
+        for (int i = 0; i < 6; i++) {
+          float fi = float(i);
+          vec2 center = vec2(
+            0.16 + mod(fi * 0.27, 0.72) + 0.04 * sin(uPhase * uSpeedCycles + fi * 1.7),
+            0.2 + mod(fi * 0.31, 0.6) + 0.05 * cos(uPhase * uSpeedCycles + fi * 2.1)
+          );
+          float d = length((vUv - center) * vec2(1.777, 1.0));
+          float disc = smoothstep(0.22, 0.02, d);
+          col += mix(uColorB, uColorC, mod(fi, 2.0)) * disc * 0.22;
+        }
+      `;
+    case 'liquid-silk':
+    default:
+      return /* glsl */ `
+        float f = fbmPeriodic(vUv * vec2(2.6, 2.0), uPhase * uSpeedCycles, 0.85);
+        float fold = sin((vUv.x + f * 0.65) * 9.4247 + uPhase * uSpeedCycles) * 0.5 + 0.5;
+        vec3 col = mix(uColorA, uColorB, smoothstep(0.18, 0.82, f));
+        col = mix(col, uColorC, pow(fold * f, 1.7) * 0.65);
+      `;
+  }
+}
+
+/**
+ * Fullscreen seamless periodic GLSL shader backdrop mesh (`liquid-silk`, `aurora`, `caustics`,
+ * `quantum-waves`, `frosted-glass`, `bokeh`, or custom `fragmentShader`).
+ */
+export function createShaderBackdrop(
+  opts: {
+    preset?: ShaderBackdropPreset;
+    fragmentShader?: string;
+    colorA?: string | number;
+    colorB?: string | number;
+    colorC?: string | number;
+    speedCycles?: number;
+    intensity?: number;
+    size?: [number, number];
+    z?: number;
+  } = {},
+  tracker?: ThreeResourceTracker
+): {
+  mesh: THREE.Mesh;
+  material: THREE.ShaderMaterial;
+  uniforms: Record<string, THREE.IUniform>;
+  update: (phase: number, timeSec?: number) => void;
+} {
+  const preset = opts.preset ?? 'liquid-silk';
+  const uniforms: Record<string, THREE.IUniform> = {
+    uPhase: { value: 0 },
+    uTime: { value: 0 },
+    uResolution: { value: new THREE.Vector2(1920, 1080) },
+    uSpeedCycles: { value: Math.max(1, Math.round(opts.speedCycles ?? 1)) },
+    uIntensity: { value: opts.intensity ?? 1.0 },
+    uColorA: { value: new THREE.Color(opts.colorA ?? 0x050b18) },
+    uColorB: { value: new THREE.Color(opts.colorB ?? 0x102a5c) },
+    uColorC: { value: new THREE.Color(opts.colorC ?? 0x38bdf8) },
+  };
+
+  const frag =
+    opts.fragmentShader ??
+    /* glsl */ `
+      uniform float uPhase;
+      uniform float uTime;
+      uniform vec2 uResolution;
+      uniform float uSpeedCycles;
+      uniform float uIntensity;
+      uniform vec3 uColorA;
+      uniform vec3 uColorB;
+      uniform vec3 uColorC;
+      varying vec2 vUv;
+      ${GLSL_NOISE_LIB}
+      void main() {
+        ${getShaderPresetBody(preset)}
+        gl_FragColor = vec4(col * uIntensity, 1.0);
+      }
+    `;
+
+  const material = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: frag,
+    depthWrite: false,
+  });
+
+  const size = opts.size ?? [84, 50];
+  const geo = new THREE.PlaneGeometry(size[0], size[1]);
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.position.set(0, 0, opts.z ?? -28);
+  tracker?.track(mesh);
+
+  return {
+    mesh,
+    material,
+    uniforms,
+    update(phase: number, timeSec = 0) {
+      uniforms.uPhase.value = phase;
+      uniforms.uTime.value = timeSec;
+    },
+  };
+}
+
+/** Studio gradient backdrop mesh ready to assign to `backdrop` on a 3D scene return object. */
+export function createGradientBackdrop(
+  topHex = '#0b1630',
+  midHex = '#070f22',
+  bottomHex = '#02050d',
+  tracker?: ThreeResourceTracker
+): THREE.Mesh {
+  const canvas = document.createElement('canvas');
+  canvas.width = 16;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0, topHex);
+    grad.addColorStop(0.55, midHex);
+    grad.addColorStop(1, bottomHex);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 16, 512);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  const geo = new THREE.PlaneGeometry(80, 48);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, depthWrite: false });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(0, 0, -28);
+  tracker?.track(mesh);
+  tracker?.track(tex);
+  return mesh;
+}
+
 export const threeHelpers = {
   THREE,
+  RoundedBoxGeometry,
+  RoomEnvironment,
+  BufferGeometryUtils,
+  Line2,
+  LineMaterial,
+  LineGeometry,
   ThreeResourceTracker,
   buildStudioLightingRig,
   createBrushedMetalTexture,
   createMaterialPreset,
+  createParticleField,
+  createProceduralNormalTexture,
+  createGradientBackdrop,
+  createTubeRibbon,
+  createShaderBackdrop,
   cameraRig,
   createStudioPostPipeline,
 };

@@ -1,0 +1,604 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:16:41.440Z",
+  "project": {
+    "id": "doc_mx899hft_suw8",
+    "name": "Abstract_Topographic_Contour_Map_Gold_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0E171D",
+    "isPattern": false,
+    "updatedAt": 1796344880839,
+    "updatedAtIso": "2026-12-04T00:41:20.839Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 10,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Topographic_Contour_Lines",
+        "name": "Hero_Topographic_Contour_Lines",
+        "childCount": 3
+      },
+      {
+        "id": "FG_Cartographic_Markers_And_Compass",
+        "name": "FG_Cartographic_Markers_And_Compass",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#C49F4A",
+      "#2A4D52",
+      "#F0D484",
+      "#101D22",
+      "#356066",
+      "#FFF2C2",
+      "#E5C675",
+      "#192B30"
+    ],
+    "svgCharLength": 6700
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0E171D"
+  },
+  "layerCount": 10,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Cartographic_Coordinate_Grid"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#223B42",
+        "#192B30",
+        "#101D22",
+        "#070E12"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Cartographic_Coordinate_Grid",
+      "name": "Cartographic Coordinate Grid",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#223B42"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Hero_Topographic_Contour_Lines",
+      "name": "Hero_Topographic_Contour_Lines",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Primary_Right_Peak_Contours",
+        "Secondary_BottomLeft_Ridge_Contours",
+        "Subtle_TopRight_Contour_Arc"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2649.49,
+        "originY": 1480.31
+      },
+      "colors": [
+        "#2A4D52",
+        "#356066",
+        "#786A3E",
+        "#9E8242",
+        "#C49F4A",
+        "#DFBC64",
+        "#F0D484",
+        "#FBE8A6",
+        "#FFF2C2",
+        "#3B6B70",
+        "#8C743B",
+        "#E8C872",
+        "#284A50",
+        "#7A6B3F"
+      ],
+      "elementCount": 16
+    },
+    {
+      "id": "Primary_Right_Peak_Contours",
+      "name": "Primary Right Peak Contours",
+      "parentId": "Hero_Topographic_Contour_Lines",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2A4D52",
+        "#356066",
+        "#786A3E",
+        "#9E8242",
+        "#C49F4A",
+        "#DFBC64",
+        "#F0D484",
+        "#FBE8A6",
+        "#FFF2C2"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Secondary_BottomLeft_Ridge_Contours",
+      "name": "Secondary BottomLeft Ridge Contours",
+      "parentId": "Hero_Topographic_Contour_Lines",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2A4D52",
+        "#3B6B70",
+        "#8C743B",
+        "#C49F4A",
+        "#E8C872"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Subtle_TopRight_Contour_Arc",
+      "name": "Subtle TopRight Contour Arc",
+      "parentId": "Hero_Topographic_Contour_Lines",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#284A50",
+        "#7A6B3F"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "FG_Cartographic_Markers_And_Compass",
+      "name": "FG_Cartographic_Markers_And_Compass",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Minimal_Scale_Bar_And_Frame",
+        "Minimal_Compass_Rose_TopLeft",
+        "Topographic_Peak_Crosshairs"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2A4D52",
+        "#C49F4A",
+        "#467A80",
+        "#F0D484",
+        "#356066",
+        "#101D22",
+        "#E5C675",
+        "#FFF2C2"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "Minimal_Scale_Bar_And_Frame",
+      "name": "Minimal Scale Bar And Frame",
+      "parentId": "FG_Cartographic_Markers_And_Compass",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2A4D52",
+        "#C49F4A",
+        "#467A80",
+        "#F0D484"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Minimal_Compass_Rose_TopLeft",
+      "name": "Minimal Compass Rose TopLeft",
+      "parentId": "FG_Cartographic_Markers_And_Compass",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 310,
+        "y": 310,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C49F4A",
+        "#356066",
+        "#101D22",
+        "#E5C675",
+        "#FFF2C2"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Topographic_Peak_Crosshairs",
+      "name": "Topographic Peak Crosshairs",
+      "parentId": "FG_Cartographic_Markers_And_Compass",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F0D484"
+      ],
+      "elementCount": 6
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Cartographic_Coordinate_Grid",
+      "name": "Cartographic Coordinate Grid",
+      "x": 160,
+      "y": 160,
+      "width": 5014,
+      "height": 2680,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Topographic_Contour_Lines",
+      "name": "Hero_Topographic_Contour_Lines",
+      "x": 80,
+      "y": 70,
+      "width": 5139,
+      "height": 2821,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Primary_Right_Peak_Contours",
+      "name": "Primary Right Peak Contours",
+      "x": 2930,
+      "y": 223,
+      "width": 2289,
+      "height": 2513,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Secondary_BottomLeft_Ridge_Contours",
+      "name": "Secondary BottomLeft Ridge Contours",
+      "x": 80,
+      "y": 1966,
+      "width": 1504,
+      "height": 924,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_TopRight_Contour_Arc",
+      "name": "Subtle TopRight Contour Arc",
+      "x": 2360,
+      "y": 70,
+      "width": 1230,
+      "height": 326,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Cartographic_Markers_And_Compass",
+      "name": "FG_Cartographic_Markers_And_Compass",
+      "x": 160,
+      "y": 160,
+      "width": 5014,
+      "height": 2680,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Minimal_Scale_Bar_And_Frame",
+      "name": "Minimal Scale Bar And Frame",
+      "x": 160,
+      "y": 160,
+      "width": 5014,
+      "height": 2680,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Minimal_Compass_Rose_TopLeft",
+      "name": "Minimal Compass Rose TopLeft",
+      "x": 222,
+      "y": 222,
+      "width": 176,
+      "height": 176,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Topographic_Peak_Crosshairs",
+      "name": "Topographic Peak Crosshairs",
+      "x": 760,
+      "y": 1270,
+      "width": 3430,
+      "height": 1242,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Cartographic_Coordinate_Grid",
+        "x": 160,
+        "y": 160,
+        "width": 5014,
+        "height": 2680,
+        "right": 5174,
+        "bottom": 2840,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Topographic_Contour_Lines",
+        "x": 80,
+        "y": 70,
+        "width": 5139,
+        "height": 2821,
+        "right": 5219,
+        "bottom": 2891,
+        "cx": 2650,
+        "cy": 1481
+      },
+      {
+        "id": "Primary_Right_Peak_Contours",
+        "x": 2930,
+        "y": 223,
+        "width": 2289,
+        "height": 2513,
+        "right": 5219,
+        "bottom": 2736,
+        "cx": 4075,
+        "cy": 1480
+      },
+      {
+        "id": "Secondary_BottomLeft_Ridge_Contours",
+        "x": 80,
+        "y": 1966,
+        "width": 1504,
+        "height": 924,
+        "right": 1584,
+        "bottom": 2890,
+        "cx": 832,
+        "cy": 2428
+      },
+      {
+        "id": "Subtle_TopRight_Contour_Arc",
+        "x": 2360,
+        "y": 70,
+        "width": 1230,
+        "height": 326,
+        "right": 3590,
+        "bottom": 396,
+        "cx": 2975,
+        "cy": 233
+      },
+      {
+        "id": "FG_Cartographic_Markers_And_Compass",
+        "x": 160,
+        "y": 160,
+        "width": 5014,
+        "height": 2680,
+        "right": 5174,
+        "bottom": 2840,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Minimal_Scale_Bar_And_Frame",
+        "x": 160,
+        "y": 160,
+        "width": 5014,
+        "height": 2680,
+        "right": 5174,
+        "bottom": 2840,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Minimal_Compass_Rose_TopLeft",
+        "x": 222,
+        "y": 222,
+        "width": 176,
+        "height": 176,
+        "right": 398,
+        "bottom": 398,
+        "cx": 310,
+        "cy": 310
+      },
+      {
+        "id": "Topographic_Peak_Crosshairs",
+        "x": 760,
+        "y": 1270,
+        "width": 3430,
+        "height": 1242,
+        "right": 4190,
+        "bottom": 2512,
+        "cx": 2475,
+        "cy": 1891
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Primary_Right_Peak_Contours",
+        "elementTag": "path",
+        "elementIndex": 8,
+        "message": "Banned live transparency (opacity=\"0.22\") on <path> in Primary_Right_Peak_Contours. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Minimal_Compass_Rose_TopLeft",
+        "elementTag": "polygon",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.65\") on <polygon> in Minimal_Compass_Rose_TopLeft. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "2 critical blockers",
+    "checkedAt": 1796732201434,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 2,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 10,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 10 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"topo_slate_bg\" cx=\"2200\" cy=\"1450\" r=\"3500\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#192B30\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#101D22\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#070E12\" stop-opacity=\"1\"/></radialGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#topo_slate_bg)\"/><g id=\"Cartographic_Coordinate_Grid\" fill=\"none\" stroke=\"#223B42\" stroke-width=\"2.2\" data-name=\"Cartographic Coordinate Grid\"><line x1=\"160\" y1=\"600\" x2=\"5174\" y2=\"600\"/><line x1=\"160\" y1=\"1200\" x2=\"5174\" y2=\"1200\"/><line x1=\"160\" y1=\"1800\" x2=\"5174\" y2=\"1800\"/><line x1=\"160\" y1=\"2400\" x2=\"5174\" y2=\"2400\"/><line x1=\"1067\" y1=\"160\" x2=\"1067\" y2=\"2840\"/><line x1=\"2134\" y1=\"160\" x2=\"2134\" y2=\"2840\"/><line x1=\"3201\" y1=\"160\" x2=\"3201\" y2=\"2840\"/><line x1=\"4268\" y1=\"160\" x2=\"4268\" y2=\"2840\"/></g></g>\n<g id=\"Hero_Topographic_Contour_Lines\" data-name=\"Hero_Topographic_Contour_Lines\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2649.49\" data-vm-oy=\"1480.31\"><g id=\"Primary_Right_Peak_Contours\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Primary Right Peak Contours\"><path d=\"M2940,1480 C2860,920 3260,340 3920,240 C4560,145 5080,460 5190,1040 C5290,1560 5140,2240 4620,2560 C4120,2870 3420,2760 3080,2310 C2870,2030 2985,1790 2940,1480 Z\" stroke=\"#2A4D52\" stroke-width=\"3.5\"/><path d=\"M3080,1450 C3015,960 3380,460 3950,375 C4500,295 4960,560 5055,1070 C5140,1525 5010,2110 4560,2390 C4120,2660 3510,2565 3215,2180 C3035,1940 3120,1725 3080,1450 Z\" stroke=\"#356066\" stroke-width=\"3.5\"/><path d=\"M3225,1425 C3175,1005 3500,585 3985,510 C4445,440 4845,665 4925,1105 C4995,1490 4880,1985 4500,2220 C4125,2455 3600,2375 3350,2050 C3195,1850 3260,1660 3225,1425 Z\" stroke=\"#786A3E\" stroke-width=\"4\"/><path d=\"M3375,1400 C3335,1055 3615,710 4020,645 C4400,585 4730,775 4795,1140 C4855,1460 4755,1865 4435,2055 C4125,2245 3695,2180 3485,1915 C3355,1755 3405,1595 3375,1400 Z\" stroke=\"#9E8242\" stroke-width=\"4.5\"/><path d=\"M3525,1375 C3495,1100 3730,835 4055,785 C4355,735 4615,885 4665,1175 C4715,1430 4630,1745 4375,1895 C4125,2045 3790,1990 3620,1785 C3515,1660 3550,1535 3525,1375 Z\" stroke=\"#C49F4A\" stroke-width=\"5\"/><path d=\"M3675,1350 C3655,1145 3840,955 4090,915 C4310,880 4500,995 4535,1215 C4575,1400 4505,1630 4310,1740 C4120,1845 3880,1805 3755,1655 C3675,1560 3695,1470 3675,1350 Z\" stroke=\"#DFBC64\" stroke-width=\"5.5\"/><path d=\"M3825,1330 C3815,1190 3950,1075 4125,1045 C4275,1020 4390,1105 4410,1255 C4435,1380 4380,1520 4245,1590 C4115,1655 3965,1625 3885,1525 C3835,1465 3840,1410 3825,1330 Z\" stroke=\"#F0D484\" stroke-width=\"5.5\"/><path d=\"M3965,1315 C3965,1235 4045,1175 4145,1160 C4235,1148 4295,1205 4305,1290 C4315,1365 4275,1440 4190,1475 C4105,1510 4015,1485 3980,1420 C3960,1385 3965,1355 3965,1315 Z\" stroke=\"#FBE8A6\" stroke-width=\"6\"/><path d=\"M4065,1315 C4065,1275 4105,1245 4155,1240 C4195,1235 4225,1265 4228,1305 C4232,1340 4208,1375 4168,1390 C4128,1405 4082,1390 4070,1360 C4062,1342 4065,1330 4065,1315 Z\" fill=\"#C49F4A\" opacity=\"0.22\" stroke=\"#FFF2C2\" stroke-width=\"5\"/></g><g id=\"Secondary_BottomLeft_Ridge_Contours\" fill=\"none\" stroke-linecap=\"round\" data-name=\"Secondary BottomLeft Ridge Contours\"><path d=\"M110,2310 C220,2060 560,1920 940,1980 C1340,2045 1620,2260 1580,2540 C1545,2790 1240,2900 840,2890 C420,2880 120,2750 85,2530 C72,2450 85,2370 110,2310 Z\" stroke=\"#2A4D52\" stroke-width=\"3.5\"/><path d=\"M235,2355 C325,2160 595,2050 905,2100 C1225,2150 1445,2320 1415,2530 C1385,2720 1140,2805 820,2795 C490,2785 250,2685 220,2515 C210,2455 218,2395 235,2355 Z\" stroke=\"#3B6B70\" stroke-width=\"3.5\"/><path d=\"M365,2395 C435,2255 640,2175 875,2210 C1110,2248 1270,2370 1248,2520 C1225,2655 1040,2715 800,2705 C555,2695 375,2625 355,2505 C348,2460 352,2420 365,2395 Z\" stroke=\"#8C743B\" stroke-width=\"4\"/><path d=\"M505,2435 C555,2345 695,2290 850,2315 C1000,2340 1100,2420 1085,2515 C1070,2595 945,2630 785,2622 C625,2614 510,2568 498,2495 C493,2468 496,2450 505,2435 Z\" stroke=\"#C49F4A\" stroke-width=\"4.5\"/><path d=\"M645,2468 C675,2422 750,2395 830,2408 C905,2420 950,2460 942,2505 C934,2542 870,2558 790,2554 C710,2550 650,2525 642,2492 Z\" stroke=\"#E8C872\" stroke-width=\"4.5\"/></g><g id=\"Subtle_TopRight_Contour_Arc\" fill=\"none\" stroke-linecap=\"round\" data-name=\"Subtle TopRight Contour Arc\"><path d=\"M2360,120 C2480,340 2780,460 3140,360 C3380,295 3520,180 3590,85\" stroke=\"#284A50\" stroke-width=\"3\"/><path d=\"M2540,95 C2640,255 2860,340 3130,265 C3300,218 3400,135 3455,70\" stroke=\"#7A6B3F\" stroke-width=\"3.5\"/></g></g><g id=\"FG_Cartographic_Markers_And_Compass\" data-name=\"FG_Cartographic_Markers_And_Compass\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"Minimal_Scale_Bar_And_Frame\" fill=\"none\" data-name=\"Minimal Scale Bar And Frame\"><rect x=\"160\" y=\"160\" width=\"5014\" height=\"2680\" stroke=\"#2A4D52\" stroke-width=\"4\"/><rect x=\"440\" y=\"294\" width=\"220\" height=\"14\" rx=\"7\" fill=\"#C49F4A\" stroke=\"none\"/><rect x=\"440\" y=\"324\" width=\"130\" height=\"10\" rx=\"5\" fill=\"#467A80\" stroke=\"none\"/><rect x=\"4660\" y=\"2720\" width=\"380\" height=\"12\" fill=\"#2A4D52\" stroke=\"none\"/><rect x=\"4660\" y=\"2720\" width=\"190\" height=\"12\" fill=\"#C49F4A\" stroke=\"none\"/><rect x=\"4850\" y=\"2720\" width=\"95\" height=\"12\" fill=\"#F0D484\" stroke=\"none\"/></g><g id=\"Minimal_Compass_Rose_TopLeft\" transform=\"translate(310,310)\" data-name=\"Minimal Compass Rose TopLeft\"><circle cx=\"0\" cy=\"0\" r=\"88\" fill=\"none\" stroke=\"#C49F4A\" stroke-width=\"3.5\"/><circle cx=\"0\" cy=\"0\" r=\"68\" fill=\"none\" stroke=\"#356066\" stroke-width=\"2.5\" stroke-dasharray=\"8 8\"/><polygon points=\"0,-78 16,0 0,78 -16,0\" fill=\"#101D22\" stroke=\"#E5C675\" stroke-width=\"3\"/><polygon points=\"0,-78 16,0 0,0\" fill=\"#E5C675\"/><polygon points=\"-78,0 0,-12 78,0 0,12\" fill=\"#C49F4A\" opacity=\"0.65\"/><circle cx=\"0\" cy=\"0\" r=\"10\" fill=\"#FFF2C2\"/></g><g id=\"Topographic_Peak_Crosshairs\" stroke=\"#F0D484\" stroke-width=\"3.5\" fill=\"none\" data-name=\"Topographic Peak Crosshairs\"><circle cx=\"4145\" cy=\"1315\" r=\"24\"/><line x1=\"4145\" y1=\"1270\" x2=\"4145\" y2=\"1360\"/><line x1=\"4100\" y1=\"1315\" x2=\"4190\" y2=\"1315\"/><circle cx=\"792\" cy=\"2480\" r=\"18\"/><line x1=\"792\" y1=\"2448\" x2=\"792\" y2=\"2512\"/><line x1=\"760\" y1=\"2480\" x2=\"824\" y2=\"2480\"/></g></g></svg>",
+  "totalSvgChars": 6700,
+  "svgTruncated": false
+}

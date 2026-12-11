@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:37:46.921Z",
+  "project": {
+    "id": "doc_mxaw52or_ctj0",
+    "name": "DNA_Double_Helix_Genomics_Biotech_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0A192F",
+    "isPattern": false,
+    "updatedAt": 1796508431333,
+    "updatedAtIso": "2026-12-05T22:07:11.333Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 5,
+    "topLevelLayers": [
+      {
+        "id": "Background",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "name": "Backdrop Atmosphere",
+        "childCount": 0
+      },
+      {
+        "id": "Ground_Horizon_Shadows",
+        "name": "BG Genomic Hex Accents",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_DNA_Double_Helix",
+        "name": "Hero DNA Double Helix",
+        "childCount": 0
+      },
+      {
+        "id": "Foreground_Accent_Orbs",
+        "name": "Foreground Accent Orbs",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#FF7852",
+      "#00D2B8",
+      "#00DFC4",
+      "#5CF7E4",
+      "#FFC25C",
+      "#0B2242",
+      "#143764"
+    ],
+    "svgCharLength": 17474
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0A192F"
+  },
+  "layerCount": 5,
+  "layers": [
+    {
+      "id": "Background",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0A192F"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#071428",
+        "#071326",
+        "#0F284D",
+        "#173D70",
+        "#12315E",
+        "#1C4B84",
+        "#0B1F3C",
+        "#143766"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Ground_Horizon_Shadows",
+      "name": "BG Genomic Hex Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2690,
+        "originY": 1495
+      },
+      "colors": [
+        "#1C4980",
+        "#153B6B",
+        "#143764",
+        "#00D2B8",
+        "#38BDF8",
+        "#FF735C"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Hero_DNA_Double_Helix",
+      "name": "Hero DNA Double Helix",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2840.03,
+        "originY": 1480.07
+      },
+      "colors": [
+        "#FFFFFF",
+        "#00D2B8",
+        "#FF7852",
+        "#0B2242",
+        "#00A896",
+        "#E63E4F",
+        "#5CF7E4",
+        "#FFC25C",
+        "#00DFC4",
+        "#D8F3FF",
+        "#9BD4F0",
+        "#FFAA7A",
+        "#FF7A59"
+      ],
+      "elementCount": 68
+    },
+    {
+      "id": "Foreground_Accent_Orbs",
+      "name": "Foreground Accent Orbs",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2783,
+        "originY": 1529
+      },
+      "colors": [
+        "#5CF7E4",
+        "#FFC25C",
+        "#B8FFF5",
+        "#00DFC4",
+        "#007A70",
+        "#FFE0C2",
+        "#FF7852",
+        "#B8293A"
+      ],
+      "elementCount": 6
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "Background",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Ground_Horizon_Shadows",
+      "name": "BG Genomic Hex Accents",
+      "x": 360,
+      "y": 330,
+      "width": 4660,
+      "height": 2330,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_DNA_Double_Helix",
+      "name": "Hero DNA Double Helix",
+      "x": 1129,
+      "y": 547,
+      "width": 3419,
+      "height": 1867,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Foreground_Accent_Orbs",
+      "name": "Foreground Accent Orbs",
+      "x": 1266,
+      "y": 614,
+      "width": 3034,
+      "height": 1830,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "Background",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Ground_Horizon_Shadows",
+        "x": 360,
+        "y": 330,
+        "width": 4660,
+        "height": 2330,
+        "right": 5020,
+        "bottom": 2660,
+        "cx": 2690,
+        "cy": 1495
+      },
+      {
+        "id": "Hero_DNA_Double_Helix",
+        "x": 1129,
+        "y": 547,
+        "width": 3419,
+        "height": 1867,
+        "right": 4548,
+        "bottom": 2414,
+        "cx": 2839,
+        "cy": 1481
+      },
+      {
+        "id": "Foreground_Accent_Orbs",
+        "x": 1266,
+        "y": 614,
+        "width": 3034,
+        "height": 1830,
+        "right": 4300,
+        "bottom": 2444,
+        "cx": 2783,
+        "cy": 1529
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_DNA_Double_Helix",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.45\") on <circle> in Hero_DNA_Double_Helix. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_DNA_Double_Helix",
+        "elementTag": "circle",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.42\") on <circle> in Hero_DNA_Double_Helix. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_DNA_Double_Helix",
+        "elementTag": "circle",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.42\") on <circle> in Hero_DNA_Double_Helix. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "infoSummary": {
+      "CLIP_OR_MASK_COMPLEXITY": 2
+    },
+    "compositionHints": [],
+    "summary": "3 critical blockers",
+    "checkedAt": 1796733466913,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 3,
+      "warn": 0,
+      "info": 2
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 0,
+    "checkedLayerCount": 5,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 5 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"dnaBgGrad\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#09192F\"/><stop offset=\"55%\" stop-color=\"#102C52\"/><stop offset=\"100%\" stop-color=\"#174173\"/></linearGradient><linearGradient id=\"dnaWaveBand1\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"2400\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#143764\"/><stop offset=\"100%\" stop-color=\"#1E518A\"/></linearGradient><linearGradient id=\"dnaWaveBand2\" x1=\"1200\" y1=\"3000\" x2=\"5334\" y2=\"0\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0D2545\"/><stop offset=\"100%\" stop-color=\"#1A477C\"/></linearGradient><linearGradient id=\"dnaGroundGrad\" x1=\"0\" y1=\"2480\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#081629\"/><stop offset=\"100%\" stop-color=\"#050F1E\"/></linearGradient><linearGradient id=\"dnaTealStrand\" x1=\"1100\" y1=\"2350\" x2=\"4750\" y2=\"620\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#00B8A9\"/><stop offset=\"50%\" stop-color=\"#00E0C6\"/><stop offset=\"100%\" stop-color=\"#4CF2DF\"/></linearGradient><linearGradient id=\"dnaCoralStrand\" x1=\"1100\" y1=\"2350\" x2=\"4750\" y2=\"620\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FF5E5B\"/><stop offset=\"50%\" stop-color=\"#FF8552\"/><stop offset=\"100%\" stop-color=\"#FFB85C\"/></linearGradient><linearGradient id=\"dnaBgGrad01\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#071326\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#0F284D\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#173D70\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"dnaWaveA01\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#12315E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1C4B84\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"dnaWaveB01\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#0B1F3C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#143766\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"orbTeal01\" cx=\"35%\" cy=\"32%\" r=\"65%\"><stop offset=\"0%\" stop-color=\"#B8FFF5\" stop-opacity=\"1\"/><stop offset=\"45%\" stop-color=\"#00DFC4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#007A70\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"orbCoral01\" cx=\"35%\" cy=\"32%\" r=\"65%\"><stop offset=\"0%\" stop-color=\"#FFE0C2\" stop-opacity=\"1\"/><stop offset=\"45%\" stop-color=\"#FF7852\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B8293A\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"dnaTealRibbon01\" gradientUnits=\"userSpaceOnUse\" x1=\"-1700\" y1=\"0\" x2=\"1700\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#00A896\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#00DFC4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#5CF7E4\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"dnaCoralRibbon01\" gradientUnits=\"userSpaceOnUse\" x1=\"-1700\" y1=\"0\" x2=\"1700\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#E63E4F\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#FF7852\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFC25C\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"dnaRungTop01\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"-310\" x2=\"0\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#D8F3FF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#9BD4F0\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"dnaRungBot01\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"310\"><stop offset=\"0%\" stop-color=\"#FFAA7A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FF7A59\" stop-opacity=\"1\"/></linearGradient><clipPath id=\"dnaOverClip01\"><circle cx=\"-960\" cy=\"0\" r=\"145\"/><circle cx=\"960\" cy=\"0\" r=\"145\"/></clipPath></defs>\n  <g id=\"Background\" data-name=\"Background\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#0A192F\"/>\n  </g>\n<g id=\"Backdrop_Atmosphere\" data-name=\"Backdrop Atmosphere\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#dnaBgGrad01)\"/><path d=\"M 0,1920 C 1280,1680 2640,860 4080,460 C 4620,310 5020,260 5334,240 L 5334,3000 L 0,3000 Z\" fill=\"url(#dnaWaveA01)\"/><path d=\"M 0,2240 C 1440,2060 2880,1520 4320,1220 C 4760,1128 5080,1080 5334,1060 L 5334,3000 L 0,3000 Z\" fill=\"url(#dnaWaveB01)\"/><path d=\"M 0,2560 C 1640,2480 3420,2620 5334,2420 L 5334,3000 L 0,3000 Z\" fill=\"#071428\"/></g><g id=\"Ground_Horizon_Shadows\" data-name=\"BG Genomic Hex Accents\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2690\" data-vm-oy=\"1495\"><g stroke=\"#1C4980\" stroke-width=\"4\" fill=\"none\"><polygon points=\"480,420 600,490 600,630 480,700 360,630 360,490\"/><polygon points=\"600,630 720,700 720,840 600,910 480,840 480,700\" fill=\"#153B6B\" stroke=\"none\"/><polygon points=\"4760,2140 4900,2220 4900,2380 4760,2460 4620,2380 4620,2220\"/><polygon points=\"4900,2380 5020,2450 5020,2590 4900,2660 4780,2590 4780,2450\" fill=\"#143764\" stroke=\"none\"/><polygon points=\"4340,340 4430,392 4430,496 4340,548 4250,496 4250,392\"/></g><circle cx=\"480\" cy=\"420\" r=\"10\" fill=\"#00D2B8\"/><circle cx=\"600\" cy=\"630\" r=\"10\" fill=\"#38BDF8\"/><circle cx=\"4760\" cy=\"2140\" r=\"12\" fill=\"#FF735C\"/><circle cx=\"4340\" cy=\"340\" r=\"10\" fill=\"#00D2B8\"/></g><g id=\"Hero_DNA_Double_Helix\" data-name=\"Hero DNA Double Helix\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2840.03\" data-vm-oy=\"1480.07\"><g transform=\"translate(2840,1480) rotate(-21)\"><g id=\"DNA_Base_Pairs\" data-name=\"DNA Base Pairs\"><rect x=\"-1633\" y=\"-252\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungTop01)\"/><rect x=\"-1633\" y=\"0\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungBot01)\"/><circle cx=\"-1620\" cy=\"0\" r=\"20\" fill=\"#FFFFFF\"/><circle cx=\"-1620\" cy=\"0\" r=\"10\" fill=\"#00D2B8\"/><rect x=\"-1453\" y=\"-304\" width=\"26\" height=\"304\" rx=\"13\" fill=\"url(#dnaRungTop01)\"/><rect x=\"-1453\" y=\"0\" width=\"26\" height=\"304\" rx=\"13\" fill=\"url(#dnaRungBot01)\"/><circle cx=\"-1440\" cy=\"0\" r=\"20\" fill=\"#FFFFFF\"/><circle cx=\"-1440\" cy=\"0\" r=\"10\" fill=\"#FF7852\"/><rect x=\"-1273\" y=\"-252\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungTop01)\"/><rect x=\"-1273\" y=\"0\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungBot01)\"/><circle cx=\"-1260\" cy=\"0\" r=\"20\" fill=\"#FFFFFF\"/><circle cx=\"-1260\" cy=\"0\" r=\"10\" fill=\"#00D2B8\"/><rect x=\"-673\" y=\"-252\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungBot01)\"/><rect x=\"-673\" y=\"0\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungTop01)\"/><circle cx=\"-660\" cy=\"0\" r=\"20\" fill=\"#FFFFFF\"/><circle cx=\"-660\" cy=\"0\" r=\"10\" fill=\"#FF7852\"/><rect x=\"-493\" y=\"-304\" width=\"26\" height=\"304\" rx=\"13\" fill=\"url(#dnaRungBot01)\"/><rect x=\"-493\" y=\"0\" width=\"26\" height=\"304\" rx=\"13\" fill=\"url(#dnaRungTop01)\"/><circle cx=\"-480\" cy=\"0\" r=\"20\" fill=\"#FFFFFF\"/><circle cx=\"-480\" cy=\"0\" r=\"10\" fill=\"#00D2B8\"/><rect x=\"-313\" y=\"-252\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungBot01)\"/><rect x=\"-313\" y=\"0\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungTop01)\"/><circle cx=\"-300\" cy=\"0\" r=\"20\" fill=\"#FFFFFF\"/><circle cx=\"-300\" cy=\"0\" r=\"10\" fill=\"#FF7852\"/><rect x=\"287\" y=\"-252\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungTop01)\"/><rect x=\"287\" y=\"0\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungBot01)\"/><circle cx=\"300\" cy=\"0\" r=\"20\" fill=\"#FFFFFF\"/><circle cx=\"300\" cy=\"0\" r=\"10\" fill=\"#00D2B8\"/><rect x=\"467\" y=\"-304\" width=\"26\" height=\"304\" rx=\"13\" fill=\"url(#dnaRungTop01)\"/><rect x=\"467\" y=\"0\" width=\"26\" height=\"304\" rx=\"13\" fill=\"url(#dnaRungBot01)\"/><circle cx=\"480\" cy=\"0\" r=\"20\" fill=\"#FFFFFF\"/><circle cx=\"480\" cy=\"0\" r=\"10\" fill=\"#FF7852\"/><rect x=\"647\" y=\"-252\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungTop01)\"/><rect x=\"647\" y=\"0\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungBot01)\"/><circle cx=\"660\" cy=\"0\" r=\"20\" fill=\"#FFFFFF\"/><circle cx=\"660\" cy=\"0\" r=\"10\" fill=\"#00D2B8\"/><rect x=\"1247\" y=\"-252\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungBot01)\"/><rect x=\"1247\" y=\"0\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungTop01)\"/><circle cx=\"1260\" cy=\"0\" r=\"20\" fill=\"#FFFFFF\"/><circle cx=\"1260\" cy=\"0\" r=\"10\" fill=\"#FF7852\"/><rect x=\"1427\" y=\"-304\" width=\"26\" height=\"304\" rx=\"13\" fill=\"url(#dnaRungBot01)\"/><rect x=\"1427\" y=\"0\" width=\"26\" height=\"304\" rx=\"13\" fill=\"url(#dnaRungTop01)\"/><circle cx=\"1440\" cy=\"0\" r=\"20\" fill=\"#FFFFFF\"/><circle cx=\"1440\" cy=\"0\" r=\"10\" fill=\"#00D2B8\"/><rect x=\"1607\" y=\"-252\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungBot01)\"/><rect x=\"1607\" y=\"0\" width=\"26\" height=\"252\" rx=\"13\" fill=\"url(#dnaRungTop01)\"/><circle cx=\"1620\" cy=\"0\" r=\"20\" fill=\"#FFFFFF\"/><circle cx=\"1620\" cy=\"0\" r=\"10\" fill=\"#FF7852\"/></g><path d=\"M1695.77082,253.57284c-0.06746,0.02725 -20.4445,8.25933 -30,12.61818c-9.5808,4.3704 -19.00316,8.94772 -28.84073,13.84337c-19.67982,9.79363 -40.00286,20.38923 -60.65483,30.17761c-41.37497,19.61044 -89.53874,37.78799 -136.27526,37.78799c-44.96084,0 -93.3945,-13.07809 -136.21712,-30.96454c-42.64804,-17.81354 -85.21891,-42.03712 -123.67869,-65.6602c-90.20127,-56.75429 -167.91877,-152.3133 -245.71811,-223.30521c-82.20065,-75.00809 -153.88317,-166.60908 -234.28188,-214.69478c-37.35007,-22.9668 -74.77937,-44.24334 -113.17883,-60.2823c-38.22489,-15.96604 -71.88623,-25.09296 -106.92538,-25.09296c-35.03916,0 -68.7005,9.12691 -106.92538,25.09296c-38.39946,16.03896 -75.82815,37.31513 -113.17822,60.28193c-80.3987,48.0857 -152.08184,139.68707 -234.28248,214.69516c-77.79933,70.9919 -155.51684,166.55092 -245.71811,223.30521c-38.45977,23.62308 -81.03065,47.84667 -123.67869,65.6602c-42.82261,17.88646 -91.25627,30.96454 -136.21712,30.96454c-44.96084,0 -93.3945,-13.07809 -136.21712,-30.96454c-42.64804,-17.81354 -85.21891,-42.03712 -123.67869,-65.6602c-90.20127,-56.75429 -167.91877,-152.3133 -245.71811,-223.30521c-82.20065,-75.00809 -153.88317,-166.60908 -234.28188,-214.69478c-37.35007,-22.9668 -74.77937,-44.24334 -113.17883,-60.2823c-38.22489,-15.96604 -71.88623,-25.09296 -106.92538,-25.09296c-33.26348,0 -65.09971,12.15745 -103.72474,30.46451c-38.72178,18.35291 -80.14644,41.65218 -122.80416,58.06758l-26.94221,-71.06418c37.34228,-13.9146 75.91762,-36.11533 117.19584,-55.67992c41.37497,-19.61044 89.53874,-37.78799 136.27526,-37.78799c44.96084,0 93.3945,13.07809 136.21712,30.96454c42.64804,17.81354 85.21891,42.03712 123.67869,65.6602c90.20127,56.75429 167.91877,152.3133 245.71811,223.30521c82.20065,75.00809 153.88378,166.60946 234.28248,214.69516c37.35007,22.9668 74.77876,44.24297 113.17822,60.28193c38.22489,15.96604 71.88623,25.09296 106.92538,25.09296c35.03916,0 68.7005,-9.12691 106.92538,-25.09296c38.39946,-16.03896 75.82875,-37.3155 113.17883,-60.2823c80.3987,-48.0857 152.08123,-139.68669 234.28188,-214.69478c77.79933,-70.9919 155.51684,-166.55092 245.71811,-223.30521c38.45977,-23.62308 81.03065,-47.84667 123.67869,-65.6602c42.82261,-17.88646 91.25627,-30.96454 136.21712,-30.96454c44.96084,0 93.3945,13.07809 136.21712,30.96454c42.64804,17.81354 85.21891,42.03712 123.67869,65.6602c90.20127,56.75429 167.91877,152.3133 245.71811,223.30521c82.20065,75.00809 153.88378,166.60946 234.28248,214.69516c37.35007,22.9668 74.77876,44.24297 113.17822,60.28193c38.22489,15.96604 71.88623,25.09296 106.92538,25.09296c33.26348,0 65.09971,-12.15745 103.72474,-30.46451c19.34804,-9.17036 39.02499,-19.42914 59.34517,-29.54145c20.32629,-10.11535 60,-27.01422 60,-27.01422c0.33527,-0.14268 32.25177,68.74314 32.70091,68.59301z\" fill=\"url(#dnaTealRibbon01)\"/><circle cx=\"0\" cy=\"0\" r=\"62\" fill=\"#0B2242\" opacity=\"0.45\"/><path d=\"M1663.06991,-184.97983c-4.38922,1.96868 -116.68908,-55.57828 -119.34517,-56.55567c-96.87549,-35.64794 -111.28766,-43.91276 -210.65012,-5.37155c-150.44471,58.35525 -220.99902,159.58083 -347.4607,274.97709c-81.75476,74.60119 -158.54557,155.11337 -245.71811,223.30521c-58.91187,46.08457 -183.80484,96.62475 -259.89581,96.62475c-76.09097,0 -200.98394,-50.54018 -259.89581,-96.62475c-170.60301,-133.4564 -310.15204,-303.58395 -479.99999,-437.99999c-46.49257,-36.79378 -156.35762,-85.37526 -220.10421,-85.37526c-63.7463,0 -173.61115,48.5812 -220.1036,85.37489c-83.06177,65.73429 -156.0367,143.29591 -234.28248,214.69516c-123.83413,112.99861 -213.93431,231.16716 -369.3968,288.96541c-124.54319,46.303 -149.69845,38.45703 -272.49238,-6.82345c-40.57905,-14.9636 -92.10842,-20.44939 -117.19584,-55.67992c-14.69473,-20.63596 1.70375,-68.87371 26.94221,-71.06418c45.11066,-3.91519 80.63033,41.5852 122.80416,58.06758c33.56313,13.11716 67.70114,29.54591 103.72474,30.46451c61.75669,1.57479 175.93493,-50.42012 220.10421,-85.37526c169.84795,-134.41604 309.39698,-304.54359 479.99999,-437.99999c58.91187,-46.08457 183.80484,-96.62475 259.89581,-96.62475c76.09097,0 200.98394,50.54018 259.89581,96.62475c170.60319,133.45655 310.15246,303.58417 480.00059,438.00036c46.49245,36.79368 156.35731,85.37489 220.1036,85.37489c63.74658,0 173.61163,-48.58148 220.10421,-85.37526c169.84795,-134.41604 309.39698,-304.54359 479.99999,-437.99999c56.54602,-44.23386 186.16502,-98.47103 259.89581,-96.62475c47.12436,1.18004 91.71529,22.40921 136.27526,37.78799c31.42635,10.84604 59.1752,30.38544 89.49556,44.02098c9.8941,4.44948 30.3606,1.77565 30,12.61818c-0.84195,25.31572 -9.58946,58.22692 -32.70091,68.59301z\" fill=\"url(#dnaCoralRibbon01)\"/><circle cx=\"-960\" cy=\"0\" r=\"62\" fill=\"#0B2242\" opacity=\"0.42\"/><circle cx=\"960\" cy=\"0\" r=\"62\" fill=\"#0B2242\" opacity=\"0.42\"/><path clip-path=\"url(#dnaOverClip01)\" d=\"M1695.77082,253.57284c-0.06746,0.02725 -20.4445,8.25933 -30,12.61818c-9.5808,4.3704 -19.00316,8.94772 -28.84073,13.84337c-19.67982,9.79363 -40.00286,20.38923 -60.65483,30.17761c-41.37497,19.61044 -89.53874,37.78799 -136.27526,37.78799c-44.96084,0 -93.3945,-13.07809 -136.21712,-30.96454c-42.64804,-17.81354 -85.21891,-42.03712 -123.67869,-65.6602c-90.20127,-56.75429 -167.91877,-152.3133 -245.71811,-223.30521c-82.20065,-75.00809 -153.88317,-166.60908 -234.28188,-214.69478c-37.35007,-22.9668 -74.77937,-44.24334 -113.17883,-60.2823c-38.22489,-15.96604 -71.88623,-25.09296 -106.92538,-25.09296c-35.03916,0 -68.7005,9.12691 -106.92538,25.09296c-38.39946,16.03896 -75.82815,37.31513 -113.17822,60.28193c-80.3987,48.0857 -152.08184,139.68707 -234.28248,214.69516c-77.79933,70.9919 -155.51684,166.55092 -245.71811,223.30521c-38.45977,23.62308 -81.03065,47.84667 -123.67869,65.6602c-42.82261,17.88646 -91.25627,30.96454 -136.21712,30.96454c-44.96084,0 -93.3945,-13.07809 -136.21712,-30.96454c-42.64804,-17.81354 -85.21891,-42.03712 -123.67869,-65.6602c-90.20127,-56.75429 -167.91877,-152.3133 -245.71811,-223.30521c-82.20065,-75.00809 -153.88317,-166.60908 -234.28188,-214.69478c-37.35007,-22.9668 -74.77937,-44.24334 -113.17883,-60.2823c-38.22489,-15.96604 -71.88623,-25.09296 -106.92538,-25.09296c-33.26348,0 -65.09971,12.15745 -103.72474,30.46451c-38.72178,18.35291 -80.14644,41.65218 -122.80416,58.06758l-26.94221,-71.06418c37.34228,-13.9146 75.91762,-36.11533 117.19584,-55.67992c41.37497,-19.61044 89.53874,-37.78799 136.27526,-37.78799c44.96084,0 93.3945,13.07809 136.21712,30.96454c42.64804,17.81354 85.21891,42.03712 123.67869,65.6602c90.20127,56.75429 167.91877,152.3133 245.71811,223.30521c82.20065,75.00809 153.88378,166.60946 234.28248,214.69516c37.35007,22.9668 74.77876,44.24297 113.17822,60.28193c38.22489,15.96604 71.88623,25.09296 106.92538,25.09296c35.03916,0 68.7005,-9.12691 106.92538,-25.09296c38.39946,-16.03896 75.82875,-37.3155 113.17883,-60.2823c80.3987,-48.0857 152.08123,-139.68669 234.28188,-214.69478c77.79933,-70.9919 155.51684,-166.55092 245.71811,-223.30521c38.45977,-23.62308 81.03065,-47.84667 123.67869,-65.6602c42.82261,-17.88646 91.25627,-30.96454 136.21712,-30.96454c44.96084,0 93.3945,13.07809 136.21712,30.96454c42.64804,17.81354 85.21891,42.03712 123.67869,65.6602c90.20127,56.75429 167.91877,152.3133 245.71811,223.30521c82.20065,75.00809 153.88378,166.60946 234.28248,214.69516c37.35007,22.9668 74.77876,44.24297 113.17822,60.28193c38.22489,15.96604 71.88623,25.09296 106.92538,25.09296c33.26348,0 65.09971,-12.15745 103.72474,-30.46451c19.34804,-9.17036 39.02499,-19.42914 59.34517,-29.54145c20.32629,-10.11535 60,-27.01422 60,-27.01422c0.33527,-0.14268 32.25177,68.74314 32.70091,68.59301z\" fill=\"url(#dnaTealRibbon01)\"/><circle cx=\"-1680\" cy=\"-219\" r=\"38\" fill=\"#00A896\"/><circle cx=\"-1680\" cy=\"-219\" r=\"18\" fill=\"#FFFFFF\"/><circle cx=\"-1680\" cy=\"219\" r=\"38\" fill=\"#E63E4F\"/><circle cx=\"-1680\" cy=\"219\" r=\"18\" fill=\"#FFFFFF\"/><circle cx=\"1680\" cy=\"219\" r=\"38\" fill=\"#5CF7E4\"/><circle cx=\"1680\" cy=\"219\" r=\"18\" fill=\"#FFFFFF\"/><circle cx=\"1680\" cy=\"-219\" r=\"38\" fill=\"#FFC25C\"/><circle cx=\"1680\" cy=\"-219\" r=\"18\" fill=\"#FFFFFF\"/><circle cx=\"-960\" cy=\"0\" r=\"46\" fill=\"#FFFFFF\"/><circle cx=\"-960\" cy=\"0\" r=\"24\" fill=\"#00DFC4\"/><circle cx=\"0\" cy=\"0\" r=\"46\" fill=\"#FFFFFF\"/><circle cx=\"0\" cy=\"0\" r=\"24\" fill=\"#FF7852\"/><circle cx=\"960\" cy=\"0\" r=\"46\" fill=\"#FFFFFF\"/><circle cx=\"960\" cy=\"0\" r=\"24\" fill=\"#00DFC4\"/></g></g><g id=\"Foreground_Accent_Orbs\" data-name=\"Foreground Accent Orbs\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2783\" data-vm-oy=\"1529\"><circle cx=\"1320\" cy=\"1140\" r=\"54\" fill=\"url(#orbTeal01)\"/><circle cx=\"3540\" cy=\"2220\" r=\"64\" fill=\"url(#orbCoral01)\"/><circle cx=\"4260\" cy=\"1980\" r=\"40\" fill=\"url(#orbTeal01)\"/><circle cx=\"2420\" cy=\"680\" r=\"32\" fill=\"url(#orbCoral01)\"/><circle cx=\"1920\" cy=\"2420\" r=\"24\" fill=\"#5CF7E4\"/><circle cx=\"3940\" cy=\"640\" r=\"26\" fill=\"#FFC25C\"/></g></svg>",
+  "totalSvgChars": 17474,
+  "svgTruncated": false
+}

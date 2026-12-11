@@ -157,9 +157,13 @@ test('Video MCP HTTP server: isolated port 4120 defaults, OAuth 2.1 + PKCE flow,
     const toolNames = (rpc.result?.tools ?? []).map((t) => t.name);
 
     assert.ok(toolNames.includes('get_video_status'));
+    assert.ok(toolNames.includes('get_video_scene'));
+    assert.ok(toolNames.includes('get_video_sdk_docs'));
     assert.ok(toolNames.includes('update_video_settings'));
-    assert.ok(toolNames.includes('set_video_scene_draft'));
+    assert.ok(toolNames.includes('create_or_update_scene'));
+    assert.ok(toolNames.includes('load_catalog_scene'));
     assert.ok(toolNames.includes('open_video_output_folder'));
+    assert.ok(!toolNames.includes('set_video_scene_draft'), 'Redundant alias tools should be removed');
     assert.ok(!toolNames.includes('upsert_layer'), 'SVG tools must never leak into Video MCP');
     assert.ok(!toolNames.includes('export_clean_svg'), 'SVG export tools must never leak into Video MCP');
   } finally {

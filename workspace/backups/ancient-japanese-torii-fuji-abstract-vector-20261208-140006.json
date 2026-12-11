@@ -1,0 +1,392 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:00:06.664Z",
+  "project": {
+    "id": "doc_mxaw5gqo_jx9s",
+    "name": "Ancient_Japanese_Torii_Fuji_Abstract_Vector",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#14294A",
+    "isPattern": false,
+    "updatedAt": 1796514189960,
+    "updatedAtIso": "2026-12-05T23:43:09.960Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 5,
+    "topLevelLayers": [
+      {
+        "id": "Background",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "name": "Backdrop Atmosphere",
+        "childCount": 0
+      },
+      {
+        "id": "Ground_Grounded_Shadows",
+        "name": "Ground Grounded Shadows",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Subject",
+        "name": "Hero Subject",
+        "childCount": 0
+      },
+      {
+        "id": "Supporting_Elements",
+        "name": "Supporting Elements",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#FDF2E1",
+      "#183661",
+      "#26508A",
+      "#1C2433",
+      "#FAD4CC",
+      "#C92226",
+      "#0B182E",
+      "#F5B5AD"
+    ],
+    "svgCharLength": 7909
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#14294A"
+  },
+  "layerCount": 5,
+  "layers": [
+    {
+      "id": "Background",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#14294A"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2A4670",
+        "#1D3354",
+        "#FFF7EB",
+        "#32507A",
+        "#19335C",
+        "#546E94",
+        "#F5C9BD",
+        "#FDF2E1",
+        "#FFB8A8",
+        "#783C34",
+        "#241210",
+        "#000000",
+        "#F04638",
+        "#C42126"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Ground_Grounded_Shadows",
+      "name": "Ground Grounded Shadows",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D94A40",
+        "#C43832",
+        "#A62B29",
+        "#0B182E",
+        "#2A5082",
+        "#234470",
+        "#1E3C66",
+        "#0D1E3B"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Hero_Subject",
+      "name": "Hero Subject",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1C2433",
+        "#7D1218",
+        "#C92226",
+        "#E8B84B",
+        "#EB382F",
+        "#8A151B"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Supporting_Elements",
+      "name": "Supporting Elements",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#183661",
+        "#FDF2E1",
+        "#26508A",
+        "#1C2433",
+        "#FAD4CC",
+        "#F5B5AD"
+      ],
+      "elementCount": 61
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "Background",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Ground_Grounded_Shadows",
+      "name": "Ground Grounded Shadows",
+      "x": 0,
+      "y": 2180,
+      "width": 5334,
+      "height": 820,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Subject",
+      "name": "Hero Subject",
+      "x": 2140,
+      "y": 890,
+      "width": 2640,
+      "height": 1470,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Supporting_Elements",
+      "name": "Supporting Elements",
+      "x": 0,
+      "y": 274,
+      "width": 5334,
+      "height": 2726,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "Background",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Ground_Grounded_Shadows",
+        "x": 0,
+        "y": 2180,
+        "width": 5334,
+        "height": 820,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2590
+      },
+      {
+        "id": "Hero_Subject",
+        "x": 2140,
+        "y": 890,
+        "width": 2640,
+        "height": 1470,
+        "right": 4780,
+        "bottom": 2360,
+        "cx": 3460,
+        "cy": 1625
+      },
+      {
+        "id": "Supporting_Elements",
+        "x": 0,
+        "y": 274,
+        "width": 5334,
+        "height": 2726,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1637
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Ground_Grounded_Shadows",
+        "layerB": "Hero_Subject",
+        "overlapPct": 12.2,
+        "intersectedBox": {
+          "x": 2140,
+          "y": 2180,
+          "width": 2640,
+          "height": 180
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Backdrop_Atmosphere",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Backdrop_Atmosphere. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Ground_Grounded_Shadows",
+        "message": "Foreground layers \"Ground_Grounded_Shadows\" and \"Hero_Subject\" overlap by 12.2%. Verify intentional layering."
+      }
+    ],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796731206632,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 0,
+    "checkedLayerCount": 5,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 5 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"japanWater\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#1E3C66\"/><stop offset=\"100%\" stop-color=\"#0D1E3B\"/></linearGradient><linearGradient id=\"toriiRed\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#EB382F\"/><stop offset=\"65%\" stop-color=\"#C92226\"/><stop offset=\"100%\" stop-color=\"#8A151B\"/></linearGradient><linearGradient id=\"japanSky\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#19335C\" stop-opacity=\"1\"/><stop offset=\"38%\" stop-color=\"#546E94\" stop-opacity=\"1\"/><stop offset=\"72%\" stop-color=\"#F5C9BD\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FDF2E1\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"japanSunGlow_Screen\" cx=\"1480\" cy=\"1120\" r=\"820\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFB8A8\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#783C34\" stop-opacity=\"1\"/><stop offset=\"80%\" stop-color=\"#241210\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"japanSun\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#F04638\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C42126\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"Background\" data-name=\"Background\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#14294A\"/>\n  </g>\n<g id=\"Backdrop_Atmosphere\" data-name=\"Backdrop Atmosphere\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#japanSky)\"/><circle id=\"Japan_Sun_Glow_Screen\" cx=\"1480\" cy=\"1120\" r=\"820\" fill=\"url(#japanSunGlow_Screen)\" style=\"mix-blend-mode: screen\"/><circle cx=\"1480\" cy=\"1120\" r=\"460\" fill=\"url(#japanSun)\"/><path d=\"M 380 2180 Q 1120 1980 1560 1280 L 1820 1280 Q 2260 1980 3000 2180 Z\" fill=\"#2A4670\"/><path d=\"M 1690 1280 L 1820 1280 Q 2260 1980 3000 2180 L 1690 2180 Z\" fill=\"#1D3354\"/><path d=\"M 1560 1280 L 1820 1280 L 1955 1510 L 1840 1465 L 1765 1530 L 1690 1460 L 1615 1525 L 1520 1460 L 1435 1505 Z\" fill=\"#FFF7EB\"/><path d=\"M 0 2020 Q 760 1940 1580 2060 Q 2620 2180 5334 1980 L 5334 2260 L 0 2260 Z\" fill=\"#32507A\"/></g><g id=\"Ground_Grounded_Shadows\" data-name=\"Ground Grounded Shadows\"><rect x=\"0\" y=\"2180\" width=\"5334\" height=\"820\" fill=\"url(#japanWater)\"/><rect x=\"1160\" y=\"2240\" width=\"640\" height=\"24\" fill=\"#D94A40\"/><rect x=\"1240\" y=\"2300\" width=\"480\" height=\"20\" fill=\"#C43832\"/><rect x=\"1320\" y=\"2356\" width=\"320\" height=\"16\" fill=\"#A62B29\"/><polygon points=\"2740,2360 3000,2360 3140,2640 2820,2640\" fill=\"#0B182E\"/><polygon points=\"3920,2360 4180,2360 4320,2640 4000,2640\" fill=\"#0B182E\"/><rect x=\"2660\" y=\"2390\" width=\"1600\" height=\"22\" fill=\"#2A5082\"/><rect x=\"2420\" y=\"2470\" width=\"2100\" height=\"18\" fill=\"#234470\"/></g><g id=\"Hero_Subject\" data-name=\"Hero Subject\"><rect x=\"2750\" y=\"1060\" width=\"210\" height=\"1300\" fill=\"url(#toriiRed)\"/><rect x=\"3960\" y=\"1060\" width=\"210\" height=\"1300\" fill=\"url(#toriiRed)\"/><polygon points=\"2700,2360 3010,2360 2980,2170 2730,2170\" fill=\"#1C2433\"/><polygon points=\"3910,2360 4220,2360 4190,2170 3940,2170\" fill=\"#1C2433\"/><rect x=\"2420\" y=\"1280\" width=\"2080\" height=\"130\" fill=\"url(#toriiRed)\"/><rect x=\"2420\" y=\"1382\" width=\"2080\" height=\"28\" fill=\"#7D1218\"/><rect x=\"3380\" y=\"1050\" width=\"160\" height=\"240\" fill=\"#C92226\"/><rect x=\"3405\" y=\"1090\" width=\"110\" height=\"160\" fill=\"#1C2433\"/><rect x=\"3425\" y=\"1110\" width=\"70\" height=\"120\" fill=\"#E8B84B\"/><path d=\"M 2180 960 Q 3460 1120 4740 960 L 4660 1110 Q 3460 1210 2260 1110 Z\" fill=\"url(#toriiRed)\"/><path d=\"M 2140 890 Q 3460 1060 4780 890 L 4740 970 Q 3460 1125 2180 970 Z\" fill=\"#1C2433\"/><rect x=\"2720\" y=\"1085\" width=\"270\" height=\"44\" fill=\"#1C2433\"/><rect x=\"3930\" y=\"1085\" width=\"270\" height=\"44\" fill=\"#1C2433\"/></g><g id=\"Supporting_Elements\" data-name=\"Supporting Elements\"><path d=\"M 0 3000 A 240 240 0 0 1 480 3000 Z\" fill=\"#183661\"/><path d=\"M 55 3000 A 185 185 0 0 1 425 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 100 3000 A 140 140 0 0 1 380 3000 Z\" fill=\"#26508A\"/><path d=\"M 145 3000 A 95 95 0 0 1 335 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 185 3000 A 55 55 0 0 1 295 3000 Z\" fill=\"#183661\"/><path d=\"M 480 3000 A 240 240 0 0 1 960 3000 Z\" fill=\"#183661\"/><path d=\"M 535 3000 A 185 185 0 0 1 905 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 580 3000 A 140 140 0 0 1 860 3000 Z\" fill=\"#26508A\"/><path d=\"M 625 3000 A 95 95 0 0 1 815 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 665 3000 A 55 55 0 0 1 775 3000 Z\" fill=\"#183661\"/><path d=\"M 960 3000 A 240 240 0 0 1 1440 3000 Z\" fill=\"#183661\"/><path d=\"M 1015 3000 A 185 185 0 0 1 1385 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 1060 3000 A 140 140 0 0 1 1340 3000 Z\" fill=\"#26508A\"/><path d=\"M 1105 3000 A 95 95 0 0 1 1295 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 1145 3000 A 55 55 0 0 1 1255 3000 Z\" fill=\"#183661\"/><path d=\"M 1440 3000 A 240 240 0 0 1 1920 3000 Z\" fill=\"#183661\"/><path d=\"M 1495 3000 A 185 185 0 0 1 1865 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 1540 3000 A 140 140 0 0 1 1820 3000 Z\" fill=\"#26508A\"/><path d=\"M 1585 3000 A 95 95 0 0 1 1775 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 1625 3000 A 55 55 0 0 1 1735 3000 Z\" fill=\"#183661\"/><path d=\"M 1920 3000 A 240 240 0 0 1 2400 3000 Z\" fill=\"#183661\"/><path d=\"M 1975 3000 A 185 185 0 0 1 2345 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 2020 3000 A 140 140 0 0 1 2300 3000 Z\" fill=\"#26508A\"/><path d=\"M 2065 3000 A 95 95 0 0 1 2255 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 2105 3000 A 55 55 0 0 1 2215 3000 Z\" fill=\"#183661\"/><path d=\"M 2400 3000 A 240 240 0 0 1 2880 3000 Z\" fill=\"#183661\"/><path d=\"M 2455 3000 A 185 185 0 0 1 2825 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 2500 3000 A 140 140 0 0 1 2780 3000 Z\" fill=\"#26508A\"/><path d=\"M 2545 3000 A 95 95 0 0 1 2735 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 2585 3000 A 55 55 0 0 1 2695 3000 Z\" fill=\"#183661\"/><path d=\"M 2880 3000 A 240 240 0 0 1 3360 3000 Z\" fill=\"#183661\"/><path d=\"M 2935 3000 A 185 185 0 0 1 3305 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 2980 3000 A 140 140 0 0 1 3260 3000 Z\" fill=\"#26508A\"/><path d=\"M 3025 3000 A 95 95 0 0 1 3215 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 3065 3000 A 55 55 0 0 1 3175 3000 Z\" fill=\"#183661\"/><path d=\"M 3360 3000 A 240 240 0 0 1 3840 3000 Z\" fill=\"#183661\"/><path d=\"M 3415 3000 A 185 185 0 0 1 3785 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 3460 3000 A 140 140 0 0 1 3740 3000 Z\" fill=\"#26508A\"/><path d=\"M 3505 3000 A 95 95 0 0 1 3695 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 3545 3000 A 55 55 0 0 1 3655 3000 Z\" fill=\"#183661\"/><path d=\"M 3840 3000 A 240 240 0 0 1 4320 3000 Z\" fill=\"#183661\"/><path d=\"M 3895 3000 A 185 185 0 0 1 4265 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 3940 3000 A 140 140 0 0 1 4220 3000 Z\" fill=\"#26508A\"/><path d=\"M 3985 3000 A 95 95 0 0 1 4175 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 4025 3000 A 55 55 0 0 1 4135 3000 Z\" fill=\"#183661\"/><path d=\"M 4320 3000 A 240 240 0 0 1 4800 3000 Z\" fill=\"#183661\"/><path d=\"M 4375 3000 A 185 185 0 0 1 4745 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 4420 3000 A 140 140 0 0 1 4700 3000 Z\" fill=\"#26508A\"/><path d=\"M 4465 3000 A 95 95 0 0 1 4655 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 4505 3000 A 55 55 0 0 1 4615 3000 Z\" fill=\"#183661\"/><path d=\"M 4800 3000 A 267 240 0 0 1 5334 3000 Z\" fill=\"#183661\"/><path d=\"M 4860 3000 A 207 185 0 0 1 5274 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 4910 3000 A 157 140 0 0 1 5224 3000 Z\" fill=\"#26508A\"/><path d=\"M 4960 3000 A 107 95 0 0 1 5174 3000 Z\" fill=\"#FDF2E1\"/><path d=\"M 5005 3000 A 62 55 0 0 1 5129 3000 Z\" fill=\"#183661\"/><path d=\"M 0 360 Q 340 420 680 340 Q 920 290 1160 360 L 1140 398 Q 910 335 675 385 Q 335 465 0 415 Z\" fill=\"#1C2433\"/><circle cx=\"420\" cy=\"360\" r=\"44\" fill=\"#FAD4CC\"/><circle cx=\"560\" cy=\"310\" r=\"36\" fill=\"#F5B5AD\"/><circle cx=\"760\" cy=\"340\" r=\"46\" fill=\"#FAD4CC\"/><circle cx=\"960\" cy=\"315\" r=\"38\" fill=\"#F5B5AD\"/><circle cx=\"1110\" cy=\"370\" r=\"34\" fill=\"#FAD4CC\"/></g></svg>",
+  "totalSvgChars": 7909,
+  "svgTruncated": false
+}

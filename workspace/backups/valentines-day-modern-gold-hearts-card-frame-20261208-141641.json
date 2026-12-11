@@ -1,0 +1,931 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:16:41.559Z",
+  "project": {
+    "id": "doc_mx87sogi_vx1y",
+    "name": "Valentines_Day_Modern_Gold_Hearts_Card_Frame",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFF5F5",
+    "isPattern": false,
+    "updatedAt": 1796342400431,
+    "updatedAtIso": "2026-12-04T00:00:00.431Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 16,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Valentine_Gold_Card_Frame",
+        "name": "Hero_Valentine_Gold_Card_Frame",
+        "childCount": 2
+      },
+      {
+        "id": "FG_Sculpted_Hearts_And_Gold_Accents",
+        "name": "FG_Sculpted_Hearts_And_Gold_Accents",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#DFB354",
+      "#C91D48",
+      "#FFFDFD",
+      "#DFB968",
+      "#D4AA52",
+      "#FF9BB0",
+      "#B0812B",
+      "#F0D488"
+    ],
+    "svgCharLength": 8187
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFF5F5"
+  },
+  "layerCount": 16,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFDFD",
+        "#FCEBED",
+        "#F2CFD6",
+        "#F6CDD5",
+        "#EFC0CA",
+        "#A81C3E",
+        "#7D112C",
+        "#52091C"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Hero_Valentine_Gold_Card_Frame",
+      "name": "Hero_Valentine_Gold_Card_Frame",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Top_Center_Heart_Medallion",
+        "Bottom_Center_Divider"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2672,
+        "originY": 1500
+      },
+      "colors": [
+        "#E3BCC4",
+        "#FFFDFD",
+        "#DFB968",
+        "#D4AA52",
+        "#C9224B",
+        "#B0812B",
+        "#F0D488",
+        "#C8983E",
+        "#F7E4A6",
+        "#9A6D20"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Top_Center_Heart_Medallion",
+      "name": "Top Center Heart Medallion",
+      "parentId": "Hero_Valentine_Gold_Card_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFDFD",
+        "#D4AA52",
+        "#C9224B"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Bottom_Center_Divider",
+      "name": "Bottom Center Divider",
+      "parentId": "Hero_Valentine_Gold_Card_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFB968",
+        "#D4AA52"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "FG_Sculpted_Hearts_And_Gold_Accents",
+      "name": "FG_Sculpted_Hearts_And_Gold_Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "TopLeft_Heart_Cluster",
+        "BottomRight_Heart_Cluster",
+        "Gold_Romantic_Sparkles"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2665.61,
+        "originY": 1463.67
+      },
+      "colors": [
+        "#FF9BB0",
+        "#C91D48",
+        "#DFB354",
+        "#F24B6F",
+        "#870D2C",
+        "#FFF0B8",
+        "#A67822",
+        "#FCD5DC",
+        "#E5899E"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "TopLeft_Heart_Cluster",
+      "name": "TopLeft Heart Cluster",
+      "parentId": "FG_Sculpted_Hearts_And_Gold_Accents",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Heart_TL_Big",
+        "Heart_TL_Gold",
+        "Heart_TL_Blush",
+        "Heart_TL_Outline"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FF9BB0",
+        "#C91D48",
+        "#DFB354",
+        "#F24B6F",
+        "#870D2C",
+        "#FFF0B8",
+        "#A67822",
+        "#FCD5DC",
+        "#E5899E"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Heart_TL_Big",
+      "name": "Heart TL Big",
+      "parentId": "TopLeft_Heart_Cluster",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 865,
+        "y": 445,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -18,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FF9BB0",
+        "#F24B6F",
+        "#C91D48",
+        "#870D2C"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Heart_TL_Gold",
+      "name": "Heart TL Gold",
+      "parentId": "TopLeft_Heart_Cluster",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 655,
+        "y": 705,
+        "scaleX": 0.62,
+        "scaleY": 0.62,
+        "rotation": 14,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF0B8",
+        "#DFB354",
+        "#A67822"
+      ],
+      "elementCount": 1
+    },
+    {
+      "id": "Heart_TL_Blush",
+      "name": "Heart TL Blush",
+      "parentId": "TopLeft_Heart_Cluster",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 1155,
+        "y": 345,
+        "scaleX": 0.52,
+        "scaleY": 0.52,
+        "rotation": 18,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C91D48",
+        "#FCD5DC",
+        "#E5899E"
+      ],
+      "elementCount": 1
+    },
+    {
+      "id": "Heart_TL_Outline",
+      "name": "Heart TL Outline",
+      "parentId": "TopLeft_Heart_Cluster",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 745,
+        "y": 940,
+        "scaleX": 0.38,
+        "scaleY": 0.38,
+        "rotation": -12,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFB354"
+      ],
+      "elementCount": 1
+    },
+    {
+      "id": "BottomRight_Heart_Cluster",
+      "name": "BottomRight Heart Cluster",
+      "parentId": "FG_Sculpted_Hearts_And_Gold_Accents",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Heart_BR_Big",
+        "Heart_BR_Gold",
+        "Heart_BR_Blush",
+        "Heart_BR_Outline"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FF9BB0",
+        "#C91D48",
+        "#DFB354",
+        "#F24B6F",
+        "#870D2C",
+        "#FFF0B8",
+        "#A67822",
+        "#FCD5DC",
+        "#E5899E"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Heart_BR_Big",
+      "name": "Heart BR Big",
+      "parentId": "BottomRight_Heart_Cluster",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4465,
+        "y": 2535,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 16,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FF9BB0",
+        "#F24B6F",
+        "#C91D48",
+        "#870D2C"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Heart_BR_Gold",
+      "name": "Heart BR Gold",
+      "parentId": "BottomRight_Heart_Cluster",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4675,
+        "y": 2275,
+        "scaleX": 0.62,
+        "scaleY": 0.62,
+        "rotation": -15,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF0B8",
+        "#DFB354",
+        "#A67822"
+      ],
+      "elementCount": 1
+    },
+    {
+      "id": "Heart_BR_Blush",
+      "name": "Heart BR Blush",
+      "parentId": "BottomRight_Heart_Cluster",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4175,
+        "y": 2635,
+        "scaleX": 0.52,
+        "scaleY": 0.52,
+        "rotation": -18,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C91D48",
+        "#FCD5DC",
+        "#E5899E"
+      ],
+      "elementCount": 1
+    },
+    {
+      "id": "Heart_BR_Outline",
+      "name": "Heart BR Outline",
+      "parentId": "BottomRight_Heart_Cluster",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4585,
+        "y": 2040,
+        "scaleX": 0.38,
+        "scaleY": 0.38,
+        "rotation": 14,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFB354"
+      ],
+      "elementCount": 1
+    },
+    {
+      "id": "Gold_Romantic_Sparkles",
+      "name": "Gold Romantic Sparkles",
+      "parentId": "FG_Sculpted_Hearts_And_Gold_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFB354"
+      ],
+      "elementCount": 8
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Valentine_Gold_Card_Frame",
+      "name": "Hero_Valentine_Gold_Card_Frame",
+      "x": 820,
+      "y": 330,
+      "width": 3704,
+      "height": 2340,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Top_Center_Heart_Medallion",
+      "name": "Top Center Heart Medallion",
+      "x": 2601,
+      "y": 342,
+      "width": 112,
+      "height": 112,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bottom_Center_Divider",
+      "name": "Bottom Center Divider",
+      "x": 1860,
+      "y": 2422,
+      "width": 1594,
+      "height": 42,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Sculpted_Hearts_And_Gold_Accents",
+      "name": "FG_Sculpted_Hearts_And_Gold_Accents",
+      "x": 506,
+      "y": 172,
+      "width": 4319,
+      "height": 2583,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TopLeft_Heart_Cluster",
+      "name": "TopLeft Heart Cluster",
+      "x": 506,
+      "y": 172,
+      "width": 786,
+      "height": 847,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Heart_TL_Big",
+      "name": "Heart TL Big",
+      "x": 602,
+      "y": 172,
+      "width": 510,
+      "height": 498,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Heart_TL_Gold",
+      "name": "Heart TL Gold",
+      "x": 506,
+      "y": 542,
+      "width": 305,
+      "height": 296,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Heart_TL_Blush",
+      "name": "Heart TL Blush",
+      "x": 1026,
+      "y": 203,
+      "width": 265,
+      "height": 259,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Heart_TL_Outline",
+      "name": "Heart TL Outline",
+      "x": 651,
+      "y": 842,
+      "width": 183,
+      "height": 177,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BottomRight_Heart_Cluster",
+      "name": "BottomRight Heart Cluster",
+      "x": 4038,
+      "y": 1940,
+      "width": 787,
+      "height": 815,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Heart_BR_Big",
+      "name": "Heart BR Big",
+      "x": 4221,
+      "y": 2267,
+      "width": 502,
+      "height": 488,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Heart_BR_Gold",
+      "name": "Heart BR Gold",
+      "x": 4517,
+      "y": 2110,
+      "width": 308,
+      "height": 299,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Heart_BR_Blush",
+      "name": "Heart BR Blush",
+      "x": 4038,
+      "y": 2493,
+      "width": 265,
+      "height": 259,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Heart_BR_Outline",
+      "name": "Heart BR Outline",
+      "x": 4494,
+      "y": 1940,
+      "width": 187,
+      "height": 181,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gold_Romantic_Sparkles",
+      "name": "Gold Romantic Sparkles",
+      "x": 980,
+      "y": 426,
+      "width": 3374,
+      "height": 2138,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Valentine_Gold_Card_Frame",
+        "x": 820,
+        "y": 330,
+        "width": 3704,
+        "height": 2340,
+        "right": 4524,
+        "bottom": 2670,
+        "cx": 2672,
+        "cy": 1500
+      },
+      {
+        "id": "Top_Center_Heart_Medallion",
+        "x": 2601,
+        "y": 342,
+        "width": 112,
+        "height": 112,
+        "right": 2713,
+        "bottom": 454,
+        "cx": 2657,
+        "cy": 398
+      },
+      {
+        "id": "Bottom_Center_Divider",
+        "x": 1860,
+        "y": 2422,
+        "width": 1594,
+        "height": 42,
+        "right": 3454,
+        "bottom": 2464,
+        "cx": 2657,
+        "cy": 2443
+      },
+      {
+        "id": "FG_Sculpted_Hearts_And_Gold_Accents",
+        "x": 506,
+        "y": 172,
+        "width": 4319,
+        "height": 2583,
+        "right": 4825,
+        "bottom": 2755,
+        "cx": 2666,
+        "cy": 1464
+      },
+      {
+        "id": "TopLeft_Heart_Cluster",
+        "x": 506,
+        "y": 172,
+        "width": 786,
+        "height": 847,
+        "right": 1292,
+        "bottom": 1019,
+        "cx": 899,
+        "cy": 596
+      },
+      {
+        "id": "Heart_TL_Big",
+        "x": 602,
+        "y": 172,
+        "width": 510,
+        "height": 498,
+        "right": 1112,
+        "bottom": 670,
+        "cx": 857,
+        "cy": 421
+      },
+      {
+        "id": "Heart_TL_Gold",
+        "x": 506,
+        "y": 542,
+        "width": 305,
+        "height": 296,
+        "right": 811,
+        "bottom": 838,
+        "cx": 659,
+        "cy": 690
+      },
+      {
+        "id": "Heart_TL_Blush",
+        "x": 1026,
+        "y": 203,
+        "width": 265,
+        "height": 259,
+        "right": 1291,
+        "bottom": 462,
+        "cx": 1159,
+        "cy": 333
+      },
+      {
+        "id": "Heart_TL_Outline",
+        "x": 651,
+        "y": 842,
+        "width": 183,
+        "height": 177,
+        "right": 834,
+        "bottom": 1019,
+        "cx": 743,
+        "cy": 931
+      },
+      {
+        "id": "BottomRight_Heart_Cluster",
+        "x": 4038,
+        "y": 1940,
+        "width": 787,
+        "height": 815,
+        "right": 4825,
+        "bottom": 2755,
+        "cx": 4432,
+        "cy": 2348
+      },
+      {
+        "id": "Heart_BR_Big",
+        "x": 4221,
+        "y": 2267,
+        "width": 502,
+        "height": 488,
+        "right": 4723,
+        "bottom": 2755,
+        "cx": 4472,
+        "cy": 2511
+      },
+      {
+        "id": "Heart_BR_Gold",
+        "x": 4517,
+        "y": 2110,
+        "width": 308,
+        "height": 299,
+        "right": 4825,
+        "bottom": 2409,
+        "cx": 4671,
+        "cy": 2260
+      },
+      {
+        "id": "Heart_BR_Blush",
+        "x": 4038,
+        "y": 2493,
+        "width": 265,
+        "height": 259,
+        "right": 4303,
+        "bottom": 2752,
+        "cx": 4171,
+        "cy": 2623
+      },
+      {
+        "id": "Heart_BR_Outline",
+        "x": 4494,
+        "y": 1940,
+        "width": 187,
+        "height": 181,
+        "right": 4681,
+        "bottom": 2121,
+        "cx": 4588,
+        "cy": 2031
+      },
+      {
+        "id": "Gold_Romantic_Sparkles",
+        "x": 980,
+        "y": 426,
+        "width": 3374,
+        "height": 2138,
+        "right": 4354,
+        "bottom": 2564,
+        "cx": 2667,
+        "cy": 1495
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Top_Center_Heart_Medallion",
+        "layerB": "Gold_Romantic_Sparkles",
+        "overlapPct": 25,
+        "intersectedBox": {
+          "x": 2601,
+          "y": 426,
+          "width": 112,
+          "height": 28
+        }
+      },
+      {
+        "layerA": "Bottom_Center_Divider",
+        "layerB": "Gold_Romantic_Sparkles",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 1860,
+          "y": 2422,
+          "width": 1594,
+          "height": 42
+        }
+      }
+    ],
+    "occlusions": [
+      {
+        "upperLayer": "Gold_Romantic_Sparkles",
+        "lowerLayer": "Bottom_Center_Divider",
+        "coveredPct": 100
+      }
+    ],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Heart_TL_Big",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.65\") on <path> in Heart_TL_Big. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Heart_BR_Big",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.65\") on <path> in Heart_BR_Big. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Top_Center_Heart_Medallion",
+        "message": "Foreground layers \"Top_Center_Heart_Medallion\" and \"Gold_Romantic_Sparkles\" overlap by 25%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Bottom_Center_Divider",
+        "message": "Foreground layers \"Bottom_Center_Divider\" and \"Gold_Romantic_Sparkles\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Gold_Romantic_Sparkles",
+        "message": "Upper layer \"Gold_Romantic_Sparkles\" covers 100% of \"Bottom_Center_Divider\". Check Z-order if unintended."
+      }
+    ],
+    "summary": "2 critical blockers",
+    "checkedAt": 1796732201551,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 2,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 4,
+    "checkedLayerCount": 16,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 16 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"val_gold_foil\" x1=\"780\" y1=\"300\" x2=\"4554\" y2=\"2700\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#B0812B\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#F0D488\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#C8983E\" stop-opacity=\"1\"/><stop offset=\"78%\" stop-color=\"#F7E4A6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#9A6D20\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"heart_ruby_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F24B6F\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#C91D48\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#870D2C\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"heart_blush_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FCD5DC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E5899E\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"heart_gold_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFF0B8\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#DFB354\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#A67822\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"val_blush_bg\" cx=\"2667\" cy=\"1500\" r=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFDFD\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#FCEBED\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F2CFD6\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"val_velvet_wave\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#A81C3E\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#7D112C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#52091C\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"val_rose_wash\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F6CDD5\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EFC0CA\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#val_blush_bg)\"/><path d=\"M0,0 L2120,0 C1720,420 1180,680 780,1220 C520,1570 290,1780 0,1920 Z\" fill=\"url(#val_rose_wash)\"/><path d=\"M0,0 L1640,0 C1280,340 840,560 510,1040 C320,1315 160,1480 0,1590 Z\" fill=\"url(#val_velvet_wave)\"/><path d=\"M5334,3000 L3214,3000 C3614,2580 4154,2320 4554,1780 C4814,1430 5044,1220 5334,1080 Z\" fill=\"url(#val_rose_wash)\"/><path d=\"M5334,3000 L3694,3000 C4054,2660 4494,2440 4824,1960 C5014,1685 5174,1520 5334,1410 Z\" fill=\"url(#val_velvet_wave)\"/></g>\n<g id=\"Hero_Valentine_Gold_Card_Frame\" data-name=\"Hero_Valentine_Gold_Card_Frame\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2672\" data-vm-oy=\"1500\"><rect x=\"850\" y=\"360\" width=\"3674\" height=\"2310\" rx=\"110\" fill=\"#E3BCC4\"/><rect x=\"820\" y=\"330\" width=\"3674\" height=\"2310\" rx=\"110\" fill=\"#FFFDFD\"/><path d=\"M930,330 L4384,330 A110,110 0 0,1 4494,440 L4494,2530 A110,110 0 0,1 4384,2640 L930,2640 A110,110 0 0,1 820,2530 L820,440 A110,110 0 0,1 930,330 Z M938,346 A94,94 0 0,0 836,440 L836,2530 A94,94 0 0,0 938,2624 L4376,2624 A94,94 0 0,0 4478,2530 L4478,440 A94,94 0 0,0 4376,346 Z\" fill=\"url(#val_gold_foil)\" fill-rule=\"evenodd\"/><rect x=\"888\" y=\"398\" width=\"3538\" height=\"2174\" rx=\"76\" fill=\"none\" stroke=\"#DFB968\" stroke-width=\"4\"/><g id=\"Top_Center_Heart_Medallion\" data-name=\"Top Center Heart Medallion\"><circle cx=\"2657\" cy=\"398\" r=\"56\" fill=\"#FFFDFD\" stroke=\"#D4AA52\" stroke-width=\"4.5\"/><path d=\"M2657,424 C2657,424 2624,400 2624,382 C2624,370 2634,362 2644,362 C2650,362 2655,366 2657,370 C2659,366 2664,362 2670,362 C2680,362 2690,370 2690,382 C2690,400 2657,424 2657,424 Z\" fill=\"#C9224B\"/></g><g id=\"Bottom_Center_Divider\" data-name=\"Bottom Center Divider\"><line x1=\"1860\" y1=\"2445\" x2=\"2550\" y2=\"2445\" stroke=\"#DFB968\" stroke-width=\"4\"/><line x1=\"2764\" y1=\"2445\" x2=\"3454\" y2=\"2445\" stroke=\"#DFB968\" stroke-width=\"4\"/><path d=\"M2657,2464 C2657,2464 2636,2448 2636,2436 C2636,2428 2642,2422 2649,2422 C2653,2422 2656,2425 2657,2428 C2658,2425 2661,2422 2665,2422 C2672,2422 2678,2428 2678,2436 C2678,2448 2657,2464 2657,2464 Z\" fill=\"#D4AA52\"/></g></g><g id=\"FG_Sculpted_Hearts_And_Gold_Accents\" data-name=\"FG_Sculpted_Hearts_And_Gold_Accents\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2665.61\" data-vm-oy=\"1463.67\"><g id=\"TopLeft_Heart_Cluster\" data-name=\"TopLeft Heart Cluster\"><g id=\"Heart_TL_Big\" transform=\"translate(865,445) rotate(-18)\" data-name=\"Heart TL Big\"><path d=\"M0,170 C0,170 -205,35 -205,-85 C-205,-165 -142,-220 -70,-220 C-26,-220 0,-192 0,-168 C0,-192 26,-220 70,-220 C142,-220 205,-165 205,-85 C205,35 0,170 0,170 Z\" fill=\"url(#heart_ruby_g)\"/><path d=\"M-135,-125 C-112,-165 -68,-178 -36,-162\" fill=\"none\" stroke=\"#FF9BB0\" stroke-width=\"16\" stroke-linecap=\"round\" opacity=\"0.65\"/></g><g id=\"Heart_TL_Gold\" transform=\"translate(655,705) rotate(14) scale(0.62)\" data-name=\"Heart TL Gold\"><path d=\"M0,170 C0,170 -205,35 -205,-85 C-205,-165 -142,-220 -70,-220 C-26,-220 0,-192 0,-168 C0,-192 26,-220 70,-220 C142,-220 205,-165 205,-85 C205,35 0,170 0,170 Z\" fill=\"url(#heart_gold_g)\"/></g><g id=\"Heart_TL_Blush\" transform=\"translate(1155,345) rotate(18) scale(0.52)\" data-name=\"Heart TL Blush\"><path d=\"M0,170 C0,170 -205,35 -205,-85 C-205,-165 -142,-220 -70,-220 C-26,-220 0,-192 0,-168 C0,-192 26,-220 70,-220 C142,-220 205,-165 205,-85 C205,35 0,170 0,170 Z\" fill=\"url(#heart_blush_g)\" stroke=\"#C91D48\" stroke-width=\"8\"/></g><g id=\"Heart_TL_Outline\" transform=\"translate(745,940) rotate(-12) scale(0.38)\" data-name=\"Heart TL Outline\"><path d=\"M0,170 C0,170 -205,35 -205,-85 C-205,-165 -142,-220 -70,-220 C-26,-220 0,-192 0,-168 C0,-192 26,-220 70,-220 C142,-220 205,-165 205,-85 C205,35 0,170 0,170 Z\" fill=\"none\" stroke=\"#DFB354\" stroke-width=\"18\"/></g></g><g id=\"BottomRight_Heart_Cluster\" data-name=\"BottomRight Heart Cluster\"><g id=\"Heart_BR_Big\" transform=\"translate(4465,2535) rotate(16)\" data-name=\"Heart BR Big\"><path d=\"M0,170 C0,170 -205,35 -205,-85 C-205,-165 -142,-220 -70,-220 C-26,-220 0,-192 0,-168 C0,-192 26,-220 70,-220 C142,-220 205,-165 205,-85 C205,35 0,170 0,170 Z\" fill=\"url(#heart_ruby_g)\"/><path d=\"M-135,-125 C-112,-165 -68,-178 -36,-162\" fill=\"none\" stroke=\"#FF9BB0\" stroke-width=\"16\" stroke-linecap=\"round\" opacity=\"0.65\"/></g><g id=\"Heart_BR_Gold\" transform=\"translate(4675,2275) rotate(-15) scale(0.62)\" data-name=\"Heart BR Gold\"><path d=\"M0,170 C0,170 -205,35 -205,-85 C-205,-165 -142,-220 -70,-220 C-26,-220 0,-192 0,-168 C0,-192 26,-220 70,-220 C142,-220 205,-165 205,-85 C205,35 0,170 0,170 Z\" fill=\"url(#heart_gold_g)\"/></g><g id=\"Heart_BR_Blush\" transform=\"translate(4175,2635) rotate(-18) scale(0.52)\" data-name=\"Heart BR Blush\"><path d=\"M0,170 C0,170 -205,35 -205,-85 C-205,-165 -142,-220 -70,-220 C-26,-220 0,-192 0,-168 C0,-192 26,-220 70,-220 C142,-220 205,-165 205,-85 C205,35 0,170 0,170 Z\" fill=\"url(#heart_blush_g)\" stroke=\"#C91D48\" stroke-width=\"8\"/></g><g id=\"Heart_BR_Outline\" transform=\"translate(4585,2040) rotate(14) scale(0.38)\" data-name=\"Heart BR Outline\"><path d=\"M0,170 C0,170 -205,35 -205,-85 C-205,-165 -142,-220 -70,-220 C-26,-220 0,-192 0,-168 C0,-192 26,-220 70,-220 C142,-220 205,-165 205,-85 C205,35 0,170 0,170 Z\" fill=\"none\" stroke=\"#DFB354\" stroke-width=\"18\"/></g></g><g id=\"Gold_Romantic_Sparkles\" fill=\"#DFB354\" data-name=\"Gold Romantic Sparkles\"><path d=\"M1380,460 L1390,492 L1422,502 L1390,512 L1380,544 L1370,512 L1338,502 L1370,492 Z\"/><path d=\"M3954,2446 L3964,2478 L3996,2488 L3964,2498 L3954,2530 L3944,2498 L3912,2488 L3944,2478 Z\"/><path d=\"M4320,540 L4328,566 L4354,574 L4328,582 L4320,608 L4312,582 L4286,574 L4312,566 Z\"/><path d=\"M1014,2392 L1022,2418 L1048,2426 L1022,2434 L1014,2460 L1006,2434 L980,2426 L1006,2418 Z\"/><circle cx=\"1475\" cy=\"435\" r=\"9\"/><circle cx=\"3855\" cy=\"2555\" r=\"9\"/><circle cx=\"4245\" cy=\"510\" r=\"8\"/><circle cx=\"1095\" cy=\"2485\" r=\"8\"/></g></g></svg>",
+  "totalSvgChars": 8187,
+  "svgTruncated": false
+}

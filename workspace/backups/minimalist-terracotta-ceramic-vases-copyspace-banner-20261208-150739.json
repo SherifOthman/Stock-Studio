@@ -1,0 +1,709 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:07:39.595Z",
+  "project": {
+    "id": "doc_mxcnnhgg_5gd7",
+    "name": "Minimalist_Terracotta_Ceramic_Vases_CopySpace_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F5EFE7",
+    "isPattern": false,
+    "updatedAt": 1796611153083,
+    "updatedAtIso": "2026-12-07T02:39:13.083Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 9,
+    "topLevelLayers": [
+      {
+        "id": "BG_Editorial_Arch_Studio",
+        "name": "BG Editorial Arch Studio",
+        "childCount": 2
+      },
+      {
+        "id": "Prop_Travertine_Display_Plinth",
+        "name": "Prop Travertine Display Plinth",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Tall_Cream_Vase_And_Botanicals",
+        "name": "Hero Tall Cream Vase And Botanicals",
+        "childCount": 2
+      },
+      {
+        "id": "Prop_Low_Terracotta_Orb_Vase",
+        "name": "Prop Low Terracotta Orb Vase",
+        "childCount": 1
+      }
+    ],
+    "dominantColors": [
+      "#000000",
+      "#C46B48",
+      "#6C8967",
+      "#C5A372",
+      "#FAF6F0",
+      "#EAE0D2",
+      "#5A7456",
+      "#73906D"
+    ],
+    "svgCharLength": 15481
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F5EFE7"
+  },
+  "layerCount": 9,
+  "layers": [
+    {
+      "id": "BG_Editorial_Arch_Studio",
+      "name": "BG Editorial Arch Studio",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "BG_Wall_And_Ledge",
+        "BG_CopySpace_Minimal_Accents"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D5C8B6",
+        "#F8F3EC",
+        "#C46B48",
+        "#B5A48E",
+        "#D5C7B5",
+        "#5A7456",
+        "#C5B6A2",
+        "#FAF6F0",
+        "#F2EAE0",
+        "#E7DDD0",
+        "#DFD4C4",
+        "#EAE0D2",
+        "#F3ECE2",
+        "#EFE7DC",
+        "#E6DBCC",
+        "#D9CCB9"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "BG_Wall_And_Ledge",
+      "name": "BG Wall And Ledge",
+      "parentId": "BG_Editorial_Arch_Studio",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D5C8B6",
+        "#F8F3EC",
+        "#FAF6F0",
+        "#F2EAE0",
+        "#E7DDD0",
+        "#DFD4C4",
+        "#EAE0D2",
+        "#F3ECE2",
+        "#EFE7DC",
+        "#E6DBCC",
+        "#D9CCB9"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "BG_CopySpace_Minimal_Accents",
+      "name": "BG CopySpace Minimal Accents",
+      "parentId": "BG_Editorial_Arch_Studio",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C46B48",
+        "#B5A48E",
+        "#D5C7B5",
+        "#5A7456",
+        "#C5B6A2"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Prop_Travertine_Display_Plinth",
+      "name": "Prop Travertine Display Plinth",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3955,
+        "originY": 2405
+      },
+      "colors": [
+        "#F1E9DD",
+        "#FAF6F0",
+        "#C7B8A2",
+        "#B5A58E",
+        "#9B8D7B",
+        "#CBC0B1",
+        "#FFFFFF",
+        "#D8CBB8",
+        "#CFC0AA",
+        "#BDAE96"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Hero_Tall_Cream_Vase_And_Botanicals",
+      "name": "Hero Tall Cream Vase And Botanicals",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Tall_Vase_Ceramic_Body",
+        "Tall_Vase_Clipped_Botanicals"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3899.3,
+        "originY": 1373.89
+      },
+      "colors": [
+        "#7D756C",
+        "#4A5D46",
+        "#5E7258",
+        "#8C6F4D",
+        "#5F7A5A",
+        "#73906D",
+        "#526C4E",
+        "#6C8967",
+        "#5A7456",
+        "#7B9875",
+        "#536C4E",
+        "#769470",
+        "#5B7556",
+        "#688463",
+        "#D5B689",
+        "#C5A372",
+        "#DFC398",
+        "#E6CCA5",
+        "#9B8D7B",
+        "#CBC0B1",
+        "#FFFFFF",
+        "#C0B8AC",
+        "#F3EDE5",
+        "#EAE0D2",
+        "#989289",
+        "#706C65",
+        "#000000",
+        "#6A6968",
+        "#4C4C4B",
+        "#7A746D",
+        "#C5BCB0",
+        "#F2EBE2"
+      ],
+      "elementCount": 31
+    },
+    {
+      "id": "Tall_Vase_Ceramic_Body",
+      "name": "Tall Vase Ceramic Body",
+      "parentId": "Hero_Tall_Cream_Vase_And_Botanicals",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#7D756C",
+        "#C0B8AC",
+        "#F3EDE5",
+        "#EAE0D2",
+        "#989289",
+        "#706C65",
+        "#000000",
+        "#6A6968",
+        "#4C4C4B",
+        "#7A746D",
+        "#C5BCB0",
+        "#F2EBE2"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Tall_Vase_Clipped_Botanicals",
+      "name": "Tall Vase Clipped Botanicals",
+      "parentId": "Hero_Tall_Cream_Vase_And_Botanicals",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#4A5D46",
+        "#5E7258",
+        "#8C6F4D",
+        "#5F7A5A",
+        "#73906D",
+        "#526C4E",
+        "#6C8967",
+        "#5A7456",
+        "#7B9875",
+        "#536C4E",
+        "#769470",
+        "#5B7556",
+        "#688463",
+        "#D5B689",
+        "#C5A372",
+        "#DFC398",
+        "#E6CCA5"
+      ],
+      "elementCount": 25
+    },
+    {
+      "id": "Prop_Low_Terracotta_Orb_Vase",
+      "name": "Prop Low Terracotta Orb Vase",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Terracotta_Vase_Ceramic_Body"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4409,
+        "originY": 2104.35
+      },
+      "colors": [
+        "#6B3723",
+        "#9B8D7B",
+        "#CBC0B1",
+        "#FFFFFF",
+        "#A1583B",
+        "#DDA995",
+        "#C46B48",
+        "#7F462F",
+        "#5E3323",
+        "#000000",
+        "#676260",
+        "#4A4645",
+        "#663825",
+        "#A55A3C",
+        "#D9A08A"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Terracotta_Vase_Ceramic_Body",
+      "name": "Terracotta Vase Ceramic Body",
+      "parentId": "Prop_Low_Terracotta_Orb_Vase",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#6B3723",
+        "#A1583B",
+        "#DDA995",
+        "#C46B48",
+        "#7F462F",
+        "#5E3323",
+        "#000000",
+        "#676260",
+        "#4A4645",
+        "#663825",
+        "#A55A3C",
+        "#D9A08A"
+      ],
+      "elementCount": 4
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Editorial_Arch_Studio",
+      "name": "BG Editorial Arch Studio",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Wall_And_Ledge",
+      "name": "BG Wall And Ledge",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_CopySpace_Minimal_Accents",
+      "name": "BG CopySpace Minimal Accents",
+      "x": 260,
+      "y": 240,
+      "width": 1107,
+      "height": 2482,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Travertine_Display_Plinth",
+      "name": "Prop Travertine Display Plinth",
+      "x": 3500,
+      "y": 2272,
+      "width": 910,
+      "height": 266,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Tall_Cream_Vase_And_Botanicals",
+      "name": "Hero Tall Cream Vase And Botanicals",
+      "x": 3396,
+      "y": 397,
+      "width": 1006,
+      "height": 1955,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Tall_Vase_Ceramic_Body",
+      "name": "Tall Vase Ceramic Body",
+      "x": 3595,
+      "y": 1172,
+      "width": 530,
+      "height": 1179,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Tall_Vase_Clipped_Botanicals",
+      "name": "Tall Vase Clipped Botanicals",
+      "x": 3396,
+      "y": 397,
+      "width": 1006,
+      "height": 828,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Low_Terracotta_Orb_Vase",
+      "name": "Prop Low Terracotta Orb Vase",
+      "x": 4122,
+      "y": 1757,
+      "width": 574,
+      "height": 695,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Terracotta_Vase_Ceramic_Body",
+      "name": "Terracotta Vase Ceramic Body",
+      "x": 4122,
+      "y": 1757,
+      "width": 516,
+      "height": 650,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Editorial_Arch_Studio",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Wall_And_Ledge",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_CopySpace_Minimal_Accents",
+        "x": 260,
+        "y": 240,
+        "width": 1107,
+        "height": 2482,
+        "right": 1367,
+        "bottom": 2722,
+        "cx": 814,
+        "cy": 1481
+      },
+      {
+        "id": "Prop_Travertine_Display_Plinth",
+        "x": 3500,
+        "y": 2272,
+        "width": 910,
+        "height": 266,
+        "right": 4410,
+        "bottom": 2538,
+        "cx": 3955,
+        "cy": 2405
+      },
+      {
+        "id": "Hero_Tall_Cream_Vase_And_Botanicals",
+        "x": 3396,
+        "y": 397,
+        "width": 1006,
+        "height": 1955,
+        "right": 4402,
+        "bottom": 2352,
+        "cx": 3899,
+        "cy": 1375
+      },
+      {
+        "id": "Tall_Vase_Ceramic_Body",
+        "x": 3595,
+        "y": 1172,
+        "width": 530,
+        "height": 1179,
+        "right": 4125,
+        "bottom": 2351,
+        "cx": 3860,
+        "cy": 1762
+      },
+      {
+        "id": "Tall_Vase_Clipped_Botanicals",
+        "x": 3396,
+        "y": 397,
+        "width": 1006,
+        "height": 828,
+        "right": 4402,
+        "bottom": 1225,
+        "cx": 3899,
+        "cy": 811
+      },
+      {
+        "id": "Prop_Low_Terracotta_Orb_Vase",
+        "x": 4122,
+        "y": 1757,
+        "width": 574,
+        "height": 695,
+        "right": 4696,
+        "bottom": 2452,
+        "cx": 4409,
+        "cy": 2105
+      },
+      {
+        "id": "Terracotta_Vase_Ceramic_Body",
+        "x": 4122,
+        "y": 1757,
+        "width": 516,
+        "height": 650,
+        "right": 4638,
+        "bottom": 2407,
+        "cx": 4380,
+        "cy": 2082
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Prop_Travertine_Display_Plinth",
+        "layerB": "Tall_Vase_Ceramic_Body",
+        "overlapPct": 17.3,
+        "intersectedBox": {
+          "x": 3595,
+          "y": 2272,
+          "width": 530,
+          "height": 79
+        }
+      },
+      {
+        "layerA": "Prop_Travertine_Display_Plinth",
+        "layerB": "Terracotta_Vase_Ceramic_Body",
+        "overlapPct": 16.1,
+        "intersectedBox": {
+          "x": 4122,
+          "y": 2272,
+          "width": 288,
+          "height": 135
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Prop_Travertine_Display_Plinth",
+        "elementTag": "polygon",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <polygon> in Prop_Travertine_Display_Plinth. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Tall_Cream_Vase_And_Botanicals",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <path> in Hero_Tall_Cream_Vase_And_Botanicals. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Tall_Vase_Ceramic_Body",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <path> in Tall_Vase_Ceramic_Body. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Prop_Low_Terracotta_Orb_Vase",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <path> in Prop_Low_Terracotta_Orb_Vase. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Terracotta_Vase_Ceramic_Body",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <path> in Terracotta_Vase_Ceramic_Body. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "infoSummary": {
+      "CLIP_OR_MASK_COMPLEXITY": 2
+    },
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Prop_Travertine_Display_Plinth",
+        "message": "Foreground layers \"Prop_Travertine_Display_Plinth\" and \"Tall_Vase_Ceramic_Body\" overlap by 17.3%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Prop_Travertine_Display_Plinth",
+        "message": "Foreground layers \"Prop_Travertine_Display_Plinth\" and \"Terracotta_Vase_Ceramic_Body\" overlap by 16.1%. Verify intentional layering."
+      }
+    ],
+    "summary": "5 critical blockers",
+    "checkedAt": 1796735259571,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 5,
+      "warn": 0,
+      "info": 2
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 9,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 9 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"tcWallGrad\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"2300\" gradientUnits=\"userSpaceOnUse\">\n  <stop offset=\"0%\" stop-color=\"#FAF6F0\" stop-opacity=\"1\"/>\n  <stop offset=\"60%\" stop-color=\"#F2EAE0\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#E7DDD0\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"tcArchGrad\" x1=\"3340\" y1=\"360\" x2=\"4860\" y2=\"2260\" gradientUnits=\"userSpaceOnUse\">\n  <stop offset=\"0%\" stop-color=\"#DFD4C4\" stop-opacity=\"1\"/>\n  <stop offset=\"55%\" stop-color=\"#EAE0D2\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#F3ECE2\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"tcLedgeTop\" x1=\"0\" y1=\"2260\" x2=\"0\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n  <stop offset=\"0%\" stop-color=\"#EFE7DC\" stop-opacity=\"1\"/>\n  <stop offset=\"35%\" stop-color=\"#E6DBCC\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#D9CCB9\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"tcPlinthFront\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\">\n  <stop offset=\"0%\" stop-color=\"#D8CBB8\" stop-opacity=\"1\"/>\n  <stop offset=\"50%\" stop-color=\"#CFC0AA\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#BDAE96\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"tcShadow_Multiply\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\">\n  <stop offset=\"0%\" stop-color=\"#9B8D7B\" stop-opacity=\"1\"/>\n  <stop offset=\"65%\" stop-color=\"#CBC0B1\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"rev_ceramic_3860_2320_265_body_grad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\">\n  <stop offset=\"0%\" stop-color=\"#C0B8AC\" stop-opacity=\"1\"/>\n  <stop offset=\"22%\" stop-color=\"#F3EDE5\" stop-opacity=\"1\"/>\n  <stop offset=\"48%\" stop-color=\"#EAE0D2\" stop-opacity=\"1\"/>\n  <stop offset=\"76%\" stop-color=\"#989289\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#706C65\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"rev_ceramic_3860_2320_265_rim_grad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\">\n  <stop offset=\"0%\" stop-color=\"#7A746D\" stop-opacity=\"1\"/>\n  <stop offset=\"58%\" stop-color=\"#C5BCB0\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#F2EBE2\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"rev_ceramic_3860_2320_265_spec_grad\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">\n  <stop offset=\"0%\" stop-color=\"#000000\" stop-opacity=\"1\"/>\n  <stop offset=\"28%\" stop-color=\"#6A6968\" stop-opacity=\"1\"/>\n  <stop offset=\"76%\" stop-color=\"#4C4C4B\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"rev_ceramic_4380_2380_258_body_grad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\">\n  <stop offset=\"0%\" stop-color=\"#A1583B\" stop-opacity=\"1\"/>\n  <stop offset=\"22%\" stop-color=\"#DDA995\" stop-opacity=\"1\"/>\n  <stop offset=\"48%\" stop-color=\"#C46B48\" stop-opacity=\"1\"/>\n  <stop offset=\"76%\" stop-color=\"#7F462F\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#5E3323\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"rev_ceramic_4380_2380_258_rim_grad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\">\n  <stop offset=\"0%\" stop-color=\"#663825\" stop-opacity=\"1\"/>\n  <stop offset=\"58%\" stop-color=\"#A55A3C\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#D9A08A\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"rev_ceramic_4380_2380_258_spec_grad\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">\n  <stop offset=\"0%\" stop-color=\"#000000\" stop-opacity=\"1\"/>\n  <stop offset=\"28%\" stop-color=\"#676260\" stop-opacity=\"1\"/>\n  <stop offset=\"76%\" stop-color=\"#4A4645\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/>\n</linearGradient><clipPath id=\"clipTallVaseOpening\">\n  <path d=\"M 2516 0 L 5204 0 L 5204 1201.11 L 3977.92 1201.11 C 3977.92 1214.04 3925.13 1224.52 3860 1224.52 C 3794.87 1224.52 3742.08 1214.04 3742.08 1201.11 L 2516 1201.11 Z\"/>\n</clipPath></defs>\n  \n<g id=\"BG_Editorial_Arch_Studio\" data-name=\"BG Editorial Arch Studio\" data-vm-role=\"backdrop\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"BG_Wall_And_Ledge\" data-name=\"BG Wall And Ledge\">\n  <rect x=\"0\" y=\"0\" width=\"5334\" height=\"2260\" fill=\"url(#tcWallGrad)\"/>\n  <path d=\"M 3340,2260 L 3340,1110 C 3340,690 3680,350 4100,350 C 4520,350 4860,690 4860,1110 L 4860,2260 Z\" fill=\"url(#tcArchGrad)\"/>\n  <path d=\"M 3340,2260 L 3340,1110 C 3340,690 3680,350 4100,350 C 4148,350 4196,355 4242,364 C 3848,408 3540,730 3540,1124 L 3540,2260 Z\" fill=\"#D5C8B6\"/>\n  <rect x=\"0\" y=\"2260\" width=\"5334\" height=\"740\" fill=\"url(#tcLedgeTop)\"/>\n  <rect x=\"0\" y=\"2257\" width=\"5334\" height=\"6\" fill=\"#F8F3EC\"/>\n</g><g id=\"BG_CopySpace_Minimal_Accents\" data-name=\"BG CopySpace Minimal Accents\">\n  <rect x=\"260\" y=\"240\" width=\"220\" height=\"14\" rx=\"7\" fill=\"#C46B48\"/>\n  <rect x=\"506\" y=\"243\" width=\"120\" height=\"8\" rx=\"4\" fill=\"#B5A48E\"/>\n  <rect x=\"260\" y=\"2710\" width=\"960\" height=\"3\" fill=\"#D5C7B5\"/>\n  <circle cx=\"1276\" cy=\"2711\" r=\"11\" fill=\"#C46B48\"/>\n  <circle cx=\"1316\" cy=\"2711\" r=\"11\" fill=\"#5A7456\"/>\n  <circle cx=\"1356\" cy=\"2711\" r=\"11\" fill=\"#C5B6A2\"/>\n</g></g><g id=\"Prop_Travertine_Display_Plinth\" data-name=\"Prop Travertine Display Plinth\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3955\" data-vm-oy=\"2405\"><polygon id=\"Plinth_Shadow_Multiply\" points=\"3500,2476 4240,2476 4410,2538 3620,2538\" fill=\"url(#tcShadow_Multiply)\" style=\"mix-blend-mode: multiply\"/><polygon points=\"3546,2272 4194,2272 4240,2370 3500,2370\" fill=\"#F1E9DD\"/><rect x=\"3500\" y=\"2370\" width=\"740\" height=\"106\" fill=\"url(#tcPlinthFront)\"/><rect x=\"3500\" y=\"2370\" width=\"740\" height=\"6\" fill=\"#FAF6F0\"/><rect x=\"3546\" y=\"2404\" width=\"160\" height=\"8\" rx=\"4\" fill=\"#C7B8A2\"/><rect x=\"3920\" y=\"2436\" width=\"220\" height=\"8\" rx=\"4\" fill=\"#B5A58E\"/></g><g id=\"Hero_Tall_Cream_Vase_And_Botanicals\" data-name=\"Hero Tall Cream Vase And Botanicals\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3899.3\" data-vm-oy=\"1373.89\"><path id=\"Tall_Vase_Shadow_Multiply\" d=\"M 3718,2324 L 4002,2324 L 4170,2346 L 3782,2346 C 3740,2346 3718,2336 3718,2324 Z\" fill=\"url(#tcShadow_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Tall_Vase_Ceramic_Body\" data-name=\"Tall Vase Ceramic Body\">\n  <path d=\"M 3994 1200 C 3984 1220 3964 1240 3964 1260 C 3964 1326.67 3969.53 1393.33 3978 1460 C 3985.62 1520 4069.79 1580 4085 1640 C 4106.97 1726.67 4125 1813.33 4125 1900 C 4125 1980 4111.26 2060 4095 2140 C 4082.8 2200 4034.08 2260 4010 2320 C 4010 2337.22 3942.84 2351.19 3860 2351.19 C 3777.16 2351.19 3710 2337.22 3710 2320 C 3685.92 2260 3637.2 2200 3625 2140 C 3608.74 2060 3595 1980 3595 1900 C 3595 1813.33 3613.03 1726.67 3635 1640 C 3650.21 1580 3734.38 1520 3742 1460 C 3750.47 1393.33 3756 1326.67 3756 1260 C 3756 1240 3736 1220 3726 1200 C 3726 1184.61 3785.99 1172.14 3860 1172.14 C 3934.01 1172.14 3994 1184.61 3994 1200 Z\" fill=\"url(#rev_ceramic_3860_2320_265_body_grad)\"/>\n  <path id=\"rev_ceramic_3860_2320_265_Highlight_Screen\" d=\"M 3809.67 1273.86 C 3807.72 1331.96 3811.87 1410.45 3803.17 1467.53 C 3794.47 1524.6 3762.25 1592.98 3751.64 1654.35 C 3739.27 1725.88 3732.86 1840.04 3732.38 1916.9 C 3731.91 1990.06 3738.41 2097.56 3746.82 2154.99 C 3752.6 2194.4 3764.78 2231.57 3772.48 2264.39 L 3816.24 2265.64 C 3812.39 2232.92 3806.3 2195.68 3803.41 2156.6 C 3799.16 2099.05 3795.96 1991.86 3796.19 1918.72 C 3796.43 1841.83 3799.56 1727.96 3805.82 1655.89 C 3811.13 1594.75 3827.22 1525.19 3831.59 1468.33 C 3836 1410.81 3833.86 1332.71 3834.84 1274.58 Z\" fill=\"url(#rev_ceramic_3860_2320_265_spec_grad)\" style=\"mix-blend-mode: screen\"/>\n  <path d=\"M 3994 1200 C 3994 1215.39 3934.01 1227.86 3860 1227.86 C 3785.99 1227.86 3726 1215.39 3726 1200 C 3726 1184.61 3785.99 1172.14 3860 1172.14 C 3934.01 1172.14 3994 1184.61 3994 1200 Z\" fill=\"url(#rev_ceramic_3860_2320_265_rim_grad)\"/>\n  <path d=\"M 3977.92 1201.11 C 3977.92 1214.04 3925.13 1224.52 3860 1224.52 C 3794.87 1224.52 3742.08 1214.04 3742.08 1201.11 C 3742.08 1188.19 3794.87 1177.71 3860 1177.71 C 3925.13 1177.71 3977.92 1188.19 3977.92 1201.11 Z\" fill=\"#7D756C\"/>\n</g><g id=\"Tall_Vase_Clipped_Botanicals\" data-name=\"Tall Vase Clipped Botanicals\" clip-path=\"url(#clipTallVaseOpening)\">\n  <path d=\"M3850.89,1222.6c-8.42042,-52.54344 -12.73498,-105.72468 -22.84,-158c-7.13724,-36.92238 -18.02902,-73.00034 -30.64,-108.4c-19.7176,-55.34828 -44.21271,-109.48338 -74.47,-159.9c-23.34874,-38.90516 -50.17739,-75.66053 -77.71,-111.68c-25.84154,-33.80713 -51.85447,-67.6448 -79.24,-100.22c-27.37967,-32.56824 -56.29619,-63.80147 -84.08,-96.02c-0.89,-1.05 -2.47,-1.18 -3.53,-0.29c-1.05,0.89 -1.18,2.47 -0.29,3.53c27.30912,32.5793 55.67209,64.27451 82.52,97.24c25.12689,30.85232 48.95874,62.8319 72.71,94.75c28.42446,38.19816 56.18033,77.09539 80.09,118.32c27.76284,47.86816 50.24444,99.07784 68.4,151.31c12.95314,37.26519 24.09488,75.29786 30.98,114.18c9.26217,52.30598 12.73787,105.43255 20.32,157.98c0.77,4.91 5.37,8.26 10.29,7.49c4.91,-0.77 8.26,-5.37 7.49,-10.29z\" fill=\"#4A5D46\"/>\n  <path d=\"M3887.79,1225.82c16.66751,-74.95618 23.9952,-152.18601 52.44,-224.08c56.57892,-143.00272 154.32139,-267.46171 265.66,-372.07c36.8354,-34.60873 77.26846,-65.03616 115.73,-97.76c1.05,-0.89 1.18,-2.47 0.29,-3.53c-0.89,-1.05 -2.47,-1.18 -3.53,-0.29c-38.9362,32.33039 -79.88301,62.24841 -117.23,96.47c-113.77795,104.25638 -213.98045,228.61527 -272.97,372.33c-29.62532,72.17541 -38.23941,149.86151 -55.97,225.29c-1.01,4.3 1.67,8.6 5.97,9.61c4.3,1.01 8.6,-1.67 9.61,-5.97z\" fill=\"#5E7258\"/>\n  <path d=\"M3869,1224.23c2.42527,-87.64038 9.85286,-175.62829 5.75,-263.32c-3.59627,-76.86424 -18.28032,-153.08515 -16.04,-230.23c2.54528,-87.64614 21.98085,-173.7137 33.27,-260.41c0.15,-1.1 -0.62,-2.1 -1.71,-2.25c-1.1,-0.15 -2.1,0.62 -2.25,1.71c-12.55296,86.76961 -33.04353,172.83399 -36.77,260.68c-3.27849,77.28551 10.39773,153.84154 12.98,230.92c2.93044,87.47091 -5.61847,175.10668 -9.23,262.44c-0.12,3.86 2.91,7.1 6.77,7.23c3.86,0.12 7.1,-2.91 7.23,-6.77z\" fill=\"#8C6F4D\"/>\n\n  <path d=\"M 0,0 C -36,-28 -58,-86 -16,-126 C 24,-86 44,-32 0,0 Z\" transform=\"translate(3804, 1005) rotate(-65)\" fill=\"#5F7A5A\"/>\n  <path d=\"M 0,0 C -34,-26 -54,-82 -14,-120 C 24,-82 42,-30 0,0 Z\" transform=\"translate(3810, 1005) rotate(22)\" fill=\"#73906D\"/>\n  <path d=\"M 0,0 C -38,-30 -60,-90 -16,-132 C 26,-90 46,-32 0,0 Z\" transform=\"translate(3730, 820) rotate(-78)\" fill=\"#526C4E\"/>\n  <path d=\"M 0,0 C -36,-28 -58,-86 -16,-126 C 24,-86 44,-32 0,0 Z\" transform=\"translate(3736, 822) rotate(12)\" fill=\"#6C8967\"/>\n  <path d=\"M 0,0 C -34,-26 -54,-82 -14,-120 C 24,-82 42,-30 0,0 Z\" transform=\"translate(3660, 718) rotate(-84)\" fill=\"#73906D\"/>\n  <path d=\"M 0,0 C -32,-24 -50,-76 -14,-112 C 22,-76 38,-28 0,0 Z\" transform=\"translate(3590, 620) rotate(-76)\" fill=\"#5A7456\"/>\n  <path d=\"M 0,0 C -30,-22 -48,-72 -12,-106 C 20,-72 36,-26 0,0 Z\" transform=\"translate(3595, 622) rotate(8)\" fill=\"#7B9875\"/>\n  <path d=\"M 0,0 C -26,-20 -42,-64 -10,-94 C 18,-64 32,-22 0,0 Z\" transform=\"translate(3480, 490) rotate(-42)\" fill=\"#6C8967\"/>\n\n  <path d=\"M 0,0 C -36,-28 -58,-86 -16,-126 C 24,-86 44,-32 0,0 Z\" transform=\"translate(3930, 1010) rotate(-20)\" fill=\"#6C8967\"/>\n  <path d=\"M 0,0 C -36,-28 -58,-86 -16,-126 C 24,-86 44,-32 0,0 Z\" transform=\"translate(3936, 1010) rotate(68)\" fill=\"#536C4E\"/>\n  <path d=\"M 0,0 C -36,-28 -58,-86 -16,-126 C 24,-86 44,-32 0,0 Z\" transform=\"translate(4040, 810) rotate(-14)\" fill=\"#769470\"/>\n  <path d=\"M 0,0 C -34,-26 -54,-82 -14,-120 C 24,-82 42,-30 0,0 Z\" transform=\"translate(4044, 814) rotate(78)\" fill=\"#5B7556\"/>\n  <path d=\"M 0,0 C -32,-24 -50,-76 -14,-112 C 22,-76 38,-28 0,0 Z\" transform=\"translate(4190, 640) rotate(-6)\" fill=\"#688463\"/>\n  <path d=\"M 0,0 C -30,-22 -48,-72 -12,-106 C 20,-72 36,-26 0,0 Z\" transform=\"translate(4194, 644) rotate(84)\" fill=\"#536C4E\"/>\n  <path d=\"M 0,0 C -26,-20 -42,-64 -10,-94 C 18,-64 32,-22 0,0 Z\" transform=\"translate(4320, 530) rotate(48)\" fill=\"#769470\"/>\n\n  <path d=\"M 0,0 C -18,-18 -26,-52 0,-78 C 26,-52 18,-18 0,0 Z\" transform=\"translate(3864, 860) rotate(-32)\" fill=\"#D5B689\"/>\n  <path d=\"M 0,0 C -18,-18 -26,-52 0,-78 C 26,-52 18,-18 0,0 Z\" transform=\"translate(3864, 860) rotate(32)\" fill=\"#C5A372\"/>\n  <path d=\"M 0,0 C -18,-18 -26,-52 0,-78 C 26,-52 18,-18 0,0 Z\" transform=\"translate(3855, 730) rotate(-30)\" fill=\"#DFC398\"/>\n  <path d=\"M 0,0 C -18,-18 -26,-52 0,-78 C 26,-52 18,-18 0,0 Z\" transform=\"translate(3855, 730) rotate(30)\" fill=\"#C5A372\"/>\n  <path d=\"M 0,0 C -16,-16 -24,-46 0,-70 C 24,-46 16,-16 0,0 Z\" transform=\"translate(3872, 600) rotate(-26)\" fill=\"#D5B689\"/>\n  <path d=\"M 0,0 C -16,-16 -24,-46 0,-70 C 24,-46 16,-16 0,0 Z\" transform=\"translate(3872, 600) rotate(26)\" fill=\"#C5A372\"/>\n  <path d=\"M 0,0 C -16,-16 -24,-46 0,-72 C 24,-46 16,-16 0,0 Z\" transform=\"translate(3890, 470) rotate(8)\" fill=\"#E6CCA5\"/>\n</g><path id=\"Tall_Vase_Front_Rim_Lip\" d=\"M 3726 1200 C 3726 1215.39 3785.99 1227.86 3860 1227.86 C 3934.01 1227.86 3994 1215.39 3994 1200 L 3977.92 1201.11 C 3977.92 1214.04 3925.13 1224.52 3860 1224.52 C 3794.87 1224.52 3742.08 1214.04 3742.08 1201.11 Z\" fill=\"url(#rev_ceramic_3860_2320_265_rim_grad)\"/></g><g id=\"Prop_Low_Terracotta_Orb_Vase\" data-name=\"Prop Low Terracotta Orb Vase\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4409\" data-vm-oy=\"2104.35\"><path id=\"Terracotta_Vase_Shadow_Multiply\" d=\"M 4260,2388 L 4500,2388 L 4696,2452 L 4356,2452 C 4294,2452 4260,2420 4260,2388 Z\" fill=\"url(#tcShadow_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Terracotta_Vase_Ceramic_Body\" data-name=\"Terracotta Vase Ceramic Body\">\n  <path d=\"M 4492 1780 C 4487.33 1800 4478 1820 4478 1840 C 4478 1873.33 4573.49 1906.67 4590 1940 C 4616.41 1993.33 4638 2046.67 4638 2100 C 4638 2153.33 4622.95 2206.67 4605 2260 C 4591.53 2300 4536.92 2340 4510 2380 C 4510 2394.93 4451.8 2407.03 4380 2407.03 C 4308.2 2407.03 4250 2394.93 4250 2380 C 4223.08 2340 4168.47 2300 4155 2260 C 4137.05 2206.67 4122 2153.33 4122 2100 C 4122 2046.67 4143.59 1993.33 4170 1940 C 4186.51 1906.67 4282 1873.33 4282 1840 C 4282 1820 4272.67 1800 4268 1780 C 4268 1767.14 4318.14 1756.71 4380 1756.71 C 4441.86 1756.71 4492 1767.14 4492 1780 Z\" fill=\"url(#rev_ceramic_4380_2380_258_body_grad)\"/>\n  <path id=\"rev_ceramic_4380_2380_258_Highlight_Screen\" d=\"M 4330.11 1822.61 C 4330.92 1829.7 4334.46 1836.93 4332.8 1846.25 C 4329.07 1867.17 4290.32 1916.83 4278.86 1953.39 C 4265.44 1996.24 4256.73 2067.87 4255.75 2116.45 C 4254.78 2164.14 4262.1 2235.54 4271.64 2274.35 C 4278.66 2302.91 4294.06 2330.18 4303.67 2354.11 L 4341.83 2355.19 C 4337.03 2331.4 4329.33 2303.88 4325.82 2275.89 C 4320.91 2236.79 4317.39 2165.93 4317.87 2118.22 C 4318.37 2069.63 4322.48 1998.51 4329.43 1954.83 C 4335.16 1918.84 4354.45 1867.65 4356.4 1846.92 C 4357.3 1837.36 4355.46 1830.4 4355.05 1823.32 Z\" fill=\"url(#rev_ceramic_4380_2380_258_spec_grad)\" style=\"mix-blend-mode: screen\"/>\n  <path d=\"M 4492 1780 C 4492 1792.86 4441.86 1803.29 4380 1803.29 C 4318.14 1803.29 4268 1792.86 4268 1780 C 4268 1767.14 4318.14 1756.71 4380 1756.71 C 4441.86 1756.71 4492 1767.14 4492 1780 Z\" fill=\"url(#rev_ceramic_4380_2380_258_rim_grad)\"/>\n  <path d=\"M 4478.56 1780.93 C 4478.56 1791.73 4434.43 1800.49 4380 1800.49 C 4325.57 1800.49 4281.44 1791.73 4281.44 1780.93 C 4281.44 1770.13 4325.57 1761.37 4380 1761.37 C 4434.43 1761.37 4478.56 1770.13 4478.56 1780.93 Z\" fill=\"#6B3723\"/>\n</g></g></svg>",
+  "totalSvgChars": 15481,
+  "svgTruncated": false
+}

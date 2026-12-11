@@ -1,0 +1,464 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:00:05.177Z",
+  "project": {
+    "id": "doc_mxaw5au1_tg2f",
+    "name": "Ancient_Mayan_Aztec_Pyramid_Abstract_Vector",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0A332E",
+    "isPattern": false,
+    "updatedAt": 1796514180819,
+    "updatedAtIso": "2026-12-05T23:43:00.819Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 6,
+    "topLevelLayers": [
+      {
+        "id": "Background",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "BG_Environment",
+        "name": "BG Environment",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Subject",
+        "name": "Hero Subject",
+        "childCount": 0
+      },
+      {
+        "id": "Supporting_Elements",
+        "name": "Supporting Elements",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#1F8A7B",
+      "#B88E5A",
+      "#FFF0CF",
+      "#E39836",
+      "#D47E30",
+      "#F2B441",
+      "#D46631",
+      "#288F76"
+    ],
+    "svgCharLength": 8174
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0A332E"
+  },
+  "layerCount": 6,
+  "layers": [
+    {
+      "id": "Background",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0A332E"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "BG_Environment",
+      "name": "BG Environment",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Backdrop_Atmosphere",
+        "Ground_Grounded_Shadows"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E39836",
+        "#D47E30",
+        "#D97E32",
+        "#155750",
+        "#F2B441",
+        "#134A42",
+        "#0F3B34",
+        "#8C7453",
+        "#6E583E",
+        "#09241D",
+        "#0B2921",
+        "#092E2B",
+        "#145952",
+        "#C96B32",
+        "#F2B349",
+        "#FFCA57",
+        "#87481C",
+        "#29160A",
+        "#000000",
+        "#FFF099",
+        "#F29F2E",
+        "#1E5C46",
+        "#0B2E24"
+      ],
+      "elementCount": 21
+    },
+    {
+      "id": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "parentId": "BG_Environment",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E39836",
+        "#D47E30",
+        "#D97E32",
+        "#155750",
+        "#F2B441",
+        "#134A42",
+        "#0F3B34",
+        "#092E2B",
+        "#145952",
+        "#C96B32",
+        "#F2B349",
+        "#FFCA57",
+        "#87481C",
+        "#29160A",
+        "#000000",
+        "#FFF099",
+        "#F29F2E"
+      ],
+      "elementCount": 16
+    },
+    {
+      "id": "Ground_Grounded_Shadows",
+      "name": "Ground Grounded Shadows",
+      "parentId": "BG_Environment",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#8C7453",
+        "#6E583E",
+        "#09241D",
+        "#0B2921",
+        "#1E5C46",
+        "#0B2E24"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Hero_Subject",
+      "name": "Hero Subject",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF0CF",
+        "#F2D7A4",
+        "#9E7349",
+        "#D46631",
+        "#F2B441",
+        "#2B1F19",
+        "#E8CA94",
+        "#8C623B",
+        "#B88E5A",
+        "#F7E4BD",
+        "#D9B67E",
+        "#A87E52",
+        "#7A5638"
+      ],
+      "elementCount": 34
+    },
+    {
+      "id": "Supporting_Elements",
+      "name": "Supporting Elements",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0D362F",
+        "#E39D34",
+        "#D46631",
+        "#1F8A7B",
+        "#1B6E5C",
+        "#288F76",
+        "#17594A"
+      ],
+      "elementCount": 21
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "Background",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Environment",
+      "name": "BG Environment",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Ground_Grounded_Shadows",
+      "name": "Ground Grounded Shadows",
+      "x": 0,
+      "y": 2155,
+      "width": 5334,
+      "height": 845,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Subject",
+      "name": "Hero Subject",
+      "x": 1900,
+      "y": 710,
+      "width": 2960,
+      "height": 1590,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Supporting_Elements",
+      "name": "Supporting Elements",
+      "x": 0,
+      "y": 2140,
+      "width": 5334,
+      "height": 860,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "Background",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Environment",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Ground_Grounded_Shadows",
+        "x": 0,
+        "y": 2155,
+        "width": 5334,
+        "height": 845,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2578
+      },
+      {
+        "id": "Hero_Subject",
+        "x": 1900,
+        "y": 710,
+        "width": 2960,
+        "height": 1590,
+        "right": 4860,
+        "bottom": 2300,
+        "cx": 3380,
+        "cy": 1505
+      },
+      {
+        "id": "Supporting_Elements",
+        "x": 0,
+        "y": 2140,
+        "width": 5334,
+        "height": 860,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2570
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Hero_Subject",
+        "layerB": "Supporting_Elements",
+        "overlapPct": 10.3,
+        "intersectedBox": {
+          "x": 1900,
+          "y": 2140,
+          "width": 2960,
+          "height": 160
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Backdrop_Atmosphere",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Backdrop_Atmosphere. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Hero_Subject",
+        "message": "Foreground layers \"Hero_Subject\" and \"Supporting_Elements\" overlap by 10.3%. Verify intentional layering."
+      }
+    ],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796731205148,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 6,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 6 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"mayaGround\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#1E5C46\"/><stop offset=\"100%\" stop-color=\"#0B2E24\"/></linearGradient><linearGradient id=\"mayaStoneLit\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#F7E4BD\"/><stop offset=\"100%\" stop-color=\"#D9B67E\"/></linearGradient><linearGradient id=\"mayaStoneShade\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#A87E52\"/><stop offset=\"100%\" stop-color=\"#7A5638\"/></linearGradient><linearGradient id=\"mayaSky\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#092E2B\" stop-opacity=\"1\"/><stop offset=\"46%\" stop-color=\"#145952\" stop-opacity=\"1\"/><stop offset=\"78%\" stop-color=\"#C96B32\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F2B349\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"mayaSunGlow_Screen\" cx=\"1440\" cy=\"1080\" r=\"820\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFCA57\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#87481C\" stop-opacity=\"1\"/><stop offset=\"78%\" stop-color=\"#29160A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"mayaSun\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#FFF099\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F29F2E\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"Background\" data-name=\"Background\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#0A332E\"/>\n  </g>\n<g id=\"BG_Environment\" data-name=\"BG Environment\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"Backdrop_Atmosphere\" data-name=\"Backdrop Atmosphere\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#mayaSky)\"/><circle id=\"Maya_Sun_Glow_Screen\" cx=\"1440\" cy=\"1080\" r=\"820\" fill=\"url(#mayaSunGlow_Screen)\" style=\"mix-blend-mode: screen\"/><polygon points=\"1440,340 1510,500 1370,500\" fill=\"#E39836\"/><polygon points=\"1440,1820 1510,1660 1370,1660\" fill=\"#E39836\"/><polygon points=\"700,1080 860,1010 860,1150\" fill=\"#E39836\"/><polygon points=\"2180,1080 2020,1010 2020,1150\" fill=\"#E39836\"/><polygon points=\"917,557 1070,630 990,710\" fill=\"#D47E30\"/><polygon points=\"1963,557 1890,710 1810,630\" fill=\"#D47E30\"/><polygon points=\"917,1603 990,1450 1070,1530\" fill=\"#D47E30\"/><polygon points=\"1963,1603 1810,1530 1890,1450\" fill=\"#D47E30\"/><circle cx=\"1440\" cy=\"1080\" r=\"460\" fill=\"#D97E32\"/><circle cx=\"1440\" cy=\"1080\" r=\"405\" fill=\"#155750\"/><circle cx=\"1440\" cy=\"1080\" r=\"365\" fill=\"#F2B441\"/><circle cx=\"1440\" cy=\"1080\" r=\"325\" fill=\"url(#mayaSun)\"/><path d=\"M 0 1860 Q 980 1760 2040 1880 Q 3320 2000 5334 1820 L 5334 2240 L 0 2240 Z\" fill=\"#134A42\"/><path d=\"M 0 2020 Q 1280 1900 2560 2040 Q 3940 2160 5334 1980 L 5334 2360 L 0 2360 Z\" fill=\"#0F3B34\"/></g><g id=\"Ground_Grounded_Shadows\" data-name=\"Ground Grounded Shadows\"><path d=\"M 0 2200 Q 1120 2100 2380 2220 Q 3820 2320 5334 2160 L 5334 3000 L 0 3000 Z\" fill=\"url(#mayaGround)\"/><rect x=\"1720\" y=\"2300\" width=\"3420\" height=\"110\" fill=\"#8C7453\"/><rect x=\"1640\" y=\"2410\" width=\"3580\" height=\"80\" fill=\"#6E583E\"/><polygon points=\"1840,2340 4940,2340 5334,2620 2260,2620\" fill=\"#09241D\"/><path d=\"M 0 2540 Q 1460 2440 2880 2570 Q 4180 2680 5334 2520 L 5334 3000 L 0 3000 Z\" fill=\"#0B2921\"/></g></g><g id=\"Hero_Subject\" data-name=\"Hero Subject\"><rect x=\"1900\" y=\"2070\" width=\"1520\" height=\"230\" fill=\"url(#mayaStoneLit)\"/><rect x=\"3420\" y=\"2070\" width=\"1440\" height=\"230\" fill=\"url(#mayaStoneShade)\"/><rect x=\"1900\" y=\"2070\" width=\"2960\" height=\"32\" fill=\"#FFF0CF\"/><rect x=\"2080\" y=\"1850\" width=\"1340\" height=\"220\" fill=\"url(#mayaStoneLit)\"/><rect x=\"3420\" y=\"1850\" width=\"1260\" height=\"220\" fill=\"url(#mayaStoneShade)\"/><rect x=\"2080\" y=\"1850\" width=\"2600\" height=\"30\" fill=\"#FFF0CF\"/><rect x=\"2260\" y=\"1640\" width=\"1160\" height=\"210\" fill=\"url(#mayaStoneLit)\"/><rect x=\"3420\" y=\"1640\" width=\"1080\" height=\"210\" fill=\"url(#mayaStoneShade)\"/><rect x=\"2260\" y=\"1640\" width=\"2240\" height=\"28\" fill=\"#FFF0CF\"/><rect x=\"2440\" y=\"1440\" width=\"980\" height=\"200\" fill=\"url(#mayaStoneLit)\"/><rect x=\"3420\" y=\"1440\" width=\"900\" height=\"200\" fill=\"url(#mayaStoneShade)\"/><rect x=\"2440\" y=\"1440\" width=\"1880\" height=\"28\" fill=\"#FFF0CF\"/><rect x=\"2620\" y=\"1250\" width=\"800\" height=\"190\" fill=\"url(#mayaStoneLit)\"/><rect x=\"3420\" y=\"1250\" width=\"720\" height=\"190\" fill=\"url(#mayaStoneShade)\"/><rect x=\"2620\" y=\"1250\" width=\"1520\" height=\"26\" fill=\"#FFF0CF\"/><rect x=\"2800\" y=\"1070\" width=\"620\" height=\"180\" fill=\"url(#mayaStoneLit)\"/><rect x=\"3420\" y=\"1070\" width=\"540\" height=\"180\" fill=\"url(#mayaStoneShade)\"/><rect x=\"2800\" y=\"1070\" width=\"1160\" height=\"24\" fill=\"#FFF0CF\"/><rect x=\"2960\" y=\"810\" width=\"460\" height=\"260\" fill=\"#F2D7A4\"/><rect x=\"3420\" y=\"810\" width=\"400\" height=\"260\" fill=\"#9E7349\"/><rect x=\"2910\" y=\"750\" width=\"960\" height=\"60\" fill=\"#D46631\"/><rect x=\"2950\" y=\"710\" width=\"880\" height=\"40\" fill=\"#F2B441\"/><rect x=\"3270\" y=\"890\" width=\"240\" height=\"180\" fill=\"#2B1F19\"/><polygon points=\"3090,1070 3690,1070 3980,2300 2800,2300\" fill=\"#E8CA94\"/><polygon points=\"3020,1070 3090,1070 2800,2300 2710,2300\" fill=\"#FFF0CF\"/><polygon points=\"3690,1070 3760,1070 4070,2300 3980,2300\" fill=\"#8C623B\"/><rect x=\"3060\" y=\"1170\" width=\"660\" height=\"26\" fill=\"#B88E5A\"/><rect x=\"3030\" y=\"1310\" width=\"720\" height=\"26\" fill=\"#B88E5A\"/><rect x=\"3000\" y=\"1450\" width=\"780\" height=\"26\" fill=\"#B88E5A\"/><rect x=\"2970\" y=\"1590\" width=\"840\" height=\"26\" fill=\"#B88E5A\"/><rect x=\"2940\" y=\"1730\" width=\"900\" height=\"26\" fill=\"#B88E5A\"/><rect x=\"2910\" y=\"1870\" width=\"960\" height=\"26\" fill=\"#B88E5A\"/><rect x=\"2880\" y=\"2010\" width=\"1020\" height=\"26\" fill=\"#B88E5A\"/><rect x=\"2850\" y=\"2150\" width=\"1080\" height=\"26\" fill=\"#B88E5A\"/></g><g id=\"Supporting_Elements\" data-name=\"Supporting Elements\"><rect x=\"0\" y=\"2780\" width=\"5334\" height=\"220\" fill=\"#0D362F\"/><rect x=\"0\" y=\"2750\" width=\"5334\" height=\"30\" fill=\"#E39D34\"/><rect x=\"0\" y=\"2952\" width=\"5334\" height=\"24\" fill=\"#D46631\"/><polygon points=\"120,2924 120,2870 190,2870 190,2820 310,2820 310,2870 380,2870 380,2924\" fill=\"#1F8A7B\"/><polygon points=\"500,2924 500,2870 570,2870 570,2820 690,2820 690,2870 760,2870 760,2924\" fill=\"#1F8A7B\"/><polygon points=\"880,2924 880,2870 950,2870 950,2820 1070,2820 1070,2870 1140,2870 1140,2924\" fill=\"#1F8A7B\"/><polygon points=\"1260,2924 1260,2870 1330,2870 1330,2820 1450,2820 1450,2870 1520,2870 1520,2924\" fill=\"#1F8A7B\"/><polygon points=\"1640,2924 1640,2870 1710,2870 1710,2820 1830,2820 1830,2870 1900,2870 1900,2924\" fill=\"#1F8A7B\"/><polygon points=\"2020,2924 2020,2870 2090,2870 2090,2820 2210,2820 2210,2870 2280,2870 2280,2924\" fill=\"#1F8A7B\"/><polygon points=\"2400,2924 2400,2870 2470,2870 2470,2820 2590,2820 2590,2870 2660,2870 2660,2924\" fill=\"#1F8A7B\"/><polygon points=\"2780,2924 2780,2870 2850,2870 2850,2820 2970,2820 2970,2870 3040,2870 3040,2924\" fill=\"#1F8A7B\"/><polygon points=\"3160,2924 3160,2870 3230,2870 3230,2820 3350,2820 3350,2870 3420,2870 3420,2924\" fill=\"#1F8A7B\"/><polygon points=\"3540,2924 3540,2870 3610,2870 3610,2820 3730,2820 3730,2870 3800,2870 3800,2924\" fill=\"#1F8A7B\"/><polygon points=\"3920,2924 3920,2870 3990,2870 3990,2820 4110,2820 4110,2870 4180,2870 4180,2924\" fill=\"#1F8A7B\"/><polygon points=\"4300,2924 4300,2870 4370,2870 4370,2820 4490,2820 4490,2870 4560,2870 4560,2924\" fill=\"#1F8A7B\"/><polygon points=\"4680,2924 4680,2870 4750,2870 4750,2820 4870,2820 4870,2870 4940,2870 4940,2924\" fill=\"#1F8A7B\"/><path d=\"M 480 2750 C 340 2560 220 2420 120 2320 C 290 2370 420 2490 500 2640 Z\" fill=\"#1B6E5C\"/><path d=\"M 520 2750 C 470 2500 485 2290 560 2140 C 615 2310 610 2520 555 2750 Z\" fill=\"#288F76\"/><path d=\"M 560 2750 C 670 2550 810 2420 960 2350 C 830 2490 710 2620 610 2750 Z\" fill=\"#17594A\"/><path d=\"M 4880 2750 C 4740 2580 4620 2460 4490 2380 C 4640 2420 4770 2520 4880 2660 Z\" fill=\"#17594A\"/><path d=\"M 4920 2750 C 4890 2520 4925 2330 5010 2190 C 5055 2350 5035 2540 4970 2750 Z\" fill=\"#288F76\"/></g></svg>",
+  "totalSvgChars": 8174,
+  "svgTruncated": false
+}

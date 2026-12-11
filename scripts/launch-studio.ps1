@@ -13,11 +13,11 @@ Set-Location $RepoRoot
 if (-not $Mode) {
   Clear-Host
   Write-Host '======================================================================' -ForegroundColor Cyan
-  Write-Host '  VectorMotion Studio Launcher — Select Active MCP Mode' -ForegroundColor Cyan
+  Write-Host '  VectorMotion Studio Launcher - Select Active MCP Mode' -ForegroundColor Cyan
   Write-Host '======================================================================' -ForegroundColor Cyan
   Write-Host ''
-  Write-Host '  [1] SVG Studio           (Port 4110 — VectorMotion SVG MCP)  [default]' -ForegroundColor White
-  Write-Host '  [2] Video Studio         (Port 4120 — vectormotion-video MCP)' -ForegroundColor White
+  Write-Host '  [1] SVG Studio           (Port 4110 - VectorMotion SVG MCP)  [default]' -ForegroundColor White
+  Write-Host '  [2] Video Studio         (Port 4120 - vectormotion-video MCP)' -ForegroundColor White
   Write-Host '  [3] Both SVG + Video     (Ports 4110 & 4120)' -ForegroundColor White
   Write-Host ''
   $choice = (Read-Host 'Select mode [1/2/3]').Trim().ToLowerInvariant()
@@ -30,7 +30,7 @@ if (-not $Mode) {
     '3'     { $Mode = 'both' }
     'both'  { $Mode = 'both' }
     default {
-      Write-Host "[WARN] Unrecognized choice '$choice' — defaulting to SVG Studio." -ForegroundColor Yellow
+      Write-Host "[WARN] Unrecognized choice '$choice' - defaulting to SVG Studio." -ForegroundColor Yellow
       $Mode = 'svg'
     }
   }
@@ -220,7 +220,8 @@ try {
 
   $VidMcpProc = $null
   if ($RunVideo) {
-    $VidMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm --prefix video-mcp-server run start:http' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $VidMcpOut -RedirectStandardError $VidMcpErr -PassThru
+    $vidCmd = if ($UseTailscale) { 'set VIDEO_PUBLIC_PREFIX=/video&& npm --prefix video-mcp-server run start:http' } else { 'npm --prefix video-mcp-server run start:http' }
+    $VidMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', $vidCmd -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $VidMcpOut -RedirectStandardError $VidMcpErr -PassThru
     $ChildProcs += $VidMcpProc
   }
 
@@ -231,11 +232,11 @@ try {
 
   if ($UseTailscale) {
     if ($Mode -eq 'svg') {
-      & $TailscaleExe funnel --bg 4110 *> $null
+      & $TailscaleExe funnel --bg --set-path / 4110 *> $null
       $SvgTunnelUrl = "https://$TailscaleDomain"
     } elseif ($Mode -eq 'video') {
-      & $TailscaleExe funnel --bg 4120 *> $null
-      $VidTunnelUrl = "https://$TailscaleDomain"
+      & $TailscaleExe funnel --bg --set-path /video 4120 *> $null
+      $VidTunnelUrl = "https://$TailscaleDomain/video"
     } else {
       & $TailscaleExe funnel --bg --set-path / 4110 *> $null
       & $TailscaleExe funnel --bg --set-path /video 4120 *> $null
@@ -337,7 +338,7 @@ while (`$true) {
 
     if (-not $viteOk) {
       try {
-        $r1 = Invoke-WebRequest -Uri 'http://localhost:3000/' -UseBasicParsing -TimeoutSec 1
+        $r1 = Invoke-WebRequest -Uri 'http://127.0.0.1:3000/' -UseBasicParsing -TimeoutSec 2
         if ($r1.StatusCode -eq 200) { $viteOk = $true }
       } catch {}
     }
@@ -438,7 +439,7 @@ while (`$true) {
   }
 
   if ($RunVideo) {
-    Write-Host '  --- Video Studio MCP (Port 4120 · vectormotion-video) -------------' -ForegroundColor Magenta
+    Write-Host '  --- Video Studio MCP (Port 4120 | vectormotion-video) -------------' -ForegroundColor Magenta
     Write-Host "  Video MCP Endpoint    : $VidMcpUrl" -ForegroundColor Magenta
     Write-Host "  Video Local Health    : http://127.0.0.1:4120/health" -ForegroundColor DarkGray
     if ($UseNgrok -and $RunSvg) {
@@ -459,9 +460,23 @@ while (`$true) {
 
   while ($true) {
     Start-Sleep -Seconds 2
-    $svgDown = (-not $RunSvg) -or ($null -eq $SvgMcpProc) -or $SvgMcpProc.HasExited
-    $vidDown = (-not $RunVideo) -or ($null -eq $VidMcpProc) -or $VidMcpProc.HasExited
-    if ($svgDown -and $vidDown -and $ViteProc.HasExited) { break }
+    if ($ViteProc.HasExited) {
+      Write-Host '[WARN] Vite exited unexpectedly. Shutting down launcher...' -ForegroundColor Yellow
+      break
+    }
+    if ($RunSvg -and $null -ne $SvgMcpProc -and $SvgMcpProc.HasExited) {
+      Write-Host '[WARN] SVG MCP (port 4110) exited unexpectedly. Restarting in 2s...' -ForegroundColor Yellow
+      Start-Sleep -Seconds 2
+      $SvgMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm --prefix mcp-server run start:http' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $SvgMcpOut -RedirectStandardError $SvgMcpErr -PassThru
+      $ChildProcs += $SvgMcpProc
+    }
+    if ($RunVideo -and $null -ne $VidMcpProc -and $VidMcpProc.HasExited) {
+      Write-Host '[WARN] Video MCP (port 4120) exited unexpectedly. Restarting in 2s...' -ForegroundColor Yellow
+      Start-Sleep -Seconds 2
+      $vidCmd = if ($UseTailscale) { 'set VIDEO_PUBLIC_PREFIX=/video&& npm --prefix video-mcp-server run start:http' } else { 'npm --prefix video-mcp-server run start:http' }
+      $VidMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', $vidCmd -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $VidMcpOut -RedirectStandardError $VidMcpErr -PassThru
+      $ChildProcs += $VidMcpProc
+    }
   }
 } finally {
   Write-Host ''

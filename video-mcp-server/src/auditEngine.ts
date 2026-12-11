@@ -182,6 +182,15 @@ export function auditLoopContinuity(params: {
 // Pillar 3: Framing, Exposure & Background Purity Audit
 // =========================================================================
 
+const TILE_GRID_COLS = 4;
+const TILE_GRID_ROWS = 4;
+
+function formatTileRegionName(col: number, row: number): string {
+  const rowName = row === 0 ? 'top' : row === 1 ? 'upper-mid' : row === 2 ? 'lower-mid' : 'bottom';
+  const colName = col === 0 ? 'left' : col === 1 ? 'center-left' : col === 2 ? 'center-right' : 'right';
+  return `${rowName}-${colName}`;
+}
+
 export function auditFramePurityAndFraming(params: {
   frames: PixelFrameSample[];
   backgroundMode: VideoBackgroundMode;
@@ -212,14 +221,23 @@ export function auditFramePurityAndFraming(params: {
   let maxGreenBleedRatio = 0;
   let minPureBlackBorderRatio = 1;
   let avgLumaTotal = 0;
-  let clippedWhiteRatioMax = 0;
+  let peakFrameAvgLuma = 0;
+  let clippedHighlightRatioMax = 0;
   let subjectBorderTouchRatioMax = 0;
+  let worstTileBlowoutRatio = 0;
+  let worstTileAvgLuma = 0;
+  let worstTileRegion = '';
+  let worstTileFrame = 0;
 
   for (const frame of frames) {
     const { width, height, rgba } = frame;
     const totalPixels = Math.max(1, width * height);
     const borderMarginX = Math.max(2, Math.floor(width * 0.02));
     const borderMarginY = Math.max(2, Math.floor(height * 0.02));
+
+    const tileCounts = new Uint32Array(TILE_GRID_COLS * TILE_GRID_ROWS);
+    const tileClipped = new Uint32Array(TILE_GRID_COLS * TILE_GRID_ROWS);
+    const tileLuma = new Float64Array(TILE_GRID_COLS * TILE_GRID_ROWS);
 
     let borderCount = 0;
     let borderZeroAlpha = 0;
@@ -229,10 +247,11 @@ export function auditFramePurityAndFraming(params: {
     let borderPureBlack = 0;
     let borderSubjectTouch = 0;
     let lumaSum = 0;
-    let clippedWhite = 0;
+    let clippedHighlight = 0;
 
     for (let y = 0; y < height; y++) {
       const isBorderY = y < borderMarginY || y >= height - borderMarginY;
+      const tileRow = Math.min(TILE_GRID_ROWS - 1, Math.floor((y * TILE_GRID_ROWS) / Math.max(1, height)));
       for (let x = 0; x < width; x++) {
         const idx = (y * width + x) * 4;
         const r = rgba[idx];
@@ -242,8 +261,16 @@ export function auditFramePurityAndFraming(params: {
 
         const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
         lumaSum += luma;
-        if (r >= 252 && g >= 252 && b >= 252 && a > 200) clippedWhite++;
+        const hotChannels = (r >= 250 ? 1 : 0) + (g >= 250 ? 1 : 0) + (b >= 250 ? 1 : 0);
+        const isHotPixel = a > 200 && (luma > 240 || hotChannels >= 2);
+        if (isHotPixel) clippedHighlight++;
         if (a > 16) subjectVisible++;
+
+        const tileCol = Math.min(TILE_GRID_COLS - 1, Math.floor((x * TILE_GRID_COLS) / Math.max(1, width)));
+        const tIdx = tileRow * TILE_GRID_COLS + tileCol;
+        tileCounts[tIdx] += 1;
+        tileLuma[tIdx] += luma;
+        if (isHotPixel) tileClipped[tIdx] += 1;
 
         const isBorder = isBorderY || x < borderMarginX || x >= width - borderMarginX;
         if (isBorder) {
@@ -266,14 +293,34 @@ export function auditFramePurityAndFraming(params: {
       }
     }
 
+    for (let r = 0; r < TILE_GRID_ROWS; r++) {
+      for (let c = 0; c < TILE_GRID_COLS; c++) {
+        const tIdx = r * TILE_GRID_COLS + c;
+        const count = Math.max(1, tileCounts[tIdx]);
+        const tBlow = tileClipped[tIdx] / count;
+        const tLuma = tileLuma[tIdx] / count;
+        if (
+          tBlow > worstTileBlowoutRatio ||
+          (Math.abs(tBlow - worstTileBlowoutRatio) < 1e-6 && tLuma > worstTileAvgLuma)
+        ) {
+          worstTileBlowoutRatio = tBlow;
+          worstTileAvgLuma = tLuma;
+          worstTileRegion = formatTileRegionName(c, r);
+          worstTileFrame = frame.frameIndex;
+        }
+      }
+    }
+
     const safeBorder = Math.max(1, borderCount);
     minBorderZeroAlphaRatio = Math.min(minBorderZeroAlphaRatio, borderZeroAlpha / safeBorder);
     maxSubjectAlphaRatio = Math.max(maxSubjectAlphaRatio, subjectVisible / totalPixels);
     minPureGreenBorderRatio = Math.min(minPureGreenBorderRatio, borderPureGreen / safeBorder);
     maxGreenBleedRatio = Math.max(maxGreenBleedRatio, borderGreenBleed / safeBorder);
     minPureBlackBorderRatio = Math.min(minPureBlackBorderRatio, borderPureBlack / safeBorder);
-    avgLumaTotal += lumaSum / totalPixels;
-    clippedWhiteRatioMax = Math.max(clippedWhiteRatioMax, clippedWhite / totalPixels);
+    const frameAvgLuma = lumaSum / totalPixels;
+    avgLumaTotal += frameAvgLuma;
+    peakFrameAvgLuma = Math.max(peakFrameAvgLuma, frameAvgLuma);
+    clippedHighlightRatioMax = Math.max(clippedHighlightRatioMax, clippedHighlight / totalPixels);
     subjectBorderTouchRatioMax = Math.max(
       subjectBorderTouchRatioMax,
       borderSubjectTouch / safeBorder
@@ -319,11 +366,16 @@ export function auditFramePurityAndFraming(params: {
         : `Border black purity ${(minPureBlackBorderRatio * 100).toFixed(1)}% — lower ambient glow near frame edges`,
     });
   } else {
+    const blowoutFail = avgLuma < 3 || clippedHighlightRatioMax > 0.22;
+    const blowoutWarn =
+      !blowoutFail &&
+      (clippedHighlightRatioMax > 0.08 ||
+        (peakFrameAvgLuma > 165 && clippedHighlightRatioMax > 0.05));
     checks.push({
       id: 'studio_background',
       label: 'Studio Backdrop Exposure',
-      status: avgLuma >= 3 && clippedWhiteRatioMax <= 0.65 ? 'pass' : 'fail',
-      detail: `Avg luma ${avgLuma.toFixed(1)}/255 · Clipped white ${(clippedWhiteRatioMax * 100).toFixed(1)}%`,
+      status: blowoutFail ? 'fail' : blowoutWarn ? 'warn' : 'pass',
+      detail: `Avg luma ${avgLuma.toFixed(1)}/255 · Peak ${peakFrameAvgLuma.toFixed(1)}/255 · Blowout highlights ${(clippedHighlightRatioMax * 100).toFixed(1)}%`,
     });
   }
 
@@ -331,15 +383,41 @@ export function auditFramePurityAndFraming(params: {
   if (avgLuma < 2.5 && backgroundMode !== 'transparent') {
     framingIssues.push('Frame appears completely dark/blackout (avg luma < 2.5).');
   }
-  if (clippedWhiteRatioMax > 0.65) {
+  if (clippedHighlightRatioMax > 0.08) {
     framingIssues.push(
-      `Blown-out overexposure detected (${(clippedWhiteRatioMax * 100).toFixed(1)}% clipped white pixels).`
+      `Highlight blowout detected (${(clippedHighlightRatioMax * 100).toFixed(1)}% overexposed or channel-saturated pixels — lower bloom/exposure or use postProcessing.bloom).`
     );
   }
   if (backgroundMode === 'transparent' && subjectBorderTouchRatioMax > 0.45) {
     framingIssues.push(
       `Transparent subject clips outer 2% border (${(subjectBorderTouchRatioMax * 100).toFixed(1)}% edge contact).`
     );
+  }
+
+  if (backgroundMode === 'studio' || backgroundMode === 'black') {
+    const regionalFail = worstTileBlowoutRatio > 0.40;
+    const regionalWarn =
+      !regionalFail &&
+      (worstTileBlowoutRatio > 0.22 ||
+        (backgroundMode === 'studio' && worstTileAvgLuma > 205 && worstTileBlowoutRatio > 0.12));
+    if (regionalFail || regionalWarn) {
+      framingIssues.push(
+        `Localized corner/tile glare in ${worstTileRegion || 'frame'} tile at F${worstTileFrame} (${(
+          worstTileBlowoutRatio * 100
+        ).toFixed(1)}% hot pixels, tile luma ${worstTileAvgLuma.toFixed(0)}/255).`
+      );
+    }
+    checks.push({
+      id: 'regional_glare',
+      label: 'Regional 4×4 Glare Balance',
+      status: regionalFail ? 'fail' : regionalWarn ? 'warn' : 'pass',
+      detail:
+        regionalFail || regionalWarn
+          ? `Hotspot in ${worstTileRegion || 'tile'} at F${worstTileFrame}: ${(
+              worstTileBlowoutRatio * 100
+            ).toFixed(1)}% blown out (luma ${worstTileAvgLuma.toFixed(0)}/255)`
+          : `All 4×4 tiles balanced (peak tile ${(worstTileBlowoutRatio * 100).toFixed(1)}% hot)`,
+    });
   }
 
   checks.push({
@@ -355,14 +433,57 @@ export function auditFramePurityAndFraming(params: {
   return { checks, backgroundPurityOk, framingIssues };
 }
 
+export function auditMotionActivity(frames: PixelFrameSample[]): VideoAuditCheckItem {
+  if (frames.length < 2) {
+    return {
+      id: 'motion_activity',
+      label: 'Motion Activity',
+      status: 'warn',
+      detail: 'Insufficient sampled frames to verify animation motion.',
+    };
+  }
+  const sorted = [...frames].sort((a, b) => a.frameIndex - b.frameIndex);
+  const first = sorted[0];
+  let maxMacroMae = 0;
+  let maxStepMae = 0;
+  for (let i = 1; i < sorted.length; i++) {
+    maxMacroMae = Math.max(maxMacroMae, computeRgbaMae(first.rgba, sorted[i].rgba));
+    maxStepMae = Math.max(maxStepMae, computeRgbaMae(sorted[i - 1].rgba, sorted[i].rgba));
+  }
+  if (maxMacroMae < 0.25 && maxStepMae < 0.05) {
+    return {
+      id: 'motion_activity',
+      label: 'Motion Activity',
+      status: 'fail',
+      detail: `Static/frozen scene detected (max delta MAE=${maxMacroMae.toFixed(3)}/255 across sampled frames).`,
+    };
+  }
+  if (maxMacroMae < 0.8 && maxStepMae < 0.15) {
+    return {
+      id: 'motion_activity',
+      label: 'Motion Activity',
+      status: 'warn',
+      detail: `Very subtle motion detected (max delta MAE=${maxMacroMae.toFixed(2)}/255).`,
+    };
+  }
+  return {
+    id: 'motion_activity',
+    label: 'Motion Activity',
+    status: 'pass',
+    detail: `Active motion verified (max delta MAE=${maxMacroMae.toFixed(2)}/255)`,
+  };
+}
+
 export function combineVideoAuditReport(params: {
   sourceChecks: VideoAuditCheckItem[];
   loopResult?: LoopAuditResult;
+  motionCheck?: VideoAuditCheckItem;
   purityResult?: PurityAndFramingAuditResult;
   deliverableChecks?: DeliverableAuditCheck[];
 }): VideoAuditState {
   const checks: VideoAuditCheckItem[] = [...params.sourceChecks];
   if (params.loopResult) checks.push(params.loopResult.check);
+  if (params.motionCheck) checks.push(params.motionCheck);
   if (params.purityResult) checks.push(...params.purityResult.checks);
   if (params.deliverableChecks) checks.push(...params.deliverableChecks);
 

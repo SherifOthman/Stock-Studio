@@ -1,0 +1,603 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:27:19.565Z",
+  "project": {
+    "id": "doc_mx8vqjeq_32pr",
+    "name": "Night_Sky_Starfield_Northern_Lights_Aurora_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#060B1E",
+    "isPattern": false,
+    "updatedAt": 1796406060079,
+    "updatedAtIso": "2026-12-04T17:41:00.079Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 8,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Northern_Lights_Aurora_Ribbons",
+        "name": "Hero_Northern_Lights_Aurora_Ribbons",
+        "childCount": 3
+      },
+      {
+        "id": "FG_Alpine_Mountain_Horizon_Silhouette",
+        "name": "FG_Alpine_Mountain_Horizon_Silhouette",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#020614",
+      "#103652",
+      "#091D3D",
+      "#0E7490",
+      "#34D399",
+      "#A7F3D0",
+      "#67E8F9"
+    ],
+    "svgCharLength": 8550
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#060B1E"
+  },
+  "layerCount": 8,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Fine_Starfield_Dots",
+        "Subtle_Constellation_Geometry"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E0F2FE",
+        "#67E8F9",
+        "#103652",
+        "#091D3D",
+        "#06112A",
+        "#020614"
+      ],
+      "elementCount": 43
+    },
+    {
+      "id": "Fine_Starfield_Dots",
+      "name": "Fine Starfield Dots",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E0F2FE"
+      ],
+      "elementCount": 39
+    },
+    {
+      "id": "Subtle_Constellation_Geometry",
+      "name": "Subtle Constellation Geometry",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#67E8F9"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Hero_Northern_Lights_Aurora_Ribbons",
+      "name": "Hero_Northern_Lights_Aurora_Ribbons",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Aurora_Borealis_Curtains",
+        "Aurora_Luminous_Crest_Filaments",
+        "Bright_North_Stars_And_Moon"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1242
+      },
+      "colors": [
+        "#A7F3D0",
+        "#5EEAD4",
+        "#FFFFFF",
+        "#F8FAFC",
+        "#0A1F3F",
+        "#312E81",
+        "#0E7490",
+        "#10B981",
+        "#0E2E4A",
+        "#0B2245",
+        "#4F46E5",
+        "#06B6D4",
+        "#34D399",
+        "#0F3554",
+        "#2DD4BF",
+        "#11405C",
+        "#67E8F9",
+        "#083344",
+        "#000000"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Aurora_Borealis_Curtains",
+      "name": "Aurora Borealis Curtains",
+      "parentId": "Hero_Northern_Lights_Aurora_Ribbons",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0A1F3F",
+        "#312E81",
+        "#0E7490",
+        "#10B981",
+        "#0E2E4A",
+        "#0B2245",
+        "#4F46E5",
+        "#06B6D4",
+        "#34D399",
+        "#0F3554",
+        "#2DD4BF",
+        "#A7F3D0",
+        "#11405C"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Aurora_Luminous_Crest_Filaments",
+      "name": "Aurora Luminous Crest Filaments",
+      "parentId": "Hero_Northern_Lights_Aurora_Ribbons",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#A7F3D0",
+        "#5EEAD4"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Bright_North_Stars_And_Moon",
+      "name": "Bright North Stars And Moon",
+      "parentId": "Hero_Northern_Lights_Aurora_Ribbons",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#F8FAFC",
+        "#67E8F9",
+        "#083344",
+        "#000000"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "FG_Alpine_Mountain_Horizon_Silhouette",
+      "name": "FG_Alpine_Mountain_Horizon_Silhouette",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 2530
+      },
+      "colors": [
+        "#34D399",
+        "#133352",
+        "#081629",
+        "#0B1F38",
+        "#040C1A",
+        "#050D1C",
+        "#02050D"
+      ],
+      "elementCount": 4
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Fine_Starfield_Dots",
+      "name": "Fine Starfield Dots",
+      "x": 256,
+      "y": 186,
+      "width": 4868,
+      "height": 1240,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_Constellation_Geometry",
+      "name": "Subtle Constellation Geometry",
+      "x": 480,
+      "y": 220,
+      "width": 4540,
+      "height": 300,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Northern_Lights_Aurora_Ribbons",
+      "name": "Hero_Northern_Lights_Aurora_Ribbons",
+      "x": 0,
+      "y": 244,
+      "width": 5334,
+      "height": 1996,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Aurora_Borealis_Curtains",
+      "name": "Aurora Borealis Curtains",
+      "x": 0,
+      "y": 540,
+      "width": 5334,
+      "height": 1700,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Aurora_Luminous_Crest_Filaments",
+      "name": "Aurora Luminous Crest Filaments",
+      "x": 16,
+      "y": 910,
+      "width": 5302,
+      "height": 1290,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bright_North_Stars_And_Moon",
+      "name": "Bright North Stars And Moon",
+      "x": 637,
+      "y": 244,
+      "width": 3933,
+      "height": 430,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Alpine_Mountain_Horizon_Silhouette",
+      "name": "FG_Alpine_Mountain_Horizon_Silhouette",
+      "x": 0,
+      "y": 2060,
+      "width": 5334,
+      "height": 940,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Fine_Starfield_Dots",
+        "x": 256,
+        "y": 186,
+        "width": 4868,
+        "height": 1240,
+        "right": 5124,
+        "bottom": 1426,
+        "cx": 2690,
+        "cy": 806
+      },
+      {
+        "id": "Subtle_Constellation_Geometry",
+        "x": 480,
+        "y": 220,
+        "width": 4540,
+        "height": 300,
+        "right": 5020,
+        "bottom": 520,
+        "cx": 2750,
+        "cy": 370
+      },
+      {
+        "id": "Hero_Northern_Lights_Aurora_Ribbons",
+        "x": 0,
+        "y": 244,
+        "width": 5334,
+        "height": 1996,
+        "right": 5334,
+        "bottom": 2240,
+        "cx": 2667,
+        "cy": 1242
+      },
+      {
+        "id": "Aurora_Borealis_Curtains",
+        "x": 0,
+        "y": 540,
+        "width": 5334,
+        "height": 1700,
+        "right": 5334,
+        "bottom": 2240,
+        "cx": 2667,
+        "cy": 1390
+      },
+      {
+        "id": "Aurora_Luminous_Crest_Filaments",
+        "x": 16,
+        "y": 910,
+        "width": 5302,
+        "height": 1290,
+        "right": 5318,
+        "bottom": 2200,
+        "cx": 2667,
+        "cy": 1555
+      },
+      {
+        "id": "Bright_North_Stars_And_Moon",
+        "x": 637,
+        "y": 244,
+        "width": 3933,
+        "height": 430,
+        "right": 4570,
+        "bottom": 674,
+        "cx": 2604,
+        "cy": 459
+      },
+      {
+        "id": "FG_Alpine_Mountain_Horizon_Silhouette",
+        "x": 0,
+        "y": 2060,
+        "width": 5334,
+        "height": 940,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2530
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Aurora_Borealis_Curtains",
+        "layerB": "FG_Alpine_Mountain_Horizon_Silhouette",
+        "overlapPct": 19.1,
+        "intersectedBox": {
+          "x": 0,
+          "y": 2060,
+          "width": 5334,
+          "height": 180
+        }
+      },
+      {
+        "layerA": "Aurora_Luminous_Crest_Filaments",
+        "layerB": "FG_Alpine_Mountain_Horizon_Silhouette",
+        "overlapPct": 14.8,
+        "intersectedBox": {
+          "x": 16,
+          "y": 2060,
+          "width": 5302,
+          "height": 140
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Subtle_Constellation_Geometry",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.26\") on <g> in Subtle_Constellation_Geometry. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Aurora_Luminous_Crest_Filaments",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.78\") on <path> in Aurora_Luminous_Crest_Filaments. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Aurora_Luminous_Crest_Filaments",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.62\") on <path> in Aurora_Luminous_Crest_Filaments. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Bright_North_Stars_And_Moon",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Bright_North_Stars_And_Moon. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Bright_North_Stars_And_Moon",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Bright_North_Stars_And_Moon. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Bright_North_Stars_And_Moon",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Bright_North_Stars_And_Moon. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "FG_Alpine_Mountain_Horizon_Silhouette",
+        "elementTag": "polyline",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.45\") on <polyline> in FG_Alpine_Mountain_Horizon_Silhouette. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Aurora_Borealis_Curtains",
+        "message": "Foreground layers \"Aurora_Borealis_Curtains\" and \"FG_Alpine_Mountain_Horizon_Silhouette\" overlap by 19.1%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Aurora_Luminous_Crest_Filaments",
+        "message": "Foreground layers \"Aurora_Luminous_Crest_Filaments\" and \"FG_Alpine_Mountain_Horizon_Silhouette\" overlap by 14.8%. Verify intentional layering."
+      }
+    ],
+    "summary": "7 critical blockers",
+    "checkedAt": 1796736439562,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 7,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 2,
+    "checkedLayerCount": 8,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 8 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"night_sky_bg\" x1=\"2667\" y1=\"0\" x2=\"2667\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#020614\" stop-opacity=\"1\"/><stop offset=\"42%\" stop-color=\"#07132E\" stop-opacity=\"1\"/><stop offset=\"76%\" stop-color=\"#0D2647\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#133A59\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"sky_zenith_glow\" cx=\"3550\" cy=\"1180\" r=\"2400\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#103652\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#091D3D\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#030817\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"aurora_ribbon_back\" x1=\"2667\" y1=\"680\" x2=\"2667\" y2=\"2180\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0A1F3F\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#312E81\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#0E7490\" stop-opacity=\"1\"/><stop offset=\"82%\" stop-color=\"#10B981\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0E2E4A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"aurora_ribbon_mid\" x1=\"2850\" y1=\"540\" x2=\"2850\" y2=\"2120\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0B2245\" stop-opacity=\"1\"/><stop offset=\"24%\" stop-color=\"#4F46E5\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#06B6D4\" stop-opacity=\"1\"/><stop offset=\"78%\" stop-color=\"#34D399\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0F3554\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"aurora_ribbon_bright\" x1=\"3400\" y1=\"780\" x2=\"3400\" y2=\"2050\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0E7490\" stop-opacity=\"1\"/><stop offset=\"46%\" stop-color=\"#2DD4BF\" stop-opacity=\"1\"/><stop offset=\"78%\" stop-color=\"#A7F3D0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#11405C\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"star_spark_Screen\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"32%\" stop-color=\"#67E8F9\" stop-opacity=\"1\"/><stop offset=\"70%\" stop-color=\"#083344\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"mtn_far_g\" x1=\"2667\" y1=\"2040\" x2=\"2667\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#133352\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#081629\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"mtn_mid_g\" x1=\"2667\" y1=\"2240\" x2=\"2667\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0B1F38\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#040C1A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"mtn_front_g\" x1=\"2667\" y1=\"2480\" x2=\"2667\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#050D1C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#02050D\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"night_sky_baked_bg\" cx=\"3550\" cy=\"1280\" r=\"3400\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#103652\" stop-opacity=\"1\"/><stop offset=\"42%\" stop-color=\"#091D3D\" stop-opacity=\"1\"/><stop offset=\"76%\" stop-color=\"#06112A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#020614\" stop-opacity=\"1\"/></radialGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#night_sky_baked_bg)\"/><g id=\"Fine_Starfield_Dots\" fill=\"#E0F2FE\" data-name=\"Fine Starfield Dots\"><circle cx=\"260\" cy=\"240\" r=\"4\"/><circle cx=\"480\" cy=\"410\" r=\"6\"/><circle cx=\"690\" cy=\"195\" r=\"3.5\"/><circle cx=\"920\" cy=\"360\" r=\"5\"/><circle cx=\"1140\" cy=\"220\" r=\"4\"/><circle cx=\"1390\" cy=\"460\" r=\"6.5\"/><circle cx=\"1640\" cy=\"270\" r=\"4\"/><circle cx=\"1890\" cy=\"520\" r=\"5\"/><circle cx=\"2120\" cy=\"190\" r=\"4.5\"/><circle cx=\"2380\" cy=\"380\" r=\"6\"/><circle cx=\"2620\" cy=\"240\" r=\"3.5\"/><circle cx=\"2880\" cy=\"430\" r=\"5\"/><circle cx=\"3150\" cy=\"195\" r=\"4.5\"/><circle cx=\"3420\" cy=\"340\" r=\"6\"/><circle cx=\"3680\" cy=\"210\" r=\"4\"/><circle cx=\"3950\" cy=\"390\" r=\"5.5\"/><circle cx=\"4220\" cy=\"240\" r=\"4\"/><circle cx=\"4490\" cy=\"440\" r=\"6\"/><circle cx=\"4760\" cy=\"220\" r=\"4.5\"/><circle cx=\"5020\" cy=\"360\" r=\"5\"/><circle cx=\"380\" cy=\"760\" r=\"4.5\"/><circle cx=\"740\" cy=\"890\" r=\"5.5\"/><circle cx=\"1090\" cy=\"710\" r=\"4\"/><circle cx=\"1480\" cy=\"920\" r=\"5\"/><circle cx=\"1840\" cy=\"810\" r=\"3.5\"/><circle cx=\"2260\" cy=\"740\" r=\"5\"/><circle cx=\"2710\" cy=\"820\" r=\"4\"/><circle cx=\"3180\" cy=\"690\" r=\"5.5\"/><circle cx=\"3640\" cy=\"780\" r=\"4.5\"/><circle cx=\"4120\" cy=\"710\" r=\"5\"/><circle cx=\"4580\" cy=\"830\" r=\"4\"/><circle cx=\"4960\" cy=\"680\" r=\"5.5\"/><circle cx=\"510\" cy=\"1240\" r=\"4\"/><circle cx=\"960\" cy=\"1380\" r=\"4.5\"/><circle cx=\"1420\" cy=\"1290\" r=\"3.5\"/><circle cx=\"1950\" cy=\"1420\" r=\"5\"/><circle cx=\"2490\" cy=\"1190\" r=\"4\"/><circle cx=\"4840\" cy=\"1180\" r=\"4.5\"/><circle cx=\"5120\" cy=\"1360\" r=\"4\"/></g><g id=\"Subtle_Constellation_Geometry\" fill=\"none\" stroke=\"#67E8F9\" stroke-width=\"2\" opacity=\"0.26\" data-name=\"Subtle Constellation Geometry\"><polyline points=\"480,410 920,360 1390,460 1890,520\"/><polyline points=\"920,360 1140,220 1640,270\"/><polyline points=\"3950,390 4490,440 4760,220 5020,360\"/></g></g>\n<g id=\"Hero_Northern_Lights_Aurora_Ribbons\" data-name=\"Hero_Northern_Lights_Aurora_Ribbons\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1242\"><g id=\"Aurora_Borealis_Curtains\" data-name=\"Aurora Borealis Curtains\"><path d=\"M0,1880 C560,1520 1120,1680 1780,1360 C2440,1040 2960,640 3740,780 C4420,900 4880,680 5334,540 L5334,1980 C4780,1920 4260,2120 3560,1960 C2860,1800 2280,2040 1560,2140 C980,2220 460,2120 0,2240 Z\" fill=\"url(#aurora_ribbon_back)\"/><path d=\"M360,2160 C940,1820 1560,1880 2260,1480 C2940,1090 3480,740 4240,860 C4740,940 5060,820 5334,720 L5334,1840 C4860,1740 4340,1920 3680,1780 C3020,1640 2420,1880 1760,2060 C1220,2205 740,2180 360,2160 Z\" fill=\"url(#aurora_ribbon_mid)\"/><path d=\"M1240,2060 C1860,1820 2480,1540 3140,1240 C3760,960 4420,1060 5334,940 L5334,1420 C4560,1380 3920,1440 3260,1640 C2620,1835 1960,1980 1240,2060 Z\" fill=\"url(#aurora_ribbon_bright)\"/></g><g id=\"Aurora_Luminous_Crest_Filaments\" fill=\"none\" stroke-linecap=\"round\" data-name=\"Aurora Luminous Crest Filaments\"><path d=\"M16,2160 C680,1980 1320,1920 2060,1560 C2820,1190 3460,920 4340,990 C4760,1025 5080,960 5318,910\" stroke=\"#A7F3D0\" stroke-width=\"5\" opacity=\"0.78\"/><path d=\"M460,2200 C1140,1980 1840,1880 2560,1540 C3280,1200 3980,1140 5318,1160\" stroke=\"#5EEAD4\" stroke-width=\"3.5\" opacity=\"0.62\"/></g><g id=\"Bright_North_Stars_And_Moon\" data-name=\"Bright North Stars And Moon\"><circle id=\"Star_Glow_1_Screen\" cx=\"1390\" cy=\"460\" r=\"88\" fill=\"url(#star_spark_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Star_Glow_2_Screen\" cx=\"3420\" cy=\"340\" r=\"96\" fill=\"url(#star_spark_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Star_Glow_3_Screen\" cx=\"4490\" cy=\"440\" r=\"80\" fill=\"url(#star_spark_Screen)\" style=\"mix-blend-mode: screen\"/><path d=\"M1390,418 L1397,453 L1432,460 L1397,467 L1390,502 L1383,467 L1348,460 L1383,453 Z\" fill=\"#FFFFFF\"/><path d=\"M3420,292 L3428,332 L3468,340 L3428,348 L3420,388 L3412,348 L3372,340 L3412,332 Z\" fill=\"#FFFFFF\"/><path d=\"M4490,404 L4496,434 L4526,440 L4496,446 L4490,476 L4484,446 L4454,440 L4484,434 Z\" fill=\"#FFFFFF\"/><path d=\"M740,420 A128,128 0 1,0 886,586 A102,102 0 1,1 740,420 Z\" fill=\"#F8FAFC\"/></g></g><g id=\"FG_Alpine_Mountain_Horizon_Silhouette\" data-name=\"FG_Alpine_Mountain_Horizon_Silhouette\" data-vm-role=\"foreground\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"2530\"><polygon points=\"0,2480 480,2240 940,2380 1540,2140 2180,2360 2840,2180 3460,2320 4160,2060 4780,2260 5334,2120 5334,3000 0,3000\" fill=\"url(#mtn_far_g)\"/><polygon points=\"0,2620 620,2390 1240,2560 1920,2310 2640,2540 3380,2340 4020,2490 4680,2290 5334,2460 5334,3000 0,3000\" fill=\"url(#mtn_mid_g)\"/><path d=\"M0,2760 L240,2650 L360,2710 L520,2610 L680,2700 L960,2780 L1340,2740 L1780,2820 L2260,2790 L2780,2845 L3320,2785 L3840,2740 L4240,2640 L4460,2705 L4720,2580 L4980,2670 L5334,2560 L5334,3000 L0,3000 Z\" fill=\"url(#mtn_front_g)\"/><polyline points=\"10,2476 480,2240 940,2380 1540,2140 2180,2360 2840,2180 3460,2320 4160,2060 4780,2260 5324,2124\" fill=\"none\" stroke=\"#34D399\" stroke-width=\"3\" opacity=\"0.45\"/></g></svg>",
+  "totalSvgChars": 8550,
+  "svgTruncated": false
+}

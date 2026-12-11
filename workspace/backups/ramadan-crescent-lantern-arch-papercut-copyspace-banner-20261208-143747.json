@@ -1,0 +1,998 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:37:47.768Z",
+  "project": {
+    "id": "doc_mxcfmlke_lae1",
+    "name": "Ramadan_Crescent_Lantern_Arch_PaperCut_CopySpace_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0B1633",
+    "isPattern": false,
+    "updatedAt": 1796597665901,
+    "updatedAtIso": "2026-12-06T22:54:25.901Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 15,
+    "topLevelLayers": [
+      {
+        "id": "BG_Midnight_Sky",
+        "name": "BG Midnight Sky",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_PaperCut_Islamic_Arch",
+        "name": "Hero PaperCut Islamic Arch",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Golden_Crescent_Moon",
+        "name": "Hero Golden Crescent Moon",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Hanging_Fanous_Lanterns",
+        "name": "Hero Hanging Fanous Lanterns",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#DFB44E",
+      "#F2C864",
+      "#C9942E",
+      "#FCE79C",
+      "#FFF2B2",
+      "#FFFFFF",
+      "#102147",
+      "#0B1633"
+    ],
+    "svgCharLength": 13776
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0B1633"
+  },
+  "layerCount": 15,
+  "layers": [
+    {
+      "id": "BG_Midnight_Sky",
+      "name": "BG Midnight Sky",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "BG_CopySpace_Gold_Frame",
+        "BG_Starfield_Sparkles"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#28427A",
+        "#DFB44E",
+        "#2B4780",
+        "#F2C864",
+        "#FCE79C",
+        "#FFFFFF",
+        "#1E356B",
+        "#12224A",
+        "#0B1633",
+        "#060D21"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "BG_CopySpace_Gold_Frame",
+      "name": "BG CopySpace Gold Frame",
+      "parentId": "BG_Midnight_Sky",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#28427A",
+        "#DFB44E",
+        "#2B4780",
+        "#F2C864"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "BG_Starfield_Sparkles",
+      "name": "BG Starfield Sparkles",
+      "parentId": "BG_Midnight_Sky",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FCE79C",
+        "#FFFFFF",
+        "#F2C864"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Hero_PaperCut_Islamic_Arch",
+      "name": "Hero PaperCut Islamic Arch",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Arch_Outer_Paper_Shadow_Frames",
+        "Arch_Inner_Scene"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#050B1C",
+        "#C9942E",
+        "#DFB44E",
+        "#FCE79C",
+        "#FFFFFF",
+        "#F2C864",
+        "#102147",
+        "#F5C451",
+        "#13254D",
+        "#0A1633",
+        "#192E5E",
+        "#0E1E42",
+        "#30508C",
+        "#1A3264",
+        "#0D1C3E",
+        "#223B72",
+        "#14264F",
+        "#172A57",
+        "#0A142E",
+        "#FFF2B2",
+        "#8C5E14"
+      ],
+      "elementCount": 29
+    },
+    {
+      "id": "Arch_Outer_Paper_Shadow_Frames",
+      "name": "Arch Outer Paper Shadow Frames",
+      "parentId": "Hero_PaperCut_Islamic_Arch",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#050B1C",
+        "#C9942E",
+        "#DFB44E",
+        "#13254D",
+        "#0A1633",
+        "#192E5E",
+        "#0E1E42"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Arch_Inner_Scene",
+      "name": "Arch Inner Scene",
+      "parentId": "Hero_PaperCut_Islamic_Arch",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Arch_Clipped_Interior"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FCE79C",
+        "#FFFFFF",
+        "#F2C864",
+        "#102147",
+        "#DFB44E",
+        "#F5C451",
+        "#30508C",
+        "#1A3264",
+        "#0D1C3E",
+        "#223B72",
+        "#14264F",
+        "#172A57",
+        "#0A142E",
+        "#FFF2B2",
+        "#C9942E",
+        "#8C5E14"
+      ],
+      "elementCount": 26
+    },
+    {
+      "id": "Arch_Clipped_Interior",
+      "name": "Arch Clipped Interior",
+      "parentId": "Arch_Inner_Scene",
+      "depth": 2,
+      "isGroup": true,
+      "childIds": [
+        "Arch_Distant_Mosque_Silhouette",
+        "Arch_PaperCut_Clouds"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FCE79C",
+        "#FFFFFF",
+        "#F2C864",
+        "#102147",
+        "#DFB44E",
+        "#F5C451",
+        "#223B72",
+        "#14264F",
+        "#172A57",
+        "#0A142E"
+      ],
+      "elementCount": 23
+    },
+    {
+      "id": "Arch_Distant_Mosque_Silhouette",
+      "name": "Arch Distant Mosque Silhouette",
+      "parentId": "Arch_Clipped_Interior",
+      "depth": 3,
+      "isGroup": true,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#102147",
+        "#DFB44E",
+        "#F5C451"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Arch_PaperCut_Clouds",
+      "name": "Arch PaperCut Clouds",
+      "parentId": "Arch_Clipped_Interior",
+      "depth": 3,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#223B72",
+        "#14264F",
+        "#172A57",
+        "#0A142E"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Hero_Golden_Crescent_Moon",
+      "name": "Hero Golden Crescent Moon",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Crescent_Shadow"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3876.56,
+        "originY": 1159.35
+      },
+      "colors": [
+        "#0B1633",
+        "#FFF2B2",
+        "#F2C864",
+        "#C9942E",
+        "#8C5E14"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Crescent_Shadow",
+      "name": "Crescent Shadow",
+      "parentId": "Hero_Golden_Crescent_Moon",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 20,
+        "y": 20,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B1633"
+      ],
+      "elementCount": 1
+    },
+    {
+      "id": "Hero_Hanging_Fanous_Lanterns",
+      "name": "Hero Hanging Fanous Lanterns",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Lantern_01_Left_Accent",
+        "Lantern_02_Right_Hero",
+        "Lantern_03_Far_Right_Small"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFB44E",
+        "#F2C864",
+        "#C9942E",
+        "#FFF2B2",
+        "#7A4C0E",
+        "#331E06",
+        "#000000",
+        "#FCE79C",
+        "#D9A338",
+        "#8F6014",
+        "#8C5E14",
+        "#FFFBEB",
+        "#FDE047",
+        "#F59E0B",
+        "#B45309"
+      ],
+      "elementCount": 36
+    },
+    {
+      "id": "Lantern_01_Left_Accent",
+      "name": "Lantern 01 Left Accent",
+      "parentId": "Hero_Hanging_Fanous_Lanterns",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFB44E",
+        "#F2C864",
+        "#C9942E",
+        "#FFF2B2",
+        "#7A4C0E",
+        "#331E06",
+        "#000000",
+        "#FCE79C",
+        "#D9A338",
+        "#8F6014",
+        "#8C5E14",
+        "#FFFBEB",
+        "#FDE047",
+        "#F59E0B",
+        "#B45309"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Lantern_02_Right_Hero",
+      "name": "Lantern 02 Right Hero",
+      "parentId": "Hero_Hanging_Fanous_Lanterns",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFB44E",
+        "#F2C864",
+        "#C9942E",
+        "#FFF2B2",
+        "#7A4C0E",
+        "#331E06",
+        "#000000",
+        "#FCE79C",
+        "#D9A338",
+        "#8F6014",
+        "#8C5E14",
+        "#FFFBEB",
+        "#FDE047",
+        "#F59E0B",
+        "#B45309"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Lantern_03_Far_Right_Small",
+      "name": "Lantern 03 Far Right Small",
+      "parentId": "Hero_Hanging_Fanous_Lanterns",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFB44E",
+        "#F2C864",
+        "#C9942E",
+        "#FFF2B2",
+        "#7A4C0E",
+        "#331E06",
+        "#000000",
+        "#FCE79C",
+        "#D9A338",
+        "#8F6014",
+        "#8C5E14",
+        "#FFFBEB",
+        "#FDE047",
+        "#F59E0B",
+        "#B45309"
+      ],
+      "elementCount": 11
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Midnight_Sky",
+      "name": "BG Midnight Sky",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_CopySpace_Gold_Frame",
+      "name": "BG CopySpace Gold Frame",
+      "x": 140,
+      "y": 140,
+      "width": 5054,
+      "height": 2720,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Starfield_Sparkles",
+      "name": "BG Starfield Sparkles",
+      "x": 515,
+      "y": 313,
+      "width": 4507,
+      "height": 2153,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_PaperCut_Islamic_Arch",
+      "name": "Hero PaperCut Islamic Arch",
+      "x": 2742,
+      "y": 248,
+      "width": 2236,
+      "height": 2462,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Arch_Outer_Paper_Shadow_Frames",
+      "name": "Arch Outer Paper Shadow Frames",
+      "x": 2742,
+      "y": 248,
+      "width": 2236,
+      "height": 2462,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Arch_Inner_Scene",
+      "name": "Arch Inner Scene",
+      "x": 2860,
+      "y": 280,
+      "width": 2000,
+      "height": 2360,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Arch_Clipped_Interior",
+      "name": "Arch Clipped Interior",
+      "x": 2860,
+      "y": 814,
+      "width": 2000,
+      "height": 1826,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Arch_Distant_Mosque_Silhouette",
+      "name": "Arch Distant Mosque Silhouette",
+      "x": 3070,
+      "y": 1630,
+      "width": 1580,
+      "height": 870,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Arch_PaperCut_Clouds",
+      "name": "Arch PaperCut Clouds",
+      "x": 2860,
+      "y": 2236,
+      "width": 2000,
+      "height": 404,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Golden_Crescent_Moon",
+      "name": "Hero Golden Crescent Moon",
+      "x": 3559,
+      "y": 803,
+      "width": 635,
+      "height": 712,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Crescent_Shadow",
+      "name": "Crescent Shadow",
+      "x": 3579,
+      "y": 823,
+      "width": 569,
+      "height": 692,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Hanging_Fanous_Lanterns",
+      "name": "Hero Hanging Fanous Lanterns",
+      "x": 2380,
+      "y": 8,
+      "width": 2764,
+      "height": 1396,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Lantern_01_Left_Accent",
+      "name": "Lantern 01 Left Accent",
+      "x": 2380,
+      "y": 8,
+      "width": 420,
+      "height": 970,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Lantern_02_Right_Hero",
+      "name": "Lantern 02 Right Hero",
+      "x": 4220,
+      "y": 8,
+      "width": 580,
+      "height": 1396,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Lantern_03_Far_Right_Small",
+      "name": "Lantern 03 Far Right Small",
+      "x": 4816,
+      "y": 8,
+      "width": 328,
+      "height": 730,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Midnight_Sky",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_CopySpace_Gold_Frame",
+        "x": 140,
+        "y": 140,
+        "width": 5054,
+        "height": 2720,
+        "right": 5194,
+        "bottom": 2860,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Starfield_Sparkles",
+        "x": 515,
+        "y": 313,
+        "width": 4507,
+        "height": 2153,
+        "right": 5022,
+        "bottom": 2466,
+        "cx": 2769,
+        "cy": 1390
+      },
+      {
+        "id": "Hero_PaperCut_Islamic_Arch",
+        "x": 2742,
+        "y": 248,
+        "width": 2236,
+        "height": 2462,
+        "right": 4978,
+        "bottom": 2710,
+        "cx": 3860,
+        "cy": 1479
+      },
+      {
+        "id": "Arch_Outer_Paper_Shadow_Frames",
+        "x": 2742,
+        "y": 248,
+        "width": 2236,
+        "height": 2462,
+        "right": 4978,
+        "bottom": 2710,
+        "cx": 3860,
+        "cy": 1479
+      },
+      {
+        "id": "Arch_Inner_Scene",
+        "x": 2860,
+        "y": 280,
+        "width": 2000,
+        "height": 2360,
+        "right": 4860,
+        "bottom": 2640,
+        "cx": 3860,
+        "cy": 1460
+      },
+      {
+        "id": "Arch_Clipped_Interior",
+        "x": 2860,
+        "y": 814,
+        "width": 2000,
+        "height": 1826,
+        "right": 4860,
+        "bottom": 2640,
+        "cx": 3860,
+        "cy": 1727
+      },
+      {
+        "id": "Arch_Distant_Mosque_Silhouette",
+        "x": 3070,
+        "y": 1630,
+        "width": 1580,
+        "height": 870,
+        "right": 4650,
+        "bottom": 2500,
+        "cx": 3860,
+        "cy": 2065
+      },
+      {
+        "id": "Arch_PaperCut_Clouds",
+        "x": 2860,
+        "y": 2236,
+        "width": 2000,
+        "height": 404,
+        "right": 4860,
+        "bottom": 2640,
+        "cx": 3860,
+        "cy": 2438
+      },
+      {
+        "id": "Hero_Golden_Crescent_Moon",
+        "x": 3559,
+        "y": 803,
+        "width": 635,
+        "height": 712,
+        "right": 4194,
+        "bottom": 1515,
+        "cx": 3877,
+        "cy": 1159
+      },
+      {
+        "id": "Crescent_Shadow",
+        "x": 3579,
+        "y": 823,
+        "width": 569,
+        "height": 692,
+        "right": 4148,
+        "bottom": 1515,
+        "cx": 3864,
+        "cy": 1169
+      },
+      {
+        "id": "Hero_Hanging_Fanous_Lanterns",
+        "x": 2380,
+        "y": 8,
+        "width": 2764,
+        "height": 1396,
+        "right": 5144,
+        "bottom": 1404,
+        "cx": 3762,
+        "cy": 706
+      },
+      {
+        "id": "Lantern_01_Left_Accent",
+        "x": 2380,
+        "y": 8,
+        "width": 420,
+        "height": 970,
+        "right": 2800,
+        "bottom": 978,
+        "cx": 2590,
+        "cy": 493
+      },
+      {
+        "id": "Lantern_02_Right_Hero",
+        "x": 4220,
+        "y": 8,
+        "width": 580,
+        "height": 1396,
+        "right": 4800,
+        "bottom": 1404,
+        "cx": 4510,
+        "cy": 706
+      },
+      {
+        "id": "Lantern_03_Far_Right_Small",
+        "x": 4816,
+        "y": 8,
+        "width": 328,
+        "height": 730,
+        "right": 5144,
+        "bottom": 738,
+        "cx": 4980,
+        "cy": 373
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Arch_Outer_Paper_Shadow_Frames",
+        "layerB": "Crescent_Shadow",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3579,
+          "y": 823,
+          "width": 569,
+          "height": 692
+        }
+      },
+      {
+        "layerA": "Arch_Outer_Paper_Shadow_Frames",
+        "layerB": "Lantern_01_Left_Accent",
+        "overlapPct": 10.4,
+        "intersectedBox": {
+          "x": 2742,
+          "y": 248,
+          "width": 58,
+          "height": 730
+        }
+      },
+      {
+        "layerA": "Arch_Outer_Paper_Shadow_Frames",
+        "layerB": "Lantern_02_Right_Hero",
+        "overlapPct": 82.8,
+        "intersectedBox": {
+          "x": 4220,
+          "y": 248,
+          "width": 580,
+          "height": 1156
+        }
+      },
+      {
+        "layerA": "Arch_Outer_Paper_Shadow_Frames",
+        "layerB": "Lantern_03_Far_Right_Small",
+        "overlapPct": 33.2,
+        "intersectedBox": {
+          "x": 4816,
+          "y": 248,
+          "width": 162,
+          "height": 490
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Lantern_01_Left_Accent",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Lantern_01_Left_Accent. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Lantern_02_Right_Hero",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Lantern_02_Right_Hero. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Lantern_03_Far_Right_Small",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Lantern_03_Far_Right_Small. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "infoSummary": {
+      "CLIP_OR_MASK_COMPLEXITY": 2
+    },
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Arch_Outer_Paper_Shadow_Frames",
+        "message": "Foreground layers \"Arch_Outer_Paper_Shadow_Frames\" and \"Crescent_Shadow\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Arch_Outer_Paper_Shadow_Frames",
+        "message": "Foreground layers \"Arch_Outer_Paper_Shadow_Frames\" and \"Lantern_01_Left_Accent\" overlap by 10.4%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Arch_Outer_Paper_Shadow_Frames",
+        "message": "Foreground layers \"Arch_Outer_Paper_Shadow_Frames\" and \"Lantern_02_Right_Hero\" overlap by 82.8%. Verify intentional layering."
+      },
+      {
+        "id": "hint_4",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Arch_Outer_Paper_Shadow_Frames",
+        "message": "Foreground layers \"Arch_Outer_Paper_Shadow_Frames\" and \"Lantern_03_Far_Right_Small\" overlap by 33.2%. Verify intentional layering."
+      }
+    ],
+    "summary": "3 critical blockers",
+    "checkedAt": 1796733467747,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 3,
+      "warn": 0,
+      "info": 2
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 6,
+    "checkedLayerCount": 15,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 15 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs>\n    <radialGradient id=\"rmSkyBg\" cx=\"3860\" cy=\"1180\" r=\"3400\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#1E356B\" stop-opacity=\"1\"/>\n      <stop offset=\"35%\" stop-color=\"#12224A\" stop-opacity=\"1\"/>\n      <stop offset=\"72%\" stop-color=\"#0B1633\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#060D21\" stop-opacity=\"1\"/>\n    </radialGradient>\n    <radialGradient id=\"rmArchSky\" cx=\"3860\" cy=\"1180\" r=\"1450\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#30508C\" stop-opacity=\"1\"/>\n      <stop offset=\"45%\" stop-color=\"#1A3264\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#0D1C3E\" stop-opacity=\"1\"/>\n    </radialGradient>\n    <linearGradient id=\"rmGold\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#FFF2B2\" stop-opacity=\"1\"/>\n      <stop offset=\"35%\" stop-color=\"#F2C864\" stop-opacity=\"1\"/>\n      <stop offset=\"70%\" stop-color=\"#C9942E\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#8C5E14\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"rmGoldVert\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#FCE79C\" stop-opacity=\"1\"/>\n      <stop offset=\"50%\" stop-color=\"#D9A338\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#8F6014\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <radialGradient id=\"rmLanternGlass\" cx=\"50%\" cy=\"48%\" r=\"54%\">\n      <stop offset=\"0%\" stop-color=\"#FFFBEB\" stop-opacity=\"1\"/>\n      <stop offset=\"42%\" stop-color=\"#FDE047\" stop-opacity=\"1\"/>\n      <stop offset=\"80%\" stop-color=\"#F59E0B\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#B45309\" stop-opacity=\"1\"/>\n    </radialGradient>\n    <radialGradient id=\"rmLanternGlow_Screen\" cx=\"50%\" cy=\"50%\" r=\"50%\">\n      <stop offset=\"0%\" stop-color=\"#7A4C0E\" stop-opacity=\"1\"/>\n      <stop offset=\"50%\" stop-color=\"#331E06\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/>\n    </radialGradient>\n    <linearGradient id=\"rmPaperLayer1\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#192E5E\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#0E1E42\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"rmPaperLayer2\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#13254D\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#0A1633\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"rmCloudBack\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#223B72\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#14264F\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"rmCloudFront\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#172A57\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#0A142E\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <clipPath id=\"clipIslamicArch\">\n      <path d=\"M 3860,360 C 3700,560 3260,640 3010,940 C 2880,1096 2860,1290 2860,1520 L 2860,2640 L 4860,2640 L 4860,1520 C 4860,1290 4840,1096 4710,940 C 4460,640 4020,560 3860,360 Z\"/>\n    </clipPath>\n  </defs>\n\n  <g id=\"BG_Midnight_Sky\" data-name=\"BG Midnight Sky\" data-vm-role=\"backdrop\" data-vm-group=\"true\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#rmSkyBg)\"/>\n    <g id=\"BG_CopySpace_Gold_Frame\" data-name=\"BG CopySpace Gold Frame\" fill=\"none\">\n      <rect x=\"140\" y=\"140\" width=\"5054\" height=\"2720\" rx=\"20\" stroke=\"#28427A\" stroke-width=\"4\"/>\n      <polyline points=\"180,460 180,180 460,180\" stroke=\"#DFB44E\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n      <polyline points=\"180,2540 180,2820 460,2820\" stroke=\"#DFB44E\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n      <polygon points=\"180,180 212,180 180,212\" fill=\"#DFB44E\" stroke=\"none\"/>\n      <polygon points=\"180,2820 212,2820 180,2788\" fill=\"#DFB44E\" stroke=\"none\"/>\n      <line x1=\"240\" y1=\"2640\" x2=\"1180\" y2=\"2640\" stroke=\"#2B4780\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n      <polygon points=\"1220,2640 1236,2624 1252,2640 1236,2656\" fill=\"#DFB44E\" stroke=\"none\"/>\n      <circle cx=\"1290\" cy=\"2640\" r=\"8\" fill=\"#F2C864\" stroke=\"none\"/>\n    </g>\n\n    <g id=\"BG_Starfield_Sparkles\" data-name=\"BG Starfield Sparkles\">\n      <circle cx=\"640\" cy=\"480\" r=\"5\" fill=\"#FCE79C\"/>\n      <circle cx=\"1180\" cy=\"360\" r=\"6\" fill=\"#FFFFFF\"/>\n      <circle cx=\"1820\" cy=\"440\" r=\"5\" fill=\"#F2C864\"/>\n      <circle cx=\"2340\" cy=\"320\" r=\"7\" fill=\"#FCE79C\"/>\n      <circle cx=\"520\" cy=\"2380\" r=\"5\" fill=\"#FFFFFF\"/>\n      <circle cx=\"1640\" cy=\"2460\" r=\"6\" fill=\"#F2C864\"/>\n      <circle cx=\"2180\" cy=\"2240\" r=\"5\" fill=\"#FCE79C\"/>\n      <polygon points=\"2220,580 2230,612 2262,622 2230,632 2220,664 2210,632 2178,622 2210,612\" fill=\"#F2C864\"/>\n      <polygon points=\"4980,820 4990,852 5022,862 4990,872 4980,904 4970,872 4938,862 4970,852\" fill=\"#FCE79C\"/>\n    </g>\n  </g>\n\n  <g id=\"Hero_PaperCut_Islamic_Arch\" data-name=\"Hero PaperCut Islamic Arch\" data-vm-group=\"true\">\n    <g id=\"Arch_Outer_Paper_Shadow_Frames\" data-name=\"Arch Outer Paper Shadow Frames\">\n      <path d=\"M 3884,264 C 3704,484 3206,574 2924,904 C 2784,1072 2760,1284 2760,1528 L 2760,2710 L 4960,2710 L 4960,1528 C 4960,1284 4936,1072 4796,904 C 4514,574 4016,484 3884,264 Z\" fill=\"#050B1C\"/>\n      <path d=\"M 3860,248 C 3684,468 3188,558 2906,888 C 2766,1056 2742,1268 2742,1512 L 2742,2696 L 4978,2696 L 4978,1512 C 4978,1268 4954,1056 4814,888 C 4532,558 4036,468 3860,248 Z\" fill=\"url(#rmPaperLayer2)\" stroke=\"#C9942E\" stroke-width=\"8\" stroke-linejoin=\"round\"/>\n      <path d=\"M 3860,308 C 3696,518 3230,602 2962,916 C 2830,1074 2806,1278 2806,1516 L 2806,2668 L 4914,2668 L 4914,1516 C 4914,1278 4890,1074 4758,916 C 4490,602 4024,518 3860,308 Z\" fill=\"url(#rmPaperLayer1)\" stroke=\"#DFB44E\" stroke-width=\"6\" stroke-linejoin=\"round\"/>\n    </g>\n\n    <g id=\"Arch_Inner_Scene\" data-name=\"Arch Inner Scene\" data-vm-group=\"true\">\n      <path d=\"M 3860,360 C 3700,560 3260,640 3010,940 C 2880,1096 2860,1290 2860,1520 L 2860,2640 L 4860,2640 L 4860,1520 C 4860,1290 4840,1096 4710,940 C 4460,640 4020,560 3860,360 Z\" fill=\"url(#rmArchSky)\"/>\n\n      <g id=\"Arch_Clipped_Interior\" data-name=\"Arch Clipped Interior\" clip-path=\"url(#clipIslamicArch)\" data-vm-group=\"true\">\n        <circle cx=\"3220\" cy=\"1080\" r=\"6\" fill=\"#FCE79C\"/>\n        <circle cx=\"3440\" cy=\"840\" r=\"7\" fill=\"#FFFFFF\"/>\n        <circle cx=\"4260\" cy=\"820\" r=\"6\" fill=\"#FCE79C\"/>\n        <circle cx=\"4520\" cy=\"1160\" r=\"5\" fill=\"#FFFFFF\"/>\n        <circle cx=\"3120\" cy=\"1540\" r=\"5\" fill=\"#F2C864\"/>\n        <circle cx=\"4640\" cy=\"1580\" r=\"6\" fill=\"#FCE79C\"/>\n\n        <g id=\"Arch_Distant_Mosque_Silhouette\" data-name=\"Arch Distant Mosque Silhouette\" fill=\"#102147\" data-vm-group=\"true\">\n          <rect x=\"3080\" y=\"1800\" width=\"54\" height=\"580\"/>\n          <path d=\"M 3070,1800 Q 3107,1724 3144,1800 Z\"/>\n          <line x1=\"3107\" y1=\"1690\" x2=\"3107\" y2=\"1736\" stroke=\"#102147\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n\n          <rect x=\"4586\" y=\"1800\" width=\"54\" height=\"580\"/>\n          <path d=\"M 4576,1800 Q 4613,1724 4650,1800 Z\"/>\n          <line x1=\"4613\" y1=\"1690\" x2=\"4613\" y2=\"1736\" stroke=\"#102147\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n\n          <path d=\"M 3610,2060 C 3592,1910 3684,1796 3860,1690 C 4036,1796 4128,1910 4110,2060 Z\"/>\n          <line x1=\"3860\" y1=\"1612\" x2=\"3860\" y2=\"1698\" stroke=\"#DFB44E\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n          <circle cx=\"3860\" cy=\"1644\" r=\"14\" fill=\"#DFB44E\"/>\n\n          <path d=\"M 3320,2130 C 3310,2042 3366,1976 3466,1916 C 3566,1976 3622,2042 3612,2130 Z\"/>\n          <path d=\"M 4108,2130 C 4098,2042 4154,1976 4254,1916 C 4354,1976 4410,2042 4400,2130 Z\"/>\n          <rect x=\"3210\" y=\"2060\" width=\"1300\" height=\"440\"/>\n\n          <g fill=\"#F5C451\">\n            <path d=\"M 3826,2290 L 3826,2200 Q 3860,2156 3894,2200 L 3894,2290 Z\"/>\n            <path d=\"M 3438,2290 L 3438,2222 Q 3466,2188 3494,2222 L 3494,2290 Z\"/>\n            <path d=\"M 4226,2290 L 4226,2222 Q 4254,2188 4282,2222 L 4282,2290 Z\"/>\n          </g>\n        </g>\n\n        <g id=\"Arch_PaperCut_Clouds\" data-name=\"Arch PaperCut Clouds\">\n          <path d=\"M 2820,2340 C 2940,2240 3100,2250 3210,2310 C 3340,2210 3560,2220 3690,2310 C 3830,2230 4030,2240 4160,2320 C 4310,2210 4540,2210 4680,2310 C 4760,2260 4840,2270 4900,2320 L 4900,2680 L 2820,2680 Z\" fill=\"url(#rmCloudBack)\"/>\n          <path d=\"M 2820,2470 C 2960,2360 3180,2370 3310,2450 C 3480,2340 3740,2350 3890,2460 C 4060,2350 4340,2340 4510,2450 C 4640,2370 4790,2380 4900,2440 L 4900,2680 L 2820,2680 Z\" fill=\"url(#rmCloudFront)\"/>\n        </g>\n      </g>\n\n      <path d=\"M 3860,360 C 3700,560 3260,640 3010,940 C 2880,1096 2860,1290 2860,1520 L 2860,2640 L 4860,2640 L 4860,1520 C 4860,1290 4840,1096 4710,940 C 4460,640 4020,560 3860,360 Z\" fill=\"none\" stroke=\"#F2C864\" stroke-width=\"14\" stroke-linejoin=\"round\"/>\n      <polygon points=\"3860,280 3882,320 3860,360 3838,320\" fill=\"url(#rmGold)\"/>\n    </g>\n  </g>\n\n  <g id=\"Hero_Golden_Crescent_Moon\" data-name=\"Hero Golden Crescent Moon\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3876.56\" data-vm-oy=\"1159.35\"><g id=\"Crescent_Shadow\" data-name=\"Crescent Shadow\" transform=\"translate(20, 20)\" fill=\"#0B1633\"><path d=\"M 3982,812 A 346 346 0 1 0 4128,1414 A 278 278 0 1 1 3982,812 Z\"/></g><path d=\"M 3982,812 A 346 346 0 1 0 4128,1414 A 278 278 0 1 1 3982,812 Z\" fill=\"url(#rmGold)\"/><polygon points=\"4002,1044 4030,1114 4100,1142 4030,1170 4002,1240 3974,1170 3904,1142 3974,1114\" fill=\"url(#rmGold)\"/><polygon points=\"4142,950 4156,988 4194,1002 4156,1016 4142,1054 4128,1016 4090,1002 4128,988\" fill=\"#FFF2B2\"/></g>\n\n  <g id=\"Hero_Hanging_Fanous_Lanterns\" data-name=\"Hero Hanging Fanous Lanterns\" data-vm-group=\"true\">\n    <g id=\"Lantern_01_Left_Accent\" data-name=\"Lantern 01 Left Accent\">\n      <line x1=\"2590\" y1=\"8\" x2=\"2590\" y2=\"412\" stroke=\"#DFB44E\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n      <circle cx=\"2590\" cy=\"430\" r=\"22\" fill=\"none\" stroke=\"#F2C864\" stroke-width=\"9\"/>\n      <circle id=\"Lantern01_Glow_Screen\" cx=\"2590\" cy=\"690\" r=\"210\" fill=\"url(#rmLanternGlow_Screen)\" style=\"mix-blend-mode: screen\"/>\n      <path d=\"M 2536,530 C 2544,474 2566,456 2590,446 C 2614,456 2636,474 2644,530 Z\" fill=\"url(#rmGoldVert)\"/>\n      <polygon points=\"2496,554 2684,554 2656,524 2524,524\" fill=\"url(#rmGold)\"/>\n      <polygon points=\"2508,554 2672,554 2646,812 2534,812\" fill=\"url(#rmLanternGlass)\" stroke=\"#DFB44E\" stroke-width=\"10\" stroke-linejoin=\"round\"/>\n      <path d=\"M 2556,812 L 2556,646 Q 2590,594 2624,646 L 2624,812\" fill=\"none\" stroke=\"#C9942E\" stroke-width=\"8\"/>\n      <line x1=\"2590\" y1=\"554\" x2=\"2590\" y2=\"812\" stroke=\"#C9942E\" stroke-width=\"6\"/>\n      <polygon points=\"2512,844 2668,844 2652,812 2528,812\" fill=\"url(#rmGold)\"/>\n      <path d=\"M 2556,844 L 2624,844 L 2590,912 Z\" fill=\"url(#rmGoldVert)\"/>\n      <line x1=\"2590\" y1=\"908\" x2=\"2590\" y2=\"964\" stroke=\"#F2C864\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n      <circle cx=\"2590\" cy=\"968\" r=\"10\" fill=\"#FFF2B2\"/>\n    </g>\n\n    <g id=\"Lantern_02_Right_Hero\" data-name=\"Lantern 02 Right Hero\">\n      <line x1=\"4510\" y1=\"8\" x2=\"4510\" y2=\"624\" stroke=\"#DFB44E\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n      <circle cx=\"4510\" cy=\"648\" r=\"28\" fill=\"none\" stroke=\"#F2C864\" stroke-width=\"10\"/>\n      <circle id=\"Lantern02_Glow_Screen\" cx=\"4510\" cy=\"996\" r=\"290\" fill=\"url(#rmLanternGlow_Screen)\" style=\"mix-blend-mode: screen\"/>\n      <path d=\"M 4436,784 C 4448,704 4478,680 4510,668 C 4542,680 4572,704 4584,784 Z\" fill=\"url(#rmGoldVert)\"/>\n      <polygon points=\"4380,818 4640,818 4602,776 4418,776\" fill=\"url(#rmGold)\"/>\n      <polygon points=\"4396,818 4624,818 4588,1172 4432,1172\" fill=\"url(#rmLanternGlass)\" stroke=\"#DFB44E\" stroke-width=\"12\" stroke-linejoin=\"round\"/>\n      <path d=\"M 4464,1172 L 4464,946 Q 4510,872 4556,946 L 4556,1172\" fill=\"none\" stroke=\"#C9942E\" stroke-width=\"10\"/>\n      <line x1=\"4510\" y1=\"818\" x2=\"4510\" y2=\"1172\" stroke=\"#C9942E\" stroke-width=\"7\"/>\n      <line x1=\"4416\" y1=\"996\" x2=\"4604\" y2=\"996\" stroke=\"#C9942E\" stroke-width=\"7\"/>\n      <polygon points=\"4402,1216 4618,1216 4596,1172 4424,1172\" fill=\"url(#rmGold)\"/>\n      <path d=\"M 4462,1216 L 4558,1216 L 4510,1308 Z\" fill=\"url(#rmGoldVert)\"/>\n      <line x1=\"4510\" y1=\"1302\" x2=\"4510\" y2=\"1384\" stroke=\"#F2C864\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n      <circle cx=\"4510\" cy=\"1390\" r=\"14\" fill=\"#FFF2B2\"/>\n    </g>\n\n    <g id=\"Lantern_03_Far_Right_Small\" data-name=\"Lantern 03 Far Right Small\">\n      <line x1=\"4980\" y1=\"8\" x2=\"4980\" y2=\"288\" stroke=\"#DFB44E\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <circle cx=\"4980\" cy=\"304\" r=\"18\" fill=\"none\" stroke=\"#F2C864\" stroke-width=\"8\"/>\n      <circle id=\"Lantern03_Glow_Screen\" cx=\"4980\" cy=\"508\" r=\"164\" fill=\"url(#rmLanternGlow_Screen)\" style=\"mix-blend-mode: screen\"/>\n      <path d=\"M 4938,386 C 4944,342 4962,328 4980,320 C 4998,328 5016,342 5022,386 Z\" fill=\"url(#rmGoldVert)\"/>\n      <polygon points=\"4906,406 5054,406 5032,382 4928,382\" fill=\"url(#rmGold)\"/>\n      <polygon points=\"4916,406 5044,406 5024,606 4936,606\" fill=\"url(#rmLanternGlass)\" stroke=\"#DFB44E\" stroke-width=\"8\" stroke-linejoin=\"round\"/>\n      <path d=\"M 4954,606 L 4954,478 Q 4980,438 5006,478 L 5006,606\" fill=\"none\" stroke=\"#C9942E\" stroke-width=\"7\"/>\n      <polygon points=\"4920,632 5040,632 5028,606 4932,606\" fill=\"url(#rmGold)\"/>\n      <path d=\"M 4954,632 L 5006,632 L 4980,684 Z\" fill=\"url(#rmGoldVert)\"/>\n      <line x1=\"4980\" y1=\"680\" x2=\"4980\" y2=\"726\" stroke=\"#F2C864\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n      <circle cx=\"4980\" cy=\"730\" r=\"8\" fill=\"#FFF2B2\"/>\n    </g>\n  </g>\n</svg>",
+  "totalSvgChars": 13776,
+  "svgTruncated": false
+}

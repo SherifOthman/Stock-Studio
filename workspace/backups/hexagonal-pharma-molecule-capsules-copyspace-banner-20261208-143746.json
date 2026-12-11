@@ -1,0 +1,1188 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:37:46.860Z",
+  "project": {
+    "id": "doc_mxaw55jk_qrfm",
+    "name": "Hexagonal_Pharma_Molecule_Capsules_CopySpace_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F4FAF9",
+    "isPattern": false,
+    "updatedAt": 1796508212743,
+    "updatedAtIso": "2026-12-05T22:03:32.743Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 14,
+    "topLevelLayers": [
+      {
+        "id": "Background",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "name": "Backdrop Atmosphere",
+        "childCount": 0
+      },
+      {
+        "id": "Ground_Horizon_Shadows",
+        "name": "Ground Horizon Shadows",
+        "childCount": 0
+      },
+      {
+        "id": "Supporting_Chemical_Struts",
+        "name": "Supporting Chemical Struts",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Hexagonal_Lattice",
+        "name": "Hero Hexagonal Lattice",
+        "childCount": 3
+      },
+      {
+        "id": "Foreground_Pharma_Capsules",
+        "name": "Foreground Pharma Capsules",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#103742",
+      "#F4FAF9",
+      "#00897B",
+      "#FFFFFF",
+      "#00A696",
+      "#46D9CC",
+      "#F6FBFA",
+      "#E5F4F1"
+    ],
+    "svgCharLength": 8748
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F4FAF9"
+  },
+  "layerCount": 14,
+  "layers": [
+    {
+      "id": "Background",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F4FAF9"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#AEDAD2",
+        "#E9F6F4",
+        "#F6FBFA",
+        "#E5F4F1",
+        "#CCE8E3",
+        "#D7EFEA",
+        "#B9E1D9"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Ground_Horizon_Shadows",
+      "name": "Ground Horizon Shadows",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 2710
+      },
+      "colors": [
+        "#C2E3DC",
+        "#A6D4CB",
+        "#8BBFB5"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Supporting_Chemical_Struts",
+      "name": "Supporting Chemical Struts",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Bond_Lines",
+        "Bond_Nodes"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3387,
+        "originY": 1480
+      },
+      "colors": [
+        "#103742",
+        "#00897B",
+        "#F4FAF9",
+        "#FF6B4A",
+        "#FFF3E0"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Bond_Lines",
+      "name": "Bond Lines",
+      "parentId": "Supporting_Chemical_Struts",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#103742",
+        "#00897B"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Bond_Nodes",
+      "name": "Bond Nodes",
+      "parentId": "Supporting_Chemical_Struts",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3387,
+        "originY": 1480
+      },
+      "colors": [
+        "#00897B",
+        "#F4FAF9",
+        "#FF6B4A",
+        "#FFF3E0",
+        "#103742"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Hero_Hexagonal_Lattice",
+      "name": "Hero Hexagonal Lattice",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Hex_Cluster_Back",
+        "Hex_Cluster_Focal",
+        "Hex_Inner_Facets"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3420,
+        "originY": 1480
+      },
+      "colors": [
+        "#F4FAF9",
+        "#103742",
+        "#FFFFFF",
+        "#00897B",
+        "#00A696",
+        "#46D9CC",
+        "#26C6B8",
+        "#009688",
+        "#005B52",
+        "#FF7F5C",
+        "#DE4326"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Hex_Cluster_Back",
+      "name": "Hex Cluster Back",
+      "parentId": "Hero_Hexagonal_Lattice",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F4FAF9",
+        "#103742",
+        "#26C6B8",
+        "#009688",
+        "#00897B",
+        "#005B52"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Hex_Cluster_Focal",
+      "name": "Hex Cluster Focal",
+      "parentId": "Hero_Hexagonal_Lattice",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3420,
+        "originY": 1480
+      },
+      "colors": [
+        "#FFFFFF",
+        "#00897B",
+        "#103742",
+        "#FF7F5C",
+        "#DE4326"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Hex_Inner_Facets",
+      "name": "Hex Inner Facets",
+      "parentId": "Hero_Hexagonal_Lattice",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3645,
+        "originY": 1350
+      },
+      "colors": [
+        "#00A696",
+        "#46D9CC"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Foreground_Pharma_Capsules",
+      "name": "Foreground Pharma Capsules",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Capsule_Primary",
+        "Capsule_Upper",
+        "Capsule_Lower"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3420.49,
+        "originY": 1485.09
+      },
+      "colors": [
+        "#B52F16",
+        "#FFFFFF",
+        "#467C8C",
+        "#00665C",
+        "#FFC4B5",
+        "#FFF7D6",
+        "#05171C",
+        "#B8FFF8",
+        "#EAF4F2",
+        "#C4DDD8",
+        "#1E5261",
+        "#103742",
+        "#071E26",
+        "#FF8C70",
+        "#FF5E3A",
+        "#CC3314",
+        "#FFE68A",
+        "#FFD147",
+        "#DE9E14",
+        "#5CF0E2",
+        "#1AB8AA",
+        "#0D8076"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Capsule_Primary",
+      "name": "Capsule Primary",
+      "parentId": "Foreground_Pharma_Capsules",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3420,
+        "y": 1480,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -32,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B52F16",
+        "#FFFFFF",
+        "#467C8C",
+        "#EAF4F2",
+        "#C4DDD8",
+        "#1E5261",
+        "#103742",
+        "#071E26"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Capsule_Upper",
+      "name": "Capsule Upper",
+      "parentId": "Foreground_Pharma_Capsules",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4320,
+        "y": 1480,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 28,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#00665C",
+        "#FFC4B5",
+        "#FFF7D6",
+        "#FF8C70",
+        "#FF5E3A",
+        "#CC3314",
+        "#FFE68A",
+        "#FFD147",
+        "#DE9E14"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Capsule_Lower",
+      "name": "Capsule Lower",
+      "parentId": "Foreground_Pharma_Capsules",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2520,
+        "y": 1480,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -32,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#05171C",
+        "#B8FFF8",
+        "#FFFFFF",
+        "#5CF0E2",
+        "#1AB8AA",
+        "#0D8076",
+        "#EAF4F2",
+        "#C4DDD8"
+      ],
+      "elementCount": 5
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "Background",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Ground_Horizon_Shadows",
+      "name": "Ground Horizon Shadows",
+      "x": 0,
+      "y": 2420,
+      "width": 5334,
+      "height": 580,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Supporting_Chemical_Struts",
+      "name": "Supporting Chemical Struts",
+      "x": 2086,
+      "y": 418,
+      "width": 2602,
+      "height": 2124,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bond_Lines",
+      "name": "Bond Lines",
+      "x": 2120,
+      "y": 1090,
+      "width": 2530,
+      "height": 780,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bond_Nodes",
+      "name": "Bond Nodes",
+      "x": 2086,
+      "y": 418,
+      "width": 2602,
+      "height": 2124,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Hexagonal_Lattice",
+      "name": "Hero Hexagonal Lattice",
+      "x": 2295,
+      "y": 440,
+      "width": 2250,
+      "height": 2080,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hex_Cluster_Back",
+      "name": "Hex Cluster Back",
+      "x": 2295,
+      "y": 830,
+      "width": 2250,
+      "height": 1300,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hex_Cluster_Focal",
+      "name": "Hex Cluster Focal",
+      "x": 3195,
+      "y": 440,
+      "width": 450,
+      "height": 2080,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hex_Inner_Facets",
+      "name": "Hex Inner Facets",
+      "x": 2745,
+      "y": 830,
+      "width": 1800,
+      "height": 1040,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Foreground_Pharma_Capsules",
+      "name": "Foreground Pharma Capsules",
+      "x": 2404,
+      "y": 1358,
+      "width": 2033,
+      "height": 253,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Capsule_Primary",
+      "name": "Capsule Primary",
+      "x": 3272,
+      "y": 1358,
+      "width": 302,
+      "height": 253,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Capsule_Upper",
+      "name": "Capsule Upper",
+      "x": 4202,
+      "y": 1389,
+      "width": 235,
+      "height": 191,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Capsule_Lower",
+      "name": "Capsule Lower",
+      "x": 2404,
+      "y": 1384,
+      "width": 237,
+      "height": 199,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "Background",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Ground_Horizon_Shadows",
+        "x": 0,
+        "y": 2420,
+        "width": 5334,
+        "height": 580,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2710
+      },
+      {
+        "id": "Supporting_Chemical_Struts",
+        "x": 2086,
+        "y": 418,
+        "width": 2602,
+        "height": 2124,
+        "right": 4688,
+        "bottom": 2542,
+        "cx": 3387,
+        "cy": 1480
+      },
+      {
+        "id": "Bond_Lines",
+        "x": 2120,
+        "y": 1090,
+        "width": 2530,
+        "height": 780,
+        "right": 4650,
+        "bottom": 1870,
+        "cx": 3385,
+        "cy": 1480
+      },
+      {
+        "id": "Bond_Nodes",
+        "x": 2086,
+        "y": 418,
+        "width": 2602,
+        "height": 2124,
+        "right": 4688,
+        "bottom": 2542,
+        "cx": 3387,
+        "cy": 1480
+      },
+      {
+        "id": "Hero_Hexagonal_Lattice",
+        "x": 2295,
+        "y": 440,
+        "width": 2250,
+        "height": 2080,
+        "right": 4545,
+        "bottom": 2520,
+        "cx": 3420,
+        "cy": 1480
+      },
+      {
+        "id": "Hex_Cluster_Back",
+        "x": 2295,
+        "y": 830,
+        "width": 2250,
+        "height": 1300,
+        "right": 4545,
+        "bottom": 2130,
+        "cx": 3420,
+        "cy": 1480
+      },
+      {
+        "id": "Hex_Cluster_Focal",
+        "x": 3195,
+        "y": 440,
+        "width": 450,
+        "height": 2080,
+        "right": 3645,
+        "bottom": 2520,
+        "cx": 3420,
+        "cy": 1480
+      },
+      {
+        "id": "Hex_Inner_Facets",
+        "x": 2745,
+        "y": 830,
+        "width": 1800,
+        "height": 1040,
+        "right": 4545,
+        "bottom": 1870,
+        "cx": 3645,
+        "cy": 1350
+      },
+      {
+        "id": "Foreground_Pharma_Capsules",
+        "x": 2404,
+        "y": 1358,
+        "width": 2033,
+        "height": 253,
+        "right": 4437,
+        "bottom": 1611,
+        "cx": 3421,
+        "cy": 1485
+      },
+      {
+        "id": "Capsule_Primary",
+        "x": 3272,
+        "y": 1358,
+        "width": 302,
+        "height": 253,
+        "right": 3574,
+        "bottom": 1611,
+        "cx": 3423,
+        "cy": 1485
+      },
+      {
+        "id": "Capsule_Upper",
+        "x": 4202,
+        "y": 1389,
+        "width": 235,
+        "height": 191,
+        "right": 4437,
+        "bottom": 1580,
+        "cx": 4320,
+        "cy": 1485
+      },
+      {
+        "id": "Capsule_Lower",
+        "x": 2404,
+        "y": 1384,
+        "width": 237,
+        "height": 199,
+        "right": 2641,
+        "bottom": 1583,
+        "cx": 2523,
+        "cy": 1484
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Bond_Lines",
+        "layerB": "Hex_Cluster_Back",
+        "overlapPct": 88.9,
+        "intersectedBox": {
+          "x": 2295,
+          "y": 1090,
+          "width": 2250,
+          "height": 780
+        }
+      },
+      {
+        "layerA": "Bond_Lines",
+        "layerB": "Hex_Cluster_Focal",
+        "overlapPct": 37.5,
+        "intersectedBox": {
+          "x": 3195,
+          "y": 1090,
+          "width": 450,
+          "height": 780
+        }
+      },
+      {
+        "layerA": "Bond_Lines",
+        "layerB": "Hex_Inner_Facets",
+        "overlapPct": 75,
+        "intersectedBox": {
+          "x": 2745,
+          "y": 1090,
+          "width": 1800,
+          "height": 780
+        }
+      },
+      {
+        "layerA": "Bond_Lines",
+        "layerB": "Capsule_Primary",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3272,
+          "y": 1358,
+          "width": 302,
+          "height": 253
+        }
+      },
+      {
+        "layerA": "Bond_Lines",
+        "layerB": "Capsule_Upper",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 4202,
+          "y": 1389,
+          "width": 235,
+          "height": 191
+        }
+      },
+      {
+        "layerA": "Bond_Lines",
+        "layerB": "Capsule_Lower",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 2404,
+          "y": 1384,
+          "width": 237,
+          "height": 199
+        }
+      },
+      {
+        "layerA": "Bond_Nodes",
+        "layerB": "Hex_Cluster_Back",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 2295,
+          "y": 830,
+          "width": 2250,
+          "height": 1300
+        }
+      },
+      {
+        "layerA": "Bond_Nodes",
+        "layerB": "Hex_Cluster_Focal",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3195,
+          "y": 440,
+          "width": 450,
+          "height": 2080
+        }
+      },
+      {
+        "layerA": "Bond_Nodes",
+        "layerB": "Hex_Inner_Facets",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 2745,
+          "y": 830,
+          "width": 1800,
+          "height": 1040
+        }
+      },
+      {
+        "layerA": "Bond_Nodes",
+        "layerB": "Capsule_Primary",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3272,
+          "y": 1358,
+          "width": 302,
+          "height": 253
+        }
+      },
+      {
+        "layerA": "Bond_Nodes",
+        "layerB": "Capsule_Upper",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 4202,
+          "y": 1389,
+          "width": 235,
+          "height": 191
+        }
+      },
+      {
+        "layerA": "Bond_Nodes",
+        "layerB": "Capsule_Lower",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 2404,
+          "y": 1384,
+          "width": 237,
+          "height": 199
+        }
+      },
+      {
+        "layerA": "Hex_Cluster_Back",
+        "layerB": "Capsule_Primary",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3272,
+          "y": 1358,
+          "width": 302,
+          "height": 253
+        }
+      },
+      {
+        "layerA": "Hex_Cluster_Back",
+        "layerB": "Capsule_Upper",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 4202,
+          "y": 1389,
+          "width": 235,
+          "height": 191
+        }
+      },
+      {
+        "layerA": "Hex_Cluster_Back",
+        "layerB": "Capsule_Lower",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 2404,
+          "y": 1384,
+          "width": 237,
+          "height": 199
+        }
+      },
+      {
+        "layerA": "Hex_Cluster_Focal",
+        "layerB": "Capsule_Primary",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3272,
+          "y": 1358,
+          "width": 302,
+          "height": 253
+        }
+      },
+      {
+        "layerA": "Hex_Inner_Facets",
+        "layerB": "Capsule_Primary",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3272,
+          "y": 1358,
+          "width": 302,
+          "height": 253
+        }
+      },
+      {
+        "layerA": "Hex_Inner_Facets",
+        "layerB": "Capsule_Upper",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 4202,
+          "y": 1389,
+          "width": 235,
+          "height": 191
+        }
+      }
+    ],
+    "occlusions": [
+      {
+        "upperLayer": "Hex_Cluster_Back",
+        "lowerLayer": "Bond_Lines",
+        "coveredPct": 88.9
+      },
+      {
+        "upperLayer": "Hex_Inner_Facets",
+        "lowerLayer": "Bond_Lines",
+        "coveredPct": 71.1
+      },
+      {
+        "upperLayer": "Hex_Cluster_Back",
+        "lowerLayer": "Bond_Nodes",
+        "coveredPct": 52.9
+      }
+    ],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Capsule_Primary",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.32\") on <rect> in Capsule_Primary. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Capsule_Upper",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.28\") on <rect> in Capsule_Upper. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Capsule_Lower",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.45\") on <rect> in Capsule_Lower. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Bond_Lines",
+        "message": "Foreground layers \"Bond_Lines\" and \"Hex_Cluster_Back\" overlap by 88.9%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Bond_Lines",
+        "message": "Foreground layers \"Bond_Lines\" and \"Hex_Cluster_Focal\" overlap by 37.5%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Bond_Lines",
+        "message": "Foreground layers \"Bond_Lines\" and \"Hex_Inner_Facets\" overlap by 75%. Verify intentional layering."
+      },
+      {
+        "id": "hint_4",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Bond_Lines",
+        "message": "Foreground layers \"Bond_Lines\" and \"Capsule_Primary\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_5",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Bond_Lines",
+        "message": "Foreground layers \"Bond_Lines\" and \"Capsule_Upper\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_6",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Bond_Lines",
+        "message": "Foreground layers \"Bond_Lines\" and \"Capsule_Lower\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_7",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Bond_Nodes",
+        "message": "Foreground layers \"Bond_Nodes\" and \"Hex_Cluster_Back\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_8",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Bond_Nodes",
+        "message": "Foreground layers \"Bond_Nodes\" and \"Hex_Cluster_Focal\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_9",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Bond_Nodes",
+        "message": "Foreground layers \"Bond_Nodes\" and \"Hex_Inner_Facets\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_10",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Bond_Nodes",
+        "message": "Foreground layers \"Bond_Nodes\" and \"Capsule_Primary\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_11",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Bond_Nodes",
+        "message": "Foreground layers \"Bond_Nodes\" and \"Capsule_Upper\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_12",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Bond_Nodes",
+        "message": "Foreground layers \"Bond_Nodes\" and \"Capsule_Lower\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_13",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Hex_Cluster_Back",
+        "message": "Foreground layers \"Hex_Cluster_Back\" and \"Capsule_Primary\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_14",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Hex_Cluster_Back",
+        "message": "Foreground layers \"Hex_Cluster_Back\" and \"Capsule_Upper\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_15",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Hex_Cluster_Back",
+        "message": "Foreground layers \"Hex_Cluster_Back\" and \"Capsule_Lower\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_16",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Hex_Cluster_Focal",
+        "message": "Foreground layers \"Hex_Cluster_Focal\" and \"Capsule_Primary\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_17",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Hex_Inner_Facets",
+        "message": "Foreground layers \"Hex_Inner_Facets\" and \"Capsule_Primary\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_18",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Hex_Inner_Facets",
+        "message": "Foreground layers \"Hex_Inner_Facets\" and \"Capsule_Upper\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_19",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Hex_Cluster_Back",
+        "message": "Upper layer \"Hex_Cluster_Back\" covers 88.9% of \"Bond_Lines\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_20",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Hex_Inner_Facets",
+        "message": "Upper layer \"Hex_Inner_Facets\" covers 71.1% of \"Bond_Lines\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_21",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Hex_Cluster_Back",
+        "message": "Upper layer \"Hex_Cluster_Back\" covers 52.9% of \"Bond_Nodes\". Check Z-order if unintended."
+      }
+    ],
+    "summary": "3 critical blockers",
+    "checkedAt": 1796733466851,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 3,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 14,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 14 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"pharmaBgGrad\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#F6FBFA\"/><stop offset=\"60%\" stop-color=\"#E5F4F1\"/><stop offset=\"100%\" stop-color=\"#CCE8E3\"/></linearGradient><linearGradient id=\"pharmaDiagBand\" x1=\"1800\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#D7EFEA\"/><stop offset=\"100%\" stop-color=\"#B9E1D9\"/></linearGradient><linearGradient id=\"hexTealMain\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#00897B\"/><stop offset=\"100%\" stop-color=\"#005B52\"/></linearGradient><linearGradient id=\"hexMintLight\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#26C6B8\"/><stop offset=\"100%\" stop-color=\"#009688\"/></linearGradient><linearGradient id=\"hexCoralHero\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FF7F5C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DE4326\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"capWhite02\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#EAF4F2\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C4DDD8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"capDark02\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#1E5261\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#103742\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#071E26\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"capCoral02\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FF8C70\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#FF5E3A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#CC3314\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"capGold02\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFE68A\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#FFD147\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DE9E14\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"capTeal02\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#5CF0E2\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#1AB8AA\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0D8076\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"Background\" data-name=\"Background\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#F4FAF9\"/>\n  </g>\n<g id=\"Backdrop_Atmosphere\" data-name=\"Backdrop Atmosphere\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#pharmaBgGrad)\"/><polygon points=\"2400,0 5334,0 5334,2700 1850,2700\" fill=\"url(#pharmaDiagBand)\"/><polygon points=\"3400,0 5334,0 5334,1650 2950,1650\" fill=\"#AEDAD2\"/><polygon points=\"0,0 1180,0 720,920 0,920\" fill=\"#E9F6F4\"/></g><g id=\"Ground_Horizon_Shadows\" data-name=\"Ground Horizon Shadows\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"2710\"><path d=\"M 0,2560 L 5334,2420 L 5334,3000 L 0,3000 Z\" fill=\"#C2E3DC\"/><path d=\"M 0,2700 L 5334,2600 L 5334,3000 L 0,3000 Z\" fill=\"#A6D4CB\"/><ellipse cx=\"3420\" cy=\"2765\" rx=\"1160\" ry=\"62\" fill=\"#8BBFB5\"/></g><g id=\"Supporting_Chemical_Struts\" data-name=\"Supporting Chemical Struts\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3387\" data-vm-oy=\"1480\"><g id=\"Bond_Lines\" data-name=\"Bond Lines\"><line x1=\"2520\" y1=\"1480\" x2=\"2970\" y2=\"1090\" stroke=\"#103742\" stroke-width=\"18\" stroke-linecap=\"round\"/><line x1=\"2970\" y1=\"1090\" x2=\"3420\" y2=\"1480\" stroke=\"#103742\" stroke-width=\"18\" stroke-linecap=\"round\"/><line x1=\"3420\" y1=\"1480\" x2=\"3870\" y2=\"1090\" stroke=\"#103742\" stroke-width=\"18\" stroke-linecap=\"round\"/><line x1=\"3870\" y1=\"1090\" x2=\"4320\" y2=\"1480\" stroke=\"#103742\" stroke-width=\"18\" stroke-linecap=\"round\"/><line x1=\"2970\" y1=\"1870\" x2=\"3420\" y2=\"1480\" stroke=\"#103742\" stroke-width=\"18\" stroke-linecap=\"round\"/><line x1=\"3420\" y1=\"1480\" x2=\"3870\" y2=\"1870\" stroke=\"#103742\" stroke-width=\"18\" stroke-linecap=\"round\"/><line x1=\"3870\" y1=\"1870\" x2=\"4320\" y2=\"1480\" stroke=\"#103742\" stroke-width=\"18\" stroke-linecap=\"round\"/><line x1=\"4320\" y1=\"1480\" x2=\"4650\" y2=\"1090\" stroke=\"#00897B\" stroke-width=\"14\" stroke-linecap=\"round\"/><line x1=\"2120\" y1=\"1870\" x2=\"2520\" y2=\"1480\" stroke=\"#00897B\" stroke-width=\"14\" stroke-linecap=\"round\"/></g><g id=\"Bond_Nodes\" data-name=\"Bond Nodes\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3387\" data-vm-oy=\"1480\"><circle cx=\"2120\" cy=\"1870\" r=\"34\" fill=\"#00897B\"/><circle cx=\"2120\" cy=\"1870\" r=\"14\" fill=\"#F4FAF9\"/><circle cx=\"4650\" cy=\"1090\" r=\"38\" fill=\"#FF6B4A\"/><circle cx=\"4650\" cy=\"1090\" r=\"16\" fill=\"#FFF3E0\"/><circle cx=\"3420\" cy=\"440\" r=\"22\" fill=\"#00897B\"/><circle cx=\"3420\" cy=\"440\" r=\"9\" fill=\"#F4FAF9\"/><circle cx=\"3420\" cy=\"2520\" r=\"22\" fill=\"#103742\"/><circle cx=\"3420\" cy=\"2520\" r=\"9\" fill=\"#F4FAF9\"/></g></g><g id=\"Hero_Hexagonal_Lattice\" data-name=\"Hero Hexagonal Lattice\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3420\" data-vm-oy=\"1480\"><g id=\"Hex_Cluster_Back\" data-name=\"Hex Cluster Back\"><polygon points=\"2970,830 3195,960 3195,1220 2970,1350 2745,1220 2745,960\" fill=\"url(#hexMintLight)\" stroke=\"#F4FAF9\" stroke-width=\"16\"/><polygon points=\"3870,830 4095,960 4095,1220 3870,1350 3645,1220 3645,960\" fill=\"url(#hexTealMain)\" stroke=\"#F4FAF9\" stroke-width=\"16\"/><polygon points=\"2520,1220 2745,1350 2745,1610 2520,1740 2295,1610 2295,1350\" fill=\"#103742\" stroke=\"#F4FAF9\" stroke-width=\"16\"/><polygon points=\"4320,1220 4545,1350 4545,1610 4320,1740 4095,1610 4095,1350\" fill=\"url(#hexMintLight)\" stroke=\"#F4FAF9\" stroke-width=\"16\"/><polygon points=\"2970,1610 3195,1740 3195,2000 2970,2130 2745,2000 2745,1740\" fill=\"url(#hexTealMain)\" stroke=\"#F4FAF9\" stroke-width=\"16\"/><polygon points=\"3870,1610 4095,1740 4095,2000 3870,2130 3645,2000 3645,1740\" fill=\"#103742\" stroke=\"#F4FAF9\" stroke-width=\"16\"/></g><g id=\"Hex_Cluster_Focal\" data-name=\"Hex Cluster Focal\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3420\" data-vm-oy=\"1480\"><polygon points=\"3420,1220 3645,1350 3645,1610 3420,1740 3195,1610 3195,1350\" fill=\"url(#hexCoralHero)\" stroke=\"#FFFFFF\" stroke-width=\"20\"/><polygon points=\"3420,440 3645,570 3645,830 3420,960 3195,830 3195,570\" fill=\"none\" stroke=\"#00897B\" stroke-width=\"14\"/><polygon points=\"3420,2000 3645,2130 3645,2390 3420,2520 3195,2390 3195,2130\" fill=\"none\" stroke=\"#103742\" stroke-width=\"14\"/></g><g id=\"Hex_Inner_Facets\" data-name=\"Hex Inner Facets\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3645\" data-vm-oy=\"1350\"><polygon points=\"3870,830 4095,960 3870,1090 3645,960\" fill=\"#00A696\"/><polygon points=\"2970,1610 3195,1740 2970,1870 2745,1740\" fill=\"#00A696\"/><polygon points=\"2970,830 3195,960 2970,1090 2745,960\" fill=\"#46D9CC\"/><polygon points=\"4320,1220 4545,1350 4320,1480 4095,1350\" fill=\"#46D9CC\"/></g></g><g id=\"Foreground_Pharma_Capsules\" data-name=\"Foreground Pharma Capsules\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3420.49\" data-vm-oy=\"1485.09\"><g id=\"Capsule_Primary\" transform=\"translate(3420, 1480) rotate(-32)\" data-name=\"Capsule Primary\"><rect x=\"-134\" y=\"-44\" width=\"272\" height=\"114\" rx=\"57\" fill=\"#B52F16\" opacity=\"0.32\"/><rect x=\"-138\" y=\"-58\" width=\"276\" height=\"116\" rx=\"58\" fill=\"url(#capWhite02)\"/><path d=\"M 0,-58 L 80,-58 A 58,58 0 0 1 80,58 L 0,58 Z\" fill=\"url(#capDark02)\"/><rect x=\"-102\" y=\"-36\" width=\"84\" height=\"18\" rx=\"9\" fill=\"#FFFFFF\"/><rect x=\"18\" y=\"-36\" width=\"66\" height=\"14\" rx=\"7\" fill=\"#467C8C\"/></g><g id=\"Capsule_Upper\" transform=\"translate(4320, 1480) rotate(28)\" data-name=\"Capsule Upper\"><rect x=\"-104\" y=\"-34\" width=\"212\" height=\"90\" rx=\"45\" fill=\"#00665C\" opacity=\"0.28\"/><rect x=\"-108\" y=\"-46\" width=\"216\" height=\"92\" rx=\"46\" fill=\"url(#capCoral02)\"/><path d=\"M 0,-46 L 62,-46 A 46,46 0 0 1 62,46 L 0,46 Z\" fill=\"url(#capGold02)\"/><rect x=\"-78\" y=\"-28\" width=\"62\" height=\"14\" rx=\"7\" fill=\"#FFC4B5\"/><rect x=\"14\" y=\"-28\" width=\"48\" height=\"12\" rx=\"6\" fill=\"#FFF7D6\"/></g><g id=\"Capsule_Lower\" transform=\"translate(2520, 1480) rotate(-32)\" data-name=\"Capsule Lower\"><rect x=\"-104\" y=\"-34\" width=\"212\" height=\"90\" rx=\"45\" fill=\"#05171C\" opacity=\"0.45\"/><rect x=\"-108\" y=\"-46\" width=\"216\" height=\"92\" rx=\"46\" fill=\"url(#capTeal02)\"/><path d=\"M 0,-46 L 62,-46 A 46,46 0 0 1 62,46 L 0,46 Z\" fill=\"url(#capWhite02)\"/><rect x=\"-78\" y=\"-28\" width=\"62\" height=\"14\" rx=\"7\" fill=\"#B8FFF8\"/><rect x=\"14\" y=\"-28\" width=\"48\" height=\"12\" rx=\"6\" fill=\"#FFFFFF\"/></g></g></svg>",
+  "totalSvgChars": 8748,
+  "svgTruncated": false
+}

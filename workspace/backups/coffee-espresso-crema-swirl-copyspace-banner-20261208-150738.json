@@ -1,0 +1,790 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:07:38.492Z",
+  "project": {
+    "id": "doc_mxaw51xy_v6tp",
+    "name": "Coffee_Espresso_Crema_Swirl_CopySpace_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F7EFE5",
+    "isPattern": false,
+    "updatedAt": 1796513041165,
+    "updatedAtIso": "2026-12-05T23:24:01.165Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 11,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG Backdrop",
+        "childCount": 0
+      },
+      {
+        "id": "BG_Cafe_Table",
+        "name": "BG Cafe Table",
+        "childCount": 0
+      },
+      {
+        "id": "Prop_Botanical_Coffee_Branch",
+        "name": "Prop Botanical Coffee Branch",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Espresso_Cup_And_Saucer",
+        "name": "Hero Espresso Cup And Saucer",
+        "childCount": 2
+      },
+      {
+        "id": "Prop_Roasted_Coffee_Beans",
+        "name": "Prop Roasted Coffee Beans",
+        "childCount": 3
+      },
+      {
+        "id": "Prop_Subtle_Aroma_Accents",
+        "name": "Prop Subtle Aroma Accents",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#FFFDF9",
+      "#C88D55",
+      "#FFF8EE",
+      "#9E6E47",
+      "#1E0C04",
+      "#FFFFFF",
+      "#EFE0CE",
+      "#8CC280"
+    ],
+    "svgCharLength": 12452
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F7EFE5"
+  },
+  "layerCount": 11,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F3E4D2",
+        "#EFE0CE",
+        "#FCF7F0",
+        "#F5E8D8",
+        "#EBD5BC",
+        "#E6C39A",
+        "#C88D55",
+        "#522815",
+        "#2B1208"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "BG_Cafe_Table",
+      "name": "BG Cafe Table",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E8CFAF",
+        "#D7B28A",
+        "#BA8859",
+        "#B07A48",
+        "#7B4924"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Prop_Botanical_Coffee_Branch",
+      "name": "Prop Botanical Coffee Branch",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#5A331C",
+        "#8CC280",
+        "#3B6B36",
+        "#75AB6B",
+        "#5E9454",
+        "#356231",
+        "#F57A6E",
+        "#CC332B",
+        "#7E1714"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Hero_Espresso_Cup_And_Saucer",
+      "name": "Hero Espresso Cup And Saucer",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Hero_Espresso_Cup_And_Saucer_Part_1",
+        "Hero_Espresso_Cup_And_Saucer_Part_2"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFC7AE",
+        "#B8987A",
+        "#FFFDF9",
+        "#FFFFFF",
+        "#46200D",
+        "#FBF1E1",
+        "#EBC084",
+        "#FFF9F0",
+        "#F2E4D3",
+        "#FFF8EE",
+        "#7C4E2E",
+        "#A87F5F",
+        "#F6ECE0",
+        "#DFC8B0",
+        "#B99A7D",
+        "#FBF4EA",
+        "#E5D0BA",
+        "#F7EBDD",
+        "#D8BE9F",
+        "#A88667",
+        "#FFFBF5",
+        "#EEDEC9",
+        "#CEB397",
+        "#B09072",
+        "#F2C98A",
+        "#D99B4E",
+        "#9A5D24",
+        "#784316",
+        "#F3C587",
+        "#CC813B",
+        "#7E3F19",
+        "#4A210D"
+      ],
+      "elementCount": 20
+    },
+    {
+      "id": "Hero_Espresso_Cup_And_Saucer_Part_1",
+      "name": "Hero Espresso Cup And Saucer Part 1",
+      "parentId": "Hero_Espresso_Cup_And_Saucer",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#F2C98A",
+        "#D99B4E",
+        "#9A5D24",
+        "#784316"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Hero_Espresso_Cup_And_Saucer_Part_2",
+      "name": "Hero Espresso Cup And Saucer Part 2",
+      "parentId": "Hero_Espresso_Cup_And_Saucer",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FBF1E1",
+        "#EBC084",
+        "#FFF9F0"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Prop_Roasted_Coffee_Beans",
+      "name": "Prop Roasted Coffee Beans",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Prop_Roasted_Coffee_Beans_Part_1",
+        "Prop_Roasted_Coffee_Beans_Part_2",
+        "Prop_Roasted_Coffee_Beans_Part_3"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#9E6E47",
+        "#1E0C04",
+        "#C88D55",
+        "#7A4424",
+        "#4D2612",
+        "#2A1207"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Prop_Roasted_Coffee_Beans_Part_1",
+      "name": "Prop Roasted Coffee Beans Part 1",
+      "parentId": "Prop_Roasted_Coffee_Beans",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2635,
+        "y": 2395,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -22,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E0C04",
+        "#C88D55",
+        "#7A4424",
+        "#4D2612",
+        "#2A1207"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Prop_Roasted_Coffee_Beans_Part_2",
+      "name": "Prop Roasted Coffee Beans Part 2",
+      "parentId": "Prop_Roasted_Coffee_Beans",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2935,
+        "y": 2465,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 14,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E0C04",
+        "#C88D55",
+        "#7A4424",
+        "#4D2612",
+        "#2A1207"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Prop_Roasted_Coffee_Beans_Part_3",
+      "name": "Prop Roasted Coffee Beans Part 3",
+      "parentId": "Prop_Roasted_Coffee_Beans",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4500,
+        "y": 2420,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 26,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E0C04",
+        "#C88D55",
+        "#7A4424",
+        "#4D2612",
+        "#2A1207"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Prop_Subtle_Aroma_Accents",
+      "name": "Prop Subtle Aroma Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF8EE",
+        "#E8B97F",
+        "#F6E5CF",
+        "#D99B58"
+      ],
+      "elementCount": 4
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Cafe_Table",
+      "name": "BG Cafe Table",
+      "x": 0,
+      "y": 2199,
+      "width": 5334,
+      "height": 801,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Botanical_Coffee_Branch",
+      "name": "Prop Botanical Coffee Branch",
+      "x": 4260,
+      "y": 680,
+      "width": 860,
+      "height": 1520,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Espresso_Cup_And_Saucer",
+      "name": "Hero Espresso Cup And Saucer",
+      "x": 2910,
+      "y": 455,
+      "width": 1720,
+      "height": 2090,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Espresso_Cup_And_Saucer_Part_1",
+      "name": "Hero Espresso Cup And Saucer Part 1",
+      "x": 3110,
+      "y": 1520,
+      "width": 1080,
+      "height": 690,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Espresso_Cup_And_Saucer_Part_2",
+      "name": "Hero Espresso Cup And Saucer Part 2",
+      "x": 3320,
+      "y": 1440,
+      "width": 603,
+      "height": 173,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Roasted_Coffee_Beans",
+      "name": "Prop Roasted Coffee Beans",
+      "x": 2503,
+      "y": 2284,
+      "width": 2137,
+      "height": 266,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Roasted_Coffee_Beans_Part_1",
+      "name": "Prop Roasted Coffee Beans Part 1",
+      "x": 2503,
+      "y": 2284,
+      "width": 263,
+      "height": 221,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Roasted_Coffee_Beans_Part_2",
+      "name": "Prop Roasted Coffee Beans Part 2",
+      "x": 2826,
+      "y": 2380,
+      "width": 217,
+      "height": 171,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Roasted_Coffee_Beans_Part_3",
+      "name": "Prop Roasted Coffee Beans Part 3",
+      "x": 4377,
+      "y": 2313,
+      "width": 247,
+      "height": 213,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Subtle_Aroma_Accents",
+      "name": "Prop Subtle Aroma Accents",
+      "x": 2664,
+      "y": 814,
+      "width": 1890,
+      "height": 882,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Cafe_Table",
+        "x": 0,
+        "y": 2199,
+        "width": 5334,
+        "height": 801,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2600
+      },
+      {
+        "id": "Prop_Botanical_Coffee_Branch",
+        "x": 4260,
+        "y": 680,
+        "width": 860,
+        "height": 1520,
+        "right": 5120,
+        "bottom": 2200,
+        "cx": 4690,
+        "cy": 1440
+      },
+      {
+        "id": "Hero_Espresso_Cup_And_Saucer",
+        "x": 2910,
+        "y": 455,
+        "width": 1720,
+        "height": 2090,
+        "right": 4630,
+        "bottom": 2545,
+        "cx": 3770,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Espresso_Cup_And_Saucer_Part_1",
+        "x": 3110,
+        "y": 1520,
+        "width": 1080,
+        "height": 690,
+        "right": 4190,
+        "bottom": 2210,
+        "cx": 3650,
+        "cy": 1865
+      },
+      {
+        "id": "Hero_Espresso_Cup_And_Saucer_Part_2",
+        "x": 3320,
+        "y": 1440,
+        "width": 603,
+        "height": 173,
+        "right": 3923,
+        "bottom": 1613,
+        "cx": 3622,
+        "cy": 1527
+      },
+      {
+        "id": "Prop_Roasted_Coffee_Beans",
+        "x": 2503,
+        "y": 2284,
+        "width": 2137,
+        "height": 266,
+        "right": 4640,
+        "bottom": 2550,
+        "cx": 3572,
+        "cy": 2417
+      },
+      {
+        "id": "Prop_Roasted_Coffee_Beans_Part_1",
+        "x": 2503,
+        "y": 2284,
+        "width": 263,
+        "height": 221,
+        "right": 2766,
+        "bottom": 2505,
+        "cx": 2635,
+        "cy": 2395
+      },
+      {
+        "id": "Prop_Roasted_Coffee_Beans_Part_2",
+        "x": 2826,
+        "y": 2380,
+        "width": 217,
+        "height": 171,
+        "right": 3043,
+        "bottom": 2551,
+        "cx": 2935,
+        "cy": 2466
+      },
+      {
+        "id": "Prop_Roasted_Coffee_Beans_Part_3",
+        "x": 4377,
+        "y": 2313,
+        "width": 247,
+        "height": 213,
+        "right": 4624,
+        "bottom": 2526,
+        "cx": 4501,
+        "cy": 2420
+      },
+      {
+        "id": "Prop_Subtle_Aroma_Accents",
+        "x": 2664,
+        "y": 814,
+        "width": 1890,
+        "height": 882,
+        "right": 4554,
+        "bottom": 1696,
+        "cx": 3609,
+        "cy": 1255
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Prop_Botanical_Coffee_Branch",
+        "layerB": "Prop_Subtle_Aroma_Accents",
+        "overlapPct": 19.8,
+        "intersectedBox": {
+          "x": 4260,
+          "y": 814,
+          "width": 294,
+          "height": 882
+        }
+      },
+      {
+        "layerA": "Hero_Espresso_Cup_And_Saucer_Part_1",
+        "layerB": "Prop_Subtle_Aroma_Accents",
+        "overlapPct": 25.5,
+        "intersectedBox": {
+          "x": 3110,
+          "y": 1520,
+          "width": 1080,
+          "height": 176
+        }
+      },
+      {
+        "layerA": "Hero_Espresso_Cup_And_Saucer_Part_2",
+        "layerB": "Prop_Subtle_Aroma_Accents",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3320,
+          "y": 1440,
+          "width": 603,
+          "height": 173
+        }
+      }
+    ],
+    "occlusions": [
+      {
+        "upperLayer": "Prop_Subtle_Aroma_Accents",
+        "lowerLayer": "Hero_Espresso_Cup_And_Saucer_Part_2",
+        "coveredPct": 100
+      }
+    ],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Espresso_Cup_And_Saucer",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_Espresso_Cup_And_Saucer. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Espresso_Cup_And_Saucer_Part_1",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.55\") on <path> in Hero_Espresso_Cup_And_Saucer_Part_1. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Espresso_Cup_And_Saucer",
+        "elementTag": "path",
+        "elementIndex": 5,
+        "message": "Banned live transparency (opacity=\"0.62\") on <path> in Hero_Espresso_Cup_And_Saucer. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Espresso_Cup_And_Saucer",
+        "elementTag": "path",
+        "elementIndex": 6,
+        "message": "Banned live transparency (opacity=\"0.72\") on <path> in Hero_Espresso_Cup_And_Saucer. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Espresso_Cup_And_Saucer",
+        "elementTag": "path",
+        "elementIndex": 7,
+        "message": "Banned live transparency (opacity=\"0.52\") on <path> in Hero_Espresso_Cup_And_Saucer. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "infoSummary": {
+      "CLIP_OR_MASK_COMPLEXITY": 4
+    },
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Prop_Botanical_Coffee_Branch",
+        "message": "Foreground layers \"Prop_Botanical_Coffee_Branch\" and \"Prop_Subtle_Aroma_Accents\" overlap by 19.8%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Hero_Espresso_Cup_And_Saucer_Part_1",
+        "message": "Foreground layers \"Hero_Espresso_Cup_And_Saucer_Part_1\" and \"Prop_Subtle_Aroma_Accents\" overlap by 25.5%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Hero_Espresso_Cup_And_Saucer_Part_2",
+        "message": "Foreground layers \"Hero_Espresso_Cup_And_Saucer_Part_2\" and \"Prop_Subtle_Aroma_Accents\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_4",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Prop_Subtle_Aroma_Accents",
+        "message": "Upper layer \"Prop_Subtle_Aroma_Accents\" covers 100% of \"Hero_Espresso_Cup_And_Saucer_Part_2\". Check Z-order if unintended."
+      }
+    ],
+    "summary": "5 critical blockers",
+    "checkedAt": 1796735258472,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 5,
+      "warn": 0,
+      "info": 4
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 2,
+    "checkedLayerCount": 11,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 11 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs>\n    <linearGradient id=\"bgCream01\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FCF7F0\" stop-opacity=\"1\"/>\n      <stop offset=\"55%\" stop-color=\"#F5E8D8\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#EBD5BC\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"bgLatteWave01\" x1=\"2100\" y1=\"0\" x2=\"5334\" y2=\"2400\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#E6C39A\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#C88D55\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"bgRoastRight01\" x1=\"3200\" y1=\"0\" x2=\"5334\" y2=\"2400\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#522815\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#2B1208\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"tableSurface01\" x1=\"0\" y1=\"2200\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#E8CFAF\" stop-opacity=\"1\"/>\n      <stop offset=\"45%\" stop-color=\"#D7B28A\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#BA8859\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"tableFrontEdge01\" x1=\"0\" y1=\"2640\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#B07A48\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#7B4924\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"cupShadow_Multiply\" x1=\"3000\" y1=\"2380\" x2=\"4650\" y2=\"2460\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#7C4E2E\" stop-opacity=\"1\"/>\n      <stop offset=\"55%\" stop-color=\"#A87F5F\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"saucerBody01\" x1=\"2910\" y1=\"2240\" x2=\"4390\" y2=\"2240\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFFDF9\" stop-opacity=\"1\"/>\n      <stop offset=\"32%\" stop-color=\"#F6ECE0\" stop-opacity=\"1\"/>\n      <stop offset=\"72%\" stop-color=\"#DFC8B0\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#B99A7D\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"saucerTop01\" x1=\"2910\" y1=\"2210\" x2=\"4390\" y2=\"2210\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FBF4EA\" stop-opacity=\"1\"/>\n      <stop offset=\"50%\" stop-color=\"#FFFDF9\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#E5D0BA\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"cupBody01\" x1=\"3110\" y1=\"1850\" x2=\"4190\" y2=\"1850\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFFDF9\" stop-opacity=\"1\"/>\n      <stop offset=\"22%\" stop-color=\"#FFFBF5\" stop-opacity=\"1\"/>\n      <stop offset=\"58%\" stop-color=\"#EEDEC9\" stop-opacity=\"1\"/>\n      <stop offset=\"86%\" stop-color=\"#CEB397\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#B09072\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"cupGoldBand01\" x1=\"3110\" y1=\"1620\" x2=\"4190\" y2=\"1620\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#F2C98A\" stop-opacity=\"1\"/>\n      <stop offset=\"35%\" stop-color=\"#D99B4E\" stop-opacity=\"1\"/>\n      <stop offset=\"80%\" stop-color=\"#9A5D24\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#784316\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"cupHandle01\" x1=\"4140\" y1=\"1600\" x2=\"4470\" y2=\"2100\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#F7EBDD\" stop-opacity=\"1\"/>\n      <stop offset=\"55%\" stop-color=\"#D8BE9F\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#A88667\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <radialGradient id=\"cremaSurface01\" cx=\"3650\" cy=\"1515\" r=\"490\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#F3C587\" stop-opacity=\"1\"/>\n      <stop offset=\"48%\" stop-color=\"#CC813B\" stop-opacity=\"1\"/>\n      <stop offset=\"84%\" stop-color=\"#7E3F19\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#4A210D\" stop-opacity=\"1\"/>\n    </radialGradient>\n    <linearGradient id=\"beanGrad01\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#7A4424\" stop-opacity=\"1\"/>\n      <stop offset=\"55%\" stop-color=\"#4D2612\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#2A1207\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"leafLight01\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#5E9454\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#356231\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <radialGradient id=\"cherryRed01\" cx=\"35%\" cy=\"32%\" r=\"65%\">\n      <stop offset=\"0%\" stop-color=\"#F57A6E\" stop-opacity=\"1\"/>\n      <stop offset=\"45%\" stop-color=\"#CC332B\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#7E1714\" stop-opacity=\"1\"/>\n    </radialGradient>\n    <clipPath id=\"cupBodyClip01\">\n      <path d=\"M 3110,1485 C 3110,1855 3225,2140 3380,2245 C 3465,2280 3835,2280 3920,2245 C 4075,2140 4190,1855 4190,1485 Z\"/>\n    </clipPath>\n    <clipPath id=\"cremaClip01\">\n      <ellipse cx=\"3650\" cy=\"1512\" rx=\"482\" ry=\"122\"/>\n    </clipPath>\n  </defs>\n\n  <g id=\"BG_Backdrop\" data-name=\"BG Backdrop\" data-vm-role=\"backdrop\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#bgCream01)\"/>\n    <path d=\"M 0,0 L 1840,0 C 1640,480 1180,820 560,1040 C 310,1130 130,1240 0,1360 Z\" fill=\"#F3E4D2\"/>\n    <path d=\"M 2720,0 L 5334,0 L 5334,2300 L 2160,2300 C 2060,1820 2260,1240 2580,680 C 2660,540 2710,260 2720,0 Z\" fill=\"url(#bgLatteWave01)\"/>\n    <path d=\"M 3340,0 L 5334,0 L 5334,2300 L 2980,2300 C 3160,1740 3480,1180 3420,560 C 3395,310 3365,130 3340,0 Z\" fill=\"url(#bgRoastRight01)\"/>\n    <circle cx=\"820\" cy=\"2160\" r=\"240\" fill=\"#EFE0CE\"/>\n    <circle cx=\"660\" cy=\"540\" r=\"110\" fill=\"#EFE0CE\"/>\n  </g>\n\n  <g id=\"BG_Cafe_Table\" data-name=\"BG Cafe Table\" data-vm-role=\"backdrop\">\n    <path d=\"M 0,2340 C 1180,2240 2480,2190 3860,2200 C 4460,2205 4960,2230 5334,2260 L 5334,3000 L 0,3000 Z\" fill=\"url(#tableSurface01)\"/>\n    <path d=\"M 0,2720 C 1420,2610 2940,2600 4260,2650 C 4680,2665 5040,2695 5334,2730 L 5334,3000 L 0,3000 Z\" fill=\"url(#tableFrontEdge01)\"/>\n  </g>\n\n  <g id=\"Prop_Botanical_Coffee_Branch\" data-name=\"Prop Botanical Coffee Branch\">\n    <path d=\"M 4260,2200 C 4520,1820 4720,1400 4920,940\" fill=\"none\" stroke=\"#5A331C\" stroke-width=\"18\" stroke-linecap=\"round\"/>\n    <path d=\"M 4660,1520 C 4740,1260 4920,1100 5120,1120 C 5060,1360 4890,1520 4660,1520 Z\" fill=\"url(#leafLight01)\"/>\n    <path d=\"M 4660,1520 C 4830,1370 4980,1240 5100,1135\" fill=\"none\" stroke=\"#8CC280\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n    <path d=\"M 4760,1260 C 4640,1040 4690,800 4890,680 C 4990,900 4930,1130 4760,1260 Z\" fill=\"#3B6B36\"/>\n    <path d=\"M 4760,1260 C 4815,1060 4855,870 4885,705\" fill=\"none\" stroke=\"#75AB6B\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n    <path d=\"M 4480,1840 C 4640,1740 4860,1750 4980,1890 C 4800,1980 4600,1960 4480,1840 Z\" fill=\"url(#leafLight01)\"/>\n    <path d=\"M 4480,1840 C 4660,1835 4820,1850 4960,1886\" fill=\"none\" stroke=\"#8CC280\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n    <circle cx=\"4615\" cy=\"1535\" r=\"56\" fill=\"url(#cherryRed01)\"/>\n    <circle cx=\"4525\" cy=\"1605\" r=\"46\" fill=\"url(#cherryRed01)\"/>\n    <circle cx=\"4775\" cy=\"1280\" r=\"42\" fill=\"url(#cherryRed01)\"/>\n  </g>\n\n  <g id=\"Hero_Espresso_Cup_And_Saucer\" data-name=\"Hero Espresso Cup And Saucer\" data-vm-group=\"true\">\n    <ellipse id=\"Hero_Cup_Shadow_Multiply\" cx=\"3840\" cy=\"2405\" rx=\"790\" ry=\"140\" fill=\"url(#cupShadow_Multiply)\" style=\"mix-blend-mode: multiply\"/>\n    <path d=\"M 2910,2215 C 2960,2340 3180,2420 3650,2420 C 4120,2420 4340,2340 4390,2215 Z\" fill=\"url(#saucerBody01)\"/>\n    <ellipse cx=\"3650\" cy=\"2215\" rx=\"740\" ry=\"158\" fill=\"url(#saucerTop01)\"/>\n    <ellipse cx=\"3650\" cy=\"2225\" rx=\"430\" ry=\"88\" fill=\"#DFC7AE\"/>\n    <ellipse cx=\"3650\" cy=\"2248\" rx=\"340\" ry=\"64\" fill=\"#B8987A\"/>\n\n    <path d=\"M 4120,1645 C 4330,1610 4485,1725 4455,1905 C 4430,2050 4265,2135 4045,2115 L 4070,2030 C 4235,2042 4345,1980 4362,1885 C 4380,1780 4280,1708 4110,1735 Z\" fill=\"url(#cupHandle01)\"/>\n    <path d=\"M 4135,1662 C 4305,1638 4438,1732 4416,1885 C 4428,1770 4322,1675 4135,1695 Z\" fill=\"#FFFDF9\"/>\n\n    <path d=\"M 3110,1485 C 3110,1855 3225,2140 3380,2245 C 3465,2280 3835,2280 3920,2245 C 4075,2140 4190,1855 4190,1485 Z\" fill=\"url(#cupBody01)\"/>\n    <g clip-path=\"url(#cupBodyClip01)\" id=\"Hero_Espresso_Cup_And_Saucer_Part_1\" data-name=\"Hero Espresso Cup And Saucer Part 1\">\n      <path d=\"M 3080,1630 C 3300,1725 4000,1725 4220,1630 L 4220,1668 C 4000,1763 3300,1763 3080,1668 Z\" fill=\"url(#cupGoldBand01)\"/>\n      <path d=\"M 3220,1520 C 3210,1780 3260,2040 3380,2210 L 3440,2210 C 3340,2040 3295,1780 3305,1520 Z\" fill=\"#FFFFFF\" opacity=\"0.55\"/>\n    </g>\n\n    <ellipse cx=\"3650\" cy=\"1485\" rx=\"540\" ry=\"148\" fill=\"#FFFDF9\"/>\n    <ellipse cx=\"3650\" cy=\"1490\" rx=\"498\" ry=\"132\" fill=\"#46200D\"/>\n    <ellipse cx=\"3650\" cy=\"1512\" rx=\"482\" ry=\"122\" fill=\"url(#cremaSurface01)\"/>\n\n    <g clip-path=\"url(#cremaClip01)\" id=\"Hero_Espresso_Cup_And_Saucer_Part_2\" data-name=\"Hero Espresso Cup And Saucer Part 2\">\n      <path d=\"M 3320,1515 C 3380,1445 3580,1425 3750,1452 C 3885,1474 3960,1525 3905,1572 C 3845,1622 3620,1625 3480,1588 C 3395,1565 3380,1515 3455,1486 C 3545,1452 3720,1468 3785,1512 C 3828,1541 3785,1575 3695,1578 C 3610,1580 3555,1548 3585,1522 C 3615,1496 3695,1505 3715,1528\" fill=\"none\" stroke=\"#FBF1E1\" stroke-width=\"24\" stroke-linecap=\"round\"/>\n      <path d=\"M 3410,1528 C 3480,1476 3640,1470 3755,1498 C 3835,1518 3840,1562 3760,1582 C 3660,1606 3510,1586 3468,1550\" fill=\"none\" stroke=\"#EBC084\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n      <ellipse cx=\"3650\" cy=\"1530\" rx=\"46\" ry=\"16\" fill=\"#FFF9F0\"/>\n    </g>\n\n    <path d=\"M 3110,1485 A 540 148 0 0 0 4190,1485 L 4148,1485 A 498 132 0 0 1 3152,1485 Z\" fill=\"#F2E4D3\"/>\n\n    <path d=\"M 3410,1360 C 3310,1180 3480,1010 3380,820 C 3330,725 3375,645 3440,590 C 3405,675 3395,745 3445,830 C 3550,1010 3395,1175 3465,1345 Z\" fill=\"#FFF8EE\" opacity=\"0.62\"/>\n    <path d=\"M 3655,1340 C 3560,1120 3755,940 3640,710 C 3595,620 3640,520 3715,455 C 3675,555 3668,635 3720,730 C 3840,950 3665,1125 3725,1325 Z\" fill=\"#FFF8EE\" opacity=\"0.72\"/>\n    <path d=\"M 3900,1365 C 3830,1200 3980,1050 3895,880 C 3860,810 3895,735 3950,690 C 3920,760 3915,820 3955,895 C 4045,1055 3915,1205 3960,1350 Z\" fill=\"#FFF8EE\" opacity=\"0.52\"/>\n  </g>\n\n  <g id=\"Prop_Roasted_Coffee_Beans\" data-name=\"Prop Roasted Coffee Beans\" data-vm-group=\"true\">\n    <ellipse cx=\"2650\" cy=\"2458\" rx=\"135\" ry=\"34\" fill=\"#9E6E47\"/>\n    <g transform=\"translate(2635, 2395) rotate(-22)\" id=\"Prop_Roasted_Coffee_Beans_Part_1\" data-name=\"Prop Roasted Coffee Beans Part 1\">\n      <ellipse cx=\"0\" cy=\"0\" rx=\"112\" ry=\"74\" fill=\"url(#beanGrad01)\"/>\n      <path d=\"M -98,2 C -36,-22 36,22 98,-2\" fill=\"none\" stroke=\"#1E0C04\" stroke-width=\"14\" stroke-linecap=\"round\"/>\n      <path d=\"M -92,-4 C -32,-26 32,16 92,-8\" fill=\"none\" stroke=\"#C88D55\" stroke-width=\"5\" stroke-linecap=\"round\"/>\n    </g>\n\n    <ellipse cx=\"2945\" cy=\"2518\" rx=\"115\" ry=\"30\" fill=\"#9E6E47\"/>\n    <g transform=\"translate(2935, 2465) rotate(14)\" id=\"Prop_Roasted_Coffee_Beans_Part_2\" data-name=\"Prop Roasted Coffee Beans Part 2\">\n      <ellipse cx=\"0\" cy=\"0\" rx=\"96\" ry=\"64\" fill=\"url(#beanGrad01)\"/>\n      <path d=\"M -84,2 C -30,-18 30,18 84,-2\" fill=\"none\" stroke=\"#1E0C04\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n      <path d=\"M -78,-4 C -26,-22 26,14 78,-7\" fill=\"none\" stroke=\"#C88D55\" stroke-width=\"4\" stroke-linecap=\"round\"/>\n    </g>\n\n    <ellipse cx=\"4515\" cy=\"2478\" rx=\"125\" ry=\"32\" fill=\"#9E6E47\"/>\n    <g transform=\"translate(4500, 2420) rotate(26)\" id=\"Prop_Roasted_Coffee_Beans_Part_3\" data-name=\"Prop Roasted Coffee Beans Part 3\">\n      <ellipse cx=\"0\" cy=\"0\" rx=\"104\" ry=\"68\" fill=\"url(#beanGrad01)\"/>\n      <path d=\"M -90,2 C -34,-20 34,20 90,-2\" fill=\"none\" stroke=\"#1E0C04\" stroke-width=\"13\" stroke-linecap=\"round\"/>\n      <path d=\"M -84,-4 C -30,-24 30,16 84,-7\" fill=\"none\" stroke=\"#C88D55\" stroke-width=\"5\" stroke-linecap=\"round\"/>\n    </g>\n  </g>\n\n  <g id=\"Prop_Subtle_Aroma_Accents\" data-name=\"Prop Subtle Aroma Accents\">\n    <circle cx=\"2980\" cy=\"960\" r=\"22\" fill=\"#FFF8EE\"/>\n    <circle cx=\"4360\" cy=\"840\" r=\"26\" fill=\"#E8B97F\"/>\n    <circle cx=\"4540\" cy=\"1080\" r=\"14\" fill=\"#F6E5CF\"/>\n    <circle cx=\"2680\" cy=\"1680\" r=\"16\" fill=\"#D99B58\"/>\n  </g>\n</svg>",
+  "totalSvgChars": 12452,
+  "svgTruncated": false
+}

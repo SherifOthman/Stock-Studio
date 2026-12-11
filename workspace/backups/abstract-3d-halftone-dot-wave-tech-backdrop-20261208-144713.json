@@ -1,0 +1,1268 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:47:13.938Z",
+  "project": {
+    "id": "doc_mx8yfk6n_8lmc",
+    "name": "Abstract_3D_Halftone_Dot_Wave_Tech_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#060B1E",
+    "isPattern": false,
+    "updatedAt": 1796387335877,
+    "updatedAtIso": "2026-12-04T12:28:55.877Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 15,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_3D_Halftone_Wave_Ribbons_And_Grid",
+        "name": "Hero_3D_Halftone_Wave_Ribbons_And_Grid",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+        "name": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+        "childCount": 8
+      },
+      {
+        "id": "FG_Luminous_Wave_Crests_And_Particles",
+        "name": "FG_Luminous_Wave_Crests_And_Particles",
+        "childCount": 1
+      }
+    ],
+    "dominantColors": [
+      "#22D3EE",
+      "#EC4899",
+      "#67E8F9",
+      "#818CF8",
+      "#E0F7FA",
+      "#000000",
+      "#0EA5E9",
+      "#A855F7"
+    ],
+    "svgCharLength": 11846
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#060B1E"
+  },
+  "layerCount": 15,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#182B6B",
+        "#0B1436",
+        "#040714"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "Hero_3D_Halftone_Wave_Ribbons_And_Grid",
+      "name": "Hero_3D_Halftone_Wave_Ribbons_And_Grid",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Opaque_Depth_Wave_Ribbons",
+        "Wireframe_Mesh_Flow_Lines"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1850
+      },
+      "colors": [
+        "#1E4B8F",
+        "#2563EB",
+        "#0EA5E9",
+        "#22D3EE",
+        "#818CF8",
+        "#EC4899",
+        "#A855F7",
+        "#6366F1",
+        "#081230",
+        "#0E3466",
+        "#1E286E",
+        "#2D154E",
+        "#0B1F48",
+        "#114C78",
+        "#372473",
+        "#4A1754"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Opaque_Depth_Wave_Ribbons",
+      "name": "Opaque Depth Wave Ribbons",
+      "parentId": "Hero_3D_Halftone_Wave_Ribbons_And_Grid",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#081230",
+        "#0E3466",
+        "#1E286E",
+        "#2D154E",
+        "#0B1F48",
+        "#114C78",
+        "#372473",
+        "#4A1754"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Wireframe_Mesh_Flow_Lines",
+      "name": "Wireframe Mesh Flow Lines",
+      "parentId": "Hero_3D_Halftone_Wave_Ribbons_And_Grid",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E4B8F",
+        "#2563EB",
+        "#0EA5E9",
+        "#22D3EE",
+        "#818CF8",
+        "#EC4899",
+        "#A855F7",
+        "#6366F1"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+      "name": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "WaveDots_Row1_FarBlue",
+        "WaveDots_Row2_SkyBlue",
+        "WaveDots_Row3_BrightCyan",
+        "WaveDots_Row4_IceCyan",
+        "WaveDots_Row5_ElectricViolet",
+        "WaveDots_Row6_NeonPink",
+        "WaveDots_Row7_DeepPurple",
+        "WaveDots_Row8_ForegroundIndigo"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2681.75,
+        "originY": 1885
+      },
+      "colors": [
+        "#3B82F6",
+        "#0EA5E9",
+        "#22D3EE",
+        "#67E8F9",
+        "#818CF8",
+        "#EC4899",
+        "#A855F7",
+        "#6366F1"
+      ],
+      "elementCount": 154
+    },
+    {
+      "id": "WaveDots_Row1_FarBlue",
+      "name": "WaveDots Row1 FarBlue",
+      "parentId": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#3B82F6"
+      ],
+      "elementCount": 20
+    },
+    {
+      "id": "WaveDots_Row2_SkyBlue",
+      "name": "WaveDots Row2 SkyBlue",
+      "parentId": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0EA5E9"
+      ],
+      "elementCount": 20
+    },
+    {
+      "id": "WaveDots_Row3_BrightCyan",
+      "name": "WaveDots Row3 BrightCyan",
+      "parentId": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#22D3EE"
+      ],
+      "elementCount": 20
+    },
+    {
+      "id": "WaveDots_Row4_IceCyan",
+      "name": "WaveDots Row4 IceCyan",
+      "parentId": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#67E8F9"
+      ],
+      "elementCount": 20
+    },
+    {
+      "id": "WaveDots_Row5_ElectricViolet",
+      "name": "WaveDots Row5 ElectricViolet",
+      "parentId": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#818CF8"
+      ],
+      "elementCount": 20
+    },
+    {
+      "id": "WaveDots_Row6_NeonPink",
+      "name": "WaveDots Row6 NeonPink",
+      "parentId": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#EC4899"
+      ],
+      "elementCount": 20
+    },
+    {
+      "id": "WaveDots_Row7_DeepPurple",
+      "name": "WaveDots Row7 DeepPurple",
+      "parentId": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#A855F7"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "WaveDots_Row8_ForegroundIndigo",
+      "name": "WaveDots Row8 ForegroundIndigo",
+      "parentId": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#6366F1"
+      ],
+      "elementCount": 16
+    },
+    {
+      "id": "FG_Luminous_Wave_Crests_And_Particles",
+      "name": "FG_Luminous_Wave_Crests_And_Particles",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Rising_Data_Particles"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "lighting",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3171,
+        "originY": 1488
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E0F7FA",
+        "#67E8F9",
+        "#22D3EE",
+        "#818CF8",
+        "#F472B6",
+        "#EC4899",
+        "#38BDF8",
+        "#083344",
+        "#000000",
+        "#FCE7F3",
+        "#500724"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Rising_Data_Particles",
+      "name": "Rising Data Particles",
+      "parentId": "FG_Luminous_Wave_Crests_And_Particles",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E0F7FA",
+        "#67E8F9",
+        "#22D3EE",
+        "#818CF8",
+        "#F472B6",
+        "#EC4899",
+        "#38BDF8"
+      ],
+      "elementCount": 12
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_3D_Halftone_Wave_Ribbons_And_Grid",
+      "name": "Hero_3D_Halftone_Wave_Ribbons_And_Grid",
+      "x": 0,
+      "y": 700,
+      "width": 5334,
+      "height": 2300,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Opaque_Depth_Wave_Ribbons",
+      "name": "Opaque Depth Wave Ribbons",
+      "x": 0,
+      "y": 820,
+      "width": 5334,
+      "height": 2180,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Wireframe_Mesh_Flow_Lines",
+      "name": "Wireframe Mesh Flow Lines",
+      "x": 16,
+      "y": 700,
+      "width": 5302,
+      "height": 2285,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+      "name": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+      "x": 93,
+      "y": 839,
+      "width": 5179,
+      "height": 2093,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "WaveDots_Row1_FarBlue",
+      "name": "WaveDots Row1 FarBlue",
+      "x": 256,
+      "y": 839,
+      "width": 4951,
+      "height": 1616,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "WaveDots_Row2_SkyBlue",
+      "name": "WaveDots Row2 SkyBlue",
+      "x": 215,
+      "y": 992,
+      "width": 4953,
+      "height": 1561,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "WaveDots_Row3_BrightCyan",
+      "name": "WaveDots Row3 BrightCyan",
+      "x": 174,
+      "y": 1140,
+      "width": 4957,
+      "height": 1515,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "WaveDots_Row4_IceCyan",
+      "name": "WaveDots Row4 IceCyan",
+      "x": 133,
+      "y": 1283,
+      "width": 4960,
+      "height": 1473,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "WaveDots_Row5_ElectricViolet",
+      "name": "WaveDots Row5 ElectricViolet",
+      "x": 93,
+      "y": 1427,
+      "width": 4961,
+      "height": 1429,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "WaveDots_Row6_NeonPink",
+      "name": "WaveDots Row6 NeonPink",
+      "x": 312,
+      "y": 1409,
+      "width": 4959,
+      "height": 1511,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "WaveDots_Row7_DeepPurple",
+      "name": "WaveDots Row7 DeepPurple",
+      "x": 653,
+      "y": 1740,
+      "width": 4438,
+      "height": 1192,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "WaveDots_Row8_ForegroundIndigo",
+      "name": "WaveDots Row8 ForegroundIndigo",
+      "x": 1212,
+      "y": 1976,
+      "width": 3918,
+      "height": 928,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Luminous_Wave_Crests_And_Particles",
+      "name": "FG_Luminous_Wave_Crests_And_Particles",
+      "x": 1355,
+      "y": 633,
+      "width": 3632,
+      "height": 1710,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Rising_Data_Particles",
+      "name": "Rising Data Particles",
+      "x": 1355,
+      "y": 633,
+      "width": 3632,
+      "height": 1549,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_3D_Halftone_Wave_Ribbons_And_Grid",
+        "x": 0,
+        "y": 700,
+        "width": 5334,
+        "height": 2300,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1850
+      },
+      {
+        "id": "Opaque_Depth_Wave_Ribbons",
+        "x": 0,
+        "y": 820,
+        "width": 5334,
+        "height": 2180,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1910
+      },
+      {
+        "id": "Wireframe_Mesh_Flow_Lines",
+        "x": 16,
+        "y": 700,
+        "width": 5302,
+        "height": 2285,
+        "right": 5318,
+        "bottom": 2985,
+        "cx": 2667,
+        "cy": 1843
+      },
+      {
+        "id": "Hero_3D_Perspective_Halftone_Dot_Matrix",
+        "x": 93,
+        "y": 839,
+        "width": 5179,
+        "height": 2093,
+        "right": 5272,
+        "bottom": 2932,
+        "cx": 2683,
+        "cy": 1886
+      },
+      {
+        "id": "WaveDots_Row1_FarBlue",
+        "x": 256,
+        "y": 839,
+        "width": 4951,
+        "height": 1616,
+        "right": 5207,
+        "bottom": 2455,
+        "cx": 2732,
+        "cy": 1647
+      },
+      {
+        "id": "WaveDots_Row2_SkyBlue",
+        "x": 215,
+        "y": 992,
+        "width": 4953,
+        "height": 1561,
+        "right": 5168,
+        "bottom": 2553,
+        "cx": 2692,
+        "cy": 1773
+      },
+      {
+        "id": "WaveDots_Row3_BrightCyan",
+        "x": 174,
+        "y": 1140,
+        "width": 4957,
+        "height": 1515,
+        "right": 5131,
+        "bottom": 2655,
+        "cx": 2653,
+        "cy": 1898
+      },
+      {
+        "id": "WaveDots_Row4_IceCyan",
+        "x": 133,
+        "y": 1283,
+        "width": 4960,
+        "height": 1473,
+        "right": 5093,
+        "bottom": 2756,
+        "cx": 2613,
+        "cy": 2020
+      },
+      {
+        "id": "WaveDots_Row5_ElectricViolet",
+        "x": 93,
+        "y": 1427,
+        "width": 4961,
+        "height": 1429,
+        "right": 5054,
+        "bottom": 2856,
+        "cx": 2574,
+        "cy": 2142
+      },
+      {
+        "id": "WaveDots_Row6_NeonPink",
+        "x": 312,
+        "y": 1409,
+        "width": 4959,
+        "height": 1511,
+        "right": 5271,
+        "bottom": 2920,
+        "cx": 2792,
+        "cy": 2165
+      },
+      {
+        "id": "WaveDots_Row7_DeepPurple",
+        "x": 653,
+        "y": 1740,
+        "width": 4438,
+        "height": 1192,
+        "right": 5091,
+        "bottom": 2932,
+        "cx": 2872,
+        "cy": 2336
+      },
+      {
+        "id": "WaveDots_Row8_ForegroundIndigo",
+        "x": 1212,
+        "y": 1976,
+        "width": 3918,
+        "height": 928,
+        "right": 5130,
+        "bottom": 2904,
+        "cx": 3171,
+        "cy": 2440
+      },
+      {
+        "id": "FG_Luminous_Wave_Crests_And_Particles",
+        "x": 1355,
+        "y": 633,
+        "width": 3632,
+        "height": 1710,
+        "right": 4987,
+        "bottom": 2343,
+        "cx": 3171,
+        "cy": 1488
+      },
+      {
+        "id": "Rising_Data_Particles",
+        "x": 1355,
+        "y": 633,
+        "width": 3632,
+        "height": 1549,
+        "right": 4987,
+        "bottom": 2182,
+        "cx": 3171,
+        "cy": 1408
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Opaque_Depth_Wave_Ribbons",
+        "layerB": "WaveDots_Row1_FarBlue",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 256,
+          "y": 839,
+          "width": 4951,
+          "height": 1616
+        }
+      },
+      {
+        "layerA": "Opaque_Depth_Wave_Ribbons",
+        "layerB": "WaveDots_Row2_SkyBlue",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 215,
+          "y": 992,
+          "width": 4953,
+          "height": 1561
+        }
+      },
+      {
+        "layerA": "Opaque_Depth_Wave_Ribbons",
+        "layerB": "WaveDots_Row3_BrightCyan",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 174,
+          "y": 1140,
+          "width": 4957,
+          "height": 1515
+        }
+      },
+      {
+        "layerA": "Opaque_Depth_Wave_Ribbons",
+        "layerB": "WaveDots_Row4_IceCyan",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 133,
+          "y": 1283,
+          "width": 4960,
+          "height": 1473
+        }
+      },
+      {
+        "layerA": "Opaque_Depth_Wave_Ribbons",
+        "layerB": "WaveDots_Row5_ElectricViolet",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 93,
+          "y": 1427,
+          "width": 4961,
+          "height": 1429
+        }
+      },
+      {
+        "layerA": "Opaque_Depth_Wave_Ribbons",
+        "layerB": "WaveDots_Row6_NeonPink",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 312,
+          "y": 1409,
+          "width": 4959,
+          "height": 1511
+        }
+      },
+      {
+        "layerA": "Opaque_Depth_Wave_Ribbons",
+        "layerB": "WaveDots_Row7_DeepPurple",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 653,
+          "y": 1740,
+          "width": 4438,
+          "height": 1192
+        }
+      },
+      {
+        "layerA": "Opaque_Depth_Wave_Ribbons",
+        "layerB": "WaveDots_Row8_ForegroundIndigo",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 1212,
+          "y": 1976,
+          "width": 3918,
+          "height": 928
+        }
+      },
+      {
+        "layerA": "Wireframe_Mesh_Flow_Lines",
+        "layerB": "WaveDots_Row1_FarBlue",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 256,
+          "y": 839,
+          "width": 4951,
+          "height": 1616
+        }
+      },
+      {
+        "layerA": "Wireframe_Mesh_Flow_Lines",
+        "layerB": "WaveDots_Row2_SkyBlue",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 215,
+          "y": 992,
+          "width": 4953,
+          "height": 1561
+        }
+      },
+      {
+        "layerA": "Wireframe_Mesh_Flow_Lines",
+        "layerB": "WaveDots_Row3_BrightCyan",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 174,
+          "y": 1140,
+          "width": 4957,
+          "height": 1515
+        }
+      },
+      {
+        "layerA": "Wireframe_Mesh_Flow_Lines",
+        "layerB": "WaveDots_Row4_IceCyan",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 133,
+          "y": 1283,
+          "width": 4960,
+          "height": 1473
+        }
+      },
+      {
+        "layerA": "Wireframe_Mesh_Flow_Lines",
+        "layerB": "WaveDots_Row5_ElectricViolet",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 93,
+          "y": 1427,
+          "width": 4961,
+          "height": 1429
+        }
+      },
+      {
+        "layerA": "Wireframe_Mesh_Flow_Lines",
+        "layerB": "WaveDots_Row6_NeonPink",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 312,
+          "y": 1409,
+          "width": 4959,
+          "height": 1511
+        }
+      },
+      {
+        "layerA": "Wireframe_Mesh_Flow_Lines",
+        "layerB": "WaveDots_Row7_DeepPurple",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 653,
+          "y": 1740,
+          "width": 4438,
+          "height": 1192
+        }
+      },
+      {
+        "layerA": "Wireframe_Mesh_Flow_Lines",
+        "layerB": "WaveDots_Row8_ForegroundIndigo",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 1212,
+          "y": 1976,
+          "width": 3918,
+          "height": 928
+        }
+      }
+    ],
+    "occlusions": [
+      {
+        "upperLayer": "WaveDots_Row1_FarBlue",
+        "lowerLayer": "Opaque_Depth_Wave_Ribbons",
+        "coveredPct": 68.8
+      },
+      {
+        "upperLayer": "WaveDots_Row2_SkyBlue",
+        "lowerLayer": "Opaque_Depth_Wave_Ribbons",
+        "coveredPct": 66.5
+      },
+      {
+        "upperLayer": "WaveDots_Row3_BrightCyan",
+        "lowerLayer": "Opaque_Depth_Wave_Ribbons",
+        "coveredPct": 64.6
+      },
+      {
+        "upperLayer": "WaveDots_Row4_IceCyan",
+        "lowerLayer": "Opaque_Depth_Wave_Ribbons",
+        "coveredPct": 62.8
+      },
+      {
+        "upperLayer": "WaveDots_Row5_ElectricViolet",
+        "lowerLayer": "Opaque_Depth_Wave_Ribbons",
+        "coveredPct": 61
+      },
+      {
+        "upperLayer": "WaveDots_Row6_NeonPink",
+        "lowerLayer": "Opaque_Depth_Wave_Ribbons",
+        "coveredPct": 64.4
+      },
+      {
+        "upperLayer": "WaveDots_Row1_FarBlue",
+        "lowerLayer": "Wireframe_Mesh_Flow_Lines",
+        "coveredPct": 66
+      },
+      {
+        "upperLayer": "WaveDots_Row2_SkyBlue",
+        "lowerLayer": "Wireframe_Mesh_Flow_Lines",
+        "coveredPct": 63.8
+      },
+      {
+        "upperLayer": "WaveDots_Row3_BrightCyan",
+        "lowerLayer": "Wireframe_Mesh_Flow_Lines",
+        "coveredPct": 62
+      },
+      {
+        "upperLayer": "WaveDots_Row4_IceCyan",
+        "lowerLayer": "Wireframe_Mesh_Flow_Lines",
+        "coveredPct": 60.3
+      },
+      {
+        "upperLayer": "WaveDots_Row5_ElectricViolet",
+        "lowerLayer": "Wireframe_Mesh_Flow_Lines",
+        "coveredPct": 58.5
+      },
+      {
+        "upperLayer": "WaveDots_Row6_NeonPink",
+        "lowerLayer": "Wireframe_Mesh_Flow_Lines",
+        "coveredPct": 61.8
+      }
+    ],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Luminous_Wave_Crests_And_Particles",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Luminous_Wave_Crests_And_Particles. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Luminous_Wave_Crests_And_Particles",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Luminous_Wave_Crests_And_Particles. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Luminous_Wave_Crests_And_Particles",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Luminous_Wave_Crests_And_Particles. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Opaque_Depth_Wave_Ribbons",
+        "message": "Foreground layers \"Opaque_Depth_Wave_Ribbons\" and \"WaveDots_Row1_FarBlue\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Opaque_Depth_Wave_Ribbons",
+        "message": "Foreground layers \"Opaque_Depth_Wave_Ribbons\" and \"WaveDots_Row2_SkyBlue\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Opaque_Depth_Wave_Ribbons",
+        "message": "Foreground layers \"Opaque_Depth_Wave_Ribbons\" and \"WaveDots_Row3_BrightCyan\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_4",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Opaque_Depth_Wave_Ribbons",
+        "message": "Foreground layers \"Opaque_Depth_Wave_Ribbons\" and \"WaveDots_Row4_IceCyan\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_5",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Opaque_Depth_Wave_Ribbons",
+        "message": "Foreground layers \"Opaque_Depth_Wave_Ribbons\" and \"WaveDots_Row5_ElectricViolet\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_6",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Opaque_Depth_Wave_Ribbons",
+        "message": "Foreground layers \"Opaque_Depth_Wave_Ribbons\" and \"WaveDots_Row6_NeonPink\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_7",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Opaque_Depth_Wave_Ribbons",
+        "message": "Foreground layers \"Opaque_Depth_Wave_Ribbons\" and \"WaveDots_Row7_DeepPurple\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_8",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Opaque_Depth_Wave_Ribbons",
+        "message": "Foreground layers \"Opaque_Depth_Wave_Ribbons\" and \"WaveDots_Row8_ForegroundIndigo\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_9",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Wireframe_Mesh_Flow_Lines",
+        "message": "Foreground layers \"Wireframe_Mesh_Flow_Lines\" and \"WaveDots_Row1_FarBlue\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_10",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Wireframe_Mesh_Flow_Lines",
+        "message": "Foreground layers \"Wireframe_Mesh_Flow_Lines\" and \"WaveDots_Row2_SkyBlue\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_11",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Wireframe_Mesh_Flow_Lines",
+        "message": "Foreground layers \"Wireframe_Mesh_Flow_Lines\" and \"WaveDots_Row3_BrightCyan\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_12",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Wireframe_Mesh_Flow_Lines",
+        "message": "Foreground layers \"Wireframe_Mesh_Flow_Lines\" and \"WaveDots_Row4_IceCyan\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_13",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Wireframe_Mesh_Flow_Lines",
+        "message": "Foreground layers \"Wireframe_Mesh_Flow_Lines\" and \"WaveDots_Row5_ElectricViolet\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_14",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Wireframe_Mesh_Flow_Lines",
+        "message": "Foreground layers \"Wireframe_Mesh_Flow_Lines\" and \"WaveDots_Row6_NeonPink\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_15",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Wireframe_Mesh_Flow_Lines",
+        "message": "Foreground layers \"Wireframe_Mesh_Flow_Lines\" and \"WaveDots_Row7_DeepPurple\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_16",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Wireframe_Mesh_Flow_Lines",
+        "message": "Foreground layers \"Wireframe_Mesh_Flow_Lines\" and \"WaveDots_Row8_ForegroundIndigo\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_17",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "WaveDots_Row1_FarBlue",
+        "message": "Upper layer \"WaveDots_Row1_FarBlue\" covers 68.8% of \"Opaque_Depth_Wave_Ribbons\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_18",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "WaveDots_Row2_SkyBlue",
+        "message": "Upper layer \"WaveDots_Row2_SkyBlue\" covers 66.5% of \"Opaque_Depth_Wave_Ribbons\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_19",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "WaveDots_Row3_BrightCyan",
+        "message": "Upper layer \"WaveDots_Row3_BrightCyan\" covers 64.6% of \"Opaque_Depth_Wave_Ribbons\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_20",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "WaveDots_Row4_IceCyan",
+        "message": "Upper layer \"WaveDots_Row4_IceCyan\" covers 62.8% of \"Opaque_Depth_Wave_Ribbons\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_21",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "WaveDots_Row5_ElectricViolet",
+        "message": "Upper layer \"WaveDots_Row5_ElectricViolet\" covers 61% of \"Opaque_Depth_Wave_Ribbons\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_22",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "WaveDots_Row6_NeonPink",
+        "message": "Upper layer \"WaveDots_Row6_NeonPink\" covers 64.4% of \"Opaque_Depth_Wave_Ribbons\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_23",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "WaveDots_Row1_FarBlue",
+        "message": "Upper layer \"WaveDots_Row1_FarBlue\" covers 66% of \"Wireframe_Mesh_Flow_Lines\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_24",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "WaveDots_Row2_SkyBlue",
+        "message": "Upper layer \"WaveDots_Row2_SkyBlue\" covers 63.8% of \"Wireframe_Mesh_Flow_Lines\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_25",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "WaveDots_Row3_BrightCyan",
+        "message": "Upper layer \"WaveDots_Row3_BrightCyan\" covers 62% of \"Wireframe_Mesh_Flow_Lines\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_26",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "WaveDots_Row4_IceCyan",
+        "message": "Upper layer \"WaveDots_Row4_IceCyan\" covers 60.3% of \"Wireframe_Mesh_Flow_Lines\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_27",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "WaveDots_Row5_ElectricViolet",
+        "message": "Upper layer \"WaveDots_Row5_ElectricViolet\" covers 58.5% of \"Wireframe_Mesh_Flow_Lines\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_28",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "WaveDots_Row6_NeonPink",
+        "message": "Upper layer \"WaveDots_Row6_NeonPink\" covers 61.8% of \"Wireframe_Mesh_Flow_Lines\". Check Z-order if unintended."
+      }
+    ],
+    "summary": "3 critical blockers",
+    "checkedAt": 1796734033930,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 3,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 15,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 15 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"htw_bg_g\" cx=\"3550\" cy=\"1850\" r=\"3500\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#182B6B\" stop-opacity=\"1\"/><stop offset=\"44%\" stop-color=\"#0B1436\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#040714\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"htw_ribbon_1\" x1=\"0\" y1=\"2600\" x2=\"5334\" y2=\"900\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#081230\" stop-opacity=\"1\"/><stop offset=\"38%\" stop-color=\"#0E3466\" stop-opacity=\"1\"/><stop offset=\"72%\" stop-color=\"#1E286E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#2D154E\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"htw_ribbon_2\" x1=\"400\" y1=\"2900\" x2=\"5334\" y2=\"1200\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0B1F48\" stop-opacity=\"1\"/><stop offset=\"42%\" stop-color=\"#114C78\" stop-opacity=\"1\"/><stop offset=\"76%\" stop-color=\"#372473\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#4A1754\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"htw_glow_cyan_Screen\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#E0F7FA\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#22D3EE\" stop-opacity=\"1\"/><stop offset=\"66%\" stop-color=\"#083344\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"htw_glow_pink_Screen\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#FCE7F3\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#EC4899\" stop-opacity=\"1\"/><stop offset=\"66%\" stop-color=\"#500724\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#htw_bg_g)\"/></g>\n<g id=\"Hero_3D_Halftone_Wave_Ribbons_And_Grid\" data-name=\"Hero_3D_Halftone_Wave_Ribbons_And_Grid\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1850\"><g id=\"Opaque_Depth_Wave_Ribbons\" data-name=\"Opaque Depth Wave Ribbons\"><path d=\"M0,2560 C820,2480 1480,1920 2320,1760 C3160,1600 3740,2140 4480,1620 C4860,1350 5120,1040 5334,820 L5334,3000 L0,3000 Z\" fill=\"url(#htw_ribbon_1)\"/><path d=\"M0,2840 C940,2680 1660,2180 2560,2060 C3420,1945 4040,2420 4780,1860 C5020,1680 5190,1510 5334,1360 L5334,3000 L0,3000 Z\" fill=\"url(#htw_ribbon_2)\"/></g><g id=\"Wireframe_Mesh_Flow_Lines\" fill=\"none\" stroke-linecap=\"round\" data-name=\"Wireframe Mesh Flow Lines\"><path d=\"M16,2460 C860,2380 1480,1780 2320,1640 C3160,1500 3740,2040 4520,1480 C4880,1220 5120,920 5318,700\" stroke=\"#1E4B8F\" stroke-width=\"2.5\"/><path d=\"M16,2560 C880,2460 1520,1890 2360,1750 C3200,1610 3780,2150 4560,1600 C4900,1360 5130,1080 5318,880\" stroke=\"#2563EB\" stroke-width=\"2.5\"/><path d=\"M16,2660 C900,2540 1560,2000 2400,1860 C3240,1720 3820,2260 4600,1720 C4920,1490 5140,1240 5318,1060\" stroke=\"#0EA5E9\" stroke-width=\"3\"/><path d=\"M16,2760 C920,2620 1600,2110 2440,1970 C3280,1830 3860,2370 4640,1840 C4940,1630 5150,1400 5318,1240\" stroke=\"#22D3EE\" stroke-width=\"3\"/><path d=\"M16,2860 C940,2700 1640,2220 2480,2080 C3320,1940 3900,2480 4680,1960 C4960,1770 5160,1560 5318,1420\" stroke=\"#818CF8\" stroke-width=\"3\"/><path d=\"M16,2960 C960,2780 1680,2330 2520,2190 C3360,2050 3940,2590 4720,2080 C4980,1910 5170,1720 5318,1600\" stroke=\"#EC4899\" stroke-width=\"3\"/><path d=\"M360,2985 C1180,2820 1840,2440 2640,2320 C3440,2200 4040,2700 4820,2220 C5040,2080 5190,1940 5318,1820\" stroke=\"#A855F7\" stroke-width=\"2.5\"/><path d=\"M980,2985 C1640,2860 2220,2560 2940,2460 C3660,2360 4220,2810 4940,2380 C5100,2280 5220,2180 5318,2080\" stroke=\"#6366F1\" stroke-width=\"2.5\"/></g></g><g id=\"Hero_3D_Perspective_Halftone_Dot_Matrix\" data-name=\"Hero_3D_Perspective_Halftone_Dot_Matrix\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2681.75\" data-vm-oy=\"1885\"><g id=\"WaveDots_Row1_FarBlue\" fill=\"#3B82F6\" data-name=\"WaveDots Row1 FarBlue\"><circle cx=\"260\" cy=\"2450\" r=\"4.5\"/><circle cx=\"520\" cy=\"2415\" r=\"5\"/><circle cx=\"780\" cy=\"2330\" r=\"5.5\"/><circle cx=\"1040\" cy=\"2195\" r=\"6\"/><circle cx=\"1300\" cy=\"2035\" r=\"6.5\"/><circle cx=\"1560\" cy=\"1880\" r=\"7\"/><circle cx=\"1820\" cy=\"1755\" r=\"7.5\"/><circle cx=\"2080\" cy=\"1670\" r=\"7.5\"/><circle cx=\"2340\" cy=\"1640\" r=\"7\"/><circle cx=\"2600\" cy=\"1655\" r=\"6.5\"/><circle cx=\"2860\" cy=\"1705\" r=\"6\"/><circle cx=\"3120\" cy=\"1770\" r=\"5.5\"/><circle cx=\"3380\" cy=\"1820\" r=\"5.5\"/><circle cx=\"3640\" cy=\"1835\" r=\"6\"/><circle cx=\"3900\" cy=\"1795\" r=\"6.5\"/><circle cx=\"4160\" cy=\"1690\" r=\"7\"/><circle cx=\"4420\" cy=\"1535\" r=\"7.5\"/><circle cx=\"4680\" cy=\"1340\" r=\"7.5\"/><circle cx=\"4940\" cy=\"1115\" r=\"7\"/><circle cx=\"5200\" cy=\"845\" r=\"6.5\"/></g><g id=\"WaveDots_Row2_SkyBlue\" fill=\"#0EA5E9\" data-name=\"WaveDots Row2 SkyBlue\"><circle cx=\"220\" cy=\"2548\" r=\"5\"/><circle cx=\"480\" cy=\"2512\" r=\"5.5\"/><circle cx=\"740\" cy=\"2428\" r=\"6.5\"/><circle cx=\"1000\" cy=\"2295\" r=\"7.5\"/><circle cx=\"1260\" cy=\"2138\" r=\"8\"/><circle cx=\"1520\" cy=\"1985\" r=\"8.5\"/><circle cx=\"1780\" cy=\"1862\" r=\"9\"/><circle cx=\"2040\" cy=\"1778\" r=\"9\"/><circle cx=\"2300\" cy=\"1750\" r=\"8.5\"/><circle cx=\"2560\" cy=\"1765\" r=\"8\"/><circle cx=\"2820\" cy=\"1815\" r=\"7.5\"/><circle cx=\"3080\" cy=\"1880\" r=\"7\"/><circle cx=\"3340\" cy=\"1930\" r=\"7\"/><circle cx=\"3600\" cy=\"1945\" r=\"7.5\"/><circle cx=\"3860\" cy=\"1905\" r=\"8\"/><circle cx=\"4120\" cy=\"1802\" r=\"8.5\"/><circle cx=\"4380\" cy=\"1650\" r=\"9\"/><circle cx=\"4640\" cy=\"1460\" r=\"9.5\"/><circle cx=\"4900\" cy=\"1245\" r=\"8.5\"/><circle cx=\"5160\" cy=\"1000\" r=\"8\"/></g><g id=\"WaveDots_Row3_BrightCyan\" fill=\"#22D3EE\" data-name=\"WaveDots Row3 BrightCyan\"><circle cx=\"180\" cy=\"2648\" r=\"6\"/><circle cx=\"440\" cy=\"2612\" r=\"7\"/><circle cx=\"700\" cy=\"2528\" r=\"8\"/><circle cx=\"960\" cy=\"2395\" r=\"9\"/><circle cx=\"1220\" cy=\"2240\" r=\"10\"/><circle cx=\"1480\" cy=\"2088\" r=\"11\"/><circle cx=\"1740\" cy=\"1968\" r=\"11.5\"/><circle cx=\"2000\" cy=\"1885\" r=\"12\"/><circle cx=\"2260\" cy=\"1858\" r=\"11.5\"/><circle cx=\"2520\" cy=\"1875\" r=\"10.5\"/><circle cx=\"2780\" cy=\"1925\" r=\"9.5\"/><circle cx=\"3040\" cy=\"1990\" r=\"8.5\"/><circle cx=\"3300\" cy=\"2042\" r=\"8.5\"/><circle cx=\"3560\" cy=\"2056\" r=\"9.5\"/><circle cx=\"3820\" cy=\"2015\" r=\"10.5\"/><circle cx=\"4080\" cy=\"1915\" r=\"11.5\"/><circle cx=\"4340\" cy=\"1765\" r=\"12\"/><circle cx=\"4600\" cy=\"1580\" r=\"12.5\"/><circle cx=\"4860\" cy=\"1375\" r=\"11.5\"/><circle cx=\"5120\" cy=\"1150\" r=\"10.5\"/></g><g id=\"WaveDots_Row4_IceCyan\" fill=\"#67E8F9\" data-name=\"WaveDots Row4 IceCyan\"><circle cx=\"140\" cy=\"2748\" r=\"7\"/><circle cx=\"400\" cy=\"2712\" r=\"8\"/><circle cx=\"660\" cy=\"2628\" r=\"9.5\"/><circle cx=\"920\" cy=\"2495\" r=\"11\"/><circle cx=\"1180\" cy=\"2342\" r=\"12.5\"/><circle cx=\"1440\" cy=\"2192\" r=\"13.5\"/><circle cx=\"1700\" cy=\"2074\" r=\"14.5\"/><circle cx=\"1960\" cy=\"1992\" r=\"15\"/><circle cx=\"2220\" cy=\"1968\" r=\"14.5\"/><circle cx=\"2480\" cy=\"1985\" r=\"13\"/><circle cx=\"2740\" cy=\"2036\" r=\"11.5\"/><circle cx=\"3000\" cy=\"2102\" r=\"10.5\"/><circle cx=\"3260\" cy=\"2152\" r=\"10.5\"/><circle cx=\"3520\" cy=\"2168\" r=\"11.5\"/><circle cx=\"3780\" cy=\"2128\" r=\"12.5\"/><circle cx=\"4040\" cy=\"2028\" r=\"14\"/><circle cx=\"4300\" cy=\"1882\" r=\"15\"/><circle cx=\"4560\" cy=\"1700\" r=\"15.5\"/><circle cx=\"4820\" cy=\"1505\" r=\"14\"/><circle cx=\"5080\" cy=\"1295\" r=\"12.5\"/></g><g id=\"WaveDots_Row5_ElectricViolet\" fill=\"#818CF8\" data-name=\"WaveDots Row5 ElectricViolet\"><circle cx=\"100\" cy=\"2848\" r=\"7.5\"/><circle cx=\"360\" cy=\"2812\" r=\"9\"/><circle cx=\"620\" cy=\"2728\" r=\"10.5\"/><circle cx=\"880\" cy=\"2596\" r=\"12\"/><circle cx=\"1140\" cy=\"2445\" r=\"13.5\"/><circle cx=\"1400\" cy=\"2296\" r=\"14.5\"/><circle cx=\"1660\" cy=\"2180\" r=\"15.5\"/><circle cx=\"1920\" cy=\"2100\" r=\"16\"/><circle cx=\"2180\" cy=\"2078\" r=\"15.5\"/><circle cx=\"2440\" cy=\"2096\" r=\"14\"/><circle cx=\"2700\" cy=\"2148\" r=\"12.5\"/><circle cx=\"2960\" cy=\"2212\" r=\"11.5\"/><circle cx=\"3220\" cy=\"2264\" r=\"11.5\"/><circle cx=\"3480\" cy=\"2278\" r=\"12.5\"/><circle cx=\"3740\" cy=\"2238\" r=\"13.5\"/><circle cx=\"4000\" cy=\"2142\" r=\"14.5\"/><circle cx=\"4260\" cy=\"1998\" r=\"15.5\"/><circle cx=\"4520\" cy=\"1822\" r=\"16\"/><circle cx=\"4780\" cy=\"1635\" r=\"14.5\"/><circle cx=\"5040\" cy=\"1440\" r=\"13\"/></g><g id=\"WaveDots_Row6_NeonPink\" fill=\"#EC4899\" data-name=\"WaveDots Row6 NeonPink\"><circle cx=\"320\" cy=\"2912\" r=\"8\"/><circle cx=\"580\" cy=\"2828\" r=\"9.5\"/><circle cx=\"840\" cy=\"2698\" r=\"11\"/><circle cx=\"1100\" cy=\"2548\" r=\"12.5\"/><circle cx=\"1360\" cy=\"2402\" r=\"13.5\"/><circle cx=\"1620\" cy=\"2288\" r=\"14.5\"/><circle cx=\"1880\" cy=\"2210\" r=\"15\"/><circle cx=\"2140\" cy=\"2188\" r=\"14.5\"/><circle cx=\"2400\" cy=\"2208\" r=\"13\"/><circle cx=\"2660\" cy=\"2260\" r=\"11.5\"/><circle cx=\"2920\" cy=\"2324\" r=\"10.5\"/><circle cx=\"3180\" cy=\"2374\" r=\"10.5\"/><circle cx=\"3440\" cy=\"2390\" r=\"11.5\"/><circle cx=\"3700\" cy=\"2350\" r=\"12.5\"/><circle cx=\"3960\" cy=\"2255\" r=\"13.5\"/><circle cx=\"4220\" cy=\"2115\" r=\"14.5\"/><circle cx=\"4480\" cy=\"1945\" r=\"15\"/><circle cx=\"4740\" cy=\"1765\" r=\"13.5\"/><circle cx=\"5000\" cy=\"1585\" r=\"12\"/><circle cx=\"5260\" cy=\"1420\" r=\"11\"/></g><g id=\"WaveDots_Row7_DeepPurple\" fill=\"#A855F7\" data-name=\"WaveDots Row7 DeepPurple\"><circle cx=\"660\" cy=\"2924\" r=\"7.5\"/><circle cx=\"920\" cy=\"2812\" r=\"9\"/><circle cx=\"1180\" cy=\"2675\" r=\"10.5\"/><circle cx=\"1440\" cy=\"2535\" r=\"11.5\"/><circle cx=\"1700\" cy=\"2425\" r=\"12.5\"/><circle cx=\"1960\" cy=\"2348\" r=\"13\"/><circle cx=\"2220\" cy=\"2325\" r=\"12.5\"/><circle cx=\"2480\" cy=\"2345\" r=\"11.5\"/><circle cx=\"2740\" cy=\"2395\" r=\"10\"/><circle cx=\"3000\" cy=\"2458\" r=\"9.5\"/><circle cx=\"3260\" cy=\"2508\" r=\"9.5\"/><circle cx=\"3520\" cy=\"2522\" r=\"10.5\"/><circle cx=\"3780\" cy=\"2482\" r=\"11.5\"/><circle cx=\"4040\" cy=\"2390\" r=\"12.5\"/><circle cx=\"4300\" cy=\"2252\" r=\"13\"/><circle cx=\"4560\" cy=\"2088\" r=\"13.5\"/><circle cx=\"4820\" cy=\"1915\" r=\"12\"/><circle cx=\"5080\" cy=\"1750\" r=\"10.5\"/></g><g id=\"WaveDots_Row8_ForegroundIndigo\" fill=\"#6366F1\" data-name=\"WaveDots Row8 ForegroundIndigo\"><circle cx=\"1220\" cy=\"2895\" r=\"8\"/><circle cx=\"1480\" cy=\"2765\" r=\"9.5\"/><circle cx=\"1740\" cy=\"2650\" r=\"10.5\"/><circle cx=\"2000\" cy=\"2568\" r=\"11\"/><circle cx=\"2260\" cy=\"2535\" r=\"11\"/><circle cx=\"2520\" cy=\"2550\" r=\"10\"/><circle cx=\"2780\" cy=\"2595\" r=\"9\"/><circle cx=\"3040\" cy=\"2655\" r=\"8.5\"/><circle cx=\"3300\" cy=\"2705\" r=\"8.5\"/><circle cx=\"3560\" cy=\"2718\" r=\"9.5\"/><circle cx=\"3820\" cy=\"2678\" r=\"10.5\"/><circle cx=\"4080\" cy=\"2590\" r=\"11\"/><circle cx=\"4340\" cy=\"2458\" r=\"11.5\"/><circle cx=\"4600\" cy=\"2300\" r=\"12\"/><circle cx=\"4860\" cy=\"2138\" r=\"10.5\"/><circle cx=\"5120\" cy=\"1985\" r=\"9.5\"/></g></g><g id=\"FG_Luminous_Wave_Crests_And_Particles\" data-name=\"FG_Luminous_Wave_Crests_And_Particles\" data-vm-role=\"lighting\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3171\" data-vm-oy=\"1488\"><circle id=\"Crest_Glow_1_Screen\" cx=\"1960\" cy=\"1992\" r=\"210\" fill=\"url(#htw_glow_cyan_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Crest_Glow_2_Screen\" cx=\"4560\" cy=\"1700\" r=\"225\" fill=\"url(#htw_glow_pink_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Crest_Glow_3_Screen\" cx=\"3520\" cy=\"2168\" r=\"175\" fill=\"url(#htw_glow_cyan_Screen)\" style=\"mix-blend-mode: screen\"/><g id=\"Rising_Data_Particles\" data-name=\"Rising Data Particles\"><circle cx=\"1960\" cy=\"1992\" r=\"18\" fill=\"#FFFFFF\"/><circle cx=\"4560\" cy=\"1700\" r=\"18\" fill=\"#FFFFFF\"/><circle cx=\"3520\" cy=\"2168\" r=\"14\" fill=\"#E0F7FA\"/><circle cx=\"1740\" cy=\"1520\" r=\"6\" fill=\"#67E8F9\"/><circle cx=\"2180\" cy=\"1380\" r=\"8\" fill=\"#22D3EE\"/><circle cx=\"2560\" cy=\"1440\" r=\"5\" fill=\"#818CF8\"/><circle cx=\"3880\" cy=\"1260\" r=\"7\" fill=\"#F472B6\"/><circle cx=\"4240\" cy=\"1080\" r=\"9\" fill=\"#67E8F9\"/><circle cx=\"4680\" cy=\"860\" r=\"6\" fill=\"#EC4899\"/><circle cx=\"4980\" cy=\"640\" r=\"7\" fill=\"#38BDF8\"/><circle cx=\"3160\" cy=\"1540\" r=\"5\" fill=\"#67E8F9\"/><circle cx=\"1360\" cy=\"1720\" r=\"5\" fill=\"#38BDF8\"/></g></g></svg>",
+  "totalSvgChars": 11846,
+  "svgTruncated": false
+}

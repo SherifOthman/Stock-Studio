@@ -1,0 +1,396 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T11:33:53.661Z",
+  "project": {
+    "id": "doc_mx8acmem_isis",
+    "name": "Minimalist_Boho_Organic_Arches_LineArt_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF5EE",
+    "isPattern": false,
+    "updatedAt": 1796346660981,
+    "updatedAtIso": "2026-12-04T01:11:00.981Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 5,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Boho_Organic_Arches_Composition",
+        "name": "Hero_Boho_Organic_Arches_Composition",
+        "childCount": 0
+      },
+      {
+        "id": "FG_Minimal_Botanical_LineArt_And_Accents",
+        "name": "FG_Minimal_Botanical_LineArt_And_Accents",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#2D2622",
+      "#FAF3E8",
+      "#C45838",
+      "#486B56",
+      "#E3A942",
+      "#FFFDF9",
+      "#F0E3D1",
+      "#D97352"
+    ],
+    "svgCharLength": 4262
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF5EE"
+  },
+  "layerCount": 5,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#EFE0CC",
+        "#F1E2CE",
+        "#FFFDF9",
+        "#FAF3E8",
+        "#F0E3D1"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Hero_Boho_Organic_Arches_Composition",
+      "name": "Hero_Boho_Organic_Arches_Composition",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4230,
+        "originY": 1542.5
+      },
+      "colors": [
+        "#FAF3E8",
+        "#E6CCB2",
+        "#2D2622",
+        "#F5C663",
+        "#DF9A32",
+        "#D97352",
+        "#C45838",
+        "#A64226",
+        "#6F947D",
+        "#486B56"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "FG_Minimal_Botanical_LineArt_And_Accents",
+      "name": "FG_Minimal_Botanical_LineArt_And_Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Fine_Botanical_Sprig_LineArt",
+        "Minimal_Gold_And_Ink_Accents"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2617,
+        "originY": 1530
+      },
+      "colors": [
+        "#2D2622",
+        "#C45838",
+        "#E3A942",
+        "#486B56"
+      ],
+      "elementCount": 16
+    },
+    {
+      "id": "Fine_Botanical_Sprig_LineArt",
+      "name": "Fine Botanical Sprig LineArt",
+      "parentId": "FG_Minimal_Botanical_LineArt_And_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2D2622"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Minimal_Gold_And_Ink_Accents",
+      "name": "Minimal Gold And Ink Accents",
+      "parentId": "FG_Minimal_Botanical_LineArt_And_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2D2622",
+        "#C45838",
+        "#E3A942",
+        "#486B56"
+      ],
+      "elementCount": 8
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Boho_Organic_Arches_Composition",
+      "name": "Hero_Boho_Organic_Arches_Composition",
+      "x": 3240,
+      "y": 365,
+      "width": 1980,
+      "height": 2355,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Minimal_Botanical_LineArt_And_Accents",
+      "name": "FG_Minimal_Botanical_LineArt_And_Accents",
+      "x": 260,
+      "y": 340,
+      "width": 4714,
+      "height": 2380,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Fine_Botanical_Sprig_LineArt",
+      "name": "Fine Botanical Sprig LineArt",
+      "x": 3745,
+      "y": 425,
+      "width": 890,
+      "height": 2295,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Minimal_Gold_And_Ink_Accents",
+      "name": "Minimal Gold And Ink Accents",
+      "x": 260,
+      "y": 340,
+      "width": 4714,
+      "height": 2232,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Boho_Organic_Arches_Composition",
+        "x": 3240,
+        "y": 365,
+        "width": 1980,
+        "height": 2355,
+        "right": 5220,
+        "bottom": 2720,
+        "cx": 4230,
+        "cy": 1543
+      },
+      {
+        "id": "FG_Minimal_Botanical_LineArt_And_Accents",
+        "x": 260,
+        "y": 340,
+        "width": 4714,
+        "height": 2380,
+        "right": 4974,
+        "bottom": 2720,
+        "cx": 2617,
+        "cy": 1530
+      },
+      {
+        "id": "Fine_Botanical_Sprig_LineArt",
+        "x": 3745,
+        "y": 425,
+        "width": 890,
+        "height": 2295,
+        "right": 4635,
+        "bottom": 2720,
+        "cx": 4190,
+        "cy": 1573
+      },
+      {
+        "id": "Minimal_Gold_And_Ink_Accents",
+        "x": 260,
+        "y": 340,
+        "width": 4714,
+        "height": 2232,
+        "right": 4974,
+        "bottom": 2572,
+        "cx": 2617,
+        "cy": 1456
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Hero_Boho_Organic_Arches_Composition",
+        "layerB": "Fine_Botanical_Sprig_LineArt",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3745,
+          "y": 425,
+          "width": 890,
+          "height": 2295
+        }
+      },
+      {
+        "layerA": "Hero_Boho_Organic_Arches_Composition",
+        "layerB": "Minimal_Gold_And_Ink_Accents",
+        "overlapPct": 82.1,
+        "intersectedBox": {
+          "x": 3240,
+          "y": 365,
+          "width": 1734,
+          "height": 2207
+        }
+      }
+    ],
+    "occlusions": [
+      {
+        "upperLayer": "Minimal_Gold_And_Ink_Accents",
+        "lowerLayer": "Hero_Boho_Organic_Arches_Composition",
+        "coveredPct": 82.1
+      }
+    ],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Boho_Organic_Arches_Composition",
+        "elementTag": "path",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.72\") on <path> in Hero_Boho_Organic_Arches_Composition. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Hero_Boho_Organic_Arches_Composition",
+        "message": "Foreground layers \"Hero_Boho_Organic_Arches_Composition\" and \"Fine_Botanical_Sprig_LineArt\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Hero_Boho_Organic_Arches_Composition",
+        "message": "Foreground layers \"Hero_Boho_Organic_Arches_Composition\" and \"Minimal_Gold_And_Ink_Accents\" overlap by 82.1%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Minimal_Gold_And_Ink_Accents",
+        "message": "Upper layer \"Minimal_Gold_And_Ink_Accents\" covers 82.1% of \"Hero_Boho_Organic_Arches_Composition\". Check Z-order if unintended."
+      }
+    ],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796729633620,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 5,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 5 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"boho_cream_bg\" cx=\"1850\" cy=\"1450\" r=\"3500\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFDF9\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#FAF3E8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F0E3D1\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"boho_terra_g\" x1=\"3400\" y1=\"500\" x2=\"4650\" y2=\"2650\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#D97352\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#C45838\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#A64226\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"boho_sage_g\" x1=\"4100\" y1=\"800\" x2=\"5200\" y2=\"2800\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#6F947D\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#486B56\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"boho_sun_g\" x1=\"3350\" y1=\"320\" x2=\"4150\" y2=\"1120\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#F5C663\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DF9A32\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#boho_cream_bg)\"/><path d=\"M0,2560 C420,2360 980,2480 1440,2720 C1760,2885 1980,2955 2240,3000 L0,3000 Z\" fill=\"#EFE0CC\"/><path d=\"M3520,0 L5334,0 L5334,2640 C4860,2780 4260,2680 3920,2260 C3540,1790 3180,1260 3320,620 C3380,340 3440,150 3520,0 Z\" fill=\"#F1E2CE\"/></g>\n<g id=\"Hero_Boho_Organic_Arches_Composition\" data-name=\"Hero_Boho_Organic_Arches_Composition\" data-vm-role=\"foreground\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4230\" data-vm-oy=\"1542.5\"><circle cx=\"3780\" cy=\"720\" r=\"355\" fill=\"url(#boho_sun_g)\"/><path d=\"M3420,2720 L3420,1340 A560,560 0 0,1 4540,1340 L4540,2720 Z\" fill=\"url(#boho_terra_g)\"/><path d=\"M4160,2720 L4160,1560 A490,490 0 0,1 5140,1560 L5140,2720 Z\" fill=\"url(#boho_sage_g)\"/><path d=\"M3620,2720 L3620,1760 A360,360 0 0,1 4340,1760 L4340,2720 Z\" fill=\"#FAF3E8\"/><path d=\"M3720,2720 L3720,1780 A260,260 0 0,1 4240,1780 L4240,2720 Z\" fill=\"#E6CCB2\"/><path d=\"M3520,2720 L3520,1360 A460,460 0 0,1 4440,1360 L4440,2720\" fill=\"none\" stroke=\"#FAF3E8\" stroke-width=\"7\" opacity=\"0.72\"/><line x1=\"3240\" y1=\"2720\" x2=\"5220\" y2=\"2720\" stroke=\"#2D2622\" stroke-width=\"8\" stroke-linecap=\"round\"/></g><g id=\"FG_Minimal_Botanical_LineArt_And_Accents\" data-name=\"FG_Minimal_Botanical_LineArt_And_Accents\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2617\" data-vm-oy=\"1530\"><g id=\"Fine_Botanical_Sprig_LineArt\" fill=\"none\" stroke=\"#2D2622\" stroke-width=\"6.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Fine Botanical Sprig LineArt\"><path d=\"M3980,2720 C3960,2320 4030,1880 4195,1340 C4265,1110 4345,890 4445,670\"/><path d=\"M4010,2240 C3850,2175 3755,2045 3745,1915 C3875,1945 3975,2085 4010,2240 Z\"/><path d=\"M4045,2020 C4215,1985 4340,1885 4385,1750 C4245,1755 4110,1865 4045,2020 Z\"/><path d=\"M4120,1680 C3975,1610 3895,1480 3900,1350 C4025,1395 4105,1530 4120,1680 Z\"/><path d=\"M4190,1410 C4345,1380 4465,1285 4510,1155 C4375,1160 4250,1265 4190,1410 Z\"/><path d=\"M4285,1110 C4165,1035 4105,910 4125,795 C4235,845 4290,975 4285,1110 Z\"/><path d=\"M4365,860 C4495,840 4595,760 4635,650 C4515,655 4415,745 4365,860 Z\"/><path d=\"M4445,670 C4425,570 4460,480 4520,425 C4545,515 4515,605 4445,670 Z\"/></g><g id=\"Minimal_Gold_And_Ink_Accents\" data-name=\"Minimal Gold And Ink Accents\"><circle cx=\"3350\" cy=\"960\" r=\"24\" fill=\"#2D2622\"/><circle cx=\"4840\" cy=\"840\" r=\"36\" fill=\"none\" stroke=\"#C45838\" stroke-width=\"6\"/><circle cx=\"4960\" cy=\"960\" r=\"14\" fill=\"#E3A942\"/><circle cx=\"3260\" cy=\"2420\" r=\"18\" fill=\"#486B56\"/><rect x=\"260\" y=\"340\" width=\"160\" height=\"12\" rx=\"6\" fill=\"#C45838\"/><rect x=\"445\" y=\"340\" width=\"52\" height=\"12\" rx=\"6\" fill=\"#E3A942\"/><rect x=\"260\" y=\"2560\" width=\"380\" height=\"12\" rx=\"6\" fill=\"#2D2622\"/><rect x=\"665\" y=\"2560\" width=\"110\" height=\"12\" rx=\"6\" fill=\"#486B56\"/></g></g></svg>",
+  "totalSvgChars": 4262,
+  "svgTruncated": false
+}

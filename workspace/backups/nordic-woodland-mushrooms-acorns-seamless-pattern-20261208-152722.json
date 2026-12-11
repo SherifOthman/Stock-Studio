@@ -1,0 +1,646 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:27:22.160Z",
+  "project": {
+    "id": "doc_mxaqj6dg_2htz",
+    "name": "Nordic_Woodland_Mushrooms_Acorns_Seamless_Pattern",
+    "preset": "1:1-3k",
+    "width": 4000,
+    "height": 4000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF4EA",
+    "isPattern": true,
+    "updatedAt": 1796494814833,
+    "updatedAtIso": "2026-12-05T18:20:14.833Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 9,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Woodland_Mushrooms_And_Acorns",
+        "name": "Hero_Woodland_Mushrooms_And_Acorns",
+        "childCount": 3
+      },
+      {
+        "id": "FG_Oak_Leaves_Pine_Sprigs_And_Berries",
+        "name": "FG_Oak_Leaves_Pine_Sprigs_And_Berries",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#4A3222",
+      "#FFFDF8",
+      "#6E4022",
+      "#E3CEB2",
+      "#5C361E",
+      "#F4CFA4",
+      "#4A2A15",
+      "#254832"
+    ],
+    "svgCharLength": 24711
+  },
+  "artboard": {
+    "preset": "1:1-3k",
+    "width": 4000,
+    "height": 4000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF4EA"
+  },
+  "layerCount": 9,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Subtle_Woodland_Berries"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2000,
+        "originY": 2000
+      },
+      "colors": [
+        "#FAF4EA",
+        "#E6D8C3"
+      ],
+      "elementCount": 33
+    },
+    {
+      "id": "Subtle_Woodland_Berries",
+      "name": "Subtle Woodland Berries",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2000,
+        "originY": 2000
+      },
+      "colors": [
+        "#E6D8C3"
+      ],
+      "elementCount": 32
+    },
+    {
+      "id": "Hero_Woodland_Mushrooms_And_Acorns",
+      "name": "Hero_Woodland_Mushrooms_And_Acorns",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Interior_Red_Mushrooms",
+        "Interior_Oak_Acorns",
+        "Edge_Wrapped_Woodland_Clipped"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2000,
+        "originY": 1996
+      },
+      "colors": [
+        "#4A3222",
+        "#E3CEB2",
+        "#FFFDF8",
+        "#5C361E",
+        "#F4CFA4",
+        "#6E4022",
+        "#4A2A15",
+        "#254832",
+        "#F6EAD7",
+        "#DFCBB0",
+        "#E86A50",
+        "#C84632",
+        "#8F281A",
+        "#E6A964",
+        "#B87336",
+        "#7D461B",
+        "#6B9E78",
+        "#3F7050"
+      ],
+      "elementCount": 170
+    },
+    {
+      "id": "Interior_Red_Mushrooms",
+      "name": "Interior Red Mushrooms",
+      "parentId": "Hero_Woodland_Mushrooms_And_Acorns",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2000,
+        "originY": 2000
+      },
+      "colors": [
+        "#4A3222",
+        "#E3CEB2",
+        "#FFFDF8",
+        "#F6EAD7",
+        "#DFCBB0",
+        "#E86A50",
+        "#C84632",
+        "#8F281A"
+      ],
+      "elementCount": 64
+    },
+    {
+      "id": "Interior_Oak_Acorns",
+      "name": "Interior Oak Acorns",
+      "parentId": "Hero_Woodland_Mushrooms_And_Acorns",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2000,
+        "originY": 2000
+      },
+      "colors": [
+        "#5C361E",
+        "#4A3222",
+        "#F4CFA4",
+        "#6E4022",
+        "#4A2A15",
+        "#E6A964",
+        "#B87336",
+        "#7D461B"
+      ],
+      "elementCount": 80
+    },
+    {
+      "id": "Edge_Wrapped_Woodland_Clipped",
+      "name": "Edge Wrapped Woodland Clipped",
+      "parentId": "Hero_Woodland_Mushrooms_And_Acorns",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2000,
+        "originY": 2000
+      },
+      "colors": [
+        "#4A3222",
+        "#FFFDF8",
+        "#6E4022",
+        "#254832",
+        "#F6EAD7",
+        "#DFCBB0",
+        "#E86A50",
+        "#C84632",
+        "#8F281A",
+        "#E6A964",
+        "#B87336",
+        "#7D461B",
+        "#6B9E78",
+        "#3F7050"
+      ],
+      "elementCount": 26
+    },
+    {
+      "id": "FG_Oak_Leaves_Pine_Sprigs_And_Berries",
+      "name": "FG_Oak_Leaves_Pine_Sprigs_And_Berries",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Forest_Oak_Leaves",
+        "Woodland_Berry_Sprigs_And_Pine"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 1997.01,
+        "originY": 1767.17
+      },
+      "colors": [
+        "#254832",
+        "#A6D1B0",
+        "#7D4C0E",
+        "#FEF08A",
+        "#4A3222",
+        "#C84632",
+        "#D99B2B",
+        "#3F7050",
+        "#6B9E78",
+        "#F5C85E",
+        "#A66B14"
+      ],
+      "elementCount": 30
+    },
+    {
+      "id": "Forest_Oak_Leaves",
+      "name": "Forest Oak Leaves",
+      "parentId": "FG_Oak_Leaves_Pine_Sprigs_And_Berries",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2000,
+        "originY": 2000
+      },
+      "colors": [
+        "#254832",
+        "#A6D1B0",
+        "#7D4C0E",
+        "#FEF08A",
+        "#6B9E78",
+        "#3F7050",
+        "#F5C85E",
+        "#D99B2B",
+        "#A66B14"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Woodland_Berry_Sprigs_And_Pine",
+      "name": "Woodland Berry Sprigs And Pine",
+      "parentId": "FG_Oak_Leaves_Pine_Sprigs_And_Berries",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2000,
+        "originY": 2000
+      },
+      "colors": [
+        "#4A3222",
+        "#C84632",
+        "#D99B2B",
+        "#3F7050"
+      ],
+      "elementCount": 20
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 4000,
+      "height": 4000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_Woodland_Berries",
+      "name": "Subtle Woodland Berries",
+      "x": 222,
+      "y": 166,
+      "width": 3576,
+      "height": 3608,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Woodland_Mushrooms_And_Acorns",
+      "name": "Hero_Woodland_Mushrooms_And_Acorns",
+      "x": 0,
+      "y": 0,
+      "width": 4000,
+      "height": 4000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Interior_Red_Mushrooms",
+      "name": "Interior Red Mushrooms",
+      "x": 331,
+      "y": 318,
+      "width": 3342,
+      "height": 3336,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Interior_Oak_Acorns",
+      "name": "Interior Oak Acorns",
+      "x": 385,
+      "y": 380,
+      "width": 3229,
+      "height": 3272,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Edge_Wrapped_Woodland_Clipped",
+      "name": "Edge Wrapped Woodland Clipped",
+      "x": 0,
+      "y": 0,
+      "width": 4000,
+      "height": 4000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Oak_Leaves_Pine_Sprigs_And_Berries",
+      "name": "FG_Oak_Leaves_Pine_Sprigs_And_Berries",
+      "x": 865,
+      "y": 384,
+      "width": 2264,
+      "height": 2767,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Forest_Oak_Leaves",
+      "name": "Forest Oak Leaves",
+      "x": 865,
+      "y": 845,
+      "width": 2264,
+      "height": 2306,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Woodland_Berry_Sprigs_And_Pine",
+      "name": "Woodland Berry Sprigs And Pine",
+      "x": 923,
+      "y": 384,
+      "width": 2154,
+      "height": 2729,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 4000,
+        "height": 4000,
+        "right": 4000,
+        "bottom": 4000,
+        "cx": 2000,
+        "cy": 2000
+      },
+      {
+        "id": "Subtle_Woodland_Berries",
+        "x": 222,
+        "y": 166,
+        "width": 3576,
+        "height": 3608,
+        "right": 3798,
+        "bottom": 3774,
+        "cx": 2010,
+        "cy": 1970
+      },
+      {
+        "id": "Hero_Woodland_Mushrooms_And_Acorns",
+        "x": 0,
+        "y": 0,
+        "width": 4000,
+        "height": 4000,
+        "right": 4000,
+        "bottom": 4000,
+        "cx": 2000,
+        "cy": 2000
+      },
+      {
+        "id": "Interior_Red_Mushrooms",
+        "x": 331,
+        "y": 318,
+        "width": 3342,
+        "height": 3336,
+        "right": 3673,
+        "bottom": 3654,
+        "cx": 2002,
+        "cy": 1986
+      },
+      {
+        "id": "Interior_Oak_Acorns",
+        "x": 385,
+        "y": 380,
+        "width": 3229,
+        "height": 3272,
+        "right": 3614,
+        "bottom": 3652,
+        "cx": 2000,
+        "cy": 2016
+      },
+      {
+        "id": "Edge_Wrapped_Woodland_Clipped",
+        "x": 0,
+        "y": 0,
+        "width": 4000,
+        "height": 4000,
+        "right": 4000,
+        "bottom": 4000,
+        "cx": 2000,
+        "cy": 2000
+      },
+      {
+        "id": "FG_Oak_Leaves_Pine_Sprigs_And_Berries",
+        "x": 865,
+        "y": 384,
+        "width": 2264,
+        "height": 2767,
+        "right": 3129,
+        "bottom": 3151,
+        "cx": 1997,
+        "cy": 1768
+      },
+      {
+        "id": "Forest_Oak_Leaves",
+        "x": 865,
+        "y": 845,
+        "width": 2264,
+        "height": 2306,
+        "right": 3129,
+        "bottom": 3151,
+        "cx": 1997,
+        "cy": 1998
+      },
+      {
+        "id": "Woodland_Berry_Sprigs_And_Pine",
+        "x": 923,
+        "y": 384,
+        "width": 2154,
+        "height": 2729,
+        "right": 3077,
+        "bottom": 3113,
+        "cx": 2000,
+        "cy": 1749
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Interior_Oak_Acorns",
+        "elementTag": "path",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in Interior_Oak_Acorns. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Interior_Oak_Acorns",
+        "elementTag": "path",
+        "elementIndex": 6,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in Interior_Oak_Acorns. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Interior_Oak_Acorns",
+        "elementTag": "path",
+        "elementIndex": 10,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in Interior_Oak_Acorns. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Interior_Oak_Acorns",
+        "elementTag": "path",
+        "elementIndex": 14,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in Interior_Oak_Acorns. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Interior_Oak_Acorns",
+        "elementTag": "path",
+        "elementIndex": 18,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in Interior_Oak_Acorns. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Interior_Oak_Acorns",
+        "elementTag": "path",
+        "elementIndex": 22,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in Interior_Oak_Acorns. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Interior_Oak_Acorns",
+        "elementTag": "path",
+        "elementIndex": 26,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in Interior_Oak_Acorns. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Interior_Oak_Acorns",
+        "elementTag": "path",
+        "elementIndex": 30,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in Interior_Oak_Acorns. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "infoSummary": {
+      "CLIP_OR_MASK_COMPLEXITY": 2
+    },
+    "compositionHints": [],
+    "summary": "8 critical blockers",
+    "checkedAt": 1796736442157,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 8,
+      "warn": 0,
+      "info": 2
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 4000,
+      "height": 4000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 9,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 9 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4000 4000\" width=\"4000\" height=\"4000\" data-vm-pattern=\"true\">\n  <defs><clipPath id=\"wd_tile_clip\"><rect x=\"0\" y=\"0\" width=\"4000\" height=\"4000\"/></clipPath><linearGradient id=\"wd_red_cap\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#E86A50\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#C84632\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#8F281A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"wd_stem_ivory\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#F6EAD7\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#FFFDF8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DFCBB0\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"wd_acorn_nut\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#E6A964\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#B87336\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#7D461B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"wd_oak_leaf\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#6B9E78\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#3F7050\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#254832\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"wd_gold_leaf\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F5C85E\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#D99B2B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#A66B14\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2000\" data-vm-oy=\"2000\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"4000\" height=\"4000\" fill=\"#FAF4EA\"/><g id=\"Subtle_Woodland_Berries\" fill=\"#E6D8C3\" data-name=\"Subtle Woodland Berries\"><circle cx=\"240\" cy=\"480\" r=\"18\"/><circle cx=\"780\" cy=\"180\" r=\"14\"/><circle cx=\"1280\" cy=\"740\" r=\"20\"/><circle cx=\"1760\" cy=\"280\" r=\"15\"/><circle cx=\"2260\" cy=\"680\" r=\"18\"/><circle cx=\"2820\" cy=\"220\" r=\"14\"/><circle cx=\"3280\" cy=\"760\" r=\"20\"/><circle cx=\"3780\" cy=\"360\" r=\"16\"/><circle cx=\"340\" cy=\"1480\" r=\"16\"/><circle cx=\"880\" cy=\"1260\" r=\"20\"/><circle cx=\"1360\" cy=\"1760\" r=\"14\"/><circle cx=\"1840\" cy=\"1240\" r=\"18\"/><circle cx=\"2340\" cy=\"1720\" r=\"16\"/><circle cx=\"2860\" cy=\"1240\" r=\"20\"/><circle cx=\"3360\" cy=\"1760\" r=\"14\"/><circle cx=\"3760\" cy=\"1360\" r=\"18\"/><circle cx=\"280\" cy=\"2480\" r=\"18\"/><circle cx=\"820\" cy=\"2240\" r=\"14\"/><circle cx=\"1320\" cy=\"2740\" r=\"20\"/><circle cx=\"1820\" cy=\"2280\" r=\"15\"/><circle cx=\"2320\" cy=\"2720\" r=\"18\"/><circle cx=\"2840\" cy=\"2240\" r=\"14\"/><circle cx=\"3320\" cy=\"2760\" r=\"20\"/><circle cx=\"3740\" cy=\"2360\" r=\"16\"/><circle cx=\"260\" cy=\"3480\" r=\"16\"/><circle cx=\"840\" cy=\"3260\" r=\"20\"/><circle cx=\"1340\" cy=\"3760\" r=\"14\"/><circle cx=\"1840\" cy=\"3280\" r=\"18\"/><circle cx=\"2340\" cy=\"3740\" r=\"16\"/><circle cx=\"2840\" cy=\"3260\" r=\"20\"/><circle cx=\"3340\" cy=\"3760\" r=\"14\"/><circle cx=\"3780\" cy=\"3360\" r=\"18\"/></g></g>\n<g id=\"Hero_Woodland_Mushrooms_And_Acorns\" data-name=\"Hero_Woodland_Mushrooms_And_Acorns\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2000\" data-vm-oy=\"1996\"><g id=\"Interior_Red_Mushrooms\" data-name=\"Interior Red Mushrooms\"><g transform=\"translate(500,500) rotate(-14)\"><path d=\"M-36,-12 L36,-12 L48,118 C48,136 26,146 0,146 C-26,146 -48,136 -48,118 Z\" fill=\"url(#wd_stem_ivory)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-6\" rx=\"116\" ry=\"26\" fill=\"#E3CEB2\" stroke=\"#4A3222\" stroke-width=\"5\"/><path d=\"M-136,-8 C-132,-104 -68,-154 0,-154 C68,-154 132,-104 136,-8 C74,14 -74,14 -136,-8 Z\" fill=\"url(#wd_red_cap)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g fill=\"#FFFDF8\"><circle cx=\"-58\" cy=\"-54\" r=\"18\"/><circle cx=\"14\" cy=\"-98\" r=\"20\"/><circle cx=\"72\" cy=\"-42\" r=\"16\"/><circle cx=\"-10\" cy=\"-34\" r=\"14\"/><circle cx=\"-88\" cy=\"-20\" r=\"11\"/></g></g><g transform=\"translate(2500,500) rotate(14) scale(0.94)\"><path d=\"M-36,-12 L36,-12 L48,118 C48,136 26,146 0,146 C-26,146 -48,136 -48,118 Z\" fill=\"url(#wd_stem_ivory)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-6\" rx=\"116\" ry=\"26\" fill=\"#E3CEB2\" stroke=\"#4A3222\" stroke-width=\"5\"/><path d=\"M-136,-8 C-132,-104 -68,-154 0,-154 C68,-154 132,-104 136,-8 C74,14 -74,14 -136,-8 Z\" fill=\"url(#wd_red_cap)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g fill=\"#FFFDF8\"><circle cx=\"-58\" cy=\"-54\" r=\"18\"/><circle cx=\"14\" cy=\"-98\" r=\"20\"/><circle cx=\"72\" cy=\"-42\" r=\"16\"/><circle cx=\"-10\" cy=\"-34\" r=\"14\"/><circle cx=\"-88\" cy=\"-20\" r=\"11\"/></g></g><g transform=\"translate(1500,1500) rotate(18) scale(1.04)\"><path d=\"M-36,-12 L36,-12 L48,118 C48,136 26,146 0,146 C-26,146 -48,136 -48,118 Z\" fill=\"url(#wd_stem_ivory)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-6\" rx=\"116\" ry=\"26\" fill=\"#E3CEB2\" stroke=\"#4A3222\" stroke-width=\"5\"/><path d=\"M-136,-8 C-132,-104 -68,-154 0,-154 C68,-154 132,-104 136,-8 C74,14 -74,14 -136,-8 Z\" fill=\"url(#wd_red_cap)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g fill=\"#FFFDF8\"><circle cx=\"-58\" cy=\"-54\" r=\"18\"/><circle cx=\"14\" cy=\"-98\" r=\"20\"/><circle cx=\"72\" cy=\"-42\" r=\"16\"/><circle cx=\"-10\" cy=\"-34\" r=\"14\"/><circle cx=\"-88\" cy=\"-20\" r=\"11\"/></g></g><g transform=\"translate(3500,1500) rotate(-16)\"><path d=\"M-36,-12 L36,-12 L48,118 C48,136 26,146 0,146 C-26,146 -48,136 -48,118 Z\" fill=\"url(#wd_stem_ivory)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-6\" rx=\"116\" ry=\"26\" fill=\"#E3CEB2\" stroke=\"#4A3222\" stroke-width=\"5\"/><path d=\"M-136,-8 C-132,-104 -68,-154 0,-154 C68,-154 132,-104 136,-8 C74,14 -74,14 -136,-8 Z\" fill=\"url(#wd_red_cap)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g fill=\"#FFFDF8\"><circle cx=\"-58\" cy=\"-54\" r=\"18\"/><circle cx=\"14\" cy=\"-98\" r=\"20\"/><circle cx=\"72\" cy=\"-42\" r=\"16\"/><circle cx=\"-10\" cy=\"-34\" r=\"14\"/><circle cx=\"-88\" cy=\"-20\" r=\"11\"/></g></g><g transform=\"translate(500,2500) rotate(12) scale(0.96)\"><path d=\"M-36,-12 L36,-12 L48,118 C48,136 26,146 0,146 C-26,146 -48,136 -48,118 Z\" fill=\"url(#wd_stem_ivory)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-6\" rx=\"116\" ry=\"26\" fill=\"#E3CEB2\" stroke=\"#4A3222\" stroke-width=\"5\"/><path d=\"M-136,-8 C-132,-104 -68,-154 0,-154 C68,-154 132,-104 136,-8 C74,14 -74,14 -136,-8 Z\" fill=\"url(#wd_red_cap)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g fill=\"#FFFDF8\"><circle cx=\"-58\" cy=\"-54\" r=\"18\"/><circle cx=\"14\" cy=\"-98\" r=\"20\"/><circle cx=\"72\" cy=\"-42\" r=\"16\"/><circle cx=\"-10\" cy=\"-34\" r=\"14\"/><circle cx=\"-88\" cy=\"-20\" r=\"11\"/></g></g><g transform=\"translate(2500,2500) rotate(-18) scale(1.02)\"><path d=\"M-36,-12 L36,-12 L48,118 C48,136 26,146 0,146 C-26,146 -48,136 -48,118 Z\" fill=\"url(#wd_stem_ivory)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-6\" rx=\"116\" ry=\"26\" fill=\"#E3CEB2\" stroke=\"#4A3222\" stroke-width=\"5\"/><path d=\"M-136,-8 C-132,-104 -68,-154 0,-154 C68,-154 132,-104 136,-8 C74,14 -74,14 -136,-8 Z\" fill=\"url(#wd_red_cap)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g fill=\"#FFFDF8\"><circle cx=\"-58\" cy=\"-54\" r=\"18\"/><circle cx=\"14\" cy=\"-98\" r=\"20\"/><circle cx=\"72\" cy=\"-42\" r=\"16\"/><circle cx=\"-10\" cy=\"-34\" r=\"14\"/><circle cx=\"-88\" cy=\"-20\" r=\"11\"/></g></g><g transform=\"translate(1500,3500) rotate(-14)\"><path d=\"M-36,-12 L36,-12 L48,118 C48,136 26,146 0,146 C-26,146 -48,136 -48,118 Z\" fill=\"url(#wd_stem_ivory)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-6\" rx=\"116\" ry=\"26\" fill=\"#E3CEB2\" stroke=\"#4A3222\" stroke-width=\"5\"/><path d=\"M-136,-8 C-132,-104 -68,-154 0,-154 C68,-154 132,-104 136,-8 C74,14 -74,14 -136,-8 Z\" fill=\"url(#wd_red_cap)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g fill=\"#FFFDF8\"><circle cx=\"-58\" cy=\"-54\" r=\"18\"/><circle cx=\"14\" cy=\"-98\" r=\"20\"/><circle cx=\"72\" cy=\"-42\" r=\"16\"/><circle cx=\"-10\" cy=\"-34\" r=\"14\"/><circle cx=\"-88\" cy=\"-20\" r=\"11\"/></g></g><g transform=\"translate(3500,3500) rotate(16)\"><path d=\"M-36,-12 L36,-12 L48,118 C48,136 26,146 0,146 C-26,146 -48,136 -48,118 Z\" fill=\"url(#wd_stem_ivory)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"-6\" rx=\"116\" ry=\"26\" fill=\"#E3CEB2\" stroke=\"#4A3222\" stroke-width=\"5\"/><path d=\"M-136,-8 C-132,-104 -68,-154 0,-154 C68,-154 132,-104 136,-8 C74,14 -74,14 -136,-8 Z\" fill=\"url(#wd_red_cap)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g fill=\"#FFFDF8\"><circle cx=\"-58\" cy=\"-54\" r=\"18\"/><circle cx=\"14\" cy=\"-98\" r=\"20\"/><circle cx=\"72\" cy=\"-42\" r=\"16\"/><circle cx=\"-10\" cy=\"-34\" r=\"14\"/><circle cx=\"-88\" cy=\"-20\" r=\"11\"/></g></g></g><g id=\"Interior_Oak_Acorns\" data-name=\"Interior Oak Acorns\"><g transform=\"translate(1500,500) rotate(22)\"><path d=\"M0,-122 C10,-104 14,-90 12,-76 L-12,-76 C-14,-90 -10,-104 0,-122 Z\" fill=\"#5C361E\" stroke=\"#4A3222\" stroke-width=\"4.5\"/><path d=\"M-76,-22 L76,-22 C78,48 48,108 0,132 C-48,108 -78,48 -76,-22 Z\" fill=\"url(#wd_acorn_nut)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M-42,6 C-42,46 -26,82 -8,102\" fill=\"none\" stroke=\"#F4CFA4\" stroke-width=\"9\" stroke-linecap=\"round\" opacity=\"0.58\"/><path d=\"M-92,-16 C-92,-68 -50,-92 0,-92 C50,-92 92,-68 92,-16 C42,0 -42,0 -92,-16 Z\" fill=\"#6E4022\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g stroke=\"#4A2A15\" stroke-width=\"3.5\"><line x1=\"-54\" y1=\"-74\" x2=\"-18\" y2=\"-12\"/><line x1=\"-18\" y1=\"-88\" x2=\"22\" y2=\"-10\"/><line x1=\"22\" y1=\"-84\" x2=\"58\" y2=\"-16\"/><line x1=\"54\" y1=\"-74\" x2=\"18\" y2=\"-12\"/><line x1=\"18\" y1=\"-88\" x2=\"-22\" y2=\"-10\"/><line x1=\"-22\" y1=\"-84\" x2=\"-58\" y2=\"-16\"/></g></g><g transform=\"translate(3500,500) rotate(-20) scale(0.95)\"><path d=\"M0,-122 C10,-104 14,-90 12,-76 L-12,-76 C-14,-90 -10,-104 0,-122 Z\" fill=\"#5C361E\" stroke=\"#4A3222\" stroke-width=\"4.5\"/><path d=\"M-76,-22 L76,-22 C78,48 48,108 0,132 C-48,108 -78,48 -76,-22 Z\" fill=\"url(#wd_acorn_nut)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M-42,6 C-42,46 -26,82 -8,102\" fill=\"none\" stroke=\"#F4CFA4\" stroke-width=\"9\" stroke-linecap=\"round\" opacity=\"0.58\"/><path d=\"M-92,-16 C-92,-68 -50,-92 0,-92 C50,-92 92,-68 92,-16 C42,0 -42,0 -92,-16 Z\" fill=\"#6E4022\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g stroke=\"#4A2A15\" stroke-width=\"3.5\"><line x1=\"-54\" y1=\"-74\" x2=\"-18\" y2=\"-12\"/><line x1=\"-18\" y1=\"-88\" x2=\"22\" y2=\"-10\"/><line x1=\"22\" y1=\"-84\" x2=\"58\" y2=\"-16\"/><line x1=\"54\" y1=\"-74\" x2=\"18\" y2=\"-12\"/><line x1=\"18\" y1=\"-88\" x2=\"-22\" y2=\"-10\"/><line x1=\"-22\" y1=\"-84\" x2=\"-58\" y2=\"-16\"/></g></g><g transform=\"translate(500,1500) rotate(-24) scale(0.94)\"><path d=\"M0,-122 C10,-104 14,-90 12,-76 L-12,-76 C-14,-90 -10,-104 0,-122 Z\" fill=\"#5C361E\" stroke=\"#4A3222\" stroke-width=\"4.5\"/><path d=\"M-76,-22 L76,-22 C78,48 48,108 0,132 C-48,108 -78,48 -76,-22 Z\" fill=\"url(#wd_acorn_nut)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M-42,6 C-42,46 -26,82 -8,102\" fill=\"none\" stroke=\"#F4CFA4\" stroke-width=\"9\" stroke-linecap=\"round\" opacity=\"0.58\"/><path d=\"M-92,-16 C-92,-68 -50,-92 0,-92 C50,-92 92,-68 92,-16 C42,0 -42,0 -92,-16 Z\" fill=\"#6E4022\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g stroke=\"#4A2A15\" stroke-width=\"3.5\"><line x1=\"-54\" y1=\"-74\" x2=\"-18\" y2=\"-12\"/><line x1=\"-18\" y1=\"-88\" x2=\"22\" y2=\"-10\"/><line x1=\"22\" y1=\"-84\" x2=\"58\" y2=\"-16\"/><line x1=\"54\" y1=\"-74\" x2=\"18\" y2=\"-12\"/><line x1=\"18\" y1=\"-88\" x2=\"-22\" y2=\"-10\"/><line x1=\"-22\" y1=\"-84\" x2=\"-58\" y2=\"-16\"/></g></g><g transform=\"translate(2500,1500) rotate(24) scale(1.02)\"><path d=\"M0,-122 C10,-104 14,-90 12,-76 L-12,-76 C-14,-90 -10,-104 0,-122 Z\" fill=\"#5C361E\" stroke=\"#4A3222\" stroke-width=\"4.5\"/><path d=\"M-76,-22 L76,-22 C78,48 48,108 0,132 C-48,108 -78,48 -76,-22 Z\" fill=\"url(#wd_acorn_nut)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M-42,6 C-42,46 -26,82 -8,102\" fill=\"none\" stroke=\"#F4CFA4\" stroke-width=\"9\" stroke-linecap=\"round\" opacity=\"0.58\"/><path d=\"M-92,-16 C-92,-68 -50,-92 0,-92 C50,-92 92,-68 92,-16 C42,0 -42,0 -92,-16 Z\" fill=\"#6E4022\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g stroke=\"#4A2A15\" stroke-width=\"3.5\"><line x1=\"-54\" y1=\"-74\" x2=\"-18\" y2=\"-12\"/><line x1=\"-18\" y1=\"-88\" x2=\"22\" y2=\"-10\"/><line x1=\"22\" y1=\"-84\" x2=\"58\" y2=\"-16\"/><line x1=\"54\" y1=\"-74\" x2=\"18\" y2=\"-12\"/><line x1=\"18\" y1=\"-88\" x2=\"-22\" y2=\"-10\"/><line x1=\"-22\" y1=\"-84\" x2=\"-58\" y2=\"-16\"/></g></g><g transform=\"translate(1500,2500) rotate(-18)\"><path d=\"M0,-122 C10,-104 14,-90 12,-76 L-12,-76 C-14,-90 -10,-104 0,-122 Z\" fill=\"#5C361E\" stroke=\"#4A3222\" stroke-width=\"4.5\"/><path d=\"M-76,-22 L76,-22 C78,48 48,108 0,132 C-48,108 -78,48 -76,-22 Z\" fill=\"url(#wd_acorn_nut)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M-42,6 C-42,46 -26,82 -8,102\" fill=\"none\" stroke=\"#F4CFA4\" stroke-width=\"9\" stroke-linecap=\"round\" opacity=\"0.58\"/><path d=\"M-92,-16 C-92,-68 -50,-92 0,-92 C50,-92 92,-68 92,-16 C42,0 -42,0 -92,-16 Z\" fill=\"#6E4022\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g stroke=\"#4A2A15\" stroke-width=\"3.5\"><line x1=\"-54\" y1=\"-74\" x2=\"-18\" y2=\"-12\"/><line x1=\"-18\" y1=\"-88\" x2=\"22\" y2=\"-10\"/><line x1=\"22\" y1=\"-84\" x2=\"58\" y2=\"-16\"/><line x1=\"54\" y1=\"-74\" x2=\"18\" y2=\"-12\"/><line x1=\"18\" y1=\"-88\" x2=\"-22\" y2=\"-10\"/><line x1=\"-22\" y1=\"-84\" x2=\"-58\" y2=\"-16\"/></g></g><g transform=\"translate(3500,2500) rotate(20) scale(0.96)\"><path d=\"M0,-122 C10,-104 14,-90 12,-76 L-12,-76 C-14,-90 -10,-104 0,-122 Z\" fill=\"#5C361E\" stroke=\"#4A3222\" stroke-width=\"4.5\"/><path d=\"M-76,-22 L76,-22 C78,48 48,108 0,132 C-48,108 -78,48 -76,-22 Z\" fill=\"url(#wd_acorn_nut)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M-42,6 C-42,46 -26,82 -8,102\" fill=\"none\" stroke=\"#F4CFA4\" stroke-width=\"9\" stroke-linecap=\"round\" opacity=\"0.58\"/><path d=\"M-92,-16 C-92,-68 -50,-92 0,-92 C50,-92 92,-68 92,-16 C42,0 -42,0 -92,-16 Z\" fill=\"#6E4022\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g stroke=\"#4A2A15\" stroke-width=\"3.5\"><line x1=\"-54\" y1=\"-74\" x2=\"-18\" y2=\"-12\"/><line x1=\"-18\" y1=\"-88\" x2=\"22\" y2=\"-10\"/><line x1=\"22\" y1=\"-84\" x2=\"58\" y2=\"-16\"/><line x1=\"54\" y1=\"-74\" x2=\"18\" y2=\"-12\"/><line x1=\"18\" y1=\"-88\" x2=\"-22\" y2=\"-10\"/><line x1=\"-22\" y1=\"-84\" x2=\"-58\" y2=\"-16\"/></g></g><g transform=\"translate(500,3500) rotate(18) scale(1.02)\"><path d=\"M0,-122 C10,-104 14,-90 12,-76 L-12,-76 C-14,-90 -10,-104 0,-122 Z\" fill=\"#5C361E\" stroke=\"#4A3222\" stroke-width=\"4.5\"/><path d=\"M-76,-22 L76,-22 C78,48 48,108 0,132 C-48,108 -78,48 -76,-22 Z\" fill=\"url(#wd_acorn_nut)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M-42,6 C-42,46 -26,82 -8,102\" fill=\"none\" stroke=\"#F4CFA4\" stroke-width=\"9\" stroke-linecap=\"round\" opacity=\"0.58\"/><path d=\"M-92,-16 C-92,-68 -50,-92 0,-92 C50,-92 92,-68 92,-16 C42,0 -42,0 -92,-16 Z\" fill=\"#6E4022\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g stroke=\"#4A2A15\" stroke-width=\"3.5\"><line x1=\"-54\" y1=\"-74\" x2=\"-18\" y2=\"-12\"/><line x1=\"-18\" y1=\"-88\" x2=\"22\" y2=\"-10\"/><line x1=\"22\" y1=\"-84\" x2=\"58\" y2=\"-16\"/><line x1=\"54\" y1=\"-74\" x2=\"18\" y2=\"-12\"/><line x1=\"18\" y1=\"-88\" x2=\"-22\" y2=\"-10\"/><line x1=\"-22\" y1=\"-84\" x2=\"-58\" y2=\"-16\"/></g></g><g transform=\"translate(2500,3500) rotate(-22) scale(0.95)\"><path d=\"M0,-122 C10,-104 14,-90 12,-76 L-12,-76 C-14,-90 -10,-104 0,-122 Z\" fill=\"#5C361E\" stroke=\"#4A3222\" stroke-width=\"4.5\"/><path d=\"M-76,-22 L76,-22 C78,48 48,108 0,132 C-48,108 -78,48 -76,-22 Z\" fill=\"url(#wd_acorn_nut)\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M-42,6 C-42,46 -26,82 -8,102\" fill=\"none\" stroke=\"#F4CFA4\" stroke-width=\"9\" stroke-linecap=\"round\" opacity=\"0.58\"/><path d=\"M-92,-16 C-92,-68 -50,-92 0,-92 C50,-92 92,-68 92,-16 C42,0 -42,0 -92,-16 Z\" fill=\"#6E4022\" stroke=\"#4A3222\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g stroke=\"#4A2A15\" stroke-width=\"3.5\"><line x1=\"-54\" y1=\"-74\" x2=\"-18\" y2=\"-12\"/><line x1=\"-18\" y1=\"-88\" x2=\"22\" y2=\"-10\"/><line x1=\"22\" y1=\"-84\" x2=\"58\" y2=\"-16\"/><line x1=\"54\" y1=\"-74\" x2=\"18\" y2=\"-12\"/><line x1=\"18\" y1=\"-88\" x2=\"-22\" y2=\"-10\"/><line x1=\"-22\" y1=\"-84\" x2=\"-58\" y2=\"-16\"/></g></g></g><g id=\"Edge_Wrapped_Woodland_Clipped\" clip-path=\"url(#wd_tile_clip)\" data-name=\"Edge Wrapped Woodland Clipped\"><g transform=\"translate(0,0)\"><path d=\"M-34,-12 L34,-12 L44,112 C44,128 24,138 0,138 C-24,138 -44,128 -44,112 Z\" fill=\"url(#wd_stem_ivory)\" stroke=\"#4A3222\" stroke-width=\"5.5\"/><path d=\"M-128,-8 C-124,-98 -64,-146 0,-146 C64,-146 124,-98 128,-8 C70,12 -70,12 -128,-8 Z\" fill=\"url(#wd_red_cap)\" stroke=\"#4A3222\" stroke-width=\"5.5\"/><circle cx=\"-54\" cy=\"-50\" r=\"16\" fill=\"#FFFDF8\"/><circle cx=\"14\" cy=\"-92\" r=\"18\" fill=\"#FFFDF8\"/><circle cx=\"68\" cy=\"-38\" r=\"14\" fill=\"#FFFDF8\"/></g><g transform=\"translate(4000,0)\"><path d=\"M-34,-12 L34,-12 L44,112 C44,128 24,138 0,138 C-24,138 -44,128 -44,112 Z\" fill=\"url(#wd_stem_ivory)\" stroke=\"#4A3222\" stroke-width=\"5.5\"/><path d=\"M-128,-8 C-124,-98 -64,-146 0,-146 C64,-146 124,-98 128,-8 C70,12 -70,12 -128,-8 Z\" fill=\"url(#wd_red_cap)\" stroke=\"#4A3222\" stroke-width=\"5.5\"/><circle cx=\"-54\" cy=\"-50\" r=\"16\" fill=\"#FFFDF8\"/><circle cx=\"14\" cy=\"-92\" r=\"18\" fill=\"#FFFDF8\"/><circle cx=\"68\" cy=\"-38\" r=\"14\" fill=\"#FFFDF8\"/></g><g transform=\"translate(0,4000)\"><path d=\"M-34,-12 L34,-12 L44,112 C44,128 24,138 0,138 C-24,138 -44,128 -44,112 Z\" fill=\"url(#wd_stem_ivory)\" stroke=\"#4A3222\" stroke-width=\"5.5\"/><path d=\"M-128,-8 C-124,-98 -64,-146 0,-146 C64,-146 124,-98 128,-8 C70,12 -70,12 -128,-8 Z\" fill=\"url(#wd_red_cap)\" stroke=\"#4A3222\" stroke-width=\"5.5\"/><circle cx=\"-54\" cy=\"-50\" r=\"16\" fill=\"#FFFDF8\"/><circle cx=\"14\" cy=\"-92\" r=\"18\" fill=\"#FFFDF8\"/><circle cx=\"68\" cy=\"-38\" r=\"14\" fill=\"#FFFDF8\"/></g><g transform=\"translate(4000,4000)\"><path d=\"M-34,-12 L34,-12 L44,112 C44,128 24,138 0,138 C-24,138 -44,128 -44,112 Z\" fill=\"url(#wd_stem_ivory)\" stroke=\"#4A3222\" stroke-width=\"5.5\"/><path d=\"M-128,-8 C-124,-98 -64,-146 0,-146 C64,-146 124,-98 128,-8 C70,12 -70,12 -128,-8 Z\" fill=\"url(#wd_red_cap)\" stroke=\"#4A3222\" stroke-width=\"5.5\"/><circle cx=\"-54\" cy=\"-50\" r=\"16\" fill=\"#FFFDF8\"/><circle cx=\"14\" cy=\"-92\" r=\"18\" fill=\"#FFFDF8\"/><circle cx=\"68\" cy=\"-38\" r=\"14\" fill=\"#FFFDF8\"/></g><g transform=\"translate(2000,0)\"><path d=\"M-74,-20 L74,-20 C76,46 46,104 0,126 C-46,104 -76,46 -74,-20 Z\" fill=\"url(#wd_acorn_nut)\" stroke=\"#4A3222\" stroke-width=\"5.5\"/><path d=\"M-88,-16 C-88,-66 -48,-88 0,-88 C48,-88 88,-66 88,-16 C40,0 -40,0 -88,-16 Z\" fill=\"#6E4022\" stroke=\"#4A3222\" stroke-width=\"5.5\"/></g><g transform=\"translate(2000,4000)\"><path d=\"M-74,-20 L74,-20 C76,46 46,104 0,126 C-46,104 -76,46 -74,-20 Z\" fill=\"url(#wd_acorn_nut)\" stroke=\"#4A3222\" stroke-width=\"5.5\"/><path d=\"M-88,-16 C-88,-66 -48,-88 0,-88 C48,-88 88,-66 88,-16 C40,0 -40,0 -88,-16 Z\" fill=\"#6E4022\" stroke=\"#4A3222\" stroke-width=\"5.5\"/></g><g transform=\"translate(0,2000)\"><path d=\"M0,-138 C32,-138 44,-104 34,-82 C62,-96 98,-72 86,-36 C78,-14 54,-8 44,-2 C84,0 104,36 80,68 C62,92 26,86 14,98 L14,132 L-14,132 L-14,98 C-26,86 -62,92 -80,68 C-104,36 -84,0 -44,-2 C-54,-8 -78,-14 -86,-36 C-98,-72 -62,-96 -34,-82 C-44,-104 -32,-138 0,-138 Z\" fill=\"url(#wd_oak_leaf)\" stroke=\"#254832\" stroke-width=\"5\"/></g><g transform=\"translate(4000,2000)\"><path d=\"M0,-138 C32,-138 44,-104 34,-82 C62,-96 98,-72 86,-36 C78,-14 54,-8 44,-2 C84,0 104,36 80,68 C62,92 26,86 14,98 L14,132 L-14,132 L-14,98 C-26,86 -62,92 -80,68 C-104,36 -84,0 -44,-2 C-54,-8 -78,-14 -86,-36 C-98,-72 -62,-96 -34,-82 C-44,-104 -32,-138 0,-138 Z\" fill=\"url(#wd_oak_leaf)\" stroke=\"#254832\" stroke-width=\"5\"/></g></g></g><g id=\"FG_Oak_Leaves_Pine_Sprigs_And_Berries\" data-name=\"FG_Oak_Leaves_Pine_Sprigs_And_Berries\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"1997.01\" data-vm-oy=\"1767.17\"><g id=\"Forest_Oak_Leaves\" data-name=\"Forest Oak Leaves\"><g transform=\"translate(1000,1000) rotate(24)\"><path d=\"M0,-132 C30,-132 42,-98 32,-78 C58,-92 92,-68 82,-34 C74,-12 52,-6 42,0 C80,2 98,36 76,66 C58,88 24,82 12,94 L12,126 L-12,126 L-12,94 C-24,82 -58,88 -76,66 C-98,36 -80,2 -42,0 C-52,-6 -74,-12 -82,-34 C-92,-68 -58,-92 -32,-78 C-42,-98 -30,-132 0,-132 Z\" fill=\"url(#wd_oak_leaf)\" stroke=\"#254832\" stroke-width=\"5\" stroke-linejoin=\"round\"/><line x1=\"0\" y1=\"114\" x2=\"0\" y2=\"-106\" stroke=\"#A6D1B0\" stroke-width=\"5.5\" stroke-linecap=\"round\"/></g><g transform=\"translate(3000,1000) rotate(-22)\"><path d=\"M0,-132 C30,-132 42,-98 32,-78 C58,-92 92,-68 82,-34 C74,-12 52,-6 42,0 C80,2 98,36 76,66 C58,88 24,82 12,94 L12,126 L-12,126 L-12,94 C-24,82 -58,88 -76,66 C-98,36 -80,2 -42,0 C-52,-6 -74,-12 -82,-34 C-92,-68 -58,-92 -32,-78 C-42,-98 -30,-132 0,-132 Z\" fill=\"url(#wd_gold_leaf)\" stroke=\"#7D4C0E\" stroke-width=\"5\" stroke-linejoin=\"round\"/><line x1=\"0\" y1=\"114\" x2=\"0\" y2=\"-106\" stroke=\"#FEF08A\" stroke-width=\"5.5\" stroke-linecap=\"round\"/></g><g transform=\"translate(2000,2000) rotate(18)\"><path d=\"M0,-132 C30,-132 42,-98 32,-78 C58,-92 92,-68 82,-34 C74,-12 52,-6 42,0 C80,2 98,36 76,66 C58,88 24,82 12,94 L12,126 L-12,126 L-12,94 C-24,82 -58,88 -76,66 C-98,36 -80,2 -42,0 C-52,-6 -74,-12 -82,-34 C-92,-68 -58,-92 -32,-78 C-42,-98 -30,-132 0,-132 Z\" fill=\"url(#wd_oak_leaf)\" stroke=\"#254832\" stroke-width=\"5\" stroke-linejoin=\"round\"/><line x1=\"0\" y1=\"114\" x2=\"0\" y2=\"-106\" stroke=\"#A6D1B0\" stroke-width=\"5.5\" stroke-linecap=\"round\"/></g><g transform=\"translate(1000,3000) rotate(-26)\"><path d=\"M0,-132 C30,-132 42,-98 32,-78 C58,-92 92,-68 82,-34 C74,-12 52,-6 42,0 C80,2 98,36 76,66 C58,88 24,82 12,94 L12,126 L-12,126 L-12,94 C-24,82 -58,88 -76,66 C-98,36 -80,2 -42,0 C-52,-6 -74,-12 -82,-34 C-92,-68 -58,-92 -32,-78 C-42,-98 -30,-132 0,-132 Z\" fill=\"url(#wd_gold_leaf)\" stroke=\"#7D4C0E\" stroke-width=\"5\" stroke-linejoin=\"round\"/><line x1=\"0\" y1=\"114\" x2=\"0\" y2=\"-106\" stroke=\"#FEF08A\" stroke-width=\"5.5\" stroke-linecap=\"round\"/></g><g transform=\"translate(3000,3000) rotate(22)\"><path d=\"M0,-132 C30,-132 42,-98 32,-78 C58,-92 92,-68 82,-34 C74,-12 52,-6 42,0 C80,2 98,36 76,66 C58,88 24,82 12,94 L12,126 L-12,126 L-12,94 C-24,82 -58,88 -76,66 C-98,36 -80,2 -42,0 C-52,-6 -74,-12 -82,-34 C-92,-68 -58,-92 -32,-78 C-42,-98 -30,-132 0,-132 Z\" fill=\"url(#wd_oak_leaf)\" stroke=\"#254832\" stroke-width=\"5\" stroke-linejoin=\"round\"/><line x1=\"0\" y1=\"114\" x2=\"0\" y2=\"-106\" stroke=\"#A6D1B0\" stroke-width=\"5.5\" stroke-linecap=\"round\"/></g></g><g id=\"Woodland_Berry_Sprigs_And_Pine\" data-name=\"Woodland Berry Sprigs And Pine\"><g transform=\"translate(2000,1000) rotate(-18)\"><path d=\"M0,104 L0,-96 M0,26 L-44,-14 M0,-14 L44,-54\" fill=\"none\" stroke=\"#4A3222\" stroke-width=\"8\" stroke-linecap=\"round\"/><g fill=\"#C84632\" stroke=\"#4A3222\" stroke-width=\"4\"><circle cx=\"0\" cy=\"-98\" r=\"24\"/><circle cx=\"-48\" cy=\"-18\" r=\"22\"/><circle cx=\"48\" cy=\"-58\" r=\"22\"/></g></g><g transform=\"translate(1000,2000) rotate(20)\"><path d=\"M0,104 L0,-96 M0,26 L-44,-14 M0,-14 L44,-54\" fill=\"none\" stroke=\"#4A3222\" stroke-width=\"8\" stroke-linecap=\"round\"/><g fill=\"#D99B2B\" stroke=\"#4A3222\" stroke-width=\"4\"><circle cx=\"0\" cy=\"-98\" r=\"24\"/><circle cx=\"-48\" cy=\"-18\" r=\"22\"/><circle cx=\"48\" cy=\"-58\" r=\"22\"/></g></g><g transform=\"translate(3000,2000) rotate(-20)\"><path d=\"M0,104 L0,-96 M0,26 L-44,-14 M0,-14 L44,-54\" fill=\"none\" stroke=\"#4A3222\" stroke-width=\"8\" stroke-linecap=\"round\"/><g fill=\"#C84632\" stroke=\"#4A3222\" stroke-width=\"4\"><circle cx=\"0\" cy=\"-98\" r=\"24\"/><circle cx=\"-48\" cy=\"-18\" r=\"22\"/><circle cx=\"48\" cy=\"-58\" r=\"22\"/></g></g><g transform=\"translate(2000,3000) rotate(18)\"><path d=\"M0,104 L0,-96 M0,26 L-44,-14 M0,-14 L44,-54\" fill=\"none\" stroke=\"#4A3222\" stroke-width=\"8\" stroke-linecap=\"round\"/><g fill=\"#D99B2B\" stroke=\"#4A3222\" stroke-width=\"4\"><circle cx=\"0\" cy=\"-98\" r=\"24\"/><circle cx=\"-48\" cy=\"-18\" r=\"22\"/><circle cx=\"48\" cy=\"-58\" r=\"22\"/></g></g><g fill=\"none\" stroke=\"#3F7050\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><g transform=\"translate(1000,500) rotate(-14)\"><path d=\"M0,108 L0,-108 M0,48 L-48,8 M0,48 L48,8 M0,0 L-44,-40 M0,0 L44,-40 M0,-48 L-34,-82 M0,-48 L34,-82\"/></g><g transform=\"translate(3000,500) rotate(14)\"><path d=\"M0,108 L0,-108 M0,48 L-48,8 M0,48 L48,8 M0,0 L-44,-40 M0,0 L44,-40 M0,-48 L-34,-82 M0,-48 L34,-82\"/></g><g transform=\"translate(1000,2500) rotate(12)\"><path d=\"M0,108 L0,-108 M0,48 L-48,8 M0,48 L48,8 M0,0 L-44,-40 M0,0 L44,-40 M0,-48 L-34,-82 M0,-48 L34,-82\"/></g><g transform=\"translate(3000,2500) rotate(-12)\"><path d=\"M0,108 L0,-108 M0,48 L-48,8 M0,48 L48,8 M0,0 L-44,-40 M0,0 L44,-40 M0,-48 L-34,-82 M0,-48 L34,-82\"/></g></g></g></g></svg>",
+  "totalSvgChars": 24711,
+  "svgTruncated": false
+}

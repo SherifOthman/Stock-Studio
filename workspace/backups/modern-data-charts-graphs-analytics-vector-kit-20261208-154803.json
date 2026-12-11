@@ -1,0 +1,1132 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:48:03.477Z",
+  "project": {
+    "id": "doc_mx8yfjq5_8tuc",
+    "name": "Modern_Data_Charts_Graphs_Analytics_Vector_Kit",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F4F7FB",
+    "isPattern": false,
+    "updatedAt": 1796387167779,
+    "updatedAtIso": "2026-12-04T12:26:07.779Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 16,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Row1_Core_Analytics_Charts",
+        "name": "Hero_Row1_Core_Analytics_Charts",
+        "childCount": 4
+      },
+      {
+        "id": "Hero_Row2_Financial_Performance_Charts",
+        "name": "Hero_Row2_Financial_Performance_Charts",
+        "childCount": 4
+      }
+    ],
+    "dominantColors": [
+      "#E2E8F0",
+      "#FFFFFF",
+      "#10B981",
+      "#94A3B8",
+      "#2563EB",
+      "#0F172A",
+      "#E11D48",
+      "#334155"
+    ],
+    "svgCharLength": 19569
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F4F7FB"
+  },
+  "layerCount": 16,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#F4F7FB",
+        "#E5EDF7"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "Hero_Row1_Core_Analytics_Charts",
+      "name": "Hero_Row1_Core_Analytics_Charts",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Chart_01_Area_Spline",
+        "Chart_02_Stacked_Column_Bars",
+        "Chart_03_Multi_Donut_KPI",
+        "Chart_04_Radar_Spider_Web"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2696,
+        "originY": 841
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#0F172A",
+        "#94A3B8",
+        "#2563EB",
+        "#CBD5E1",
+        "#14B8A6",
+        "#0D9488",
+        "#93C5FD",
+        "#C7D2FE",
+        "#99F6E4",
+        "#FDE68A",
+        "#E11D48",
+        "#10B981",
+        "#F59E0B",
+        "#6366F1",
+        "#F8FAFC",
+        "#334155",
+        "#3B82F6",
+        "#F43F5E",
+        "#D5E0F0",
+        "#C1CFE4",
+        "#EFF6FF",
+        "#F0FDFA",
+        "#1D4ED8",
+        "#818CF8",
+        "#4338CA",
+        "#2DD4BF",
+        "#FBBF24",
+        "#D97706"
+      ],
+      "elementCount": 108
+    },
+    {
+      "id": "Chart_01_Area_Spline",
+      "name": "Chart 01 Area Spline",
+      "parentId": "Hero_Row1_Core_Analytics_Charts",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 220,
+        "y": 220,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#0F172A",
+        "#94A3B8",
+        "#2563EB",
+        "#CBD5E1",
+        "#14B8A6",
+        "#0D9488",
+        "#D5E0F0",
+        "#C1CFE4",
+        "#93C5FD",
+        "#EFF6FF",
+        "#99F6E4",
+        "#F0FDFA"
+      ],
+      "elementCount": 28
+    },
+    {
+      "id": "Chart_02_Stacked_Column_Bars",
+      "name": "Chart 02 Stacked Column Bars",
+      "parentId": "Hero_Row1_Core_Analytics_Charts",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 1478,
+        "y": 220,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#0F172A",
+        "#94A3B8",
+        "#93C5FD",
+        "#C7D2FE",
+        "#99F6E4",
+        "#FDE68A",
+        "#E11D48",
+        "#CBD5E1",
+        "#D5E0F0",
+        "#C1CFE4",
+        "#3B82F6",
+        "#1D4ED8",
+        "#818CF8",
+        "#4338CA",
+        "#2DD4BF",
+        "#0D9488",
+        "#FBBF24",
+        "#D97706"
+      ],
+      "elementCount": 29
+    },
+    {
+      "id": "Chart_03_Multi_Donut_KPI",
+      "name": "Chart 03 Multi Donut KPI",
+      "parentId": "Hero_Row1_Core_Analytics_Charts",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Donut_Legend_Grid"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2736,
+        "y": 220,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#0F172A",
+        "#94A3B8",
+        "#2563EB",
+        "#10B981",
+        "#F59E0B",
+        "#6366F1",
+        "#F8FAFC",
+        "#334155",
+        "#D5E0F0",
+        "#C1CFE4"
+      ],
+      "elementCount": 24
+    },
+    {
+      "id": "Donut_Legend_Grid",
+      "name": "Donut Legend Grid",
+      "parentId": "Chart_03_Multi_Donut_KPI",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F8FAFC",
+        "#E2E8F0",
+        "#2563EB",
+        "#334155",
+        "#10B981",
+        "#F59E0B",
+        "#6366F1"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Chart_04_Radar_Spider_Web",
+      "name": "Chart 04 Radar Spider Web",
+      "parentId": "Hero_Row1_Core_Analytics_Charts",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3994,
+        "y": 220,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#0F172A",
+        "#94A3B8",
+        "#CBD5E1",
+        "#3B82F6",
+        "#2563EB",
+        "#F43F5E",
+        "#E11D48",
+        "#D5E0F0",
+        "#C1CFE4"
+      ],
+      "elementCount": 27
+    },
+    {
+      "id": "Hero_Row2_Financial_Performance_Charts",
+      "name": "Hero_Row2_Financial_Performance_Charts",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Chart_05_Speedometer_KPI_Gauge",
+        "Chart_06_Horizontal_Progress_Bars",
+        "Chart_07_Bubble_Scatter_Plot",
+        "Chart_08_Financial_Candlestick"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2696,
+        "originY": 2161
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#0F172A",
+        "#94A3B8",
+        "#FB7185",
+        "#FBBF24",
+        "#34D399",
+        "#0D9488",
+        "#CBD5E1",
+        "#F8FAFC",
+        "#CCFBF1",
+        "#334155",
+        "#2563EB",
+        "#EFF6FF",
+        "#F0FDFA",
+        "#4F46E5",
+        "#EEF2FF",
+        "#D97706",
+        "#FFFBEB",
+        "#E11D48",
+        "#FFF1F2",
+        "#64748B",
+        "#3B82F6",
+        "#10B981",
+        "#6366F1",
+        "#F59E0B",
+        "#14B8A6",
+        "#DCFCE7",
+        "#16A34A",
+        "#D5E0F0",
+        "#C1CFE4",
+        "#1D4ED8",
+        "#2DD4BF",
+        "#818CF8",
+        "#4338CA"
+      ],
+      "elementCount": 105
+    },
+    {
+      "id": "Chart_05_Speedometer_KPI_Gauge",
+      "name": "Chart 05 Speedometer KPI Gauge",
+      "parentId": "Hero_Row2_Financial_Performance_Charts",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 220,
+        "y": 1540,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#0F172A",
+        "#94A3B8",
+        "#FB7185",
+        "#FBBF24",
+        "#34D399",
+        "#0D9488",
+        "#CBD5E1",
+        "#F8FAFC",
+        "#CCFBF1",
+        "#D5E0F0",
+        "#C1CFE4"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Chart_06_Horizontal_Progress_Bars",
+      "name": "Chart 06 Horizontal Progress Bars",
+      "parentId": "Hero_Row2_Financial_Performance_Charts",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Ranked_Bar_Rows"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 1478,
+        "y": 1540,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#0F172A",
+        "#94A3B8",
+        "#334155",
+        "#2563EB",
+        "#EFF6FF",
+        "#0D9488",
+        "#F0FDFA",
+        "#4F46E5",
+        "#EEF2FF",
+        "#D97706",
+        "#FFFBEB",
+        "#E11D48",
+        "#FFF1F2",
+        "#D5E0F0",
+        "#C1CFE4",
+        "#3B82F6",
+        "#1D4ED8",
+        "#2DD4BF",
+        "#818CF8",
+        "#4338CA",
+        "#FBBF24"
+      ],
+      "elementCount": 24
+    },
+    {
+      "id": "Ranked_Bar_Rows",
+      "name": "Ranked Bar Rows",
+      "parentId": "Chart_06_Horizontal_Progress_Bars",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#334155",
+        "#2563EB",
+        "#EFF6FF",
+        "#0D9488",
+        "#F0FDFA",
+        "#4F46E5",
+        "#EEF2FF",
+        "#D97706",
+        "#FFFBEB",
+        "#E11D48",
+        "#FFF1F2",
+        "#3B82F6",
+        "#1D4ED8",
+        "#2DD4BF",
+        "#818CF8",
+        "#4338CA",
+        "#FBBF24"
+      ],
+      "elementCount": 20
+    },
+    {
+      "id": "Chart_07_Bubble_Scatter_Plot",
+      "name": "Chart 07 Bubble Scatter Plot",
+      "parentId": "Hero_Row2_Financial_Performance_Charts",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Scatter_Data_Bubbles"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2736,
+        "y": 1540,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#0F172A",
+        "#94A3B8",
+        "#64748B",
+        "#3B82F6",
+        "#10B981",
+        "#6366F1",
+        "#2563EB",
+        "#F59E0B",
+        "#14B8A6",
+        "#E11D48",
+        "#CBD5E1",
+        "#D5E0F0",
+        "#C1CFE4"
+      ],
+      "elementCount": 25
+    },
+    {
+      "id": "Scatter_Data_Bubbles",
+      "name": "Scatter Data Bubbles",
+      "parentId": "Chart_07_Bubble_Scatter_Plot",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#3B82F6",
+        "#10B981",
+        "#6366F1",
+        "#2563EB",
+        "#F59E0B",
+        "#14B8A6",
+        "#E11D48"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Chart_08_Financial_Candlestick",
+      "name": "Chart 08 Financial Candlestick",
+      "parentId": "Hero_Row2_Financial_Performance_Charts",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Volume_Bars_Base",
+        "Candlestick_Series"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3994,
+        "y": 1540,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E2E8F0",
+        "#0F172A",
+        "#94A3B8",
+        "#DCFCE7",
+        "#16A34A",
+        "#10B981",
+        "#E11D48",
+        "#2563EB",
+        "#D5E0F0",
+        "#C1CFE4"
+      ],
+      "elementCount": 39
+    },
+    {
+      "id": "Volume_Bars_Base",
+      "name": "Volume Bars Base",
+      "parentId": "Chart_08_Financial_Candlestick",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E2E8F0"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Candlestick_Series",
+      "name": "Candlestick Series",
+      "parentId": "Chart_08_Financial_Candlestick",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#10B981",
+        "#E11D48"
+      ],
+      "elementCount": 18
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row1_Core_Analytics_Charts",
+      "name": "Hero_Row1_Core_Analytics_Charts",
+      "x": 220,
+      "y": 220,
+      "width": 4952,
+      "height": 1242,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Chart_01_Area_Spline",
+      "name": "Chart 01 Area Spline",
+      "x": 220,
+      "y": 220,
+      "width": 1178,
+      "height": 1242,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Chart_02_Stacked_Column_Bars",
+      "name": "Chart 02 Stacked Column Bars",
+      "x": 1478,
+      "y": 220,
+      "width": 1178,
+      "height": 1242,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Chart_03_Multi_Donut_KPI",
+      "name": "Chart 03 Multi Donut KPI",
+      "x": 2736,
+      "y": 220,
+      "width": 1178,
+      "height": 1242,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Donut_Legend_Grid",
+      "name": "Donut Legend Grid",
+      "x": 2846,
+      "y": 1185,
+      "width": 940,
+      "height": 172,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Chart_04_Radar_Spider_Web",
+      "name": "Chart 04 Radar Spider Web",
+      "x": 3994,
+      "y": 220,
+      "width": 1178,
+      "height": 1242,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row2_Financial_Performance_Charts",
+      "name": "Hero_Row2_Financial_Performance_Charts",
+      "x": 220,
+      "y": 1540,
+      "width": 4952,
+      "height": 1242,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Chart_05_Speedometer_KPI_Gauge",
+      "name": "Chart 05 Speedometer KPI Gauge",
+      "x": 220,
+      "y": 1540,
+      "width": 1178,
+      "height": 1242,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Chart_06_Horizontal_Progress_Bars",
+      "name": "Chart 06 Horizontal Progress Bars",
+      "x": 1478,
+      "y": 1540,
+      "width": 1178,
+      "height": 1242,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Ranked_Bar_Rows",
+      "name": "Ranked Bar Rows",
+      "x": 1554,
+      "y": 1805,
+      "width": 1004,
+      "height": 824,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Chart_07_Bubble_Scatter_Plot",
+      "name": "Chart 07 Bubble Scatter Plot",
+      "x": 2736,
+      "y": 1540,
+      "width": 1178,
+      "height": 1242,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Scatter_Data_Bubbles",
+      "name": "Scatter Data Bubbles",
+      "x": 2912,
+      "y": 1833,
+      "width": 861,
+      "height": 641,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Chart_08_Financial_Candlestick",
+      "name": "Chart 08 Financial Candlestick",
+      "x": 3994,
+      "y": 1540,
+      "width": 1178,
+      "height": 1242,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Volume_Bars_Base",
+      "name": "Volume Bars Base",
+      "x": 4126,
+      "y": 2360,
+      "width": 860,
+      "height": 200,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Candlestick_Series",
+      "name": "Candlestick Series",
+      "x": 4124,
+      "y": 1805,
+      "width": 864,
+      "height": 575,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Row1_Core_Analytics_Charts",
+        "x": 220,
+        "y": 220,
+        "width": 4952,
+        "height": 1242,
+        "right": 5172,
+        "bottom": 1462,
+        "cx": 2696,
+        "cy": 841
+      },
+      {
+        "id": "Chart_01_Area_Spline",
+        "x": 220,
+        "y": 220,
+        "width": 1178,
+        "height": 1242,
+        "right": 1398,
+        "bottom": 1462,
+        "cx": 809,
+        "cy": 841
+      },
+      {
+        "id": "Chart_02_Stacked_Column_Bars",
+        "x": 1478,
+        "y": 220,
+        "width": 1178,
+        "height": 1242,
+        "right": 2656,
+        "bottom": 1462,
+        "cx": 2067,
+        "cy": 841
+      },
+      {
+        "id": "Chart_03_Multi_Donut_KPI",
+        "x": 2736,
+        "y": 220,
+        "width": 1178,
+        "height": 1242,
+        "right": 3914,
+        "bottom": 1462,
+        "cx": 3325,
+        "cy": 841
+      },
+      {
+        "id": "Donut_Legend_Grid",
+        "x": 2846,
+        "y": 1185,
+        "width": 940,
+        "height": 172,
+        "right": 3786,
+        "bottom": 1357,
+        "cx": 3316,
+        "cy": 1271
+      },
+      {
+        "id": "Chart_04_Radar_Spider_Web",
+        "x": 3994,
+        "y": 220,
+        "width": 1178,
+        "height": 1242,
+        "right": 5172,
+        "bottom": 1462,
+        "cx": 4583,
+        "cy": 841
+      },
+      {
+        "id": "Hero_Row2_Financial_Performance_Charts",
+        "x": 220,
+        "y": 1540,
+        "width": 4952,
+        "height": 1242,
+        "right": 5172,
+        "bottom": 2782,
+        "cx": 2696,
+        "cy": 2161
+      },
+      {
+        "id": "Chart_05_Speedometer_KPI_Gauge",
+        "x": 220,
+        "y": 1540,
+        "width": 1178,
+        "height": 1242,
+        "right": 1398,
+        "bottom": 2782,
+        "cx": 809,
+        "cy": 2161
+      },
+      {
+        "id": "Chart_06_Horizontal_Progress_Bars",
+        "x": 1478,
+        "y": 1540,
+        "width": 1178,
+        "height": 1242,
+        "right": 2656,
+        "bottom": 2782,
+        "cx": 2067,
+        "cy": 2161
+      },
+      {
+        "id": "Ranked_Bar_Rows",
+        "x": 1554,
+        "y": 1805,
+        "width": 1004,
+        "height": 824,
+        "right": 2558,
+        "bottom": 2629,
+        "cx": 2056,
+        "cy": 2217
+      },
+      {
+        "id": "Chart_07_Bubble_Scatter_Plot",
+        "x": 2736,
+        "y": 1540,
+        "width": 1178,
+        "height": 1242,
+        "right": 3914,
+        "bottom": 2782,
+        "cx": 3325,
+        "cy": 2161
+      },
+      {
+        "id": "Scatter_Data_Bubbles",
+        "x": 2912,
+        "y": 1833,
+        "width": 861,
+        "height": 641,
+        "right": 3773,
+        "bottom": 2474,
+        "cx": 3343,
+        "cy": 2154
+      },
+      {
+        "id": "Chart_08_Financial_Candlestick",
+        "x": 3994,
+        "y": 1540,
+        "width": 1178,
+        "height": 1242,
+        "right": 5172,
+        "bottom": 2782,
+        "cx": 4583,
+        "cy": 2161
+      },
+      {
+        "id": "Volume_Bars_Base",
+        "x": 4126,
+        "y": 2360,
+        "width": 860,
+        "height": 200,
+        "right": 4986,
+        "bottom": 2560,
+        "cx": 4556,
+        "cy": 2460
+      },
+      {
+        "id": "Candlestick_Series",
+        "x": 4124,
+        "y": 1805,
+        "width": 864,
+        "height": 575,
+        "right": 4988,
+        "bottom": 2380,
+        "cx": 4556,
+        "cy": 2093
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Chart_04_Radar_Spider_Web",
+        "elementTag": "polygon",
+        "elementIndex": 11,
+        "message": "Banned live transparency (opacity=\"0.28\") on <polygon> in Chart_04_Radar_Spider_Web. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Chart_04_Radar_Spider_Web",
+        "elementTag": "polygon",
+        "elementIndex": 13,
+        "message": "Banned live transparency (opacity=\"0.24\") on <polygon> in Chart_04_Radar_Spider_Web. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Scatter_Data_Bubbles",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.72\") on <circle> in Scatter_Data_Bubbles. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Scatter_Data_Bubbles",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.72\") on <circle> in Scatter_Data_Bubbles. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Scatter_Data_Bubbles",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.72\") on <circle> in Scatter_Data_Bubbles. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Scatter_Data_Bubbles",
+        "elementTag": "circle",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.72\") on <circle> in Scatter_Data_Bubbles. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Scatter_Data_Bubbles",
+        "elementTag": "circle",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.78\") on <circle> in Scatter_Data_Bubbles. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Scatter_Data_Bubbles",
+        "elementTag": "circle",
+        "elementIndex": 5,
+        "message": "Banned live transparency (opacity=\"0.72\") on <circle> in Scatter_Data_Bubbles. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Scatter_Data_Bubbles",
+        "elementTag": "circle",
+        "elementIndex": 6,
+        "message": "Banned live transparency (opacity=\"0.72\") on <circle> in Scatter_Data_Bubbles. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_10",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Scatter_Data_Bubbles",
+        "elementTag": "circle",
+        "elementIndex": 7,
+        "message": "Banned live transparency (opacity=\"0.78\") on <circle> in Scatter_Data_Bubbles. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_11",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Scatter_Data_Bubbles",
+        "elementTag": "circle",
+        "elementIndex": 8,
+        "message": "Banned live transparency (opacity=\"0.72\") on <circle> in Scatter_Data_Bubbles. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "11 critical blockers",
+    "checkedAt": 1796737683422,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 11,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 6,
+    "checkedLayerCount": 16,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 16 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"chr_bg_g\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#F4F7FB\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E5EDF7\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"chr_card_sh\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#D5E0F0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C1CFE4\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"chr_area_blue\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#93C5FD\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EFF6FF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"chr_area_teal\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#99F6E4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F0FDFA\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"chr_bar_blue\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#3B82F6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1D4ED8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"chr_bar_teal\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#2DD4BF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0D9488\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"chr_bar_indigo\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#818CF8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#4338CA\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"chr_bar_amber\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FBBF24\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D97706\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#chr_bg_g)\"/></g>\n<g id=\"Hero_Row1_Core_Analytics_Charts\" data-name=\"Hero_Row1_Core_Analytics_Charts\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2696\" data-vm-oy=\"841\"><g id=\"Chart_01_Area_Spline\" transform=\"translate(220,220)\" data-name=\"Chart 01 Area Spline\"><rect x=\"18\" y=\"22\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"url(#chr_card_sh)\"/><rect x=\"0\" y=\"0\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><rect x=\"76\" y=\"76\" width=\"380\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"76\" y=\"132\" width=\"240\" height=\"16\" rx=\"8\" fill=\"#94A3B8\"/><circle cx=\"964\" cy=\"90\" r=\"12\" fill=\"#2563EB\"/><rect x=\"990\" y=\"82\" width=\"90\" height=\"16\" rx=\"8\" fill=\"#CBD5E1\"/><circle cx=\"964\" cy=\"136\" r=\"12\" fill=\"#14B8A6\"/><rect x=\"990\" y=\"128\" width=\"90\" height=\"16\" rx=\"8\" fill=\"#CBD5E1\"/><g stroke=\"#E2E8F0\" stroke-width=\"3\"><line x1=\"80\" y1=\"300\" x2=\"1080\" y2=\"300\"/><line x1=\"80\" y1=\"480\" x2=\"1080\" y2=\"480\"/><line x1=\"80\" y1=\"660\" x2=\"1080\" y2=\"660\"/><line x1=\"80\" y1=\"840\" x2=\"1080\" y2=\"840\"/><line x1=\"80\" y1=\"1020\" x2=\"1080\" y2=\"1020\" stroke=\"#94A3B8\" stroke-width=\"4\"/></g><path d=\"M90,1020 L90,820 C230,780 310,590 460,620 C610,650 710,360 850,410 C940,445 1010,315 1070,285 L1070,1020 Z\" fill=\"url(#chr_area_blue)\"/><path d=\"M90,1020 L90,910 C240,860 360,790 510,730 C660,670 770,585 920,545 C985,528 1030,490 1070,465 L1070,1020 Z\" fill=\"url(#chr_area_teal)\"/><path d=\"M90,820 C230,780 310,590 460,620 C610,650 710,360 850,410 C940,445 1010,315 1070,285\" fill=\"none\" stroke=\"#2563EB\" stroke-width=\"10\" stroke-linecap=\"round\"/><path d=\"M90,910 C240,860 360,790 510,730 C660,670 770,585 920,545 C985,528 1030,490 1070,465\" fill=\"none\" stroke=\"#0D9488\" stroke-width=\"9\" stroke-linecap=\"round\"/><line x1=\"780\" y1=\"280\" x2=\"780\" y2=\"1020\" stroke=\"#2563EB\" stroke-width=\"4\" stroke-dasharray=\"10 10\"/><circle cx=\"460\" cy=\"620\" r=\"14\" fill=\"#FFFFFF\" stroke=\"#2563EB\" stroke-width=\"7\"/><circle cx=\"780\" cy=\"404\" r=\"18\" fill=\"#2563EB\" stroke=\"#FFFFFF\" stroke-width=\"7\"/><circle cx=\"1070\" cy=\"285\" r=\"14\" fill=\"#FFFFFF\" stroke=\"#2563EB\" stroke-width=\"7\"/><rect x=\"650\" y=\"218\" width=\"260\" height=\"82\" rx=\"20\" fill=\"#0F172A\"/><rect x=\"692\" y=\"248\" width=\"176\" height=\"22\" rx=\"11\" fill=\"#FFFFFF\"/><g fill=\"#CBD5E1\"><rect x=\"90\" y=\"1065\" width=\"90\" height=\"16\" rx=\"8\"/><rect x=\"315\" y=\"1065\" width=\"90\" height=\"16\" rx=\"8\"/><rect x=\"540\" y=\"1065\" width=\"90\" height=\"16\" rx=\"8\"/><rect x=\"765\" y=\"1065\" width=\"90\" height=\"16\" rx=\"8\"/><rect x=\"980\" y=\"1065\" width=\"90\" height=\"16\" rx=\"8\"/></g></g><g id=\"Chart_02_Stacked_Column_Bars\" transform=\"translate(1478,220)\" data-name=\"Chart 02 Stacked Column Bars\"><rect x=\"18\" y=\"22\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"url(#chr_card_sh)\"/><rect x=\"0\" y=\"0\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><rect x=\"76\" y=\"76\" width=\"380\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"76\" y=\"132\" width=\"260\" height=\"16\" rx=\"8\" fill=\"#94A3B8\"/><g stroke=\"#E2E8F0\" stroke-width=\"3\"><line x1=\"80\" y1=\"300\" x2=\"1080\" y2=\"300\"/><line x1=\"80\" y1=\"480\" x2=\"1080\" y2=\"480\"/><line x1=\"80\" y1=\"660\" x2=\"1080\" y2=\"660\"/><line x1=\"80\" y1=\"840\" x2=\"1080\" y2=\"840\"/><line x1=\"80\" y1=\"1020\" x2=\"1080\" y2=\"1020\" stroke=\"#94A3B8\" stroke-width=\"4\"/></g><rect x=\"128\" y=\"660\" width=\"92\" height=\"360\" rx=\"18\" fill=\"url(#chr_bar_blue)\"/><rect x=\"128\" y=\"520\" width=\"92\" height=\"124\" rx=\"18\" fill=\"#93C5FD\"/><rect x=\"284\" y=\"540\" width=\"92\" height=\"480\" rx=\"18\" fill=\"url(#chr_bar_indigo)\"/><rect x=\"284\" y=\"390\" width=\"92\" height=\"134\" rx=\"18\" fill=\"#C7D2FE\"/><rect x=\"440\" y=\"600\" width=\"92\" height=\"420\" rx=\"18\" fill=\"url(#chr_bar_teal)\"/><rect x=\"440\" y=\"450\" width=\"92\" height=\"134\" rx=\"18\" fill=\"#99F6E4\"/><rect x=\"596\" y=\"430\" width=\"92\" height=\"590\" rx=\"18\" fill=\"url(#chr_bar_blue)\"/><rect x=\"596\" y=\"295\" width=\"92\" height=\"119\" rx=\"18\" fill=\"#93C5FD\"/><rect x=\"752\" y=\"520\" width=\"92\" height=\"500\" rx=\"18\" fill=\"url(#chr_bar_amber)\"/><rect x=\"752\" y=\"370\" width=\"92\" height=\"134\" rx=\"18\" fill=\"#FDE68A\"/><rect x=\"908\" y=\"480\" width=\"92\" height=\"540\" rx=\"18\" fill=\"url(#chr_bar_teal)\"/><rect x=\"908\" y=\"325\" width=\"92\" height=\"139\" rx=\"18\" fill=\"#99F6E4\"/><line x1=\"80\" y1=\"420\" x2=\"1080\" y2=\"420\" stroke=\"#E11D48\" stroke-width=\"5\" stroke-dasharray=\"14 12\"/><circle cx=\"1062\" cy=\"420\" r=\"14\" fill=\"#E11D48\"/><g fill=\"#CBD5E1\"><rect x=\"134\" y=\"1065\" width=\"80\" height=\"16\" rx=\"8\"/><rect x=\"290\" y=\"1065\" width=\"80\" height=\"16\" rx=\"8\"/><rect x=\"446\" y=\"1065\" width=\"80\" height=\"16\" rx=\"8\"/><rect x=\"602\" y=\"1065\" width=\"80\" height=\"16\" rx=\"8\"/><rect x=\"758\" y=\"1065\" width=\"80\" height=\"16\" rx=\"8\"/><rect x=\"914\" y=\"1065\" width=\"80\" height=\"16\" rx=\"8\"/></g></g><g id=\"Chart_03_Multi_Donut_KPI\" transform=\"translate(2736,220)\" data-name=\"Chart 03 Multi Donut KPI\"><rect x=\"18\" y=\"22\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"url(#chr_card_sh)\"/><rect x=\"0\" y=\"0\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><rect x=\"76\" y=\"76\" width=\"380\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"76\" y=\"132\" width=\"220\" height=\"16\" rx=\"8\" fill=\"#94A3B8\"/><g transform=\"translate(580,580)\"><circle cx=\"0\" cy=\"0\" r=\"272\" fill=\"none\" stroke=\"#E2E8F0\" stroke-width=\"96\"/><path d=\"M0,-272 A272,272 0 0,1 264,64\" fill=\"none\" stroke=\"#2563EB\" stroke-width=\"96\"/><path d=\"M254,96 A272,272 0 0,1 -52,267\" fill=\"none\" stroke=\"#10B981\" stroke-width=\"96\"/><path d=\"M-84,258 A272,272 0 0,1 -266,-56\" fill=\"none\" stroke=\"#F59E0B\" stroke-width=\"96\"/><path d=\"M-256,-88 A272,272 0 0,1 -24,-271\" fill=\"none\" stroke=\"#6366F1\" stroke-width=\"96\"/><circle cx=\"0\" cy=\"0\" r=\"186\" fill=\"#FFFFFF\"/><rect x=\"-102\" y=\"-36\" width=\"204\" height=\"36\" rx=\"18\" fill=\"#0F172A\"/><rect x=\"-68\" y=\"24\" width=\"136\" height=\"18\" rx=\"9\" fill=\"#94A3B8\"/></g><g id=\"Donut_Legend_Grid\" data-name=\"Donut Legend Grid\"><rect x=\"110\" y=\"965\" width=\"440\" height=\"72\" rx=\"22\" fill=\"#F8FAFC\" stroke=\"#E2E8F0\" stroke-width=\"3\"/><circle cx=\"154\" cy=\"1001\" r=\"16\" fill=\"#2563EB\"/><rect x=\"192\" y=\"991\" width=\"210\" height=\"20\" rx=\"10\" fill=\"#334155\"/><rect x=\"610\" y=\"965\" width=\"440\" height=\"72\" rx=\"22\" fill=\"#F8FAFC\" stroke=\"#E2E8F0\" stroke-width=\"3\"/><circle cx=\"654\" cy=\"1001\" r=\"16\" fill=\"#10B981\"/><rect x=\"692\" y=\"991\" width=\"210\" height=\"20\" rx=\"10\" fill=\"#334155\"/><rect x=\"110\" y=\"1065\" width=\"440\" height=\"72\" rx=\"22\" fill=\"#F8FAFC\" stroke=\"#E2E8F0\" stroke-width=\"3\"/><circle cx=\"154\" cy=\"1101\" r=\"16\" fill=\"#F59E0B\"/><rect x=\"192\" y=\"1091\" width=\"210\" height=\"20\" rx=\"10\" fill=\"#334155\"/><rect x=\"610\" y=\"1065\" width=\"440\" height=\"72\" rx=\"22\" fill=\"#F8FAFC\" stroke=\"#E2E8F0\" stroke-width=\"3\"/><circle cx=\"654\" cy=\"1101\" r=\"16\" fill=\"#6366F1\"/><rect x=\"692\" y=\"1091\" width=\"210\" height=\"20\" rx=\"10\" fill=\"#334155\"/></g></g><g id=\"Chart_04_Radar_Spider_Web\" transform=\"translate(3994,220)\" data-name=\"Chart 04 Radar Spider Web\"><rect x=\"18\" y=\"22\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"url(#chr_card_sh)\"/><rect x=\"0\" y=\"0\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><rect x=\"76\" y=\"76\" width=\"380\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"76\" y=\"132\" width=\"240\" height=\"16\" rx=\"8\" fill=\"#94A3B8\"/><g transform=\"translate(580,670)\"><g fill=\"none\" stroke=\"#CBD5E1\" stroke-width=\"3.5\"><polygon points=\"0,-360 312,-180 312,180 0,360 -312,180 -312,-180\"/><polygon points=\"0,-270 234,-135 234,135 0,270 -234,135 -234,-135\"/><polygon points=\"0,-180 156,-90 156,90 0,180 -156,90 -156,-90\"/><polygon points=\"0,-90 78,-45 78,45 0,90 -78,45 -78,-45\"/><line x1=\"0\" y1=\"-360\" x2=\"0\" y2=\"360\"/><line x1=\"-312\" y1=\"-180\" x2=\"312\" y2=\"180\"/><line x1=\"312\" y1=\"-180\" x2=\"-312\" y2=\"180\"/></g><polygon points=\"0,-310 250,-144 195,112 0,245 -260,150 -190,-110\" fill=\"#3B82F6\" opacity=\"0.28\"/><polygon points=\"0,-310 250,-144 195,112 0,245 -260,150 -190,-110\" fill=\"none\" stroke=\"#2563EB\" stroke-width=\"8\" stroke-linejoin=\"round\"/><polygon points=\"0,-210 170,-98 272,158 0,315 -148,86 -255,-148\" fill=\"#F43F5E\" opacity=\"0.24\"/><polygon points=\"0,-210 170,-98 272,158 0,315 -148,86 -255,-148\" fill=\"none\" stroke=\"#E11D48\" stroke-width=\"8\" stroke-linejoin=\"round\"/><g fill=\"#FFFFFF\" stroke=\"#2563EB\" stroke-width=\"6\"><circle cx=\"0\" cy=\"-310\" r=\"13\"/><circle cx=\"250\" cy=\"-144\" r=\"13\"/><circle cx=\"195\" cy=\"112\" r=\"13\"/><circle cx=\"0\" cy=\"245\" r=\"13\"/><circle cx=\"-260\" cy=\"150\" r=\"13\"/><circle cx=\"-190\" cy=\"-110\" r=\"13\"/></g><g fill=\"#FFFFFF\" stroke=\"#E11D48\" stroke-width=\"6\"><circle cx=\"0\" cy=\"-210\" r=\"12\"/><circle cx=\"170\" cy=\"-98\" r=\"12\"/><circle cx=\"272\" cy=\"158\" r=\"12\"/><circle cx=\"0\" cy=\"315\" r=\"12\"/><circle cx=\"-148\" cy=\"86\" r=\"12\"/><circle cx=\"-255\" cy=\"-148\" r=\"12\"/></g></g></g></g><g id=\"Hero_Row2_Financial_Performance_Charts\" data-name=\"Hero_Row2_Financial_Performance_Charts\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2696\" data-vm-oy=\"2161\"><g id=\"Chart_05_Speedometer_KPI_Gauge\" transform=\"translate(220,1540)\" data-name=\"Chart 05 Speedometer KPI Gauge\"><rect x=\"18\" y=\"22\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"url(#chr_card_sh)\"/><rect x=\"0\" y=\"0\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><rect x=\"76\" y=\"76\" width=\"380\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"76\" y=\"132\" width=\"240\" height=\"16\" rx=\"8\" fill=\"#94A3B8\"/><g transform=\"translate(580,750)\"><path d=\"M-380,0 A380,380 0 0,1 -268,-268\" fill=\"none\" stroke=\"#FB7185\" stroke-width=\"76\" stroke-linecap=\"butt\"/><path d=\"M-246,-290 A380,380 0 0,1 0,-380\" fill=\"none\" stroke=\"#FBBF24\" stroke-width=\"76\" stroke-linecap=\"butt\"/><path d=\"M30,-378 A380,380 0 0,1 268,-268\" fill=\"none\" stroke=\"#34D399\" stroke-width=\"76\" stroke-linecap=\"butt\"/><path d=\"M290,-246 A380,380 0 0,1 380,0\" fill=\"none\" stroke=\"#0D9488\" stroke-width=\"76\" stroke-linecap=\"butt\"/><path d=\"M-310,0 A310,310 0 0,1 310,0\" fill=\"none\" stroke=\"#CBD5E1\" stroke-width=\"4\" stroke-dasharray=\"10 14\"/><g transform=\"rotate(36)\"><polygon points=\"-24,18 0,-325 24,18\" fill=\"#0F172A\"/></g><circle cx=\"0\" cy=\"0\" r=\"56\" fill=\"#0F172A\"/><circle cx=\"0\" cy=\"0\" r=\"24\" fill=\"#FFFFFF\"/></g><rect x=\"200\" y=\"925\" width=\"760\" height=\"190\" rx=\"32\" fill=\"#F8FAFC\" stroke=\"#E2E8F0\" stroke-width=\"3\"/><rect x=\"280\" y=\"982\" width=\"260\" height=\"32\" rx=\"16\" fill=\"#0D9488\"/><rect x=\"280\" y=\"1038\" width=\"460\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"760\" y=\"986\" width=\"140\" height=\"62\" rx=\"31\" fill=\"#CCFBF1\"/><rect x=\"794\" y=\"1008\" width=\"72\" height=\"18\" rx=\"9\" fill=\"#0D9488\"/></g><g id=\"Chart_06_Horizontal_Progress_Bars\" transform=\"translate(1478,1540)\" data-name=\"Chart 06 Horizontal Progress Bars\"><rect x=\"18\" y=\"22\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"url(#chr_card_sh)\"/><rect x=\"0\" y=\"0\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><rect x=\"76\" y=\"76\" width=\"380\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"76\" y=\"132\" width=\"240\" height=\"16\" rx=\"8\" fill=\"#94A3B8\"/><g id=\"Ranked_Bar_Rows\" data-name=\"Ranked Bar Rows\"><rect x=\"76\" y=\"265\" width=\"260\" height=\"22\" rx=\"11\" fill=\"#334155\"/><rect x=\"960\" y=\"265\" width=\"120\" height=\"22\" rx=\"11\" fill=\"#2563EB\"/><rect x=\"76\" y=\"315\" width=\"1004\" height=\"54\" rx=\"27\" fill=\"#EFF6FF\"/><rect x=\"76\" y=\"315\" width=\"880\" height=\"54\" rx=\"27\" fill=\"url(#chr_bar_blue)\"/><rect x=\"76\" y=\"445\" width=\"290\" height=\"22\" rx=\"11\" fill=\"#334155\"/><rect x=\"960\" y=\"445\" width=\"120\" height=\"22\" rx=\"11\" fill=\"#0D9488\"/><rect x=\"76\" y=\"495\" width=\"1004\" height=\"54\" rx=\"27\" fill=\"#F0FDFA\"/><rect x=\"76\" y=\"495\" width=\"740\" height=\"54\" rx=\"27\" fill=\"url(#chr_bar_teal)\"/><rect x=\"76\" y=\"625\" width=\"230\" height=\"22\" rx=\"11\" fill=\"#334155\"/><rect x=\"960\" y=\"625\" width=\"120\" height=\"22\" rx=\"11\" fill=\"#4F46E5\"/><rect x=\"76\" y=\"675\" width=\"1004\" height=\"54\" rx=\"27\" fill=\"#EEF2FF\"/><rect x=\"76\" y=\"675\" width=\"620\" height=\"54\" rx=\"27\" fill=\"url(#chr_bar_indigo)\"/><rect x=\"76\" y=\"805\" width=\"310\" height=\"22\" rx=\"11\" fill=\"#334155\"/><rect x=\"960\" y=\"805\" width=\"120\" height=\"22\" rx=\"11\" fill=\"#D97706\"/><rect x=\"76\" y=\"855\" width=\"1004\" height=\"54\" rx=\"27\" fill=\"#FFFBEB\"/><rect x=\"76\" y=\"855\" width=\"490\" height=\"54\" rx=\"27\" fill=\"url(#chr_bar_amber)\"/><rect x=\"76\" y=\"985\" width=\"250\" height=\"22\" rx=\"11\" fill=\"#334155\"/><rect x=\"960\" y=\"985\" width=\"120\" height=\"22\" rx=\"11\" fill=\"#E11D48\"/><rect x=\"76\" y=\"1035\" width=\"1004\" height=\"54\" rx=\"27\" fill=\"#FFF1F2\"/><rect x=\"76\" y=\"1035\" width=\"340\" height=\"54\" rx=\"27\" fill=\"#E11D48\"/></g></g><g id=\"Chart_07_Bubble_Scatter_Plot\" transform=\"translate(2736,1540)\" data-name=\"Chart 07 Bubble Scatter Plot\"><rect x=\"18\" y=\"22\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"url(#chr_card_sh)\"/><rect x=\"0\" y=\"0\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><rect x=\"76\" y=\"76\" width=\"380\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"76\" y=\"132\" width=\"240\" height=\"16\" rx=\"8\" fill=\"#94A3B8\"/><g stroke=\"#E2E8F0\" stroke-width=\"3\"><line x1=\"90\" y1=\"300\" x2=\"1070\" y2=\"300\"/><line x1=\"90\" y1=\"480\" x2=\"1070\" y2=\"480\"/><line x1=\"90\" y1=\"660\" x2=\"1070\" y2=\"660\"/><line x1=\"90\" y1=\"840\" x2=\"1070\" y2=\"840\"/><line x1=\"90\" y1=\"1020\" x2=\"1070\" y2=\"1020\" stroke=\"#94A3B8\" stroke-width=\"4\"/><line x1=\"90\" y1=\"260\" x2=\"90\" y2=\"1020\" stroke=\"#94A3B8\" stroke-width=\"4\"/></g><line x1=\"130\" y1=\"965\" x2=\"1025\" y2=\"315\" stroke=\"#64748B\" stroke-width=\"5\" stroke-dasharray=\"14 12\" stroke-linecap=\"round\"/><g id=\"Scatter_Data_Bubbles\" data-name=\"Scatter Data Bubbles\"><circle cx=\"240\" cy=\"870\" r=\"64\" fill=\"#3B82F6\" opacity=\"0.72\"/><circle cx=\"385\" cy=\"740\" r=\"96\" fill=\"#10B981\" opacity=\"0.72\"/><circle cx=\"520\" cy=\"825\" r=\"52\" fill=\"#6366F1\" opacity=\"0.72\"/><circle cx=\"625\" cy=\"595\" r=\"112\" fill=\"#2563EB\" opacity=\"0.72\"/><circle cx=\"775\" cy=\"675\" r=\"68\" fill=\"#F59E0B\" opacity=\"0.78\"/><circle cx=\"835\" cy=\"455\" r=\"88\" fill=\"#14B8A6\" opacity=\"0.72\"/><circle cx=\"965\" cy=\"365\" r=\"72\" fill=\"#E11D48\" opacity=\"0.72\"/><circle cx=\"485\" cy=\"545\" r=\"46\" fill=\"#F59E0B\" opacity=\"0.78\"/><circle cx=\"285\" cy=\"655\" r=\"42\" fill=\"#E11D48\" opacity=\"0.72\"/></g><g fill=\"#CBD5E1\"><rect x=\"110\" y=\"1065\" width=\"90\" height=\"16\" rx=\"8\"/><rect x=\"340\" y=\"1065\" width=\"90\" height=\"16\" rx=\"8\"/><rect x=\"570\" y=\"1065\" width=\"90\" height=\"16\" rx=\"8\"/><rect x=\"800\" y=\"1065\" width=\"90\" height=\"16\" rx=\"8\"/><rect x=\"980\" y=\"1065\" width=\"90\" height=\"16\" rx=\"8\"/></g></g><g id=\"Chart_08_Financial_Candlestick\" transform=\"translate(3994,1540)\" data-name=\"Chart 08 Financial Candlestick\"><rect x=\"18\" y=\"22\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"url(#chr_card_sh)\"/><rect x=\"0\" y=\"0\" width=\"1160\" height=\"1220\" rx=\"44\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><rect x=\"76\" y=\"76\" width=\"380\" height=\"28\" rx=\"14\" fill=\"#0F172A\"/><rect x=\"76\" y=\"132\" width=\"240\" height=\"16\" rx=\"8\" fill=\"#94A3B8\"/><rect x=\"900\" y=\"74\" width=\"180\" height=\"58\" rx=\"29\" fill=\"#DCFCE7\"/><rect x=\"942\" y=\"94\" width=\"96\" height=\"18\" rx=\"9\" fill=\"#16A34A\"/><g stroke=\"#E2E8F0\" stroke-width=\"3\"><line x1=\"80\" y1=\"300\" x2=\"1080\" y2=\"300\"/><line x1=\"80\" y1=\"480\" x2=\"1080\" y2=\"480\"/><line x1=\"80\" y1=\"660\" x2=\"1080\" y2=\"660\"/><line x1=\"80\" y1=\"840\" x2=\"1080\" y2=\"840\"/><line x1=\"80\" y1=\"1020\" x2=\"1080\" y2=\"1020\" stroke=\"#94A3B8\" stroke-width=\"4\"/></g><g id=\"Volume_Bars_Base\" fill=\"#E2E8F0\" data-name=\"Volume Bars Base\"><rect x=\"132\" y=\"930\" width=\"44\" height=\"90\" rx=\"8\"/><rect x=\"234\" y=\"885\" width=\"44\" height=\"135\" rx=\"8\"/><rect x=\"336\" y=\"940\" width=\"44\" height=\"80\" rx=\"8\"/><rect x=\"438\" y=\"860\" width=\"44\" height=\"160\" rx=\"8\"/><rect x=\"540\" y=\"895\" width=\"44\" height=\"125\" rx=\"8\"/><rect x=\"642\" y=\"845\" width=\"44\" height=\"175\" rx=\"8\"/><rect x=\"744\" y=\"910\" width=\"44\" height=\"110\" rx=\"8\"/><rect x=\"846\" y=\"820\" width=\"44\" height=\"200\" rx=\"8\"/><rect x=\"948\" y=\"865\" width=\"44\" height=\"155\" rx=\"8\"/></g><g id=\"Candlestick_Series\" data-name=\"Candlestick Series\"><line x1=\"154\" y1=\"640\" x2=\"154\" y2=\"840\" stroke=\"#10B981\" stroke-width=\"8\" stroke-linecap=\"round\"/><rect x=\"130\" y=\"690\" width=\"48\" height=\"105\" rx=\"10\" fill=\"#10B981\"/><line x1=\"256\" y1=\"560\" x2=\"256\" y2=\"780\" stroke=\"#10B981\" stroke-width=\"8\" stroke-linecap=\"round\"/><rect x=\"232\" y=\"600\" width=\"48\" height=\"130\" rx=\"10\" fill=\"#10B981\"/><line x1=\"358\" y1=\"590\" x2=\"358\" y2=\"790\" stroke=\"#E11D48\" stroke-width=\"8\" stroke-linecap=\"round\"/><rect x=\"334\" y=\"630\" width=\"48\" height=\"115\" rx=\"10\" fill=\"#E11D48\"/><line x1=\"460\" y1=\"490\" x2=\"460\" y2=\"710\" stroke=\"#10B981\" stroke-width=\"8\" stroke-linecap=\"round\"/><rect x=\"436\" y=\"535\" width=\"48\" height=\"135\" rx=\"10\" fill=\"#10B981\"/><line x1=\"562\" y1=\"440\" x2=\"562\" y2=\"660\" stroke=\"#10B981\" stroke-width=\"8\" stroke-linecap=\"round\"/><rect x=\"538\" y=\"480\" width=\"48\" height=\"115\" rx=\"10\" fill=\"#10B981\"/><line x1=\"664\" y1=\"460\" x2=\"664\" y2=\"680\" stroke=\"#E11D48\" stroke-width=\"8\" stroke-linecap=\"round\"/><rect x=\"640\" y=\"505\" width=\"48\" height=\"125\" rx=\"10\" fill=\"#E11D48\"/><line x1=\"766\" y1=\"365\" x2=\"766\" y2=\"590\" stroke=\"#10B981\" stroke-width=\"8\" stroke-linecap=\"round\"/><rect x=\"742\" y=\"410\" width=\"48\" height=\"135\" rx=\"10\" fill=\"#10B981\"/><line x1=\"868\" y1=\"295\" x2=\"868\" y2=\"515\" stroke=\"#10B981\" stroke-width=\"8\" stroke-linecap=\"round\"/><rect x=\"844\" y=\"340\" width=\"48\" height=\"125\" rx=\"10\" fill=\"#10B981\"/><line x1=\"970\" y1=\"265\" x2=\"970\" y2=\"465\" stroke=\"#10B981\" stroke-width=\"8\" stroke-linecap=\"round\"/><rect x=\"946\" y=\"305\" width=\"48\" height=\"110\" rx=\"10\" fill=\"#10B981\"/></g><path d=\"M154,750 C260,670 360,695 460,595 C560,520 660,565 766,465 C860,395 920,360 970,340\" fill=\"none\" stroke=\"#2563EB\" stroke-width=\"7\" stroke-linecap=\"round\"/></g></g></svg>",
+  "totalSvgChars": 19569,
+  "svgTruncated": false
+}

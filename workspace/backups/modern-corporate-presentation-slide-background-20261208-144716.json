@@ -1,0 +1,523 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:47:16.406Z",
+  "project": {
+    "id": "doc_mx84toeg_y0p7",
+    "name": "Modern_Corporate_Presentation_Slide_Background",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F8FAFC",
+    "isPattern": false,
+    "updatedAt": 1796337505411,
+    "updatedAtIso": "2026-12-03T22:38:25.411Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 8,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Corporate_Geometric_Ribbons",
+        "name": "Hero_Corporate_Geometric_Ribbons",
+        "childCount": 2
+      },
+      {
+        "id": "FG_Slide_Corner_Accents",
+        "name": "FG_Slide_Corner_Accents",
+        "childCount": 1
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#1D4ED8",
+      "#2563EB",
+      "#14B8A6",
+      "#0EA5E9",
+      "#38BDF8",
+      "#67E8F9",
+      "#F5F9FE"
+    ],
+    "svgCharLength": 6960
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F8FAFC"
+  },
+  "layerCount": 8,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Architectural_Dot_Grid_TopLeft",
+        "Architectural_Dot_Grid_Right"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C4D6EB",
+        "#9BBCE4",
+        "#FFFFFF",
+        "#F5F9FE",
+        "#E5EFFB",
+        "#E2EEFC",
+        "#D0E3FA"
+      ],
+      "elementCount": 37
+    },
+    {
+      "id": "Architectural_Dot_Grid_TopLeft",
+      "name": "Architectural Dot Grid TopLeft",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C4D6EB"
+      ],
+      "elementCount": 20
+    },
+    {
+      "id": "Architectural_Dot_Grid_Right",
+      "name": "Architectural Dot Grid Right",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#9BBCE4"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Hero_Corporate_Geometric_Ribbons",
+      "name": "Hero_Corporate_Geometric_Ribbons",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Glass_Geometric_Overlays",
+        "Forward_Chevron_Accents"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4157,
+        "originY": 1500
+      },
+      "colors": [
+        "#0E2754",
+        "#174494",
+        "#FFFFFF",
+        "#38BDF8",
+        "#67E8F9",
+        "#DCE8F8",
+        "#BDD3EE",
+        "#8FAFD6",
+        "#0B1F44",
+        "#13346E",
+        "#0A1B3B",
+        "#2563EB",
+        "#1D4ED8",
+        "#1E3A8A",
+        "#2DD4BF",
+        "#0EA5E9",
+        "#0284C7"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "Glass_Geometric_Overlays",
+      "name": "Glass Geometric Overlays",
+      "parentId": "Hero_Corporate_Geometric_Ribbons",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#38BDF8",
+        "#67E8F9"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Forward_Chevron_Accents",
+      "name": "Forward Chevron Accents",
+      "parentId": "Hero_Corporate_Geometric_Ribbons",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#67E8F9"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "FG_Slide_Corner_Accents",
+      "name": "FG_Slide_Corner_Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "TopLeft_Minimal_Brand_Mark"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 1320,
+        "originY": 1755
+      },
+      "colors": [
+        "#0F2952",
+        "#1D4ED8",
+        "#14B8A6",
+        "#CBD9EC",
+        "#2563EB",
+        "#0EA5E9"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "TopLeft_Minimal_Brand_Mark",
+      "name": "TopLeft Minimal Brand Mark",
+      "parentId": "FG_Slide_Corner_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2563EB",
+        "#14B8A6"
+      ],
+      "elementCount": 2
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Architectural_Dot_Grid_TopLeft",
+      "name": "Architectural Dot Grid TopLeft",
+      "x": 212,
+      "y": 202,
+      "width": 296,
+      "height": 226,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Architectural_Dot_Grid_Right",
+      "name": "Architectural Dot Grid Right",
+      "x": 3311,
+      "y": 2511,
+      "width": 338,
+      "height": 178,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Corporate_Geometric_Ribbons",
+      "name": "Hero_Corporate_Geometric_Ribbons",
+      "x": 2980,
+      "y": 0,
+      "width": 2354,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Glass_Geometric_Overlays",
+      "name": "Glass Geometric Overlays",
+      "x": 3520,
+      "y": 260,
+      "width": 1660,
+      "height": 2020,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Forward_Chevron_Accents",
+      "name": "Forward Chevron Accents",
+      "x": 4840,
+      "y": 390,
+      "width": 240,
+      "height": 140,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Slide_Corner_Accents",
+      "name": "FG_Slide_Corner_Accents",
+      "x": 0,
+      "y": 510,
+      "width": 2640,
+      "height": 2490,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TopLeft_Minimal_Brand_Mark",
+      "name": "TopLeft Minimal Brand Mark",
+      "x": 220,
+      "y": 510,
+      "width": 152,
+      "height": 14,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Architectural_Dot_Grid_TopLeft",
+        "x": 212,
+        "y": 202,
+        "width": 296,
+        "height": 226,
+        "right": 508,
+        "bottom": 428,
+        "cx": 360,
+        "cy": 315
+      },
+      {
+        "id": "Architectural_Dot_Grid_Right",
+        "x": 3311,
+        "y": 2511,
+        "width": 338,
+        "height": 178,
+        "right": 3649,
+        "bottom": 2689,
+        "cx": 3480,
+        "cy": 2600
+      },
+      {
+        "id": "Hero_Corporate_Geometric_Ribbons",
+        "x": 2980,
+        "y": 0,
+        "width": 2354,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 4157,
+        "cy": 1500
+      },
+      {
+        "id": "Glass_Geometric_Overlays",
+        "x": 3520,
+        "y": 260,
+        "width": 1660,
+        "height": 2020,
+        "right": 5180,
+        "bottom": 2280,
+        "cx": 4350,
+        "cy": 1270
+      },
+      {
+        "id": "Forward_Chevron_Accents",
+        "x": 4840,
+        "y": 390,
+        "width": 240,
+        "height": 140,
+        "right": 5080,
+        "bottom": 530,
+        "cx": 4960,
+        "cy": 460
+      },
+      {
+        "id": "FG_Slide_Corner_Accents",
+        "x": 0,
+        "y": 510,
+        "width": 2640,
+        "height": 2490,
+        "right": 2640,
+        "bottom": 3000,
+        "cx": 1320,
+        "cy": 1755
+      },
+      {
+        "id": "TopLeft_Minimal_Brand_Mark",
+        "x": 220,
+        "y": 510,
+        "width": 152,
+        "height": 14,
+        "right": 372,
+        "bottom": 524,
+        "cx": 296,
+        "cy": 517
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Glass_Geometric_Overlays",
+        "elementTag": "polygon",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.12\") on <polygon> in Glass_Geometric_Overlays. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Glass_Geometric_Overlays",
+        "elementTag": "polygon",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.14\") on <polygon> in Glass_Geometric_Overlays. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Glass_Geometric_Overlays",
+        "elementTag": "polygon",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.45\") on <polygon> in Glass_Geometric_Overlays. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Glass_Geometric_Overlays",
+        "elementTag": "polygon",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.55\") on <polygon> in Glass_Geometric_Overlays. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "4 critical blockers",
+    "checkedAt": 1796734036400,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 4,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 8,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 8 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"corp_bg_g\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#F5F9FE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E5EFFB\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"corp_soft_band_g\" x1=\"2800\" y1=\"0\" x2=\"5334\" y2=\"2600\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#E2EEFC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D0E3FA\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"corp_rib_sh_Multiply\" x1=\"3300\" y1=\"1450\" x2=\"3850\" y2=\"1650\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"65%\" stop-color=\"#B0C4DE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#6B83A3\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"accent_bar_g\" x1=\"220\" y1=\"2740\" x2=\"1120\" y2=\"2740\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#1D4ED8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0EA5E9\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"corp_navy_ribbon\" x1=\"3400\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0B1F44\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#13346E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0A1B3B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"corp_cobalt_ribbon\" x1=\"3200\" y1=\"150\" x2=\"5200\" y2=\"2750\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#2563EB\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#1D4ED8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1E3A8A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"corp_teal_ribbon\" x1=\"3700\" y1=\"0\" x2=\"5334\" y2=\"1700\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#2DD4BF\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#0EA5E9\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0284C7\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"corp_sky_slice\" x1=\"2700\" y1=\"2200\" x2=\"4300\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#38BDF8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#2563EB\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"corp_rib_sh_opaque\" x1=\"3450\" y1=\"1380\" x2=\"3860\" y2=\"1560\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#DCE8F8\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#BDD3EE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#8FAFD6\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#corp_bg_g)\"/><polygon points=\"3380,0 5334,0 5334,3000 2280,3000\" fill=\"url(#corp_soft_band_g)\"/><g id=\"Architectural_Dot_Grid_TopLeft\" fill=\"#C4D6EB\" data-name=\"Architectural Dot Grid TopLeft\"><circle cx=\"220\" cy=\"210\" r=\"8\"/><circle cx=\"290\" cy=\"210\" r=\"8\"/><circle cx=\"360\" cy=\"210\" r=\"8\"/><circle cx=\"430\" cy=\"210\" r=\"8\"/><circle cx=\"500\" cy=\"210\" r=\"8\"/><circle cx=\"220\" cy=\"280\" r=\"8\"/><circle cx=\"290\" cy=\"280\" r=\"8\"/><circle cx=\"360\" cy=\"280\" r=\"8\"/><circle cx=\"430\" cy=\"280\" r=\"8\"/><circle cx=\"500\" cy=\"280\" r=\"8\"/><circle cx=\"220\" cy=\"350\" r=\"8\"/><circle cx=\"290\" cy=\"350\" r=\"8\"/><circle cx=\"360\" cy=\"350\" r=\"8\"/><circle cx=\"430\" cy=\"350\" r=\"8\"/><circle cx=\"500\" cy=\"350\" r=\"8\"/><circle cx=\"220\" cy=\"420\" r=\"8\"/><circle cx=\"290\" cy=\"420\" r=\"8\"/><circle cx=\"360\" cy=\"420\" r=\"8\"/><circle cx=\"430\" cy=\"420\" r=\"8\"/><circle cx=\"500\" cy=\"420\" r=\"8\"/></g><g id=\"Architectural_Dot_Grid_Right\" fill=\"#9BBCE4\" data-name=\"Architectural Dot Grid Right\"><circle cx=\"3320\" cy=\"2520\" r=\"9\"/><circle cx=\"3400\" cy=\"2520\" r=\"9\"/><circle cx=\"3480\" cy=\"2520\" r=\"9\"/><circle cx=\"3560\" cy=\"2520\" r=\"9\"/><circle cx=\"3640\" cy=\"2520\" r=\"9\"/><circle cx=\"3320\" cy=\"2600\" r=\"9\"/><circle cx=\"3400\" cy=\"2600\" r=\"9\"/><circle cx=\"3480\" cy=\"2600\" r=\"9\"/><circle cx=\"3560\" cy=\"2600\" r=\"9\"/><circle cx=\"3640\" cy=\"2600\" r=\"9\"/><circle cx=\"3320\" cy=\"2680\" r=\"9\"/><circle cx=\"3400\" cy=\"2680\" r=\"9\"/><circle cx=\"3480\" cy=\"2680\" r=\"9\"/><circle cx=\"3560\" cy=\"2680\" r=\"9\"/><circle cx=\"3640\" cy=\"2680\" r=\"9\"/></g></g>\n<g id=\"Hero_Corporate_Geometric_Ribbons\" data-name=\"Hero_Corporate_Geometric_Ribbons\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4157\" data-vm-oy=\"1500\"><polygon id=\"Ribbon_Soft_Depth_Backdrop\" points=\"4190,0 4420,0 3210,3000 2980,3000\" fill=\"url(#corp_rib_sh_opaque)\"/><polygon points=\"4340,0 5334,0 5334,3000 3120,3000\" fill=\"url(#corp_navy_ribbon)\"/><path d=\"M4660,0 L5334,0 L5334,1580 L3980,2240 C3885,2286 3835,2192 3882,2095 Z\" fill=\"url(#corp_cobalt_ribbon)\"/><path d=\"M4090,0 L4520,0 L3795,1680 C3750,1784 3630,1788 3580,1688 L3450,1430 C3418,1365 3422,1290 3458,1220 Z\" fill=\"url(#corp_teal_ribbon)\"/><polygon points=\"3690,1920 4480,1920 4035,3000 3245,3000\" fill=\"url(#corp_sky_slice)\"/><polygon points=\"4240,1720 5334,1190 5334,3000 3715,3000\" fill=\"#0E2754\"/><polygon points=\"4620,1720 5334,1372 5334,2540 4215,3000 3920,3000\" fill=\"#174494\"/><g id=\"Glass_Geometric_Overlays\" data-name=\"Glass Geometric Overlays\"><polygon points=\"4020,260 4780,260 4460,1040 3700,1040\" fill=\"#FFFFFF\" opacity=\"0.12\"/><polygon points=\"4440,1520 5180,1520 4860,2280 4120,2280\" fill=\"#38BDF8\" opacity=\"0.14\"/><polygon points=\"3740,1220 4260,1220 4040,1760 3520,1760\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"5\" opacity=\"0.45\"/><polygon points=\"4310,640 4910,640 4655,1260 4055,1260\" fill=\"none\" stroke=\"#67E8F9\" stroke-width=\"4\" opacity=\"0.55\"/></g><g id=\"Forward_Chevron_Accents\" fill=\"none\" stroke=\"#67E8F9\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Forward Chevron Accents\"><polyline points=\"4840,390 4910,460 4840,530\"/><polyline points=\"4925,390 4995,460 4925,530\"/><polyline points=\"5010,390 5080,460 5010,530\"/></g></g><g id=\"FG_Slide_Corner_Accents\" data-name=\"FG_Slide_Corner_Accents\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"1320\" data-vm-oy=\"1755\"><polygon points=\"0,2480 410,3000 0,3000\" fill=\"#0F2952\"/><polygon points=\"0,2640 285,3000 0,3000\" fill=\"#1D4ED8\"/><polygon points=\"240,2785 410,3000 325,3000 198,2838\" fill=\"#14B8A6\"/><rect x=\"520\" y=\"2742\" width=\"440\" height=\"16\" rx=\"8\" fill=\"url(#accent_bar_g)\"/><rect x=\"985\" y=\"2742\" width=\"110\" height=\"16\" rx=\"8\" fill=\"#14B8A6\"/><line x1=\"520\" y1=\"2795\" x2=\"2640\" y2=\"2795\" stroke=\"#CBD9EC\" stroke-width=\"3\"/><g id=\"TopLeft_Minimal_Brand_Mark\" data-name=\"TopLeft Minimal Brand Mark\"><rect x=\"220\" y=\"510\" width=\"96\" height=\"14\" rx=\"7\" fill=\"#2563EB\"/><rect x=\"334\" y=\"510\" width=\"38\" height=\"14\" rx=\"7\" fill=\"#14B8A6\"/></g></g></svg>",
+  "totalSvgChars": 6960,
+  "svgTruncated": false
+}

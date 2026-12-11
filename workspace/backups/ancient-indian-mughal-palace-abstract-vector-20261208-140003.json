@@ -1,0 +1,454 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:00:03.349Z",
+  "project": {
+    "id": "doc_mxaw5jew_gunc",
+    "name": "Ancient_Indian_Mughal_Palace_Abstract_Vector",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#1B1142",
+    "isPattern": false,
+    "updatedAt": 1796567431705,
+    "updatedAtIso": "2026-12-06T14:30:31.705Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 6,
+    "topLevelLayers": [
+      {
+        "id": "Background",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "BG_Environment",
+        "name": "BG Environment",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Subject",
+        "name": "Hero Subject",
+        "childCount": 0
+      },
+      {
+        "id": "Supporting_Elements",
+        "name": "Supporting Elements",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#F5B841",
+      "#1C7C8C",
+      "#F29E38",
+      "#E36E4B",
+      "#C93B52",
+      "#C9A87C",
+      "#F2DFB8",
+      "#4B1D5E"
+    ],
+    "svgCharLength": 9285
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#1B1142"
+  },
+  "layerCount": 6,
+  "layers": [
+    {
+      "id": "Background",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1B1142"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "BG_Environment",
+      "name": "BG Environment",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Backdrop_Atmosphere",
+        "Ground_Grounded_Shadows"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F29E38",
+        "#E36E4B",
+        "#C94359",
+        "#4B1D5E",
+        "#F5B841",
+        "#9E3B52",
+        "#C76246",
+        "#E6C99E",
+        "#B88E68",
+        "#2A0C24",
+        "#F5C469",
+        "#E09E48",
+        "#C97D38",
+        "#19103E",
+        "#C94B54",
+        "#F7A83B",
+        "#FFC75E",
+        "#8C3D26",
+        "#2E1210",
+        "#000000",
+        "#FFF2B3",
+        "#F5A623",
+        "#8C2F4A",
+        "#3B122E",
+        "#22758C",
+        "#113854"
+      ],
+      "elementCount": 24
+    },
+    {
+      "id": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "parentId": "BG_Environment",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F29E38",
+        "#E36E4B",
+        "#C94359",
+        "#4B1D5E",
+        "#F5B841",
+        "#9E3B52",
+        "#C76246",
+        "#19103E",
+        "#C94B54",
+        "#F7A83B",
+        "#FFC75E",
+        "#8C3D26",
+        "#2E1210",
+        "#000000",
+        "#FFF2B3",
+        "#F5A623"
+      ],
+      "elementCount": 16
+    },
+    {
+      "id": "Ground_Grounded_Shadows",
+      "name": "Ground Grounded Shadows",
+      "parentId": "BG_Environment",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E6C99E",
+        "#B88E68",
+        "#2A0C24",
+        "#F5C469",
+        "#E09E48",
+        "#C97D38",
+        "#8C2F4A",
+        "#3B122E",
+        "#22758C",
+        "#113854"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Hero_Subject",
+      "name": "Hero Subject",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F5B841",
+        "#C93B52",
+        "#FFF0B3",
+        "#FAF0DA",
+        "#321445",
+        "#1C5873",
+        "#451952",
+        "#F2DFB8",
+        "#C9A87C",
+        "#9E2A40",
+        "#D99830",
+        "#FFFBF0",
+        "#F5E4C3",
+        "#FFFDF7",
+        "#BA9468"
+      ],
+      "elementCount": 25
+    },
+    {
+      "id": "Supporting_Elements",
+      "name": "Supporting Elements",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2E103D",
+        "#F5B841",
+        "#E3596B",
+        "#1C7C8C",
+        "#B8334E",
+        "#F7868C",
+        "#FFD1B3",
+        "#135A6B"
+      ],
+      "elementCount": 38
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "Background",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Environment",
+      "name": "BG Environment",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Ground_Grounded_Shadows",
+      "name": "Ground Grounded Shadows",
+      "x": 0,
+      "y": 2200,
+      "width": 5334,
+      "height": 800,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Subject",
+      "name": "Hero Subject",
+      "x": 1880,
+      "y": 430,
+      "width": 3080,
+      "height": 1850,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Supporting_Elements",
+      "name": "Supporting Elements",
+      "x": 0,
+      "y": 2300,
+      "width": 5334,
+      "height": 700,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "Background",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Environment",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Ground_Grounded_Shadows",
+        "x": 0,
+        "y": 2200,
+        "width": 5334,
+        "height": 800,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2600
+      },
+      {
+        "id": "Hero_Subject",
+        "x": 1880,
+        "y": 430,
+        "width": 3080,
+        "height": 1850,
+        "right": 4960,
+        "bottom": 2280,
+        "cx": 3420,
+        "cy": 1355
+      },
+      {
+        "id": "Supporting_Elements",
+        "x": 0,
+        "y": 2300,
+        "width": 5334,
+        "height": 700,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2650
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Backdrop_Atmosphere",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Backdrop_Atmosphere. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796731203287,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 6,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 6 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"indiaGround\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#8C2F4A\"/><stop offset=\"100%\" stop-color=\"#3B122E\"/></linearGradient><linearGradient id=\"indiaPool\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#22758C\"/><stop offset=\"100%\" stop-color=\"#113854\"/></linearGradient><linearGradient id=\"palaceLit\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#FFFBF0\"/><stop offset=\"62%\" stop-color=\"#F5E4C3\"/><stop offset=\"100%\" stop-color=\"#C9A87C\"/></linearGradient><linearGradient id=\"domeLit\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0%\" stop-color=\"#FFFDF7\"/><stop offset=\"60%\" stop-color=\"#F2DFB8\"/><stop offset=\"100%\" stop-color=\"#BA9468\"/></linearGradient><linearGradient id=\"indiaSky\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#19103E\" stop-opacity=\"1\"/><stop offset=\"38%\" stop-color=\"#4B1D5E\" stop-opacity=\"1\"/><stop offset=\"72%\" stop-color=\"#C94B54\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F7A83B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"indiaSun\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0%\" stop-color=\"#FFF2B3\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F5A623\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"indiaSunGlow_Screen\" cx=\"1100\" cy=\"1060\" r=\"820\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFC75E\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#8C3D26\" stop-opacity=\"1\"/><stop offset=\"78%\" stop-color=\"#2E1210\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient></defs>\n  <g id=\"Background\" data-name=\"Background\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#1B1142\"/>\n  </g>\n<g id=\"BG_Environment\" data-name=\"BG Environment\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"Backdrop_Atmosphere\" data-name=\"Backdrop Atmosphere\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#indiaSky)\"/><circle id=\"India_Sun_Glow_Screen\" cx=\"1100\" cy=\"1060\" r=\"820\" fill=\"url(#indiaSunGlow_Screen)\" style=\"mix-blend-mode: screen\"/><polygon points=\"1100,340 1180,560 1020,560\" fill=\"#F29E38\"/><polygon points=\"1100,1780 1180,1560 1020,1560\" fill=\"#F29E38\"/><polygon points=\"380,1060 600,980 600,1140\" fill=\"#F29E38\"/><polygon points=\"1820,1060 1600,980 1600,1140\" fill=\"#F29E38\"/><polygon points=\"591,551 805,650 690,765\" fill=\"#E36E4B\"/><polygon points=\"1609,551 1510,765 1395,650\" fill=\"#E36E4B\"/><polygon points=\"591,1569 690,1355 805,1470\" fill=\"#E36E4B\"/><polygon points=\"1609,1569 1395,1470 1510,1355\" fill=\"#E36E4B\"/><circle cx=\"1100\" cy=\"1060\" r=\"460\" fill=\"#C94359\"/><circle cx=\"1100\" cy=\"1060\" r=\"405\" fill=\"#4B1D5E\"/><circle cx=\"1100\" cy=\"1060\" r=\"365\" fill=\"#F5B841\"/><circle cx=\"1100\" cy=\"1060\" r=\"325\" fill=\"url(#indiaSun)\"/><path d=\"M 0,1920 C 1220,1835 2480,1880 3740,1915 C 4420,1935 4960,1890 5334,1850 L 5334,2180 L 0,2180 Z\" fill=\"#9E3B52\"/><path d=\"M 0,2065 C 1280,1995 2560,2050 3880,2085 C 4480,2100 4960,2060 5334,2030 L 5334,2280 L 0,2280 Z\" fill=\"#C76246\"/></g><g id=\"Ground_Grounded_Shadows\" data-name=\"Ground Grounded Shadows\"><rect x=\"0\" y=\"2200\" width=\"5334\" height=\"800\" fill=\"url(#indiaGround)\"/><rect x=\"1820\" y=\"2280\" width=\"3200\" height=\"100\" fill=\"#E6C99E\"/><rect x=\"1720\" y=\"2380\" width=\"3400\" height=\"70\" fill=\"#B88E68\"/><polygon points=\"1840,2380 5000,2380 5334,2640 2240,2640\" fill=\"#2A0C24\"/><polygon points=\"2740,2450 4100,2450 4440,2760 2400,2760\" fill=\"url(#indiaPool)\"/><rect x=\"3020\" y=\"2520\" width=\"800\" height=\"20\" fill=\"#F5C469\"/><rect x=\"3160\" y=\"2580\" width=\"520\" height=\"16\" fill=\"#E09E48\"/><rect x=\"3280\" y=\"2636\" width=\"280\" height=\"14\" fill=\"#C97D38\"/></g></g><g id=\"Hero_Subject\" data-name=\"Hero Subject\"><rect x=\"2060\" y=\"1380\" width=\"2720\" height=\"900\" fill=\"url(#palaceLit)\"/><rect x=\"2020\" y=\"1330\" width=\"2800\" height=\"54\" fill=\"#F5B841\"/><rect x=\"2060\" y=\"1280\" width=\"2720\" height=\"50\" fill=\"#C93B52\"/><path d=\"M 3420 620 C 3140 820 2950 1030 3010 1280 L 3830 1280 C 3890 1030 3700 820 3420 620 Z\" fill=\"url(#domeLit)\"/><rect x=\"3402\" y=\"450\" width=\"36\" height=\"190\" fill=\"#F5B841\"/><circle cx=\"3420\" cy=\"540\" r=\"32\" fill=\"#F5B841\"/><circle cx=\"3420\" cy=\"450\" r=\"20\" fill=\"#FFF0B3\"/><path d=\"M 2440 940 C 2290 1050 2200 1160 2235 1280 L 2645 1280 C 2680 1160 2590 1050 2440 940 Z\" fill=\"url(#domeLit)\"/><rect x=\"2428\" y=\"840\" width=\"24\" height=\"110\" fill=\"#F5B841\"/><path d=\"M 4400 940 C 4250 1050 4160 1160 4195 1280 L 4605 1280 C 4640 1160 4550 1050 4400 940 Z\" fill=\"url(#domeLit)\"/><rect x=\"4388\" y=\"840\" width=\"24\" height=\"110\" fill=\"#F5B841\"/><rect x=\"2840\" y=\"1280\" width=\"1160\" height=\"1000\" fill=\"#FAF0DA\"/><rect x=\"2840\" y=\"1280\" width=\"1160\" height=\"36\" fill=\"#F5B841\"/><path d=\"M 3040 2280 L 3040 1760 Q 3080 1690 3150 1680 Q 3200 1580 3290 1560 Q 3350 1460 3420 1420 Q 3490 1460 3550 1560 Q 3640 1580 3690 1680 Q 3760 1690 3800 1760 L 3800 2280 Z\" fill=\"#321445\"/><path d=\"M 3120 2280 L 3120 1800 Q 3155 1740 3210 1730 Q 3255 1645 3325 1630 Q 3370 1550 3420 1520 Q 3470 1550 3515 1630 Q 3585 1645 3630 1730 Q 3685 1740 3720 1800 L 3720 2280 Z\" fill=\"#1C5873\"/><path d=\"M 2220 2280 L 2220 1820 Q 2260 1750 2330 1735 Q 2375 1650 2440 1610 Q 2505 1650 2550 1735 Q 2620 1750 2660 1820 L 2660 2280 Z\" fill=\"#451952\"/><path d=\"M 4180 2280 L 4180 1820 Q 4220 1750 4290 1735 Q 4335 1650 4400 1610 Q 4465 1650 4510 1735 Q 4580 1750 4620 1820 L 4620 2280 Z\" fill=\"#451952\"/><rect x=\"1900\" y=\"1020\" width=\"120\" height=\"1260\" fill=\"#F2DFB8\"/><rect x=\"1880\" y=\"1380\" width=\"160\" height=\"36\" fill=\"#C93B52\"/><rect x=\"1880\" y=\"1780\" width=\"160\" height=\"36\" fill=\"#C93B52\"/><path d=\"M 1960 880 C 1900 940 1885 985 1900 1020 L 2020 1020 C 2035 985 2020 940 1960 880 Z\" fill=\"#F5B841\"/><rect x=\"4820\" y=\"1020\" width=\"120\" height=\"1260\" fill=\"#C9A87C\"/><rect x=\"4800\" y=\"1380\" width=\"160\" height=\"36\" fill=\"#9E2A40\"/><rect x=\"4800\" y=\"1780\" width=\"160\" height=\"36\" fill=\"#9E2A40\"/><path d=\"M 4880 880 C 4820 940 4805 985 4820 1020 L 4940 1020 C 4955 985 4940 940 4880 880 Z\" fill=\"#D99830\"/></g><g id=\"Supporting_Elements\" data-name=\"Supporting Elements\"><rect x=\"0\" y=\"2790\" width=\"5334\" height=\"210\" fill=\"#2E103D\"/><rect x=\"0\" y=\"2758\" width=\"5334\" height=\"32\" fill=\"#F5B841\"/><rect x=\"0\" y=\"2952\" width=\"5334\" height=\"24\" fill=\"#E3596B\"/><polygon points=\"240,2818 320,2874 240,2930 160,2874\" fill=\"#F5B841\"/><polygon points=\"240,2844 282,2874 240,2904 198,2874\" fill=\"#1C7C8C\"/><polygon points=\"620,2818 700,2874 620,2930 540,2874\" fill=\"#F5B841\"/><polygon points=\"620,2844 662,2874 620,2904 578,2874\" fill=\"#1C7C8C\"/><polygon points=\"1000,2818 1080,2874 1000,2930 920,2874\" fill=\"#F5B841\"/><polygon points=\"1000,2844 1042,2874 1000,2904 958,2874\" fill=\"#1C7C8C\"/><polygon points=\"1380,2818 1460,2874 1380,2930 1300,2874\" fill=\"#F5B841\"/><polygon points=\"1380,2844 1422,2874 1380,2904 1338,2874\" fill=\"#1C7C8C\"/><polygon points=\"1760,2818 1840,2874 1760,2930 1680,2874\" fill=\"#F5B841\"/><polygon points=\"1760,2844 1802,2874 1760,2904 1718,2874\" fill=\"#1C7C8C\"/><polygon points=\"2140,2818 2220,2874 2140,2930 2060,2874\" fill=\"#F5B841\"/><polygon points=\"2140,2844 2182,2874 2140,2904 2098,2874\" fill=\"#1C7C8C\"/><polygon points=\"2520,2818 2600,2874 2520,2930 2440,2874\" fill=\"#F5B841\"/><polygon points=\"2520,2844 2562,2874 2520,2904 2478,2874\" fill=\"#1C7C8C\"/><polygon points=\"2900,2818 2980,2874 2900,2930 2820,2874\" fill=\"#F5B841\"/><polygon points=\"2900,2844 2942,2874 2900,2904 2858,2874\" fill=\"#1C7C8C\"/><polygon points=\"3280,2818 3360,2874 3280,2930 3200,2874\" fill=\"#F5B841\"/><polygon points=\"3280,2844 3322,2874 3280,2904 3238,2874\" fill=\"#1C7C8C\"/><polygon points=\"3660,2818 3740,2874 3660,2930 3580,2874\" fill=\"#F5B841\"/><polygon points=\"3660,2844 3702,2874 3660,2904 3618,2874\" fill=\"#1C7C8C\"/><polygon points=\"4040,2818 4120,2874 4040,2930 3960,2874\" fill=\"#F5B841\"/><polygon points=\"4040,2844 4082,2874 4040,2904 3998,2874\" fill=\"#1C7C8C\"/><polygon points=\"4420,2818 4500,2874 4420,2930 4340,2874\" fill=\"#F5B841\"/><polygon points=\"4420,2844 4462,2874 4420,2904 4378,2874\" fill=\"#1C7C8C\"/><polygon points=\"4800,2818 4880,2874 4800,2930 4720,2874\" fill=\"#F5B841\"/><polygon points=\"4800,2844 4842,2874 4800,2904 4758,2874\" fill=\"#1C7C8C\"/><polygon points=\"5120,2818 5200,2874 5120,2930 5040,2874\" fill=\"#F5B841\"/><polygon points=\"5120,2844 5162,2874 5120,2904 5078,2874\" fill=\"#1C7C8C\"/><path d=\"M 620 2758 C 520 2610 430 2500 340 2440 C 460 2470 555 2560 620 2675 Z\" fill=\"#E3596B\"/><path d=\"M 620 2758 C 720 2610 810 2500 900 2440 C 780 2470 685 2560 620 2675 Z\" fill=\"#B8334E\"/><path d=\"M 620 2758 C 565 2580 555 2420 620 2300 C 685 2420 675 2580 620 2758 Z\" fill=\"#F7868C\"/><path d=\"M 620 2758 C 590 2610 585 2480 620 2375 C 655 2480 650 2610 620 2758 Z\" fill=\"#FFD1B3\"/><path d=\"M 1040 2758 C 975 2655 915 2580 855 2540 C 935 2560 1000 2620 1040 2700 Z\" fill=\"#1C7C8C\"/><path d=\"M 1040 2758 C 1105 2655 1165 2580 1225 2540 C 1145 2560 1080 2620 1040 2700 Z\" fill=\"#135A6B\"/><path d=\"M 1040 2758 C 1005 2635 1000 2530 1040 2450 C 1080 2530 1075 2635 1040 2758 Z\" fill=\"#F5B841\"/></g></svg>",
+  "totalSvgChars": 9285,
+  "svgTruncated": false
+}

@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type {
@@ -183,8 +184,8 @@ export async function checkVideoBinaries(): Promise<VideoBinaryDiagnostics> {
 /**
  * Unified FFmpeg rawvideo RGBA stdin encoder arguments for BOTH Draft Preview and Final Export.
  * - Enforces FFmpeg-side `-vf vflip` for WebGL 3D frames (zero CPU row flipping in JS).
- * - Draft Preview: 640x360 @ 15fps, ultrafast H.264.
- * - Final MP4 (studio/black/greenscreen): 1080p/4K H.264 High Profile BT.709.
+ * - Draft Preview: 854x480 @ 24fps (or 480x854 vertical), bandwidth-optimized `-preset medium -crf 26 -maxrate 650k -bufsize 1300k`.
+ * - Final MP4 (studio/black/greenscreen): 1080p/4K (16:9 or 9:16) H.264 High Profile BT.709.
  * - Final Transparent MOV: 10-bit ProRes 4444 (`yuva444p10le`) preserving true alpha === 0.
  */
 export function buildFfmpegEncodeArgs(opts: FfmpegEncodeOptions): string[] {
@@ -211,12 +212,18 @@ export function buildFfmpegEncodeArgs(opts: FfmpegEncodeOptions): string[] {
     args.push(
       '-c:v',
       'libx264',
-      '-preset',
-      'ultrafast',
-      '-crf',
-      '24',
       '-pix_fmt',
       'yuv420p',
+      '-preset',
+      'medium',
+      '-crf',
+      '26',
+      '-maxrate',
+      '650k',
+      '-bufsize',
+      '1300k',
+      '-profile:v',
+      'high',
       '-colorspace',
       'bt709',
       '-color_primaries',
@@ -253,16 +260,21 @@ export function buildFfmpegEncodeArgs(opts: FfmpegEncodeOptions): string[] {
     return args;
   }
 
-  const is4k = opts.width > 1920;
+  const is4k = Math.max(opts.width, opts.height) > 1920;
   const level = is4k ? '5.1' : '4.2';
   const maxrate = is4k ? '55M' : '22M';
   const bufsize = is4k ? '110M' : '44M';
+  // Use ~75% of logical cores (capped at 12) so 4K encoding stays fast without starving Windows/Chrome UI.
+  const logicalCpus = os.cpus()?.length || 8;
+  const balancedThreads = String(Math.max(2, Math.min(12, Math.floor(logicalCpus * 0.75))));
 
   args.push(
     '-c:v',
     'libx264',
     '-preset',
-    'medium',
+    'fast',
+    '-threads',
+    balancedThreads,
     '-crf',
     '16',
     '-maxrate',
@@ -341,7 +353,7 @@ export function buildContactSheetArgs(opts: {
     '-frames:v',
     '1',
     '-q:v',
-    '3',
+    '5',
     opts.outputJpgPath,
   ];
 }
@@ -450,21 +462,22 @@ export function buildRgbaStillJpgArgs(opts: {
     '-frames:v',
     '1',
     '-q:v',
-    String(opts.quality ?? 2),
+    String(opts.quality ?? 5),
     opts.outPath,
   ];
 }
 
-/** Build FFmpeg arguments to composite F0 (left) vs F-end (right) side-by-side seam comparison JPG. */
+/** Build FFmpeg arguments to composite F0 (left) vs F-end (right) side-by-side seam comparison JPG with a 2px center divider. */
 export function buildSeamCompareArgs(opts: {
   leftImagePath: string;
   rightImagePath: string;
   outPath: string;
   withLabels?: boolean;
 }): string[] {
+  const baseScale = 'scale=640:360:force_original_aspect_ratio=decrease,pad=640:360:(ow-iw)/2:(oh-ih)/2:color=0x0B0F18';
   const filter = opts.withLabels
-    ? "[0:v]scale=640:360:flags=lanczos,drawtext=text='F0 START':x=14:y=14:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=5[l];[1:v]scale=640:360:flags=lanczos,drawtext=text='F-END LOOP':x=14:y=14:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.7:boxborderw=5[r];[l][r]hstack=inputs=2"
-    : '[0:v]scale=640:360:flags=lanczos[l];[1:v]scale=640:360:flags=lanczos[r];[l][r]hstack=inputs=2';
+    ? `[0:v]${baseScale},drawtext=text='F0 START':x=14:y=14:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.72:boxborderw=5,pad=iw+2:ih:0:0:color=0x38BDF8[l];[1:v]${baseScale},drawtext=text='F-END':x=14:y=14:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.72:boxborderw=5[r];[l][r]hstack=inputs=2`
+    : `[0:v]${baseScale},pad=iw+2:ih:0:0:color=0x38BDF8[l];[1:v]${baseScale}[r];[l][r]hstack=inputs=2`;
 
   return [
     '-y',
@@ -477,7 +490,7 @@ export function buildSeamCompareArgs(opts: {
     '-frames:v',
     '1',
     '-q:v',
-    '2',
+    '5',
     opts.outPath,
   ];
 }
@@ -608,8 +621,8 @@ export function auditDeliverableStats(
     });
   }
 
-  const minBitrate = expectAlpha ? 40 : expected.width > 1920 ? 8 : 2;
-  const maxBitrate = expectAlpha ? 950 : expected.width > 1920 ? 120 : 45;
+  const minBitrate = expectAlpha ? 40 : Math.max(expected.width, expected.height) > 1920 ? 8 : 2;
+  const maxBitrate = expectAlpha ? 950 : Math.max(expected.width, expected.height) > 1920 ? 120 : 45;
   const bitrateOk = stats.bitrateMbps >= minBitrate && stats.bitrateMbps <= maxBitrate;
   checks.push({
     id: 'deliverable_bitrate',

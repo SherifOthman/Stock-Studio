@@ -1,0 +1,672 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:16:40.401Z",
+  "project": {
+    "id": "doc_mxaw50og_2aqe",
+    "name": "Modern_Wellness_Botanical_Medical_Flow_CopySpace_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F9F7F2",
+    "isPattern": false,
+    "updatedAt": 1796508910884,
+    "updatedAtIso": "2026-12-05T22:15:10.884Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 9,
+    "topLevelLayers": [
+      {
+        "id": "Background",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "name": "Backdrop Atmosphere",
+        "childCount": 0
+      },
+      {
+        "id": "Ground_Horizon_Shadows",
+        "name": "Ground Horizon Shadows",
+        "childCount": 0
+      },
+      {
+        "id": "Supporting_Organic_Waves",
+        "name": "Supporting Organic Waves",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Botanical_Wellness_Cluster",
+        "name": "Hero Botanical Wellness Cluster",
+        "childCount": 3
+      },
+      {
+        "id": "Foreground_Wellness_Accents",
+        "name": "Foreground Wellness Accents",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#2A9D8F",
+      "#F4A261",
+      "#FFFFFF",
+      "#E76F51",
+      "#1B8A6B",
+      "#E04F33",
+      "#0F4C3A",
+      "#FFB29C"
+    ],
+    "svgCharLength": 9294
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F9F7F2"
+  },
+  "layerCount": 9,
+  "layers": [
+    {
+      "id": "Background",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F9F7F2"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B1DAC8",
+        "#F4EDE0",
+        "#FBE5C8",
+        "#FCFBF7",
+        "#EEF6F1",
+        "#D8ECE2",
+        "#E2F2E9",
+        "#C3E3D4"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Ground_Horizon_Shadows",
+      "name": "Ground Horizon Shadows",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 2720
+      },
+      "colors": [
+        "#C7E2D5",
+        "#A9CFC0",
+        "#8CB8A8"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Supporting_Organic_Waves",
+      "name": "Supporting Organic Waves",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3215.5,
+        "originY": 1448.5
+      },
+      "colors": [
+        "#FFFFFF",
+        "#85CEB3",
+        "#147A6B",
+        "#2BB596",
+        "#70E5C4",
+        "#E05C3E",
+        "#F59456",
+        "#FFD18C"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Hero_Botanical_Wellness_Cluster",
+      "name": "Hero Botanical Wellness Cluster",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Wellness_Sun_Aura",
+        "Botanical_Leaves_Group",
+        "Clinical_Balance_Emblem"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3520,
+        "originY": 1360
+      },
+      "colors": [
+        "#FDE6C4",
+        "#FFFFFF",
+        "#2CA58D",
+        "#64DFC0",
+        "#0F4C3A",
+        "#1D7A5F",
+        "#E04F33",
+        "#FFB29C",
+        "#1B8A6B",
+        "#0E5A47",
+        "#40C9A2",
+        "#FF8361",
+        "#D94126"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "Wellness_Sun_Aura",
+      "name": "Wellness Sun Aura",
+      "parentId": "Hero_Botanical_Wellness_Cluster",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FDE6C4",
+        "#FFFFFF"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Botanical_Leaves_Group",
+      "name": "Botanical Leaves Group",
+      "parentId": "Hero_Botanical_Wellness_Cluster",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2CA58D",
+        "#64DFC0",
+        "#0F4C3A",
+        "#1D7A5F",
+        "#1B8A6B",
+        "#0E5A47",
+        "#40C9A2"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Clinical_Balance_Emblem",
+      "name": "Clinical Balance Emblem",
+      "parentId": "Hero_Botanical_Wellness_Cluster",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3530,
+        "originY": 1453
+      },
+      "colors": [
+        "#0F4C3A",
+        "#FFFFFF",
+        "#E04F33",
+        "#FFB29C",
+        "#FF8361",
+        "#D94126"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Foreground_Wellness_Accents",
+      "name": "Foreground Wellness Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3456,
+        "originY": 1614
+      },
+      "colors": [
+        "#2A9D8F",
+        "#85E5D5",
+        "#F4A261",
+        "#FFE6B8",
+        "#FFD4C2",
+        "#E76F51",
+        "#B03A20",
+        "#B8FFF3",
+        "#0F5E53",
+        "#FFF0C2",
+        "#B85C1B"
+      ],
+      "elementCount": 8
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "Background",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Ground_Horizon_Shadows",
+      "name": "Ground Horizon Shadows",
+      "x": 0,
+      "y": 2440,
+      "width": 5334,
+      "height": 560,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Supporting_Organic_Waves",
+      "name": "Supporting Organic Waves",
+      "x": 1439,
+      "y": 600,
+      "width": 3553,
+      "height": 1697,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Botanical_Wellness_Cluster",
+      "name": "Hero Botanical Wellness Cluster",
+      "x": 2677,
+      "y": 660,
+      "width": 1686,
+      "height": 1400,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Wellness_Sun_Aura",
+      "name": "Wellness Sun Aura",
+      "x": 2960,
+      "y": 880,
+      "width": 1120,
+      "height": 1120,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Botanical_Leaves_Group",
+      "name": "Botanical Leaves Group",
+      "x": 2677,
+      "y": 660,
+      "width": 1686,
+      "height": 1400,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Clinical_Balance_Emblem",
+      "name": "Clinical Balance Emblem",
+      "x": 3204,
+      "y": 1126,
+      "width": 652,
+      "height": 654,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Foreground_Wellness_Accents",
+      "name": "Foreground Wellness Accents",
+      "x": 1920,
+      "y": 968,
+      "width": 3072,
+      "height": 1292,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "Background",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Ground_Horizon_Shadows",
+        "x": 0,
+        "y": 2440,
+        "width": 5334,
+        "height": 560,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2720
+      },
+      {
+        "id": "Supporting_Organic_Waves",
+        "x": 1439,
+        "y": 600,
+        "width": 3553,
+        "height": 1697,
+        "right": 4992,
+        "bottom": 2297,
+        "cx": 3216,
+        "cy": 1449
+      },
+      {
+        "id": "Hero_Botanical_Wellness_Cluster",
+        "x": 2677,
+        "y": 660,
+        "width": 1686,
+        "height": 1400,
+        "right": 4363,
+        "bottom": 2060,
+        "cx": 3520,
+        "cy": 1360
+      },
+      {
+        "id": "Wellness_Sun_Aura",
+        "x": 2960,
+        "y": 880,
+        "width": 1120,
+        "height": 1120,
+        "right": 4080,
+        "bottom": 2000,
+        "cx": 3520,
+        "cy": 1440
+      },
+      {
+        "id": "Botanical_Leaves_Group",
+        "x": 2677,
+        "y": 660,
+        "width": 1686,
+        "height": 1400,
+        "right": 4363,
+        "bottom": 2060,
+        "cx": 3520,
+        "cy": 1360
+      },
+      {
+        "id": "Clinical_Balance_Emblem",
+        "x": 3204,
+        "y": 1126,
+        "width": 652,
+        "height": 654,
+        "right": 3856,
+        "bottom": 1780,
+        "cx": 3530,
+        "cy": 1453
+      },
+      {
+        "id": "Foreground_Wellness_Accents",
+        "x": 1920,
+        "y": 968,
+        "width": 3072,
+        "height": 1292,
+        "right": 4992,
+        "bottom": 2260,
+        "cx": 3456,
+        "cy": 1614
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Wellness_Sun_Aura",
+        "layerB": "Foreground_Wellness_Accents",
+        "overlapPct": 92.1,
+        "intersectedBox": {
+          "x": 2960,
+          "y": 968,
+          "width": 1120,
+          "height": 1032
+        }
+      },
+      {
+        "layerA": "Botanical_Leaves_Group",
+        "layerB": "Foreground_Wellness_Accents",
+        "overlapPct": 78,
+        "intersectedBox": {
+          "x": 2677,
+          "y": 968,
+          "width": 1686,
+          "height": 1092
+        }
+      },
+      {
+        "layerA": "Clinical_Balance_Emblem",
+        "layerB": "Foreground_Wellness_Accents",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3204,
+          "y": 1126,
+          "width": 652,
+          "height": 654
+        }
+      }
+    ],
+    "occlusions": [
+      {
+        "upperLayer": "Foreground_Wellness_Accents",
+        "lowerLayer": "Wellness_Sun_Aura",
+        "coveredPct": 92.1
+      },
+      {
+        "upperLayer": "Foreground_Wellness_Accents",
+        "lowerLayer": "Botanical_Leaves_Group",
+        "coveredPct": 78
+      },
+      {
+        "upperLayer": "Foreground_Wellness_Accents",
+        "lowerLayer": "Clinical_Balance_Emblem",
+        "coveredPct": 100
+      }
+    ],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Supporting_Organic_Waves",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.85\") on <circle> in Supporting_Organic_Waves. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Clinical_Balance_Emblem",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.16\") on <circle> in Clinical_Balance_Emblem. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Wellness_Sun_Aura",
+        "message": "Foreground layers \"Wellness_Sun_Aura\" and \"Foreground_Wellness_Accents\" overlap by 92.1%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Botanical_Leaves_Group",
+        "message": "Foreground layers \"Botanical_Leaves_Group\" and \"Foreground_Wellness_Accents\" overlap by 78%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Clinical_Balance_Emblem",
+        "message": "Foreground layers \"Clinical_Balance_Emblem\" and \"Foreground_Wellness_Accents\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_4",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Foreground_Wellness_Accents",
+        "message": "Upper layer \"Foreground_Wellness_Accents\" covers 92.1% of \"Wellness_Sun_Aura\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_5",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Foreground_Wellness_Accents",
+        "message": "Upper layer \"Foreground_Wellness_Accents\" covers 78% of \"Botanical_Leaves_Group\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_6",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Foreground_Wellness_Accents",
+        "message": "Upper layer \"Foreground_Wellness_Accents\" covers 100% of \"Clinical_Balance_Emblem\". Check Z-order if unintended."
+      }
+    ],
+    "summary": "2 critical blockers",
+    "checkedAt": 1796732200390,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 2,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 9,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 9 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"wellBgGrad\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FCFBF7\"/><stop offset=\"55%\" stop-color=\"#EEF6F1\"/><stop offset=\"100%\" stop-color=\"#D8ECE2\"/></linearGradient><linearGradient id=\"wellCurveBack\" x1=\"1600\" y1=\"0\" x2=\"5334\" y2=\"2700\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#E2F2E9\"/><stop offset=\"100%\" stop-color=\"#C3E3D4\"/></linearGradient><linearGradient id=\"wellFlowSage\" x1=\"1200\" y1=\"2260\" x2=\"4960\" y2=\"620\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#2A9D8F\"/><stop offset=\"100%\" stop-color=\"#52B788\"/></linearGradient><linearGradient id=\"wellFlowWarm\" x1=\"1600\" y1=\"2140\" x2=\"4860\" y2=\"860\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#F4A261\"/><stop offset=\"100%\" stop-color=\"#E76F51\"/></linearGradient><linearGradient id=\"leafEmerald\" x1=\"2700\" y1=\"780\" x2=\"3520\" y2=\"1960\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#1B8A6B\"/><stop offset=\"100%\" stop-color=\"#0E5A47\"/></linearGradient><linearGradient id=\"leafMint\" x1=\"3520\" y1=\"720\" x2=\"4380\" y2=\"1920\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#40C9A2\"/><stop offset=\"100%\" stop-color=\"#1B8A6B\"/></linearGradient><linearGradient id=\"wellCoreCoral\" x1=\"3220\" y1=\"1140\" x2=\"3820\" y2=\"1740\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FF7F5C\"/><stop offset=\"100%\" stop-color=\"#E04F33\"/></linearGradient><linearGradient id=\"wellRibTeal10\" gradientUnits=\"userSpaceOnUse\" x1=\"1440\" y1=\"2260\" x2=\"4980\" y2=\"960\"><stop offset=\"0%\" stop-color=\"#147A6B\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#2BB596\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#70E5C4\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"wellRibCoral10\" gradientUnits=\"userSpaceOnUse\" x1=\"1600\" y1=\"2280\" x2=\"4980\" y2=\"1260\"><stop offset=\"0%\" stop-color=\"#E05C3E\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#F59456\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFD18C\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"wellCoreCoral10\" x1=\"3220\" y1=\"1140\" x2=\"3820\" y2=\"1740\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FF8361\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D94126\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"wOrbCoral10\" cx=\"35%\" cy=\"32%\" r=\"65%\"><stop offset=\"0%\" stop-color=\"#FFD4C2\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#E76F51\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B03A20\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"wOrbTeal10\" cx=\"35%\" cy=\"32%\" r=\"65%\"><stop offset=\"0%\" stop-color=\"#B8FFF3\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#2A9D8F\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0F5E53\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"wOrbGold10\" cx=\"35%\" cy=\"32%\" r=\"65%\"><stop offset=\"0%\" stop-color=\"#FFF0C2\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#F4A261\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B85C1B\" stop-opacity=\"1\"/></radialGradient></defs>\n  <g id=\"Background\" data-name=\"Background\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#F9F7F2\"/>\n  </g>\n<g id=\"Backdrop_Atmosphere\" data-name=\"Backdrop Atmosphere\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#wellBgGrad)\"/><path d=\"M 2050,0 L 5334,0 L 5334,2700 L 1480,2700 C 1780,1880 1820,880 2050,0 Z\" fill=\"url(#wellCurveBack)\"/><path d=\"M 3260,0 L 5334,0 L 5334,1960 C 4460,1820 3740,1040 3260,0 Z\" fill=\"#B1DAC8\"/><circle cx=\"1040\" cy=\"640\" r=\"240\" fill=\"#F4EDE0\"/><circle cx=\"1040\" cy=\"640\" r=\"145\" fill=\"#FBE5C8\"/></g><g id=\"Ground_Horizon_Shadows\" data-name=\"Ground Horizon Shadows\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"2720\"><path d=\"M 0,2560 C 1680,2470 3560,2610 5334,2440 L 5334,3000 L 0,3000 Z\" fill=\"#C7E2D5\"/><path d=\"M 0,2740 C 1850,2660 3700,2780 5334,2640 L 5334,3000 L 0,3000 Z\" fill=\"#A9CFC0\"/><ellipse cx=\"3520\" cy=\"2760\" rx=\"1120\" ry=\"62\" fill=\"#8CB8A8\"/></g><g id=\"Supporting_Organic_Waves\" data-name=\"Supporting Organic Waves\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3215.5\" data-vm-oy=\"1448.5\"><circle cx=\"3520\" cy=\"1440\" r=\"840\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"10\" opacity=\"0.85\"/><circle cx=\"3520\" cy=\"1440\" r=\"680\" fill=\"none\" stroke=\"#85CEB3\" stroke-width=\"8\" stroke-dasharray=\"60 36\"/><path d=\"M1498.92,2276.38c159.63473,-85.14868 313.85867,-179.68771 470.37,-270.33c201.07001,-116.44809 407.67502,-226.0401 631.92,-290.7c225.15283,-64.92168 458.68871,-92.02447 689.5,-128.57c54.48169,-8.62636 108.89125,-17.76535 163.07,-28.14c53.92901,-10.32683 107.50799,-22.35865 161.42,-32.78c61.45115,-11.87868 123.09849,-22.7013 184.75,-33.48c193.49627,-33.82948 390.86392,-64.78227 575.28,-134.91c89.52851,-34.04492 173.28196,-79.9062 252.36,-133.78c116.72434,-79.52125 223.2067,-172.88123 339.62,-252.87c5.97,-3.99 7.59,-12.06 3.61,-18.03c-3.99,-5.97 -12.06,-7.59 -18.03,-3.61c-123.94405,82.54561 -237.18337,180.1776 -362.72,260.37c-71.77862,45.85196 -147.44912,84.60052 -227.56,113.7c-183.08862,66.50512 -378.51753,93.92224 -570.02,124.5c-62.07778,9.91214 -124.1542,19.8566 -186.05,30.86c-54.02602,9.60437 -107.74128,20.83481 -161.78,30.36c-53.78388,9.48027 -107.78162,17.71575 -161.84,25.46c-233.85963,33.50208 -470.14321,57.60266 -698.72,119.82c-405.99302,110.50906 -752.91092,359.13536 -1123.02,549.37c-20.09,10.45 -27.9,35.21 -17.46,55.3c10.45,20.09 35.21,27.9 55.3,17.46z\" fill=\"url(#wellRibTeal10)\"/><path d=\"M1650.88,2295.36c397.22483,-125.80673 787.48427,-278.41616 1196.43,-363.47c200.79729,-41.76246 403.90805,-70.73288 605.9,-105.87c144.70141,-25.17125 288.02865,-57.03241 432.19,-85.01c115.45657,-22.40681 231.1337,-44.14983 345.47,-71.85c93.39729,-22.62729 186.40122,-49.02616 275.26,-85.95c68.79091,-28.58496 133.80848,-64.82574 195.66,-106.25c97.54858,-65.33191 187.36318,-141.34462 284.77,-206.91c5.55,-3.62 7.11,-11.05 3.49,-16.61c-3.62,-5.55 -11.05,-7.11 -16.61,-3.49c-98.30812,64.16233 -189.17162,138.88262 -287.62,202.8c-60.74728,39.44002 -124.47153,73.85881 -191.8,100.7c-87.75847,34.98583 -179.41664,59.55524 -271.42,80.47c-114.14984,25.94923 -229.55306,45.9693 -344.75,66.6c-144.24804,25.83348 -287.70098,55.62857 -432.44,78.7c-203.07511,32.37022 -407.17285,58.56912 -609.15,97.57c-412.0638,79.56767 -806.29262,227.09903 -1207.14,347.85c-19.53,6.01 -30.49,26.71 -24.48,46.24c6.01,19.53 26.71,30.49 46.24,24.48z\" fill=\"url(#wellRibCoral10)\"/></g><g id=\"Hero_Botanical_Wellness_Cluster\" data-name=\"Hero Botanical Wellness Cluster\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3520\" data-vm-oy=\"1360\"><g id=\"Wellness_Sun_Aura\" data-name=\"Wellness Sun Aura\"><circle cx=\"3520\" cy=\"1440\" r=\"560\" fill=\"#FDE6C4\"/><circle cx=\"3520\" cy=\"1440\" r=\"440\" fill=\"#FFFFFF\"/></g><g id=\"Botanical_Leaves_Group\" data-name=\"Botanical Leaves Group\"><path d=\"M 3520,2060 C 2940,1960 2580,1480 2700,900 C 3280,1020 3620,1500 3520,2060 Z\" fill=\"url(#leafEmerald)\"/><path d=\"M 2700,900 C 3120,1180 3380,1580 3520,2060 C 3160,1820 2860,1400 2700,900 Z\" fill=\"#2CA58D\"/><path d=\"M 3520,2060 C 4100,1960 4460,1480 4340,900 C 3760,1020 3420,1500 3520,2060 Z\" fill=\"url(#leafMint)\"/><path d=\"M 4340,900 C 3920,1180 3660,1580 3520,2060 C 3880,1820 4180,1400 4340,900 Z\" fill=\"#64DFC0\"/><path d=\"M 3520,2040 C 3220,1620 3220,1080 3520,660 C 3820,1080 3820,1620 3520,2040 Z\" fill=\"#0F4C3A\"/><path d=\"M 3520,2040 C 3520,1580 3520,1120 3520,660 C 3820,1080 3820,1620 3520,2040 Z\" fill=\"#1D7A5F\"/></g><g id=\"Clinical_Balance_Emblem\" data-name=\"Clinical Balance Emblem\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3530\" data-vm-oy=\"1453\"><circle cx=\"3520\" cy=\"1440\" r=\"326\" fill=\"#0F4C3A\" opacity=\"0.16\" transform=\"translate(10,14)\"/><circle cx=\"3520\" cy=\"1440\" r=\"314\" fill=\"#FFFFFF\" stroke=\"#E04F33\" stroke-width=\"20\"/><rect x=\"3456\" y=\"1244\" width=\"128\" height=\"392\" rx=\"28\" fill=\"url(#wellCoreCoral10)\"/><rect x=\"3324\" y=\"1376\" width=\"392\" height=\"128\" rx=\"28\" fill=\"url(#wellCoreCoral10)\"/><rect x=\"3480\" y=\"1268\" width=\"34\" height=\"110\" rx=\"14\" fill=\"#FFB29C\"/><rect x=\"3348\" y=\"1400\" width=\"110\" height=\"34\" rx=\"14\" fill=\"#FFB29C\"/></g></g><g id=\"Foreground_Wellness_Accents\" data-name=\"Foreground Wellness Accents\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3456\" data-vm-oy=\"1614\"><circle cx=\"2460\" cy=\"1060\" r=\"46\" fill=\"url(#wOrbCoral10)\"/><circle cx=\"4580\" cy=\"1020\" r=\"52\" fill=\"url(#wOrbTeal10)\"/><circle cx=\"2440\" cy=\"2220\" r=\"40\" fill=\"url(#wOrbGold10)\"/><circle cx=\"4520\" cy=\"1980\" r=\"42\" fill=\"url(#wOrbCoral10)\"/><path d=\"M 1920,1480 C 1985,1400 2090,1382 2152,1444 C 2090,1524 1985,1542 1920,1480 Z\" fill=\"#2A9D8F\"/><path d=\"M 1962,1472 C 2025,1438 2088,1434 2130,1446\" fill=\"none\" stroke=\"#85E5D5\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M 4760,1580 C 4825,1500 4930,1482 4992,1544 C 4930,1624 4825,1642 4760,1580 Z\" fill=\"#F4A261\"/><path d=\"M 4802,1572 C 4865,1538 4928,1534 4970,1546\" fill=\"none\" stroke=\"#FFE6B8\" stroke-width=\"6\" stroke-linecap=\"round\"/></g></svg>",
+  "totalSvgChars": 9294,
+  "svgTruncated": false
+}

@@ -1,0 +1,524 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:47:17.159Z",
+  "project": {
+    "id": "doc_mx8xp659_rnvj",
+    "name": "Luxury_Abstract_Rose_Gold_Blush_Silk_Waves_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FDF5F3",
+    "isPattern": false,
+    "updatedAt": 1796385924566,
+    "updatedAtIso": "2026-12-04T12:05:24.566Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 7,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_RoseGold_Blush_Silk_Waves",
+        "name": "Hero_RoseGold_Blush_Silk_Waves",
+        "childCount": 2
+      },
+      {
+        "id": "FG_RoseGold_Filigree_Lines_And_Glints",
+        "name": "FG_RoseGold_Filigree_Lines_And_Glints",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#D89886",
+      "#FFF7F2",
+      "#FFFFFF",
+      "#FDF3F0",
+      "#FDE8DF",
+      "#EAB8A8",
+      "#FFFDFC",
+      "#F2D7CF"
+    ],
+    "svgCharLength": 6305
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FDF5F3"
+  },
+  "layerCount": 7,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFDFC",
+        "#FDF3F0",
+        "#F2D7CF"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "Hero_RoseGold_Blush_Silk_Waves",
+      "name": "Hero_RoseGold_Blush_Silk_Waves",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "TopLeft_Soft_Silk_Corner",
+        "BottomRight_Layered_Silk_Ribbons"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FDF3F0",
+        "#FCECE8",
+        "#F4CFC6",
+        "#E5AEA0",
+        "#F8DCD4",
+        "#E7B5A5",
+        "#FCE7DF",
+        "#D89886",
+        "#F5D3C8",
+        "#F7DCD5",
+        "#E7B1A3",
+        "#D28E7E",
+        "#F1C7BC",
+        "#B96F5E",
+        "#E8B09E",
+        "#FDE8DF",
+        "#D68E7B",
+        "#A85E4E",
+        "#ECC0B0",
+        "#DF9E8E",
+        "#C67B69",
+        "#A1594A"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "TopLeft_Soft_Silk_Corner",
+      "name": "TopLeft Soft Silk Corner",
+      "parentId": "Hero_RoseGold_Blush_Silk_Waves",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FDF3F0",
+        "#FCECE8",
+        "#F4CFC6",
+        "#E5AEA0",
+        "#F8DCD4",
+        "#E7B5A5",
+        "#FCE7DF",
+        "#D89886",
+        "#F5D3C8"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "BottomRight_Layered_Silk_Ribbons",
+      "name": "BottomRight Layered Silk Ribbons",
+      "parentId": "Hero_RoseGold_Blush_Silk_Waves",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FCECE8",
+        "#F4CFC6",
+        "#E5AEA0",
+        "#F8DCD4",
+        "#F7DCD5",
+        "#E7B1A3",
+        "#D28E7E",
+        "#F1C7BC",
+        "#B96F5E",
+        "#E8B09E",
+        "#FDE8DF",
+        "#D68E7B",
+        "#A85E4E",
+        "#ECC0B0",
+        "#DF9E8E",
+        "#C67B69",
+        "#A1594A"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "FG_RoseGold_Filigree_Lines_And_Glints",
+      "name": "FG_RoseGold_Filigree_Lines_And_Glints",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "RoseGold_Contour_Filigree",
+        "Localized_RoseGold_Glints"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "lighting",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2669,
+        "originY": 1501
+      },
+      "colors": [
+        "#D48E7A",
+        "#EAB8A8",
+        "#FFFFFF",
+        "#D89886",
+        "#FFF7F2",
+        "#E5A593",
+        "#FDE8DF",
+        "#F2B8A6",
+        "#6B372B",
+        "#000000"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "RoseGold_Contour_Filigree",
+      "name": "RoseGold Contour Filigree",
+      "parentId": "FG_RoseGold_Filigree_Lines_And_Glints",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D48E7A",
+        "#EAB8A8",
+        "#FFFFFF",
+        "#D89886"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Localized_RoseGold_Glints",
+      "name": "Localized RoseGold Glints",
+      "parentId": "FG_RoseGold_Filigree_Lines_And_Glints",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#FFF7F2",
+        "#E5A593",
+        "#FDE8DF",
+        "#D89886",
+        "#EAB8A8",
+        "#F2B8A6",
+        "#6B372B",
+        "#000000"
+      ],
+      "elementCount": 11
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_RoseGold_Blush_Silk_Waves",
+      "name": "Hero_RoseGold_Blush_Silk_Waves",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TopLeft_Soft_Silk_Corner",
+      "name": "TopLeft Soft Silk Corner",
+      "x": 0,
+      "y": 0,
+      "width": 1960,
+      "height": 1140,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BottomRight_Layered_Silk_Ribbons",
+      "name": "BottomRight Layered Silk Ribbons",
+      "x": 1360,
+      "y": 0,
+      "width": 3974,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_RoseGold_Filigree_Lines_And_Glints",
+      "name": "FG_RoseGold_Filigree_Lines_And_Glints",
+      "x": 18,
+      "y": 12,
+      "width": 5302,
+      "height": 2978,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "RoseGold_Contour_Filigree",
+      "name": "RoseGold Contour Filigree",
+      "x": 18,
+      "y": 12,
+      "width": 5302,
+      "height": 2978,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Localized_RoseGold_Glints",
+      "name": "Localized RoseGold Glints",
+      "x": 513,
+      "y": 471,
+      "width": 4262,
+      "height": 2194,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_RoseGold_Blush_Silk_Waves",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "TopLeft_Soft_Silk_Corner",
+        "x": 0,
+        "y": 0,
+        "width": 1960,
+        "height": 1140,
+        "right": 1960,
+        "bottom": 1140,
+        "cx": 980,
+        "cy": 570
+      },
+      {
+        "id": "BottomRight_Layered_Silk_Ribbons",
+        "x": 1360,
+        "y": 0,
+        "width": 3974,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 3347,
+        "cy": 1500
+      },
+      {
+        "id": "FG_RoseGold_Filigree_Lines_And_Glints",
+        "x": 18,
+        "y": 12,
+        "width": 5302,
+        "height": 2978,
+        "right": 5320,
+        "bottom": 2990,
+        "cx": 2669,
+        "cy": 1501
+      },
+      {
+        "id": "RoseGold_Contour_Filigree",
+        "x": 18,
+        "y": 12,
+        "width": 5302,
+        "height": 2978,
+        "right": 5320,
+        "bottom": 2990,
+        "cx": 2669,
+        "cy": 1501
+      },
+      {
+        "id": "Localized_RoseGold_Glints",
+        "x": 513,
+        "y": 471,
+        "width": 4262,
+        "height": 2194,
+        "right": 4775,
+        "bottom": 2665,
+        "cx": 2644,
+        "cy": 1568
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "RoseGold_Contour_Filigree",
+        "elementTag": "path",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.72\") on <path> in RoseGold_Contour_Filigree. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Localized_RoseGold_Glints",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Localized_RoseGold_Glints. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Localized_RoseGold_Glints",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Localized_RoseGold_Glints. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Localized_RoseGold_Glints",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Localized_RoseGold_Glints. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "4 critical blockers",
+    "checkedAt": 1796734037154,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 4,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 2,
+    "checkedLayerCount": 7,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 7 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"rg_bg_pearl\" cx=\"1650\" cy=\"1150\" r=\"3800\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFDFC\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#FDF3F0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F2D7CF\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"rg_silk_blush_soft\" x1=\"1600\" y1=\"3000\" x2=\"5334\" y2=\"600\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FCECE8\" stop-opacity=\"1\"/><stop offset=\"42%\" stop-color=\"#F4CFC6\" stop-opacity=\"1\"/><stop offset=\"78%\" stop-color=\"#E5AEA0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F8DCD4\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"rg_silk_blush_mid\" x1=\"2000\" y1=\"3000\" x2=\"5334\" y2=\"1100\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#F7DCD5\" stop-opacity=\"1\"/><stop offset=\"38%\" stop-color=\"#E7B1A3\" stop-opacity=\"1\"/><stop offset=\"72%\" stop-color=\"#D28E7E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F1C7BC\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"rg_metal_rosegold\" x1=\"2400\" y1=\"3000\" x2=\"5334\" y2=\"450\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#B96F5E\" stop-opacity=\"1\"/><stop offset=\"22%\" stop-color=\"#E8B09E\" stop-opacity=\"1\"/><stop offset=\"44%\" stop-color=\"#FDE8DF\" stop-opacity=\"1\"/><stop offset=\"64%\" stop-color=\"#D68E7B\" stop-opacity=\"1\"/><stop offset=\"84%\" stop-color=\"#A85E4E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#ECC0B0\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"rg_metal_champagne\" x1=\"0\" y1=\"0\" x2=\"1800\" y2=\"1200\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#E7B5A5\" stop-opacity=\"1\"/><stop offset=\"36%\" stop-color=\"#FCE7DF\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#D89886\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F5D3C8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"rg_silk_deep\" x1=\"2800\" y1=\"3000\" x2=\"5334\" y2=\"1650\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#DF9E8E\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#C67B69\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#A1594A\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"rg_glint_Screen\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#FFF7F2\" stop-opacity=\"1\"/><stop offset=\"34%\" stop-color=\"#F2B8A6\" stop-opacity=\"1\"/><stop offset=\"72%\" stop-color=\"#6B372B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#rg_bg_pearl)\"/></g>\n<g id=\"Hero_RoseGold_Blush_Silk_Waves\" data-name=\"Hero_RoseGold_Blush_Silk_Waves\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"TopLeft_Soft_Silk_Corner\" data-name=\"TopLeft Soft Silk Corner\"><path d=\"M0,0 L1960,0 C1680,310 1240,560 760,720 C420,835 160,960 0,1140 Z\" fill=\"url(#rg_silk_blush_soft)\"/><path d=\"M0,0 L1460,0 C1180,260 820,440 420,560 C220,620 80,710 0,830 Z\" fill=\"url(#rg_metal_champagne)\"/><path d=\"M0,0 L1020,0 C820,175 560,310 260,395 C140,430 55,485 0,555 Z\" fill=\"#FDF3F0\"/></g><g id=\"BottomRight_Layered_Silk_Ribbons\" data-name=\"BottomRight Layered Silk Ribbons\"><path d=\"M1360,3000 C1860,2660 2480,2480 3040,2120 C3660,1720 4020,1040 4680,460 C4920,250 5130,105 5334,0 L5334,3000 Z\" fill=\"url(#rg_silk_blush_soft)\"/><path d=\"M1880,3000 C2360,2640 2920,2440 3480,2020 C4060,1585 4380,980 5020,440 C5140,340 5240,260 5334,200 L5334,3000 Z\" fill=\"url(#rg_silk_blush_mid)\"/><path d=\"M2340,3000 C2820,2620 3380,2360 3920,1920 C4420,1510 4760,1020 5334,580 L5334,740 C4780,1195 4450,1690 3960,2100 C3460,2520 2980,2740 2580,3000 Z\" fill=\"url(#rg_metal_rosegold)\"/><path d=\"M2540,3000 C3060,2680 3620,2420 4160,1980 C4640,1590 4940,1220 5334,920 L5334,3000 Z\" fill=\"url(#rg_silk_blush_soft)\"/><path d=\"M3120,3000 C3640,2660 4180,2380 4680,1960 C4940,1740 5140,1580 5334,1460 L5334,3000 Z\" fill=\"url(#rg_silk_deep)\"/><path d=\"M3580,3000 C4060,2680 4560,2440 5040,2080 C5160,1990 5250,1925 5334,1875 L5334,3000 Z\" fill=\"url(#rg_metal_rosegold)\"/></g></g><g id=\"FG_RoseGold_Filigree_Lines_And_Glints\" data-name=\"FG_RoseGold_Filigree_Lines_And_Glints\" data-vm-role=\"lighting\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2669\" data-vm-oy=\"1501\"><g id=\"RoseGold_Contour_Filigree\" fill=\"none\" stroke-linecap=\"round\" data-name=\"RoseGold Contour Filigree\"><path d=\"M1140,2990 C1680,2620 2320,2420 2920,2030 C3560,1610 3940,940 4620,340 C4820,165 4980,70 5120,12\" stroke=\"#D48E7A\" stroke-width=\"5\"/><path d=\"M1260,2990 C1780,2640 2410,2450 3010,2065 C3640,1660 4010,990 4690,400 C4890,225 5060,120 5240,36\" stroke=\"#EAB8A8\" stroke-width=\"3\"/><path d=\"M2860,2990 C3380,2650 3940,2360 4480,1920 C4840,1625 5080,1390 5320,1205\" stroke=\"#FFFFFF\" stroke-width=\"4.5\" opacity=\"0.72\"/><path d=\"M18,980 C190,810 460,685 810,565 C1240,420 1620,210 1850,14\" stroke=\"#D89886\" stroke-width=\"4\"/></g><g id=\"Localized_RoseGold_Glints\" data-name=\"Localized RoseGold Glints\"><circle id=\"Glint_1_Screen\" cx=\"3920\" cy=\"1920\" r=\"110\" fill=\"url(#rg_glint_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Glint_2_Screen\" cx=\"4680\" cy=\"1120\" r=\"95\" fill=\"url(#rg_glint_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Glint_3_Screen\" cx=\"2940\" cy=\"2580\" r=\"85\" fill=\"url(#rg_glint_Screen)\" style=\"mix-blend-mode: screen\"/><path d=\"M3920,1878 L3930,1910 L3962,1920 L3930,1930 L3920,1962 L3910,1930 L3878,1920 L3910,1910 Z\" fill=\"#FFFFFF\"/><path d=\"M4680,1084 L4688,1112 L4716,1120 L4688,1128 L4680,1156 L4672,1128 L4644,1120 L4672,1112 Z\" fill=\"#FFFFFF\"/><path d=\"M2940,2550 L2947,2573 L2970,2580 L2947,2587 L2940,2610 L2933,2587 L2910,2580 L2933,2573 Z\" fill=\"#FFF7F2\"/><circle cx=\"3480\" cy=\"1840\" r=\"9\" fill=\"#E5A593\"/><circle cx=\"4260\" cy=\"1380\" r=\"11\" fill=\"#FDE8DF\"/><circle cx=\"3640\" cy=\"2420\" r=\"10\" fill=\"#FFF7F2\"/><circle cx=\"880\" cy=\"480\" r=\"9\" fill=\"#D89886\"/><circle cx=\"520\" cy=\"610\" r=\"7\" fill=\"#EAB8A8\"/></g></g></svg>",
+  "totalSvgChars": 6305,
+  "svgTruncated": false
+}

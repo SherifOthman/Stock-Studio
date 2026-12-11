@@ -1,0 +1,743 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:00:06.076Z",
+  "project": {
+    "id": "doc_mxaw5jsp_k8pv",
+    "name": "BBQ_Grilled_Ribs_Steak_Platter_Promo_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#1F1C1E",
+    "isPattern": false,
+    "updatedAt": 1796506584382,
+    "updatedAtIso": "2026-12-05T21:36:24.382Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 12,
+    "topLevelLayers": [
+      {
+        "id": "Background",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "name": "Backdrop Atmosphere",
+        "childCount": 0
+      },
+      {
+        "id": "Ground_Grounded_Shadows",
+        "name": "Ground Grounded Shadows",
+        "childCount": 0
+      },
+      {
+        "id": "Supporting_Culinary_Elements",
+        "name": "Supporting Culinary Elements",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_BBQ_Ribs_Platter",
+        "name": "Hero BBQ Ribs Platter",
+        "childCount": 1
+      },
+      {
+        "id": "Blank_Promo_Framing",
+        "name": "Blank Promo Framing",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#FF9248",
+      "#2B0802",
+      "#F26D13",
+      "#FFD24C",
+      "#8C6238",
+      "#59280B",
+      "#420D03",
+      "#FFFFFF"
+    ],
+    "svgCharLength": 12761
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#1F1C1E"
+  },
+  "layerCount": 12,
+  "layers": [
+    {
+      "id": "Background",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1F1C1E"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#181517",
+        "#F26D13",
+        "#FFD24C",
+        "#141214",
+        "#221E21",
+        "#171416",
+        "#D94B16",
+        "#7D240B",
+        "#CC3310",
+        "#FF7B1A"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Ground_Grounded_Shadows",
+      "name": "Ground Grounded Shadows",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 2590
+      },
+      "colors": [
+        "#EBD0AD",
+        "#9E7347",
+        "#946A3E",
+        "#C49A6C",
+        "#8C6238",
+        "#63401F",
+        "#D4AE82",
+        "#B08456",
+        "#8A6138",
+        "#614021"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Supporting_Culinary_Elements",
+      "name": "Supporting Culinary Elements",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Grilled_Corn_And_Peppers",
+        "BBQ_Sauce_Ramekin"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3484.44,
+        "originY": 2273.17
+      },
+      "colors": [
+        "#FFF7C2",
+        "#D9900B",
+        "#59280B",
+        "#CC2214",
+        "#FF6B5E",
+        "#2E8020",
+        "#FFFFFF",
+        "#5E170A",
+        "#8C2814",
+        "#D97352",
+        "#FFE666",
+        "#F2B118",
+        "#C47706",
+        "#EFE4D4",
+        "#CFC0AA"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Grilled_Corn_And_Peppers",
+      "name": "Grilled Corn And Peppers",
+      "parentId": "Supporting_Culinary_Elements",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2225,
+        "originY": 2293.68
+      },
+      "colors": [
+        "#FFF7C2",
+        "#D9900B",
+        "#59280B",
+        "#CC2214",
+        "#FF6B5E",
+        "#2E8020",
+        "#FFE666",
+        "#F2B118",
+        "#C47706"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "BBQ_Sauce_Ramekin",
+      "name": "BBQ Sauce Ramekin",
+      "parentId": "Supporting_Culinary_Elements",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#5E170A",
+        "#8C2814",
+        "#D97352",
+        "#EFE4D4",
+        "#CFC0AA"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Hero_BBQ_Ribs_Platter",
+      "name": "Hero BBQ Ribs Platter",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Rib_Bones_Row"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3480,
+        "originY": 1872.08
+      },
+      "colors": [
+        "#4B5259",
+        "#420D03",
+        "#FF9248",
+        "#3B0B02",
+        "#2B0802",
+        "#F27E42",
+        "#F2BE36",
+        "#FFF2A6",
+        "#2B6B1E",
+        "#49A832",
+        "#63C74A",
+        "#3E444A",
+        "#282D33",
+        "#191D21",
+        "#FFFDF5",
+        "#F2DFBE",
+        "#D1B790",
+        "#D94D1A",
+        "#96260B",
+        "#4A0F04",
+        "#C44218",
+        "#80220B",
+        "#420F04"
+      ],
+      "elementCount": 32
+    },
+    {
+      "id": "Rib_Bones_Row",
+      "name": "Rib Bones Row",
+      "parentId": "Hero_BBQ_Ribs_Platter",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFDF5",
+        "#F2DFBE",
+        "#D1B790"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Blank_Promo_Framing",
+      "name": "Blank Promo Framing",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Blank_Ember_Banner_08",
+        "Blank_Crest_Badge_08",
+        "Spark_Left_08"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0D0B0C",
+        "#FFF5E0",
+        "#F26D13",
+        "#CC3310",
+        "#FFD24C",
+        "#FF9C24",
+        "#E64B0F"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Blank_Ember_Banner_08",
+      "name": "Blank Ember Banner 08",
+      "parentId": "Blank_Promo_Framing",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0D0B0C",
+        "#FFF5E0",
+        "#FF9C24",
+        "#E64B0F"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Blank_Crest_Badge_08",
+      "name": "Blank Crest Badge 08",
+      "parentId": "Blank_Promo_Framing",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0D0B0C",
+        "#F26D13",
+        "#FFF5E0",
+        "#CC3310"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Spark_Left_08",
+      "name": "Spark Left 08",
+      "parentId": "Blank_Promo_Framing",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFD24C",
+        "#FF9C24"
+      ],
+      "elementCount": 2
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "Background",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Ground_Grounded_Shadows",
+      "name": "Ground Grounded Shadows",
+      "x": 0,
+      "y": 2180,
+      "width": 5334,
+      "height": 820,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Supporting_Culinary_Elements",
+      "name": "Supporting Culinary Elements",
+      "x": 2009,
+      "y": 2123,
+      "width": 2951,
+      "height": 300,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Grilled_Corn_And_Peppers",
+      "name": "Grilled Corn And Peppers",
+      "x": 2009,
+      "y": 2164,
+      "width": 432,
+      "height": 259,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BBQ_Sauce_Ramekin",
+      "name": "BBQ Sauce Ramekin",
+      "x": 4610,
+      "y": 2123,
+      "width": 350,
+      "height": 275,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_BBQ_Ribs_Platter",
+      "name": "Hero BBQ Ribs Platter",
+      "x": 2449,
+      "y": 1279,
+      "width": 2062,
+      "height": 1186,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Rib_Bones_Row",
+      "name": "Rib Bones Row",
+      "x": 2728,
+      "y": 1279,
+      "width": 1462,
+      "height": 353,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Blank_Promo_Framing",
+      "name": "Blank Promo Framing",
+      "x": 150,
+      "y": 305,
+      "width": 4870,
+      "height": 1960,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Blank_Ember_Banner_08",
+      "name": "Blank Ember Banner 08",
+      "x": 150,
+      "y": 1830,
+      "width": 1635,
+      "height": 435,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Blank_Crest_Badge_08",
+      "name": "Blank Crest Badge 08",
+      "x": 4495,
+      "y": 305,
+      "width": 525,
+      "height": 665,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Spark_Left_08",
+      "name": "Spark Left 08",
+      "x": 2178,
+      "y": 580,
+      "width": 232,
+      "height": 322,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "Background",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Ground_Grounded_Shadows",
+        "x": 0,
+        "y": 2180,
+        "width": 5334,
+        "height": 820,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2590
+      },
+      {
+        "id": "Supporting_Culinary_Elements",
+        "x": 2009,
+        "y": 2123,
+        "width": 2951,
+        "height": 300,
+        "right": 4960,
+        "bottom": 2423,
+        "cx": 3485,
+        "cy": 2273
+      },
+      {
+        "id": "Grilled_Corn_And_Peppers",
+        "x": 2009,
+        "y": 2164,
+        "width": 432,
+        "height": 259,
+        "right": 2441,
+        "bottom": 2423,
+        "cx": 2225,
+        "cy": 2294
+      },
+      {
+        "id": "BBQ_Sauce_Ramekin",
+        "x": 4610,
+        "y": 2123,
+        "width": 350,
+        "height": 275,
+        "right": 4960,
+        "bottom": 2398,
+        "cx": 4785,
+        "cy": 2261
+      },
+      {
+        "id": "Hero_BBQ_Ribs_Platter",
+        "x": 2449,
+        "y": 1279,
+        "width": 2062,
+        "height": 1186,
+        "right": 4511,
+        "bottom": 2465,
+        "cx": 3480,
+        "cy": 1872
+      },
+      {
+        "id": "Rib_Bones_Row",
+        "x": 2728,
+        "y": 1279,
+        "width": 1462,
+        "height": 353,
+        "right": 4190,
+        "bottom": 1632,
+        "cx": 3459,
+        "cy": 1456
+      },
+      {
+        "id": "Blank_Promo_Framing",
+        "x": 150,
+        "y": 305,
+        "width": 4870,
+        "height": 1960,
+        "right": 5020,
+        "bottom": 2265,
+        "cx": 2585,
+        "cy": 1285
+      },
+      {
+        "id": "Blank_Ember_Banner_08",
+        "x": 150,
+        "y": 1830,
+        "width": 1635,
+        "height": 435,
+        "right": 1785,
+        "bottom": 2265,
+        "cx": 968,
+        "cy": 2048
+      },
+      {
+        "id": "Blank_Crest_Badge_08",
+        "x": 4495,
+        "y": 305,
+        "width": 525,
+        "height": 665,
+        "right": 5020,
+        "bottom": 970,
+        "cx": 4758,
+        "cy": 638
+      },
+      {
+        "id": "Spark_Left_08",
+        "x": 2178,
+        "y": 580,
+        "width": 232,
+        "height": 322,
+        "right": 2410,
+        "bottom": 902,
+        "cx": 2294,
+        "cy": 741
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Grilled_Corn_And_Peppers",
+        "elementTag": "rect",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.55\") on <rect> in Grilled_Corn_And_Peppers. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "infoSummary": {
+      "CLIP_OR_MASK_COMPLEXITY": 2
+    },
+    "compositionHints": [],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796731206030,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 2
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 12,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 12 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"bgSlate08\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#141214\"/><stop offset=\"55%\" stop-color=\"#221E21\"/><stop offset=\"100%\" stop-color=\"#171416\"/></linearGradient><radialGradient id=\"emberGlow08\" cx=\"66%\" cy=\"54%\" r=\"44%\"><stop offset=\"0%\" stop-color=\"#D94B16\"/><stop offset=\"48%\" stop-color=\"#7D240B\"/><stop offset=\"100%\" stop-color=\"#221E21\"/></radialGradient><linearGradient id=\"flameOuter08\" x1=\"0%\" y1=\"100%\" x2=\"0%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#CC3310\"/><stop offset=\"100%\" stop-color=\"#FF7B1A\"/></linearGradient><linearGradient id=\"flameInner08\" x1=\"0%\" y1=\"100%\" x2=\"0%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#F26D13\"/><stop offset=\"100%\" stop-color=\"#FFD24C\"/></linearGradient><linearGradient id=\"bbqCup08\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#FFFFFF\"/><stop offset=\"68%\" stop-color=\"#EFE4D4\"/><stop offset=\"100%\" stop-color=\"#CFC0AA\"/></linearGradient><linearGradient id=\"bannerEmber08\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#FF9C24\"/><stop offset=\"100%\" stop-color=\"#E64B0F\"/></linearGradient><linearGradient id=\"slateBoard08\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#3E444A\" stop-opacity=\"1\"/><stop offset=\"60%\" stop-color=\"#282D33\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#191D21\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ribsGlaze08\" x1=\"15%\" y1=\"0%\" x2=\"85%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#D94D1A\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#96260B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#4A0F04\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"steakGrad08\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#C44218\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#80220B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#420F04\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"boneTip08\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#FFFDF5\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#F2DFBE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D1B790\" stop-opacity=\"1\"/></linearGradient><clipPath id=\"steakClip08\"><path d=\"M 2715,2138 C 2705,1992 2875,1902 3155,1905 C 3445,1908 3695,1995 3685,2132 C 3675,2262 3465,2332 3165,2332 C 2885,2332 2722,2255 2715,2138 Z\"/></clipPath><linearGradient id=\"woodTop08\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#D4AE82\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B08456\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"woodEdge08\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#8A6138\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#614021\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"cornGrad08\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFE666\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#F2B118\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C47706\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"Background\" data-name=\"Background\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#1F1C1E\"/>\n  </g>\n<g id=\"Backdrop_Atmosphere\" data-name=\"Backdrop Atmosphere\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#bgSlate08)\"/><circle cx=\"3520\" cy=\"1580\" r=\"1420\" fill=\"url(#emberGlow08)\"/><path d=\"M 2180,2180 C 2120,1650 2450,1240 2640,780 C 2760,1150 2980,960 3180,520 C 3340,980 3560,720 3780,380 C 3980,820 4220,640 4460,880 C 4680,1120 4860,1520 4820,2180 Z\" fill=\"url(#flameOuter08)\"/><path d=\"M 2440,2180 C 2410,1760 2680,1440 2860,1040 C 3020,1360 3260,1120 3480,760 C 3680,1180 3960,980 4160,1260 C 4360,1520 4520,1780 4490,2180 Z\" fill=\"url(#flameInner08)\"/><polygon points=\"0,0 2060,0 1760,2180 0,2180\" fill=\"#181517\"/><polygon points=\"2060,0 2120,0 1820,2180 1760,2180\" fill=\"#F26D13\"/><polygon points=\"2120,0 2158,0 1858,2180 1820,2180\" fill=\"#FFD24C\"/><polygon points=\"0,0 460,0 0,400\" fill=\"#F26D13\"/><polygon points=\"0,0 260,0 0,226\" fill=\"#FFD24C\"/></g><g id=\"Ground_Grounded_Shadows\" data-name=\"Ground Grounded Shadows\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"2590\"><rect x=\"0\" y=\"2180\" width=\"5334\" height=\"560\" fill=\"url(#woodTop08)\"/><rect x=\"0\" y=\"2180\" width=\"5334\" height=\"20\" fill=\"#EBD0AD\"/><rect x=\"0\" y=\"2370\" width=\"5334\" height=\"10\" fill=\"#9E7347\"/><rect x=\"0\" y=\"2555\" width=\"5334\" height=\"10\" fill=\"#946A3E\"/><rect x=\"0\" y=\"2740\" width=\"5334\" height=\"260\" fill=\"url(#woodEdge08)\"/><rect x=\"0\" y=\"2740\" width=\"5334\" height=\"16\" fill=\"#C49A6C\"/><ellipse cx=\"3480\" cy=\"2474\" rx=\"1080\" ry=\"104\" fill=\"#8C6238\"/><ellipse cx=\"3480\" cy=\"2458\" rx=\"955\" ry=\"80\" fill=\"#63401F\"/><ellipse cx=\"2225\" cy=\"2335\" rx=\"205\" ry=\"38\" transform=\"rotate(-12 2225 2335)\" fill=\"#8C6238\"/><ellipse cx=\"2190\" cy=\"2424\" rx=\"132\" ry=\"22\" fill=\"#8C6238\"/><ellipse cx=\"4785\" cy=\"2394\" rx=\"212\" ry=\"48\" fill=\"#8C6238\"/><ellipse cx=\"4785\" cy=\"2384\" rx=\"168\" ry=\"34\" fill=\"#63401F\"/></g><g id=\"Supporting_Culinary_Elements\" data-name=\"Supporting Culinary Elements\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3484.44\" data-vm-oy=\"2273.17\"><g id=\"Grilled_Corn_And_Peppers\" data-name=\"Grilled Corn And Peppers\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2225\" data-vm-oy=\"2293.68\"><g transform=\"rotate(-12 2225 2280)\"><rect x=\"2020\" y=\"2205\" width=\"410\" height=\"150\" rx=\"75\" fill=\"url(#cornGrad08)\"/><rect x=\"2062\" y=\"2220\" width=\"326\" height=\"22\" rx=\"11\" fill=\"#FFF7C2\" opacity=\"0.55\"/><path d=\"M 2065,2248 L 2385,2248 M 2048,2282 L 2402,2282 M 2065,2316 L 2385,2316\" fill=\"none\" stroke=\"#D9900B\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M 2105,2215 L 2105,2345 M 2165,2210 L 2165,2350 M 2225,2210 L 2225,2350 M 2285,2210 L 2285,2350 M 2345,2215 L 2345,2345\" fill=\"none\" stroke=\"#D9900B\" stroke-width=\"6\" stroke-linecap=\"round\"/><rect x=\"2082\" y=\"2224\" width=\"22\" height=\"114\" rx=\"11\" fill=\"#59280B\"/><rect x=\"2176\" y=\"2218\" width=\"24\" height=\"122\" rx=\"12\" fill=\"#59280B\"/><rect x=\"2272\" y=\"2218\" width=\"22\" height=\"120\" rx=\"11\" fill=\"#59280B\"/><rect x=\"2356\" y=\"2224\" width=\"20\" height=\"110\" rx=\"10\" fill=\"#59280B\"/></g><path d=\"M 2055,2395 C 2125,2335 2245,2335 2315,2385 C 2255,2430 2125,2438 2055,2395 Z\" fill=\"#CC2214\"/><path d=\"M 2105,2378 C 2155,2355 2225,2358 2275,2382 C 2225,2392 2155,2395 2105,2378 Z\" fill=\"#FF6B5E\"/><path d=\"M 2295,2385 C 2320,2368 2335,2352 2345,2338\" fill=\"none\" stroke=\"#2E8020\" stroke-width=\"12\" stroke-linecap=\"round\"/></g><g id=\"BBQ_Sauce_Ramekin\" data-name=\"BBQ Sauce Ramekin\"><path d=\"M 4610,2175 L 4960,2175 L 4920,2375 Q 4785,2420 4650,2375 Z\" fill=\"url(#bbqCup08)\"/><ellipse cx=\"4785\" cy=\"2175\" rx=\"175\" ry=\"52\" fill=\"#FFFFFF\"/><ellipse cx=\"4785\" cy=\"2175\" rx=\"148\" ry=\"38\" fill=\"#5E170A\"/><ellipse cx=\"4772\" cy=\"2170\" rx=\"115\" ry=\"24\" fill=\"#8C2814\"/><path d=\"M 4695,2162 Q 4748,2148 4798,2160 Q 4752,2172 4695,2162 Z\" fill=\"#D97352\"/><path d=\"M 4660,2225 L 4684,2360 L 4714,2368 L 4698,2232 Z\" fill=\"#FFFFFF\"/></g></g><g id=\"Hero_BBQ_Ribs_Platter\" data-name=\"Hero BBQ Ribs Platter\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3480\" data-vm-oy=\"1872.08\"><path d=\"M 2515,2215 L 4445,2215 L 4510,2365 C 4520,2425 4465,2465 4405,2465 L 2555,2465 C 2495,2465 2440,2425 2450,2365 Z\" fill=\"url(#slateBoard08)\"/><path d=\"M 2530,2215 L 4430,2215 L 4480,2335 C 4488,2375 4445,2400 4405,2400 L 2555,2400 C 2515,2400 2472,2375 2480,2335 Z\" fill=\"#4B5259\"/><g id=\"Rib_Bones_Row\" data-name=\"Rib Bones Row\"><path d=\"M 2785,1585 L 2730,1418 C 2720,1388 2754,1362 2782,1378 C 2798,1360 2826,1378 2820,1404 L 2872,1565 Z\" fill=\"url(#boneTip08)\"/><path d=\"M 3032,1525 L 2998,1352 C 2992,1322 3028,1302 3054,1320 C 3072,1304 3098,1324 3090,1350 L 3122,1515 Z\" fill=\"url(#boneTip08)\"/><path d=\"M 3292,1492 L 3278,1315 C 3276,1284 3314,1268 3338,1288 C 3358,1274 3382,1296 3372,1322 L 3384,1490 Z\" fill=\"url(#boneTip08)\"/><path d=\"M 3552,1495 L 3566,1320 C 3568,1290 3606,1278 3628,1300 C 3648,1288 3670,1312 3658,1338 L 3644,1504 Z\" fill=\"url(#boneTip08)\"/><path d=\"M 3808,1532 L 3842,1362 C 3848,1332 3888,1326 3906,1350 C 3928,1342 3946,1368 3930,1392 L 3895,1554 Z\" fill=\"url(#boneTip08)\"/><path d=\"M 4045,1598 L 4100,1435 C 4110,1405 4148,1405 4164,1432 C 4186,1428 4200,1456 4182,1478 L 4125,1632 Z\" fill=\"url(#boneTip08)\"/></g><path d=\"M 2635,1785 C 2630,1652 2712,1538 2822,1522 C 2872,1514 2918,1534 2948,1558 C 2985,1502 3058,1468 3134,1472 C 3182,1475 3222,1500 3246,1528 C 3288,1472 3362,1445 3440,1452 C 3494,1456 3534,1484 3558,1514 C 3602,1466 3676,1448 3750,1462 C 3800,1472 3836,1504 3858,1538 C 3905,1496 3978,1486 4048,1508 C 4096,1522 4128,1556 4146,1592 C 4228,1586 4305,1668 4296,1785 C 4288,1958 4168,2142 3965,2168 L 2965,2168 C 2762,2142 2642,1958 2635,1785 Z\" fill=\"url(#ribsGlaze08)\"/><path d=\"M 2942,1558 C 2925,1738 2902,1915 2895,2115 C 2918,2118 2940,2118 2956,2115 C 2962,1915 2982,1738 2992,1558 Z\" fill=\"#420D03\"/><path d=\"M 3238,1528 C 3222,1718 3206,1912 3202,2122 C 3226,2124 3248,2124 3264,2122 C 3268,1912 3282,1718 3288,1528 Z\" fill=\"#420D03\"/><path d=\"M 3546,1516 C 3542,1715 3538,1912 3538,2122 C 3562,2124 3584,2124 3600,2122 C 3600,1912 3598,1715 3594,1516 Z\" fill=\"#420D03\"/><path d=\"M 3844,1542 C 3856,1725 3868,1912 3875,2115 C 3898,2112 3920,2108 3934,2102 C 3925,1904 3908,1720 3892,1542 Z\" fill=\"#420D03\"/><path d=\"M 2712,1638 C 2768,1562 2848,1554 2898,1594 C 2842,1602 2778,1628 2736,1688 Z\" fill=\"#FF9248\"/><path d=\"M 3015,1574 C 3078,1510 3158,1508 3206,1552 C 3148,1558 3082,1580 3036,1632 Z\" fill=\"#FF9248\"/><path d=\"M 3322,1556 C 3388,1496 3468,1496 3516,1542 C 3458,1548 3390,1566 3344,1614 Z\" fill=\"#FF9248\"/><path d=\"M 3628,1566 C 3692,1512 3772,1516 3816,1562 C 3758,1564 3692,1580 3648,1624 Z\" fill=\"#FF9248\"/><path d=\"M 3924,1612 C 3988,1562 4066,1568 4108,1616 C 4050,1616 3986,1630 3944,1668 Z\" fill=\"#FF9248\"/><path d=\"M 2705,2168 C 2695,2022 2865,1932 3145,1935 C 3435,1938 3695,2025 3685,2162 C 3675,2292 3465,2368 3165,2368 C 2885,2368 2712,2285 2705,2168 Z\" fill=\"#3B0B02\"/><path d=\"M 2715,2138 C 2705,1992 2875,1902 3155,1905 C 3445,1908 3695,1995 3685,2132 C 3675,2262 3465,2332 3165,2332 C 2885,2332 2722,2255 2715,2138 Z\" fill=\"url(#steakGrad08)\"/><g clip-path=\"url(#steakClip08)\"><path d=\"M 2845,1890 L 2882,1890 L 3065,2345 L 3028,2345 Z\" fill=\"#2B0802\"/><path d=\"M 3085,1890 L 3122,1890 L 3305,2345 L 3268,2345 Z\" fill=\"#2B0802\"/><path d=\"M 3325,1890 L 3362,1890 L 3545,2345 L 3508,2345 Z\" fill=\"#2B0802\"/><path d=\"M 2760,2135 L 3560,1925 L 3574,1956 L 2774,2166 Z\" fill=\"#2B0802\"/><path d=\"M 2835,2272 L 3635,2062 L 3649,2093 L 2849,2303 Z\" fill=\"#2B0802\"/></g><path d=\"M 2825,2032 C 2945,1952 3165,1942 3325,1976 C 3185,1992 2995,2015 2885,2078 Z\" fill=\"#F27E42\"/><path d=\"M 3145,2088 C 3165,2058 3275,2055 3305,2088 L 3295,2142 C 3265,2168 3175,2168 3145,2142 Z\" fill=\"#F2BE36\"/><ellipse cx=\"3225\" cy=\"2088\" rx=\"82\" ry=\"34\" fill=\"#FFF2A6\"/><path d=\"M 3265,2088 C 3335,2058 3405,2022 3455,1988\" fill=\"none\" stroke=\"#2B6B1E\" stroke-width=\"10\" stroke-linecap=\"round\"/><path d=\"M 3315,2062 C 3312,2022 3345,1998 3375,2012 C 3362,2042 3342,2058 3315,2062 Z\" fill=\"#49A832\"/><path d=\"M 3375,2034 C 3380,1995 3412,1974 3438,1992 C 3424,2018 3402,2032 3375,2034 Z\" fill=\"#63C74A\"/><path d=\"M 3342,2062 C 3378,2068 3412,2062 3428,2038 C 3398,2032 3366,2042 3342,2062 Z\" fill=\"#49A832\"/></g><g id=\"Blank_Promo_Framing\" data-name=\"Blank Promo Framing\" data-vm-group=\"true\"><g id=\"Blank_Ember_Banner_08\" data-name=\"Blank Ember Banner 08\"><polygon points=\"220,1955 1785,1855 1735,2165 170,2265\" fill=\"#0D0B0C\"/><polygon points=\"200,1930 1765,1830 1715,2140 150,2240\" fill=\"url(#bannerEmber08)\"/><polygon points=\"235,1965 1720,1870 1680,2108 195,2203\" fill=\"#FFF5E0\"/></g><g id=\"Blank_Crest_Badge_08\" data-name=\"Blank Crest Badge 08\"><path d=\"M 4510,320 L 5020,320 L 5020,695 C 5020,860 4765,970 4765,970 C 4765,970 4510,860 4510,695 Z\" fill=\"#0D0B0C\"/><path d=\"M 4495,305 L 5005,305 L 5005,680 C 5005,845 4750,955 4750,955 C 4750,955 4495,845 4495,680 Z\" fill=\"#F26D13\"/><path d=\"M 4532,342 L 4968,342 L 4968,668 C 4968,805 4750,908 4750,908 C 4750,908 4532,805 4532,668 Z\" fill=\"#FFF5E0\"/><path d=\"M 4565,375 L 4935,375 L 4935,658 C 4935,775 4750,865 4750,865 C 4750,865 4565,775 4565,658 Z\" fill=\"none\" stroke=\"#CC3310\" stroke-width=\"9\" stroke-dasharray=\"18 14\"/></g><g id=\"Spark_Left_08\" data-name=\"Spark Left 08\"><polygon points=\"2320,580 2345,645 2410,670 2345,695 2320,760 2295,695 2230,670 2295,645\" fill=\"#FFD24C\"/><circle cx=\"2200\" cy=\"880\" r=\"22\" fill=\"#FF9C24\"/></g></g></svg>",
+  "totalSvgChars": 12761,
+  "svgTruncated": false
+}

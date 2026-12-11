@@ -1,0 +1,705 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:47:20.032Z",
+  "project": {
+    "id": "doc_mx86dh9r_8vca",
+    "name": "Luxury_Black_Gold_Geometric_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0D0F14",
+    "isPattern": false,
+    "updatedAt": 1796573857834,
+    "updatedAtIso": "2026-12-06T16:17:37.834Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 11,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Black_Gold_Architectural_Wings",
+        "name": "Hero_Black_Gold_Architectural_Wings",
+        "childCount": 2
+      },
+      {
+        "id": "FG_Gold_Frame_And_Glints",
+        "name": "FG_Gold_Frame_And_Glints",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#F2D47E",
+      "#C99B3B",
+      "#0B0D12",
+      "#8F6E2B",
+      "#E5C063",
+      "#12161F",
+      "#8C6219",
+      "#DFB85A"
+    ],
+    "svgCharLength": 7991
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0D0F14"
+  },
+  "layerCount": 11,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Subtle_Center_Diamond_Grid"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E2433",
+        "#1A1E29",
+        "#11141C",
+        "#07090D"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Subtle_Center_Diamond_Grid",
+      "name": "Subtle Center Diamond Grid",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E2433"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Hero_Black_Gold_Architectural_Wings",
+      "name": "Hero_Black_Gold_Architectural_Wings",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Left_Obsidian_Gold_Wing",
+        "Right_Obsidian_Gold_Wing"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C99B3B",
+        "#0B0D12",
+        "#8F6E2B",
+        "#E0B95B",
+        "#12161F",
+        "#181D29",
+        "#1F2430",
+        "#090B10",
+        "#181C26",
+        "#0C0E14",
+        "#8C6219",
+        "#DFB85A",
+        "#FFF0B0",
+        "#C49433",
+        "#F2D47E",
+        "#7D5512"
+      ],
+      "elementCount": 30
+    },
+    {
+      "id": "Left_Obsidian_Gold_Wing",
+      "name": "Left Obsidian Gold Wing",
+      "parentId": "Hero_Black_Gold_Architectural_Wings",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Left_Gold_Diamond_Accents"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 830,
+        "originY": 1500
+      },
+      "colors": [
+        "#C99B3B",
+        "#0B0D12",
+        "#8F6E2B",
+        "#E0B95B",
+        "#12161F",
+        "#181D29",
+        "#1F2430",
+        "#090B10",
+        "#181C26",
+        "#0C0E14",
+        "#8C6219",
+        "#DFB85A",
+        "#FFF0B0",
+        "#C49433",
+        "#F2D47E",
+        "#7D5512"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Left_Gold_Diamond_Accents",
+      "name": "Left Gold Diamond Accents",
+      "parentId": "Left_Obsidian_Gold_Wing",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E0B95B",
+        "#12161F",
+        "#181D29",
+        "#8C6219",
+        "#DFB85A",
+        "#FFF0B0",
+        "#C49433",
+        "#F2D47E",
+        "#7D5512"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Right_Obsidian_Gold_Wing",
+      "name": "Right Obsidian Gold Wing",
+      "parentId": "Hero_Black_Gold_Architectural_Wings",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Right_Gold_Diamond_Accents"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4504,
+        "originY": 1500
+      },
+      "colors": [
+        "#C99B3B",
+        "#0B0D12",
+        "#8F6E2B",
+        "#E0B95B",
+        "#12161F",
+        "#181D29",
+        "#1F2430",
+        "#090B10",
+        "#181C26",
+        "#0C0E14",
+        "#8C6219",
+        "#DFB85A",
+        "#FFF0B0",
+        "#C49433",
+        "#F2D47E",
+        "#7D5512"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Right_Gold_Diamond_Accents",
+      "name": "Right Gold Diamond Accents",
+      "parentId": "Right_Obsidian_Gold_Wing",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E0B95B",
+        "#12161F",
+        "#181D29",
+        "#8C6219",
+        "#DFB85A",
+        "#FFF0B0",
+        "#C49433",
+        "#F2D47E",
+        "#7D5512"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "FG_Gold_Frame_And_Glints",
+      "name": "FG_Gold_Frame_And_Glints",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Central_CopySpace_Gold_Brackets",
+        "Metallic_Gold_Glint_Halos",
+        "Crisp_Star_Glints"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "lighting",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D9AE4E",
+        "#0D1017",
+        "#F2D47E",
+        "#E5C063",
+        "#FFFBE6",
+        "#FFFBE0",
+        "#E6B349",
+        "#4A320C",
+        "#000000"
+      ],
+      "elementCount": 16
+    },
+    {
+      "id": "Central_CopySpace_Gold_Brackets",
+      "name": "Central CopySpace Gold Brackets",
+      "parentId": "FG_Gold_Frame_And_Glints",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D9AE4E",
+        "#0D1017",
+        "#F2D47E",
+        "#E5C063"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Metallic_Gold_Glint_Halos",
+      "name": "Metallic Gold Glint Halos",
+      "parentId": "FG_Gold_Frame_And_Glints",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFBE0",
+        "#E6B349",
+        "#4A320C",
+        "#000000"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Crisp_Star_Glints",
+      "name": "Crisp Star Glints",
+      "parentId": "FG_Gold_Frame_And_Glints",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFBE6"
+      ],
+      "elementCount": 4
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_Center_Diamond_Grid",
+      "name": "Subtle Center Diamond Grid",
+      "x": 1214,
+      "y": 280,
+      "width": 2906,
+      "height": 2440,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Black_Gold_Architectural_Wings",
+      "name": "Hero_Black_Gold_Architectural_Wings",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Left_Obsidian_Gold_Wing",
+      "name": "Left Obsidian Gold Wing",
+      "x": 0,
+      "y": 0,
+      "width": 1660,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Left_Gold_Diamond_Accents",
+      "name": "Left Gold Diamond Accents",
+      "x": 310,
+      "y": 1335,
+      "width": 330,
+      "height": 330,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Right_Obsidian_Gold_Wing",
+      "name": "Right Obsidian Gold Wing",
+      "x": 3674,
+      "y": 0,
+      "width": 1660,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Right_Gold_Diamond_Accents",
+      "name": "Right Gold Diamond Accents",
+      "x": 4694,
+      "y": 1335,
+      "width": 330,
+      "height": 330,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Gold_Frame_And_Glints",
+      "name": "FG_Gold_Frame_And_Glints",
+      "x": 602,
+      "y": 205,
+      "width": 4130,
+      "height": 2590,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Central_CopySpace_Gold_Brackets",
+      "name": "Central CopySpace Gold Brackets",
+      "x": 1757,
+      "y": 316,
+      "width": 1820,
+      "height": 2368,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Metallic_Gold_Glint_Halos",
+      "name": "Metallic Gold Glint Halos",
+      "x": 602,
+      "y": 205,
+      "width": 4130,
+      "height": 2590,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Crisp_Star_Glints",
+      "name": "Crisp Star Glints",
+      "x": 677,
+      "y": 256,
+      "width": 3980,
+      "height": 2488,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Subtle_Center_Diamond_Grid",
+        "x": 1214,
+        "y": 280,
+        "width": 2906,
+        "height": 2440,
+        "right": 4120,
+        "bottom": 2720,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Black_Gold_Architectural_Wings",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Left_Obsidian_Gold_Wing",
+        "x": 0,
+        "y": 0,
+        "width": 1660,
+        "height": 3000,
+        "right": 1660,
+        "bottom": 3000,
+        "cx": 830,
+        "cy": 1500
+      },
+      {
+        "id": "Left_Gold_Diamond_Accents",
+        "x": 310,
+        "y": 1335,
+        "width": 330,
+        "height": 330,
+        "right": 640,
+        "bottom": 1665,
+        "cx": 475,
+        "cy": 1500
+      },
+      {
+        "id": "Right_Obsidian_Gold_Wing",
+        "x": 3674,
+        "y": 0,
+        "width": 1660,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 4504,
+        "cy": 1500
+      },
+      {
+        "id": "Right_Gold_Diamond_Accents",
+        "x": 4694,
+        "y": 1335,
+        "width": 330,
+        "height": 330,
+        "right": 5024,
+        "bottom": 1665,
+        "cx": 4859,
+        "cy": 1500
+      },
+      {
+        "id": "FG_Gold_Frame_And_Glints",
+        "x": 602,
+        "y": 205,
+        "width": 4130,
+        "height": 2590,
+        "right": 4732,
+        "bottom": 2795,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Central_CopySpace_Gold_Brackets",
+        "x": 1757,
+        "y": 316,
+        "width": 1820,
+        "height": 2368,
+        "right": 3577,
+        "bottom": 2684,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Metallic_Gold_Glint_Halos",
+        "x": 602,
+        "y": 205,
+        "width": 4130,
+        "height": 2590,
+        "right": 4732,
+        "bottom": 2795,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Crisp_Star_Glints",
+        "x": 677,
+        "y": 256,
+        "width": 3980,
+        "height": 2488,
+        "right": 4657,
+        "bottom": 2744,
+        "cx": 2667,
+        "cy": 1500
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Metallic_Gold_Glint_Halos",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Metallic_Gold_Glint_Halos. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Metallic_Gold_Glint_Halos",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Metallic_Gold_Glint_Halos. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Metallic_Gold_Glint_Halos",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Metallic_Gold_Glint_Halos. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Metallic_Gold_Glint_Halos",
+        "elementTag": "circle",
+        "elementIndex": 3,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in Metallic_Gold_Glint_Halos. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "4 critical blockers",
+    "checkedAt": 1796734040028,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 4,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 5,
+    "checkedLayerCount": 11,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 11 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"lux_obsidian_bg\" cx=\"2667\" cy=\"1500\" r=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#1A1E29\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#11141C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#07090D\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"lux_dark_facet_1\" x1=\"0\" y1=\"0\" x2=\"1750\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#1F2430\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#12161F\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#090B10\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"lux_dark_facet_2\" x1=\"0\" y1=\"3000\" x2=\"1550\" y2=\"0\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#181C26\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0C0E14\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"lux_gold_ribbon\" x1=\"0\" y1=\"0\" x2=\"1650\" y2=\"2800\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#8C6219\" stop-opacity=\"1\"/><stop offset=\"22%\" stop-color=\"#DFB85A\" stop-opacity=\"1\"/><stop offset=\"44%\" stop-color=\"#FFF0B0\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#C49433\" stop-opacity=\"1\"/><stop offset=\"88%\" stop-color=\"#F2D47E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#7D5512\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"lux_gold_ribbon_R\" x1=\"5334\" y1=\"0\" x2=\"3684\" y2=\"2800\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#8C6219\" stop-opacity=\"1\"/><stop offset=\"22%\" stop-color=\"#DFB85A\" stop-opacity=\"1\"/><stop offset=\"44%\" stop-color=\"#FFF0B0\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#C49433\" stop-opacity=\"1\"/><stop offset=\"88%\" stop-color=\"#F2D47E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#7D5512\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"gold_glint_Screen\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#FFFBE0\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#E6B349\" stop-opacity=\"1\"/><stop offset=\"65%\" stop-color=\"#4A320C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#lux_obsidian_bg)\"/><g id=\"Subtle_Center_Diamond_Grid\" fill=\"none\" stroke=\"#1E2433\" stroke-width=\"2.5\" data-name=\"Subtle Center Diamond Grid\"><polygon points=\"2667,280 4120,1500 2667,2720 1214,1500\"/><polygon points=\"2667,560 3785,1500 2667,2440 1549,1500\"/><line x1=\"1214\" y1=\"280\" x2=\"4120\" y2=\"280\"/><line x1=\"1214\" y1=\"2720\" x2=\"4120\" y2=\"2720\"/></g></g>\n<g id=\"Hero_Black_Gold_Architectural_Wings\" data-name=\"Hero_Black_Gold_Architectural_Wings\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"Left_Obsidian_Gold_Wing\" data-name=\"Left Obsidian Gold Wing\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"830\" data-vm-oy=\"1500\"><polygon points=\"0,0 1620,0 740,1500 1620,3000 0,3000\" fill=\"url(#lux_dark_facet_1)\"/><polygon points=\"0,0 1180,0 440,1260 0,1260\" fill=\"url(#lux_dark_facet_2)\"/><polygon points=\"0,1740 440,1740 1180,3000 0,3000\" fill=\"url(#lux_dark_facet_2)\"/><polygon points=\"1585,0 1660,0 780,1500 1660,3000 1585,3000 705,1500\" fill=\"url(#lux_gold_ribbon)\"/><polygon points=\"1162,0 1196,0 448,1275 414,1275\" fill=\"url(#lux_gold_ribbon)\"/><polygon points=\"414,1725 448,1725 1196,3000 1162,3000\" fill=\"url(#lux_gold_ribbon)\"/><polygon points=\"0,0 646,0 0,1100\" fill=\"#C99B3B\"/><polygon points=\"0,0 638,0 0,1086\" fill=\"#0B0D12\"/><polygon points=\"0,3000 646,3000 0,1900\" fill=\"#C99B3B\"/><polygon points=\"0,3000 638,3000 0,1914\" fill=\"#0B0D12\"/><line x1=\"1416\" y1=\"6\" x2=\"670\" y2=\"1280\" stroke=\"#8F6E2B\" stroke-width=\"4\"/><line x1=\"670\" y1=\"1720\" x2=\"1416\" y2=\"2994\" stroke=\"#8F6E2B\" stroke-width=\"4\"/><g id=\"Left_Gold_Diamond_Accents\" fill=\"none\" stroke=\"#E0B95B\" stroke-width=\"3.5\" data-name=\"Left Gold Diamond Accents\"><polygon points=\"310,1500 475,1335 640,1500 475,1665\" fill=\"#12161F\"/><polygon points=\"370,1500 475,1395 580,1500 475,1605\" fill=\"#181D29\"/><polygon points=\"430,1500 475,1455 520,1500 475,1545\" fill=\"url(#lux_gold_ribbon)\" stroke=\"none\"/></g></g><g id=\"Right_Obsidian_Gold_Wing\" data-name=\"Right Obsidian Gold Wing\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4504\" data-vm-oy=\"1500\"><polygon points=\"5334,0 3714,0 4594,1500 3714,3000 5334,3000\" fill=\"url(#lux_dark_facet_1)\"/><polygon points=\"5334,0 4154,0 4894,1260 5334,1260\" fill=\"url(#lux_dark_facet_2)\"/><polygon points=\"5334,1740 4894,1740 4154,3000 5334,3000\" fill=\"url(#lux_dark_facet_2)\"/><polygon points=\"3749,0 3674,0 4554,1500 3674,3000 3749,3000 4629,1500\" fill=\"url(#lux_gold_ribbon_R)\"/><polygon points=\"4172,0 4138,0 4886,1275 4920,1275\" fill=\"url(#lux_gold_ribbon_R)\"/><polygon points=\"4920,1725 4886,1725 4138,3000 4172,3000\" fill=\"url(#lux_gold_ribbon_R)\"/><polygon points=\"5334,0 4688,0 5334,1100\" fill=\"#C99B3B\"/><polygon points=\"5334,0 4696,0 5334,1086\" fill=\"#0B0D12\"/><polygon points=\"5334,3000 4688,3000 5334,1900\" fill=\"#C99B3B\"/><polygon points=\"5334,3000 4696,3000 5334,1914\" fill=\"#0B0D12\"/><line x1=\"3918\" y1=\"6\" x2=\"4664\" y2=\"1280\" stroke=\"#8F6E2B\" stroke-width=\"4\"/><line x1=\"4664\" y1=\"1720\" x2=\"3918\" y2=\"2994\" stroke=\"#8F6E2B\" stroke-width=\"4\"/><g id=\"Right_Gold_Diamond_Accents\" fill=\"none\" stroke=\"#E0B95B\" stroke-width=\"3.5\" data-name=\"Right Gold Diamond Accents\"><polygon points=\"5024,1500 4859,1335 4694,1500 4859,1665\" fill=\"#12161F\"/><polygon points=\"4964,1500 4859,1395 4754,1500 4859,1605\" fill=\"#181D29\"/><polygon points=\"4904,1500 4859,1455 4814,1500 4859,1545\" fill=\"url(#lux_gold_ribbon_R)\" stroke=\"none\"/></g></g></g><g id=\"FG_Gold_Frame_And_Glints\" data-name=\"FG_Gold_Frame_And_Glints\" data-vm-role=\"lighting\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"Central_CopySpace_Gold_Brackets\" fill=\"none\" stroke=\"#D9AE4E\" stroke-width=\"4.5\" data-name=\"Central CopySpace Gold Brackets\"><polyline points=\"1780,340 2667,340 3554,340\"/><polyline points=\"1780,2660 2667,2660 3554,2660\"/><polygon points=\"2667,316 2691,340 2667,364 2643,340\" fill=\"#0D1017\" stroke=\"#F2D47E\" stroke-width=\"4\"/><polygon points=\"2667,2636 2691,2660 2667,2684 2643,2660\" fill=\"#0D1017\" stroke=\"#F2D47E\" stroke-width=\"4\"/><circle cx=\"1765\" cy=\"340\" r=\"8\" fill=\"#E5C063\" stroke=\"none\"/><circle cx=\"3569\" cy=\"340\" r=\"8\" fill=\"#E5C063\" stroke=\"none\"/><circle cx=\"1765\" cy=\"2660\" r=\"8\" fill=\"#E5C063\" stroke=\"none\"/><circle cx=\"3569\" cy=\"2660\" r=\"8\" fill=\"#E5C063\" stroke=\"none\"/></g><g id=\"Metallic_Gold_Glint_Halos\" data-name=\"Metallic Gold Glint Halos\"><circle id=\"Glint_Left_Screen\" cx=\"742\" cy=\"1500\" r=\"140\" fill=\"url(#gold_glint_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Glint_Right_Screen\" cx=\"4592\" cy=\"1500\" r=\"140\" fill=\"url(#gold_glint_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Glint_TopLeft_Screen\" cx=\"1444\" cy=\"300\" r=\"95\" fill=\"url(#gold_glint_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Glint_BottomRight_Screen\" cx=\"3890\" cy=\"2700\" r=\"95\" fill=\"url(#gold_glint_Screen)\" style=\"mix-blend-mode: screen\"/></g><g id=\"Crisp_Star_Glints\" fill=\"#FFFBE6\" data-name=\"Crisp Star Glints\"><path d=\"M742,1435 L752,1490 L807,1500 L752,1510 L742,1565 L732,1510 L677,1500 L732,1490 Z\"/><path d=\"M4592,1435 L4602,1490 L4657,1500 L4602,1510 L4592,1565 L4582,1510 L4527,1500 L4582,1490 Z\"/><path d=\"M1444,256 L1451,293 L1488,300 L1451,307 L1444,344 L1437,307 L1400,300 L1437,293 Z\"/><path d=\"M3890,2656 L3897,2693 L3934,2700 L3897,2707 L3890,2744 L3883,2707 L3846,2700 L3883,2693 Z\"/></g></g></svg>",
+  "totalSvgChars": 7991,
+  "svgTruncated": false
+}

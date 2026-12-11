@@ -9,7 +9,8 @@ export type StudioRigPreset =
   | 'clean-white'
   | 'golden-hour'
   | 'cyber-cyan'
-  | 'editorial-neutral';
+  | 'editorial-neutral'
+  | 'neutral-studio';
 
 export type MaterialPresetName =
   | 'sapphire-glass'
@@ -19,6 +20,22 @@ export type MaterialPresetName =
   | 'matte-ceramic'
   | 'glowing-plasma'
   | 'obsidian-glass';
+
+export type ShaderBackdropPreset =
+  | 'liquid-silk'
+  | 'aurora'
+  | 'caustics'
+  | 'quantum-waves'
+  | 'frosted-glass'
+  | 'bokeh';
+
+export type ProceduralTextureKind =
+  | 'micro-grain'
+  | 'satin-metal'
+  | 'brushed-radial'
+  | 'hex-grid'
+  | 'carbon-weave'
+  | 'water-ripples';
 
 export interface ThreeActTiming {
   /** Normalized progress of Act 1 intro (0..1). */
@@ -53,6 +70,7 @@ export interface VideoFrameInfo {
 }
 
 export interface VideoBloomConfig {
+  enabled?: boolean;
   strength?: number;
   radius?: number;
   threshold?: number;
@@ -64,6 +82,14 @@ export interface VideoGradeConfig {
   exposure?: number;
   contrast?: number;
 }
+
+export type VideoPostProcessingConfig =
+  | false
+  | {
+      enabled?: boolean;
+      bloom?: false | VideoBloomConfig;
+      grade?: false | VideoGradeConfig;
+    };
 
 export interface VideoSceneSetupContext {
   width: number;
@@ -98,6 +124,8 @@ export interface VideoScene3DInstance {
   camera: THREE.PerspectiveCamera;
   bloom?: VideoBloomConfig;
   grade?: VideoGradeConfig;
+  /** Optional unified post-processing config (`false` disables bloom & grade composer for crisp direct tone-mapping). */
+  postProcessing?: VideoPostProcessingConfig;
   /** Optional custom backdrop object hidden automatically in black/greenscreen/transparent modes. */
   backdrop?: THREE.Object3D | null;
   update: (frame: VideoFrameInfo) => void;

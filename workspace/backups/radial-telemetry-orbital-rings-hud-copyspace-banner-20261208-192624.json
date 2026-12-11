@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T17:26:24.464Z",
+  "project": {
+    "id": "doc_mxaw5dso_2l2y",
+    "name": "Radial_Telemetry_Orbital_Rings_HUD_CopySpace_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0C1030",
+    "isPattern": false,
+    "updatedAt": 1796570617411,
+    "updatedAtIso": "2026-12-06T15:23:37.411Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 6,
+    "topLevelLayers": [
+      {
+        "id": "Background",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "name": "Backdrop Atmosphere",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Orbital_Telemetry_Assembly",
+        "name": "Hero Orbital Telemetry Assembly",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#00E5FF",
+      "#FFD166",
+      "#0C1030",
+      "#448AFF",
+      "#FF7043",
+      "#FFFFFF",
+      "#283B94",
+      "#223280"
+    ],
+    "svgCharLength": 5783
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0C1030"
+  },
+  "layerCount": 6,
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs>\n    <radialGradient id=\"bgGrad05\" cx=\"3820\" cy=\"1400\" r=\"2800\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#22378C\" stop-opacity=\"1\"/>\n      <stop offset=\"36%\" stop-color=\"#15215C\" stop-opacity=\"1\"/>\n      <stop offset=\"72%\" stop-color=\"#0C1338\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#070A20\" stop-opacity=\"1\"/>\n    </radialGradient>\n    <linearGradient id=\"cyanArc05\" x1=\"2900\" y1=\"480\" x2=\"4740\" y2=\"2320\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#84FFFF\" stop-opacity=\"1\"/>\n      <stop offset=\"50%\" stop-color=\"#00E5FF\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#0091EA\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"coralArc05\" x1=\"3100\" y1=\"680\" x2=\"4540\" y2=\"2120\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFD166\" stop-opacity=\"1\"/>\n      <stop offset=\"50%\" stop-color=\"#FF7043\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#E64A19\" stop-opacity=\"1\"/>\n    </linearGradient>\n  </defs>\n  <g id=\"Background\" data-name=\"Background\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#0C1030\"/>\n  </g>\n  <g id=\"Backdrop_Atmosphere\" data-name=\"Backdrop Atmosphere\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#bgGrad05)\"/><circle cx=\"3820\" cy=\"1400\" r=\"1140\" fill=\"none\" stroke=\"#182666\" stroke-width=\"5\"/><circle cx=\"3820\" cy=\"1400\" r=\"1340\" fill=\"none\" stroke=\"#131E52\" stroke-width=\"4\"/></g>\n  <g id=\"Hero_Orbital_Telemetry_Assembly\" data-name=\"Hero Orbital Telemetry Assembly\" data-vm-group=\"true\">\n    <g id=\"Hero_Orbital_Telemetry_Rings\" data-name=\"Hero Orbital Telemetry Rings\">\n      <circle cx=\"3820\" cy=\"1400\" r=\"900\" fill=\"none\" stroke=\"#283B94\" stroke-width=\"10\"/>\n      <circle cx=\"3820\" cy=\"1400\" r=\"760\" fill=\"none\" stroke=\"#223280\" stroke-width=\"6\"/>\n      <circle cx=\"3820\" cy=\"1400\" r=\"590\" fill=\"none\" stroke=\"#283B94\" stroke-width=\"8\"/>\n      <circle cx=\"3820\" cy=\"1400\" r=\"410\" fill=\"none\" stroke=\"#223280\" stroke-width=\"6\"/>\n      <path d=\"M 3820 478 A 922 922 0 0 1 4686.7 1084.5 L 4645.3 1099.5 A 878 878 0 0 0 3820 522 Z\" fill=\"url(#cyanArc05)\"/>\n      <path d=\"M 4666 1708 A 900 900 0 0 1 3820 2300\" fill=\"none\" stroke=\"#448AFF\" stroke-width=\"34\" stroke-linecap=\"butt\"/>\n      <path d=\"M 3170.2 2049.8 A 919 919 0 0 1 2956.1 1085.5 L 2991.9 1098.5 A 881 881 0 0 0 3197.0 2023.0 Z\" fill=\"url(#coralArc05)\"/>\n      <path d=\"M 3282 862 A 760 760 0 0 1 4358 862\" fill=\"none\" stroke=\"#FFD166\" stroke-width=\"24\" stroke-linecap=\"butt\"/>\n      <path d=\"M 4554 1200 A 760 760 0 0 1 4160 2080\" fill=\"none\" stroke=\"#00E5FF\" stroke-width=\"26\" stroke-linecap=\"butt\"/>\n      <path d=\"M 3480 2080 A 760 760 0 0 1 3086 1598\" fill=\"none\" stroke=\"#FF7043\" stroke-width=\"22\" stroke-linecap=\"butt\"/>\n      <path d=\"M 3820 784 A 616 616 0 0 1 4430.5 1318 L 4378.9 1324.9 A 564 564 0 0 0 3820 836 Z\" fill=\"url(#coralArc05)\"/>\n      <path d=\"M 4253.5 1833.5 A 613 613 0 0 1 3207 1400 L 3253 1400 A 567 567 0 0 0 4220.9 1800.9 Z\" fill=\"url(#cyanArc05)\"/>\n      <circle cx=\"3820\" cy=\"1400\" r=\"320\" fill=\"#131C4A\" stroke=\"#00E5FF\" stroke-width=\"14\"/>\n      <circle cx=\"3820\" cy=\"1400\" r=\"220\" fill=\"#1B2866\" stroke=\"#FF7043\" stroke-width=\"12\"/>\n      <circle cx=\"3820\" cy=\"1400\" r=\"120\" fill=\"#00E5FF\"/>\n      <circle cx=\"3820\" cy=\"1400\" r=\"62\" fill=\"#0C1030\"/>\n      <circle cx=\"3820\" cy=\"1400\" r=\"26\" fill=\"#FFD166\"/>\n    </g>\n    <g id=\"Supporting_Radial_Vectors_Nodes\" data-name=\"Supporting Radial Vectors Nodes\">\n      <line x1=\"2740\" y1=\"1400\" x2=\"3460\" y2=\"1400\" stroke=\"#448AFF\" stroke-width=\"5\"/>\n      <line x1=\"4180\" y1=\"1400\" x2=\"4960\" y2=\"1400\" stroke=\"#448AFF\" stroke-width=\"5\"/>\n      <line x1=\"3820\" y1=\"360\" x2=\"3820\" y2=\"1040\" stroke=\"#448AFF\" stroke-width=\"5\"/>\n      <line x1=\"3820\" y1=\"1760\" x2=\"3820\" y2=\"2380\" stroke=\"#448AFF\" stroke-width=\"5\"/>\n      <line x1=\"2300\" y1=\"1400\" x2=\"2740\" y2=\"1400\" stroke=\"#00E5FF\" stroke-width=\"8\"/>\n      <circle cx=\"2300\" cy=\"1400\" r=\"26\" fill=\"#0C1030\" stroke=\"#00E5FF\" stroke-width=\"8\"/>\n      <circle cx=\"2300\" cy=\"1400\" r=\"10\" fill=\"#FFFFFF\"/>\n      <circle cx=\"4666\" cy=\"1092\" r=\"34\" fill=\"#0C1030\" stroke=\"#00E5FF\" stroke-width=\"8\"/>\n      <circle cx=\"4666\" cy=\"1092\" r=\"14\" fill=\"#FFFFFF\"/>\n      <circle cx=\"2974\" cy=\"1092\" r=\"32\" fill=\"#0C1030\" stroke=\"#FF7043\" stroke-width=\"8\"/>\n      <circle cx=\"2974\" cy=\"1092\" r=\"14\" fill=\"#FFD166\"/>\n      <circle cx=\"3820\" cy=\"500\" r=\"30\" fill=\"#00E5FF\"/>\n      <circle cx=\"3820\" cy=\"500\" r=\"12\" fill=\"#0C1030\"/>\n      <circle cx=\"4720\" cy=\"1400\" r=\"32\" fill=\"#0C1030\" stroke=\"#FF7043\" stroke-width=\"8\"/>\n      <circle cx=\"4720\" cy=\"1400\" r=\"13\" fill=\"#FFD166\"/>\n      <circle cx=\"3230\" cy=\"1400\" r=\"28\" fill=\"#00E5FF\"/>\n      <circle cx=\"3230\" cy=\"1400\" r=\"12\" fill=\"#FFFFFF\"/>\n      <circle cx=\"3820\" cy=\"2300\" r=\"28\" fill=\"#448AFF\"/>\n      <circle cx=\"3820\" cy=\"2300\" r=\"12\" fill=\"#FFFFFF\"/>\n    </g>\n    <g id=\"Supporting_Telemetry_Bars_Accents\" data-name=\"Supporting Telemetry Bars Accents\">\n      <circle cx=\"4860\" cy=\"640\" r=\"10\" fill=\"#00E5FF\"/>\n      <circle cx=\"4930\" cy=\"640\" r=\"10\" fill=\"#00E5FF\"/>\n      <circle cx=\"5000\" cy=\"640\" r=\"10\" fill=\"#FFD166\"/>\n      <circle cx=\"5070\" cy=\"640\" r=\"10\" fill=\"#FF7043\"/>\n      <circle cx=\"2420\" cy=\"760\" r=\"10\" fill=\"#448AFF\"/>\n      <circle cx=\"2490\" cy=\"760\" r=\"10\" fill=\"#00E5FF\"/>\n      <circle cx=\"2560\" cy=\"760\" r=\"10\" fill=\"#00E5FF\"/>\n      <polygon points=\"4840,2060 4870,2030 4900,2060 4870,2090\" fill=\"#FFD166\"/>\n      <polygon points=\"2620,2140 2650,2110 2680,2140 2650,2170\" fill=\"#00E5FF\"/>\n    </g>\n  </g>\n</svg>",
+  "totalSvgChars": 5783,
+  "svgTruncated": false
+}

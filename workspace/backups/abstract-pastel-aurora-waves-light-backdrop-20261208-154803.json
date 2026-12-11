@@ -1,0 +1,587 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:48:03.821Z",
+  "project": {
+    "id": "doc_mx8824bp_qqbn",
+    "name": "Abstract_Pastel_Aurora_Waves_Light_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF7FF",
+    "isPattern": false,
+    "updatedAt": 1796342807501,
+    "updatedAtIso": "2026-12-04T00:06:47.501Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 8,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Pastel_Aurora_Waves",
+        "name": "Hero_Pastel_Aurora_Waves",
+        "childCount": 1
+      },
+      {
+        "id": "FG_Glass_Iridescent_Accents",
+        "name": "FG_Glass_Iridescent_Accents",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#C4B5FD",
+      "#8B5CF6",
+      "#38BDF8",
+      "#FBCFE8",
+      "#E0F2FE",
+      "#DDD6FE",
+      "#A78BFA"
+    ],
+    "svgCharLength": 5673
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF7FF"
+  },
+  "layerCount": 8,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Minimal_Dot_Grid_TL"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D5CCED",
+        "#FFFFFF",
+        "#FAF6FF",
+        "#EDF4FF"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Minimal_Dot_Grid_TL",
+      "name": "Minimal Dot Grid TL",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D5CCED"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Hero_Pastel_Aurora_Waves",
+      "name": "Hero_Pastel_Aurora_Waves",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Aurora_Silk_Linework"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#A78BFA",
+        "#C4B5FD",
+        "#FFFFFF",
+        "#EDE9FE",
+        "#8B5CF6",
+        "#CFFAFE",
+        "#67E8F9",
+        "#38BDF8",
+        "#FFEDD5",
+        "#FBCFE8",
+        "#F472B6",
+        "#E0F2FE",
+        "#DDD6FE"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Aurora_Silk_Linework",
+      "name": "Aurora Silk Linework",
+      "parentId": "Hero_Pastel_Aurora_Waves",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#A78BFA",
+        "#C4B5FD",
+        "#FFFFFF"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "FG_Glass_Iridescent_Accents",
+      "name": "FG_Glass_Iridescent_Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Frosted_Glass_Orbs",
+        "Crisp_Pastel_Sparkles",
+        "Minimal_CopySpace_Footer_Bar"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2467,
+        "originY": 1646
+      },
+      "colors": [
+        "#FFFFFF",
+        "#C4B5FD",
+        "#A78BFA",
+        "#8B5CF6",
+        "#38BDF8"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Frosted_Glass_Orbs",
+      "name": "Frosted Glass Orbs",
+      "parentId": "FG_Glass_Iridescent_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#C4B5FD"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Crisp_Pastel_Sparkles",
+      "name": "Crisp Pastel Sparkles",
+      "parentId": "FG_Glass_Iridescent_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#A78BFA"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Minimal_CopySpace_Footer_Bar",
+      "name": "Minimal CopySpace Footer Bar",
+      "parentId": "FG_Glass_Iridescent_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#8B5CF6",
+        "#38BDF8"
+      ],
+      "elementCount": 2
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Minimal_Dot_Grid_TL",
+      "name": "Minimal Dot Grid TL",
+      "x": 233,
+      "y": 233,
+      "width": 224,
+      "height": 154,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Pastel_Aurora_Waves",
+      "name": "Hero_Pastel_Aurora_Waves",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Aurora_Silk_Linework",
+      "name": "Aurora Silk Linework",
+      "x": 1980,
+      "y": 10,
+      "width": 3240,
+      "height": 2980,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Glass_Iridescent_Accents",
+      "name": "FG_Glass_Iridescent_Accents",
+      "x": 240,
+      "y": 558,
+      "width": 4454,
+      "height": 2176,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Frosted_Glass_Orbs",
+      "name": "Frosted Glass Orbs",
+      "x": 3066,
+      "y": 558,
+      "width": 1512,
+      "height": 1896,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Crisp_Pastel_Sparkles",
+      "name": "Crisp Pastel Sparkles",
+      "x": 3026,
+      "y": 760,
+      "width": 1668,
+      "height": 1168,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Minimal_CopySpace_Footer_Bar",
+      "name": "Minimal CopySpace Footer Bar",
+      "x": 240,
+      "y": 2720,
+      "width": 515,
+      "height": 14,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Minimal_Dot_Grid_TL",
+        "x": 233,
+        "y": 233,
+        "width": 224,
+        "height": 154,
+        "right": 457,
+        "bottom": 387,
+        "cx": 345,
+        "cy": 310
+      },
+      {
+        "id": "Hero_Pastel_Aurora_Waves",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Aurora_Silk_Linework",
+        "x": 1980,
+        "y": 10,
+        "width": 3240,
+        "height": 2980,
+        "right": 5220,
+        "bottom": 2990,
+        "cx": 3600,
+        "cy": 1500
+      },
+      {
+        "id": "FG_Glass_Iridescent_Accents",
+        "x": 240,
+        "y": 558,
+        "width": 4454,
+        "height": 2176,
+        "right": 4694,
+        "bottom": 2734,
+        "cx": 2467,
+        "cy": 1646
+      },
+      {
+        "id": "Frosted_Glass_Orbs",
+        "x": 3066,
+        "y": 558,
+        "width": 1512,
+        "height": 1896,
+        "right": 4578,
+        "bottom": 2454,
+        "cx": 3822,
+        "cy": 1506
+      },
+      {
+        "id": "Crisp_Pastel_Sparkles",
+        "x": 3026,
+        "y": 760,
+        "width": 1668,
+        "height": 1168,
+        "right": 4694,
+        "bottom": 1928,
+        "cx": 3860,
+        "cy": 1344
+      },
+      {
+        "id": "Minimal_CopySpace_Footer_Bar",
+        "x": 240,
+        "y": 2720,
+        "width": 515,
+        "height": 14,
+        "right": 755,
+        "bottom": 2734,
+        "cx": 498,
+        "cy": 2727
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Aurora_Silk_Linework",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.52\") on <path> in Aurora_Silk_Linework. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Aurora_Silk_Linework",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.62\") on <path> in Aurora_Silk_Linework. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Aurora_Silk_Linework",
+        "elementTag": "path",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.78\") on <path> in Aurora_Silk_Linework. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Aurora_Silk_Linework",
+        "elementTag": "path",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.72\") on <path> in Aurora_Silk_Linework. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Frosted_Glass_Orbs",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.45\") on <circle> in Frosted_Glass_Orbs. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Frosted_Glass_Orbs",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.88\") on <circle> in Frosted_Glass_Orbs. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Frosted_Glass_Orbs",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.38\") on <circle> in Frosted_Glass_Orbs. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Frosted_Glass_Orbs",
+        "elementTag": "circle",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.85\") on <circle> in Frosted_Glass_Orbs. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Frosted_Glass_Orbs",
+        "elementTag": "circle",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.42\") on <circle> in Frosted_Glass_Orbs. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_10",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Frosted_Glass_Orbs",
+        "elementTag": "circle",
+        "elementIndex": 5,
+        "message": "Banned live transparency (opacity=\"0.88\") on <circle> in Frosted_Glass_Orbs. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_11",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Frosted_Glass_Orbs",
+        "elementTag": "circle",
+        "elementIndex": 6,
+        "message": "Banned live transparency (opacity=\"0.48\") on <circle> in Frosted_Glass_Orbs. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "11 critical blockers",
+    "checkedAt": 1796737683785,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 11,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 8,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 8 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"aurora_light_bg\" cx=\"1700\" cy=\"1400\" r=\"3400\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#FAF6FF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EDF4FF\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"aur_lilac_wave\" x1=\"2500\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#EDE9FE\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#C4B5FD\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#8B5CF6\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"aur_cyan_wave\" x1=\"3000\" y1=\"0\" x2=\"5334\" y2=\"2800\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#CFFAFE\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#67E8F9\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#38BDF8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"aur_peach_wave\" x1=\"3400\" y1=\"200\" x2=\"5334\" y2=\"2600\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFEDD5\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#FBCFE8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F472B6\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"aur_pearl_wave\" x1=\"3900\" y1=\"0\" x2=\"5334\" y2=\"2200\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#E0F2FE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DDD6FE\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"aur_bl_wave\" x1=\"0\" y1=\"2200\" x2=\"2600\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FBCFE8\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#DDD6FE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E0F2FE\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#aurora_light_bg)\"/><g id=\"Minimal_Dot_Grid_TL\" fill=\"#D5CCED\" data-name=\"Minimal Dot Grid TL\"><circle cx=\"240\" cy=\"240\" r=\"7\"/><circle cx=\"310\" cy=\"240\" r=\"7\"/><circle cx=\"380\" cy=\"240\" r=\"7\"/><circle cx=\"450\" cy=\"240\" r=\"7\"/><circle cx=\"240\" cy=\"310\" r=\"7\"/><circle cx=\"310\" cy=\"310\" r=\"7\"/><circle cx=\"380\" cy=\"310\" r=\"7\"/><circle cx=\"450\" cy=\"310\" r=\"7\"/><circle cx=\"240\" cy=\"380\" r=\"7\"/><circle cx=\"310\" cy=\"380\" r=\"7\"/><circle cx=\"380\" cy=\"380\" r=\"7\"/><circle cx=\"450\" cy=\"380\" r=\"7\"/></g></g>\n<g id=\"Hero_Pastel_Aurora_Waves\" data-name=\"Hero_Pastel_Aurora_Waves\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><path d=\"M3120,0 L5334,0 L5334,3000 L2140,3000 C2480,2480 3180,2140 3420,1480 C3660,820 2860,520 3120,0 Z\" fill=\"url(#aur_lilac_wave)\"/><path d=\"M3680,0 L5334,0 L5334,3000 L2820,3000 C3180,2380 3880,1980 4020,1320 C4160,680 3440,440 3680,0 Z\" fill=\"url(#aur_cyan_wave)\"/><path d=\"M4180,0 L5334,0 L5334,2720 C4860,2560 4440,2180 4420,1620 C4400,1040 4780,620 4180,0 Z\" fill=\"url(#aur_peach_wave)\"/><path d=\"M4720,0 L5334,0 L5334,1920 C5020,1740 4820,1380 4840,940 C4860,560 5060,280 4720,0 Z\" fill=\"url(#aur_pearl_wave)\"/><path d=\"M0,2540 C480,2360 1140,2480 1660,2740 C2020,2920 2320,2960 2720,3000 L0,3000 Z\" fill=\"url(#aur_bl_wave)\"/><g id=\"Aurora_Silk_Linework\" fill=\"none\" stroke-linecap=\"round\" data-name=\"Aurora Silk Linework\"><path d=\"M2940,10 C2680,540 3480,840 3240,1500 C3000,2160 2300,2500 1980,2990\" stroke=\"#A78BFA\" stroke-width=\"4\" opacity=\"0.52\"/><path d=\"M3030,10 C2770,540 3570,840 3330,1500 C3090,2160 2390,2500 2070,2990\" stroke=\"#C4B5FD\" stroke-width=\"3\" opacity=\"0.62\"/><path d=\"M3520,10 C3280,460 4000,700 3860,1340 C3720,2000 3020,2400 2680,2990\" stroke=\"#FFFFFF\" stroke-width=\"5\" opacity=\"0.78\"/><path d=\"M4060,10 C4660,630 4280,1050 4300,1630 C4320,2190 4740,2570 5220,2730\" stroke=\"#FFFFFF\" stroke-width=\"4.5\" opacity=\"0.72\"/></g></g><g id=\"FG_Glass_Iridescent_Accents\" data-name=\"FG_Glass_Iridescent_Accents\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2467\" data-vm-oy=\"1646\"><g id=\"Frosted_Glass_Orbs\" data-name=\"Frosted Glass Orbs\"><circle cx=\"3520\" cy=\"1280\" r=\"145\" fill=\"#FFFFFF\" opacity=\"0.45\"/><circle cx=\"3520\" cy=\"1280\" r=\"145\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"5\" opacity=\"0.88\"/><circle cx=\"4460\" cy=\"1940\" r=\"118\" fill=\"#FFFFFF\" opacity=\"0.38\"/><circle cx=\"4460\" cy=\"1940\" r=\"118\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"4.5\" opacity=\"0.85\"/><circle cx=\"4180\" cy=\"640\" r=\"82\" fill=\"#FFFFFF\" opacity=\"0.42\"/><circle cx=\"4180\" cy=\"640\" r=\"82\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"4\" opacity=\"0.88\"/><circle cx=\"3140\" cy=\"2380\" r=\"74\" fill=\"#FFFFFF\" opacity=\"0.48\"/><circle cx=\"3140\" cy=\"2380\" r=\"74\" fill=\"none\" stroke=\"#C4B5FD\" stroke-width=\"4\"/></g><g id=\"Crisp_Pastel_Sparkles\" fill=\"#FFFFFF\" data-name=\"Crisp Pastel Sparkles\"><path d=\"M3660,760 L3670,794 L3704,804 L3670,814 L3660,848 L3650,814 L3616,804 L3650,794 Z\"/><path d=\"M4660,1260 L4668,1286 L4694,1294 L4668,1302 L4660,1328 L4652,1302 L4626,1294 L4652,1286 Z\"/><path d=\"M3060,1860 L3068,1886 L3094,1894 L3068,1902 L3060,1928 L3052,1902 L3026,1894 L3052,1886 Z\" fill=\"#A78BFA\"/></g><g id=\"Minimal_CopySpace_Footer_Bar\" data-name=\"Minimal CopySpace Footer Bar\"><rect x=\"240\" y=\"2720\" width=\"380\" height=\"14\" rx=\"7\" fill=\"#8B5CF6\"/><rect x=\"645\" y=\"2720\" width=\"110\" height=\"14\" rx=\"7\" fill=\"#38BDF8\"/></g></g></svg>",
+  "totalSvgChars": 5673,
+  "svgTruncated": false
+}

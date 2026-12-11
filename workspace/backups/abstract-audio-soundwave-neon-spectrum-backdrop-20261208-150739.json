@@ -1,0 +1,653 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:07:39.962Z",
+  "project": {
+    "id": "doc_mx8a06al_h8m2",
+    "name": "Abstract_Audio_Soundwave_Neon_Spectrum_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#070B1A",
+    "isPattern": false,
+    "updatedAt": 1796346164972,
+    "updatedAtIso": "2026-12-04T01:02:44.972Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 10,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Harmonic_Audio_Spectrum",
+        "name": "Hero_Harmonic_Audio_Spectrum",
+        "childCount": 3
+      },
+      {
+        "id": "FG_Audio_Glints_And_Header_Accents",
+        "name": "FG_Audio_Glints_And_Header_Accents",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#67E8F9",
+      "#22D3EE",
+      "#EC4899",
+      "#C084FC",
+      "#F9A8D4",
+      "#000000",
+      "#171E47",
+      "#0B1028"
+    ],
+    "svgCharLength": 10172
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#070B1A"
+  },
+  "layerCount": 10,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Subtle_Acoustic_Grid",
+        "TopLeft_Studio_Dot_Matrix"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1A2452",
+        "#25336B",
+        "#171E47",
+        "#0B1028",
+        "#050714"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Subtle_Acoustic_Grid",
+      "name": "Subtle Acoustic Grid",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1A2452"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "TopLeft_Studio_Dot_Matrix",
+      "name": "TopLeft Studio Dot Matrix",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#25336B"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Hero_Harmonic_Audio_Spectrum",
+      "name": "Hero_Harmonic_Audio_Spectrum",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Fluid_Soundwave_Ribbons",
+        "Harmonic_Sine_Lines",
+        "Symmetric_Equalizer_Bars"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1920
+      },
+      "colors": [
+        "#22D3EE",
+        "#67E8F9",
+        "#EC4899",
+        "#F472B6",
+        "#A855F7",
+        "#0C2144",
+        "#13456E",
+        "#222563",
+        "#291A54",
+        "#1A1B4B",
+        "#48194B",
+        "#4E163B",
+        "#22174A",
+        "#06B6D4",
+        "#C084FC",
+        "#6366F1",
+        "#F9A8D4"
+      ],
+      "elementCount": 47
+    },
+    {
+      "id": "Fluid_Soundwave_Ribbons",
+      "name": "Fluid Soundwave Ribbons",
+      "parentId": "Hero_Harmonic_Audio_Spectrum",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0C2144",
+        "#13456E",
+        "#222563",
+        "#291A54",
+        "#1A1B4B",
+        "#48194B",
+        "#4E163B",
+        "#22174A"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Harmonic_Sine_Lines",
+      "name": "Harmonic Sine Lines",
+      "parentId": "Hero_Harmonic_Audio_Spectrum",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#22D3EE",
+        "#67E8F9",
+        "#EC4899",
+        "#F472B6",
+        "#A855F7"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Symmetric_Equalizer_Bars",
+      "name": "Symmetric Equalizer Bars",
+      "parentId": "Hero_Harmonic_Audio_Spectrum",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#67E8F9",
+        "#06B6D4",
+        "#C084FC",
+        "#6366F1",
+        "#F9A8D4",
+        "#EC4899"
+      ],
+      "elementCount": 40
+    },
+    {
+      "id": "FG_Audio_Glints_And_Header_Accents",
+      "name": "FG_Audio_Glints_And_Header_Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Crisp_Audio_Spark_Dots",
+        "Minimal_Top_CopySpace_Accents"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "lighting",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2364.5,
+        "originY": 1507
+      },
+      "colors": [
+        "#FFFFFF",
+        "#67E8F9",
+        "#C084FC",
+        "#F9A8D4",
+        "#1E295E",
+        "#22D3EE",
+        "#EC4899",
+        "#E0F7FA",
+        "#083344",
+        "#000000",
+        "#FCE7F3",
+        "#500724"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "Crisp_Audio_Spark_Dots",
+      "name": "Crisp Audio Spark Dots",
+      "parentId": "FG_Audio_Glints_And_Header_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#67E8F9",
+        "#C084FC",
+        "#F9A8D4"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Minimal_Top_CopySpace_Accents",
+      "name": "Minimal Top CopySpace Accents",
+      "parentId": "FG_Audio_Glints_And_Header_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E295E",
+        "#22D3EE",
+        "#EC4899"
+      ],
+      "elementCount": 4
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_Acoustic_Grid",
+      "name": "Subtle Acoustic Grid",
+      "x": 180,
+      "y": 1540,
+      "width": 4974,
+      "height": 800,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TopLeft_Studio_Dot_Matrix",
+      "name": "TopLeft Studio Dot Matrix",
+      "x": 233,
+      "y": 233,
+      "width": 224,
+      "height": 84,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Harmonic_Audio_Spectrum",
+      "name": "Hero_Harmonic_Audio_Spectrum",
+      "x": 0,
+      "y": 1440,
+      "width": 5334,
+      "height": 960,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Fluid_Soundwave_Ribbons",
+      "name": "Fluid Soundwave Ribbons",
+      "x": 0,
+      "y": 1480,
+      "width": 5334,
+      "height": 880,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Harmonic_Sine_Lines",
+      "name": "Harmonic Sine Lines",
+      "x": 16,
+      "y": 1440,
+      "width": 5302,
+      "height": 960,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Symmetric_Equalizer_Bars",
+      "name": "Symmetric Equalizer Bars",
+      "x": 460,
+      "y": 1490,
+      "width": 4318,
+      "height": 900,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Audio_Glints_And_Header_Accents",
+      "name": "FG_Audio_Glints_And_Header_Accents",
+      "x": 240,
+      "y": 260,
+      "width": 4249,
+      "height": 2494,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Crisp_Audio_Spark_Dots",
+      "name": "Crisp Audio Spark Dots",
+      "x": 871,
+      "y": 1449,
+      "width": 3618,
+      "height": 821,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Minimal_Top_CopySpace_Accents",
+      "name": "Minimal Top CopySpace Accents",
+      "x": 240,
+      "y": 260,
+      "width": 2727,
+      "height": 2494,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Subtle_Acoustic_Grid",
+        "x": 180,
+        "y": 1540,
+        "width": 4974,
+        "height": 800,
+        "right": 5154,
+        "bottom": 2340,
+        "cx": 2667,
+        "cy": 1940
+      },
+      {
+        "id": "TopLeft_Studio_Dot_Matrix",
+        "x": 233,
+        "y": 233,
+        "width": 224,
+        "height": 84,
+        "right": 457,
+        "bottom": 317,
+        "cx": 345,
+        "cy": 275
+      },
+      {
+        "id": "Hero_Harmonic_Audio_Spectrum",
+        "x": 0,
+        "y": 1440,
+        "width": 5334,
+        "height": 960,
+        "right": 5334,
+        "bottom": 2400,
+        "cx": 2667,
+        "cy": 1920
+      },
+      {
+        "id": "Fluid_Soundwave_Ribbons",
+        "x": 0,
+        "y": 1480,
+        "width": 5334,
+        "height": 880,
+        "right": 5334,
+        "bottom": 2360,
+        "cx": 2667,
+        "cy": 1920
+      },
+      {
+        "id": "Harmonic_Sine_Lines",
+        "x": 16,
+        "y": 1440,
+        "width": 5302,
+        "height": 960,
+        "right": 5318,
+        "bottom": 2400,
+        "cx": 2667,
+        "cy": 1920
+      },
+      {
+        "id": "Symmetric_Equalizer_Bars",
+        "x": 460,
+        "y": 1490,
+        "width": 4318,
+        "height": 900,
+        "right": 4778,
+        "bottom": 2390,
+        "cx": 2619,
+        "cy": 1940
+      },
+      {
+        "id": "FG_Audio_Glints_And_Header_Accents",
+        "x": 240,
+        "y": 260,
+        "width": 4249,
+        "height": 2494,
+        "right": 4489,
+        "bottom": 2754,
+        "cx": 2365,
+        "cy": 1507
+      },
+      {
+        "id": "Crisp_Audio_Spark_Dots",
+        "x": 871,
+        "y": 1449,
+        "width": 3618,
+        "height": 821,
+        "right": 4489,
+        "bottom": 2270,
+        "cx": 2680,
+        "cy": 1860
+      },
+      {
+        "id": "Minimal_Top_CopySpace_Accents",
+        "x": 240,
+        "y": 260,
+        "width": 2727,
+        "height": 2494,
+        "right": 2967,
+        "bottom": 2754,
+        "cx": 1604,
+        "cy": 1507
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Harmonic_Sine_Lines",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.72\") on <path> in Harmonic_Sine_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Harmonic_Sine_Lines",
+        "elementTag": "path",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.72\") on <path> in Harmonic_Sine_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Harmonic_Sine_Lines",
+        "elementTag": "path",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.75\") on <path> in Harmonic_Sine_Lines. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Audio_Glints_And_Header_Accents",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Audio_Glints_And_Header_Accents. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Audio_Glints_And_Header_Accents",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Audio_Glints_And_Header_Accents. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "FG_Audio_Glints_And_Header_Accents",
+        "elementTag": "circle",
+        "elementIndex": 2,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in FG_Audio_Glints_And_Header_Accents. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "6 critical blockers",
+    "checkedAt": 1796735259945,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 6,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 10,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 10 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"aud_deep_bg\" cx=\"2667\" cy=\"1900\" r=\"3200\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#171E47\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#0B1028\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#050714\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"aud_cyan_orb_Screen\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#E0F7FA\" stop-opacity=\"1\"/><stop offset=\"32%\" stop-color=\"#22D3EE\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#083344\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"aud_pink_orb_Screen\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#FCE7F3\" stop-opacity=\"1\"/><stop offset=\"32%\" stop-color=\"#EC4899\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#500724\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"aud_wave_cyan_g\" x1=\"0\" y1=\"1940\" x2=\"5334\" y2=\"1940\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0C2144\" stop-opacity=\"1\"/><stop offset=\"30%\" stop-color=\"#13456E\" stop-opacity=\"1\"/><stop offset=\"65%\" stop-color=\"#222563\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#291A54\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"aud_wave_mag_g\" x1=\"0\" y1=\"1940\" x2=\"5334\" y2=\"1940\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#1A1B4B\" stop-opacity=\"1\"/><stop offset=\"38%\" stop-color=\"#48194B\" stop-opacity=\"1\"/><stop offset=\"74%\" stop-color=\"#4E163B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#22174A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"aud_bar_cyan\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#67E8F9\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#06B6D4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#67E8F9\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"aud_bar_violet\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#C084FC\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#6366F1\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#C084FC\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"aud_bar_pink\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F9A8D4\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#EC4899\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F9A8D4\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#aud_deep_bg)\"/><g id=\"Subtle_Acoustic_Grid\" stroke=\"#1A2452\" stroke-width=\"2.5\" fill=\"none\" data-name=\"Subtle Acoustic Grid\"><line x1=\"180\" y1=\"1940\" x2=\"5154\" y2=\"1940\"/><line x1=\"180\" y1=\"1540\" x2=\"5154\" y2=\"1540\" stroke-dasharray=\"14 14\"/><line x1=\"180\" y1=\"2340\" x2=\"5154\" y2=\"2340\" stroke-dasharray=\"14 14\"/></g><g id=\"TopLeft_Studio_Dot_Matrix\" fill=\"#25336B\" data-name=\"TopLeft Studio Dot Matrix\"><circle cx=\"240\" cy=\"240\" r=\"7\"/><circle cx=\"310\" cy=\"240\" r=\"7\"/><circle cx=\"380\" cy=\"240\" r=\"7\"/><circle cx=\"450\" cy=\"240\" r=\"7\"/><circle cx=\"240\" cy=\"310\" r=\"7\"/><circle cx=\"310\" cy=\"310\" r=\"7\"/><circle cx=\"380\" cy=\"310\" r=\"7\"/><circle cx=\"450\" cy=\"310\" r=\"7\"/></g></g>\n<g id=\"Hero_Harmonic_Audio_Spectrum\" data-name=\"Hero_Harmonic_Audio_Spectrum\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1920\"><g id=\"Fluid_Soundwave_Ribbons\" data-name=\"Fluid Soundwave Ribbons\"><path d=\"M0,1940 C440,1780 860,1520 1340,1520 C1860,1520 2140,2180 2667,2180 C3194,2180 3474,1480 3994,1480 C4474,1480 4894,1780 5334,1940 C4894,2040 4474,2300 3994,2300 C3474,2300 3194,1740 2667,1740 C2140,1740 1860,2320 1340,2320 C860,2320 440,2060 0,1940 Z\" fill=\"url(#aud_wave_cyan_g)\"/><path d=\"M0,1940 C480,2100 920,2340 1440,2340 C1960,2340 2180,1640 2667,1640 C3154,1640 3394,2360 3914,2360 C4434,2360 4854,2100 5334,1940 C4854,1830 4434,1620 3914,1620 C3394,1620 3154,2160 2667,2160 C2180,2160 1960,1600 1440,1600 C920,1600 480,1820 0,1940 Z\" fill=\"url(#aud_wave_mag_g)\"/></g><g id=\"Harmonic_Sine_Lines\" fill=\"none\" stroke-linecap=\"round\" data-name=\"Harmonic Sine Lines\"><path d=\"M16,1940 C440,1760 860,1480 1340,1480 C1860,1480 2140,2210 2667,2210 C3194,2210 3474,1440 3994,1440 C4474,1440 4894,1760 5318,1940\" stroke=\"#22D3EE\" stroke-width=\"6\"/><path d=\"M16,1940 C460,1810 880,1580 1360,1580 C1860,1580 2160,2120 2667,2120 C3174,2120 3474,1540 3974,1540 C4454,1540 4874,1810 5318,1940\" stroke=\"#67E8F9\" stroke-width=\"3.5\" opacity=\"0.72\"/><path d=\"M16,1940 C480,2120 920,2380 1440,2380 C1960,2380 2180,1610 2667,1610 C3154,1610 3394,2400 3914,2400 C4434,2400 4854,2120 5318,1940\" stroke=\"#EC4899\" stroke-width=\"6\"/><path d=\"M16,1940 C500,2060 940,2260 1440,2260 C1940,2260 2190,1710 2667,1710 C3144,1710 3394,2280 3894,2280 C4394,2280 4834,2060 5318,1940\" stroke=\"#F472B6\" stroke-width=\"3.5\" opacity=\"0.72\"/><path d=\"M16,1940 C520,1850 980,1720 1520,1720 C2040,1720 2220,2060 2667,2060 C3114,2060 3294,1700 3814,1700 C4354,1700 4814,1850 5318,1940\" stroke=\"#A855F7\" stroke-width=\"4\" opacity=\"0.75\"/></g><g id=\"Symmetric_Equalizer_Bars\" data-name=\"Symmetric Equalizer Bars\"><rect x=\"460\" y=\"1890\" width=\"28\" height=\"100\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"570\" y=\"1855\" width=\"28\" height=\"170\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"680\" y=\"1800\" width=\"28\" height=\"280\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"790\" y=\"1740\" width=\"28\" height=\"400\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"900\" y=\"1690\" width=\"28\" height=\"500\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"1010\" y=\"1645\" width=\"28\" height=\"590\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"1120\" y=\"1590\" width=\"28\" height=\"700\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"1230\" y=\"1535\" width=\"28\" height=\"810\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"1340\" y=\"1500\" width=\"28\" height=\"880\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"1450\" y=\"1555\" width=\"28\" height=\"770\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"1560\" y=\"1635\" width=\"28\" height=\"610\" rx=\"14\" fill=\"url(#aud_bar_violet)\"/><rect x=\"1670\" y=\"1720\" width=\"28\" height=\"440\" rx=\"14\" fill=\"url(#aud_bar_violet)\"/><rect x=\"1780\" y=\"1785\" width=\"28\" height=\"310\" rx=\"14\" fill=\"url(#aud_bar_violet)\"/><rect x=\"1890\" y=\"1835\" width=\"28\" height=\"210\" rx=\"14\" fill=\"url(#aud_bar_violet)\"/><rect x=\"2000\" y=\"1810\" width=\"28\" height=\"260\" rx=\"14\" fill=\"url(#aud_bar_violet)\"/><rect x=\"2110\" y=\"1755\" width=\"28\" height=\"370\" rx=\"14\" fill=\"url(#aud_bar_violet)\"/><rect x=\"2220\" y=\"1710\" width=\"28\" height=\"460\" rx=\"14\" fill=\"url(#aud_bar_violet)\"/><rect x=\"2330\" y=\"1665\" width=\"28\" height=\"550\" rx=\"14\" fill=\"url(#aud_bar_violet)\"/><rect x=\"2440\" y=\"1615\" width=\"28\" height=\"650\" rx=\"14\" fill=\"url(#aud_bar_violet)\"/><rect x=\"2550\" y=\"1580\" width=\"28\" height=\"720\" rx=\"14\" fill=\"url(#aud_bar_pink)\"/><rect x=\"2660\" y=\"1550\" width=\"28\" height=\"780\" rx=\"14\" fill=\"url(#aud_bar_pink)\"/><rect x=\"2770\" y=\"1585\" width=\"28\" height=\"710\" rx=\"14\" fill=\"url(#aud_bar_pink)\"/><rect x=\"2880\" y=\"1640\" width=\"28\" height=\"600\" rx=\"14\" fill=\"url(#aud_bar_pink)\"/><rect x=\"2990\" y=\"1710\" width=\"28\" height=\"460\" rx=\"14\" fill=\"url(#aud_bar_pink)\"/><rect x=\"3100\" y=\"1780\" width=\"28\" height=\"320\" rx=\"14\" fill=\"url(#aud_bar_violet)\"/><rect x=\"3210\" y=\"1835\" width=\"28\" height=\"210\" rx=\"14\" fill=\"url(#aud_bar_violet)\"/><rect x=\"3320\" y=\"1790\" width=\"28\" height=\"300\" rx=\"14\" fill=\"url(#aud_bar_violet)\"/><rect x=\"3430\" y=\"1715\" width=\"28\" height=\"450\" rx=\"14\" fill=\"url(#aud_bar_pink)\"/><rect x=\"3540\" y=\"1630\" width=\"28\" height=\"620\" rx=\"14\" fill=\"url(#aud_bar_pink)\"/><rect x=\"3650\" y=\"1545\" width=\"28\" height=\"790\" rx=\"14\" fill=\"url(#aud_bar_pink)\"/><rect x=\"3760\" y=\"1490\" width=\"28\" height=\"900\" rx=\"14\" fill=\"url(#aud_bar_pink)\"/><rect x=\"3870\" y=\"1530\" width=\"28\" height=\"820\" rx=\"14\" fill=\"url(#aud_bar_pink)\"/><rect x=\"3980\" y=\"1600\" width=\"28\" height=\"680\" rx=\"14\" fill=\"url(#aud_bar_violet)\"/><rect x=\"4090\" y=\"1685\" width=\"28\" height=\"510\" rx=\"14\" fill=\"url(#aud_bar_violet)\"/><rect x=\"4200\" y=\"1755\" width=\"28\" height=\"370\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"4310\" y=\"1810\" width=\"28\" height=\"260\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"4420\" y=\"1855\" width=\"28\" height=\"170\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"4530\" y=\"1890\" width=\"28\" height=\"100\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"4640\" y=\"1910\" width=\"28\" height=\"60\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/><rect x=\"4750\" y=\"1920\" width=\"28\" height=\"40\" rx=\"14\" fill=\"url(#aud_bar_cyan)\"/></g></g><g id=\"FG_Audio_Glints_And_Header_Accents\" data-name=\"FG_Audio_Glints_And_Header_Accents\" data-vm-role=\"lighting\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2364.5\" data-vm-oy=\"1507\"><circle id=\"Audio_Glow_1_Screen\" cx=\"1354\" cy=\"1480\" r=\"145\" fill=\"url(#aud_cyan_orb_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Audio_Glow_2_Screen\" cx=\"2674\" cy=\"1610\" r=\"145\" fill=\"url(#aud_pink_orb_Screen)\" style=\"mix-blend-mode: screen\"/><circle id=\"Audio_Glow_3_Screen\" cx=\"3774\" cy=\"1465\" r=\"155\" fill=\"url(#aud_pink_orb_Screen)\" style=\"mix-blend-mode: screen\"/><g id=\"Crisp_Audio_Spark_Dots\" fill=\"#FFFFFF\" data-name=\"Crisp Audio Spark Dots\"><circle cx=\"1354\" cy=\"1480\" r=\"14\"/><circle cx=\"2674\" cy=\"1610\" r=\"14\"/><circle cx=\"3774\" cy=\"1465\" r=\"16\"/><circle cx=\"880\" cy=\"1580\" r=\"9\" fill=\"#67E8F9\"/><circle cx=\"2040\" cy=\"2180\" r=\"10\" fill=\"#C084FC\"/><circle cx=\"3260\" cy=\"2260\" r=\"10\" fill=\"#F9A8D4\"/><circle cx=\"4480\" cy=\"1620\" r=\"9\" fill=\"#67E8F9\"/></g><g id=\"Minimal_Top_CopySpace_Accents\" data-name=\"Minimal Top CopySpace Accents\"><rect x=\"2367\" y=\"260\" width=\"600\" height=\"14\" rx=\"7\" fill=\"#1E295E\"/><rect x=\"2527\" y=\"260\" width=\"280\" height=\"14\" rx=\"7\" fill=\"#22D3EE\"/><rect x=\"240\" y=\"2740\" width=\"380\" height=\"14\" rx=\"7\" fill=\"#EC4899\"/><rect x=\"645\" y=\"2740\" width=\"110\" height=\"14\" rx=\"7\" fill=\"#22D3EE\"/></g></g></svg>",
+  "totalSvgChars": 10172,
+  "svgTruncated": false
+}

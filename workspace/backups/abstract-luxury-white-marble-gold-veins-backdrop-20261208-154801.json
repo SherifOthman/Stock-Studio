@@ -1,0 +1,650 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:48:01.483Z",
+  "project": {
+    "id": "doc_mx899i06_22ra",
+    "name": "Abstract_Luxury_White_Marble_Gold_Veins_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF8F5",
+    "isPattern": false,
+    "updatedAt": 1796345196783,
+    "updatedAtIso": "2026-12-04T00:46:36.783Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 9,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Gold_Foil_Marble_Veins",
+        "name": "Hero_Gold_Foil_Marble_Veins",
+        "childCount": 2
+      },
+      {
+        "id": "FG_Gold_Leaf_Flecks_And_Frame",
+        "name": "FG_Gold_Leaf_Flecks_And_Frame",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#DFBC68",
+      "#FAF7F2",
+      "#DDD5C9",
+      "#ECE6DC",
+      "#CFC6B8",
+      "#E4DDD2",
+      "#F5F0E8",
+      "#DFD8CC"
+    ],
+    "svgCharLength": 6907
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF8F5"
+  },
+  "layerCount": 9,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Mineral_Marble_Strata_TopLeft",
+        "Mineral_Marble_Strata_BottomRight"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFD8CC",
+        "#FFFFFF",
+        "#FAF7F2",
+        "#EFE9DF",
+        "#DDD5C9",
+        "#ECE6DC",
+        "#CFC6B8",
+        "#E4DDD2",
+        "#F5F0E8"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Mineral_Marble_Strata_TopLeft",
+      "name": "Mineral Marble Strata TopLeft",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFD8CC",
+        "#DDD5C9",
+        "#ECE6DC",
+        "#FAF7F2",
+        "#CFC6B8",
+        "#E4DDD2",
+        "#F5F0E8"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Mineral_Marble_Strata_BottomRight",
+      "name": "Mineral Marble Strata BottomRight",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFD8CC",
+        "#DDD5C9",
+        "#ECE6DC",
+        "#FAF7F2",
+        "#CFC6B8",
+        "#E4DDD2",
+        "#F5F0E8"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Hero_Gold_Foil_Marble_Veins",
+      "name": "Hero_Gold_Foil_Marble_Veins",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "TopLeft_Gold_Foil_Veins",
+        "BottomRight_Gold_Foil_Veins"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C49A42",
+        "#DFBC68",
+        "#F5DE96",
+        "#9A6D1F",
+        "#DFB85C",
+        "#FBF0B8",
+        "#C69738",
+        "#F2D480",
+        "#8C6118"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "TopLeft_Gold_Foil_Veins",
+      "name": "TopLeft Gold Foil Veins",
+      "parentId": "Hero_Gold_Foil_Marble_Veins",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C49A42",
+        "#DFBC68",
+        "#F5DE96",
+        "#9A6D1F",
+        "#DFB85C",
+        "#FBF0B8",
+        "#C69738",
+        "#F2D480",
+        "#8C6118"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "BottomRight_Gold_Foil_Veins",
+      "name": "BottomRight Gold Foil Veins",
+      "parentId": "Hero_Gold_Foil_Marble_Veins",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C49A42",
+        "#DFBC68",
+        "#F5DE96",
+        "#9A6D1F",
+        "#DFB85C",
+        "#FBF0B8",
+        "#C69738",
+        "#F2D480",
+        "#8C6118"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "FG_Gold_Leaf_Flecks_And_Frame",
+      "name": "FG_Gold_Leaf_Flecks_And_Frame",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Minimal_Luxury_Inner_Border",
+        "Gold_Leaf_Flecks"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFBE6B",
+        "#9A6D1F",
+        "#DFB85C",
+        "#FBF0B8",
+        "#C69738",
+        "#F2D480",
+        "#8C6118"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Minimal_Luxury_Inner_Border",
+      "name": "Minimal Luxury Inner Border",
+      "parentId": "FG_Gold_Leaf_Flecks_And_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFBE6B"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 18,
+        "maxRx": 1220,
+        "rectX": 340,
+        "rectY": 280,
+        "rectWidth": 4654,
+        "rectHeight": 2440
+      }
+    },
+    {
+      "id": "Gold_Leaf_Flecks",
+      "name": "Gold Leaf Flecks",
+      "parentId": "FG_Gold_Leaf_Flecks_And_Frame",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#9A6D1F",
+        "#DFB85C",
+        "#FBF0B8",
+        "#C69738",
+        "#F2D480",
+        "#8C6118"
+      ],
+      "elementCount": 12
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Mineral_Marble_Strata_TopLeft",
+      "name": "Mineral Marble Strata TopLeft",
+      "x": 0,
+      "y": 0,
+      "width": 2680,
+      "height": 2240,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Mineral_Marble_Strata_BottomRight",
+      "name": "Mineral Marble Strata BottomRight",
+      "x": 2654,
+      "y": 760,
+      "width": 2680,
+      "height": 2240,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Gold_Foil_Marble_Veins",
+      "name": "Hero_Gold_Foil_Marble_Veins",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TopLeft_Gold_Foil_Veins",
+      "name": "TopLeft Gold Foil Veins",
+      "x": 0,
+      "y": 0,
+      "width": 2510,
+      "height": 2135,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BottomRight_Gold_Foil_Veins",
+      "name": "BottomRight Gold Foil Veins",
+      "x": 2824,
+      "y": 865,
+      "width": 2510,
+      "height": 2135,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Gold_Leaf_Flecks_And_Frame",
+      "name": "FG_Gold_Leaf_Flecks_And_Frame",
+      "x": 245,
+      "y": 192,
+      "width": 4844,
+      "height": 2616,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Minimal_Luxury_Inner_Border",
+      "name": "Minimal Luxury Inner Border",
+      "x": 340,
+      "y": 280,
+      "width": 4654,
+      "height": 2440,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gold_Leaf_Flecks",
+      "name": "Gold Leaf Flecks",
+      "x": 245,
+      "y": 192,
+      "width": 4844,
+      "height": 2616,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Mineral_Marble_Strata_TopLeft",
+        "x": 0,
+        "y": 0,
+        "width": 2680,
+        "height": 2240,
+        "right": 2680,
+        "bottom": 2240,
+        "cx": 1340,
+        "cy": 1120
+      },
+      {
+        "id": "Mineral_Marble_Strata_BottomRight",
+        "x": 2654,
+        "y": 760,
+        "width": 2680,
+        "height": 2240,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 3994,
+        "cy": 1880
+      },
+      {
+        "id": "Hero_Gold_Foil_Marble_Veins",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "TopLeft_Gold_Foil_Veins",
+        "x": 0,
+        "y": 0,
+        "width": 2510,
+        "height": 2135,
+        "right": 2510,
+        "bottom": 2135,
+        "cx": 1255,
+        "cy": 1068
+      },
+      {
+        "id": "BottomRight_Gold_Foil_Veins",
+        "x": 2824,
+        "y": 865,
+        "width": 2510,
+        "height": 2135,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 4079,
+        "cy": 1933
+      },
+      {
+        "id": "FG_Gold_Leaf_Flecks_And_Frame",
+        "x": 245,
+        "y": 192,
+        "width": 4844,
+        "height": 2616,
+        "right": 5089,
+        "bottom": 2808,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Minimal_Luxury_Inner_Border",
+        "x": 340,
+        "y": 280,
+        "width": 4654,
+        "height": 2440,
+        "right": 4994,
+        "bottom": 2720,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Gold_Leaf_Flecks",
+        "x": 245,
+        "y": 192,
+        "width": 4844,
+        "height": 2616,
+        "right": 5089,
+        "bottom": 2808,
+        "cx": 2667,
+        "cy": 1500
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "TopLeft_Gold_Foil_Veins",
+        "elementTag": "path",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.72\") on <path> in TopLeft_Gold_Foil_Veins. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "TopLeft_Gold_Foil_Veins",
+        "elementTag": "path",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.65\") on <path> in TopLeft_Gold_Foil_Veins. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "TopLeft_Gold_Foil_Veins",
+        "elementTag": "path",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.78\") on <path> in TopLeft_Gold_Foil_Veins. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "TopLeft_Gold_Foil_Veins",
+        "elementTag": "path",
+        "elementIndex": 5,
+        "message": "Banned live transparency (opacity=\"0.62\") on <path> in TopLeft_Gold_Foil_Veins. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BottomRight_Gold_Foil_Veins",
+        "elementTag": "path",
+        "elementIndex": 2,
+        "message": "Banned live transparency (opacity=\"0.72\") on <path> in BottomRight_Gold_Foil_Veins. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BottomRight_Gold_Foil_Veins",
+        "elementTag": "path",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.65\") on <path> in BottomRight_Gold_Foil_Veins. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BottomRight_Gold_Foil_Veins",
+        "elementTag": "path",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.78\") on <path> in BottomRight_Gold_Foil_Veins. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BottomRight_Gold_Foil_Veins",
+        "elementTag": "path",
+        "elementIndex": 5,
+        "message": "Banned live transparency (opacity=\"0.62\") on <path> in BottomRight_Gold_Foil_Veins. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Minimal_Luxury_Inner_Border",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.72\") on <g> in Minimal_Luxury_Inner_Border. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "9 critical blockers",
+    "checkedAt": 1796737681431,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 9,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 9,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 9 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"marble_base_bg\" cx=\"2667\" cy=\"1500\" r=\"3200\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#FAF7F2\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EFE9DF\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"marble_strata_tl_1\" x1=\"0\" y1=\"0\" x2=\"2600\" y2=\"1900\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#DDD5C9\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#ECE6DC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FAF7F2\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"marble_strata_tl_2\" x1=\"0\" y1=\"0\" x2=\"2000\" y2=\"1500\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#CFC6B8\" stop-opacity=\"1\"/><stop offset=\"60%\" stop-color=\"#E4DDD2\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F5F0E8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"marble_strata_br_1\" x1=\"5334\" y1=\"3000\" x2=\"2734\" y2=\"1100\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#DDD5C9\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#ECE6DC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FAF7F2\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"marble_strata_br_2\" x1=\"5334\" y1=\"3000\" x2=\"3334\" y2=\"1500\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#CFC6B8\" stop-opacity=\"1\"/><stop offset=\"60%\" stop-color=\"#E4DDD2\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F5F0E8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"marble_gold_foil\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#9A6D1F\" stop-opacity=\"1\"/><stop offset=\"22%\" stop-color=\"#DFB85C\" stop-opacity=\"1\"/><stop offset=\"42%\" stop-color=\"#FBF0B8\" stop-opacity=\"1\"/><stop offset=\"64%\" stop-color=\"#C69738\" stop-opacity=\"1\"/><stop offset=\"84%\" stop-color=\"#F2D480\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#8C6118\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#marble_base_bg)\"/><g id=\"Mineral_Marble_Strata_TopLeft\" data-name=\"Mineral Marble Strata TopLeft\"><path d=\"M0,0 L2680,0 C2260,340 1980,580 1560,790 C1120,1010 740,1280 420,1740 C240,1995 110,2140 0,2240 Z\" fill=\"url(#marble_strata_tl_1)\"/><path d=\"M0,0 L1960,0 C1680,270 1320,460 980,680 C620,910 380,1210 180,1620 C110,1760 55,1845 0,1910 Z\" fill=\"url(#marble_strata_tl_2)\"/><path d=\"M0,0 L1180,0 C980,190 740,340 520,540 C310,730 165,980 0,1280 Z\" fill=\"#DFD8CC\"/></g><g id=\"Mineral_Marble_Strata_BottomRight\" data-name=\"Mineral Marble Strata BottomRight\"><path d=\"M5334,3000 L2654,3000 C3074,2660 3354,2420 3774,2210 C4214,1990 4594,1720 4914,1260 C5094,1005 5224,860 5334,760 Z\" fill=\"url(#marble_strata_br_1)\"/><path d=\"M5334,3000 L3374,3000 C3654,2730 4014,2540 4354,2320 C4714,2090 4954,1790 5154,1380 C5224,1240 5279,1155 5334,1090 Z\" fill=\"url(#marble_strata_br_2)\"/><path d=\"M5334,3000 L4154,3000 C4354,2810 4594,2660 4814,2460 C5024,2270 5169,2020 5334,1720 Z\" fill=\"#DFD8CC\"/></g></g>\n<g id=\"Hero_Gold_Foil_Marble_Veins\" data-name=\"Hero_Gold_Foil_Marble_Veins\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"TopLeft_Gold_Foil_Veins\" data-name=\"TopLeft Gold Foil Veins\"><path d=\"M1936,0 L1986,0 C1715,255 1385,445 1025,685 C670,920 430,1225 220,1635 C135,1800 68,1905 0,1982 L0,1922 C62,1848 125,1748 202,1598 C402,1202 642,898 992,662 C1348,428 1672,242 1936,0 Z\" fill=\"url(#marble_gold_foil)\"/><path d=\"M1152,0 L1190,0 C992,185 752,345 532,545 C322,735 176,990 0,1302 L0,1258 C166,958 308,712 512,526 C728,330 962,174 1152,0 Z\" fill=\"url(#marble_gold_foil)\"/><g fill=\"none\" stroke-linecap=\"round\"><path d=\"M2335,18 C2015,280 1715,475 1315,675 C935,865 605,1145 315,1575 C175,1780 84,1915 16,2015\" stroke=\"#C49A42\" stroke-width=\"5\" opacity=\"0.72\"/><path d=\"M2510,18 C2190,310 1860,520 1445,730 C1040,935 695,1215 395,1660 C235,1895 125,2030 20,2135\" stroke=\"#DFBC68\" stroke-width=\"3.2\" opacity=\"0.65\"/><path d=\"M1420,420 C1240,560 1020,695 790,895 C565,1090 380,1345 185,1695\" stroke=\"#F5DE96\" stroke-width=\"2.6\" opacity=\"0.78\"/><path d=\"M895,220 C725,380 515,540 315,785 C190,940 95,1105 18,1245\" stroke=\"#DFBC68\" stroke-width=\"3\" opacity=\"0.62\"/></g></g><g id=\"BottomRight_Gold_Foil_Veins\" data-name=\"BottomRight Gold Foil Veins\"><path d=\"M3398,3000 L3348,3000 C3619,2745 3949,2555 4309,2315 C4664,2080 4904,1775 5114,1365 C5199,1200 5266,1095 5334,1018 L5334,1078 C5272,1152 5209,1252 5132,1402 C4932,1798 4692,2102 4342,2338 C3986,2572 3662,2758 3398,3000 Z\" fill=\"url(#marble_gold_foil)\"/><path d=\"M4182,3000 L4144,3000 C4342,2815 4582,2655 4802,2455 C5012,2265 5158,2010 5334,1698 L5334,1742 C5168,2042 5026,2288 4822,2474 C4606,2670 4372,2826 4182,3000 Z\" fill=\"url(#marble_gold_foil)\"/><g fill=\"none\" stroke-linecap=\"round\"><path d=\"M2999,2982 C3319,2720 3619,2525 4019,2325 C4399,2135 4729,1855 5019,1425 C5159,1220 5250,1085 5318,985\" stroke=\"#C49A42\" stroke-width=\"5\" opacity=\"0.72\"/><path d=\"M2824,2982 C3144,2690 3474,2480 3889,2270 C4294,2065 4639,1785 4939,1340 C5099,1105 5209,970 5314,865\" stroke=\"#DFBC68\" stroke-width=\"3.2\" opacity=\"0.65\"/><path d=\"M3914,2580 C4094,2440 4314,2305 4544,2105 C4769,1910 4954,1655 5149,1305\" stroke=\"#F5DE96\" stroke-width=\"2.6\" opacity=\"0.78\"/><path d=\"M4439,2780 C4609,2620 4819,2460 5019,2215 C5144,2060 5239,1895 5316,1755\" stroke=\"#DFBC68\" stroke-width=\"3\" opacity=\"0.62\"/></g></g></g><g id=\"FG_Gold_Leaf_Flecks_And_Frame\" data-name=\"FG_Gold_Leaf_Flecks_And_Frame\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"Minimal_Luxury_Inner_Border\" fill=\"none\" stroke=\"#DFBE6B\" stroke-width=\"3.5\" opacity=\"0.72\" data-name=\"Minimal Luxury Inner Border\"><rect x=\"340\" y=\"280\" width=\"4654\" height=\"2440\" rx=\"18\"/></g><g id=\"Gold_Leaf_Flecks\" fill=\"url(#marble_gold_foil)\" data-name=\"Gold Leaf Flecks\"><polygon points=\"890,460 952,442 968,488 914,510\"/><polygon points=\"565,735 612,722 624,760 584,774\"/><polygon points=\"1310,205 1356,192 1368,228 1328,242\"/><polygon points=\"245,1215 292,1200 302,1238 260,1252\"/><polygon points=\"4444,2540 4382,2558 4366,2512 4420,2490\"/><polygon points=\"4769,2265 4722,2278 4710,2240 4750,2226\"/><polygon points=\"4024,2795 3978,2808 3966,2772 4006,2758\"/><polygon points=\"5089,1785 5042,1800 5032,1762 5074,1748\"/><circle cx=\"1095\" cy=\"545\" r=\"10\"/><circle cx=\"715\" cy=\"865\" r=\"8\"/><circle cx=\"4239\" cy=\"2455\" r=\"10\"/><circle cx=\"4619\" cy=\"2135\" r=\"8\"/></g></g></svg>",
+  "totalSvgChars": 6907,
+  "svgTruncated": false
+}

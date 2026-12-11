@@ -1,0 +1,621 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:16:41.160Z",
+  "project": {
+    "id": "doc_mxaw5498_rapp",
+    "name": "Ancient_Greek_Parthenon_Temple_Abstract_Vector",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0F3D7A",
+    "isPattern": false,
+    "updatedAt": 1796514050204,
+    "updatedAtIso": "2026-12-05T23:40:50.204Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 8,
+    "topLevelLayers": [
+      {
+        "id": "BG_Aegean_Sky_Sea",
+        "name": "BG Aegean Sky Sea",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Parthenon_Temple",
+        "name": "Hero Parthenon Temple",
+        "childCount": 5
+      },
+      {
+        "id": "Prop_Olive_Branch_And_Meander_Border",
+        "name": "Prop Olive Branch And Meander Border",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#CEBA9A",
+      "#FFFDF8",
+      "#DFCEB3",
+      "#E3D4BC",
+      "#B59872",
+      "#EDE0C9",
+      "#C95432",
+      "#46854B"
+    ],
+    "svgCharLength": 10135
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0F3D7A"
+  },
+  "layerCount": 8,
+  "layers": [
+    {
+      "id": "BG_Aegean_Sky_Sea",
+      "name": "BG Aegean Sky Sea",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#3B82C4",
+        "#5EA6E0",
+        "#478BC7",
+        "#0A2252",
+        "#14458C",
+        "#2973BD",
+        "#6CB2E8",
+        "#FFD873",
+        "#6B7EA8",
+        "#1E3054",
+        "#000000",
+        "#FFF7CC",
+        "#F7C244",
+        "#1E62A8",
+        "#124075",
+        "#EFE4CE",
+        "#D7C4A3"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Hero_Parthenon_Temple",
+      "name": "Hero Parthenon Temple",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Col_1",
+        "Col_2",
+        "Col_3",
+        "Col_4",
+        "Col_5"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B5A082",
+        "#0B1B36",
+        "#FFFDF8",
+        "#DFCEB3",
+        "#CEBA9A",
+        "#E3D4BC",
+        "#C9B391",
+        "#B59872",
+        "#C95432",
+        "#D9C8AA",
+        "#EDE0C9",
+        "#D9C6A8",
+        "#2C4F7C",
+        "#132B4D",
+        "#C4AE8B",
+        "#F2E7D3",
+        "#D4C0A1"
+      ],
+      "elementCount": 57
+    },
+    {
+      "id": "Col_1",
+      "name": "Col 1",
+      "parentId": "Hero_Parthenon_Temple",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2260,
+        "y": 1280,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFDF8",
+        "#DFCEB3",
+        "#CEBA9A",
+        "#E3D4BC",
+        "#EDE0C9",
+        "#C4AE8B"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Col_2",
+      "name": "Col 2",
+      "parentId": "Hero_Parthenon_Temple",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2790,
+        "y": 1280,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFDF8",
+        "#DFCEB3",
+        "#CEBA9A",
+        "#E3D4BC",
+        "#EDE0C9",
+        "#C4AE8B"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Col_3",
+      "name": "Col 3",
+      "parentId": "Hero_Parthenon_Temple",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3330,
+        "y": 1280,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFDF8",
+        "#DFCEB3",
+        "#CEBA9A",
+        "#E3D4BC",
+        "#EDE0C9",
+        "#C4AE8B"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Col_4",
+      "name": "Col 4",
+      "parentId": "Hero_Parthenon_Temple",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 3870,
+        "y": 1280,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFDF8",
+        "#DFCEB3",
+        "#CEBA9A",
+        "#E3D4BC",
+        "#EDE0C9",
+        "#C4AE8B"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Col_5",
+      "name": "Col 5",
+      "parentId": "Hero_Parthenon_Temple",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4400,
+        "y": 1280,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFDF8",
+        "#DFCEB3",
+        "#CEBA9A",
+        "#E3D4BC",
+        "#EDE0C9",
+        "#C4AE8B"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Prop_Olive_Branch_And_Meander_Border",
+      "name": "Prop Olive Branch And Meander Border",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2D5C34",
+        "#46854B",
+        "#3B733F",
+        "#529656",
+        "#5CA361",
+        "#213D23",
+        "#0F2D5E",
+        "#E39A38",
+        "#FFFDF8"
+      ],
+      "elementCount": 12
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Aegean_Sky_Sea",
+      "name": "BG Aegean Sky Sea",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Parthenon_Temple",
+      "name": "Hero Parthenon Temple",
+      "x": 1840,
+      "y": 715,
+      "width": 3420,
+      "height": 2035,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Col_1",
+      "name": "Col 1",
+      "x": 2232,
+      "y": 1280,
+      "width": 276,
+      "height": 980,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Col_2",
+      "name": "Col 2",
+      "x": 2762,
+      "y": 1280,
+      "width": 276,
+      "height": 980,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Col_3",
+      "name": "Col 3",
+      "x": 3302,
+      "y": 1280,
+      "width": 276,
+      "height": 980,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Col_4",
+      "name": "Col 4",
+      "x": 3842,
+      "y": 1280,
+      "width": 276,
+      "height": 980,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Col_5",
+      "name": "Col 5",
+      "x": 4372,
+      "y": 1280,
+      "width": 276,
+      "height": 980,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Olive_Branch_And_Meander_Border",
+      "name": "Prop Olive Branch And Meander Border",
+      "x": 0,
+      "y": 1810,
+      "width": 5334,
+      "height": 1190,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Aegean_Sky_Sea",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Parthenon_Temple",
+        "x": 1840,
+        "y": 715,
+        "width": 3420,
+        "height": 2035,
+        "right": 5260,
+        "bottom": 2750,
+        "cx": 3550,
+        "cy": 1733
+      },
+      {
+        "id": "Col_1",
+        "x": 2232,
+        "y": 1280,
+        "width": 276,
+        "height": 980,
+        "right": 2508,
+        "bottom": 2260,
+        "cx": 2370,
+        "cy": 1770
+      },
+      {
+        "id": "Col_2",
+        "x": 2762,
+        "y": 1280,
+        "width": 276,
+        "height": 980,
+        "right": 3038,
+        "bottom": 2260,
+        "cx": 2900,
+        "cy": 1770
+      },
+      {
+        "id": "Col_3",
+        "x": 3302,
+        "y": 1280,
+        "width": 276,
+        "height": 980,
+        "right": 3578,
+        "bottom": 2260,
+        "cx": 3440,
+        "cy": 1770
+      },
+      {
+        "id": "Col_4",
+        "x": 3842,
+        "y": 1280,
+        "width": 276,
+        "height": 980,
+        "right": 4118,
+        "bottom": 2260,
+        "cx": 3980,
+        "cy": 1770
+      },
+      {
+        "id": "Col_5",
+        "x": 4372,
+        "y": 1280,
+        "width": 276,
+        "height": 980,
+        "right": 4648,
+        "bottom": 2260,
+        "cx": 4510,
+        "cy": 1770
+      },
+      {
+        "id": "Prop_Olive_Branch_And_Meander_Border",
+        "x": 0,
+        "y": 1810,
+        "width": 5334,
+        "height": 1190,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2405
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Col_1",
+        "layerB": "Prop_Olive_Branch_And_Meander_Border",
+        "overlapPct": 45.9,
+        "intersectedBox": {
+          "x": 2232,
+          "y": 1810,
+          "width": 276,
+          "height": 450
+        }
+      },
+      {
+        "layerA": "Col_2",
+        "layerB": "Prop_Olive_Branch_And_Meander_Border",
+        "overlapPct": 45.9,
+        "intersectedBox": {
+          "x": 2762,
+          "y": 1810,
+          "width": 276,
+          "height": 450
+        }
+      },
+      {
+        "layerA": "Col_3",
+        "layerB": "Prop_Olive_Branch_And_Meander_Border",
+        "overlapPct": 45.9,
+        "intersectedBox": {
+          "x": 3302,
+          "y": 1810,
+          "width": 276,
+          "height": 450
+        }
+      },
+      {
+        "layerA": "Col_4",
+        "layerB": "Prop_Olive_Branch_And_Meander_Border",
+        "overlapPct": 45.9,
+        "intersectedBox": {
+          "x": 3842,
+          "y": 1810,
+          "width": 276,
+          "height": 450
+        }
+      },
+      {
+        "layerA": "Col_5",
+        "layerB": "Prop_Olive_Branch_And_Meander_Border",
+        "overlapPct": 45.9,
+        "intersectedBox": {
+          "x": 4372,
+          "y": 1810,
+          "width": 276,
+          "height": 450
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "BG_Aegean_Sky_Sea",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in BG_Aegean_Sky_Sea. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BG_Aegean_Sky_Sea",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.65\") on <path> in BG_Aegean_Sky_Sea. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Col_1",
+        "message": "Foreground layers \"Col_1\" and \"Prop_Olive_Branch_And_Meander_Border\" overlap by 45.9%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Col_2",
+        "message": "Foreground layers \"Col_2\" and \"Prop_Olive_Branch_And_Meander_Border\" overlap by 45.9%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Col_3",
+        "message": "Foreground layers \"Col_3\" and \"Prop_Olive_Branch_And_Meander_Border\" overlap by 45.9%. Verify intentional layering."
+      },
+      {
+        "id": "hint_4",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Col_4",
+        "message": "Foreground layers \"Col_4\" and \"Prop_Olive_Branch_And_Meander_Border\" overlap by 45.9%. Verify intentional layering."
+      },
+      {
+        "id": "hint_5",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Col_5",
+        "message": "Foreground layers \"Col_5\" and \"Prop_Olive_Branch_And_Meander_Border\" overlap by 45.9%. Verify intentional layering."
+      }
+    ],
+    "summary": "2 critical blockers",
+    "checkedAt": 1796732201107,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 2,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 8,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 8 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs>\n    <linearGradient id=\"grSky11\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"2180\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#0A2252\" stop-opacity=\"1\"/>\n      <stop offset=\"52%\" stop-color=\"#14458C\" stop-opacity=\"1\"/>\n      <stop offset=\"85%\" stop-color=\"#2973BD\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#6CB2E8\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <radialGradient id=\"grSunGlow11_Screen\" cx=\"1280\" cy=\"960\" r=\"760\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFD873\" stop-opacity=\"1\"/>\n      <stop offset=\"48%\" stop-color=\"#6B7EA8\" stop-opacity=\"1\"/>\n      <stop offset=\"80%\" stop-color=\"#1E3054\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/>\n    </radialGradient>\n    <linearGradient id=\"grSun11\" x1=\"1280\" y1=\"600\" x2=\"1280\" y2=\"1320\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFF7CC\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#F7C244\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"grSea11\" x1=\"0\" y1=\"2100\" x2=\"0\" y2=\"2460\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#1E62A8\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#124075\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"grStoneGround11\" x1=\"0\" y1=\"2340\" x2=\"5334\" y2=\"2780\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#EFE4CE\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#D7C4A3\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"grMarbleLit11\" x1=\"2000\" y1=\"1100\" x2=\"4860\" y2=\"1100\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFFDF8\" stop-opacity=\"1\"/>\n      <stop offset=\"58%\" stop-color=\"#F2E7D3\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#D4C0A1\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"grCol11\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\">\n      <stop offset=\"0%\" stop-color=\"#FFFDF8\" stop-opacity=\"1\"/>\n      <stop offset=\"55%\" stop-color=\"#EDE0C9\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#C4AE8B\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"grCella11\" x1=\"2260\" y1=\"1280\" x2=\"4620\" y2=\"2240\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#2C4F7C\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#132B4D\" stop-opacity=\"1\"/>\n    </linearGradient>\n  </defs>\n\n  <g id=\"BG_Aegean_Sky_Sea\" data-name=\"BG Aegean Sky Sea\" data-vm-role=\"backdrop\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#grSky11)\"/>\n    <circle id=\"Aegean_Sun_Glow_Screen\" cx=\"1280\" cy=\"960\" r=\"760\" fill=\"url(#grSunGlow11_Screen)\" style=\"mix-blend-mode: screen\"/>\n    <circle cx=\"1280\" cy=\"960\" r=\"355\" fill=\"url(#grSun11)\"/>\n    <path d=\"M 0,2040 C 680,1920 1320,1960 2020,2080 L 2020,2180 L 0,2180 Z\" fill=\"#3B82C4\" opacity=\"0.65\"/>\n    <rect x=\"0\" y=\"2110\" width=\"5334\" height=\"320\" fill=\"url(#grSea11)\"/>\n    <line x1=\"340\" y1=\"2215\" x2=\"1520\" y2=\"2215\" stroke=\"#5EA6E0\" stroke-width=\"10\" stroke-linecap=\"round\"/>\n    <line x1=\"680\" y1=\"2275\" x2=\"1280\" y2=\"2275\" stroke=\"#478BC7\" stroke-width=\"8\" stroke-linecap=\"round\"/>\n    <rect x=\"0\" y=\"2360\" width=\"5334\" height=\"400\" fill=\"url(#grStoneGround11)\"/>\n  </g>\n\n  <g id=\"Hero_Parthenon_Temple\" data-name=\"Hero Parthenon Temple\" data-vm-group=\"true\">\n    <polygon points=\"1840,2560 5040,2560 5260,2750 2140,2750\" fill=\"#B5A082\"/>\n\n    <rect x=\"2300\" y=\"1280\" width=\"2280\" height=\"980\" fill=\"url(#grCella11)\"/>\n    <path d=\"M 3230,2260 L 3230,1740 C 3230,1625 3325,1535 3440,1535 C 3555,1535 3650,1625 3650,1740 L 3650,2260 Z\" fill=\"#0B1B36\"/>\n\n    <g id=\"Col_1\" transform=\"translate(2260, 1280)\" data-name=\"Col 1\">\n      <polygon points=\"-28,0 248,0 216,58 4,58\" fill=\"#FFFDF8\"/>\n      <rect x=\"-4\" y=\"58\" width=\"228\" height=\"36\" fill=\"#DFCEB3\"/>\n      <rect x=\"20\" y=\"94\" width=\"180\" height=\"848\" fill=\"url(#grCol11)\"/>\n      <line x1=\"56\" y1=\"112\" x2=\"56\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"92\" y1=\"112\" x2=\"92\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"128\" y1=\"112\" x2=\"128\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"164\" y1=\"112\" x2=\"164\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <rect x=\"0\" y=\"942\" width=\"220\" height=\"38\" fill=\"#E3D4BC\"/>\n    </g>\n\n    <g id=\"Col_2\" transform=\"translate(2790, 1280)\" data-name=\"Col 2\">\n      <polygon points=\"-28,0 248,0 216,58 4,58\" fill=\"#FFFDF8\"/>\n      <rect x=\"-4\" y=\"58\" width=\"228\" height=\"36\" fill=\"#DFCEB3\"/>\n      <rect x=\"20\" y=\"94\" width=\"180\" height=\"848\" fill=\"url(#grCol11)\"/>\n      <line x1=\"56\" y1=\"112\" x2=\"56\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"92\" y1=\"112\" x2=\"92\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"128\" y1=\"112\" x2=\"128\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"164\" y1=\"112\" x2=\"164\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <rect x=\"0\" y=\"942\" width=\"220\" height=\"38\" fill=\"#E3D4BC\"/>\n    </g>\n\n    <g id=\"Col_3\" transform=\"translate(3330, 1280)\" data-name=\"Col 3\">\n      <polygon points=\"-28,0 248,0 216,58 4,58\" fill=\"#FFFDF8\"/>\n      <rect x=\"-4\" y=\"58\" width=\"228\" height=\"36\" fill=\"#DFCEB3\"/>\n      <rect x=\"20\" y=\"94\" width=\"180\" height=\"848\" fill=\"url(#grCol11)\"/>\n      <line x1=\"56\" y1=\"112\" x2=\"56\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"92\" y1=\"112\" x2=\"92\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"128\" y1=\"112\" x2=\"128\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"164\" y1=\"112\" x2=\"164\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <rect x=\"0\" y=\"942\" width=\"220\" height=\"38\" fill=\"#E3D4BC\"/>\n    </g>\n\n    <g id=\"Col_4\" transform=\"translate(3870, 1280)\" data-name=\"Col 4\">\n      <polygon points=\"-28,0 248,0 216,58 4,58\" fill=\"#FFFDF8\"/>\n      <rect x=\"-4\" y=\"58\" width=\"228\" height=\"36\" fill=\"#DFCEB3\"/>\n      <rect x=\"20\" y=\"94\" width=\"180\" height=\"848\" fill=\"url(#grCol11)\"/>\n      <line x1=\"56\" y1=\"112\" x2=\"56\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"92\" y1=\"112\" x2=\"92\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"128\" y1=\"112\" x2=\"128\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"164\" y1=\"112\" x2=\"164\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <rect x=\"0\" y=\"942\" width=\"220\" height=\"38\" fill=\"#E3D4BC\"/>\n    </g>\n\n    <g id=\"Col_5\" transform=\"translate(4400, 1280)\" data-name=\"Col 5\">\n      <polygon points=\"-28,0 248,0 216,58 4,58\" fill=\"#FFFDF8\"/>\n      <rect x=\"-4\" y=\"58\" width=\"228\" height=\"36\" fill=\"#DFCEB3\"/>\n      <rect x=\"20\" y=\"94\" width=\"180\" height=\"848\" fill=\"url(#grCol11)\"/>\n      <line x1=\"56\" y1=\"112\" x2=\"56\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"92\" y1=\"112\" x2=\"92\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"128\" y1=\"112\" x2=\"128\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <line x1=\"164\" y1=\"112\" x2=\"164\" y2=\"924\" stroke=\"#CEBA9A\" stroke-width=\"10\"/>\n      <rect x=\"0\" y=\"942\" width=\"220\" height=\"38\" fill=\"#E3D4BC\"/>\n    </g>\n\n    <rect x=\"2080\" y=\"1140\" width=\"2720\" height=\"142\" fill=\"url(#grMarbleLit11)\"/>\n    <rect x=\"2080\" y=\"1256\" width=\"2720\" height=\"26\" fill=\"#C9B391\"/>\n    <rect x=\"2320\" y=\"1165\" width=\"76\" height=\"68\" fill=\"#B59872\"/>\n    <rect x=\"2850\" y=\"1165\" width=\"76\" height=\"68\" fill=\"#B59872\"/>\n    <rect x=\"3390\" y=\"1165\" width=\"76\" height=\"68\" fill=\"#B59872\"/>\n    <rect x=\"3930\" y=\"1165\" width=\"76\" height=\"68\" fill=\"#B59872\"/>\n    <rect x=\"4460\" y=\"1165\" width=\"76\" height=\"68\" fill=\"#B59872\"/>\n\n    <polygon points=\"3440,715 1960,1115 4920,1115\" fill=\"#C95432\"/>\n    <polygon points=\"3440,762 2060,1115 4820,1115\" fill=\"#FFFDF8\"/>\n    <polygon points=\"3440,818 2280,1084 4600,1084\" fill=\"#D9C8AA\"/>\n    <rect x=\"2020\" y=\"1108\" width=\"2840\" height=\"34\" fill=\"#C95432\"/>\n\n    <rect x=\"2040\" y=\"2260\" width=\"2800\" height=\"96\" fill=\"#FFFDF8\"/>\n    <rect x=\"1940\" y=\"2356\" width=\"3000\" height=\"100\" fill=\"#EDE0C9\"/>\n    <rect x=\"1840\" y=\"2456\" width=\"3200\" height=\"108\" fill=\"#D9C6A8\"/>\n  </g>\n\n  <g id=\"Prop_Olive_Branch_And_Meander_Border\" data-name=\"Prop Olive Branch And Meander Border\">\n    <path d=\"M 320,2760 C 440,2480 610,2240 845,2045\" fill=\"none\" stroke=\"#2D5C34\" stroke-width=\"26\" stroke-linecap=\"round\"/>\n    <path d=\"M 465,2480 C 315,2415 215,2290 190,2175 C 325,2210 435,2325 465,2480 Z\" fill=\"#46854B\"/>\n    <path d=\"M 555,2335 C 695,2260 855,2275 955,2360 C 815,2425 655,2415 555,2335 Z\" fill=\"#3B733F\"/>\n    <path d=\"M 655,2205 C 515,2130 435,2000 430,1890 C 565,1935 655,2055 655,2205 Z\" fill=\"#529656\"/>\n    <path d=\"M 760,2110 C 895,2030 1045,2035 1135,2115 C 1005,2180 860,2180 760,2110 Z\" fill=\"#46854B\"/>\n    <path d=\"M 830,2058 C 885,1920 995,1835 1110,1810 C 1075,1945 975,2035 830,2058 Z\" fill=\"#5CA361\"/>\n    <circle cx=\"515\" cy=\"2425\" r=\"32\" fill=\"#213D23\"/>\n    <circle cx=\"715\" cy=\"2175\" r=\"28\" fill=\"#213D23\"/>\n\n    <rect x=\"0\" y=\"2760\" width=\"5334\" height=\"240\" fill=\"#0F2D5E\"/>\n    <rect x=\"0\" y=\"2756\" width=\"5334\" height=\"26\" fill=\"#E39A38\"/>\n    <rect x=\"0\" y=\"2972\" width=\"5334\" height=\"28\" fill=\"#E39A38\"/>\n    <path d=\"M 40,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 360,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 680,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 1000,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 1320,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 1640,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 1960,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 2280,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 2600,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 2920,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 3240,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 3560,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 3880,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 4200,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 4520,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 4840,2932 h220 v-112 h-156 v66 h96 v-28 h-48 M 5160,2932 h140 v-112 h-110 v66 h66\" fill=\"none\" stroke=\"#FFFDF8\" stroke-width=\"22\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"/>\n  </g>\n</svg>",
+  "totalSvgChars": 10135,
+  "svgTruncated": false
+}

@@ -1,0 +1,895 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:07:37.205Z",
+  "project": {
+    "id": "doc_mx86k4rt_620z",
+    "name": "Healthcare_Medical_Hexagon_Presentation_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F3FAFC",
+    "isPattern": false,
+    "updatedAt": 1796340443074,
+    "updatedAtIso": "2026-12-03T23:27:23.074Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 15,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Medical_Hexagon_Cluster",
+        "name": "Hero_Medical_Hexagon_Cluster",
+        "childCount": 2
+      },
+      {
+        "id": "FG_Clinical_Slide_Accents",
+        "name": "FG_Clinical_Slide_Accents",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#0F766E",
+      "#14B8A6",
+      "#5EEAD4",
+      "#0EA5E9",
+      "#22D3EE",
+      "#F2FBFC",
+      "#DBF3F6"
+    ],
+    "svgCharLength": 7471
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F3FAFC"
+  },
+  "layerCount": 15,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "ECG_Heartbeat_Line"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#14B8A6",
+        "#FFFFFF",
+        "#F2FBFC",
+        "#DBF3F6",
+        "#CCF1F5",
+        "#9BE2EB"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "ECG_Heartbeat_Line",
+      "name": "ECG Heartbeat Line",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#14B8A6"
+      ],
+      "elementCount": 1
+    },
+    {
+      "id": "Hero_Medical_Hexagon_Cluster",
+      "name": "Hero_Medical_Hexagon_Cluster",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Hex_Outline_Network",
+        "Hex_Filled_Tiles"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4192,
+        "originY": 1570
+      },
+      "colors": [
+        "#7AD6DF",
+        "#B5E3EA",
+        "#FFFFFF",
+        "#0EA5E9",
+        "#0B524C",
+        "#5EEAD4",
+        "#0369A1",
+        "#0F766E",
+        "#0A1B30",
+        "#7CE3D8",
+        "#22D3EE",
+        "#0284C7",
+        "#115E59",
+        "#14B8A6",
+        "#1E3A5F",
+        "#0F2540"
+      ],
+      "elementCount": 30
+    },
+    {
+      "id": "Hex_Outline_Network",
+      "name": "Hex Outline Network",
+      "parentId": "Hero_Medical_Hexagon_Cluster",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#7AD6DF"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Hex_Filled_Tiles",
+      "name": "Hex Filled Tiles",
+      "parentId": "Hero_Medical_Hexagon_Cluster",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Hex_01_White_Cross",
+        "Hex_02_Teal_Heart",
+        "Hex_03_Cyan_Shield",
+        "Hex_04_Mint_Capsule",
+        "Hex_05_Navy_Corner",
+        "Hex_06_RightEdge_Decor"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B5E3EA",
+        "#FFFFFF",
+        "#0EA5E9",
+        "#0B524C",
+        "#5EEAD4",
+        "#0369A1",
+        "#0F766E",
+        "#0A1B30",
+        "#7CE3D8",
+        "#22D3EE",
+        "#0284C7",
+        "#115E59",
+        "#14B8A6",
+        "#1E3A5F",
+        "#0F2540"
+      ],
+      "elementCount": 26
+    },
+    {
+      "id": "Hex_01_White_Cross",
+      "name": "Hex 01 White Cross",
+      "parentId": "Hex_Filled_Tiles",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B5E3EA",
+        "#FFFFFF",
+        "#0EA5E9",
+        "#22D3EE",
+        "#0284C7"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Hex_02_Teal_Heart",
+      "name": "Hex 02 Teal Heart",
+      "parentId": "Hex_Filled_Tiles",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B524C",
+        "#FFFFFF",
+        "#5EEAD4",
+        "#0F766E",
+        "#115E59"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Hex_03_Cyan_Shield",
+      "name": "Hex 03 Cyan Shield",
+      "parentId": "Hex_Filled_Tiles",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0369A1",
+        "#FFFFFF",
+        "#22D3EE",
+        "#0284C7"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Hex_04_Mint_Capsule",
+      "name": "Hex 04 Mint Capsule",
+      "parentId": "Hex_Filled_Tiles",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F766E",
+        "#FFFFFF",
+        "#5EEAD4",
+        "#14B8A6"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Hex_05_Navy_Corner",
+      "name": "Hex 05 Navy Corner",
+      "parentId": "Hex_Filled_Tiles",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0A1B30",
+        "#5EEAD4",
+        "#1E3A5F",
+        "#0F2540"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Hex_06_RightEdge_Decor",
+      "name": "Hex 06 RightEdge Decor",
+      "parentId": "Hex_Filled_Tiles",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#7CE3D8",
+        "#0F766E",
+        "#115E59"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "FG_Clinical_Slide_Accents",
+      "name": "FG_Clinical_Slide_Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "TopLeft_Medical_Cross_Badge",
+        "Bottom_Left_Clean_Bar",
+        "Floating_Plus_Micro_Accents"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 1856,
+        "originY": 1502.5
+      },
+      "colors": [
+        "#0F766E",
+        "#FFFFFF",
+        "#0EA5E9",
+        "#14B8A6",
+        "#22D3EE",
+        "#BAE6FD"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "TopLeft_Medical_Cross_Badge",
+      "name": "TopLeft Medical Cross Badge",
+      "parentId": "FG_Clinical_Slide_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F766E",
+        "#FFFFFF",
+        "#0EA5E9",
+        "#14B8A6"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Bottom_Left_Clean_Bar",
+      "name": "Bottom Left Clean Bar",
+      "parentId": "FG_Clinical_Slide_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F766E",
+        "#22D3EE",
+        "#BAE6FD"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Floating_Plus_Micro_Accents",
+      "name": "Floating Plus Micro Accents",
+      "parentId": "FG_Clinical_Slide_Accents",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#14B8A6",
+        "#0EA5E9",
+        "#0F766E"
+      ],
+      "elementCount": 4
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "ECG_Heartbeat_Line",
+      "name": "ECG Heartbeat Line",
+      "x": 220,
+      "y": 2330,
+      "width": 2960,
+      "height": 345,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Medical_Hexagon_Cluster",
+      "name": "Hero_Medical_Hexagon_Cluster",
+      "x": 3050,
+      "y": 240,
+      "width": 2284,
+      "height": 2660,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hex_Outline_Network",
+      "name": "Hex Outline Network",
+      "x": 3050,
+      "y": 390,
+      "width": 1140,
+      "height": 2500,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hex_Filled_Tiles",
+      "name": "Hex Filled Tiles",
+      "x": 3650,
+      "y": 240,
+      "width": 1684,
+      "height": 2660,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hex_01_White_Cross",
+      "name": "Hex 01 White Cross",
+      "x": 3650,
+      "y": 920,
+      "width": 555,
+      "height": 635,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hex_02_Teal_Heart",
+      "name": "Hex 02 Teal Heart",
+      "x": 4230,
+      "y": 580,
+      "width": 555,
+      "height": 635,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hex_03_Cyan_Shield",
+      "name": "Hex 03 Cyan Shield",
+      "x": 4230,
+      "y": 1260,
+      "width": 555,
+      "height": 635,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hex_04_Mint_Capsule",
+      "name": "Hex 04 Mint Capsule",
+      "x": 3650,
+      "y": 1600,
+      "width": 555,
+      "height": 635,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hex_05_Navy_Corner",
+      "name": "Hex 05 Navy Corner",
+      "x": 4230,
+      "y": 1940,
+      "width": 555,
+      "height": 635,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hex_06_RightEdge_Decor",
+      "name": "Hex 06 RightEdge Decor",
+      "x": 3650,
+      "y": 240,
+      "width": 1684,
+      "height": 2660,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Clinical_Slide_Accents",
+      "name": "FG_Clinical_Slide_Accents",
+      "x": 220,
+      "y": 220,
+      "width": 3272,
+      "height": 2565,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TopLeft_Medical_Cross_Badge",
+      "name": "TopLeft Medical Cross Badge",
+      "x": 220,
+      "y": 220,
+      "width": 512,
+      "height": 128,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bottom_Left_Clean_Bar",
+      "name": "Bottom Left Clean Bar",
+      "x": 220,
+      "y": 2735,
+      "width": 2700,
+      "height": 50,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Floating_Plus_Micro_Accents",
+      "name": "Floating Plus Micro Accents",
+      "x": 3096,
+      "y": 420,
+      "width": 396,
+      "height": 2262,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "ECG_Heartbeat_Line",
+        "x": 220,
+        "y": 2330,
+        "width": 2960,
+        "height": 345,
+        "right": 3180,
+        "bottom": 2675,
+        "cx": 1700,
+        "cy": 2503
+      },
+      {
+        "id": "Hero_Medical_Hexagon_Cluster",
+        "x": 3050,
+        "y": 240,
+        "width": 2284,
+        "height": 2660,
+        "right": 5334,
+        "bottom": 2900,
+        "cx": 4192,
+        "cy": 1570
+      },
+      {
+        "id": "Hex_Outline_Network",
+        "x": 3050,
+        "y": 390,
+        "width": 1140,
+        "height": 2500,
+        "right": 4190,
+        "bottom": 2890,
+        "cx": 3620,
+        "cy": 1640
+      },
+      {
+        "id": "Hex_Filled_Tiles",
+        "x": 3650,
+        "y": 240,
+        "width": 1684,
+        "height": 2660,
+        "right": 5334,
+        "bottom": 2900,
+        "cx": 4492,
+        "cy": 1570
+      },
+      {
+        "id": "Hex_01_White_Cross",
+        "x": 3650,
+        "y": 920,
+        "width": 555,
+        "height": 635,
+        "right": 4205,
+        "bottom": 1555,
+        "cx": 3928,
+        "cy": 1238
+      },
+      {
+        "id": "Hex_02_Teal_Heart",
+        "x": 4230,
+        "y": 580,
+        "width": 555,
+        "height": 635,
+        "right": 4785,
+        "bottom": 1215,
+        "cx": 4508,
+        "cy": 898
+      },
+      {
+        "id": "Hex_03_Cyan_Shield",
+        "x": 4230,
+        "y": 1260,
+        "width": 555,
+        "height": 635,
+        "right": 4785,
+        "bottom": 1895,
+        "cx": 4508,
+        "cy": 1578
+      },
+      {
+        "id": "Hex_04_Mint_Capsule",
+        "x": 3650,
+        "y": 1600,
+        "width": 555,
+        "height": 635,
+        "right": 4205,
+        "bottom": 2235,
+        "cx": 3928,
+        "cy": 1918
+      },
+      {
+        "id": "Hex_05_Navy_Corner",
+        "x": 4230,
+        "y": 1940,
+        "width": 555,
+        "height": 635,
+        "right": 4785,
+        "bottom": 2575,
+        "cx": 4508,
+        "cy": 2258
+      },
+      {
+        "id": "Hex_06_RightEdge_Decor",
+        "x": 3650,
+        "y": 240,
+        "width": 1684,
+        "height": 2660,
+        "right": 5334,
+        "bottom": 2900,
+        "cx": 4492,
+        "cy": 1570
+      },
+      {
+        "id": "FG_Clinical_Slide_Accents",
+        "x": 220,
+        "y": 220,
+        "width": 3272,
+        "height": 2565,
+        "right": 3492,
+        "bottom": 2785,
+        "cx": 1856,
+        "cy": 1503
+      },
+      {
+        "id": "TopLeft_Medical_Cross_Badge",
+        "x": 220,
+        "y": 220,
+        "width": 512,
+        "height": 128,
+        "right": 732,
+        "bottom": 348,
+        "cx": 476,
+        "cy": 284
+      },
+      {
+        "id": "Bottom_Left_Clean_Bar",
+        "x": 220,
+        "y": 2735,
+        "width": 2700,
+        "height": 50,
+        "right": 2920,
+        "bottom": 2785,
+        "cx": 1570,
+        "cy": 2760
+      },
+      {
+        "id": "Floating_Plus_Micro_Accents",
+        "x": 3096,
+        "y": 420,
+        "width": 396,
+        "height": 2262,
+        "right": 3492,
+        "bottom": 2682,
+        "cx": 3294,
+        "cy": 1551
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Hex_Outline_Network",
+        "layerB": "Floating_Plus_Micro_Accents",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 3096,
+          "y": 420,
+          "width": 396,
+          "height": 2262
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "ECG_Heartbeat_Line",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.45\") on <g> in ECG_Heartbeat_Line. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hex_06_RightEdge_Decor",
+        "elementTag": "polygon",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.88\") on <polygon> in Hex_06_RightEdge_Decor. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hex_06_RightEdge_Decor",
+        "elementTag": "polygon",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.82\") on <polygon> in Hex_06_RightEdge_Decor. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hex_06_RightEdge_Decor",
+        "elementTag": "polygon",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.72\") on <polygon> in Hex_06_RightEdge_Decor. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Floating_Plus_Micro_Accents",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.55\") on <g> in Floating_Plus_Micro_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Hex_Outline_Network",
+        "message": "Foreground layers \"Hex_Outline_Network\" and \"Floating_Plus_Micro_Accents\" overlap by 100%. Verify intentional layering."
+      }
+    ],
+    "summary": "5 critical blockers",
+    "checkedAt": 1796735257157,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 5,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 4,
+    "checkedLayerCount": 15,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 15 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"med_bg_g\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#F2FBFC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#DBF3F6\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"med_wave_bg\" x1=\"2500\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#CCF1F5\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#9BE2EB\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"hex_teal_dark\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#0F766E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#115E59\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"hex_cyan_mid\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#22D3EE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0284C7\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"hex_mint_soft\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#5EEAD4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#14B8A6\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"hex_navy_deep\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#1E3A5F\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0F2540\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#med_bg_g)\"/><path d=\"M3520,0 L5334,0 L5334,3000 L2820,3000 C3060,2420 3380,1920 3300,1240 C3245,760 3340,320 3520,0 Z\" fill=\"url(#med_wave_bg)\"/><g id=\"ECG_Heartbeat_Line\" fill=\"none\" stroke=\"#14B8A6\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"0.45\" data-name=\"ECG Heartbeat Line\"><polyline points=\"220,2560 980,2560 1055,2560 1105,2445 1155,2675 1215,2330 1275,2630 1320,2560 2260,2560 2325,2560 2370,2470 2415,2640 2465,2415 2515,2610 2555,2560 3180,2560\"/></g></g>\n<g id=\"Hero_Medical_Hexagon_Cluster\" data-name=\"Hero_Medical_Hexagon_Cluster\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4192\" data-vm-oy=\"1570\"><g id=\"Hex_Outline_Network\" fill=\"none\" stroke=\"#7AD6DF\" stroke-width=\"5\" data-name=\"Hex Outline Network\"><polygon points=\"3620,390 3890,545 3890,855 3620,1010 3350,855 3350,545\"/><polygon points=\"3620,1750 3890,1905 3890,2215 3620,2370 3350,2215 3350,1905\"/><polygon points=\"3320,1245 3590,1400 3590,1710 3320,1865 3050,1710 3050,1400\"/><polygon points=\"3920,2270 4190,2425 4190,2735 3920,2890 3650,2735 3650,2425\"/></g><g id=\"Hex_Filled_Tiles\" data-name=\"Hex Filled Tiles\"><g id=\"Hex_01_White_Cross\" data-name=\"Hex 01 White Cross\"><polygon points=\"3935,935 4205,1090 4205,1400 3935,1555 3665,1400 3665,1090\" fill=\"#B5E3EA\"/><polygon points=\"3920,920 4190,1075 4190,1385 3920,1540 3650,1385 3650,1075\" fill=\"#FFFFFF\" stroke=\"#0EA5E9\" stroke-width=\"10\"/><rect x=\"3884\" y=\"1105\" width=\"72\" height=\"250\" rx=\"18\" fill=\"url(#hex_cyan_mid)\"/><rect x=\"3795\" y=\"1194\" width=\"250\" height=\"72\" rx=\"18\" fill=\"url(#hex_cyan_mid)\"/></g><g id=\"Hex_02_Teal_Heart\" data-name=\"Hex 02 Teal Heart\"><polygon points=\"4515,595 4785,750 4785,1060 4515,1215 4245,1060 4245,750\" fill=\"#0B524C\"/><polygon points=\"4500,580 4770,735 4770,1045 4500,1200 4230,1045 4230,735\" fill=\"url(#hex_teal_dark)\"/><path d=\"M4500,985 C4500,985 4390,912 4390,838 C4390,798 4422,770 4458,770 C4482,770 4496,784 4500,796 C4504,784 4518,770 4542,770 C4578,770 4610,798 4610,838 C4610,912 4500,985 4500,985 Z\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"14\" stroke-linejoin=\"round\"/><polyline points=\"4424,874 4466,874 4484,836 4506,910 4524,864 4576,864\" fill=\"none\" stroke=\"#5EEAD4\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"Hex_03_Cyan_Shield\" data-name=\"Hex 03 Cyan Shield\"><polygon points=\"4515,1275 4785,1430 4785,1740 4515,1895 4245,1740 4245,1430\" fill=\"#0369A1\"/><polygon points=\"4500,1260 4770,1415 4770,1725 4500,1880 4230,1725 4230,1415\" fill=\"url(#hex_cyan_mid)\"/><path d=\"M4500,1435 L4605,1476 L4605,1562 C4605,1632 4555,1678 4500,1702 C4445,1678 4395,1632 4395,1562 L4395,1476 Z\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"14\" stroke-linejoin=\"round\"/><polyline points=\"4452,1565 4486,1598 4552,1528\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"14\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"Hex_04_Mint_Capsule\" data-name=\"Hex 04 Mint Capsule\"><polygon points=\"3935,1615 4205,1770 4205,2080 3935,2235 3665,2080 3665,1770\" fill=\"#0F766E\"/><polygon points=\"3920,1600 4190,1755 4190,2065 3920,2220 3650,2065 3650,1755\" fill=\"url(#hex_mint_soft)\"/><g transform=\"rotate(-42 3920 1910)\"><rect x=\"3825\" y=\"1862\" width=\"190\" height=\"96\" rx=\"48\" fill=\"#FFFFFF\"/><path d=\"M3920,1862 L3967,1862 A48,48 0 0,1 3967,1958 L3920,1958 Z\" fill=\"#0F766E\"/></g></g><g id=\"Hex_05_Navy_Corner\" data-name=\"Hex 05 Navy Corner\"><polygon points=\"4515,1955 4785,2110 4785,2420 4515,2575 4245,2420 4245,2110\" fill=\"#0A1B30\"/><polygon points=\"4500,1940 4770,2095 4770,2405 4500,2560 4230,2405 4230,2095\" fill=\"url(#hex_navy_deep)\"/><g stroke=\"#5EEAD4\" stroke-width=\"11\" fill=\"none\" stroke-linecap=\"round\"><circle cx=\"4500\" cy=\"2250\" r=\"72\"/><line x1=\"4500\" y1=\"2208\" x2=\"4500\" y2=\"2292\"/><line x1=\"4458\" y1=\"2250\" x2=\"4542\" y2=\"2250\"/></g></g><g id=\"Hex_06_RightEdge_Decor\" data-name=\"Hex 06 RightEdge Decor\"><polygon points=\"5080,920 5334,1065 5334,1395 5080,1540 4810,1385 4810,1075\" fill=\"#FFFFFF\" opacity=\"0.88\"/><polygon points=\"5080,1600 5334,1745 5334,2075 5080,2220 4810,2065 4810,1755\" fill=\"url(#hex_teal_dark)\"/><polygon points=\"5080,240 5334,385 5334,715 5080,860 4810,705 4810,395\" fill=\"#7CE3D8\"/><polygon points=\"5080,2280 5334,2425 5334,2755 5080,2900 4810,2745 4810,2435\" fill=\"#FFFFFF\" opacity=\"0.82\"/><polygon points=\"3920,240 4190,395 4190,705 3920,860 3650,705 3650,395\" fill=\"#FFFFFF\" opacity=\"0.72\"/></g></g></g><g id=\"FG_Clinical_Slide_Accents\" data-name=\"FG_Clinical_Slide_Accents\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"1856\" data-vm-oy=\"1502.5\"><g id=\"TopLeft_Medical_Cross_Badge\" data-name=\"TopLeft Medical Cross Badge\"><rect x=\"220\" y=\"220\" width=\"128\" height=\"128\" rx=\"30\" fill=\"#0F766E\"/><rect x=\"270\" y=\"250\" width=\"28\" height=\"68\" rx=\"7\" fill=\"#FFFFFF\"/><rect x=\"250\" y=\"270\" width=\"68\" height=\"28\" rx=\"7\" fill=\"#FFFFFF\"/><rect x=\"382\" y=\"274\" width=\"240\" height=\"20\" rx=\"10\" fill=\"#0EA5E9\"/><rect x=\"642\" y=\"274\" width=\"90\" height=\"20\" rx=\"10\" fill=\"#14B8A6\"/></g><g id=\"Bottom_Left_Clean_Bar\" data-name=\"Bottom Left Clean Bar\"><rect x=\"220\" y=\"2735\" width=\"520\" height=\"16\" rx=\"8\" fill=\"#0F766E\"/><rect x=\"765\" y=\"2735\" width=\"145\" height=\"16\" rx=\"8\" fill=\"#22D3EE\"/><line x1=\"220\" y1=\"2785\" x2=\"2920\" y2=\"2785\" stroke=\"#BAE6FD\" stroke-width=\"3.5\"/></g><g id=\"Floating_Plus_Micro_Accents\" fill=\"#14B8A6\" opacity=\"0.55\" data-name=\"Floating Plus Micro Accents\"><path d=\"M3120,420 h14 v24 h24 v14 h-24 v24 h-14 v-24 h-24 v-14 h24 z\"/><path d=\"M3320,2620 h14 v24 h24 v14 h-24 v24 h-14 v-24 h-24 v-14 h24 z\"/><circle cx=\"3240\" cy=\"960\" r=\"14\" fill=\"#0EA5E9\"/><circle cx=\"3480\" cy=\"2490\" r=\"12\" fill=\"#0F766E\"/></g></g></svg>",
+  "totalSvgChars": 7471,
+  "svgTruncated": false
+}

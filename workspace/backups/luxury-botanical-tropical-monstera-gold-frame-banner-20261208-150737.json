@@ -1,0 +1,1573 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:07:37.583Z",
+  "project": {
+    "id": "doc_mx8ut0tx_n5rh",
+    "name": "Luxury_Botanical_Tropical_Monstera_Gold_Frame_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0B241F",
+    "isPattern": false,
+    "updatedAt": 1796381075193,
+    "updatedAtIso": "2026-12-04T10:44:35.193Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 24,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Gold_Frame_And_Back_Foliage",
+        "name": "Hero_Gold_Frame_And_Back_Foliage",
+        "childCount": 3
+      },
+      {
+        "id": "FG_Sculpted_Monstera_And_Gold_Leaves",
+        "name": "FG_Sculpted_Monstera_And_Gold_Leaves",
+        "childCount": 5
+      }
+    ],
+    "dominantColors": [
+      "#EBC86E",
+      "#185C47",
+      "#C99838",
+      "#7AE0BC",
+      "#5ED1A9",
+      "#133D34",
+      "#0B2620",
+      "#051411"
+    ],
+    "svgCharLength": 13022
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#0B241F"
+  },
+  "layerCount": 24,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Gold_Botanical_Background_Silhouettes"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C99838",
+        "#133D34",
+        "#0B2620",
+        "#051411"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Gold_Botanical_Background_Silhouettes",
+      "name": "Gold Botanical Background Silhouettes",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C99838"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Hero_Gold_Frame_And_Back_Foliage",
+      "name": "Hero_Gold_Frame_And_Back_Foliage",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Back_Palm_Fronds_Left",
+        "Back_Palm_Fronds_Right",
+        "Central_Emerald_Gold_Card_Frame"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#185C47",
+        "#071C17",
+        "#C99838",
+        "#4EB892",
+        "#175C48",
+        "#1E6B55",
+        "#114A3A",
+        "#092C22",
+        "#A67A24",
+        "#EBC86E",
+        "#FFF2B8",
+        "#8C6118"
+      ],
+      "elementCount": 31
+    },
+    {
+      "id": "Back_Palm_Fronds_Left",
+      "name": "Back Palm Fronds Left",
+      "parentId": "Hero_Gold_Frame_And_Back_Foliage",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Palm_TL_Back",
+        "Palm_BL_Back"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#185C47",
+        "#4EB892",
+        "#175C48",
+        "#1E6B55",
+        "#114A3A",
+        "#092C22"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Palm_TL_Back",
+      "name": "Palm TL Back",
+      "parentId": "Back_Palm_Fronds_Left",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 880,
+        "y": 680,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -32,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#185C47",
+        "#4EB892",
+        "#175C48",
+        "#1E6B55",
+        "#114A3A",
+        "#092C22"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Palm_BL_Back",
+      "name": "Palm BL Back",
+      "parentId": "Back_Palm_Fronds_Left",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 920,
+        "y": 2340,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 22,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#185C47",
+        "#4EB892",
+        "#175C48",
+        "#1E6B55",
+        "#114A3A",
+        "#092C22"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Back_Palm_Fronds_Right",
+      "name": "Back Palm Fronds Right",
+      "parentId": "Hero_Gold_Frame_And_Back_Foliage",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Palm_BR_Back",
+        "Palm_TR_Back"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 5334,
+        "y": 3000,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 180,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#185C47",
+        "#4EB892",
+        "#175C48",
+        "#1E6B55",
+        "#114A3A",
+        "#092C22"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Palm_BR_Back",
+      "name": "Palm BR Back",
+      "parentId": "Back_Palm_Fronds_Right",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 880,
+        "y": 680,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -32,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#185C47",
+        "#4EB892",
+        "#175C48",
+        "#1E6B55",
+        "#114A3A",
+        "#092C22"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Palm_TR_Back",
+      "name": "Palm TR Back",
+      "parentId": "Back_Palm_Fronds_Right",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 920,
+        "y": 2340,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 22,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#185C47",
+        "#4EB892",
+        "#175C48",
+        "#1E6B55",
+        "#114A3A",
+        "#092C22"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Central_Emerald_Gold_Card_Frame",
+      "name": "Central Emerald Gold Card Frame",
+      "parentId": "Hero_Gold_Frame_And_Back_Foliage",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#071C17",
+        "#C99838",
+        "#A67A24",
+        "#EBC86E",
+        "#FFF2B8",
+        "#8C6118"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "FG_Sculpted_Monstera_And_Gold_Leaves",
+      "name": "FG_Sculpted_Monstera_And_Gold_Leaves",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Monstera_Corner_TopLeft",
+        "Monstera_Corner_BottomLeft",
+        "Monstera_Corner_BottomRight",
+        "Monstera_Corner_TopRight",
+        "Gold_Dust_Sparkles"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#7AE0BC",
+        "#EBC86E",
+        "#5ED1A9",
+        "#F5DF99",
+        "#3BA17E",
+        "#1E755B",
+        "#0E4737",
+        "#1E6B55",
+        "#114A3A",
+        "#092C22"
+      ],
+      "elementCount": 52
+    },
+    {
+      "id": "Monstera_Corner_TopLeft",
+      "name": "Monstera Corner TopLeft",
+      "parentId": "FG_Sculpted_Monstera_And_Gold_Leaves",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Monstera_Leaf_TL_Main",
+        "Gold_Line_Sprig_TL"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#7AE0BC",
+        "#EBC86E",
+        "#3BA17E",
+        "#1E755B",
+        "#0E4737"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Monstera_Leaf_TL_Main",
+      "name": "Monstera Leaf TL Main",
+      "parentId": "Monstera_Corner_TopLeft",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 865,
+        "y": 610,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 132,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#7AE0BC",
+        "#3BA17E",
+        "#1E755B",
+        "#0E4737"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Gold_Line_Sprig_TL",
+      "name": "Gold Line Sprig TL",
+      "parentId": "Monstera_Corner_TopLeft",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#EBC86E"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Monstera_Corner_BottomLeft",
+      "name": "Monstera Corner BottomLeft",
+      "parentId": "FG_Sculpted_Monstera_And_Gold_Leaves",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Monstera_Leaf_BL_Main",
+        "Gold_Line_Sprig_BL"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#5ED1A9",
+        "#EBC86E",
+        "#1E6B55",
+        "#114A3A",
+        "#092C22"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "Monstera_Leaf_BL_Main",
+      "name": "Monstera Leaf BL Main",
+      "parentId": "Monstera_Corner_BottomLeft",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 885,
+        "y": 2395,
+        "scaleX": 0.92,
+        "scaleY": 0.92,
+        "rotation": 48,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#5ED1A9",
+        "#1E6B55",
+        "#114A3A",
+        "#092C22"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Gold_Line_Sprig_BL",
+      "name": "Gold Line Sprig BL",
+      "parentId": "Monstera_Corner_BottomLeft",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#EBC86E"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Monstera_Corner_BottomRight",
+      "name": "Monstera Corner BottomRight",
+      "parentId": "FG_Sculpted_Monstera_And_Gold_Leaves",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Monstera_Leaf_BR_Main",
+        "Gold_Line_Sprig_BR"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 5334,
+        "y": 3000,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 180,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#7AE0BC",
+        "#EBC86E",
+        "#3BA17E",
+        "#1E755B",
+        "#0E4737"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Monstera_Leaf_BR_Main",
+      "name": "Monstera Leaf BR Main",
+      "parentId": "Monstera_Corner_BottomRight",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 865,
+        "y": 610,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 132,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#7AE0BC",
+        "#3BA17E",
+        "#1E755B",
+        "#0E4737"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Gold_Line_Sprig_BR",
+      "name": "Gold Line Sprig BR",
+      "parentId": "Monstera_Corner_BottomRight",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#EBC86E"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Monstera_Corner_TopRight",
+      "name": "Monstera Corner TopRight",
+      "parentId": "FG_Sculpted_Monstera_And_Gold_Leaves",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Monstera_Leaf_TR_Main",
+        "Gold_Line_Sprig_TR"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 5334,
+        "y": 3000,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 180,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#5ED1A9",
+        "#EBC86E",
+        "#1E6B55",
+        "#114A3A",
+        "#092C22"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "Monstera_Leaf_TR_Main",
+      "name": "Monstera Leaf TR Main",
+      "parentId": "Monstera_Corner_TopRight",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 885,
+        "y": 2395,
+        "scaleX": 0.92,
+        "scaleY": 0.92,
+        "rotation": 48,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#5ED1A9",
+        "#1E6B55",
+        "#114A3A",
+        "#092C22"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Gold_Line_Sprig_TR",
+      "name": "Gold Line Sprig TR",
+      "parentId": "Monstera_Corner_TopRight",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#EBC86E"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Gold_Dust_Sparkles",
+      "name": "Gold Dust Sparkles",
+      "parentId": "FG_Sculpted_Monstera_And_Gold_Leaves",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F5DF99"
+      ],
+      "elementCount": 6
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gold_Botanical_Background_Silhouettes",
+      "name": "Gold Botanical Background Silhouettes",
+      "x": 160,
+      "y": 180,
+      "width": 5014,
+      "height": 2640,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Gold_Frame_And_Back_Foliage",
+      "name": "Hero_Gold_Frame_And_Back_Foliage",
+      "x": 145,
+      "y": 358,
+      "width": 5043,
+      "height": 2285,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Back_Palm_Fronds_Left",
+      "name": "Back Palm Fronds Left",
+      "x": 145,
+      "y": 358,
+      "width": 775,
+      "height": 2279,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Palm_TL_Back",
+      "name": "Palm TL Back",
+      "x": 145,
+      "y": 358,
+      "width": 735,
+      "height": 671,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Palm_BL_Back",
+      "name": "Palm BL Back",
+      "x": 194,
+      "y": 2097,
+      "width": 726,
+      "height": 540,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Back_Palm_Fronds_Right",
+      "name": "Back Palm Fronds Right",
+      "x": 4414,
+      "y": 363,
+      "width": 775,
+      "height": 2279,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Palm_BR_Back",
+      "name": "Palm BR Back",
+      "x": 4454,
+      "y": 1971,
+      "width": 735,
+      "height": 671,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Palm_TR_Back",
+      "name": "Palm TR Back",
+      "x": 4414,
+      "y": 363,
+      "width": 726,
+      "height": 540,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Central_Emerald_Gold_Card_Frame",
+      "name": "Central Emerald Gold Card Frame",
+      "x": 880,
+      "y": 380,
+      "width": 3574,
+      "height": 2240,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Sculpted_Monstera_And_Gold_Leaves",
+      "name": "FG_Sculpted_Monstera_And_Gold_Leaves",
+      "x": 422,
+      "y": 140,
+      "width": 4490,
+      "height": 2720,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Monstera_Corner_TopLeft",
+      "name": "Monstera Corner TopLeft",
+      "x": 422,
+      "y": 140,
+      "width": 1233,
+      "height": 917,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Monstera_Leaf_TL_Main",
+      "name": "Monstera Leaf TL Main",
+      "x": 422,
+      "y": 171,
+      "width": 896,
+      "height": 886,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gold_Line_Sprig_TL",
+      "name": "Gold Line Sprig TL",
+      "x": 1040,
+      "y": 140,
+      "width": 615,
+      "height": 380,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Monstera_Corner_BottomLeft",
+      "name": "Monstera Corner BottomLeft",
+      "x": 477,
+      "y": 1983,
+      "width": 1173,
+      "height": 815,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Monstera_Leaf_BL_Main",
+      "name": "Monstera Leaf BL Main",
+      "x": 477,
+      "y": 1983,
+      "width": 824,
+      "height": 815,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gold_Line_Sprig_BL",
+      "name": "Gold Line Sprig BL",
+      "x": 1040,
+      "y": 2480,
+      "width": 610,
+      "height": 305,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Monstera_Corner_BottomRight",
+      "name": "Monstera Corner BottomRight",
+      "x": 3679,
+      "y": 1943,
+      "width": 1233,
+      "height": 917,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Monstera_Leaf_BR_Main",
+      "name": "Monstera Leaf BR Main",
+      "x": 4016,
+      "y": 1943,
+      "width": 896,
+      "height": 886,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gold_Line_Sprig_BR",
+      "name": "Gold Line Sprig BR",
+      "x": 3679,
+      "y": 2480,
+      "width": 615,
+      "height": 380,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Monstera_Corner_TopRight",
+      "name": "Monstera Corner TopRight",
+      "x": 3684,
+      "y": 201,
+      "width": 1173,
+      "height": 815,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Monstera_Leaf_TR_Main",
+      "name": "Monstera Leaf TR Main",
+      "x": 4033,
+      "y": 201,
+      "width": 824,
+      "height": 815,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gold_Line_Sprig_TR",
+      "name": "Gold Line Sprig TR",
+      "x": 3684,
+      "y": 215,
+      "width": 610,
+      "height": 305,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Gold_Dust_Sparkles",
+      "name": "Gold Dust Sparkles",
+      "x": 1486,
+      "y": 512,
+      "width": 2362,
+      "height": 1976,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Gold_Botanical_Background_Silhouettes",
+        "x": 160,
+        "y": 180,
+        "width": 5014,
+        "height": 2640,
+        "right": 5174,
+        "bottom": 2820,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Gold_Frame_And_Back_Foliage",
+        "x": 145,
+        "y": 358,
+        "width": 5043,
+        "height": 2285,
+        "right": 5188,
+        "bottom": 2643,
+        "cx": 2667,
+        "cy": 1501
+      },
+      {
+        "id": "Back_Palm_Fronds_Left",
+        "x": 145,
+        "y": 358,
+        "width": 775,
+        "height": 2279,
+        "right": 920,
+        "bottom": 2637,
+        "cx": 533,
+        "cy": 1498
+      },
+      {
+        "id": "Palm_TL_Back",
+        "x": 145,
+        "y": 358,
+        "width": 735,
+        "height": 671,
+        "right": 880,
+        "bottom": 1029,
+        "cx": 513,
+        "cy": 694
+      },
+      {
+        "id": "Palm_BL_Back",
+        "x": 194,
+        "y": 2097,
+        "width": 726,
+        "height": 540,
+        "right": 920,
+        "bottom": 2637,
+        "cx": 557,
+        "cy": 2367
+      },
+      {
+        "id": "Back_Palm_Fronds_Right",
+        "x": 4414,
+        "y": 363,
+        "width": 775,
+        "height": 2279,
+        "right": 5189,
+        "bottom": 2642,
+        "cx": 4802,
+        "cy": 1503
+      },
+      {
+        "id": "Palm_BR_Back",
+        "x": 4454,
+        "y": 1971,
+        "width": 735,
+        "height": 671,
+        "right": 5189,
+        "bottom": 2642,
+        "cx": 4822,
+        "cy": 2307
+      },
+      {
+        "id": "Palm_TR_Back",
+        "x": 4414,
+        "y": 363,
+        "width": 726,
+        "height": 540,
+        "right": 5140,
+        "bottom": 903,
+        "cx": 4777,
+        "cy": 633
+      },
+      {
+        "id": "Central_Emerald_Gold_Card_Frame",
+        "x": 880,
+        "y": 380,
+        "width": 3574,
+        "height": 2240,
+        "right": 4454,
+        "bottom": 2620,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "FG_Sculpted_Monstera_And_Gold_Leaves",
+        "x": 422,
+        "y": 140,
+        "width": 4490,
+        "height": 2720,
+        "right": 4912,
+        "bottom": 2860,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Monstera_Corner_TopLeft",
+        "x": 422,
+        "y": 140,
+        "width": 1233,
+        "height": 917,
+        "right": 1655,
+        "bottom": 1057,
+        "cx": 1039,
+        "cy": 599
+      },
+      {
+        "id": "Monstera_Leaf_TL_Main",
+        "x": 422,
+        "y": 171,
+        "width": 896,
+        "height": 886,
+        "right": 1318,
+        "bottom": 1057,
+        "cx": 870,
+        "cy": 614
+      },
+      {
+        "id": "Gold_Line_Sprig_TL",
+        "x": 1040,
+        "y": 140,
+        "width": 615,
+        "height": 380,
+        "right": 1655,
+        "bottom": 520,
+        "cx": 1348,
+        "cy": 330
+      },
+      {
+        "id": "Monstera_Corner_BottomLeft",
+        "x": 477,
+        "y": 1983,
+        "width": 1173,
+        "height": 815,
+        "right": 1650,
+        "bottom": 2798,
+        "cx": 1064,
+        "cy": 2391
+      },
+      {
+        "id": "Monstera_Leaf_BL_Main",
+        "x": 477,
+        "y": 1983,
+        "width": 824,
+        "height": 815,
+        "right": 1301,
+        "bottom": 2798,
+        "cx": 889,
+        "cy": 2391
+      },
+      {
+        "id": "Gold_Line_Sprig_BL",
+        "x": 1040,
+        "y": 2480,
+        "width": 610,
+        "height": 305,
+        "right": 1650,
+        "bottom": 2785,
+        "cx": 1345,
+        "cy": 2633
+      },
+      {
+        "id": "Monstera_Corner_BottomRight",
+        "x": 3679,
+        "y": 1943,
+        "width": 1233,
+        "height": 917,
+        "right": 4912,
+        "bottom": 2860,
+        "cx": 4296,
+        "cy": 2402
+      },
+      {
+        "id": "Monstera_Leaf_BR_Main",
+        "x": 4016,
+        "y": 1943,
+        "width": 896,
+        "height": 886,
+        "right": 4912,
+        "bottom": 2829,
+        "cx": 4464,
+        "cy": 2386
+      },
+      {
+        "id": "Gold_Line_Sprig_BR",
+        "x": 3679,
+        "y": 2480,
+        "width": 615,
+        "height": 380,
+        "right": 4294,
+        "bottom": 2860,
+        "cx": 3987,
+        "cy": 2670
+      },
+      {
+        "id": "Monstera_Corner_TopRight",
+        "x": 3684,
+        "y": 201,
+        "width": 1173,
+        "height": 815,
+        "right": 4857,
+        "bottom": 1016,
+        "cx": 4271,
+        "cy": 609
+      },
+      {
+        "id": "Monstera_Leaf_TR_Main",
+        "x": 4033,
+        "y": 201,
+        "width": 824,
+        "height": 815,
+        "right": 4857,
+        "bottom": 1016,
+        "cx": 4445,
+        "cy": 609
+      },
+      {
+        "id": "Gold_Line_Sprig_TR",
+        "x": 3684,
+        "y": 215,
+        "width": 610,
+        "height": 305,
+        "right": 4294,
+        "bottom": 520,
+        "cx": 3989,
+        "cy": 368
+      },
+      {
+        "id": "Gold_Dust_Sparkles",
+        "x": 1486,
+        "y": 512,
+        "width": 2362,
+        "height": 1976,
+        "right": 3848,
+        "bottom": 2488,
+        "cx": 2667,
+        "cy": 1500
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Palm_TL_Back",
+        "layerB": "Monstera_Leaf_TL_Main",
+        "overlapPct": 62.3,
+        "intersectedBox": {
+          "x": 422,
+          "y": 358,
+          "width": 458,
+          "height": 671
+        }
+      },
+      {
+        "layerA": "Palm_BL_Back",
+        "layerB": "Monstera_Leaf_BL_Main",
+        "overlapPct": 61,
+        "intersectedBox": {
+          "x": 477,
+          "y": 2097,
+          "width": 443,
+          "height": 540
+        }
+      },
+      {
+        "layerA": "Palm_BR_Back",
+        "layerB": "Monstera_Leaf_BR_Main",
+        "overlapPct": 62.3,
+        "intersectedBox": {
+          "x": 4454,
+          "y": 1971,
+          "width": 458,
+          "height": 671
+        }
+      },
+      {
+        "layerA": "Palm_TR_Back",
+        "layerB": "Monstera_Leaf_TR_Main",
+        "overlapPct": 61,
+        "intersectedBox": {
+          "x": 4414,
+          "y": 363,
+          "width": 443,
+          "height": 540
+        }
+      },
+      {
+        "layerA": "Central_Emerald_Gold_Card_Frame",
+        "layerB": "Monstera_Leaf_TL_Main",
+        "overlapPct": 37.4,
+        "intersectedBox": {
+          "x": 880,
+          "y": 380,
+          "width": 438,
+          "height": 677
+        }
+      },
+      {
+        "layerA": "Central_Emerald_Gold_Card_Frame",
+        "layerB": "Gold_Line_Sprig_TL",
+        "overlapPct": 36.8,
+        "intersectedBox": {
+          "x": 1040,
+          "y": 380,
+          "width": 615,
+          "height": 140
+        }
+      },
+      {
+        "layerA": "Central_Emerald_Gold_Card_Frame",
+        "layerB": "Monstera_Leaf_BL_Main",
+        "overlapPct": 39.9,
+        "intersectedBox": {
+          "x": 880,
+          "y": 1983,
+          "width": 421,
+          "height": 637
+        }
+      },
+      {
+        "layerA": "Central_Emerald_Gold_Card_Frame",
+        "layerB": "Gold_Line_Sprig_BL",
+        "overlapPct": 45.9,
+        "intersectedBox": {
+          "x": 1040,
+          "y": 2480,
+          "width": 610,
+          "height": 140
+        }
+      },
+      {
+        "layerA": "Central_Emerald_Gold_Card_Frame",
+        "layerB": "Monstera_Leaf_BR_Main",
+        "overlapPct": 37.4,
+        "intersectedBox": {
+          "x": 4016,
+          "y": 1943,
+          "width": 438,
+          "height": 677
+        }
+      },
+      {
+        "layerA": "Central_Emerald_Gold_Card_Frame",
+        "layerB": "Gold_Line_Sprig_BR",
+        "overlapPct": 36.8,
+        "intersectedBox": {
+          "x": 3679,
+          "y": 2480,
+          "width": 615,
+          "height": 140
+        }
+      },
+      {
+        "layerA": "Central_Emerald_Gold_Card_Frame",
+        "layerB": "Monstera_Leaf_TR_Main",
+        "overlapPct": 39.9,
+        "intersectedBox": {
+          "x": 4033,
+          "y": 380,
+          "width": 421,
+          "height": 636
+        }
+      },
+      {
+        "layerA": "Central_Emerald_Gold_Card_Frame",
+        "layerB": "Gold_Line_Sprig_TR",
+        "overlapPct": 45.9,
+        "intersectedBox": {
+          "x": 3684,
+          "y": 380,
+          "width": 610,
+          "height": 140
+        }
+      },
+      {
+        "layerA": "Central_Emerald_Gold_Card_Frame",
+        "layerB": "Gold_Dust_Sparkles",
+        "overlapPct": 100,
+        "intersectedBox": {
+          "x": 1486,
+          "y": 512,
+          "width": 2362,
+          "height": 1976
+        }
+      }
+    ],
+    "occlusions": [
+      {
+        "upperLayer": "Monstera_Leaf_TL_Main",
+        "lowerLayer": "Palm_TL_Back",
+        "coveredPct": 62.3
+      },
+      {
+        "upperLayer": "Monstera_Leaf_BL_Main",
+        "lowerLayer": "Palm_BL_Back",
+        "coveredPct": 61
+      },
+      {
+        "upperLayer": "Monstera_Leaf_BR_Main",
+        "lowerLayer": "Palm_BR_Back",
+        "coveredPct": 62.3
+      },
+      {
+        "upperLayer": "Monstera_Leaf_TR_Main",
+        "lowerLayer": "Palm_TR_Back",
+        "coveredPct": 61
+      },
+      {
+        "upperLayer": "Gold_Dust_Sparkles",
+        "lowerLayer": "Central_Emerald_Gold_Card_Frame",
+        "coveredPct": 58.3
+      }
+    ],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Gold_Botanical_Background_Silhouettes",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.24\") on <g> in Gold_Botanical_Background_Silhouettes. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Monstera_Leaf_TL_Main",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.65\") on <g> in Monstera_Leaf_TL_Main. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Monstera_Leaf_BL_Main",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.58\") on <g> in Monstera_Leaf_BL_Main. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Monstera_Leaf_BR_Main",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.65\") on <g> in Monstera_Leaf_BR_Main. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Monstera_Leaf_TR_Main",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.58\") on <g> in Monstera_Leaf_TR_Main. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Palm_TL_Back",
+        "message": "Foreground layers \"Palm_TL_Back\" and \"Monstera_Leaf_TL_Main\" overlap by 62.3%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Palm_BL_Back",
+        "message": "Foreground layers \"Palm_BL_Back\" and \"Monstera_Leaf_BL_Main\" overlap by 61%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Palm_BR_Back",
+        "message": "Foreground layers \"Palm_BR_Back\" and \"Monstera_Leaf_BR_Main\" overlap by 62.3%. Verify intentional layering."
+      },
+      {
+        "id": "hint_4",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Palm_TR_Back",
+        "message": "Foreground layers \"Palm_TR_Back\" and \"Monstera_Leaf_TR_Main\" overlap by 61%. Verify intentional layering."
+      },
+      {
+        "id": "hint_5",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Central_Emerald_Gold_Card_Frame",
+        "message": "Foreground layers \"Central_Emerald_Gold_Card_Frame\" and \"Monstera_Leaf_TL_Main\" overlap by 37.4%. Verify intentional layering."
+      },
+      {
+        "id": "hint_6",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Central_Emerald_Gold_Card_Frame",
+        "message": "Foreground layers \"Central_Emerald_Gold_Card_Frame\" and \"Gold_Line_Sprig_TL\" overlap by 36.8%. Verify intentional layering."
+      },
+      {
+        "id": "hint_7",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Central_Emerald_Gold_Card_Frame",
+        "message": "Foreground layers \"Central_Emerald_Gold_Card_Frame\" and \"Monstera_Leaf_BL_Main\" overlap by 39.9%. Verify intentional layering."
+      },
+      {
+        "id": "hint_8",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Central_Emerald_Gold_Card_Frame",
+        "message": "Foreground layers \"Central_Emerald_Gold_Card_Frame\" and \"Gold_Line_Sprig_BL\" overlap by 45.9%. Verify intentional layering."
+      },
+      {
+        "id": "hint_9",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Central_Emerald_Gold_Card_Frame",
+        "message": "Foreground layers \"Central_Emerald_Gold_Card_Frame\" and \"Monstera_Leaf_BR_Main\" overlap by 37.4%. Verify intentional layering."
+      },
+      {
+        "id": "hint_10",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Central_Emerald_Gold_Card_Frame",
+        "message": "Foreground layers \"Central_Emerald_Gold_Card_Frame\" and \"Gold_Line_Sprig_BR\" overlap by 36.8%. Verify intentional layering."
+      },
+      {
+        "id": "hint_11",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Central_Emerald_Gold_Card_Frame",
+        "message": "Foreground layers \"Central_Emerald_Gold_Card_Frame\" and \"Monstera_Leaf_TR_Main\" overlap by 39.9%. Verify intentional layering."
+      },
+      {
+        "id": "hint_12",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Central_Emerald_Gold_Card_Frame",
+        "message": "Foreground layers \"Central_Emerald_Gold_Card_Frame\" and \"Gold_Line_Sprig_TR\" overlap by 45.9%. Verify intentional layering."
+      },
+      {
+        "id": "hint_13",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Central_Emerald_Gold_Card_Frame",
+        "message": "Foreground layers \"Central_Emerald_Gold_Card_Frame\" and \"Gold_Dust_Sparkles\" overlap by 100%. Verify intentional layering."
+      },
+      {
+        "id": "hint_14",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Monstera_Leaf_TL_Main",
+        "message": "Upper layer \"Monstera_Leaf_TL_Main\" covers 62.3% of \"Palm_TL_Back\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_15",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Monstera_Leaf_BL_Main",
+        "message": "Upper layer \"Monstera_Leaf_BL_Main\" covers 61% of \"Palm_BL_Back\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_16",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Monstera_Leaf_BR_Main",
+        "message": "Upper layer \"Monstera_Leaf_BR_Main\" covers 62.3% of \"Palm_BR_Back\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_17",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Monstera_Leaf_TR_Main",
+        "message": "Upper layer \"Monstera_Leaf_TR_Main\" covers 61% of \"Palm_TR_Back\". Check Z-order if unintended."
+      },
+      {
+        "id": "hint_18",
+        "code": "FOREGROUND_OCCLUSION",
+        "layerId": "Gold_Dust_Sparkles",
+        "message": "Upper layer \"Gold_Dust_Sparkles\" covers 58.3% of \"Central_Emerald_Gold_Card_Frame\". Check Z-order if unintended."
+      }
+    ],
+    "summary": "5 critical blockers",
+    "checkedAt": 1796735257569,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 5,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 9,
+    "checkedLayerCount": 24,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 24 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"trop_bg_g\" cx=\"2667\" cy=\"1500\" r=\"3200\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#133D34\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#0B2620\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#051411\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"trop_gold_foil\" x1=\"880\" y1=\"360\" x2=\"4454\" y2=\"2640\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#A67A24\" stop-opacity=\"1\"/><stop offset=\"26%\" stop-color=\"#EBC86E\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#FFF2B8\" stop-opacity=\"1\"/><stop offset=\"76%\" stop-color=\"#C99838\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#8C6118\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"monstera_dark_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#1E6B55\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#114A3A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#092C22\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"monstera_lush_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#3BA17E\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#1E755B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0E4737\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"palm_emerald_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#4EB892\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#175C48\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#trop_bg_g)\"/><g id=\"Gold_Botanical_Background_Silhouettes\" fill=\"none\" stroke=\"#C99838\" stroke-width=\"3.5\" opacity=\"0.24\" data-name=\"Gold Botanical Background Silhouettes\"><path d=\"M520,1500 C320,1360 180,1140 160,860 M160,860 C280,980 390,1160 520,1500\"/><path d=\"M4814,1500 C5014,1360 5154,1140 5174,860 M5174,860 C5054,980 4944,1160 4814,1500\"/><polygon points=\"2667,180 5080,1500 2667,2820 254,1500\"/></g></g>\n<g id=\"Hero_Gold_Frame_And_Back_Foliage\" data-name=\"Hero_Gold_Frame_And_Back_Foliage\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"Back_Palm_Fronds_Left\" data-name=\"Back Palm Fronds Left\"><g id=\"Palm_TL_Back\" transform=\"translate(880,680) rotate(-32)\" data-name=\"Palm TL Back\"><path d=\"M0,0 C-180,-120 -390,-260 -620,-380\" fill=\"none\" stroke=\"#185C47\" stroke-width=\"14\" stroke-linecap=\"round\"/><path d=\"M-90,-62 C-170,-190 -240,-290 -310,-360 C-210,-260 -130,-150 -90,-62 Z\" fill=\"url(#palm_emerald_g)\"/><path d=\"M-190,-124 C-290,-240 -380,-330 -470,-390 C-360,-290 -260,-200 -190,-124 Z\" fill=\"url(#palm_emerald_g)\"/><path d=\"M-300,-192 C-410,-290 -510,-360 -610,-400 C-490,-320 -380,-250 -300,-192 Z\" fill=\"url(#palm_emerald_g)\"/><path d=\"M-120,-78 C-260,-70 -410,-20 -520,65 C-390,10 -245,-40 -120,-78 Z\" fill=\"url(#monstera_dark_g)\"/><path d=\"M-235,-150 C-375,-135 -520,-75 -635,15 C-505,-45 -360,-105 -235,-150 Z\" fill=\"url(#monstera_dark_g)\"/><path d=\"M-360,-226 C-495,-205 -625,-145 -725,-55 C-605,-115 -475,-175 -360,-226 Z\" fill=\"url(#monstera_dark_g)\"/></g><g id=\"Palm_BL_Back\" transform=\"translate(920,2340) rotate(22)\" data-name=\"Palm BL Back\"><path d=\"M0,0 C-180,110 -380,220 -610,320\" fill=\"none\" stroke=\"#185C47\" stroke-width=\"14\" stroke-linecap=\"round\"/><path d=\"M-95,58 C-230,52 -370,12 -485,-65 C-360,-15 -220,28 -95,58 Z\" fill=\"url(#palm_emerald_g)\"/><path d=\"M-210,126 C-345,115 -485,68 -605,-18 C-475,38 -335,88 -210,126 Z\" fill=\"url(#palm_emerald_g)\"/><path d=\"M-330,192 C-465,175 -595,120 -705,35 C-580,95 -450,150 -330,192 Z\" fill=\"url(#palm_emerald_g)\"/><path d=\"M-110,66 C-190,185 -265,275 -340,340 C-235,245 -155,150 -110,66 Z\" fill=\"url(#monstera_dark_g)\"/><path d=\"M-230,136 C-325,245 -415,325 -505,375 C-395,285 -295,205 -230,136 Z\" fill=\"url(#monstera_dark_g)\"/></g></g><g id=\"Back_Palm_Fronds_Right\" transform=\"translate(5334,3000) rotate(180)\" data-name=\"Back Palm Fronds Right\"><g id=\"Palm_BR_Back\" transform=\"translate(880,680) rotate(-32)\" data-name=\"Palm BR Back\"><path d=\"M0,0 C-180,-120 -390,-260 -620,-380\" fill=\"none\" stroke=\"#185C47\" stroke-width=\"14\" stroke-linecap=\"round\"/><path d=\"M-90,-62 C-170,-190 -240,-290 -310,-360 C-210,-260 -130,-150 -90,-62 Z\" fill=\"url(#palm_emerald_g)\"/><path d=\"M-190,-124 C-290,-240 -380,-330 -470,-390 C-360,-290 -260,-200 -190,-124 Z\" fill=\"url(#palm_emerald_g)\"/><path d=\"M-300,-192 C-410,-290 -510,-360 -610,-400 C-490,-320 -380,-250 -300,-192 Z\" fill=\"url(#palm_emerald_g)\"/><path d=\"M-120,-78 C-260,-70 -410,-20 -520,65 C-390,10 -245,-40 -120,-78 Z\" fill=\"url(#monstera_dark_g)\"/><path d=\"M-235,-150 C-375,-135 -520,-75 -635,15 C-505,-45 -360,-105 -235,-150 Z\" fill=\"url(#monstera_dark_g)\"/><path d=\"M-360,-226 C-495,-205 -625,-145 -725,-55 C-605,-115 -475,-175 -360,-226 Z\" fill=\"url(#monstera_dark_g)\"/></g><g id=\"Palm_TR_Back\" transform=\"translate(920,2340) rotate(22)\" data-name=\"Palm TR Back\"><path d=\"M0,0 C-180,110 -380,220 -610,320\" fill=\"none\" stroke=\"#185C47\" stroke-width=\"14\" stroke-linecap=\"round\"/><path d=\"M-95,58 C-230,52 -370,12 -485,-65 C-360,-15 -220,28 -95,58 Z\" fill=\"url(#palm_emerald_g)\"/><path d=\"M-210,126 C-345,115 -485,68 -605,-18 C-475,38 -335,88 -210,126 Z\" fill=\"url(#palm_emerald_g)\"/><path d=\"M-330,192 C-465,175 -595,120 -705,35 C-580,95 -450,150 -330,192 Z\" fill=\"url(#palm_emerald_g)\"/><path d=\"M-110,66 C-190,185 -265,275 -340,340 C-235,245 -155,150 -110,66 Z\" fill=\"url(#monstera_dark_g)\"/><path d=\"M-230,136 C-325,245 -415,325 -505,375 C-395,285 -295,205 -230,136 Z\" fill=\"url(#monstera_dark_g)\"/></g></g><g id=\"Central_Emerald_Gold_Card_Frame\" data-name=\"Central Emerald Gold Card Frame\"><polygon points=\"880,620 1120,380 4214,380 4454,620 4454,2380 4214,2620 1120,2620 880,2380\" fill=\"#071C17\"/><path d=\"M880,620 L1120,380 L4214,380 L4454,620 L4454,2380 L4214,2620 L1120,2620 L880,2380 Z M902,629 L902,2371 L1129,2598 L4205,2598 L4432,2371 L4432,629 L4205,402 L1129,402 Z\" fill=\"url(#trop_gold_foil)\" fill-rule=\"evenodd\"/><polygon points=\"944,648 1152,440 4182,440 4390,648 4390,2352 4182,2560 1152,2560 944,2352\" fill=\"none\" stroke=\"#C99838\" stroke-width=\"4.5\"/><polygon points=\"2667,414 2693,440 2667,466 2641,440\" fill=\"url(#trop_gold_foil)\"/><polygon points=\"2667,2534 2693,2560 2667,2586 2641,2560\" fill=\"url(#trop_gold_foil)\"/></g></g><g id=\"FG_Sculpted_Monstera_And_Gold_Leaves\" data-name=\"FG_Sculpted_Monstera_And_Gold_Leaves\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><g id=\"Monstera_Corner_TopLeft\" data-name=\"Monstera Corner TopLeft\"><g id=\"Monstera_Leaf_TL_Main\" transform=\"translate(865,610) rotate(132)\" data-name=\"Monstera Leaf TL Main\"><path d=\"M0,-355 C75,-340 165,-270 225,-175 L125,-125 C112,-118 118,-98 134,-96 L252,-85 C285,-5 292,85 268,165 L145,130 C130,126 122,144 136,154 L238,215 C195,290 118,338 35,342 L12,245 C4,218 -4,218 -12,245 L-35,342 C-118,338 -195,290 -238,215 L-136,154 C-122,144 -130,126 -145,130 L-268,165 C-292,85 -285,-5 -252,-85 L-134,-96 C-118,-98 -112,-118 -125,-125 L-225,-175 C-165,-270 -75,-340 0,-355 Z\" fill=\"url(#monstera_lush_g)\"/><g fill=\"none\" stroke=\"#7AE0BC\" stroke-width=\"6\" stroke-linecap=\"round\" opacity=\"0.65\"><line x1=\"0\" y1=\"245\" x2=\"0\" y2=\"-325\"/><line x1=\"0\" y1=\"115\" x2=\"178\" y2=\"175\"/><line x1=\"0\" y1=\"115\" x2=\"-178\" y2=\"175\"/><line x1=\"0\" y1=\"-20\" x2=\"215\" y2=\"32\"/><line x1=\"0\" y1=\"-20\" x2=\"-215\" y2=\"32\"/><line x1=\"0\" y1=\"-155\" x2=\"155\" y2=\"-195\"/><line x1=\"0\" y1=\"-155\" x2=\"-155\" y2=\"-195\"/></g></g><g id=\"Gold_Line_Sprig_TL\" fill=\"none\" stroke=\"#EBC86E\" stroke-width=\"5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Gold Line Sprig TL\"><path d=\"M1040,520 C1220,395 1420,305 1650,260\"/><path d=\"M1195,425 C1215,320 1275,245 1355,215 C1335,310 1275,385 1195,425 Z\"/><path d=\"M1355,355 C1440,395 1530,395 1605,355 C1530,315 1440,315 1355,355 Z\"/><path d=\"M1480,305 C1510,215 1575,155 1655,140 C1625,220 1560,280 1480,305 Z\"/></g></g><g id=\"Monstera_Corner_BottomLeft\" data-name=\"Monstera Corner BottomLeft\"><g id=\"Monstera_Leaf_BL_Main\" transform=\"translate(885,2395) rotate(48) scale(0.92)\" data-name=\"Monstera Leaf BL Main\"><path d=\"M0,-355 C75,-340 165,-270 225,-175 L125,-125 C112,-118 118,-98 134,-96 L252,-85 C285,-5 292,85 268,165 L145,130 C130,126 122,144 136,154 L238,215 C195,290 118,338 35,342 L12,245 C4,218 -4,218 -12,245 L-35,342 C-118,338 -195,290 -238,215 L-136,154 C-122,144 -130,126 -145,130 L-268,165 C-292,85 -285,-5 -252,-85 L-134,-96 C-118,-98 -112,-118 -125,-125 L-225,-175 C-165,-270 -75,-340 0,-355 Z\" fill=\"url(#monstera_dark_g)\"/><g fill=\"none\" stroke=\"#5ED1A9\" stroke-width=\"6\" stroke-linecap=\"round\" opacity=\"0.58\"><line x1=\"0\" y1=\"245\" x2=\"0\" y2=\"-325\"/><line x1=\"0\" y1=\"115\" x2=\"178\" y2=\"175\"/><line x1=\"0\" y1=\"115\" x2=\"-178\" y2=\"175\"/><line x1=\"0\" y1=\"-20\" x2=\"215\" y2=\"32\"/><line x1=\"0\" y1=\"-20\" x2=\"-215\" y2=\"32\"/><line x1=\"0\" y1=\"-155\" x2=\"155\" y2=\"-195\"/><line x1=\"0\" y1=\"-155\" x2=\"-155\" y2=\"-195\"/></g></g><g id=\"Gold_Line_Sprig_BL\" fill=\"none\" stroke=\"#EBC86E\" stroke-width=\"5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Gold Line Sprig BL\"><path d=\"M1040,2480 C1220,2605 1420,2695 1650,2740\"/><path d=\"M1195,2575 C1215,2680 1275,2755 1355,2785 C1335,2690 1275,2615 1195,2575 Z\"/><path d=\"M1355,2645 C1440,2605 1530,2605 1605,2645 C1530,2685 1440,2685 1355,2645 Z\"/></g></g><g id=\"Monstera_Corner_BottomRight\" transform=\"translate(5334,3000) rotate(180)\" data-name=\"Monstera Corner BottomRight\"><g id=\"Monstera_Leaf_BR_Main\" transform=\"translate(865,610) rotate(132)\" data-name=\"Monstera Leaf BR Main\"><path d=\"M0,-355 C75,-340 165,-270 225,-175 L125,-125 C112,-118 118,-98 134,-96 L252,-85 C285,-5 292,85 268,165 L145,130 C130,126 122,144 136,154 L238,215 C195,290 118,338 35,342 L12,245 C4,218 -4,218 -12,245 L-35,342 C-118,338 -195,290 -238,215 L-136,154 C-122,144 -130,126 -145,130 L-268,165 C-292,85 -285,-5 -252,-85 L-134,-96 C-118,-98 -112,-118 -125,-125 L-225,-175 C-165,-270 -75,-340 0,-355 Z\" fill=\"url(#monstera_lush_g)\"/><g fill=\"none\" stroke=\"#7AE0BC\" stroke-width=\"6\" stroke-linecap=\"round\" opacity=\"0.65\"><line x1=\"0\" y1=\"245\" x2=\"0\" y2=\"-325\"/><line x1=\"0\" y1=\"115\" x2=\"178\" y2=\"175\"/><line x1=\"0\" y1=\"115\" x2=\"-178\" y2=\"175\"/><line x1=\"0\" y1=\"-20\" x2=\"215\" y2=\"32\"/><line x1=\"0\" y1=\"-20\" x2=\"-215\" y2=\"32\"/><line x1=\"0\" y1=\"-155\" x2=\"155\" y2=\"-195\"/><line x1=\"0\" y1=\"-155\" x2=\"-155\" y2=\"-195\"/></g></g><g id=\"Gold_Line_Sprig_BR\" fill=\"none\" stroke=\"#EBC86E\" stroke-width=\"5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Gold Line Sprig BR\"><path d=\"M1040,520 C1220,395 1420,305 1650,260\"/><path d=\"M1195,425 C1215,320 1275,245 1355,215 C1335,310 1275,385 1195,425 Z\"/><path d=\"M1355,355 C1440,395 1530,395 1605,355 C1530,315 1440,315 1355,355 Z\"/><path d=\"M1480,305 C1510,215 1575,155 1655,140 C1625,220 1560,280 1480,305 Z\"/></g></g><g id=\"Monstera_Corner_TopRight\" transform=\"translate(5334,3000) rotate(180)\" data-name=\"Monstera Corner TopRight\"><g id=\"Monstera_Leaf_TR_Main\" transform=\"translate(885,2395) rotate(48) scale(0.92)\" data-name=\"Monstera Leaf TR Main\"><path d=\"M0,-355 C75,-340 165,-270 225,-175 L125,-125 C112,-118 118,-98 134,-96 L252,-85 C285,-5 292,85 268,165 L145,130 C130,126 122,144 136,154 L238,215 C195,290 118,338 35,342 L12,245 C4,218 -4,218 -12,245 L-35,342 C-118,338 -195,290 -238,215 L-136,154 C-122,144 -130,126 -145,130 L-268,165 C-292,85 -285,-5 -252,-85 L-134,-96 C-118,-98 -112,-118 -125,-125 L-225,-175 C-165,-270 -75,-340 0,-355 Z\" fill=\"url(#monstera_dark_g)\"/><g fill=\"none\" stroke=\"#5ED1A9\" stroke-width=\"6\" stroke-linecap=\"round\" opacity=\"0.58\"><line x1=\"0\" y1=\"245\" x2=\"0\" y2=\"-325\"/><line x1=\"0\" y1=\"115\" x2=\"178\" y2=\"175\"/><line x1=\"0\" y1=\"115\" x2=\"-178\" y2=\"175\"/><line x1=\"0\" y1=\"-20\" x2=\"215\" y2=\"32\"/><line x1=\"0\" y1=\"-20\" x2=\"-215\" y2=\"32\"/><line x1=\"0\" y1=\"-155\" x2=\"155\" y2=\"-195\"/><line x1=\"0\" y1=\"-155\" x2=\"-155\" y2=\"-195\"/></g></g><g id=\"Gold_Line_Sprig_TR\" fill=\"none\" stroke=\"#EBC86E\" stroke-width=\"5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Gold Line Sprig TR\"><path d=\"M1040,2480 C1220,2605 1420,2695 1650,2740\"/><path d=\"M1195,2575 C1215,2680 1275,2755 1355,2785 C1335,2690 1275,2615 1195,2575 Z\"/><path d=\"M1355,2645 C1440,2605 1530,2605 1605,2645 C1530,2685 1440,2685 1355,2645 Z\"/></g></g><g id=\"Gold_Dust_Sparkles\" fill=\"#F5DF99\" data-name=\"Gold Dust Sparkles\"><path d=\"M1580,530 L1589,562 L1621,571 L1589,580 L1580,612 L1571,580 L1539,571 L1571,562 Z\"/><path d=\"M3754,2388 L3763,2420 L3795,2429 L3763,2438 L3754,2470 L3745,2438 L3713,2429 L3745,2420 Z\"/><circle cx=\"1710\" cy=\"520\" r=\"8\"/><circle cx=\"3624\" cy=\"2480\" r=\"8\"/><circle cx=\"3840\" cy=\"540\" r=\"8\"/><circle cx=\"1494\" cy=\"2460\" r=\"8\"/></g></g></svg>",
+  "totalSvgChars": 13022,
+  "svgTruncated": false
+}

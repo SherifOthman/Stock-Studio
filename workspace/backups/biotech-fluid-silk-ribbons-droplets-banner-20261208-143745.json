@@ -1,0 +1,389 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:37:45.877Z",
+  "project": {
+    "id": "doc_mxaw5k57_5s28",
+    "name": "Biotech_Fluid_Silk_Ribbons_Droplets_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#07212E",
+    "isPattern": false,
+    "updatedAt": 1796508948098,
+    "updatedAtIso": "2026-12-05T22:15:48.098Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 5,
+    "topLevelLayers": [
+      {
+        "id": "Background",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "name": "Backdrop Atmosphere",
+        "childCount": 0
+      },
+      {
+        "id": "Ground_Horizon_Shadows",
+        "name": "Ground Horizon Shadows",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Fluid_Science_Ribbons",
+        "name": "Hero Fluid Science Ribbons",
+        "childCount": 0
+      },
+      {
+        "id": "Foreground_Micro_Droplets",
+        "name": "Foreground Micro Droplets",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#FFFFFF",
+      "#00B8FF",
+      "#00DFC4",
+      "#FF7849",
+      "#061D29",
+      "#0C3245",
+      "#134C66",
+      "#0F3E54"
+    ],
+    "svgCharLength": 6043
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#07212E"
+  },
+  "layerCount": 5,
+  "layers": [
+    {
+      "id": "Background",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#07212E"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B2E40",
+        "#0F3C52",
+        "#061D29",
+        "#0C3245",
+        "#134C66",
+        "#0F3E54",
+        "#19607D",
+        "#144D69",
+        "#1E6F8F"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Ground_Horizon_Shadows",
+      "name": "Ground Horizon Shadows",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 2720
+      },
+      "colors": [
+        "#082433",
+        "#041621"
+      ],
+      "elementCount": 2
+    },
+    {
+      "id": "Hero_Fluid_Science_Ribbons",
+      "name": "Hero Fluid Science Ribbons",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2930,
+        "originY": 1520
+      },
+      "colors": [
+        "#00558F",
+        "#00A8FF",
+        "#80ECFF",
+        "#00736A",
+        "#00DFC4",
+        "#8CFFF0",
+        "#DE354A",
+        "#FF7847",
+        "#FFE07A"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Foreground_Micro_Droplets",
+      "name": "Foreground Micro Droplets",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3144,
+        "originY": 1433
+      },
+      "colors": [
+        "#FFFFFF",
+        "#FF7849",
+        "#00B8FF",
+        "#B8FFF6",
+        "#00DFC4",
+        "#007A70",
+        "#FFD8BF",
+        "#B8292F",
+        "#C2EEFF",
+        "#005F99"
+      ],
+      "elementCount": 14
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "Background",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Ground_Horizon_Shadows",
+      "name": "Ground Horizon Shadows",
+      "x": 0,
+      "y": 2440,
+      "width": 5334,
+      "height": 560,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Fluid_Science_Ribbons",
+      "name": "Hero Fluid Science Ribbons",
+      "x": 880,
+      "y": 670,
+      "width": 4100,
+      "height": 1700,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Foreground_Micro_Droplets",
+      "name": "Foreground Micro Droplets",
+      "x": 1444,
+      "y": 606,
+      "width": 3400,
+      "height": 1654,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "Background",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Ground_Horizon_Shadows",
+        "x": 0,
+        "y": 2440,
+        "width": 5334,
+        "height": 560,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2720
+      },
+      {
+        "id": "Hero_Fluid_Science_Ribbons",
+        "x": 880,
+        "y": 670,
+        "width": 4100,
+        "height": 1700,
+        "right": 4980,
+        "bottom": 2370,
+        "cx": 2930,
+        "cy": 1520
+      },
+      {
+        "id": "Foreground_Micro_Droplets",
+        "x": 1444,
+        "y": 606,
+        "width": 3400,
+        "height": 1654,
+        "right": 4844,
+        "bottom": 2260,
+        "cx": 3144,
+        "cy": 1433
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Foreground_Micro_Droplets",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.85\") on <circle> in Foreground_Micro_Droplets. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Foreground_Micro_Droplets",
+        "elementTag": "circle",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.85\") on <circle> in Foreground_Micro_Droplets. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Foreground_Micro_Droplets",
+        "elementTag": "circle",
+        "elementIndex": 5,
+        "message": "Banned live transparency (opacity=\"0.85\") on <circle> in Foreground_Micro_Droplets. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "3 critical blockers",
+    "checkedAt": 1796733465871,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 3,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 0,
+    "checkedLayerCount": 5,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 5 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"bioBgGrad\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#061D29\"/><stop offset=\"55%\" stop-color=\"#0C3245\"/><stop offset=\"100%\" stop-color=\"#134C66\"/></linearGradient><linearGradient id=\"bioWaveBack1\" x1=\"0\" y1=\"1100\" x2=\"5334\" y2=\"2500\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0F3E54\"/><stop offset=\"100%\" stop-color=\"#19607D\"/></linearGradient><linearGradient id=\"bioWaveBack2\" x1=\"1600\" y1=\"0\" x2=\"5334\" y2=\"2400\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#144D69\"/><stop offset=\"100%\" stop-color=\"#1E6F8F\"/></linearGradient><linearGradient id=\"ribbonCyanGrad\" x1=\"880\" y1=\"2240\" x2=\"4980\" y2=\"620\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0088CC\"/><stop offset=\"50%\" stop-color=\"#00B8FF\"/><stop offset=\"100%\" stop-color=\"#66E0FF\"/></linearGradient><linearGradient id=\"ribbonAquaGrad\" x1=\"940\" y1=\"2340\" x2=\"4960\" y2=\"820\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#009E8E\"/><stop offset=\"50%\" stop-color=\"#00E5CC\"/><stop offset=\"100%\" stop-color=\"#7DFCEB\"/></linearGradient><linearGradient id=\"ribbonCoralGrad\" x1=\"1260\" y1=\"2140\" x2=\"4860\" y2=\"740\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FF5E42\"/><stop offset=\"55%\" stop-color=\"#FF8C42\"/><stop offset=\"100%\" stop-color=\"#FFD166\"/></linearGradient><radialGradient id=\"dropAqua08\" cx=\"35%\" cy=\"35%\" r=\"65%\"><stop offset=\"0%\" stop-color=\"#B8FFF6\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#00DFC4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#007A70\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"dropCoral08\" cx=\"35%\" cy=\"35%\" r=\"65%\"><stop offset=\"0%\" stop-color=\"#FFD8BF\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#FF7849\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B8292F\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"dropCyan08\" cx=\"35%\" cy=\"35%\" r=\"65%\"><stop offset=\"0%\" stop-color=\"#C2EEFF\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#00B8FF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#005F99\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"ribCyan08\" gradientUnits=\"userSpaceOnUse\" x1=\"880\" y1=\"2240\" x2=\"4960\" y2=\"680\"><stop offset=\"0%\" stop-color=\"#00558F\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#00A8FF\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#80ECFF\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ribAqua08\" gradientUnits=\"userSpaceOnUse\" x1=\"1020\" y1=\"2380\" x2=\"4980\" y2=\"1120\"><stop offset=\"0%\" stop-color=\"#00736A\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#00DFC4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#8CFFF0\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"ribCoral08\" gradientUnits=\"userSpaceOnUse\" x1=\"1280\" y1=\"2080\" x2=\"4960\" y2=\"760\"><stop offset=\"0%\" stop-color=\"#DE354A\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#FF7847\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFE07A\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"Background\" data-name=\"Background\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#07212E\"/>\n  </g>\n<g id=\"Backdrop_Atmosphere\" data-name=\"Backdrop Atmosphere\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#bioBgGrad)\"/><path d=\"M 0,1940 C 1250,1680 2350,940 3780,520 C 4460,320 4960,240 5334,260 L 5334,2680 L 0,2680 Z\" fill=\"url(#bioWaveBack1)\"/><path d=\"M 2150,0 L 5334,0 L 5334,1420 C 4520,1260 3680,820 2150,0 Z\" fill=\"url(#bioWaveBack2)\"/><circle cx=\"940\" cy=\"720\" r=\"240\" fill=\"#0B2E40\"/><circle cx=\"940\" cy=\"720\" r=\"140\" fill=\"#0F3C52\"/></g><g id=\"Ground_Horizon_Shadows\" data-name=\"Ground Horizon Shadows\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"2720\"><path d=\"M 0,2560 C 1700,2460 3600,2600 5334,2440 L 5334,3000 L 0,3000 Z\" fill=\"#082433\"/><path d=\"M 0,2740 C 1900,2660 3750,2780 5334,2640 L 5334,3000 L 0,3000 Z\" fill=\"#041621\"/></g><g id=\"Hero_Fluid_Science_Ribbons\" data-name=\"Hero Fluid Science Ribbons\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2930\" data-vm-oy=\"1520\"><path d=\"M 880,2210 C 1660,2060 2420,1480 3260,1240 C 3920,1050 4440,940 4960,670 C 4460,1060 3920,1220 3280,1430 C 2440,1705 1680,2195 880,2210 Z\" fill=\"url(#ribCyan08)\"/><path d=\"M 1040,2370 C 1740,1740 2480,1220 3280,1240 C 3940,1260 4360,1540 4980,1150 C 4420,1690 3920,1480 3240,1440 C 2460,1395 1780,1920 1040,2370 Z\" fill=\"url(#ribAqua08)\"/><path d=\"M 1340,2020 C 2160,1930 2960,1705 3680,1350 C 4220,1085 4580,930 4960,740 C 4580,1020 4220,1245 3660,1525 C 2960,1875 2160,2095 1340,2020 Z\" fill=\"url(#ribCoral08)\"/></g><g id=\"Foreground_Micro_Droplets\" data-name=\"Foreground Micro Droplets\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3144\" data-vm-oy=\"1433\"><path d=\"M 2720,860 C 2720,860 2825,1012 2825,1095 A 105,105 0 1 1 2615,1095 C 2615,1012 2720,860 2720,860 Z\" fill=\"url(#dropAqua08)\"/><circle cx=\"2686\" cy=\"1076\" r=\"24\" fill=\"#FFFFFF\" opacity=\"0.85\"/><path d=\"M 3980,1805 C 3980,1805 4062,1924 4062,1990 A 82,82 0 1 1 3898,1990 C 3898,1924 3980,1805 3980,1805 Z\" fill=\"url(#dropCoral08)\"/><circle cx=\"3952\" cy=\"1974\" r=\"18\" fill=\"#FFFFFF\" opacity=\"0.85\"/><path d=\"M 3320,2045 C 3320,2045 3386,2142 3386,2194 A 66,66 0 1 1 3254,2194 C 3254,2142 3320,2045 3320,2045 Z\" fill=\"url(#dropCyan08)\"/><circle cx=\"3298\" cy=\"2182\" r=\"14\" fill=\"#FFFFFF\" opacity=\"0.85\"/><circle cx=\"2220\" cy=\"740\" r=\"54\" fill=\"url(#dropCyan08)\"/><circle cx=\"4780\" cy=\"1920\" r=\"64\" fill=\"url(#dropAqua08)\"/><circle cx=\"1480\" cy=\"1260\" r=\"36\" fill=\"url(#dropCyan08)\"/><circle cx=\"4460\" cy=\"640\" r=\"34\" fill=\"url(#dropCoral08)\"/><circle cx=\"3120\" cy=\"1335\" r=\"38\" fill=\"#FFFFFF\"/><circle cx=\"3120\" cy=\"1335\" r=\"20\" fill=\"#FF7849\"/><circle cx=\"4180\" cy=\"1175\" r=\"36\" fill=\"#FFFFFF\"/><circle cx=\"4180\" cy=\"1175\" r=\"18\" fill=\"#00B8FF\"/></g></svg>",
+  "totalSvgChars": 6043,
+  "svgTruncated": false
+}

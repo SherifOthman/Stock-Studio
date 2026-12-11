@@ -1,0 +1,629 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:16:41.678Z",
+  "project": {
+    "id": "doc_mx8738bv_4f3b",
+    "name": "Vibrant_Pop_Memphis_Promo_Banner_Backdrop",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#1D2B8A",
+    "isPattern": false,
+    "updatedAt": 1796341176848,
+    "updatedAtIso": "2026-12-03T23:39:36.848Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 11,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Memphis_Geometric_Confetti",
+        "name": "Hero_Memphis_Geometric_Confetti",
+        "childCount": 4
+      },
+      {
+        "id": "Hero_Central_Promo_CopySpace_Card",
+        "name": "Hero_Central_Promo_CopySpace_Card",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#0B0F38",
+      "#FF4D6D",
+      "#FFD13B",
+      "#2CE6C5",
+      "#FFFFFF",
+      "#1E2A8A",
+      "#3547D4",
+      "#111754"
+    ],
+    "svgCharLength": 6865
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#1D2B8A"
+  },
+  "layerCount": 11,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Subtle_Pop_Sunburst_Rays"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2A39A8",
+        "#3547D4",
+        "#1E2A8A",
+        "#111754"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Subtle_Pop_Sunburst_Rays",
+      "name": "Subtle Pop Sunburst Rays",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2A39A8"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Hero_Memphis_Geometric_Confetti",
+      "name": "Hero_Memphis_Geometric_Confetti",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "TopLeft_Memphis_Cluster",
+        "BottomLeft_Memphis_Cluster",
+        "TopRight_Memphis_Cluster",
+        "BottomRight_Memphis_Cluster"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1492.5
+      },
+      "colors": [
+        "#0B0F38",
+        "#FF4D6D",
+        "#1E2A8A",
+        "#FFD13B",
+        "#2CE6C5",
+        "#FFFFFF"
+      ],
+      "elementCount": 49
+    },
+    {
+      "id": "TopLeft_Memphis_Cluster",
+      "name": "TopLeft Memphis Cluster",
+      "parentId": "Hero_Memphis_Geometric_Confetti",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B0F38",
+        "#FF4D6D",
+        "#1E2A8A",
+        "#FFD13B",
+        "#2CE6C5",
+        "#FFFFFF"
+      ],
+      "elementCount": 19
+    },
+    {
+      "id": "BottomLeft_Memphis_Cluster",
+      "name": "BottomLeft Memphis Cluster",
+      "parentId": "Hero_Memphis_Geometric_Confetti",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B0F38",
+        "#FFD13B",
+        "#FF4D6D",
+        "#FFFFFF",
+        "#2CE6C5"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "TopRight_Memphis_Cluster",
+      "name": "TopRight Memphis Cluster",
+      "parentId": "Hero_Memphis_Geometric_Confetti",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B0F38",
+        "#2CE6C5",
+        "#FFD13B",
+        "#FF4D6D",
+        "#FFFFFF"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "BottomRight_Memphis_Cluster",
+      "name": "BottomRight Memphis Cluster",
+      "parentId": "Hero_Memphis_Geometric_Confetti",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B0F38",
+        "#FFD13B",
+        "#FF4D6D",
+        "#2CE6C5",
+        "#FFFFFF"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "Hero_Central_Promo_CopySpace_Card",
+      "name": "Hero_Central_Promo_CopySpace_Card",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Promo_Corner_Brackets",
+        "Top_Promo_Tag_Pill",
+        "Bottom_CTA_Button_Placeholder"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2687,
+        "originY": 1489.5
+      },
+      "colors": [
+        "#0B0F38",
+        "#FFFFFF",
+        "#E2E8F0",
+        "#FF4D6D",
+        "#2CE6C5",
+        "#FFD13B"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Promo_Corner_Brackets",
+      "name": "Promo Corner Brackets",
+      "parentId": "Hero_Central_Promo_CopySpace_Card",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FF4D6D",
+        "#2CE6C5"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Top_Promo_Tag_Pill",
+      "name": "Top Promo Tag Pill",
+      "parentId": "Hero_Central_Promo_CopySpace_Card",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B0F38",
+        "#FFD13B",
+        "#FF4D6D"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Bottom_CTA_Button_Placeholder",
+      "name": "Bottom CTA Button Placeholder",
+      "parentId": "Hero_Central_Promo_CopySpace_Card",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B0F38",
+        "#FF4D6D",
+        "#FFFFFF"
+      ],
+      "elementCount": 4
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_Pop_Sunburst_Rays",
+      "name": "Subtle Pop Sunburst Rays",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Memphis_Geometric_Confetti",
+      "name": "Hero_Memphis_Geometric_Confetti",
+      "x": 100,
+      "y": 150,
+      "width": 5134,
+      "height": 2685,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TopLeft_Memphis_Cluster",
+      "name": "TopLeft Memphis Cluster",
+      "x": 110,
+      "y": 150,
+      "width": 860,
+      "height": 1204,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BottomLeft_Memphis_Cluster",
+      "name": "BottomLeft Memphis Cluster",
+      "x": 100,
+      "y": 1693,
+      "width": 790,
+      "height": 1047,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "TopRight_Memphis_Cluster",
+      "name": "TopRight Memphis Cluster",
+      "x": 4360,
+      "y": 260,
+      "width": 874,
+      "height": 1030,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BottomRight_Memphis_Cluster",
+      "name": "BottomRight Memphis Cluster",
+      "x": 4395,
+      "y": 1746,
+      "width": 830,
+      "height": 1089,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Central_Promo_CopySpace_Card",
+      "name": "Hero_Central_Promo_CopySpace_Card",
+      "x": 1112,
+      "y": 452,
+      "width": 3150,
+      "height": 2075,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Promo_Corner_Brackets",
+      "name": "Promo Corner Brackets",
+      "x": 1225,
+      "y": 650,
+      "width": 2884,
+      "height": 1700,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Top_Promo_Tag_Pill",
+      "name": "Top Promo Tag Pill",
+      "x": 2177,
+      "y": 452,
+      "width": 980,
+      "height": 162,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bottom_CTA_Button_Placeholder",
+      "name": "Bottom CTA Button Placeholder",
+      "x": 2117,
+      "y": 2345,
+      "width": 1100,
+      "height": 182,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Subtle_Pop_Sunburst_Rays",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Memphis_Geometric_Confetti",
+        "x": 100,
+        "y": 150,
+        "width": 5134,
+        "height": 2685,
+        "right": 5234,
+        "bottom": 2835,
+        "cx": 2667,
+        "cy": 1493
+      },
+      {
+        "id": "TopLeft_Memphis_Cluster",
+        "x": 110,
+        "y": 150,
+        "width": 860,
+        "height": 1204,
+        "right": 970,
+        "bottom": 1354,
+        "cx": 540,
+        "cy": 752
+      },
+      {
+        "id": "BottomLeft_Memphis_Cluster",
+        "x": 100,
+        "y": 1693,
+        "width": 790,
+        "height": 1047,
+        "right": 890,
+        "bottom": 2740,
+        "cx": 495,
+        "cy": 2217
+      },
+      {
+        "id": "TopRight_Memphis_Cluster",
+        "x": 4360,
+        "y": 260,
+        "width": 874,
+        "height": 1030,
+        "right": 5234,
+        "bottom": 1290,
+        "cx": 4797,
+        "cy": 775
+      },
+      {
+        "id": "BottomRight_Memphis_Cluster",
+        "x": 4395,
+        "y": 1746,
+        "width": 830,
+        "height": 1089,
+        "right": 5225,
+        "bottom": 2835,
+        "cx": 4810,
+        "cy": 2291
+      },
+      {
+        "id": "Hero_Central_Promo_CopySpace_Card",
+        "x": 1112,
+        "y": 452,
+        "width": 3150,
+        "height": 2075,
+        "right": 4262,
+        "bottom": 2527,
+        "cx": 2687,
+        "cy": 1490
+      },
+      {
+        "id": "Promo_Corner_Brackets",
+        "x": 1225,
+        "y": 650,
+        "width": 2884,
+        "height": 1700,
+        "right": 4109,
+        "bottom": 2350,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Top_Promo_Tag_Pill",
+        "x": 2177,
+        "y": 452,
+        "width": 980,
+        "height": 162,
+        "right": 3157,
+        "bottom": 614,
+        "cx": 2667,
+        "cy": 533
+      },
+      {
+        "id": "Bottom_CTA_Button_Placeholder",
+        "x": 2117,
+        "y": 2345,
+        "width": 1100,
+        "height": 182,
+        "right": 3217,
+        "bottom": 2527,
+        "cx": 2667,
+        "cy": 2436
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Subtle_Pop_Sunburst_Rays",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.52\") on <g> in Subtle_Pop_Sunburst_Rays. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796732201671,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 3,
+    "checkedLayerCount": 11,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 11 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"pop_indigo_bg\" cx=\"2667\" cy=\"1500\" r=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#3547D4\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#1E2A8A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#111754\" stop-opacity=\"1\"/></radialGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#pop_indigo_bg)\"/><g id=\"Subtle_Pop_Sunburst_Rays\" fill=\"#2A39A8\" opacity=\"0.52\" data-name=\"Subtle Pop Sunburst Rays\"><polygon points=\"2667,1500 1820,0 2420,0\"/><polygon points=\"2667,1500 3180,0 3880,0\"/><polygon points=\"2667,1500 5334,260 5334,940\"/><polygon points=\"2667,1500 5334,1960 5334,2680\"/><polygon points=\"2667,1500 3680,3000 2960,3000\"/><polygon points=\"2667,1500 1980,3000 1240,3000\"/><polygon points=\"2667,1500 0,2560 0,1880\"/><polygon points=\"2667,1500 0,920 0,260\"/></g></g>\n<g id=\"Hero_Memphis_Geometric_Confetti\" data-name=\"Hero_Memphis_Geometric_Confetti\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1492.5\"><g id=\"TopLeft_Memphis_Cluster\" data-name=\"TopLeft Memphis Cluster\"><circle cx=\"380\" cy=\"420\" r=\"245\" fill=\"#0B0F38\"/><circle cx=\"355\" cy=\"395\" r=\"245\" fill=\"#FF4D6D\" stroke=\"#0B0F38\" stroke-width=\"12\"/><circle cx=\"355\" cy=\"395\" r=\"108\" fill=\"#1E2A8A\" stroke=\"#0B0F38\" stroke-width=\"10\"/><polygon points=\"730,210 970,350 755,540\" fill=\"#0B0F38\"/><polygon points=\"710,190 950,330 735,520\" fill=\"#FFD13B\" stroke=\"#0B0F38\" stroke-width=\"12\" stroke-linejoin=\"round\"/><polyline points=\"145,890 250,785 355,890 460,785 565,890 670,785\" fill=\"none\" stroke=\"#2CE6C5\" stroke-width=\"24\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g fill=\"#FFFFFF\"><circle cx=\"240\" cy=\"1180\" r=\"14\"/><circle cx=\"320\" cy=\"1180\" r=\"14\"/><circle cx=\"400\" cy=\"1180\" r=\"14\"/><circle cx=\"480\" cy=\"1180\" r=\"14\"/><circle cx=\"240\" cy=\"1260\" r=\"14\"/><circle cx=\"320\" cy=\"1260\" r=\"14\"/><circle cx=\"400\" cy=\"1260\" r=\"14\"/><circle cx=\"480\" cy=\"1260\" r=\"14\"/><circle cx=\"240\" cy=\"1340\" r=\"14\"/><circle cx=\"320\" cy=\"1340\" r=\"14\"/><circle cx=\"400\" cy=\"1340\" r=\"14\"/><circle cx=\"480\" cy=\"1340\" r=\"14\"/></g><rect x=\"650\" y=\"1020\" width=\"220\" height=\"72\" rx=\"36\" transform=\"rotate(-28 760 1056)\" fill=\"#2CE6C5\" stroke=\"#0B0F38\" stroke-width=\"10\"/></g><g id=\"BottomLeft_Memphis_Cluster\" data-name=\"BottomLeft Memphis Cluster\"><path d=\"M120,2740 A340,340 0 0,1 800,2740 Z\" fill=\"#0B0F38\"/><path d=\"M100,2715 A340,340 0 0,1 780,2715 Z\" fill=\"#FFD13B\" stroke=\"#0B0F38\" stroke-width=\"12\"/><path d=\"M235,2715 A205,205 0 0,1 645,2715 Z\" fill=\"#FF4D6D\" stroke=\"#0B0F38\" stroke-width=\"10\"/><circle cx=\"495\" cy=\"2015\" r=\"118\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"26\"/><polygon points=\"240,1710 345,1710 345,1815 240,1815\" transform=\"rotate(24 292 1762)\" fill=\"#2CE6C5\" stroke=\"#0B0F38\" stroke-width=\"10\"/><path d=\"M770,2130 L805,2215 L890,2250 L805,2285 L770,2370 L735,2285 L650,2250 L735,2215 Z\" fill=\"#FFD13B\" stroke=\"#0B0F38\" stroke-width=\"8\"/></g><g id=\"TopRight_Memphis_Cluster\" data-name=\"TopRight Memphis Cluster\"><path d=\"M4534,260 A340,340 0 0,0 5214,260 Z\" fill=\"#0B0F38\"/><path d=\"M4554,285 A340,340 0 0,0 5234,285 Z\" fill=\"#2CE6C5\" stroke=\"#0B0F38\" stroke-width=\"12\"/><path d=\"M4689,285 A205,205 0 0,0 5099,285 Z\" fill=\"#FFD13B\" stroke=\"#0B0F38\" stroke-width=\"10\"/><circle cx=\"4790\" cy=\"960\" r=\"120\" fill=\"none\" stroke=\"#FF4D6D\" stroke-width=\"28\"/><polyline points=\"4590,1290 4695,1185 4800,1290 4905,1185 5010,1290 5115,1185\" fill=\"none\" stroke=\"#FFD13B\" stroke-width=\"24\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M4480,680 L4515,765 L4600,800 L4515,835 L4480,920 L4445,835 L4360,800 L4445,765 Z\" fill=\"#FFFFFF\" stroke=\"#0B0F38\" stroke-width=\"8\"/></g><g id=\"BottomRight_Memphis_Cluster\" data-name=\"BottomRight Memphis Cluster\"><circle cx=\"4980\" cy=\"2590\" r=\"245\" fill=\"#0B0F38\"/><circle cx=\"4955\" cy=\"2565\" r=\"245\" fill=\"#FFD13B\" stroke=\"#0B0F38\" stroke-width=\"12\"/><circle cx=\"4955\" cy=\"2565\" r=\"108\" fill=\"#FF4D6D\" stroke=\"#0B0F38\" stroke-width=\"10\"/><polygon points=\"4440,2470 4675,2630 4415,2785\" fill=\"#0B0F38\"/><polygon points=\"4420,2450 4655,2610 4395,2765\" fill=\"#2CE6C5\" stroke=\"#0B0F38\" stroke-width=\"12\" stroke-linejoin=\"round\"/><g fill=\"#FFFFFF\"><circle cx=\"4814\" cy=\"1760\" r=\"14\"/><circle cx=\"4894\" cy=\"1760\" r=\"14\"/><circle cx=\"4974\" cy=\"1760\" r=\"14\"/><circle cx=\"5054\" cy=\"1760\" r=\"14\"/><circle cx=\"4814\" cy=\"1840\" r=\"14\"/><circle cx=\"4894\" cy=\"1840\" r=\"14\"/><circle cx=\"4974\" cy=\"1840\" r=\"14\"/><circle cx=\"5054\" cy=\"1840\" r=\"14\"/><circle cx=\"4814\" cy=\"1920\" r=\"14\"/><circle cx=\"4894\" cy=\"1920\" r=\"14\"/><circle cx=\"4974\" cy=\"1920\" r=\"14\"/><circle cx=\"5054\" cy=\"1920\" r=\"14\"/></g><rect x=\"4460\" y=\"1980\" width=\"220\" height=\"72\" rx=\"36\" transform=\"rotate(26 4570 2016)\" fill=\"#FF4D6D\" stroke=\"#0B0F38\" stroke-width=\"10\"/></g></g><g id=\"Hero_Central_Promo_CopySpace_Card\" data-name=\"Hero_Central_Promo_CopySpace_Card\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2687\" data-vm-oy=\"1489.5\"><rect x=\"1152\" y=\"575\" width=\"3110\" height=\"1910\" rx=\"84\" fill=\"#0B0F38\"/><rect x=\"1112\" y=\"535\" width=\"3110\" height=\"1910\" rx=\"84\" fill=\"#FFFFFF\" stroke=\"#0B0F38\" stroke-width=\"16\"/><rect x=\"1168\" y=\"591\" width=\"2998\" height=\"1798\" rx=\"56\" fill=\"none\" stroke=\"#E2E8F0\" stroke-width=\"6\"/><g id=\"Promo_Corner_Brackets\" fill=\"none\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\" data-name=\"Promo Corner Brackets\"><polyline points=\"1225,785 1225,650 1360,650\" stroke=\"#FF4D6D\"/><polyline points=\"4109,785 4109,650 3974,650\" stroke=\"#2CE6C5\"/><polyline points=\"1225,2215 1225,2350 1360,2350\" stroke=\"#2CE6C5\"/><polyline points=\"4109,2215 4109,2350 3974,2350\" stroke=\"#FF4D6D\"/></g><g id=\"Top_Promo_Tag_Pill\" data-name=\"Top Promo Tag Pill\"><rect x=\"2197\" y=\"472\" width=\"960\" height=\"142\" rx=\"71\" fill=\"#0B0F38\"/><rect x=\"2177\" y=\"452\" width=\"960\" height=\"142\" rx=\"71\" fill=\"#FFD13B\" stroke=\"#0B0F38\" stroke-width=\"14\"/><circle cx=\"2268\" cy=\"523\" r=\"18\" fill=\"#FF4D6D\"/><circle cx=\"3046\" cy=\"523\" r=\"18\" fill=\"#FF4D6D\"/></g><g id=\"Bottom_CTA_Button_Placeholder\" data-name=\"Bottom CTA Button Placeholder\"><rect x=\"2137\" y=\"2365\" width=\"1080\" height=\"162\" rx=\"81\" fill=\"#0B0F38\"/><rect x=\"2117\" y=\"2345\" width=\"1080\" height=\"162\" rx=\"81\" fill=\"#FF4D6D\" stroke=\"#0B0F38\" stroke-width=\"14\"/><circle cx=\"3095\" cy=\"2426\" r=\"42\" fill=\"#FFFFFF\"/><polyline points=\"3082,2406 3108,2426 3082,2446\" fill=\"none\" stroke=\"#0B0F38\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g></g></svg>",
+  "totalSvgChars": 6865,
+  "svgTruncated": false
+}

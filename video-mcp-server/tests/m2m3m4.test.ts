@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
+import type { ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { WebSocket } from 'ws';
 import {
   auditFramePurityAndFraming,
   auditLoopContinuity,
+  auditMotionActivity,
   auditSceneSource,
   combineVideoAuditReport,
   type PixelFrameSample,
@@ -23,14 +26,19 @@ import {
 } from '../src/ffmpegBuilder.js';
 import { createVideoMcpHttpApp } from '../src/httpServer.js';
 import { resolveVideoOutputDirs } from '../src/outputPaths.js';
-import { loadVideoStartersCatalog } from '../src/startersCatalog.js';
+import { VideoSessionStore } from '../src/sessionState.js';
 import {
   appendVideoCatalogEntry,
   deleteVideoCatalogEntry,
+  exportCatalogBackupBundle,
   filterVideoCatalog,
   getVideoCatalogPath,
+  importCatalogBackupBundle,
+  loadCatalogSceneCode,
   loadVideoCatalog,
+  saveCatalogThumbnailBuffer,
 } from '../src/videoCatalog.js';
+import { WindowsWakeLockController } from '../src/wakeLock.js';
 
 function makeSolidFrame(
   width: number,
@@ -58,27 +66,30 @@ function makeSolidFrame(
   return { frameIndex: 0, width, height, rgba };
 }
 
-test('FFmpeg encoder args enforce unified stdin, -vf vflip for 3D only, ultrafast Draft, BT.709 H.264, and ProRes 4444 alpha', () => {
+test('FFmpeg encoder args enforce unified stdin, -vf vflip for 3D only, bandwidth-optimized Draft (-crf 26 -maxrate 650k), BT.709 H.264, and ProRes 4444 alpha', () => {
   const draft3d = buildFfmpegEncodeArgs({
     tier: 'draft',
     engine: '3d-webgl',
-    width: 640,
-    height: 360,
-    fps: 15,
+    width: 854,
+    height: 480,
+    fps: 24,
     backgroundMode: 'studio',
     format: 'mp4-h264',
     outPath: 'draft.mp4',
   });
   assert.ok(draft3d.includes('pipe:0'));
   assert.ok(draft3d.includes('vflip'), '3D WebGL must offload vertical flip to FFmpeg -vf vflip');
-  assert.ok(draft3d.includes('ultrafast'), 'Draft must use -preset ultrafast');
+  assert.ok(draft3d.includes('medium'), 'Draft must use -preset medium');
+  assert.ok(draft3d.includes('26'), 'Draft must use -crf 26');
+  assert.ok(draft3d.includes('650k'), 'Draft must enforce -maxrate 650k');
+  assert.ok(draft3d.includes('high'), 'Draft must use -profile:v high');
 
   const draft2d = buildFfmpegEncodeArgs({
     tier: 'draft',
     engine: '2d-canvas',
-    width: 640,
-    height: 360,
-    fps: 15,
+    width: 854,
+    height: 480,
+    fps: 24,
     backgroundMode: 'studio',
     format: 'mp4-h264',
     outPath: 'draft2d.mp4',
@@ -282,7 +293,48 @@ test('Pillar 3 auditFramePurityAndFraming asserts transparent alpha===0, catches
   assert.equal(gFail.backgroundPurityOk, false);
   assert.equal(gFail.checks.find((c) => c.id === 'greenscreen_purity')?.status, 'fail');
 
-  // 5. Combined audit report rolls up failure accurately
+  // 5. Saturated highlight blowout check catches yellow washout (R=255, G=255, B=50)
+  const yellowWashout = makeSolidFrame(64, 36, [12, 16, 28, 255], [255, 255, 50, 255]);
+  const blowoutAudit = auditFramePurityAndFraming({
+    frames: [yellowWashout],
+    backgroundMode: 'studio',
+  });
+  const studioCheck = blowoutAudit.checks.find((c) => c.id === 'studio_background');
+  assert.ok(
+    studioCheck && (studioCheck.status === 'warn' || studioCheck.status === 'fail'),
+    `Expected yellow blowout to warn/fail, got ${studioCheck?.status}: ${studioCheck?.detail}`
+  );
+  assert.ok(blowoutAudit.framingIssues.some((msg) => msg.includes('blowout')));
+
+  // 5b. Localized corner glare check catches bottom-right hotspot even when whole-frame blowout < 8%
+  const glareFrame = makeSolidFrame(64, 36, [12, 16, 28, 255]);
+  for (let y = Math.floor(36 * 0.75); y < 36; y++) {
+    for (let x = Math.floor(64 * 0.75); x < 64; x++) {
+      const idx = (y * 64 + x) * 4;
+      glareFrame.rgba[idx] = 255;
+      glareFrame.rgba[idx + 1] = 250;
+      glareFrame.rgba[idx + 2] = 160;
+      glareFrame.rgba[idx + 3] = 255;
+    }
+  }
+  const regionalAudit = auditFramePurityAndFraming({
+    frames: [glareFrame],
+    backgroundMode: 'studio',
+  });
+  const regionalCheck = regionalAudit.checks.find((c) => c.id === 'regional_glare');
+  assert.ok(regionalCheck && (regionalCheck.status === 'warn' || regionalCheck.status === 'fail'));
+  assert.match(regionalCheck.detail, /bottom-right/);
+
+  // 6. Motion activity check catches static/frozen scenes and passes active motion
+  const staticA = makeSolidFrame(32, 18, [10, 20, 40, 255], [200, 180, 90, 255]);
+  const staticB = { ...staticA, frameIndex: 150, rgba: new Uint8Array(staticA.rgba) };
+  assert.equal(auditMotionActivity([staticA, staticB]).status, 'fail');
+
+  const movedB = makeSolidFrame(32, 18, [10, 20, 40, 255], [40, 220, 180, 255]);
+  movedB.frameIndex = 150;
+  assert.equal(auditMotionActivity([staticA, movedB]).status, 'pass');
+
+  // 7. Combined audit report rolls up failure accurately
   const combined = combineVideoAuditReport({
     sourceChecks: auditSceneSource(
       'export function createScene() { return { engine: "3d-webgl", update() {}, dispose() {} }; }',
@@ -294,10 +346,7 @@ test('Pillar 3 auditFramePurityAndFraming asserts transparent alpha===0, catches
   assert.equal(combined.backgroundPurityOk, false);
 });
 
-test('Full Video MCP toolset (starters, set_video_scene, audit_video_scene, cancel_video_render) & localhost artifact confinement', async () => {
-  const starters = await loadVideoStartersCatalog();
-  assert.equal(starters.length, 4);
-
+test('Full Video MCP toolset (multi-tab, status, saved catalog, audit_video_scene, cancel_video_render) & localhost artifact confinement', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-video-m4-test-'));
   const prevOutputDir = process.env.VIDEO_OUTPUT_DIR;
   process.env.VIDEO_OUTPUT_DIR = tmpDir;
@@ -379,60 +428,95 @@ test('Full Video MCP toolset (starters, set_video_scene, audit_video_scene, canc
     });
     const { access_token: token } = (await tokRes.json()) as { access_token: string };
 
-    // 1. Verify full M2-M4 Video toolset registered (and ZERO SVG tools)
+    // 1. Verify canonical multi-tab Video toolset registered (and ZERO starters or SVG tools)
     const listRpc = await callMcp(token, 1, 'tools/list', {});
     const names = (listRpc.result?.tools ?? []).map((t) => t.name);
     for (const expectedTool of [
       'get_video_status',
+      'list_video_tabs',
+      'create_video_tab',
+      'switch_video_tab',
+      'close_video_tab',
+      'set_video_tab_status',
+      'get_video_scene',
+      'get_video_sdk_docs',
       'list_video_catalog',
       'record_video_catalog_entry',
       'delete_video_catalog_entry',
-      'list_video_starters',
-      'load_video_starter',
+      'load_catalog_scene',
       'create_or_update_scene',
-      'set_video_scene',
-      'set_video_scene_draft',
       'update_video_settings',
       'audit_video_scene',
       'request_video_inspection',
       'render_video_draft',
       'render_final_video',
-      'render_video_final',
       'cancel_video_render',
       'open_video_output_folder',
     ]) {
       assert.ok(names.includes(expectedTool), `Expected tool ${expectedTool} to be registered`);
     }
+    assert.ok(!names.includes('list_video_starters'), 'Starters should be removed');
+    assert.ok(!names.includes('load_video_starter'), 'Starters should be removed');
+    assert.ok(!names.includes('set_video_scene'));
+    assert.ok(!names.includes('set_video_scene_draft'));
+    assert.ok(!names.includes('render_video_final'));
     assert.ok(!names.includes('upsert_layer'));
 
-    // 2. list_video_starters & load_video_starter
-    const startersRpc = await callMcp(token, 2, 'tools/call', {
-      name: 'list_video_starters',
+    // Verify get_video_sdk_docs includes Phase 2 addons & 2D helpers
+    const docsRpc = await callMcp(token, 99, 'tools/call', {
+      name: 'get_video_sdk_docs',
       arguments: {},
     });
-    const startersPayload = JSON.parse(startersRpc.result?.content?.[0]?.text || '{}') as {
+    const docsPayload = JSON.parse(docsRpc.result?.content?.[0]?.text || '{}') as {
       ok: boolean;
-      count: number;
+      entryContract?: { return3D?: { postProcessing?: string } };
+      sdk?: { 'vmVideo.math'?: string[]; 'vmVideo.three'?: string[]; 'vmVideo.canvas2d'?: string[] };
     };
-    assert.equal(startersPayload.ok, true);
-    assert.equal(startersPayload.count, 4);
+    assert.equal(docsPayload.ok, true);
+    assert.ok(docsPayload.entryContract?.return3D?.postProcessing);
+    assert.ok(docsPayload.sdk?.['vmVideo.math']?.some((s) => s.includes('stagger')));
+    assert.ok(docsPayload.sdk?.['vmVideo.three']?.some((s) => s.includes('RoundedBoxGeometry')));
+    assert.ok(docsPayload.sdk?.['vmVideo.canvas2d']?.some((s) => s.includes('drawSvgPath')));
 
-    const loadRpc = await callMcp(token, 3, 'tools/call', {
-      name: 'load_video_starter',
-      arguments: { starterId: 'sapphire-glass-rings' },
+    // 2. Multi-tab alternating workflow: create tab_2, author scene, mark ready, switch tabs, close tab_2
+    const createTabRpc = await callMcp(token, 2, 'tools/call', {
+      name: 'create_video_tab',
+      arguments: { title: 'Gold Helix Tab', switchTo: true },
     });
-    const loadPayload = JSON.parse(loadRpc.result?.content?.[0]?.text || '{}') as {
+    const createTabPayload = JSON.parse(createTabRpc.result?.content?.[0]?.text || '{}') as {
       ok: boolean;
-      scene: { sceneId: string; engine: string };
+      tabId: string;
+      tabs: Array<{ tabId: string; status: string }>;
     };
-    assert.equal(loadPayload.ok, true);
-    assert.equal(loadPayload.scene.sceneId, 'sapphire-glass-rings');
-    assert.equal(loadPayload.scene.engine, '3d-webgl');
+    assert.equal(createTabPayload.ok, true);
+    assert.equal(createTabPayload.tabs.length, 2);
+
+    await callMcp(token, 3, 'tools/call', {
+      name: 'create_or_update_scene',
+      arguments: {
+        tabId: createTabPayload.tabId,
+        sceneId: 'gold_helix',
+        title: 'Gold Helix Rings',
+        engine: '3d-webgl',
+        code: 'export function createScene() { return { engine: "3d-webgl", scene: {}, camera: {}, update() {}, dispose() {} }; }',
+      },
+    });
+
+    const readyRpc = await callMcp(token, 301, 'tools/call', {
+      name: 'set_video_tab_status',
+      arguments: { tabId: createTabPayload.tabId, status: 'ready' },
+    });
+    const readyPayload = JSON.parse(readyRpc.result?.content?.[0]?.text || '{}') as {
+      ok: boolean;
+      status: string;
+    };
+    assert.equal(readyPayload.ok, true);
+    assert.equal(readyPayload.status, 'ready');
 
     // 3. audit_video_scene (deterministic source hygiene check without requiring browser in CI)
     const auditRpc = await callMcp(token, 4, 'tools/call', {
       name: 'audit_video_scene',
-      arguments: { includePixelProbe: false },
+      arguments: { tabId: createTabPayload.tabId, includePixelProbe: false },
     });
     const auditPayload = JSON.parse(auditRpc.result?.content?.[0]?.text || '{}') as {
       ok: boolean;
@@ -440,6 +524,11 @@ test('Full Video MCP toolset (starters, set_video_scene, audit_video_scene, canc
     };
     assert.equal(auditPayload.ok, true);
     assert.equal(auditPayload.audit.status, 'pass');
+
+    await callMcp(token, 302, 'tools/call', {
+      name: 'switch_video_tab',
+      arguments: { tabId: 'tab_1' },
+    });
 
     // 4. cancel_video_render when idle responds cleanly
     const cancelRpc = await callMcp(token, 5, 'tools/call', {
@@ -623,7 +712,7 @@ test('Gemini Web Chat <=10 inspection budget, seam compare args, video catalog p
   assert.equal(oneShotPlan.includeSeamCompare, false);
   assert.equal(oneShotPlan.totalItems, 5);
 
-  // 4. Seam compare FFmpeg filter builds hstack cleanly
+  // 4. Seam compare FFmpeg filter builds hstack cleanly with 2px center divider
   const seamArgs = buildSeamCompareArgs({
     leftImagePath: 'left.jpg',
     rightImagePath: 'right.jpg',
@@ -633,6 +722,8 @@ test('Gemini Web Chat <=10 inspection budget, seam compare args, video catalog p
   const fc = seamArgs[seamArgs.indexOf('-filter_complex') + 1];
   assert.match(fc, /hstack=inputs=2/);
   assert.match(fc, /F0 START/);
+  assert.match(fc, /F-END/);
+  assert.match(fc, /pad=iw\+2:ih:0:0:color=0x38BDF8/);
 
   // 5. Windows D:\VectorMotion-Videos default path & Windows FFmpeg candidate paths
   const winDirs = resolveVideoOutputDirs({
@@ -667,13 +758,16 @@ test('Gemini Web Chat <=10 inspection budget, seam compare args, video catalog p
         tags: ['glass', '3d'],
         backgroundMode: 'studio',
         resolution: '1080p',
+        aspectRatio: '9:16',
         fps: 30,
         durationSec: 10,
         loopMode: 'seamless',
         exportFilename: 'sapphire.mp4',
+        code: 'export function createScene() { return { engine: "3d-webgl", update() {} }; }',
       },
       tmpCatalogDir
     );
+    assert.ok(loadCatalogSceneCode('cat_1', tmpCatalogDir)?.includes('createScene'));
     appendVideoCatalogEntry(
       {
         id: 'cat_2',
@@ -702,5 +796,152 @@ test('Gemini Web Chat <=10 inspection budget, seam compare args, video catalog p
     assert.equal(del.count, 1);
   } finally {
     fs.rmSync(tmpCatalogDir, { recursive: true, force: true });
+  }
+});
+
+test('VideoSessionStore disk persistence survives restart and WindowsWakeLockController ref-counts cleanly', () => {
+  const tmpStateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-video-persist-'));
+  try {
+    const storeA = new VideoSessionStore({ persist: true, overrideRoot: tmpStateDir });
+    const tab2 = storeA.createTab({ title: 'Aurora Backdrop', switchTo: true });
+    storeA.setScene(
+      {
+        sceneId: 'aurora_shader_01',
+        title: 'Aurora Shader Flow',
+        engine: '3d-webgl',
+        code: 'export function createScene() { return { engine: "3d-webgl", scene: {}, camera: {}, update() {}, dispose() {} }; }',
+      },
+      tab2.tabId
+    );
+    storeA.setTabStatus('ready', tab2.tabId);
+    storeA.setCustomExportsDir(path.join(tmpStateDir, 'custom-exports'));
+
+    // Simulate full process restart -> new VideoSessionStore reads persisted workspace + saved catalog draft
+    const storeB = new VideoSessionStore({ persist: true, overrideRoot: tmpStateDir });
+    const snap = storeB.getSnapshot();
+    assert.equal(snap.tabs.length, 2);
+    assert.equal(snap.activeTabId, tab2.tabId);
+    assert.equal(snap.scene?.sceneId, 'aurora_shader_01');
+    assert.equal(snap.tabs.find((t) => t.tabId === tab2.tabId)?.status, 'ready');
+    assert.equal(snap.customExportsDir, path.join(tmpStateDir, 'custom-exports'));
+    const catalog = loadVideoCatalog(tmpStateDir);
+    assert.equal(catalog.some((e) => e.id === 'aurora_shader_01' && e.status === 'draft'), true);
+  } finally {
+    fs.rmSync(tmpStateDir, { recursive: true, force: true });
+  }
+
+  let acquires = 0;
+  let releases = 0;
+  const wl = new WindowsWakeLockController({
+    registerExitHooks: false,
+    backend: {
+      acquireProcess: () => {
+        acquires++;
+        return { killed: false } as unknown as ChildProcess;
+      },
+      releaseProcess: () => {
+        releases++;
+      },
+    },
+  });
+  wl.acquire('job_1');
+  wl.acquire('job_2');
+  assert.equal(wl.isActive(), true);
+  assert.equal(acquires, 1);
+  wl.release('job_1');
+  assert.equal(wl.isActive(), true, 'Must stay active while second queued job holds lock');
+  wl.release('job_2');
+  assert.equal(wl.isActive(), false);
+  assert.equal(releases, 1);
+
+  // Backup JSON export/import + thumbnail persistence round-trip
+  const backupSrcDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-video-bak-src-'));
+  const backupDstDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-video-bak-dst-'));
+  try {
+    appendVideoCatalogEntry(
+      {
+        id: 'bak_scene_1',
+        title: 'Bak Scene 1',
+        engine: '3d-webgl',
+        backgroundMode: 'studio',
+        resolution: '4k',
+        fps: 60,
+        durationSec: 10,
+        loopMode: 'seamless',
+        exportFilename: '',
+        status: 'draft',
+        code: 'export function createScene() { return { engine: "3d-webgl", scene: {}, camera: {}, update() {} }; }',
+      },
+      backupSrcDir
+    );
+    saveCatalogThumbnailBuffer('bak_scene_1', Buffer.from([0xff, 0xd8, 0xff, 0xd9]), backupSrcDir);
+    const bundle = exportCatalogBackupBundle(backupSrcDir);
+    assert.equal(bundle.entries.length, 1);
+    assert.ok(bundle.entries[0].thumbnailBase64?.startsWith('data:image/jpeg;base64,'));
+
+    const imported = importCatalogBackupBundle(bundle, backupDstDir);
+    assert.equal(imported.importedCount, 1);
+    assert.equal(imported.totalCount, 1);
+    assert.ok(loadCatalogSceneCode('bak_scene_1', backupDstDir)?.includes('createScene'));
+  } finally {
+    fs.rmSync(backupSrcDir, { recursive: true, force: true });
+    fs.rmSync(backupDstDir, { recursive: true, force: true });
+  }
+});
+
+test('Multi-client WebSocket bridge broadcasts live state to all open browser tabs without dropping earlier clients', async () => {
+  const sessionStore = new VideoSessionStore();
+  const app = createVideoMcpHttpApp({
+    sessionStore,
+    persistWorkspace: false,
+    tokensPath: null,
+  });
+  app.bridge.start(app.httpServer);
+  await new Promise<void>((resolve) => app.httpServer.listen(0, '127.0.0.1', () => resolve()));
+  const addr = app.httpServer.address();
+  assert.ok(addr && typeof addr === 'object');
+  const wsUrl = `ws://127.0.0.1:${addr.port}`;
+
+  const received1: string[] = [];
+  const received2: string[] = [];
+
+  const ws1 = new WebSocket(wsUrl);
+  const ws2 = new WebSocket(wsUrl);
+
+  try {
+    await Promise.all([
+      new Promise<void>((resolve, reject) => {
+        ws1.once('open', () => resolve());
+        ws1.once('error', reject);
+      }),
+      new Promise<void>((resolve, reject) => {
+        ws2.once('open', () => resolve());
+        ws2.once('error', reject);
+      }),
+    ]);
+
+    ws1.on('message', (data) => received1.push(String(data)));
+    ws2.on('message', (data) => received2.push(String(data)));
+
+    sessionStore.createTab({ title: 'Parallel_Tab_B', switchTo: true });
+    app.bridge.broadcastStateSync();
+
+    await new Promise((r) => setTimeout(r, 80));
+
+    assert.equal(app.bridge.isConnected(), true);
+    assert.ok(
+      received1.some((msg) => msg.includes('Parallel_Tab_B')),
+      'First browser tab must still receive live broadcasts after a second tab connects'
+    );
+    assert.ok(
+      received2.some((msg) => msg.includes('Parallel_Tab_B')),
+      'Second browser tab must also receive live broadcasts'
+    );
+  } finally {
+    ws1.terminate();
+    ws2.terminate();
+    app.stopCleanup();
+    app.bridge.close();
+    await new Promise<void>((resolve) => app.httpServer.close(() => resolve()));
   }
 });

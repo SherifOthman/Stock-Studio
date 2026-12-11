@@ -1,0 +1,447 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:37:44.834Z",
+  "project": {
+    "id": "doc_mxaw53n7_lvzg",
+    "name": "International_Womens_Day_Floral_Ribbons_CopySpace_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFF5F8",
+    "isPattern": false,
+    "updatedAt": 1796514844946,
+    "updatedAtIso": "2026-12-05T23:54:04.946Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 6,
+    "topLevelLayers": [
+      {
+        "id": "BG_IWD_Backdrop",
+        "name": "BG IWD Backdrop",
+        "childCount": 0
+      },
+      {
+        "id": "BG_IWD_Bottom_Waves",
+        "name": "BG IWD Bottom Waves",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Floral_Ribbons_Composition",
+        "name": "Hero Floral Ribbons Composition",
+        "childCount": 2
+      },
+      {
+        "id": "Prop_Subtle_Celebration_Dots",
+        "name": "Prop Subtle Celebration Dots",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#3B115C",
+      "#5C2085",
+      "#FFD166",
+      "#6B2194",
+      "#4D1778",
+      "#E33A8E",
+      "#FF8970",
+      "#FFF9FB"
+    ],
+    "svgCharLength": 6841
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFF5F8"
+  },
+  "layerCount": 6,
+  "layers": [
+    {
+      "id": "BG_IWD_Backdrop",
+      "name": "BG IWD Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FBE5F0",
+        "#F3D1E5",
+        "#5C2085",
+        "#E33A8E",
+        "#FF8970",
+        "#FFF9FB",
+        "#FCECF3",
+        "#F6D5E6"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "BG_IWD_Bottom_Waves",
+      "name": "BG IWD Bottom Waves",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#ECC7DF",
+        "#D59AC2",
+        "#4E1A75",
+        "#7D238C"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Hero_Floral_Ribbons_Composition",
+      "name": "Hero Floral Ribbons Composition",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Main_Blossom",
+        "Secondary_Blossom"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#4D1778",
+        "#6B2194",
+        "#B676DB",
+        "#8C2A9E",
+        "#E094E8",
+        "#FF9EC7",
+        "#FFC5AE",
+        "#D58EF0",
+        "#3B115C",
+        "#FFD166",
+        "#FFF0B3",
+        "#F04393",
+        "#B81668",
+        "#FF9B7D",
+        "#ED5E51",
+        "#FF78B4",
+        "#CC1B74",
+        "#FFB296",
+        "#EB594B",
+        "#9A42C4"
+      ],
+      "elementCount": 26
+    },
+    {
+      "id": "Main_Blossom",
+      "name": "Main Blossom",
+      "parentId": "Hero_Floral_Ribbons_Composition",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4180,
+        "y": 1520,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FF9EC7",
+        "#FFC5AE",
+        "#D58EF0",
+        "#3B115C",
+        "#FFD166",
+        "#FFF0B3",
+        "#FF78B4",
+        "#CC1B74",
+        "#FFB296",
+        "#EB594B",
+        "#9A42C4",
+        "#4D1778"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Secondary_Blossom",
+      "name": "Secondary Blossom",
+      "parentId": "Hero_Floral_Ribbons_Composition",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4810,
+        "y": 960,
+        "scaleX": 0.56,
+        "scaleY": 0.56,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#3B115C",
+        "#FFD166",
+        "#FFB296",
+        "#EB594B",
+        "#FF78B4",
+        "#CC1B74",
+        "#9A42C4",
+        "#4D1778"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Prop_Subtle_Celebration_Dots",
+      "name": "Prop Subtle Celebration Dots",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F26457",
+        "#5C2085",
+        "#FFD166",
+        "#E33A8E",
+        "#FF8970"
+      ],
+      "elementCount": 6
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_IWD_Backdrop",
+      "name": "BG IWD Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_IWD_Bottom_Waves",
+      "name": "BG IWD Bottom Waves",
+      "x": 0,
+      "y": 2060,
+      "width": 5334,
+      "height": 940,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Floral_Ribbons_Composition",
+      "name": "Hero Floral Ribbons Composition",
+      "x": 2740,
+      "y": 0,
+      "width": 2594,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Main_Blossom",
+      "name": "Main Blossom",
+      "x": 3540,
+      "y": 780,
+      "width": 1280,
+      "height": 1460,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Secondary_Blossom",
+      "name": "Secondary Blossom",
+      "x": 4508,
+      "y": 579,
+      "width": 627,
+      "height": 546,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Subtle_Celebration_Dots",
+      "name": "Prop Subtle Celebration Dots",
+      "x": 856,
+      "y": 276,
+      "width": 2490,
+      "height": 2196,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_IWD_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_IWD_Bottom_Waves",
+        "x": 0,
+        "y": 2060,
+        "width": 5334,
+        "height": 940,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2530
+      },
+      {
+        "id": "Hero_Floral_Ribbons_Composition",
+        "x": 2740,
+        "y": 0,
+        "width": 2594,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 4037,
+        "cy": 1500
+      },
+      {
+        "id": "Main_Blossom",
+        "x": 3540,
+        "y": 780,
+        "width": 1280,
+        "height": 1460,
+        "right": 4820,
+        "bottom": 2240,
+        "cx": 4180,
+        "cy": 1510
+      },
+      {
+        "id": "Secondary_Blossom",
+        "x": 4508,
+        "y": 579,
+        "width": 627,
+        "height": 546,
+        "right": 5135,
+        "bottom": 1125,
+        "cx": 4822,
+        "cy": 852
+      },
+      {
+        "id": "Prop_Subtle_Celebration_Dots",
+        "x": 856,
+        "y": 276,
+        "width": 2490,
+        "height": 2196,
+        "right": 3346,
+        "bottom": 2472,
+        "cx": 2101,
+        "cy": 1374
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Main_Blossom",
+        "elementTag": "path",
+        "elementIndex": 6,
+        "message": "Banned live transparency (opacity=\"0.55\") on <path> in Main_Blossom. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Main_Blossom",
+        "elementTag": "path",
+        "elementIndex": 7,
+        "message": "Banned live transparency (opacity=\"0.55\") on <path> in Main_Blossom. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Main_Blossom",
+        "elementTag": "path",
+        "elementIndex": 8,
+        "message": "Banned live transparency (opacity=\"0.45\") on <path> in Main_Blossom. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "3 critical blockers",
+    "checkedAt": 1796733464815,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 3,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 6,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 6 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs>\n    <linearGradient id=\"iwdBg18\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFF9FB\" stop-opacity=\"1\"/>\n      <stop offset=\"55%\" stop-color=\"#FCECF3\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#F6D5E6\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"iwdRibPurple18\" x1=\"3400\" y1=\"0\" x2=\"5334\" y2=\"2600\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#6B2194\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#3B115C\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"iwdRibMagenta18\" x1=\"3800\" y1=\"0\" x2=\"5334\" y2=\"2300\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#F04393\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#B81668\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"iwdRibCoral18\" x1=\"2500\" y1=\"3000\" x2=\"5334\" y2=\"1550\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FF9B7D\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#ED5E51\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"iwdPetalPink18\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#FF78B4\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#CC1B74\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"iwdPetalCoral18\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#FFB296\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#EB594B\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"iwdPetalViolet18\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n      <stop offset=\"0%\" stop-color=\"#9A42C4\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#4D1778\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"iwdGroundWave18\" x1=\"0\" y1=\"2520\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#4E1A75\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#7D238C\" stop-opacity=\"1\"/>\n    </linearGradient>\n  </defs>\n\n  <g id=\"BG_IWD_Backdrop\" data-name=\"BG IWD Backdrop\" data-vm-role=\"backdrop\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#iwdBg18)\"/>\n    <path d=\"M 0,0 L 1820,0 C 1560,460 1080,800 460,1040 C 240,1125 100,1225 0,1340 Z\" fill=\"#FBE5F0\"/>\n    <path d=\"M 2940,0 L 5334,0 L 5334,2640 C 4540,2360 3920,1860 3560,1220 C 3280,720 3120,300 2940,0 Z\" fill=\"#F3D1E5\"/>\n    <path d=\"M 0,0 L 940,0 C 740,280 460,480 0,640 Z\" fill=\"#5C2085\"/>\n    <path d=\"M 0,0 L 640,0 C 485,195 280,335 0,435 Z\" fill=\"#E33A8E\"/>\n    <path d=\"M 0,0 L 340,0 C 250,112 145,192 0,245 Z\" fill=\"#FF8970\"/>\n  </g>\n\n  <g id=\"BG_IWD_Bottom_Waves\" data-name=\"BG IWD Bottom Waves\" data-vm-role=\"backdrop\">\n    <path d=\"M 0,2320 C 1180,2140 2360,2460 3640,2420 C 4360,2400 4880,2240 5334,2060 L 5334,3000 L 0,3000 Z\" fill=\"#ECC7DF\"/>\n    <path d=\"M 0,2590 C 1220,2450 2480,2710 3740,2590 C 4400,2525 4900,2360 5334,2180 L 5334,3000 L 0,3000 Z\" fill=\"#D59AC2\"/>\n    <path d=\"M 0,2780 C 1260,2680 2560,2850 3820,2740 C 4460,2685 4940,2540 5334,2380 L 5334,3000 L 0,3000 Z\" fill=\"url(#iwdGroundWave18)\"/>\n  </g>\n\n  <g id=\"Hero_Floral_Ribbons_Composition\" data-name=\"Hero Floral Ribbons Composition\" data-vm-group=\"true\">\n    <path d=\"M 3580,0 C 3340,560 3480,1180 4020,1640 C 4460,2015 4960,2220 5334,2440 L 5334,2060 C 4940,1860 4480,1660 4160,1320 C 3840,980 3780,440 3980,0 Z\" fill=\"url(#iwdRibPurple18)\"/>\n    <path d=\"M 4160,0 C 3980,480 4100,980 4520,1340 C 4820,1600 5100,1720 5334,1840 L 5334,1480 C 5080,1380 4820,1260 4620,1010 C 4380,710 4340,340 4520,0 Z\" fill=\"url(#iwdRibMagenta18)\"/>\n    <path d=\"M 2740,3000 C 3140,2520 3720,2220 4460,2060 C 4840,1980 5140,1850 5334,1690 L 5334,2100 C 5100,2260 4800,2380 4420,2470 C 3780,2620 3320,2800 3060,3000 Z\" fill=\"url(#iwdRibCoral18)\"/>\n\n    <path d=\"M 3820,2260 C 3940,1940 4120,1680 4320,1480\" fill=\"none\" stroke=\"#4D1778\" stroke-width=\"18\" stroke-linecap=\"round\"/>\n    <path d=\"M 3980,1960 C 3740,1860 3560,1920 3460,2090 C 3660,2170 3870,2120 3980,1960 Z\" fill=\"#6B2194\"/>\n    <path d=\"M 3980,1960 C 3780,1985 3620,2025 3495,2078\" fill=\"none\" stroke=\"#B676DB\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n    <path d=\"M 4060,1820 C 4280,1740 4490,1820 4570,2010 C 4360,2090 4150,2010 4060,1820 Z\" fill=\"#8C2A9E\"/>\n    <path d=\"M 4060,1820 C 4260,1865 4420,1925 4540,1992\" fill=\"none\" stroke=\"#E094E8\" stroke-width=\"6\" stroke-linecap=\"round\"/>\n\n    <g id=\"Main_Blossom\" transform=\"translate(4180, 1520)\" data-name=\"Main Blossom\">\n      <path d=\"M 0,0 C -180,-260 -160,-560 0,-740 C 160,-560 180,-260 0,0 Z\" fill=\"url(#iwdPetalPink18)\"/>\n      <path d=\"M 0,0 C 120,-280 380,-440 620,-380 C 540,-140 300,20 0,0 Z\" fill=\"url(#iwdPetalCoral18)\"/>\n      <path d=\"M 0,0 C 280,-100 540,40 640,280 C 400,360 160,240 0,0 Z\" fill=\"url(#iwdPetalPink18)\"/>\n      <path d=\"M 0,0 C 220,220 260,520 120,720 C -80,580 -140,280 0,0 Z\" fill=\"url(#iwdPetalCoral18)\"/>\n      <path d=\"M 0,0 C -120,280 -380,440 -620,380 C -540,140 -300,-20 0,0 Z\" fill=\"url(#iwdPetalViolet18)\"/>\n      <path d=\"M 0,0 C -280,100 -540,-40 -640,-280 C -400,-360 -160,-240 0,0 Z\" fill=\"url(#iwdPetalPink18)\"/>\n      <path d=\"M 0,0 C -90,-180 -75,-370 15,-480 C 95,-360 100,-170 0,0 Z\" fill=\"#FF9EC7\" opacity=\"0.55\"/>\n      <path d=\"M 0,0 C 190,-70 365,25 440,185 C 275,235 110,155 0,0 Z\" fill=\"#FFC5AE\" opacity=\"0.55\"/>\n      <path d=\"M 0,0 C -190,70 -365,-25 -440,-185 C -275,-235 -110,-155 0,0 Z\" fill=\"#D58EF0\" opacity=\"0.45\"/>\n      <circle cx=\"0\" cy=\"0\" r=\"158\" fill=\"#3B115C\"/>\n      <circle cx=\"0\" cy=\"0\" r=\"98\" fill=\"#FFD166\"/>\n      <circle cx=\"-18\" cy=\"-18\" r=\"42\" fill=\"#FFF0B3\"/>\n    </g>\n\n    <g id=\"Secondary_Blossom\" transform=\"translate(4810, 960) scale(0.56)\" data-name=\"Secondary Blossom\">\n      <path d=\"M 0,0 C -160,-240 -140,-520 0,-680 C 140,-520 160,-240 0,0 Z\" fill=\"url(#iwdPetalCoral18)\"/>\n      <path d=\"M 0,0 C 120,-260 360,-400 580,-340 C 500,-120 280,20 0,0 Z\" fill=\"url(#iwdPetalPink18)\"/>\n      <path d=\"M 0,0 C 260,-80 480,60 560,280 C 340,340 140,220 0,0 Z\" fill=\"url(#iwdPetalCoral18)\"/>\n      <path d=\"M 0,0 C -240,120 -460,-20 -540,-240 C -320,-320 -120,-200 0,0 Z\" fill=\"url(#iwdPetalViolet18)\"/>\n      <circle cx=\"0\" cy=\"0\" r=\"126\" fill=\"#3B115C\"/>\n      <circle cx=\"0\" cy=\"0\" r=\"76\" fill=\"#FFD166\"/>\n    </g>\n  </g>\n\n  <g id=\"Prop_Subtle_Celebration_Dots\" data-name=\"Prop Subtle Celebration Dots\">\n    <circle cx=\"1120\" cy=\"310\" r=\"34\" fill=\"#F26457\"/>\n    <circle cx=\"880\" cy=\"560\" r=\"24\" fill=\"#5C2085\"/>\n    <circle cx=\"3220\" cy=\"760\" r=\"30\" fill=\"#FFD166\"/>\n    <circle cx=\"3040\" cy=\"1060\" r=\"22\" fill=\"#E33A8E\"/>\n    <circle cx=\"3320\" cy=\"1860\" r=\"26\" fill=\"#5C2085\"/>\n    <circle cx=\"2940\" cy=\"2440\" r=\"32\" fill=\"#FF8970\"/>\n  </g>\n</svg>",
+  "totalSvgChars": 6841,
+  "svgTruncated": false
+}

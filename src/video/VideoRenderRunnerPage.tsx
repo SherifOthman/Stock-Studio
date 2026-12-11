@@ -53,6 +53,7 @@ interface RunnerState {
   renderer?: THREE.WebGLRenderer;
   pipeline?: StudioPostPipeline;
   aborted: boolean;
+  paused: boolean;
   pboRing?: [WebGLBuffer, WebGLBuffer];
   gl2?: WebGL2RenderingContext | null;
   readbackBuf: Uint8Array;
@@ -78,6 +79,7 @@ declare global {
       error?: string;
     }>;
     __vmRenderAbort?: () => void;
+    __vmRenderSetPaused?: (paused: boolean) => void;
     __vmRenderDispose?: () => void;
   }
 }
@@ -151,6 +153,11 @@ export const VideoRenderRunnerPage: React.FC = () => {
         stateRef.current.aborted = true;
       }
     };
+    window.__vmRenderSetPaused = (paused: boolean) => {
+      if (stateRef.current) {
+        stateRef.current.paused = Boolean(paused);
+      }
+    };
 
     window.__vmRenderInit = async (cfg: RunnerInitConfig) => {
       disposeState();
@@ -192,6 +199,8 @@ export const VideoRenderRunnerPage: React.FC = () => {
         if (cfg.engine === '2d-canvas') {
           const ctx2d = freshCanvas.getContext('2d', { alpha: true, willReadFrequently: true });
           if (!ctx2d) return { ok: false, error: 'Failed to create 2D Canvas context' };
+          ctx2d.imageSmoothingEnabled = true;
+          ctx2d.imageSmoothingQuality = 'high';
           const instance = compiled.factory.createScene(
             { ...setupCtx, ctx2d },
             vmVideo,
@@ -207,6 +216,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
             canvas: freshCanvas,
             ctx2d,
             aborted: false,
+            paused: false,
             readbackBuf,
           };
           return { ok: true, glRenderer: 'HTML5 Canvas 2D', usesWebGL2Pbo: false };
@@ -243,6 +253,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
           backgroundMode: cfg.backgroundMode,
           bloom: instance.bloom,
           grade: instance.grade,
+          postProcessing: instance.postProcessing,
           backdrop: instance.backdrop,
         });
 
@@ -283,6 +294,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
           renderer,
           pipeline,
           aborted: false,
+          paused: false,
           gl2,
           pboRing,
           readbackBuf,
@@ -304,7 +316,6 @@ export const VideoRenderRunnerPage: React.FC = () => {
       const totalFrames = Math.max(1, Math.round(streamCfg.totalFrames));
       const frameTimeoutMs = streamCfg.frameTimeoutMs ?? 12_000;
 
-      // Connect Binary Ingest WebSocket with strict ack-driven backpressure
       const ws = new WebSocket(streamCfg.wsIngestUrl);
       ws.binaryType = 'arraybuffer';
 
@@ -313,22 +324,46 @@ export const VideoRenderRunnerPage: React.FC = () => {
         ws.onerror = () => reject(new Error('Failed to open Binary Ingest WebSocket'));
       });
 
+      const waitIfPaused = async () => {
+        while (st.paused && !st.aborted) {
+          await new Promise<void>((r) => window.setTimeout(r, 80));
+        }
+      };
+
       const sendBinaryAndAwaitAck = (bytes: Uint8Array): Promise<void> =>
         new Promise<void>((resolve, reject) => {
           if (st.aborted) {
             reject(new Error('Render cancelled'));
             return;
           }
-          const timer = window.setTimeout(() => {
-            reject(new Error(`Frame transfer timed out after ${frameTimeoutMs}ms`));
-          }, frameTimeoutMs);
+          let inactiveMs = 0;
+          const timer = window.setInterval(() => {
+            if (st.paused) return;
+            inactiveMs += 500;
+            if (inactiveMs >= frameTimeoutMs) {
+              cleanup();
+              reject(new Error(`Frame transfer timed out after ${frameTimeoutMs}ms`));
+            }
+          }, 500);
 
-          const onMsg = (ev: MessageEvent) => {
-            window.clearTimeout(timer);
+          const cleanup = () => {
+            window.clearInterval(timer);
             ws.removeEventListener('message', onMsg);
             ws.removeEventListener('close', onClose);
             ws.removeEventListener('error', onErr);
+          };
+
+          const onMsg = (ev: MessageEvent) => {
             const text = typeof ev.data === 'string' ? ev.data : '';
+            if (text === 'pause') {
+              st.paused = true;
+              return;
+            }
+            if (text === 'resume') {
+              st.paused = false;
+              return;
+            }
+            cleanup();
             if (text === 'abort') {
               st.aborted = true;
               reject(new Error('Render cancelled by server'));
@@ -337,11 +372,11 @@ export const VideoRenderRunnerPage: React.FC = () => {
             }
           };
           const onClose = () => {
-            window.clearTimeout(timer);
+            cleanup();
             reject(new Error('Ingest WebSocket closed unexpectedly'));
           };
           const onErr = () => {
-            window.clearTimeout(timer);
+            cleanup();
             reject(new Error('Ingest WebSocket transport error'));
           };
 
@@ -356,6 +391,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
       try {
         if (config.engine === '2d-canvas' && st.instance.engine === '2d-canvas' && st.ctx2d) {
           for (let i = 0; i < totalFrames; i++) {
+            await waitIfPaused();
             if (st.aborted) throw new Error('Render cancelled');
             const frame = buildFrameInfo({
               frameIndex: i,
@@ -383,9 +419,11 @@ export const VideoRenderRunnerPage: React.FC = () => {
           const pboRing = st.pboRing;
 
           if (gl2 && pboRing) {
-            // WebGL2 Double-Buffered PBO pipeline with explicit final drain so framesSent === totalFrames
+            // Overlap GPU render + WebGL2 PBO DMA with 1 in-flight WS/FFmpeg ack for peak throughput
             let pendingSlot: number | null = null;
+            let inflightAck: Promise<void> | null = null;
             for (let i = 0; i < totalFrames; i++) {
+              await waitIfPaused();
               if (st.aborted) throw new Error('Render cancelled');
               const frame = buildFrameInfo({
                 frameIndex: i,
@@ -404,18 +442,25 @@ export const VideoRenderRunnerPage: React.FC = () => {
               gl2.readPixels(0, 0, config.width, config.height, gl2.RGBA, gl2.UNSIGNED_BYTE, 0);
               gl2.bindBuffer(gl2.PIXEL_PACK_BUFFER, null);
 
-              // Read back the previous frame from the opposite PBO while GPU finishes writeSlot
               if (pendingSlot !== null) {
+                if (inflightAck) {
+                  await inflightAck;
+                  inflightAck = null;
+                }
                 gl2.bindBuffer(gl2.PIXEL_PACK_BUFFER, pboRing[pendingSlot]);
                 gl2.getBufferSubData(gl2.PIXEL_PACK_BUFFER, 0, st.readbackBuf);
                 gl2.bindBuffer(gl2.PIXEL_PACK_BUFFER, null);
-                await sendBinaryAndAwaitAck(st.readbackBuf);
+                inflightAck = sendBinaryAndAwaitAck(st.readbackBuf);
                 framesSent++;
               }
               pendingSlot = writeSlot;
             }
 
-            // CRITICAL PBO DRAIN: flush the final queued PBO frame so exact frame count === totalFrames
+            if (inflightAck) {
+              await inflightAck;
+              inflightAck = null;
+            }
+
             if (pendingSlot !== null && !st.aborted) {
               gl2.finish();
               gl2.bindBuffer(gl2.PIXEL_PACK_BUFFER, pboRing[pendingSlot]);
@@ -425,9 +470,9 @@ export const VideoRenderRunnerPage: React.FC = () => {
               framesSent++;
             }
           } else {
-            // Clean WebGL1 fallback (still zero JS row flip — FFmpeg handles -vf vflip)
             const gl = st.renderer.getContext();
             for (let i = 0; i < totalFrames; i++) {
+              await waitIfPaused();
               if (st.aborted) throw new Error('Render cancelled');
               const frame = buildFrameInfo({
                 frameIndex: i,

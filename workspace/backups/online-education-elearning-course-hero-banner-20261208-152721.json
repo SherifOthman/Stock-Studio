@@ -1,0 +1,928 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:27:21.128Z",
+  "project": {
+    "id": "doc_mxaltf1h_lpfr",
+    "name": "Online_Education_ELearning_Course_Hero_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF7F2",
+    "isPattern": false,
+    "updatedAt": 1796487581269,
+    "updatedAtIso": "2026-12-05T16:19:41.269Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 12,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Laptop_Course_Player",
+        "name": "Hero_Laptop_Course_Player",
+        "childCount": 2
+      },
+      {
+        "id": "Prop_Textbooks_And_Grad_Cap",
+        "name": "Prop_Textbooks_And_Grad_Cap",
+        "childCount": 2
+      },
+      {
+        "id": "FG_Floating_EdTech_Badges",
+        "name": "FG_Floating_EdTech_Badges",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#0F172A",
+      "#FFFFFF",
+      "#94A3B8",
+      "#1E293B",
+      "#CBD5E1",
+      "#E2E8F0",
+      "#F59E0B",
+      "#F8FAFC"
+    ],
+    "svgCharLength": 16037
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF7F2"
+  },
+  "layerCount": 12,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "CopySpace_Editorial_Accents"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#EFE4D2",
+        "#D97706",
+        "#0D9488",
+        "#D6C6B0",
+        "#FCF9F5",
+        "#F7F1E7",
+        "#EFE5D6",
+        "#F6E5C6",
+        "#F4EBD9"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "CopySpace_Editorial_Accents",
+      "name": "CopySpace Editorial Accents",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D97706",
+        "#0D9488",
+        "#D6C6B0"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "Hero_Laptop_Course_Player",
+      "name": "Hero_Laptop_Course_Player",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Course_Player_UI",
+        "Laptop_Aluminum_Base"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3560,
+        "originY": 1752
+      },
+      "colors": [
+        "#0F172A",
+        "#0B1120",
+        "#F8FAFC",
+        "#475569",
+        "#1E293B",
+        "#FB7185",
+        "#FBBF24",
+        "#34D399",
+        "#334155",
+        "#FFFFFF",
+        "#38BDF8",
+        "#2563EB",
+        "#94A3B8",
+        "#F59E0B",
+        "#CBD5E1",
+        "#E2E8F0",
+        "#EFF6FF",
+        "#BFDBFE",
+        "#64748B",
+        "#0D9488",
+        "#9A8E80",
+        "#D8CFC4",
+        "#4F46E5",
+        "#1E1B4B",
+        "#FDE68A"
+      ],
+      "elementCount": 49
+    },
+    {
+      "id": "Course_Player_UI",
+      "name": "Course Player UI",
+      "parentId": "Hero_Laptop_Course_Player",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E293B",
+        "#FB7185",
+        "#FBBF24",
+        "#34D399",
+        "#334155",
+        "#FFFFFF",
+        "#0F172A",
+        "#38BDF8",
+        "#2563EB",
+        "#94A3B8",
+        "#F59E0B",
+        "#CBD5E1",
+        "#E2E8F0",
+        "#EFF6FF",
+        "#BFDBFE",
+        "#64748B",
+        "#F8FAFC",
+        "#0D9488",
+        "#4F46E5",
+        "#1E1B4B",
+        "#FDE68A"
+      ],
+      "elementCount": 42
+    },
+    {
+      "id": "Laptop_Aluminum_Base",
+      "name": "Laptop Aluminum Base",
+      "parentId": "Hero_Laptop_Course_Player",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E293B",
+        "#94A3B8",
+        "#CBD5E1",
+        "#F8FAFC",
+        "#E2E8F0"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Prop_Textbooks_And_Grad_Cap",
+      "name": "Prop_Textbooks_And_Grad_Cap",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Hardcover_Books_Stack",
+        "Academic_Graduation_Cap"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2700,
+        "originY": 2037
+      },
+      "colors": [
+        "#0F172A",
+        "#CBD5E1",
+        "#1E293B",
+        "#0D9488",
+        "#115E59",
+        "#E05A47",
+        "#A83226",
+        "#F59E0B",
+        "#334155",
+        "#FFFDF8",
+        "#E7DEC8",
+        "#2DD4BF",
+        "#FB7185",
+        "#FDE68A",
+        "#B45309"
+      ],
+      "elementCount": 29
+    },
+    {
+      "id": "Hardcover_Books_Stack",
+      "name": "Hardcover Books Stack",
+      "parentId": "Prop_Textbooks_And_Grad_Cap",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0F172A",
+        "#CBD5E1",
+        "#1E293B",
+        "#0D9488",
+        "#115E59",
+        "#E05A47",
+        "#A83226",
+        "#334155",
+        "#FFFDF8",
+        "#E7DEC8",
+        "#2DD4BF",
+        "#FB7185"
+      ],
+      "elementCount": 20
+    },
+    {
+      "id": "Academic_Graduation_Cap",
+      "name": "Academic Graduation Cap",
+      "parentId": "Prop_Textbooks_And_Grad_Cap",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E293B",
+        "#0F172A",
+        "#F59E0B",
+        "#334155",
+        "#FDE68A",
+        "#B45309"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "FG_Floating_EdTech_Badges",
+      "name": "FG_Floating_EdTech_Badges",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Idea_Lightbulb_Badge",
+        "Diploma_Certificate_Card",
+        "Course_Achievement_Pill"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3603,
+        "originY": 1514
+      },
+      "colors": [
+        "#E6DAC8",
+        "#FFFFFF",
+        "#E7DEC8",
+        "#0F172A",
+        "#FDE68A",
+        "#475569",
+        "#1E293B",
+        "#F59E0B",
+        "#FCF9F5",
+        "#E5B94E",
+        "#64748B",
+        "#94A3B8",
+        "#CBD5E1",
+        "#E05A47",
+        "#C83E2B",
+        "#FFFBEB",
+        "#B45309",
+        "#FEF3C7",
+        "#E2E8F0",
+        "#0D9488"
+      ],
+      "elementCount": 35
+    },
+    {
+      "id": "Idea_Lightbulb_Badge",
+      "name": "Idea Lightbulb Badge",
+      "parentId": "FG_Floating_EdTech_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2550,
+        "y": 1040,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E6DAC8",
+        "#FFFFFF",
+        "#E7DEC8",
+        "#0F172A",
+        "#FDE68A",
+        "#475569",
+        "#1E293B",
+        "#F59E0B",
+        "#B45309"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Diploma_Certificate_Card",
+      "name": "Diploma Certificate Card",
+      "parentId": "FG_Floating_EdTech_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4540,
+        "y": 940,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E6DAC8",
+        "#FFFFFF",
+        "#0F172A",
+        "#FCF9F5",
+        "#E5B94E",
+        "#64748B",
+        "#94A3B8",
+        "#CBD5E1",
+        "#E05A47",
+        "#C83E2B",
+        "#FFFBEB",
+        "#B45309",
+        "#FDE68A",
+        "#F59E0B"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Course_Achievement_Pill",
+      "name": "Course Achievement Pill",
+      "parentId": "FG_Floating_EdTech_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4540,
+        "y": 2130,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E6DAC8",
+        "#FFFFFF",
+        "#E7DEC8",
+        "#FEF3C7",
+        "#0F172A",
+        "#B45309",
+        "#94A3B8",
+        "#E2E8F0",
+        "#0D9488",
+        "#FDE68A",
+        "#F59E0B"
+      ],
+      "elementCount": 11
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "CopySpace_Editorial_Accents",
+      "name": "CopySpace Editorial Accents",
+      "x": 373,
+      "y": 453,
+      "width": 209,
+      "height": 2019,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Laptop_Course_Player",
+      "name": "Hero_Laptop_Course_Player",
+      "x": 2220,
+      "y": 1060,
+      "width": 2680,
+      "height": 1384,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Course_Player_UI",
+      "name": "Course Player UI",
+      "x": 2852,
+      "y": 1112,
+      "width": 1616,
+      "height": 948,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Laptop_Aluminum_Base",
+      "name": "Laptop Aluminum Base",
+      "x": 2616,
+      "y": 2160,
+      "width": 2088,
+      "height": 104,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Textbooks_And_Grad_Cap",
+      "name": "Prop_Textbooks_And_Grad_Cap",
+      "x": 2274,
+      "y": 1718,
+      "width": 852,
+      "height": 638,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hardcover_Books_Stack",
+      "name": "Hardcover Books Stack",
+      "x": 2274,
+      "y": 1956,
+      "width": 852,
+      "height": 400,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Academic_Graduation_Cap",
+      "name": "Academic Graduation Cap",
+      "x": 2384,
+      "y": 1718,
+      "width": 632,
+      "height": 368,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Floating_EdTech_Badges",
+      "name": "FG_Floating_EdTech_Badges",
+      "x": 2386,
+      "y": 764,
+      "width": 2434,
+      "height": 1500,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Idea_Lightbulb_Badge",
+      "name": "Idea Lightbulb Badge",
+      "x": 2386,
+      "y": 876,
+      "width": 342,
+      "height": 346,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Diploma_Certificate_Card",
+      "name": "Diploma Certificate Card",
+      "x": 4276,
+      "y": 764,
+      "width": 544,
+      "height": 372,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Course_Achievement_Pill",
+      "name": "Course Achievement Pill",
+      "x": 4288,
+      "y": 2016,
+      "width": 520,
+      "height": 248,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "CopySpace_Editorial_Accents",
+        "x": 373,
+        "y": 453,
+        "width": 209,
+        "height": 2019,
+        "right": 582,
+        "bottom": 2472,
+        "cx": 478,
+        "cy": 1463
+      },
+      {
+        "id": "Hero_Laptop_Course_Player",
+        "x": 2220,
+        "y": 1060,
+        "width": 2680,
+        "height": 1384,
+        "right": 4900,
+        "bottom": 2444,
+        "cx": 3560,
+        "cy": 1752
+      },
+      {
+        "id": "Course_Player_UI",
+        "x": 2852,
+        "y": 1112,
+        "width": 1616,
+        "height": 948,
+        "right": 4468,
+        "bottom": 2060,
+        "cx": 3660,
+        "cy": 1586
+      },
+      {
+        "id": "Laptop_Aluminum_Base",
+        "x": 2616,
+        "y": 2160,
+        "width": 2088,
+        "height": 104,
+        "right": 4704,
+        "bottom": 2264,
+        "cx": 3660,
+        "cy": 2212
+      },
+      {
+        "id": "Prop_Textbooks_And_Grad_Cap",
+        "x": 2274,
+        "y": 1718,
+        "width": 852,
+        "height": 638,
+        "right": 3126,
+        "bottom": 2356,
+        "cx": 2700,
+        "cy": 2037
+      },
+      {
+        "id": "Hardcover_Books_Stack",
+        "x": 2274,
+        "y": 1956,
+        "width": 852,
+        "height": 400,
+        "right": 3126,
+        "bottom": 2356,
+        "cx": 2700,
+        "cy": 2156
+      },
+      {
+        "id": "Academic_Graduation_Cap",
+        "x": 2384,
+        "y": 1718,
+        "width": 632,
+        "height": 368,
+        "right": 3016,
+        "bottom": 2086,
+        "cx": 2700,
+        "cy": 1902
+      },
+      {
+        "id": "FG_Floating_EdTech_Badges",
+        "x": 2386,
+        "y": 764,
+        "width": 2434,
+        "height": 1500,
+        "right": 4820,
+        "bottom": 2264,
+        "cx": 3603,
+        "cy": 1514
+      },
+      {
+        "id": "Idea_Lightbulb_Badge",
+        "x": 2386,
+        "y": 876,
+        "width": 342,
+        "height": 346,
+        "right": 2728,
+        "bottom": 1222,
+        "cx": 2557,
+        "cy": 1049
+      },
+      {
+        "id": "Diploma_Certificate_Card",
+        "x": 4276,
+        "y": 764,
+        "width": 544,
+        "height": 372,
+        "right": 4820,
+        "bottom": 1136,
+        "cx": 4548,
+        "cy": 950
+      },
+      {
+        "id": "Course_Achievement_Pill",
+        "x": 4288,
+        "y": 2016,
+        "width": 520,
+        "height": 248,
+        "right": 4808,
+        "bottom": 2264,
+        "cx": 4548,
+        "cy": 2140
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Course_Player_UI",
+        "layerB": "Hardcover_Books_Stack",
+        "overlapPct": 8.4,
+        "intersectedBox": {
+          "x": 2852,
+          "y": 1956,
+          "width": 274,
+          "height": 104
+        }
+      },
+      {
+        "layerA": "Course_Player_UI",
+        "layerB": "Academic_Graduation_Cap",
+        "overlapPct": 24.1,
+        "intersectedBox": {
+          "x": 2852,
+          "y": 1718,
+          "width": 164,
+          "height": 342
+        }
+      },
+      {
+        "layerA": "Course_Player_UI",
+        "layerB": "Course_Achievement_Pill",
+        "overlapPct": 6.1,
+        "intersectedBox": {
+          "x": 4288,
+          "y": 2016,
+          "width": 180,
+          "height": 44
+        }
+      },
+      {
+        "layerA": "Laptop_Aluminum_Base",
+        "layerB": "Hardcover_Books_Stack",
+        "overlapPct": 24.4,
+        "intersectedBox": {
+          "x": 2616,
+          "y": 2160,
+          "width": 510,
+          "height": 104
+        }
+      },
+      {
+        "layerA": "Laptop_Aluminum_Base",
+        "layerB": "Course_Achievement_Pill",
+        "overlapPct": 33.5,
+        "intersectedBox": {
+          "x": 4288,
+          "y": 2160,
+          "width": 416,
+          "height": 104
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BG_Backdrop",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in BG_Backdrop. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CopySpace_Editorial_Accents",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.34\") on <rect> in CopySpace_Editorial_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CopySpace_Editorial_Accents",
+        "elementTag": "rect",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.34\") on <rect> in CopySpace_Editorial_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Laptop_Course_Player",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_Laptop_Course_Player. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Course_Player_UI",
+        "elementTag": "circle",
+        "elementIndex": 6,
+        "message": "Banned live transparency (opacity=\"0.16\") on <circle> in Course_Player_UI. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Idea_Lightbulb_Badge",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.65\") on <circle> in Idea_Lightbulb_Badge. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Diploma_Certificate_Card",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.65\") on <rect> in Diploma_Certificate_Card. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Course_Achievement_Pill",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.65\") on <rect> in Course_Achievement_Pill. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Course_Player_UI",
+        "message": "Foreground layers \"Course_Player_UI\" and \"Academic_Graduation_Cap\" overlap by 24.1%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Laptop_Aluminum_Base",
+        "message": "Foreground layers \"Laptop_Aluminum_Base\" and \"Hardcover_Books_Stack\" overlap by 24.4%. Verify intentional layering."
+      },
+      {
+        "id": "hint_3",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Laptop_Aluminum_Base",
+        "message": "Foreground layers \"Laptop_Aluminum_Base\" and \"Course_Achievement_Pill\" overlap by 33.5%. Verify intentional layering."
+      }
+    ],
+    "summary": "8 critical blockers",
+    "checkedAt": 1796736441122,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 8,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 4,
+    "checkedLayerCount": 12,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 12 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"edu_bg_g\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FCF9F5\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#F7F1E7\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EFE5D6\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"edu_halo_g\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#F6E5C6\" stop-opacity=\"1\"/><stop offset=\"66%\" stop-color=\"#F4EBD9\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F7F1E7\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"edu_sh_Multiply\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#9A8E80\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#D8CFC4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"edu_alu_deck\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#CBD5E1\" stop-opacity=\"1\"/><stop offset=\"20%\" stop-color=\"#F8FAFC\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#E2E8F0\" stop-opacity=\"1\"/><stop offset=\"82%\" stop-color=\"#F8FAFC\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#94A3B8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"edu_vid_bg\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#2563EB\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#4F46E5\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#1E1B4B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"edu_play_gold\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FDE68A\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F59E0B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"edu_book_navy\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#334155\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#1E293B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0F172A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"edu_book_teal\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#2DD4BF\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#0D9488\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#115E59\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"edu_book_terra\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FB7185\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#E05A47\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#A83226\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"edu_pages_g\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFFDF8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E7DEC8\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"edu_cap_top\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#334155\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0F172A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"edu_gold_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FDE68A\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#F59E0B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B45309\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#edu_bg_g)\"/><circle cx=\"3660\" cy=\"1520\" r=\"1180\" fill=\"url(#edu_halo_g)\"/><path d=\"M2320,2380 C2160,1880 2300,1120 2780,760 C3280,380 4180,440 4680,860 C5120,1240 5080,2020 4680,2420 C4280,2820 2500,2780 2320,2380 Z\" fill=\"#EFE4D2\" opacity=\"0.58\"/><g id=\"CopySpace_Editorial_Accents\" data-name=\"CopySpace Editorial Accents\"><rect x=\"380\" y=\"2460\" width=\"132\" height=\"12\" rx=\"6\" fill=\"#D97706\" opacity=\"0.34\"/><rect x=\"536\" y=\"2460\" width=\"46\" height=\"12\" rx=\"6\" fill=\"#0D9488\" opacity=\"0.34\"/><g fill=\"#D6C6B0\"><circle cx=\"380\" cy=\"460\" r=\"7\"/><circle cx=\"440\" cy=\"460\" r=\"7\"/><circle cx=\"500\" cy=\"460\" r=\"7\"/><circle cx=\"560\" cy=\"460\" r=\"7\"/><circle cx=\"380\" cy=\"520\" r=\"7\"/><circle cx=\"440\" cy=\"520\" r=\"7\"/><circle cx=\"500\" cy=\"520\" r=\"7\"/><circle cx=\"560\" cy=\"520\" r=\"7\"/><circle cx=\"380\" cy=\"580\" r=\"7\"/><circle cx=\"440\" cy=\"580\" r=\"7\"/><circle cx=\"500\" cy=\"580\" r=\"7\"/><circle cx=\"560\" cy=\"580\" r=\"7\"/></g></g></g>\n<g id=\"Hero_Laptop_Course_Player\" data-name=\"Hero_Laptop_Course_Player\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3560\" data-vm-oy=\"1752\"><ellipse id=\"Edu_Floor_Sh_Multiply\" cx=\"3560\" cy=\"2368\" rx=\"1340\" ry=\"76\" fill=\"url(#edu_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><rect x=\"2800\" y=\"1060\" width=\"1720\" height=\"1100\" rx=\"42\" fill=\"#0F172A\" stroke=\"#0B1120\" stroke-width=\"6\"/><rect x=\"2852\" y=\"1112\" width=\"1616\" height=\"996\" rx=\"18\" fill=\"#F8FAFC\"/><circle cx=\"3660\" cy=\"1086\" r=\"8\" fill=\"#475569\"/><g id=\"Course_Player_UI\" data-name=\"Course Player UI\"><rect x=\"2852\" y=\"1112\" width=\"1616\" height=\"72\" fill=\"#1E293B\"/><circle cx=\"2904\" cy=\"1148\" r=\"13\" fill=\"#FB7185\"/><circle cx=\"2944\" cy=\"1148\" r=\"13\" fill=\"#FBBF24\"/><circle cx=\"2984\" cy=\"1148\" r=\"13\" fill=\"#34D399\"/><rect x=\"3110\" y=\"1136\" width=\"520\" height=\"24\" rx=\"12\" fill=\"#334155\"/><rect x=\"2904\" y=\"1224\" width=\"1064\" height=\"632\" rx=\"26\" fill=\"url(#edu_vid_bg)\"/><circle cx=\"3436\" cy=\"1516\" r=\"118\" fill=\"#FFFFFF\" opacity=\"0.16\"/><circle cx=\"3436\" cy=\"1516\" r=\"86\" fill=\"url(#edu_play_gold)\" stroke=\"#FFFFFF\" stroke-width=\"6\"/><polygon points=\"3416,1478 3478,1516 3416,1554\" fill=\"#0F172A\"/><rect x=\"2952\" y=\"1776\" width=\"968\" height=\"18\" rx=\"9\" fill=\"#334155\"/><rect x=\"2952\" y=\"1776\" width=\"612\" height=\"18\" rx=\"9\" fill=\"#38BDF8\"/><circle cx=\"3564\" cy=\"1785\" r=\"18\" fill=\"#FFFFFF\" stroke=\"#2563EB\" stroke-width=\"6\"/><rect x=\"2952\" y=\"1814\" width=\"168\" height=\"14\" rx=\"7\" fill=\"#94A3B8\"/><rect x=\"3804\" y=\"1814\" width=\"116\" height=\"14\" rx=\"7\" fill=\"#94A3B8\"/><rect x=\"3116\" y=\"1898\" width=\"460\" height=\"26\" rx=\"13\" fill=\"#0F172A\"/><rect x=\"3116\" y=\"1946\" width=\"320\" height=\"18\" rx=\"9\" fill=\"#94A3B8\"/><g fill=\"#F59E0B\" transform=\"translate(3116,1996)\"><circle cx=\"16\" cy=\"14\" r=\"14\"/><circle cx=\"56\" cy=\"14\" r=\"14\"/><circle cx=\"96\" cy=\"14\" r=\"14\"/><circle cx=\"136\" cy=\"14\" r=\"14\"/><circle cx=\"176\" cy=\"14\" r=\"14\" fill=\"#CBD5E1\"/></g><rect x=\"4008\" y=\"1224\" width=\"414\" height=\"836\" rx=\"24\" fill=\"#FFFFFF\" stroke=\"#E2E8F0\" stroke-width=\"4\"/><rect x=\"4042\" y=\"1264\" width=\"212\" height=\"24\" rx=\"12\" fill=\"#0F172A\"/><rect x=\"4042\" y=\"1322\" width=\"346\" height=\"122\" rx=\"18\" fill=\"#EFF6FF\" stroke=\"#BFDBFE\" stroke-width=\"3.5\"/><circle cx=\"4096\" cy=\"1383\" r=\"28\" fill=\"#2563EB\"/><polyline points=\"4084,1383 4093,1392 4110,1374\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"4144\" y=\"1360\" width=\"210\" height=\"18\" rx=\"9\" fill=\"#1E293B\"/><rect x=\"4144\" y=\"1392\" width=\"142\" height=\"14\" rx=\"7\" fill=\"#64748B\"/><rect x=\"4042\" y=\"1474\" width=\"346\" height=\"122\" rx=\"18\" fill=\"#F8FAFC\" stroke=\"#E2E8F0\" stroke-width=\"3.5\"/><circle cx=\"4096\" cy=\"1535\" r=\"28\" fill=\"#0D9488\"/><polyline points=\"4084,1535 4093,1544 4110,1526\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"4144\" y=\"1512\" width=\"198\" height=\"18\" rx=\"9\" fill=\"#1E293B\"/><rect x=\"4144\" y=\"1544\" width=\"128\" height=\"14\" rx=\"7\" fill=\"#94A3B8\"/><rect x=\"4042\" y=\"1626\" width=\"346\" height=\"122\" rx=\"18\" fill=\"#F8FAFC\" stroke=\"#E2E8F0\" stroke-width=\"3.5\"/><circle cx=\"4096\" cy=\"1687\" r=\"28\" fill=\"#F59E0B\"/><polygon points=\"4090,1675 4110,1687 4090,1699\" fill=\"#FFFFFF\"/><rect x=\"4144\" y=\"1664\" width=\"206\" height=\"18\" rx=\"9\" fill=\"#1E293B\"/><rect x=\"4144\" y=\"1696\" width=\"152\" height=\"14\" rx=\"7\" fill=\"#94A3B8\"/><rect x=\"4042\" y=\"1778\" width=\"346\" height=\"122\" rx=\"18\" fill=\"#F8FAFC\" stroke=\"#E2E8F0\" stroke-width=\"3.5\"/><circle cx=\"4096\" cy=\"1839\" r=\"28\" fill=\"#E2E8F0\"/><rect x=\"4144\" y=\"1816\" width=\"184\" height=\"18\" rx=\"9\" fill=\"#94A3B8\"/><rect x=\"4144\" y=\"1848\" width=\"118\" height=\"14\" rx=\"7\" fill=\"#CBD5E1\"/></g><g id=\"Laptop_Aluminum_Base\" data-name=\"Laptop Aluminum Base\"><path d=\"M2616,2160 L4704,2160 L4704,2208 C4704,2242 4660,2264 4600,2264 L2720,2264 C2660,2264 2616,2242 2616,2208 Z\" fill=\"url(#edu_alu_deck)\" stroke=\"#1E293B\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M3490,2160 L3830,2160 L3812,2192 C3804,2204 3792,2208 3778,2208 L3542,2208 C3528,2208 3516,2204 3508,2192 Z\" fill=\"#94A3B8\" stroke=\"#1E293B\" stroke-width=\"4\" stroke-linejoin=\"round\"/><line x1=\"2644\" y1=\"2212\" x2=\"4676\" y2=\"2212\" stroke=\"#94A3B8\" stroke-width=\"3.5\"/></g></g><g id=\"Prop_Textbooks_And_Grad_Cap\" data-name=\"Prop_Textbooks_And_Grad_Cap\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2700\" data-vm-oy=\"2037\"><g id=\"Hardcover_Books_Stack\" data-name=\"Hardcover Books Stack\"><path d=\"M2336,2206 L3108,2206 L3108,2356 L2336,2356 C2298,2356 2274,2322 2274,2281 C2274,2240 2298,2206 2336,2206 Z\" fill=\"url(#edu_book_navy)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><rect x=\"2342\" y=\"2224\" width=\"744\" height=\"114\" rx=\"10\" fill=\"url(#edu_pages_g)\" stroke=\"#0F172A\" stroke-width=\"4\"/><g stroke=\"#CBD5E1\" stroke-width=\"3\"><line x1=\"2368\" y1=\"2254\" x2=\"3068\" y2=\"2254\"/><line x1=\"2368\" y1=\"2281\" x2=\"3068\" y2=\"2281\"/><line x1=\"2368\" y1=\"2308\" x2=\"3068\" y2=\"2308\"/></g><rect x=\"2330\" y=\"2206\" width=\"782\" height=\"22\" rx=\"8\" fill=\"#1E293B\" stroke=\"#0F172A\" stroke-width=\"4\"/><rect x=\"2330\" y=\"2334\" width=\"782\" height=\"22\" rx=\"8\" fill=\"#0F172A\" stroke=\"#0F172A\" stroke-width=\"4\"/><path d=\"M2380,2076 L3074,2076 C3106,2076 3126,2106 3126,2141 C3126,2176 3106,2206 3074,2206 L2380,2206 Z\" fill=\"url(#edu_book_teal)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><rect x=\"2402\" y=\"2094\" width=\"664\" height=\"94\" rx=\"8\" fill=\"url(#edu_pages_g)\" stroke=\"#0F172A\" stroke-width=\"4\"/><g stroke=\"#CBD5E1\" stroke-width=\"3\"><line x1=\"2424\" y1=\"2124\" x2=\"3044\" y2=\"2124\"/><line x1=\"2424\" y1=\"2156\" x2=\"3044\" y2=\"2156\"/></g><rect x=\"2374\" y=\"2076\" width=\"706\" height=\"20\" rx=\"8\" fill=\"#0D9488\" stroke=\"#0F172A\" stroke-width=\"4\"/><rect x=\"2374\" y=\"2186\" width=\"706\" height=\"20\" rx=\"8\" fill=\"#115E59\" stroke=\"#0F172A\" stroke-width=\"4\"/><path d=\"M2416,1956 L3054,1956 L3054,2076 L2416,2076 C2382,2076 2362,2048 2362,2016 C2362,1984 2382,1956 2416,1956 Z\" fill=\"url(#edu_book_terra)\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><rect x=\"2422\" y=\"1974\" width=\"610\" height=\"84\" rx=\"8\" fill=\"url(#edu_pages_g)\" stroke=\"#0F172A\" stroke-width=\"4\"/><line x1=\"2444\" y1=\"2002\" x2=\"3012\" y2=\"2002\" stroke=\"#CBD5E1\" stroke-width=\"3\"/><line x1=\"2444\" y1=\"2030\" x2=\"3012\" y2=\"2030\" stroke=\"#CBD5E1\" stroke-width=\"3\"/><rect x=\"2412\" y=\"1956\" width=\"646\" height=\"20\" rx=\"8\" fill=\"#E05A47\" stroke=\"#0F172A\" stroke-width=\"4\"/><rect x=\"2412\" y=\"2056\" width=\"646\" height=\"20\" rx=\"8\" fill=\"#A83226\" stroke=\"#0F172A\" stroke-width=\"4\"/><polygon points=\"2496,2056 2536,2056 2536,2142 2516,2122 2496,2142\" fill=\"#E05A47\" stroke=\"#0F172A\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/></g><g id=\"Academic_Graduation_Cap\" data-name=\"Academic Graduation Cap\"><path d=\"M2540,1852 L2860,1852 L2874,1942 C2806,1968 2594,1968 2526,1942 Z\" fill=\"#1E293B\" stroke=\"#0F172A\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M2532,1922 C2598,1944 2802,1944 2868,1922\" fill=\"none\" stroke=\"#F59E0B\" stroke-width=\"7\" stroke-linecap=\"round\"/><polygon points=\"2700,1718 3016,1824 2700,1918 2384,1824\" fill=\"url(#edu_cap_top)\" stroke=\"#0F172A\" stroke-width=\"6\" stroke-linejoin=\"round\"/><polygon points=\"2384,1824 2700,1918 2700,1936 2384,1842\" fill=\"#0F172A\" stroke=\"#0F172A\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"3016,1824 2700,1918 2700,1936 3016,1842\" fill=\"#334155\" stroke=\"#0F172A\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M2700,1818 C2792,1824 2888,1840 2936,1872 L2946,1988\" fill=\"none\" stroke=\"#F59E0B\" stroke-width=\"10\" stroke-linecap=\"round\"/><circle cx=\"2700\" cy=\"1818\" r=\"16\" fill=\"url(#edu_gold_g)\" stroke=\"#0F172A\" stroke-width=\"4\"/><circle cx=\"2946\" cy=\"1992\" r=\"14\" fill=\"url(#edu_gold_g)\" stroke=\"#0F172A\" stroke-width=\"4\"/><path d=\"M2932,2004 L2960,2004 L2974,2078 C2956,2088 2936,2088 2918,2078 Z\" fill=\"url(#edu_gold_g)\" stroke=\"#0F172A\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/></g></g><g id=\"FG_Floating_EdTech_Badges\" data-name=\"FG_Floating_EdTech_Badges\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3603\" data-vm-oy=\"1514\"><g id=\"Idea_Lightbulb_Badge\" transform=\"translate(2550,1040)\" data-name=\"Idea Lightbulb Badge\"><circle cx=\"14\" cy=\"18\" r=\"164\" fill=\"#E6DAC8\" opacity=\"0.65\"/><circle cx=\"0\" cy=\"0\" r=\"164\" fill=\"#FFFFFF\" stroke=\"#E7DEC8\" stroke-width=\"5\"/><circle cx=\"0\" cy=\"-16\" r=\"68\" fill=\"url(#edu_gold_g)\" stroke=\"#0F172A\" stroke-width=\"5\"/><path d=\"M-32,36 L32,36 L26,64 L-26,64 Z\" fill=\"#FDE68A\" stroke=\"#0F172A\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><rect x=\"-26\" y=\"64\" width=\"52\" height=\"24\" rx=\"8\" fill=\"#475569\" stroke=\"#0F172A\" stroke-width=\"4.5\"/><rect x=\"-18\" y=\"88\" width=\"36\" height=\"14\" rx=\"7\" fill=\"#1E293B\"/><path d=\"M-18,-26 C-18,-44 0,-54 14,-46\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"7\" stroke-linecap=\"round\"/><g stroke=\"#F59E0B\" stroke-width=\"8\" stroke-linecap=\"round\"><line x1=\"0\" y1=\"-122\" x2=\"0\" y2=\"-100\"/><line x1=\"-102\" y1=\"-16\" x2=\"-82\" y2=\"-16\"/><line x1=\"82\" y1=\"-16\" x2=\"102\" y2=\"-16\"/><line x1=\"-74\" y1=\"-88\" x2=\"-60\" y2=\"-74\"/><line x1=\"74\" y1=\"-88\" x2=\"60\" y2=\"-74\"/></g></g><g id=\"Diploma_Certificate_Card\" transform=\"translate(4540,940)\" data-name=\"Diploma Certificate Card\"><rect x=\"-264\" y=\"-176\" width=\"528\" height=\"352\" rx=\"34\" fill=\"#E6DAC8\" opacity=\"0.65\" transform=\"translate(16,20)\"/><rect x=\"-264\" y=\"-176\" width=\"528\" height=\"352\" rx=\"34\" fill=\"#FFFFFF\" stroke=\"#0F172A\" stroke-width=\"5.5\"/><rect x=\"-234\" y=\"-146\" width=\"468\" height=\"292\" rx=\"20\" fill=\"#FCF9F5\" stroke=\"#E5B94E\" stroke-width=\"4\"/><rect x=\"-182\" y=\"-92\" width=\"236\" height=\"24\" rx=\"12\" fill=\"#0F172A\"/><rect x=\"-182\" y=\"-44\" width=\"184\" height=\"16\" rx=\"8\" fill=\"#64748B\"/><rect x=\"-182\" y=\"-6\" width=\"212\" height=\"16\" rx=\"8\" fill=\"#94A3B8\"/><rect x=\"-182\" y=\"48\" width=\"128\" height=\"14\" rx=\"7\" fill=\"#CBD5E1\"/><polygon points=\"104,48 134,48 134,142 119,122 104,142\" fill=\"#E05A47\" stroke=\"#0F172A\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><polygon points=\"134,48 164,48 164,142 149,122 134,142\" fill=\"#C83E2B\" stroke=\"#0F172A\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><circle cx=\"134\" cy=\"18\" r=\"56\" fill=\"url(#edu_gold_g)\" stroke=\"#0F172A\" stroke-width=\"4.5\"/><circle cx=\"134\" cy=\"18\" r=\"38\" fill=\"#FFFBEB\" stroke=\"#B45309\" stroke-width=\"3.5\"/><polyline points=\"116,18 128,30 152,6\" fill=\"none\" stroke=\"#0F172A\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"Course_Achievement_Pill\" transform=\"translate(4540,2130)\" data-name=\"Course Achievement Pill\"><rect x=\"-252\" y=\"-114\" width=\"504\" height=\"228\" rx=\"40\" fill=\"#E6DAC8\" opacity=\"0.65\" transform=\"translate(16,20)\"/><rect x=\"-252\" y=\"-114\" width=\"504\" height=\"228\" rx=\"40\" fill=\"#FFFFFF\" stroke=\"#E7DEC8\" stroke-width=\"4.5\"/><rect x=\"-208\" y=\"-68\" width=\"126\" height=\"136\" rx=\"28\" fill=\"#FEF3C7\"/><path d=\"M-174,-34 L-116,-34 L-124,10 C-128,28 -162,28 -166,10 Z\" fill=\"url(#edu_gold_g)\" stroke=\"#0F172A\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><path d=\"M-172,-22 C-190,-22 -190,4 -168,4 M-118,-22 C-100,-22 -100,4 -122,4\" fill=\"none\" stroke=\"#B45309\" stroke-width=\"5.5\" stroke-linecap=\"round\"/><rect x=\"-152\" y=\"24\" width=\"14\" height=\"22\" fill=\"#B45309\"/><rect x=\"-172\" y=\"42\" width=\"54\" height=\"14\" rx=\"6\" fill=\"#0F172A\"/><rect x=\"-48\" y=\"-48\" width=\"234\" height=\"24\" rx=\"12\" fill=\"#0F172A\"/><rect x=\"-48\" y=\"-6\" width=\"166\" height=\"16\" rx=\"8\" fill=\"#94A3B8\"/><rect x=\"-48\" y=\"34\" width=\"234\" height=\"22\" rx=\"11\" fill=\"#E2E8F0\"/><rect x=\"-48\" y=\"34\" width=\"194\" height=\"22\" rx=\"11\" fill=\"#0D9488\"/></g></g></svg>",
+  "totalSvgChars": 16037,
+  "svgTruncated": false
+}

@@ -1,0 +1,927 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:47:14.428Z",
+  "project": {
+    "id": "doc_mx8vcaw8_odas",
+    "name": "SciFi_HUD_Futuristic_Interface_Elements_Kit",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#060D1A",
+    "isPattern": false,
+    "updatedAt": 1796381996699,
+    "updatedAtIso": "2026-12-04T10:59:56.699Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 15,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Row1_Circular_HUD_Modules",
+        "name": "Hero_Row1_Circular_HUD_Modules",
+        "childCount": 3
+      },
+      {
+        "id": "Hero_Row2_Telemetry_Panels",
+        "name": "Hero_Row2_Telemetry_Panels",
+        "childCount": 2
+      },
+      {
+        "id": "Hero_Row3_Controls_And_Dials",
+        "name": "Hero_Row3_Controls_And_Dials",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#22D3EE",
+      "#38BDF8",
+      "#F59E0B",
+      "#FDE047",
+      "#FFFFFF",
+      "#67E8F9",
+      "#3B82F6",
+      "#1E4073"
+    ],
+    "svgCharLength": 13634
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#060D1A"
+  },
+  "layerCount": 15,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "HUD_Technical_Backdrop_Grid"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#112545",
+        "#0E1D36",
+        "#081122",
+        "#040812"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "HUD_Technical_Backdrop_Grid",
+      "name": "HUD Technical Backdrop Grid",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#112545"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Hero_Row1_Circular_HUD_Modules",
+      "name": "Hero_Row1_Circular_HUD_Modules",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "HUD_01_Tactical_Targeting_Reticle",
+        "HUD_02_Circular_Telemetry_Gauge",
+        "HUD_03_Hex_Biometric_Scanner"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2615.5,
+        "originY": 860
+      },
+      "colors": [
+        "#1E3F70",
+        "#22D3EE",
+        "#38BDF8",
+        "#0EA5E9",
+        "#F59E0B",
+        "#67E8F9",
+        "#FDE047",
+        "#FFFFFF",
+        "#1B3A66",
+        "#0F264A",
+        "#3B82F6",
+        "#08152B",
+        "#1E4073",
+        "#E0F7FA",
+        "#1D4478",
+        "#082F49",
+        "#000000"
+      ],
+      "elementCount": 41
+    },
+    {
+      "id": "HUD_01_Tactical_Targeting_Reticle",
+      "name": "HUD 01 Tactical Targeting Reticle",
+      "parentId": "Hero_Row1_Circular_HUD_Modules",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 1050,
+        "y": 860,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E3F70",
+        "#22D3EE",
+        "#38BDF8",
+        "#0EA5E9",
+        "#F59E0B",
+        "#67E8F9",
+        "#FDE047",
+        "#FFFFFF",
+        "#082F49",
+        "#000000"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "HUD_02_Circular_Telemetry_Gauge",
+      "name": "HUD 02 Circular Telemetry Gauge",
+      "parentId": "Hero_Row1_Circular_HUD_Modules",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2667,
+        "y": 860,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1B3A66",
+        "#0F264A",
+        "#22D3EE",
+        "#3B82F6",
+        "#38BDF8",
+        "#F59E0B",
+        "#08152B",
+        "#1E4073",
+        "#E0F7FA",
+        "#67E8F9",
+        "#0EA5E9",
+        "#082F49",
+        "#000000"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "HUD_03_Hex_Biometric_Scanner",
+      "name": "HUD 03 Hex Biometric Scanner",
+      "parentId": "Hero_Row1_Circular_HUD_Modules",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4284,
+        "y": 860,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E4073",
+        "#08152B",
+        "#22D3EE",
+        "#3B82F6",
+        "#67E8F9",
+        "#1D4478",
+        "#F59E0B",
+        "#FFFFFF",
+        "#FDE047",
+        "#0EA5E9",
+        "#082F49",
+        "#000000"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Hero_Row2_Telemetry_Panels",
+      "name": "Hero_Row2_Telemetry_Panels",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "HUD_04_Oscilloscope_Waveform_Panel",
+        "HUD_05_Modular_Bar_Spectrum_Panel"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1885
+      },
+      "colors": [
+        "#22D3EE",
+        "#67E8F9",
+        "#17345E",
+        "#3B82F6",
+        "#FFFFFF",
+        "#FDE047",
+        "#F59E0B",
+        "#38BDF8",
+        "#132B52",
+        "#0B1B36",
+        "#1E4073",
+        "#0E2242",
+        "#081429",
+        "#0284C7",
+        "#D97706"
+      ],
+      "elementCount": 36
+    },
+    {
+      "id": "HUD_04_Oscilloscope_Waveform_Panel",
+      "name": "HUD 04 Oscilloscope Waveform Panel",
+      "parentId": "Hero_Row2_Telemetry_Panels",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#22D3EE",
+        "#67E8F9",
+        "#17345E",
+        "#3B82F6",
+        "#FFFFFF",
+        "#FDE047",
+        "#F59E0B",
+        "#0E2242",
+        "#081429"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "HUD_05_Modular_Bar_Spectrum_Panel",
+      "name": "HUD 05 Modular Bar Spectrum Panel",
+      "parentId": "Hero_Row2_Telemetry_Panels",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "HUD_Equalizer_Columns",
+        "HUD_Right_Status_Meters"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#3B82F6",
+        "#38BDF8",
+        "#132B52",
+        "#22D3EE",
+        "#F59E0B",
+        "#0B1B36",
+        "#1E4073",
+        "#67E8F9",
+        "#FDE047",
+        "#0E2242",
+        "#081429",
+        "#0284C7",
+        "#D97706"
+      ],
+      "elementCount": 23
+    },
+    {
+      "id": "HUD_Equalizer_Columns",
+      "name": "HUD Equalizer Columns",
+      "parentId": "HUD_05_Modular_Bar_Spectrum_Panel",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0284C7",
+        "#22D3EE",
+        "#D97706",
+        "#FDE047"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "HUD_Right_Status_Meters",
+      "name": "HUD Right Status Meters",
+      "parentId": "HUD_05_Modular_Bar_Spectrum_Panel",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#132B52",
+        "#22D3EE",
+        "#3B82F6",
+        "#F59E0B",
+        "#0B1B36",
+        "#1E4073",
+        "#67E8F9",
+        "#FDE047"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Hero_Row3_Controls_And_Dials",
+      "name": "Hero_Row3_Controls_And_Dials",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "HUD_06_Horizontal_Compass_Ruler",
+        "HUD_07_Callout_Target_Frame",
+        "HUD_08_Triple_Mini_Radial_Dials"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 2560
+      },
+      "colors": [
+        "#1E4073",
+        "#22D3EE",
+        "#38BDF8",
+        "#F59E0B",
+        "#FDE047",
+        "#FFFFFF",
+        "#1E4B8A",
+        "#132B52",
+        "#3B82F6",
+        "#60A5FA",
+        "#0E2242",
+        "#081429"
+      ],
+      "elementCount": 35
+    },
+    {
+      "id": "HUD_06_Horizontal_Compass_Ruler",
+      "name": "HUD 06 Horizontal Compass Ruler",
+      "parentId": "Hero_Row3_Controls_And_Dials",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E4073",
+        "#22D3EE",
+        "#38BDF8",
+        "#F59E0B",
+        "#FDE047",
+        "#0E2242",
+        "#081429"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "HUD_07_Callout_Target_Frame",
+      "name": "HUD 07 Callout Target Frame",
+      "parentId": "Hero_Row3_Controls_And_Dials",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#22D3EE",
+        "#FDE047",
+        "#FFFFFF",
+        "#38BDF8",
+        "#1E4B8A",
+        "#F59E0B",
+        "#0E2242",
+        "#081429"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "HUD_08_Triple_Mini_Radial_Dials",
+      "name": "HUD 08 Triple Mini Radial Dials",
+      "parentId": "Hero_Row3_Controls_And_Dials",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E4073",
+        "#132B52",
+        "#22D3EE",
+        "#38BDF8",
+        "#FFFFFF",
+        "#3B82F6",
+        "#60A5FA",
+        "#F59E0B",
+        "#FDE047",
+        "#0E2242",
+        "#081429"
+      ],
+      "elementCount": 13
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "HUD_Technical_Backdrop_Grid",
+      "name": "HUD Technical Backdrop Grid",
+      "x": 200,
+      "y": 180,
+      "width": 4934,
+      "height": 2640,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row1_Circular_HUD_Modules",
+      "name": "Hero_Row1_Circular_HUD_Modules",
+      "x": 505,
+      "y": 315,
+      "width": 4221,
+      "height": 1090,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "HUD_01_Tactical_Targeting_Reticle",
+      "name": "HUD 01 Tactical Targeting Reticle",
+      "x": 505,
+      "y": 315,
+      "width": 1090,
+      "height": 1090,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "HUD_02_Circular_Telemetry_Gauge",
+      "name": "HUD 02 Circular Telemetry Gauge",
+      "x": 2152,
+      "y": 345,
+      "width": 1030,
+      "height": 1030,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "HUD_03_Hex_Biometric_Scanner",
+      "name": "HUD 03 Hex Biometric Scanner",
+      "x": 3842,
+      "y": 350,
+      "width": 884,
+      "height": 1020,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row2_Telemetry_Panels",
+      "name": "Hero_Row2_Telemetry_Panels",
+      "x": 340,
+      "y": 1570,
+      "width": 4654,
+      "height": 630,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "HUD_04_Oscilloscope_Waveform_Panel",
+      "name": "HUD 04 Oscilloscope Waveform Panel",
+      "x": 340,
+      "y": 1570,
+      "width": 2210,
+      "height": 630,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "HUD_05_Modular_Bar_Spectrum_Panel",
+      "name": "HUD 05 Modular Bar Spectrum Panel",
+      "x": 2784,
+      "y": 1570,
+      "width": 2210,
+      "height": 630,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "HUD_Equalizer_Columns",
+      "name": "HUD Equalizer Columns",
+      "x": 2900,
+      "y": 1665,
+      "width": 1099,
+      "height": 450,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "HUD_Right_Status_Meters",
+      "name": "HUD Right Status Meters",
+      "x": 4110,
+      "y": 1690,
+      "width": 760,
+      "height": 416,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row3_Controls_And_Dials",
+      "name": "Hero_Row3_Controls_And_Dials",
+      "x": 340,
+      "y": 2360,
+      "width": 4654,
+      "height": 400,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "HUD_06_Horizontal_Compass_Ruler",
+      "name": "HUD 06 Horizontal Compass Ruler",
+      "x": 340,
+      "y": 2360,
+      "width": 1520,
+      "height": 400,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "HUD_07_Callout_Target_Frame",
+      "name": "HUD 07 Callout Target Frame",
+      "x": 2014,
+      "y": 2360,
+      "width": 1306,
+      "height": 400,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "HUD_08_Triple_Mini_Radial_Dials",
+      "name": "HUD 08 Triple Mini Radial Dials",
+      "x": 3474,
+      "y": 2360,
+      "width": 1520,
+      "height": 400,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "HUD_Technical_Backdrop_Grid",
+        "x": 200,
+        "y": 180,
+        "width": 4934,
+        "height": 2640,
+        "right": 5134,
+        "bottom": 2820,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Row1_Circular_HUD_Modules",
+        "x": 505,
+        "y": 315,
+        "width": 4221,
+        "height": 1090,
+        "right": 4726,
+        "bottom": 1405,
+        "cx": 2616,
+        "cy": 860
+      },
+      {
+        "id": "HUD_01_Tactical_Targeting_Reticle",
+        "x": 505,
+        "y": 315,
+        "width": 1090,
+        "height": 1090,
+        "right": 1595,
+        "bottom": 1405,
+        "cx": 1050,
+        "cy": 860
+      },
+      {
+        "id": "HUD_02_Circular_Telemetry_Gauge",
+        "x": 2152,
+        "y": 345,
+        "width": 1030,
+        "height": 1030,
+        "right": 3182,
+        "bottom": 1375,
+        "cx": 2667,
+        "cy": 860
+      },
+      {
+        "id": "HUD_03_Hex_Biometric_Scanner",
+        "x": 3842,
+        "y": 350,
+        "width": 884,
+        "height": 1020,
+        "right": 4726,
+        "bottom": 1370,
+        "cx": 4284,
+        "cy": 860
+      },
+      {
+        "id": "Hero_Row2_Telemetry_Panels",
+        "x": 340,
+        "y": 1570,
+        "width": 4654,
+        "height": 630,
+        "right": 4994,
+        "bottom": 2200,
+        "cx": 2667,
+        "cy": 1885
+      },
+      {
+        "id": "HUD_04_Oscilloscope_Waveform_Panel",
+        "x": 340,
+        "y": 1570,
+        "width": 2210,
+        "height": 630,
+        "right": 2550,
+        "bottom": 2200,
+        "cx": 1445,
+        "cy": 1885
+      },
+      {
+        "id": "HUD_05_Modular_Bar_Spectrum_Panel",
+        "x": 2784,
+        "y": 1570,
+        "width": 2210,
+        "height": 630,
+        "right": 4994,
+        "bottom": 2200,
+        "cx": 3889,
+        "cy": 1885
+      },
+      {
+        "id": "HUD_Equalizer_Columns",
+        "x": 2900,
+        "y": 1665,
+        "width": 1099,
+        "height": 450,
+        "right": 3999,
+        "bottom": 2115,
+        "cx": 3450,
+        "cy": 1890
+      },
+      {
+        "id": "HUD_Right_Status_Meters",
+        "x": 4110,
+        "y": 1690,
+        "width": 760,
+        "height": 416,
+        "right": 4870,
+        "bottom": 2106,
+        "cx": 4490,
+        "cy": 1898
+      },
+      {
+        "id": "Hero_Row3_Controls_And_Dials",
+        "x": 340,
+        "y": 2360,
+        "width": 4654,
+        "height": 400,
+        "right": 4994,
+        "bottom": 2760,
+        "cx": 2667,
+        "cy": 2560
+      },
+      {
+        "id": "HUD_06_Horizontal_Compass_Ruler",
+        "x": 340,
+        "y": 2360,
+        "width": 1520,
+        "height": 400,
+        "right": 1860,
+        "bottom": 2760,
+        "cx": 1100,
+        "cy": 2560
+      },
+      {
+        "id": "HUD_07_Callout_Target_Frame",
+        "x": 2014,
+        "y": 2360,
+        "width": 1306,
+        "height": 400,
+        "right": 3320,
+        "bottom": 2760,
+        "cx": 2667,
+        "cy": 2560
+      },
+      {
+        "id": "HUD_08_Triple_Mini_Radial_Dials",
+        "x": 3474,
+        "y": 2360,
+        "width": 1520,
+        "height": 400,
+        "right": 4994,
+        "bottom": 2760,
+        "cx": 4234,
+        "cy": 2560
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "HUD_01_Tactical_Targeting_Reticle",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in HUD_01_Tactical_Targeting_Reticle. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "HUD_02_Circular_Telemetry_Gauge",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in HUD_02_Circular_Telemetry_Gauge. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "HUD_03_Hex_Biometric_Scanner",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in HUD_03_Hex_Biometric_Scanner. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "3 critical blockers",
+    "checkedAt": 1796734034408,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 3,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 5,
+    "checkedLayerCount": 15,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 15 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"hud_bg_g\" cx=\"2667\" cy=\"1500\" r=\"3200\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#0E1D36\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#081122\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#040812\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"hud_cyan_glow_Screen\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#67E8F9\" stop-opacity=\"1\"/><stop offset=\"35%\" stop-color=\"#0EA5E9\" stop-opacity=\"1\"/><stop offset=\"72%\" stop-color=\"#082F49\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"hud_panel_fill\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#0E2242\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#081429\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"hud_bar_cyan\" x1=\"0%\" y1=\"100%\" x2=\"0%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#0284C7\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#22D3EE\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"hud_bar_amber\" x1=\"0%\" y1=\"100%\" x2=\"0%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#D97706\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FDE047\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#hud_bg_g)\"/><g id=\"HUD_Technical_Backdrop_Grid\" fill=\"none\" stroke=\"#112545\" stroke-width=\"2\" data-name=\"HUD Technical Backdrop Grid\"><line x1=\"200\" y1=\"500\" x2=\"5134\" y2=\"500\"/><line x1=\"200\" y1=\"1000\" x2=\"5134\" y2=\"1000\"/><line x1=\"200\" y1=\"1500\" x2=\"5134\" y2=\"1500\"/><line x1=\"200\" y1=\"2000\" x2=\"5134\" y2=\"2000\"/><line x1=\"200\" y1=\"2500\" x2=\"5134\" y2=\"2500\"/><line x1=\"1067\" y1=\"180\" x2=\"1067\" y2=\"2820\"/><line x1=\"1867\" y1=\"180\" x2=\"1867\" y2=\"2820\"/><line x1=\"2667\" y1=\"180\" x2=\"2667\" y2=\"2820\"/><line x1=\"3467\" y1=\"180\" x2=\"3467\" y2=\"2820\"/><line x1=\"4267\" y1=\"180\" x2=\"4267\" y2=\"2820\"/></g></g>\n<g id=\"Hero_Row1_Circular_HUD_Modules\" data-name=\"Hero_Row1_Circular_HUD_Modules\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2615.5\" data-vm-oy=\"860\"><g id=\"HUD_01_Tactical_Targeting_Reticle\" transform=\"translate(1050,860)\" data-name=\"HUD 01 Tactical Targeting Reticle\"><circle id=\"Reticle_Core_Glow_Screen\" cx=\"0\" cy=\"0\" r=\"220\" fill=\"url(#hud_cyan_glow_Screen)\" style=\"mix-blend-mode: screen\"/><circle cx=\"0\" cy=\"0\" r=\"520\" fill=\"none\" stroke=\"#1E3F70\" stroke-width=\"4\"/><circle cx=\"0\" cy=\"0\" r=\"475\" fill=\"none\" stroke=\"#22D3EE\" stroke-width=\"5\" stroke-dasharray=\"18 22\"/><path d=\"M-390,-240 A458,458 0 0,1 -240,-390 M240,-390 A458,458 0 0,1 390,-240 M390,240 A458,458 0 0,1 240,390 M-240,390 A458,458 0 0,1 -390,240\" fill=\"none\" stroke=\"#38BDF8\" stroke-width=\"18\" stroke-linecap=\"butt\"/><circle cx=\"0\" cy=\"0\" r=\"360\" fill=\"none\" stroke=\"#0EA5E9\" stroke-width=\"4\" stroke-dasharray=\"90 36\"/><path d=\"M-210,-252 A328,328 0 0,1 210,-252\" fill=\"none\" stroke=\"#F59E0B\" stroke-width=\"12\"/><circle cx=\"0\" cy=\"0\" r=\"240\" fill=\"none\" stroke=\"#67E8F9\" stroke-width=\"5\" stroke-dasharray=\"6 14\"/><circle cx=\"0\" cy=\"0\" r=\"145\" fill=\"none\" stroke=\"#38BDF8\" stroke-width=\"4\"/><g stroke=\"#22D3EE\" stroke-width=\"5\" stroke-linecap=\"round\"><line x1=\"-545\" y1=\"0\" x2=\"-175\" y2=\"0\"/><line x1=\"175\" y1=\"0\" x2=\"545\" y2=\"0\"/><line x1=\"0\" y1=\"-545\" x2=\"0\" y2=\"-175\"/><line x1=\"0\" y1=\"175\" x2=\"0\" y2=\"545\"/></g><polygon points=\"0,-68 58,0 0,68 -58,0\" fill=\"none\" stroke=\"#FDE047\" stroke-width=\"5\"/><circle cx=\"0\" cy=\"0\" r=\"16\" fill=\"#FFFFFF\"/></g><g id=\"HUD_02_Circular_Telemetry_Gauge\" transform=\"translate(2667,860)\" data-name=\"HUD 02 Circular Telemetry Gauge\"><circle id=\"Gauge_Core_Glow_Screen\" cx=\"0\" cy=\"0\" r=\"210\" fill=\"url(#hud_cyan_glow_Screen)\" style=\"mix-blend-mode: screen\"/><circle cx=\"0\" cy=\"0\" r=\"515\" fill=\"none\" stroke=\"#1B3A66\" stroke-width=\"6\"/><circle cx=\"0\" cy=\"0\" r=\"468\" fill=\"none\" stroke=\"#0F264A\" stroke-width=\"42\"/><path d=\"M0,-468 A468,468 0 1,1 -426,194\" fill=\"none\" stroke=\"#22D3EE\" stroke-width=\"42\" stroke-linecap=\"butt\"/><path d=\"M0,-468 A468,468 0 0,1 468,0\" fill=\"none\" stroke=\"#3B82F6\" stroke-width=\"14\"/><circle cx=\"0\" cy=\"0\" r=\"390\" fill=\"none\" stroke=\"#38BDF8\" stroke-width=\"4\" stroke-dasharray=\"12 16\"/><path d=\"M-310,-180 A358,358 0 0,1 310,-180\" fill=\"none\" stroke=\"#F59E0B\" stroke-width=\"16\" stroke-dasharray=\"48 16\"/><circle cx=\"0\" cy=\"0\" r=\"290\" fill=\"#08152B\" stroke=\"#22D3EE\" stroke-width=\"5\"/><circle cx=\"0\" cy=\"0\" r=\"240\" fill=\"none\" stroke=\"#1E4073\" stroke-width=\"4\" stroke-dasharray=\"30 18\"/><rect x=\"-120\" y=\"-42\" width=\"240\" height=\"28\" rx=\"14\" fill=\"#E0F7FA\"/><rect x=\"-85\" y=\"16\" width=\"170\" height=\"16\" rx=\"8\" fill=\"#38BDF8\"/><rect x=\"-55\" y=\"54\" width=\"110\" height=\"14\" rx=\"7\" fill=\"#F59E0B\"/></g><g id=\"HUD_03_Hex_Biometric_Scanner\" transform=\"translate(4284,860)\" data-name=\"HUD 03 Hex Biometric Scanner\"><circle id=\"Hex_Core_Glow_Screen\" cx=\"0\" cy=\"0\" r=\"215\" fill=\"url(#hud_cyan_glow_Screen)\" style=\"mix-blend-mode: screen\"/><polygon points=\"0,-510 442,-255 442,255 0,510 -442,255 -442,-255\" fill=\"none\" stroke=\"#1E4073\" stroke-width=\"6\"/><polygon points=\"0,-450 390,-225 390,225 0,450 -390,225 -390,-225\" fill=\"#08152B\" stroke=\"#22D3EE\" stroke-width=\"8\"/><polygon points=\"0,-345 298,-172 298,172 0,345 -298,172 -298,-172\" fill=\"none\" stroke=\"#3B82F6\" stroke-width=\"5\" stroke-dasharray=\"60 22\"/><polygon points=\"0,-230 199,-115 199,115 0,230 -199,115 -199,-115\" fill=\"none\" stroke=\"#67E8F9\" stroke-width=\"4\"/><g stroke=\"#1D4478\" stroke-width=\"3\"><line x1=\"-298\" y1=\"-80\" x2=\"298\" y2=\"-80\"/><line x1=\"-298\" y1=\"80\" x2=\"298\" y2=\"80\"/><line x1=\"-120\" y1=\"-280\" x2=\"-120\" y2=\"280\"/><line x1=\"120\" y1=\"-280\" x2=\"120\" y2=\"280\"/></g><line x1=\"-355\" y1=\"0\" x2=\"355\" y2=\"0\" stroke=\"#F59E0B\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"0\" cy=\"-450\" r=\"16\" fill=\"#22D3EE\"/><circle cx=\"390\" cy=\"225\" r=\"16\" fill=\"#22D3EE\"/><circle cx=\"-390\" cy=\"225\" r=\"16\" fill=\"#22D3EE\"/><circle cx=\"0\" cy=\"0\" r=\"48\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"6\"/><circle cx=\"0\" cy=\"0\" r=\"14\" fill=\"#FDE047\"/></g></g><g id=\"Hero_Row2_Telemetry_Panels\" data-name=\"Hero_Row2_Telemetry_Panels\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1885\"><g id=\"HUD_04_Oscilloscope_Waveform_Panel\" data-name=\"HUD 04 Oscilloscope Waveform Panel\"><polygon points=\"340,1640 410,1570 2480,1570 2550,1640 2550,2130 2480,2200 410,2200 340,2130\" fill=\"url(#hud_panel_fill)\" stroke=\"#22D3EE\" stroke-width=\"5\"/><polyline points=\"340,1720 340,1640 410,1570 530,1570\" fill=\"none\" stroke=\"#67E8F9\" stroke-width=\"10\"/><polyline points=\"2360,2200 2480,2200 2550,2130 2550,2050\" fill=\"none\" stroke=\"#67E8F9\" stroke-width=\"10\"/><g stroke=\"#17345E\" stroke-width=\"2.5\"><line x1=\"420\" y1=\"1885\" x2=\"2470\" y2=\"1885\"/><line x1=\"420\" y1=\"1735\" x2=\"2470\" y2=\"1735\" stroke-dasharray=\"10 10\"/><line x1=\"420\" y1=\"2035\" x2=\"2470\" y2=\"2035\" stroke-dasharray=\"10 10\"/></g><path d=\"M430,1885 C580,1885 650,1675 790,1675 C940,1675 1010,2085 1160,2085 C1310,2085 1390,1655 1540,1655 C1690,1655 1770,2075 1920,2075 C2070,2075 2150,1755 2290,1755 C2380,1755 2425,1885 2465,1885\" fill=\"none\" stroke=\"#22D3EE\" stroke-width=\"8\" stroke-linecap=\"round\"/><path d=\"M430,1885 C590,1885 670,2025 830,2025 C990,2025 1070,1735 1230,1735 C1390,1735 1470,2045 1630,2045 C1790,2045 1870,1745 2030,1745 C2190,1745 2280,1965 2465,1885\" fill=\"none\" stroke=\"#3B82F6\" stroke-width=\"5.5\" stroke-linecap=\"round\"/><circle cx=\"790\" cy=\"1675\" r=\"14\" fill=\"#FFFFFF\"/><circle cx=\"1540\" cy=\"1655\" r=\"14\" fill=\"#FDE047\"/><circle cx=\"1920\" cy=\"2075\" r=\"14\" fill=\"#22D3EE\"/><rect x=\"430\" y=\"1615\" width=\"240\" height=\"16\" rx=\"8\" fill=\"#22D3EE\"/><rect x=\"695\" y=\"1615\" width=\"90\" height=\"16\" rx=\"8\" fill=\"#F59E0B\"/></g><g id=\"HUD_05_Modular_Bar_Spectrum_Panel\" data-name=\"HUD 05 Modular Bar Spectrum Panel\"><polygon points=\"2784,1640 2854,1570 4924,1570 4994,1640 4994,2130 4924,2200 2854,2200 2784,2130\" fill=\"url(#hud_panel_fill)\" stroke=\"#3B82F6\" stroke-width=\"5\"/><polyline points=\"2784,1720 2784,1640 2854,1570 2974,1570\" fill=\"none\" stroke=\"#38BDF8\" stroke-width=\"10\"/><polyline points=\"4804,2200 4924,2200 4994,2130 4994,2050\" fill=\"none\" stroke=\"#38BDF8\" stroke-width=\"10\"/><g id=\"HUD_Equalizer_Columns\" data-name=\"HUD Equalizer Columns\"><rect x=\"2900\" y=\"1910\" width=\"64\" height=\"205\" rx=\"8\" fill=\"url(#hud_bar_cyan)\"/><rect x=\"3015\" y=\"1820\" width=\"64\" height=\"295\" rx=\"8\" fill=\"url(#hud_bar_cyan)\"/><rect x=\"3130\" y=\"1720\" width=\"64\" height=\"395\" rx=\"8\" fill=\"url(#hud_bar_cyan)\"/><rect x=\"3245\" y=\"1775\" width=\"64\" height=\"340\" rx=\"8\" fill=\"url(#hud_bar_cyan)\"/><rect x=\"3360\" y=\"1665\" width=\"64\" height=\"450\" rx=\"8\" fill=\"url(#hud_bar_amber)\"/><rect x=\"3475\" y=\"1745\" width=\"64\" height=\"370\" rx=\"8\" fill=\"url(#hud_bar_cyan)\"/><rect x=\"3590\" y=\"1855\" width=\"64\" height=\"260\" rx=\"8\" fill=\"url(#hud_bar_cyan)\"/><rect x=\"3705\" y=\"1790\" width=\"64\" height=\"325\" rx=\"8\" fill=\"url(#hud_bar_cyan)\"/><rect x=\"3820\" y=\"1695\" width=\"64\" height=\"420\" rx=\"8\" fill=\"url(#hud_bar_amber)\"/><rect x=\"3935\" y=\"1835\" width=\"64\" height=\"280\" rx=\"8\" fill=\"url(#hud_bar_cyan)\"/></g><g id=\"HUD_Right_Status_Meters\" data-name=\"HUD Right Status Meters\"><rect x=\"4110\" y=\"1690\" width=\"760\" height=\"36\" rx=\"18\" fill=\"#132B52\"/><rect x=\"4110\" y=\"1690\" width=\"580\" height=\"36\" rx=\"18\" fill=\"#22D3EE\"/><rect x=\"4110\" y=\"1790\" width=\"760\" height=\"36\" rx=\"18\" fill=\"#132B52\"/><rect x=\"4110\" y=\"1790\" width=\"440\" height=\"36\" rx=\"18\" fill=\"#3B82F6\"/><rect x=\"4110\" y=\"1890\" width=\"760\" height=\"36\" rx=\"18\" fill=\"#132B52\"/><rect x=\"4110\" y=\"1890\" width=\"660\" height=\"36\" rx=\"18\" fill=\"#F59E0B\"/><rect x=\"4110\" y=\"2010\" width=\"350\" height=\"96\" rx=\"18\" fill=\"#0B1B36\" stroke=\"#1E4073\" stroke-width=\"3\"/><rect x=\"4520\" y=\"2010\" width=\"350\" height=\"96\" rx=\"18\" fill=\"#0B1B36\" stroke=\"#1E4073\" stroke-width=\"3\"/><rect x=\"4155\" y=\"2048\" width=\"180\" height=\"20\" rx=\"10\" fill=\"#67E8F9\"/><rect x=\"4565\" y=\"2048\" width=\"180\" height=\"20\" rx=\"10\" fill=\"#FDE047\"/></g></g></g><g id=\"Hero_Row3_Controls_And_Dials\" data-name=\"Hero_Row3_Controls_And_Dials\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"2560\"><g id=\"HUD_06_Horizontal_Compass_Ruler\" data-name=\"HUD 06 Horizontal Compass Ruler\"><rect x=\"340\" y=\"2360\" width=\"1520\" height=\"400\" rx=\"28\" fill=\"url(#hud_panel_fill)\" stroke=\"#1E4073\" stroke-width=\"4\"/><line x1=\"420\" y1=\"2560\" x2=\"1780\" y2=\"2560\" stroke=\"#22D3EE\" stroke-width=\"6\"/><g stroke=\"#38BDF8\" stroke-width=\"5\" stroke-linecap=\"round\"><line x1=\"460\" y1=\"2515\" x2=\"460\" y2=\"2605\"/><line x1=\"580\" y1=\"2535\" x2=\"580\" y2=\"2585\"/><line x1=\"700\" y1=\"2515\" x2=\"700\" y2=\"2605\"/><line x1=\"820\" y1=\"2535\" x2=\"820\" y2=\"2585\"/><line x1=\"940\" y1=\"2515\" x2=\"940\" y2=\"2605\"/><line x1=\"1100\" y1=\"2485\" x2=\"1100\" y2=\"2635\" stroke=\"#F59E0B\" stroke-width=\"8\"/><line x1=\"1260\" y1=\"2515\" x2=\"1260\" y2=\"2605\"/><line x1=\"1380\" y1=\"2535\" x2=\"1380\" y2=\"2585\"/><line x1=\"1500\" y1=\"2515\" x2=\"1500\" y2=\"2605\"/><line x1=\"1620\" y1=\"2535\" x2=\"1620\" y2=\"2585\"/><line x1=\"1740\" y1=\"2515\" x2=\"1740\" y2=\"2605\"/></g><polygon points=\"1100,2425 1134,2475 1066,2475\" fill=\"#FDE047\"/></g><g id=\"HUD_07_Callout_Target_Frame\" data-name=\"HUD 07 Callout Target Frame\"><circle cx=\"2060\" cy=\"2560\" r=\"46\" fill=\"none\" stroke=\"#22D3EE\" stroke-width=\"6\"/><circle cx=\"2060\" cy=\"2560\" r=\"16\" fill=\"#FDE047\"/><polyline points=\"2106,2560 2230,2435 2350,2435\" fill=\"none\" stroke=\"#22D3EE\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><polygon points=\"2350,2360 3260,2360 3320,2420 3320,2760 2410,2760 2350,2700\" fill=\"url(#hud_panel_fill)\" stroke=\"#22D3EE\" stroke-width=\"5\"/><rect x=\"2430\" y=\"2445\" width=\"440\" height=\"28\" rx=\"14\" fill=\"#FFFFFF\"/><rect x=\"2430\" y=\"2525\" width=\"760\" height=\"18\" rx=\"9\" fill=\"#38BDF8\"/><rect x=\"2430\" y=\"2585\" width=\"620\" height=\"18\" rx=\"9\" fill=\"#1E4B8A\"/><rect x=\"2430\" y=\"2645\" width=\"260\" height=\"24\" rx=\"12\" fill=\"#F59E0B\"/></g><g id=\"HUD_08_Triple_Mini_Radial_Dials\" data-name=\"HUD 08 Triple Mini Radial Dials\"><rect x=\"3474\" y=\"2360\" width=\"1520\" height=\"400\" rx=\"28\" fill=\"url(#hud_panel_fill)\" stroke=\"#1E4073\" stroke-width=\"4\"/><g transform=\"translate(3770,2560)\"><circle cx=\"0\" cy=\"0\" r=\"126\" fill=\"none\" stroke=\"#132B52\" stroke-width=\"26\"/><path d=\"M0,-126 A126,126 0 1,1 -126,0\" fill=\"none\" stroke=\"#22D3EE\" stroke-width=\"26\" stroke-linecap=\"round\"/><circle cx=\"0\" cy=\"0\" r=\"82\" fill=\"none\" stroke=\"#38BDF8\" stroke-width=\"3\" stroke-dasharray=\"8 8\"/><rect x=\"-44\" y=\"-12\" width=\"88\" height=\"24\" rx=\"12\" fill=\"#FFFFFF\"/></g><g transform=\"translate(4234,2560)\"><circle cx=\"0\" cy=\"0\" r=\"126\" fill=\"none\" stroke=\"#132B52\" stroke-width=\"26\"/><path d=\"M0,-126 A126,126 0 1,1 -88,88\" fill=\"none\" stroke=\"#3B82F6\" stroke-width=\"26\" stroke-linecap=\"round\"/><circle cx=\"0\" cy=\"0\" r=\"82\" fill=\"none\" stroke=\"#60A5FA\" stroke-width=\"3\" stroke-dasharray=\"8 8\"/><rect x=\"-44\" y=\"-12\" width=\"88\" height=\"24\" rx=\"12\" fill=\"#FFFFFF\"/></g><g transform=\"translate(4698,2560)\"><circle cx=\"0\" cy=\"0\" r=\"126\" fill=\"none\" stroke=\"#132B52\" stroke-width=\"26\"/><path d=\"M0,-126 A126,126 0 1,1 -64,-108\" fill=\"none\" stroke=\"#F59E0B\" stroke-width=\"26\" stroke-linecap=\"round\"/><circle cx=\"0\" cy=\"0\" r=\"82\" fill=\"none\" stroke=\"#FDE047\" stroke-width=\"3\" stroke-dasharray=\"8 8\"/><rect x=\"-44\" y=\"-12\" width=\"88\" height=\"24\" rx=\"12\" fill=\"#FFFFFF\"/></g></g></g></svg>",
+  "totalSvgChars": 13634,
+  "svgTruncated": false
+}

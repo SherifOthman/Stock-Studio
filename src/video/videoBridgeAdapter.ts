@@ -2,13 +2,18 @@ import type {
   VideoBridgeConnectionStatus,
   VideoBridgeHealthStatus,
   VideoEngineMode,
+  VideoInspectionBanner,
+  VideoMcpActivityEntry,
   VideoSessionSnapshot,
   VideoSettings,
+  VideoTabWorkflowStatus,
 } from './types';
 
 type StatusListener = (status: VideoBridgeConnectionStatus, detail?: string) => void;
 type HealthListener = (health: VideoBridgeHealthStatus) => void;
 type StateSyncListener = (snapshot: VideoSessionSnapshot) => void;
+type McpActivityListener = (entry: VideoMcpActivityEntry) => void;
+type InspectionReadyListener = (banner: VideoInspectionBanner) => void;
 
 const DEFAULT_VIDEO_BRIDGE_HEALTH: VideoBridgeHealthStatus = {
   wsConnected: false,
@@ -18,13 +23,22 @@ const DEFAULT_VIDEO_BRIDGE_HEALTH: VideoBridgeHealthStatus = {
 };
 
 interface VideoBridgeIncomingMessage {
-  kind: 'ping' | 'video_bridge_status' | 'video_state_sync';
+  kind:
+    | 'ping'
+    | 'video_bridge_status'
+    | 'video_state_sync'
+    | 'video_mcp_activity'
+    | 'video_inspection_ready';
   requestId?: string;
   wsConnected?: boolean;
   tunnelActive?: boolean;
   tunnelUrl?: string | null;
   lastMcpRequestAt?: number | null;
   snapshot?: VideoSessionSnapshot;
+  entry?: VideoMcpActivityEntry;
+  count?: number;
+  folderPath?: string;
+  files?: string[];
 }
 
 /**
@@ -39,6 +53,8 @@ export class VideoBridgeAdapter {
   private statusListeners = new Set<StatusListener>();
   private healthListeners = new Set<HealthListener>();
   private stateSyncListeners = new Set<StateSyncListener>();
+  private mcpActivityListeners = new Set<McpActivityListener>();
+  private inspectionReadyListeners = new Set<InspectionReadyListener>();
   private autoRetryEnabled = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retryAttempt = 0;
@@ -91,6 +107,16 @@ export class VideoBridgeAdapter {
   subscribeStateSync(listener: StateSyncListener): () => void {
     this.stateSyncListeners.add(listener);
     return () => this.stateSyncListeners.delete(listener);
+  }
+
+  subscribeMcpActivity(listener: McpActivityListener): () => void {
+    this.mcpActivityListeners.add(listener);
+    return () => this.mcpActivityListeners.delete(listener);
+  }
+
+  subscribeInspectionReady(listener: InspectionReadyListener): () => void {
+    this.inspectionReadyListeners.add(listener);
+    return () => this.inspectionReadyListeners.delete(listener);
   }
 
   private updateStatus(next: VideoBridgeConnectionStatus, detail?: string): void {
@@ -185,6 +211,23 @@ export class VideoBridgeAdapter {
             for (const listener of this.stateSyncListeners) {
               listener(msg.snapshot);
             }
+            return;
+          }
+          if (msg.kind === 'video_mcp_activity' && msg.entry) {
+            for (const listener of this.mcpActivityListeners) {
+              listener(msg.entry);
+            }
+            return;
+          }
+          if (msg.kind === 'video_inspection_ready' && typeof msg.count === 'number') {
+            const banner: VideoInspectionBanner = {
+              count: msg.count,
+              folderPath: typeof msg.folderPath === 'string' ? msg.folderPath : '',
+              files: Array.isArray(msg.files) ? msg.files : [],
+            };
+            for (const listener of this.inspectionReadyListeners) {
+              listener(banner);
+            }
           }
         } catch {
           // Ignore malformed bridge packets cleanly
@@ -230,26 +273,29 @@ export class VideoBridgeAdapter {
     this.updateStatus('disconnected');
   }
 
-  syncSettings(settings: Partial<VideoSettings>): void {
+  syncSettings(settings: Partial<VideoSettings>, tabId?: string): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       try {
-        this.ws.send(JSON.stringify({ kind: 'video_update_settings', settings }));
+        this.ws.send(JSON.stringify({ kind: 'video_update_settings', settings, tabId }));
       } catch {
         // ignore transient errors
       }
     }
   }
 
-  syncScene(scene: {
-    sceneId: string;
-    title: string;
-    engine: VideoEngineMode;
-    code: string;
-    description?: string;
-  }): void {
+  syncScene(
+    scene: {
+      sceneId: string;
+      title: string;
+      engine: VideoEngineMode;
+      code: string;
+      description?: string;
+    },
+    tabId?: string
+  ): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       try {
-        this.ws.send(JSON.stringify({ kind: 'video_set_scene', scene }));
+        this.ws.send(JSON.stringify({ kind: 'video_set_scene', scene, tabId }));
       } catch {
         // ignore transient errors
       }
@@ -282,16 +328,232 @@ export class VideoBridgeAdapter {
     }
   }
 
-  async triggerRender(tier: 'draft' | 'final'): Promise<{ ok: boolean; error?: string }> {
-    return this.postLocalAction('/render/start', { tier });
+  async triggerRender(
+    tier: 'draft' | 'final',
+    tabId?: string
+  ): Promise<{ ok: boolean; jobId?: string; snapshot?: VideoSessionSnapshot; error?: string }> {
+    const res = await this.postLocalAction<{ jobId?: string; snapshot?: VideoSessionSnapshot }>(
+      '/render/start',
+      { tier, tabId }
+    );
+    return res.ok
+      ? { ok: true, jobId: res.data?.jobId, snapshot: res.data?.snapshot }
+      : { ok: false, error: res.error };
   }
 
-  async cancelRender(): Promise<{ ok: boolean; error?: string }> {
-    return this.postLocalAction('/render/cancel', {});
+  async enqueueExports(opts: {
+    tabIds?: string[];
+    tabId?: string;
+    queueReady?: boolean;
+  }): Promise<{ ok: boolean; queuedCount?: number; snapshot?: VideoSessionSnapshot; error?: string }> {
+    const res = await this.postLocalAction<{
+      queuedCount?: number;
+      snapshot?: VideoSessionSnapshot;
+    }>('/render/queue', opts);
+    return res.ok
+      ? { ok: true, queuedCount: res.data?.queuedCount, snapshot: res.data?.snapshot }
+      : { ok: false, error: res.error };
   }
 
-  async triggerAudit(): Promise<{ ok: boolean; error?: string }> {
-    return this.postLocalAction('/audit/run', {});
+  async cancelRender(opts?: {
+    jobId?: string;
+    tier?: 'draft' | 'final';
+  }): Promise<{ ok: boolean; snapshot?: VideoSessionSnapshot; error?: string }> {
+    const res = await this.postLocalAction<{ snapshot?: VideoSessionSnapshot }>(
+      '/render/cancel',
+      opts ?? {}
+    );
+    return res.ok
+      ? { ok: true, snapshot: res.data?.snapshot }
+      : { ok: false, error: res.error };
+  }
+
+  async pauseRender(): Promise<{
+    ok: boolean;
+    paused?: boolean;
+    message?: string;
+    snapshot?: VideoSessionSnapshot;
+    error?: string;
+  }> {
+    const res = await this.postLocalAction<{
+      paused?: boolean;
+      message?: string;
+      snapshot?: VideoSessionSnapshot;
+    }>('/render/pause', {});
+    return res.ok
+      ? {
+          ok: true,
+          paused: res.data?.paused,
+          message: res.data?.message,
+          snapshot: res.data?.snapshot,
+        }
+      : { ok: false, error: res.error };
+  }
+
+  async resumeRender(): Promise<{
+    ok: boolean;
+    paused?: boolean;
+    message?: string;
+    snapshot?: VideoSessionSnapshot;
+    error?: string;
+  }> {
+    const res = await this.postLocalAction<{
+      paused?: boolean;
+      message?: string;
+      snapshot?: VideoSessionSnapshot;
+    }>('/render/resume', {});
+    return res.ok
+      ? {
+          ok: true,
+          paused: res.data?.paused,
+          message: res.data?.message,
+          snapshot: res.data?.snapshot,
+        }
+      : { ok: false, error: res.error };
+  }
+
+  async uploadCatalogThumbnail(
+    id: string,
+    dataUrl: string
+  ): Promise<{ ok: boolean; thumbnailUrl?: string | null }> {
+    const res = await this.postLocalAction<{ thumbnailUrl?: string | null }>(
+      '/catalog/thumbnail',
+      { id, dataUrl }
+    );
+    return { ok: res.ok, thumbnailUrl: res.data?.thumbnailUrl ?? null };
+  }
+
+  async exportCatalogBackup(): Promise<{
+    ok: boolean;
+    bundle?: { version: number; exportedAt: string; entries: unknown[] };
+    error?: string;
+  }> {
+    try {
+      const res = await fetch(`${this.getHttpBaseUrl()}/catalog/export`);
+      if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+      const bundle = (await res.json()) as {
+        version: number;
+        exportedAt: string;
+        entries: unknown[];
+      };
+      return { ok: true, bundle };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  }
+
+  async importCatalogBackup(bundle: {
+    entries: unknown[];
+  }): Promise<{ ok: boolean; importedCount?: number; totalCount?: number; error?: string }> {
+    const res = await this.postLocalAction<{ importedCount?: number; totalCount?: number }>(
+      '/catalog/import',
+      bundle
+    );
+    return res.ok
+      ? {
+          ok: true,
+          importedCount: res.data?.importedCount,
+          totalCount: res.data?.totalCount,
+        }
+      : { ok: false, error: res.error };
+  }
+
+  async setWakeLockEnabled(enabled: boolean): Promise<{
+    ok: boolean;
+    keepAwakeEnabled?: boolean;
+    wakeLockActive?: boolean;
+    error?: string;
+  }> {
+    const res = await this.postLocalAction<{
+      keepAwakeEnabled?: boolean;
+      wakeLockActive?: boolean;
+    }>('/render/wake-lock', { enabled });
+    return res.ok
+      ? {
+          ok: true,
+          keepAwakeEnabled: res.data?.keepAwakeEnabled,
+          wakeLockActive: res.data?.wakeLockActive,
+        }
+      : { ok: false, error: res.error };
+  }
+
+  async chooseExportsFolder(): Promise<{
+    ok: boolean;
+    selected?: boolean;
+    exportsDir?: string;
+    error?: string;
+  }> {
+    const res = await this.postLocalAction<{
+      selected?: boolean;
+      exportsDir?: string;
+    }>('/choose-exports-folder', {});
+    return res.ok
+      ? { ok: true, selected: res.data?.selected, exportsDir: res.data?.exportsDir }
+      : { ok: false, error: res.error };
+  }
+
+  async createTab(title?: string): Promise<{ ok: boolean; snapshot?: VideoSessionSnapshot; error?: string }> {
+    const res = await this.postLocalAction<{ snapshot?: VideoSessionSnapshot }>('/tabs/create', { title });
+    if (res.ok) return { ok: true, snapshot: res.data?.snapshot };
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ kind: 'video_create_tab', title }));
+      return { ok: true };
+    }
+    return { ok: false, error: res.error };
+  }
+
+  async switchTab(tabId: string): Promise<{ ok: boolean; snapshot?: VideoSessionSnapshot; error?: string }> {
+    const res = await this.postLocalAction<{ snapshot?: VideoSessionSnapshot }>('/tabs/switch', { tabId });
+    if (res.ok) return { ok: true, snapshot: res.data?.snapshot };
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ kind: 'video_switch_tab', tabId }));
+      return { ok: true };
+    }
+    return { ok: false, error: res.error };
+  }
+
+  async closeTab(tabId: string): Promise<{ ok: boolean; snapshot?: VideoSessionSnapshot; error?: string }> {
+    const res = await this.postLocalAction<{ snapshot?: VideoSessionSnapshot }>('/tabs/close', { tabId });
+    if (res.ok) return { ok: true, snapshot: res.data?.snapshot };
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ kind: 'video_close_tab', tabId }));
+      return { ok: true };
+    }
+    return { ok: false, error: res.error };
+  }
+
+  async setTabStatus(
+    status: VideoTabWorkflowStatus,
+    tabId?: string
+  ): Promise<{ ok: boolean; snapshot?: VideoSessionSnapshot; error?: string }> {
+    const res = await this.postLocalAction<{ snapshot?: VideoSessionSnapshot }>('/tabs/status', {
+      status,
+      tabId,
+    });
+    if (res.ok) return { ok: true, snapshot: res.data?.snapshot };
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify({ kind: 'video_set_tab_status', status, tabId }));
+      return { ok: true };
+    }
+    return { ok: false, error: res.error };
+  }
+
+  async loadCatalogEntry(opts: {
+    id: string;
+    tabId?: string;
+    newTab?: boolean;
+  }): Promise<{ ok: boolean; tabId?: string; snapshot?: VideoSessionSnapshot; error?: string }> {
+    const res = await this.postLocalAction<{ tabId?: string; snapshot?: VideoSessionSnapshot }>(
+      '/catalog/load',
+      opts
+    );
+    return res.ok
+      ? { ok: true, tabId: res.data?.tabId, snapshot: res.data?.snapshot }
+      : { ok: false, error: res.error };
+  }
+
+  async triggerAudit(tabId?: string): Promise<{ ok: boolean; error?: string }> {
+    return this.postLocalAction('/audit/run', { tabId });
   }
 
   async getCatalog(): Promise<{

@@ -1,0 +1,443 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:47:19.491Z",
+  "project": {
+    "id": "doc_mxaw4zj1_meem",
+    "name": "Ancient_Inca_Machu_Picchu_Abstract_Vector",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#14244F",
+    "isPattern": false,
+    "updatedAt": 1796514631970,
+    "updatedAtIso": "2026-12-05T23:50:31.970Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 6,
+    "topLevelLayers": [
+      {
+        "id": "BG_Andean_Sky_Sun",
+        "name": "BG Andean Sky Sun",
+        "childCount": 0
+      },
+      {
+        "id": "BG_Andean_Mountains_Terraces",
+        "name": "BG Andean Mountains Terraces",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Inca_Sun_Temple",
+        "name": "Hero Inca Sun Temple",
+        "childCount": 0
+      },
+      {
+        "id": "Prop_Inca_Textile_Border",
+        "name": "Prop Inca Textile Border",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#F2B438",
+      "#1C1422",
+      "#8C6B45",
+      "#7A5632",
+      "#1F9E99",
+      "#FFDA66",
+      "#C97045",
+      "#4A456A"
+    ],
+    "svgCharLength": 8768
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#14244F"
+  },
+  "layerCount": 6,
+  "layers": [
+    {
+      "id": "BG_Andean_Sky_Sun",
+      "name": "BG Andean Sky Sun",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F2B438",
+        "#E37D36",
+        "#10204A",
+        "#223D78",
+        "#764B5E",
+        "#CF7A52",
+        "#FFB845",
+        "#87421A",
+        "#291206",
+        "#000000",
+        "#FFF099",
+        "#F2A92C"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "BG_Andean_Mountains_Terraces",
+      "name": "BG Andean Mountains Terraces",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1C524B",
+        "#113633",
+        "#23665B",
+        "#14403B",
+        "#1F5C54",
+        "#123A36",
+        "#2D6E48",
+        "#9E7E58",
+        "#245B3C",
+        "#826544",
+        "#1B4730"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "Hero_Inca_Sun_Temple",
+      "name": "Hero Inca Sun Temple",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3500,
+        "originY": 1655
+      },
+      "colors": [
+        "#153B28",
+        "#7A5632",
+        "#FFF7DE",
+        "#D9BE8F",
+        "#D94E36",
+        "#F2B438",
+        "#1C1422",
+        "#1A1120",
+        "#C9A87C",
+        "#8C6B45",
+        "#FFF2CC",
+        "#EAD099",
+        "#CAA46A",
+        "#9A7348",
+        "#6B4A2A"
+      ],
+      "elementCount": 28
+    },
+    {
+      "id": "Prop_Inca_Textile_Border",
+      "name": "Prop Inca Textile Border",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Prop_Inca_Textile_Border_Part_1",
+        "Prop_Inca_Textile_Border_Part_2"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#6E1928",
+        "#F2B438",
+        "#1F9E99"
+      ],
+      "elementCount": 27
+    },
+    {
+      "id": "Prop_Inca_Textile_Border_Part_1",
+      "name": "Prop Inca Textile Border Part 1",
+      "parentId": "Prop_Inca_Textile_Border",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F2B438"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Prop_Inca_Textile_Border_Part_2",
+      "name": "Prop Inca Textile Border Part 2",
+      "parentId": "Prop_Inca_Textile_Border",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1F9E99"
+      ],
+      "elementCount": 12
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Andean_Sky_Sun",
+      "name": "BG Andean Sky Sun",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Andean_Mountains_Terraces",
+      "name": "BG Andean Mountains Terraces",
+      "x": 0,
+      "y": 980,
+      "width": 5334,
+      "height": 1780,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Inca_Sun_Temple",
+      "name": "Hero Inca Sun Temple",
+      "x": 2040,
+      "y": 715,
+      "width": 2920,
+      "height": 1880,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Inca_Textile_Border",
+      "name": "Prop Inca Textile Border",
+      "x": 0,
+      "y": 2756,
+      "width": 5334,
+      "height": 244,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Inca_Textile_Border_Part_1",
+      "name": "Prop Inca Textile Border Part 1",
+      "x": 186,
+      "y": 2798,
+      "width": 5070,
+      "height": 160,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Inca_Textile_Border_Part_2",
+      "name": "Prop Inca Textile Border Part 2",
+      "x": 246,
+      "y": 2858,
+      "width": 4950,
+      "height": 40,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Andean_Sky_Sun",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Andean_Mountains_Terraces",
+        "x": 0,
+        "y": 980,
+        "width": 5334,
+        "height": 1780,
+        "right": 5334,
+        "bottom": 2760,
+        "cx": 2667,
+        "cy": 1870
+      },
+      {
+        "id": "Hero_Inca_Sun_Temple",
+        "x": 2040,
+        "y": 715,
+        "width": 2920,
+        "height": 1880,
+        "right": 4960,
+        "bottom": 2595,
+        "cx": 3500,
+        "cy": 1655
+      },
+      {
+        "id": "Prop_Inca_Textile_Border",
+        "x": 0,
+        "y": 2756,
+        "width": 5334,
+        "height": 244,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2878
+      },
+      {
+        "id": "Prop_Inca_Textile_Border_Part_1",
+        "x": 186,
+        "y": 2798,
+        "width": 5070,
+        "height": 160,
+        "right": 5256,
+        "bottom": 2958,
+        "cx": 2721,
+        "cy": 2878
+      },
+      {
+        "id": "Prop_Inca_Textile_Border_Part_2",
+        "x": 246,
+        "y": 2858,
+        "width": 4950,
+        "height": 40,
+        "right": 5196,
+        "bottom": 2898,
+        "cx": 2721,
+        "cy": 2878
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "BG_Andean_Sky_Sun",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in BG_Andean_Sky_Sun. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Inca_Sun_Temple",
+        "elementTag": "polygon",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.55\") on <polygon> in Hero_Inca_Sun_Temple. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Inca_Sun_Temple",
+        "elementTag": "line",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.45\") on <line> in Hero_Inca_Sun_Temple. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Inca_Sun_Temple",
+        "elementTag": "line",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.45\") on <line> in Hero_Inca_Sun_Temple. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "4 critical blockers",
+    "checkedAt": 1796734039465,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 4,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 6,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 6 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs>\n    \n    <radialGradient id=\"inSunGlow08\" cx=\"1360\" cy=\"960\" r=\"780\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFDA66\" stop-opacity=\"1\"/>\n      <stop offset=\"48%\" stop-color=\"#C97045\" stop-opacity=\"1\"/>\n      <stop offset=\"78%\" stop-color=\"#4A456A\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#1C3366\" stop-opacity=\"1\"/>\n    </radialGradient>\n    \n    \n    \n  <linearGradient id=\"inSky08\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"2150\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#10204A\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#223D78\" stop-opacity=\"1\"/><stop offset=\"82%\" stop-color=\"#764B5E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#CF7A52\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"inSunGlow08_Screen\" cx=\"1360\" cy=\"960\" r=\"740\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFB845\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#87421A\" stop-opacity=\"1\"/><stop offset=\"78%\" stop-color=\"#291206\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"inSunDisc08\" x1=\"1360\" y1=\"590\" x2=\"1360\" y2=\"1330\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFF099\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F2A92C\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"inStoneLit08\" x1=\"2040\" y1=\"1400\" x2=\"3460\" y2=\"1400\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFF2CC\" stop-opacity=\"1\"/><stop offset=\"55%\" stop-color=\"#EAD099\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#CAA46A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"inStoneShade08\" x1=\"3460\" y1=\"1400\" x2=\"4880\" y2=\"1400\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#9A7348\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#6B4A2A\" stop-opacity=\"1\"/></linearGradient></defs>\n\n  <g id=\"BG_Andean_Sky_Sun\" data-name=\"BG Andean Sky Sun\" data-vm-role=\"backdrop\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#inSky08)\"/><circle id=\"Andean_Sun_Glow_Screen\" cx=\"1360\" cy=\"960\" r=\"740\" fill=\"url(#inSunGlow08_Screen)\" style=\"mix-blend-mode: screen\"/><polygon points=\"1360,350 1412,535 1308,535\" fill=\"#F2B438\"/><polygon points=\"1360,1570 1412,1385 1308,1385\" fill=\"#F2B438\"/><polygon points=\"750,960 935,908 935,1012\" fill=\"#F2B438\"/><polygon points=\"1970,960 1785,908 1785,1012\" fill=\"#F2B438\"/><polygon points=\"928,528 1094,622 1022,694\" fill=\"#F2B438\"/><polygon points=\"1792,528 1698,694 1626,622\" fill=\"#F2B438\"/><polygon points=\"928,1392 1022,1226 1094,1298\" fill=\"#F2B438\"/><polygon points=\"1792,1392 1626,1298 1698,1226\" fill=\"#F2B438\"/><circle cx=\"1360\" cy=\"960\" r=\"415\" fill=\"#E37D36\"/><circle cx=\"1360\" cy=\"960\" r=\"355\" fill=\"url(#inSunDisc08)\"/></g>\n\n  <g id=\"BG_Andean_Mountains_Terraces\" data-name=\"BG Andean Mountains Terraces\" data-vm-role=\"backdrop\">\n    <polygon points=\"0,2180 760,1260 1580,2180\" fill=\"#1C524B\"/>\n    <polygon points=\"760,1260 1580,2180 1160,2180\" fill=\"#113633\"/>\n\n    <polygon points=\"1220,2180 2320,980 3420,2180\" fill=\"#23665B\"/>\n    <polygon points=\"2320,980 3420,2180 2780,2180\" fill=\"#14403B\"/>\n\n    <polygon points=\"3760,2180 4640,1180 5334,1960 5334,2180\" fill=\"#1F5C54\"/>\n    <polygon points=\"4640,1180 5334,1960 5334,2180 4920,2180\" fill=\"#123A36\"/>\n\n    <rect x=\"0\" y=\"2180\" width=\"5334\" height=\"580\" fill=\"#2D6E48\"/>\n    <path d=\"M 0,2290 L 5334,2290 L 5334,2390 L 0,2390 Z\" fill=\"#9E7E58\"/>\n    <path d=\"M 0,2390 L 5334,2390 L 5334,2490 L 0,2490 Z\" fill=\"#245B3C\"/>\n    <path d=\"M 0,2490 L 5334,2490 L 5334,2595 L 0,2595 Z\" fill=\"#826544\"/>\n    <path d=\"M 0,2595 L 5334,2595 L 5334,2760 L 0,2760 Z\" fill=\"#1B4730\"/>\n  </g>\n\n  <g id=\"Hero_Inca_Sun_Temple\" data-name=\"Hero Inca Sun Temple\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3500\" data-vm-oy=\"1655\"><polygon points=\"2040,2180 4880,2180 4960,2260 2120,2260\" fill=\"#153B28\" opacity=\"0.55\"/><polygon points=\"2040,2180 2180,1520 3460,1520 3460,2180\" fill=\"url(#inStoneLit08)\"/><polygon points=\"3460,1520 4740,1520 4880,2180 3460,2180\" fill=\"url(#inStoneShade08)\"/><line x1=\"2140\" y1=\"1720\" x2=\"4780\" y2=\"1720\" stroke=\"#7A5632\" stroke-width=\"14\" opacity=\"0.45\"/><line x1=\"2090\" y1=\"1940\" x2=\"4830\" y2=\"1940\" stroke=\"#7A5632\" stroke-width=\"14\" opacity=\"0.45\"/><rect x=\"2135\" y=\"1465\" width=\"2650\" height=\"60\" fill=\"#FFF7DE\"/><rect x=\"3460\" y=\"1465\" width=\"1325\" height=\"60\" fill=\"#D9BE8F\"/><polygon points=\"2480,1465 2600,1040 3460,1040 3460,1465\" fill=\"url(#inStoneLit08)\"/><polygon points=\"3460,1040 4320,1040 4440,1465 3460,1465\" fill=\"url(#inStoneShade08)\"/><rect x=\"2555\" y=\"990\" width=\"1810\" height=\"54\" fill=\"#D94E36\"/><rect x=\"2610\" y=\"948\" width=\"1700\" height=\"44\" fill=\"#F2B438\"/><polygon points=\"3175,948 3255,750 3460,750 3460,948\" fill=\"url(#inStoneLit08)\"/><polygon points=\"3460,750 3665,750 3745,948 3460,948\" fill=\"url(#inStoneShade08)\"/><rect x=\"3225\" y=\"715\" width=\"470\" height=\"38\" fill=\"#F2B438\"/><polygon points=\"3385,948 3405,825 3515,825 3535,948\" fill=\"#1C1422\"/><polygon points=\"2820,1360 2865,1170 3075,1170 3120,1360\" fill=\"#1C1422\"/><polygon points=\"3290,1360 3335,1150 3585,1150 3630,1360\" fill=\"#1C1422\"/><polygon points=\"3800,1360 3845,1170 4055,1170 4100,1360\" fill=\"#1C1422\"/><polygon points=\"2420,1965 2475,1740 2745,1740 2800,1965\" fill=\"#1C1422\"/><polygon points=\"4120,1965 4175,1740 4445,1740 4500,1965\" fill=\"#1C1422\"/><polygon points=\"3155,2180 3250,1645 3670,1645 3765,2180\" fill=\"#1A1120\"/><polygon points=\"3210,1645 3245,1585 3675,1585 3710,1645\" fill=\"#F2B438\"/><polygon points=\"3180,2180 3740,2180 3860,2595 3060,2595\" fill=\"#C9A87C\"/><rect x=\"3160\" y=\"2245\" width=\"600\" height=\"20\" fill=\"#8C6B45\"/><rect x=\"3135\" y=\"2325\" width=\"650\" height=\"20\" fill=\"#8C6B45\"/><rect x=\"3110\" y=\"2405\" width=\"700\" height=\"20\" fill=\"#8C6B45\"/><rect x=\"3085\" y=\"2485\" width=\"750\" height=\"20\" fill=\"#8C6B45\"/><rect x=\"3060\" y=\"2565\" width=\"800\" height=\"22\" fill=\"#8C6B45\"/></g>\n\n  <g id=\"Prop_Inca_Textile_Border\" data-name=\"Prop Inca Textile Border\" data-vm-group=\"true\">\n    <rect x=\"0\" y=\"2760\" width=\"5334\" height=\"240\" fill=\"#6E1928\"/>\n    <rect x=\"0\" y=\"2756\" width=\"5334\" height=\"24\" fill=\"#F2B438\"/>\n    <rect x=\"0\" y=\"2972\" width=\"5334\" height=\"28\" fill=\"#1F9E99\"/>\n    <g fill=\"#F2B438\" id=\"Prop_Inca_Textile_Border_Part_1\" data-name=\"Prop Inca Textile Border Part 1\">\n      <path d=\"M 246,2798 h40 v30 h30 v30 h30 v40 h-30 v30 h-30 v30 h-40 v-30 h-30 v-30 h-30 v-40 h30 v-30 h30 Z\"/>\n      <path d=\"M 696,2798 h40 v30 h30 v30 h30 v40 h-30 v30 h-30 v30 h-40 v-30 h-30 v-30 h-30 v-40 h30 v-30 h30 Z\"/>\n      <path d=\"M 1146,2798 h40 v30 h30 v30 h30 v40 h-30 v30 h-30 v30 h-40 v-30 h-30 v-30 h-30 v-40 h30 v-30 h30 Z\"/>\n      <path d=\"M 1596,2798 h40 v30 h30 v30 h30 v40 h-30 v30 h-30 v30 h-40 v-30 h-30 v-30 h-30 v-40 h30 v-30 h30 Z\"/>\n      <path d=\"M 2046,2798 h40 v30 h30 v30 h30 v40 h-30 v30 h-30 v30 h-40 v-30 h-30 v-30 h-30 v-40 h30 v-30 h30 Z\"/>\n      <path d=\"M 2496,2798 h40 v30 h30 v30 h30 v40 h-30 v30 h-30 v30 h-40 v-30 h-30 v-30 h-30 v-40 h30 v-30 h30 Z\"/>\n      <path d=\"M 2946,2798 h40 v30 h30 v30 h30 v40 h-30 v30 h-30 v30 h-40 v-30 h-30 v-30 h-30 v-40 h30 v-30 h30 Z\"/>\n      <path d=\"M 3396,2798 h40 v30 h30 v30 h30 v40 h-30 v30 h-30 v30 h-40 v-30 h-30 v-30 h-30 v-40 h30 v-30 h30 Z\"/>\n      <path d=\"M 3846,2798 h40 v30 h30 v30 h30 v40 h-30 v30 h-30 v30 h-40 v-30 h-30 v-30 h-30 v-40 h30 v-30 h30 Z\"/>\n      <path d=\"M 4296,2798 h40 v30 h30 v30 h30 v40 h-30 v30 h-30 v30 h-40 v-30 h-30 v-30 h-30 v-40 h30 v-30 h30 Z\"/>\n      <path d=\"M 4746,2798 h40 v30 h30 v30 h30 v40 h-30 v30 h-30 v30 h-40 v-30 h-30 v-30 h-30 v-40 h30 v-30 h30 Z\"/>\n      <path d=\"M 5156,2798 h40 v30 h30 v30 h30 v40 h-30 v30 h-30 v30 h-40 v-30 h-30 v-30 h-30 v-40 h30 v-30 h30 Z\"/>\n    </g>\n    <g fill=\"#1F9E99\" id=\"Prop_Inca_Textile_Border_Part_2\" data-name=\"Prop Inca Textile Border Part 2\">\n      <rect x=\"246\" y=\"2858\" width=\"40\" height=\"40\"/>\n      <rect x=\"696\" y=\"2858\" width=\"40\" height=\"40\"/>\n      <rect x=\"1146\" y=\"2858\" width=\"40\" height=\"40\"/>\n      <rect x=\"1596\" y=\"2858\" width=\"40\" height=\"40\"/>\n      <rect x=\"2046\" y=\"2858\" width=\"40\" height=\"40\"/>\n      <rect x=\"2496\" y=\"2858\" width=\"40\" height=\"40\"/>\n      <rect x=\"2946\" y=\"2858\" width=\"40\" height=\"40\"/>\n      <rect x=\"3396\" y=\"2858\" width=\"40\" height=\"40\"/>\n      <rect x=\"3846\" y=\"2858\" width=\"40\" height=\"40\"/>\n      <rect x=\"4296\" y=\"2858\" width=\"40\" height=\"40\"/>\n      <rect x=\"4746\" y=\"2858\" width=\"40\" height=\"40\"/>\n      <rect x=\"5156\" y=\"2858\" width=\"40\" height=\"40\"/>\n    </g>\n  </g>\n</svg>",
+  "totalSvgChars": 8768,
+  "svgTruncated": false
+}

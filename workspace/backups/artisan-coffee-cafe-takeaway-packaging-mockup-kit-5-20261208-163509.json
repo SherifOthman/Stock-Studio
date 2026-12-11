@@ -1,0 +1,1262 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T14:35:09.538Z",
+  "project": {
+    "id": "doc_mxcjmnif_oshe",
+    "name": "Artisan_Coffee_Cafe_Takeaway_Packaging_Mockup_Kit_5",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F4EFE7",
+    "isPattern": false,
+    "updatedAt": 1796607786698,
+    "updatedAtIso": "2026-12-07T01:43:06.698Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 19,
+    "topLevelLayers": [
+      {
+        "id": "BG_Studio_Surface",
+        "name": "BG Studio Surface",
+        "childCount": 2
+      },
+      {
+        "id": "Prop_01_Kraft_Carrier_Bag",
+        "name": "Prop 01 Kraft Carrier Bag",
+        "childCount": 3
+      },
+      {
+        "id": "Prop_02_Takeaway_Coffee_Cup",
+        "name": "Prop 02 Takeaway Coffee Cup",
+        "childCount": 2
+      },
+      {
+        "id": "Prop_03_Standup_Coffee_Pouch",
+        "name": "Prop 03 Standup Coffee Pouch",
+        "childCount": 2
+      },
+      {
+        "id": "Prop_04_Tin_Coffee_Canister",
+        "name": "Prop 04 Tin Coffee Canister",
+        "childCount": 2
+      },
+      {
+        "id": "Prop_05_Pastry_Takeout_Box",
+        "name": "Prop 05 Pastry Takeout Box",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#D4A854",
+      "#1F363D",
+      "#FAF5EC",
+      "#000000",
+      "#9E6B38",
+      "#8C6234",
+      "#B58550",
+      "#FFFFFF"
+    ],
+    "svgCharLength": 22856
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#F4EFE7"
+  },
+  "layerCount": 19,
+  "layers": [
+    {
+      "id": "BG_Studio_Surface",
+      "name": "BG Studio Surface",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "BG_Wall_And_Table",
+        "BG_Header_Editorial_Bar"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FAF6EF",
+        "#DDD2C1",
+        "#1F363D",
+        "#B88C46",
+        "#C49A64",
+        "#D4A854",
+        "#FAF6F0",
+        "#ECE3D5",
+        "#DFD3C1",
+        "#E7DDD0",
+        "#D4C5B0"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "BG_Wall_And_Table",
+      "name": "BG Wall And Table",
+      "parentId": "BG_Studio_Surface",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FAF6EF",
+        "#FAF6F0",
+        "#ECE3D5",
+        "#DFD3C1",
+        "#E7DDD0",
+        "#D4C5B0"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "BG_Header_Editorial_Bar",
+      "name": "BG Header Editorial Bar",
+      "parentId": "BG_Studio_Surface",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DDD2C1",
+        "#1F363D",
+        "#B88C46",
+        "#C49A64",
+        "#D4A854"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Prop_01_Kraft_Carrier_Bag",
+      "name": "Prop 01 Kraft Carrier Bag",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Bag_Kraft_Body",
+        "Bag_Rope_Handles",
+        "Bag_Editable_Label"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 972,
+        "originY": 1800
+      },
+      "colors": [
+        "#8C6234",
+        "#9A6D3C",
+        "#734E27",
+        "#6E4A24",
+        "#E3C193",
+        "#B58550",
+        "#D8B382",
+        "#9C6E3B",
+        "#FAF5EC",
+        "#D4A854",
+        "#E2C789",
+        "#1F363D",
+        "#9E6B38",
+        "#DFD2BE",
+        "#9A8C7A",
+        "#8F806E",
+        "#C9BBA9",
+        "#FFFFFF",
+        "#6A4622",
+        "#8A6034",
+        "#A67844",
+        "#7B5329",
+        "#DBB482",
+        "#C89B65",
+        "#AE7E49"
+      ],
+      "elementCount": 22
+    },
+    {
+      "id": "Bag_Kraft_Body",
+      "name": "Bag Kraft Body",
+      "parentId": "Prop_01_Kraft_Carrier_Bag",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#8C6234",
+        "#9A6D3C",
+        "#734E27",
+        "#6E4A24",
+        "#E3C193",
+        "#6A4622",
+        "#8A6034",
+        "#A67844",
+        "#7B5329",
+        "#DBB482",
+        "#C89B65",
+        "#AE7E49"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Bag_Rope_Handles",
+      "name": "Bag Rope Handles",
+      "parentId": "Prop_01_Kraft_Carrier_Bag",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B58550",
+        "#D8B382",
+        "#9C6E3B"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Bag_Editable_Label",
+      "name": "Bag Editable Label",
+      "parentId": "Prop_01_Kraft_Carrier_Bag",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#8C6234",
+        "#FAF5EC",
+        "#D4A854",
+        "#E2C789",
+        "#1F363D",
+        "#9E6B38",
+        "#DFD2BE",
+        "#9A8C7A"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Prop_02_Takeaway_Coffee_Cup",
+      "name": "Prop 02 Takeaway Coffee Cup",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Cup_Body_And_Lid",
+        "Cup_Editable_Label"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2060.66,
+        "originY": 2056
+      },
+      "colors": [
+        "#64748B",
+        "#FAF5EC",
+        "#A67A48",
+        "#1F363D",
+        "#D4A854",
+        "#9E6B38",
+        "#8F806E",
+        "#C9BBA9",
+        "#FFFFFF",
+        "#D4CEC4",
+        "#F5F1E8",
+        "#C4BDB0",
+        "#9A9387",
+        "#A48055",
+        "#DDBB90",
+        "#C89C68",
+        "#8C6C46",
+        "#684F33",
+        "#1E293B",
+        "#475569",
+        "#1F2937",
+        "#111827",
+        "#090D16"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Cup_Body_And_Lid",
+      "name": "Cup Body And Lid",
+      "parentId": "Prop_02_Takeaway_Coffee_Cup",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#64748B",
+        "#D4CEC4",
+        "#FFFFFF",
+        "#F5F1E8",
+        "#C4BDB0",
+        "#9A9387",
+        "#A48055",
+        "#DDBB90",
+        "#C89C68",
+        "#8C6C46",
+        "#684F33",
+        "#1E293B",
+        "#475569",
+        "#1F2937",
+        "#111827",
+        "#090D16"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Cup_Editable_Label",
+      "name": "Cup Editable Label",
+      "parentId": "Prop_02_Takeaway_Coffee_Cup",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FAF5EC",
+        "#A67A48",
+        "#1F363D",
+        "#D4A854",
+        "#9E6B38"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Prop_03_Standup_Coffee_Pouch",
+      "name": "Prop 03 Standup Coffee Pouch",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Pouch_Body_And_Valve",
+        "Pouch_Editable_Label"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2799.95,
+        "originY": 1911
+      },
+      "colors": [
+        "#17282D",
+        "#3E616B",
+        "#365760",
+        "#132126",
+        "#3C5D66",
+        "#4E737D",
+        "#0B1518",
+        "#FAF5EC",
+        "#D4A854",
+        "#E2C789",
+        "#C89B65",
+        "#1F363D",
+        "#9E6B38",
+        "#DFD2BE",
+        "#8C8070",
+        "#B8AC9A",
+        "#8F806E",
+        "#C9BBA9",
+        "#FFFFFF",
+        "#1A2C32",
+        "#2D4A52",
+        "#20373E",
+        "#142429",
+        "#0D181C",
+        "#0E1A1E",
+        "#1B3036",
+        "#0A1316"
+      ],
+      "elementCount": 22
+    },
+    {
+      "id": "Pouch_Body_And_Valve",
+      "name": "Pouch Body And Valve",
+      "parentId": "Prop_03_Standup_Coffee_Pouch",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#17282D",
+        "#3E616B",
+        "#365760",
+        "#132126",
+        "#3C5D66",
+        "#4E737D",
+        "#1A2C32",
+        "#2D4A52",
+        "#20373E",
+        "#142429",
+        "#0D181C",
+        "#0E1A1E",
+        "#1B3036",
+        "#0A1316"
+      ],
+      "elementCount": 8
+    },
+    {
+      "id": "Pouch_Editable_Label",
+      "name": "Pouch Editable Label",
+      "parentId": "Prop_03_Standup_Coffee_Pouch",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#0B1518",
+        "#FAF5EC",
+        "#D4A854",
+        "#E2C789",
+        "#C89B65",
+        "#1F363D",
+        "#9E6B38",
+        "#DFD2BE",
+        "#8C8070",
+        "#B8AC9A"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Prop_04_Tin_Coffee_Canister",
+      "name": "Prop 04 Tin Coffee Canister",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Canister_Body_And_Lid",
+        "Canister_Editable_Label"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3473.84,
+        "originY": 2051
+      },
+      "colors": [
+        "#EBD6A7",
+        "#D4A854",
+        "#FAF5EA",
+        "#E4C886",
+        "#C89B3C",
+        "#1F363D",
+        "#9E6B38",
+        "#C9BBA6",
+        "#8F806E",
+        "#C9BBA9",
+        "#FFFFFF",
+        "#192C32",
+        "#486972",
+        "#142328",
+        "#0F1A1D",
+        "#99793C",
+        "#EFDEBE",
+        "#755C2E",
+        "#DCB873",
+        "#514020",
+        "#000000",
+        "#5D5F5F",
+        "#434444"
+      ],
+      "elementCount": 12
+    },
+    {
+      "id": "Canister_Body_And_Lid",
+      "name": "Canister Body And Lid",
+      "parentId": "Prop_04_Tin_Coffee_Canister",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#EBD6A7",
+        "#D4A854",
+        "#192C32",
+        "#486972",
+        "#1F363D",
+        "#142328",
+        "#0F1A1D",
+        "#99793C",
+        "#EFDEBE",
+        "#755C2E",
+        "#DCB873",
+        "#514020"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Canister_Editable_Label",
+      "name": "Canister Editable Label",
+      "parentId": "Prop_04_Tin_Coffee_Canister",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FAF5EA",
+        "#D4A854",
+        "#E4C886",
+        "#C89B3C",
+        "#1F363D",
+        "#9E6B38",
+        "#C9BBA6"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Prop_05_Pastry_Takeout_Box",
+      "name": "Prop 05 Pastry Takeout Box",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Box_Kraft_Structure",
+        "Box_Brand_Belly_Band"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4480,
+        "originY": 2142
+      },
+      "colors": [
+        "#DFB885",
+        "#B68752",
+        "#1F363D",
+        "#D4A854",
+        "#FAF5EC",
+        "#7D98A1",
+        "#8F806E",
+        "#C9BBA9",
+        "#FFFFFF",
+        "#E7C89C",
+        "#CFA470",
+        "#D4AA75",
+        "#B58550",
+        "#9A6D3C",
+        "#764F26",
+        "#28464F",
+        "#1A2F36"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Box_Kraft_Structure",
+      "name": "Box Kraft Structure",
+      "parentId": "Prop_05_Pastry_Takeout_Box",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#DFB885",
+        "#B68752",
+        "#E7C89C",
+        "#CFA470",
+        "#D4AA75",
+        "#B58550",
+        "#9A6D3C",
+        "#764F26"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Box_Brand_Belly_Band",
+      "name": "Box Brand Belly Band",
+      "parentId": "Prop_05_Pastry_Takeout_Box",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1F363D",
+        "#D4A854",
+        "#FAF5EC",
+        "#7D98A1",
+        "#28464F",
+        "#1A2F36"
+      ],
+      "elementCount": 8
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Studio_Surface",
+      "name": "BG Studio Surface",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Wall_And_Table",
+      "name": "BG Wall And Table",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "BG_Header_Editorial_Bar",
+      "name": "BG Header Editorial Bar",
+      "x": 240,
+      "y": 218,
+      "width": 4854,
+      "height": 44,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_01_Kraft_Carrier_Bag",
+      "name": "Prop 01 Kraft Carrier Bag",
+      "x": 484,
+      "y": 1184,
+      "width": 976,
+      "height": 1232,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bag_Kraft_Body",
+      "name": "Bag Kraft Body",
+      "x": 484,
+      "y": 1184,
+      "width": 796,
+      "height": 1160,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bag_Rope_Handles",
+      "name": "Bag Rope Handles",
+      "x": 752,
+      "y": 1240,
+      "width": 394,
+      "height": 223,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Bag_Editable_Label",
+      "name": "Bag Editable Label",
+      "x": 730,
+      "y": 1640,
+      "width": 432,
+      "height": 448,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_02_Takeaway_Coffee_Cup",
+      "name": "Prop 02 Takeaway Coffee Cup",
+      "x": 1814,
+      "y": 1706,
+      "width": 534,
+      "height": 706,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Cup_Body_And_Lid",
+      "name": "Cup Body And Lid",
+      "x": 1814,
+      "y": 1706,
+      "width": 452,
+      "height": 661,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Cup_Editable_Label",
+      "name": "Cup Editable Label",
+      "x": 1897,
+      "y": 2004,
+      "width": 287,
+      "height": 194,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_03_Standup_Coffee_Pouch",
+      "name": "Prop 03 Standup Coffee Pouch",
+      "x": 2428,
+      "y": 1404,
+      "width": 744,
+      "height": 1014,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Pouch_Body_And_Valve",
+      "name": "Pouch Body And Valve",
+      "x": 2428,
+      "y": 1404,
+      "width": 594,
+      "height": 944,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Pouch_Editable_Label",
+      "name": "Pouch Editable Label",
+      "x": 2514,
+      "y": 1666,
+      "width": 414,
+      "height": 508,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_04_Tin_Coffee_Canister",
+      "name": "Prop 04 Tin Coffee Canister",
+      "x": 3196,
+      "y": 1690,
+      "width": 596,
+      "height": 722,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Canister_Body_And_Lid",
+      "name": "Canister Body And Lid",
+      "x": 3196,
+      "y": 1690,
+      "width": 448,
+      "height": 690,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Canister_Editable_Label",
+      "name": "Canister Editable Label",
+      "x": 3241,
+      "y": 1922,
+      "width": 358,
+      "height": 355,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_05_Pastry_Takeout_Box",
+      "name": "Prop 05 Pastry Takeout Box",
+      "x": 3920,
+      "y": 1868,
+      "width": 1120,
+      "height": 548,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Box_Kraft_Structure",
+      "name": "Box Kraft Structure",
+      "x": 3920,
+      "y": 1868,
+      "width": 952,
+      "height": 488,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Box_Brand_Belly_Band",
+      "name": "Box Brand Belly Band",
+      "x": 4196,
+      "y": 1868,
+      "width": 392,
+      "height": 488,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Studio_Surface",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Wall_And_Table",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "BG_Header_Editorial_Bar",
+        "x": 240,
+        "y": 218,
+        "width": 4854,
+        "height": 44,
+        "right": 5094,
+        "bottom": 262,
+        "cx": 2667,
+        "cy": 240
+      },
+      {
+        "id": "Prop_01_Kraft_Carrier_Bag",
+        "x": 484,
+        "y": 1184,
+        "width": 976,
+        "height": 1232,
+        "right": 1460,
+        "bottom": 2416,
+        "cx": 972,
+        "cy": 1800
+      },
+      {
+        "id": "Bag_Kraft_Body",
+        "x": 484,
+        "y": 1184,
+        "width": 796,
+        "height": 1160,
+        "right": 1280,
+        "bottom": 2344,
+        "cx": 882,
+        "cy": 1764
+      },
+      {
+        "id": "Bag_Rope_Handles",
+        "x": 752,
+        "y": 1240,
+        "width": 394,
+        "height": 223,
+        "right": 1146,
+        "bottom": 1463,
+        "cx": 949,
+        "cy": 1352
+      },
+      {
+        "id": "Bag_Editable_Label",
+        "x": 730,
+        "y": 1640,
+        "width": 432,
+        "height": 448,
+        "right": 1162,
+        "bottom": 2088,
+        "cx": 946,
+        "cy": 1864
+      },
+      {
+        "id": "Prop_02_Takeaway_Coffee_Cup",
+        "x": 1814,
+        "y": 1706,
+        "width": 534,
+        "height": 706,
+        "right": 2348,
+        "bottom": 2412,
+        "cx": 2081,
+        "cy": 2059
+      },
+      {
+        "id": "Cup_Body_And_Lid",
+        "x": 1814,
+        "y": 1706,
+        "width": 452,
+        "height": 661,
+        "right": 2266,
+        "bottom": 2367,
+        "cx": 2040,
+        "cy": 2037
+      },
+      {
+        "id": "Cup_Editable_Label",
+        "x": 1897,
+        "y": 2004,
+        "width": 287,
+        "height": 194,
+        "right": 2184,
+        "bottom": 2198,
+        "cx": 2041,
+        "cy": 2101
+      },
+      {
+        "id": "Prop_03_Standup_Coffee_Pouch",
+        "x": 2428,
+        "y": 1404,
+        "width": 744,
+        "height": 1014,
+        "right": 3172,
+        "bottom": 2418,
+        "cx": 2800,
+        "cy": 1911
+      },
+      {
+        "id": "Pouch_Body_And_Valve",
+        "x": 2428,
+        "y": 1404,
+        "width": 594,
+        "height": 944,
+        "right": 3022,
+        "bottom": 2348,
+        "cx": 2725,
+        "cy": 1876
+      },
+      {
+        "id": "Pouch_Editable_Label",
+        "x": 2514,
+        "y": 1666,
+        "width": 414,
+        "height": 508,
+        "right": 2928,
+        "bottom": 2174,
+        "cx": 2721,
+        "cy": 1920
+      },
+      {
+        "id": "Prop_04_Tin_Coffee_Canister",
+        "x": 3196,
+        "y": 1690,
+        "width": 596,
+        "height": 722,
+        "right": 3792,
+        "bottom": 2412,
+        "cx": 3494,
+        "cy": 2051
+      },
+      {
+        "id": "Canister_Body_And_Lid",
+        "x": 3196,
+        "y": 1690,
+        "width": 448,
+        "height": 690,
+        "right": 3644,
+        "bottom": 2380,
+        "cx": 3420,
+        "cy": 2035
+      },
+      {
+        "id": "Canister_Editable_Label",
+        "x": 3241,
+        "y": 1922,
+        "width": 358,
+        "height": 355,
+        "right": 3599,
+        "bottom": 2277,
+        "cx": 3420,
+        "cy": 2100
+      },
+      {
+        "id": "Prop_05_Pastry_Takeout_Box",
+        "x": 3920,
+        "y": 1868,
+        "width": 1120,
+        "height": 548,
+        "right": 5040,
+        "bottom": 2416,
+        "cx": 4480,
+        "cy": 2142
+      },
+      {
+        "id": "Box_Kraft_Structure",
+        "x": 3920,
+        "y": 1868,
+        "width": 952,
+        "height": 488,
+        "right": 4872,
+        "bottom": 2356,
+        "cx": 4396,
+        "cy": 2112
+      },
+      {
+        "id": "Box_Brand_Belly_Band",
+        "x": 4196,
+        "y": 1868,
+        "width": 392,
+        "height": 488,
+        "right": 4588,
+        "bottom": 2356,
+        "cx": 4392,
+        "cy": 2112
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Prop_01_Kraft_Carrier_Bag",
+        "elementTag": "polygon",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <polygon> in Prop_01_Kraft_Carrier_Bag. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Bag_Editable_Label",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.22\") on <rect> in Bag_Editable_Label. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Prop_02_Takeaway_Coffee_Cup",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <path> in Prop_02_Takeaway_Coffee_Cup. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Cup_Body_And_Lid",
+        "elementTag": "path",
+        "elementIndex": 3,
+        "message": "Banned live transparency (opacity=\"0.45\") on <path> in Cup_Body_And_Lid. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Prop_03_Standup_Coffee_Pouch",
+        "elementTag": "polygon",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <polygon> in Prop_03_Standup_Coffee_Pouch. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Pouch_Editable_Label",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.26\") on <rect> in Pouch_Editable_Label. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Prop_04_Tin_Coffee_Canister",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <path> in Prop_04_Tin_Coffee_Canister. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Prop_04_Tin_Coffee_Canister",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <path> in Prop_04_Tin_Coffee_Canister. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Prop_05_Pastry_Takeout_Box",
+        "elementTag": "polygon",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <polygon> in Prop_05_Pastry_Takeout_Box. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "infoSummary": {
+      "CLIP_OR_MASK_COMPLEXITY": 4
+    },
+    "compositionHints": [],
+    "summary": "9 critical blockers",
+    "checkedAt": 1796740509523,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 9,
+      "warn": 0,
+      "info": 4
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 6,
+    "checkedLayerCount": 19,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 19 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"pkBgWall\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"2180\" gradientUnits=\"userSpaceOnUse\">\n  <stop offset=\"0%\" stop-color=\"#FAF6F0\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#ECE3D5\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"pkTableTop\" x1=\"0\" y1=\"2140\" x2=\"0\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\">\n  <stop offset=\"0%\" stop-color=\"#DFD3C1\" stop-opacity=\"1\"/>\n  <stop offset=\"32%\" stop-color=\"#E7DDD0\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#D4C5B0\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"pkShadow_Multiply\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\">\n  <stop offset=\"0%\" stop-color=\"#8F806E\" stop-opacity=\"1\"/>\n  <stop offset=\"65%\" stop-color=\"#C9BBA9\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"pkKraftFront\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n  <stop offset=\"0%\" stop-color=\"#DBB482\" stop-opacity=\"1\"/>\n  <stop offset=\"52%\" stop-color=\"#C89B65\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#AE7E49\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"pkKraftSide\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\">\n  <stop offset=\"0%\" stop-color=\"#8C6234\" stop-opacity=\"1\"/>\n  <stop offset=\"55%\" stop-color=\"#A67844\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#7B5329\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"pkKraftTopInside\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">\n  <stop offset=\"0%\" stop-color=\"#6A4622\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#8A6034\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"rev_ceramic_2040_2340_226_body_grad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#D4CEC4\" stop-opacity=\"1\"/><stop offset=\"22%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#F5F1E8\" stop-opacity=\"1\"/><stop offset=\"78%\" stop-color=\"#C4BDB0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#9A9387\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"rev_ceramic_2040_2340_226_spec_grad\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#000000\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#6B6A6A\" stop-opacity=\"1\"/><stop offset=\"76%\" stop-color=\"#4D4D4C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"rev_ceramic_2040_2340_226_band_0_grad\" gradientUnits=\"userSpaceOnUse\" x1=\"1844.2\" y1=\"1950\" x2=\"2235.8\" y2=\"1950\"><stop offset=\"0%\" stop-color=\"#A48055\" stop-opacity=\"1\"/><stop offset=\"24%\" stop-color=\"#DDBB90\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#C89C68\" stop-opacity=\"1\"/><stop offset=\"80%\" stop-color=\"#8C6C46\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#684F33\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"pkLidDark\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#1E293B\" stop-opacity=\"1\"/><stop offset=\"24%\" stop-color=\"#475569\" stop-opacity=\"1\"/><stop offset=\"54%\" stop-color=\"#1F2937\" stop-opacity=\"1\"/><stop offset=\"86%\" stop-color=\"#111827\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#090D16\" stop-opacity=\"1\"/></linearGradient><clipPath id=\"rev_ceramic_2040_2340_226_body_clip\"><path d=\"M 2040 1706 C 2069.4 1709.33 2234.76 1712.67 2236 1716 C 2240.94 1729.33 2240 1742.67 2242 1756 C 2250 1764 2266 1772 2266 1780 C 2266 1792 2266 1804 2266 1816 C 2261.33 1820 2253.28 1824 2252 1828 C 2197.51 1998.67 2203.27 2169.33 2184 2340 C 2184 2355.17 2119.53 2367.48 2040 2367.48 C 1960.47 2367.48 1896 2355.17 1896 2340 C 1876.73 2169.33 1882.49 1998.67 1828 1828 C 1826.72 1824 1818.67 1820 1814 1816 C 1814 1804 1814 1792 1814 1780 C 1814 1772 1830 1764 1838 1756 C 1840 1742.67 1839.06 1729.33 1844 1716 C 1845.24 1712.67 2010.6 1709.33 2040 1706 L 2040 1706 Z\"/></clipPath><linearGradient id=\"pkPouchBody\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\">\n  <stop offset=\"0%\" stop-color=\"#1A2C32\" stop-opacity=\"1\"/>\n  <stop offset=\"22%\" stop-color=\"#2D4A52\" stop-opacity=\"1\"/>\n  <stop offset=\"56%\" stop-color=\"#20373E\" stop-opacity=\"1\"/>\n  <stop offset=\"86%\" stop-color=\"#142429\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#0D181C\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"pkPouchGusset\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">\n  <stop offset=\"0%\" stop-color=\"#0E1A1E\" stop-opacity=\"1\"/>\n  <stop offset=\"55%\" stop-color=\"#1B3036\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#0A1316\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"rev_ceramic_3420_2340_224_body_grad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#192C32\" stop-opacity=\"1\"/><stop offset=\"22%\" stop-color=\"#486972\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#1F363D\" stop-opacity=\"1\"/><stop offset=\"76%\" stop-color=\"#142328\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0F1A1D\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"rev_ceramic_3420_2340_224_spec_grad\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#000000\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#5D5F5F\" stop-opacity=\"1\"/><stop offset=\"76%\" stop-color=\"#434444\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"rev_ceramic_3420_2340_224_band_0_grad\" gradientUnits=\"userSpaceOnUse\" x1=\"3196\" y1=\"1712\" x2=\"3644\" y2=\"1712\"><stop offset=\"0%\" stop-color=\"#99793C\" stop-opacity=\"1\"/><stop offset=\"20%\" stop-color=\"#EFDEBE\" stop-opacity=\"1\"/><stop offset=\"42%\" stop-color=\"#D4A854\" stop-opacity=\"1\"/><stop offset=\"74%\" stop-color=\"#755C2E\" stop-opacity=\"1\"/><stop offset=\"92%\" stop-color=\"#DCB873\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#514020\" stop-opacity=\"1\"/></linearGradient><clipPath id=\"rev_ceramic_3420_2340_224_body_clip\"><path d=\"M 3420 1696 C 3451.2 1698.67 3620.8 1701.33 3628 1704 C 3638.8 1708 3644 1712 3644 1716 C 3644 1738 3644 1760 3644 1782 C 3641.33 1785.33 3636 1788.67 3636 1792 C 3636 1969.33 3636 2146.67 3636 2324 C 3636 2329.33 3631.7 2334.67 3630 2340 C 3630 2362.13 3535.98 2380.07 3420 2380.07 C 3304.02 2380.07 3210 2362.13 3210 2340 C 3208.3 2334.67 3204 2329.33 3204 2324 C 3204 2146.67 3204 1969.33 3204 1792 C 3204 1788.67 3198.67 1785.33 3196 1782 C 3196 1760 3196 1738 3196 1716 C 3196 1712 3201.2 1708 3212 1704 C 3219.2 1701.33 3388.8 1698.67 3420 1696 L 3420 1696 Z\"/></clipPath><linearGradient id=\"pkBoxTop\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n  <stop offset=\"0%\" stop-color=\"#E7C89C\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#CFA470\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"pkBoxFront\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">\n  <stop offset=\"0%\" stop-color=\"#D4AA75\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#B58550\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"pkBoxSide\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\">\n  <stop offset=\"0%\" stop-color=\"#9A6D3C\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#764F26\" stop-opacity=\"1\"/>\n</linearGradient><linearGradient id=\"pkSleeveTop\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\">\n  <stop offset=\"0%\" stop-color=\"#28464F\" stop-opacity=\"1\"/>\n  <stop offset=\"100%\" stop-color=\"#1A2F36\" stop-opacity=\"1\"/>\n</linearGradient></defs>\n  \n<g id=\"BG_Studio_Surface\" data-name=\"BG Studio Surface\" data-vm-role=\"backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-group=\"true\"><g id=\"BG_Wall_And_Table\" data-name=\"BG Wall And Table\">\n  <rect x=\"0\" y=\"0\" width=\"5334\" height=\"2160\" fill=\"url(#pkBgWall)\"/>\n  <rect x=\"0\" y=\"2160\" width=\"5334\" height=\"840\" fill=\"url(#pkTableTop)\"/>\n  <rect x=\"0\" y=\"2157\" width=\"5334\" height=\"6\" fill=\"#FAF6EF\"/>\n</g><g id=\"BG_Header_Editorial_Bar\" data-name=\"BG Header Editorial Bar\">\n  <rect x=\"240\" y=\"258.5\" width=\"4854\" height=\"3\" fill=\"#DDD2C1\"/>\n  <rect x=\"240\" y=\"220\" width=\"240\" height=\"16\" rx=\"8\" fill=\"#1F363D\"/>\n  <rect x=\"510\" y=\"224\" width=\"140\" height=\"10\" rx=\"5\" fill=\"#B88C46\"/>\n  <circle cx=\"5000\" cy=\"228\" r=\"10\" fill=\"#1F363D\"/>\n  <circle cx=\"5040\" cy=\"228\" r=\"10\" fill=\"#C49A64\"/>\n  <circle cx=\"5080\" cy=\"228\" r=\"10\" fill=\"#D4A854\"/>\n</g></g><g id=\"Prop_01_Kraft_Carrier_Bag\" data-name=\"Prop 01 Kraft Carrier Bag\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"972\" data-vm-oy=\"1800\" data-vm-group=\"true\"><polygon id=\"Bag_Shadow_Multiply\" points=\"484,2296 618,2344 1280,2344 1460,2416 680,2416\" fill=\"url(#pkShadow_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Bag_Kraft_Body\" data-name=\"Bag Kraft Body\">\n  <path d=\"M 696,1340 C 696,1132 1012,1132 1012,1340\" fill=\"none\" stroke=\"#8C6234\" stroke-width=\"24\" stroke-linecap=\"round\"/>\n  <polygon points=\"484,1332 1146,1332 1280,1380 618,1380\" fill=\"url(#pkKraftTopInside)\"/>\n  <polygon points=\"484,1332 618,1380 618,2344 484,2296\" fill=\"url(#pkKraftSide)\"/>\n  <polygon points=\"551,1356 618,1380 618,2344 551,2232\" fill=\"#9A6D3C\"/>\n  <polygon points=\"484,2296 551,2232 618,2344\" fill=\"#734E27\"/>\n  <line x1=\"551\" y1=\"1356\" x2=\"551\" y2=\"2232\" stroke=\"#6E4A24\" stroke-width=\"4\"/>\n  <rect x=\"618\" y=\"1380\" width=\"662\" height=\"964\" fill=\"url(#pkKraftFront)\"/>\n  <rect x=\"618\" y=\"1380\" width=\"662\" height=\"24\" fill=\"#E3C193\"/>\n</g><g id=\"Bag_Rope_Handles\" data-name=\"Bag Rope Handles\">\n  <rect x=\"752\" y=\"1404\" width=\"66\" height=\"58\" rx=\"8\" fill=\"#B58550\"/>\n  <rect x=\"1080\" y=\"1404\" width=\"66\" height=\"58\" rx=\"8\" fill=\"#B58550\"/>\n  <path d=\"M 785,1430 C 785,1176 1113,1176 1113,1430\" fill=\"none\" stroke=\"#D8B382\" stroke-width=\"26\" stroke-linecap=\"round\"/>\n  <path d=\"M 785,1430 C 785,1176 1113,1176 1113,1430\" fill=\"none\" stroke=\"#9C6E3B\" stroke-width=\"6\" stroke-dasharray=\"14 14\" stroke-linecap=\"round\"/>\n</g><g id=\"Bag_Editable_Label\" data-name=\"Bag Editable Label\">\n  <rect x=\"738\" y=\"1648\" width=\"424\" height=\"440\" rx=\"12\" fill=\"#8C6234\" opacity=\"0.22\"/>\n  <rect x=\"730\" y=\"1640\" width=\"424\" height=\"440\" rx=\"12\" fill=\"#FAF5EC\" stroke=\"#D4A854\" stroke-width=\"4\"/>\n  <rect x=\"750\" y=\"1660\" width=\"384\" height=\"400\" rx=\"6\" fill=\"none\" stroke=\"#E2C789\" stroke-width=\"2\"/>\n  <circle cx=\"942\" cy=\"1768\" r=\"54\" fill=\"#1F363D\"/>\n  <polygon points=\"942,1734 952,1758 976,1768 952,1778 942,1802 932,1778 908,1768 932,1758\" fill=\"#D4A854\"/>\n  <rect x=\"814\" y=\"1866\" width=\"256\" height=\"26\" rx=\"13\" fill=\"#1F363D\"/>\n  <rect x=\"854\" y=\"1918\" width=\"176\" height=\"16\" rx=\"8\" fill=\"#9E6B38\"/>\n  <line x1=\"818\" y1=\"1966\" x2=\"1066\" y2=\"1966\" stroke=\"#DFD2BE\" stroke-width=\"3\"/>\n  <rect x=\"838\" y=\"1994\" width=\"208\" height=\"12\" rx=\"6\" fill=\"#9A8C7A\"/>\n</g></g><g id=\"Prop_02_Takeaway_Coffee_Cup\" data-name=\"Prop 02 Takeaway Coffee Cup\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2060.66\" data-vm-oy=\"2056\" data-vm-group=\"true\"><path id=\"Cup_Shadow_Multiply\" d=\"M 1906,2344 L 2174,2344 L 2348,2412 L 2016,2412 C 1948,2412 1906,2376 1906,2344 Z\" fill=\"url(#pkShadow_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Cup_Body_And_Lid\" data-name=\"Cup Body And Lid\">\n  <path d=\"M 2040 1706 C 2069.4 1709.33 2234.76 1712.67 2236 1716 C 2240.94 1729.33 2240 1742.67 2242 1756 C 2250 1764 2266 1772 2266 1780 C 2266 1792 2266 1804 2266 1816 C 2261.33 1820 2253.28 1824 2252 1828 C 2197.51 1998.67 2203.27 2169.33 2184 2340 C 2184 2355.17 2119.53 2367.48 2040 2367.48 C 1960.47 2367.48 1896 2355.17 1896 2340 C 1876.73 2169.33 1882.49 1998.67 1828 1828 C 1826.72 1824 1818.67 1820 1814 1816 C 1814 1804 1814 1792 1814 1780 C 1814 1772 1830 1764 1838 1756 C 1840 1742.67 1839.06 1729.33 1844 1716 C 1845.24 1712.67 2010.6 1709.33 2040 1706 L 2040 1706 Z\" fill=\"url(#rev_ceramic_2040_2340_226_body_grad)\"/>\n  <g clip-path=\"url(#rev_ceramic_2040_2340_226_body_clip)\">\n    <path d=\"M 1773.32 1950 L 1844.2 1950 C 1844.2 1970.63 1931.86 1987.36 2040 1987.36 C 2148.14 1987.36 2235.8 1970.63 2235.8 1950 L 2306.68 1950 L 2306.68 2195 L 2203.26 2195 C 2203.26 2212.2 2130.16 2226.15 2040 2226.15 C 1949.84 2226.15 1876.74 2212.2 1876.74 2195 L 1773.32 2195 Z\" fill=\"url(#rev_ceramic_2040_2340_226_band_0_grad)\"/>\n    <path d=\"M 1790,1700 L 2290,1700 L 2290,1822 C 2240,1848 2146,1862 2040,1862 C 1934,1862 1840,1848 1790,1822 Z\" fill=\"url(#pkLidDark)\"/>\n  </g>\n  <path d=\"M 2233.92 1754 C 2233.92 1774.44 2147.1 1791 2040 1791 C 1932.9 1791 1846.08 1774.44 1846.08 1754 L 1846.08 1760 C 1846.08 1780.44 1932.9 1797 2040 1797 C 2147.1 1797 2233.92 1780.44 2233.92 1760 Z\" fill=\"#64748B\" opacity=\"0.45\"/>\n</g><g id=\"Cup_Editable_Label\" data-name=\"Cup Editable Label\">\n  <path d=\"M 1912.58 2188.8 C 1903.1 2187.02 1896.58 2177.63 1896.58 2168.06 C 1896.58 2118.27 1896.58 2068.49 1896.58 2018.7 C 1896.58 2009.13 1903.1 2003.02 1912.58 2004.8 C 1979.77 2017.37 2100.23 2017.37 2167.42 2004.8 C 2176.9 2003.02 2183.42 2009.13 2183.42 2018.7 C 2183.42 2068.49 2183.42 2118.27 2183.42 2168.06 C 2183.42 2177.63 2176.9 2187.02 2167.42 2188.8 C 2100.23 2201.37 1979.77 2201.37 1912.58 2188.8 Z\" fill=\"#FAF5EC\" stroke=\"#A67A48\" stroke-width=\"4\"/>\n  <path d=\"M 1995.41 2082.94 C 1995.41 2065.01 2015.12 2051.53 2040 2051.53 C 2064.88 2051.53 2084.59 2065.01 2084.59 2082.94 C 2084.59 2100.87 2064.88 2116.47 2040 2116.47 C 2015.12 2116.47 1995.41 2100.87 1995.41 2082.94 Z\" fill=\"#1F363D\"/>\n  <path d=\"M 2019.02 2083.77 C 2019.02 2075.4 2028.39 2068.84 2040 2068.84 C 2051.61 2068.84 2060.98 2075.4 2060.98 2083.77 C 2060.98 2092.14 2051.61 2099.15 2040 2099.15 C 2028.39 2099.15 2019.02 2092.14 2019.02 2083.77 Z\" fill=\"#D4A854\"/>\n  <path d=\"M 1956.19 2151.53 C 1950.3 2150.95 1945.72 2146.53 1945.72 2141.75 C 1945.72 2136.97 1950.3 2133.63 1956.19 2134.21 C 2007.73 2139.32 2072.27 2139.32 2123.81 2134.21 C 2129.7 2133.63 2134.28 2136.97 2134.28 2141.75 C 2134.28 2146.53 2129.7 2150.95 2123.81 2151.53 C 2072.27 2156.63 2007.73 2156.63 1956.19 2151.53 Z\" fill=\"#1F363D\"/>\n  <path d=\"M 1985.3 2175.47 C 1981.34 2175.24 1978.19 2172.59 1978.19 2169.6 C 1978.19 2166.62 1981.34 2164.41 1985.3 2164.65 C 2020.63 2166.78 2059.37 2166.78 2094.7 2164.65 C 2098.66 2164.41 2101.81 2166.62 2101.81 2169.6 C 2101.81 2172.59 2098.66 2175.24 2094.7 2175.47 C 2059.37 2177.6 2020.63 2177.6 1985.3 2175.47 Z\" fill=\"#9E6B38\"/>\n</g></g><g id=\"Prop_03_Standup_Coffee_Pouch\" data-name=\"Prop 03 Standup Coffee Pouch\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2799.95\" data-vm-oy=\"1911\" data-vm-group=\"true\"><polygon id=\"Pouch_Shadow_Multiply\" points=\"2446,2338 3004,2338 3172,2418 2516,2418\" fill=\"url(#pkShadow_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Pouch_Body_And_Valve\" data-name=\"Pouch Body And Valve\">\n  <path d=\"M 2468,1404 L 2982,1404 C 2992,1404 2998,1412 2998,1422 L 2998,1484 L 2982,1492 L 2998,1500 L 3022,2232 C 3024,2296 2998,2344 2956,2348 L 2494,2348 C 2452,2344 2426,2296 2428,2232 L 2452,1500 L 2468,1492 L 2452,1484 L 2452,1422 C 2452,1412 2458,1404 2468,1404 Z\" fill=\"url(#pkPouchBody)\"/>\n  <rect x=\"2452\" y=\"1404\" width=\"546\" height=\"58\" rx=\"10\" fill=\"#17282D\"/>\n  <line x1=\"2468\" y1=\"1462\" x2=\"2982\" y2=\"1462\" stroke=\"#3E616B\" stroke-width=\"5\"/>\n  <line x1=\"2468\" y1=\"1526\" x2=\"2982\" y2=\"1526\" stroke=\"#365760\" stroke-width=\"4\" stroke-dasharray=\"18 10\"/>\n  <path d=\"M 2448,2314 C 2540,2248 2910,2248 3002,2314 C 2992,2338 2974,2348 2956,2348 L 2494,2348 C 2476,2348 2458,2338 2448,2314 Z\" fill=\"url(#pkPouchGusset)\"/>\n  <circle cx=\"2725\" cy=\"1604\" r=\"24\" fill=\"#132126\" stroke=\"#3C5D66\" stroke-width=\"4\"/>\n  <circle cx=\"2716\" cy=\"1604\" r=\"4\" fill=\"#4E737D\"/>\n  <circle cx=\"2734\" cy=\"1604\" r=\"4\" fill=\"#4E737D\"/>\n</g><g id=\"Pouch_Editable_Label\" data-name=\"Pouch Editable Label\">\n  <rect x=\"2522\" y=\"1674\" width=\"406\" height=\"500\" rx=\"14\" fill=\"#0B1518\" opacity=\"0.26\"/>\n  <rect x=\"2514\" y=\"1666\" width=\"406\" height=\"500\" rx=\"14\" fill=\"#FAF5EC\" stroke=\"#D4A854\" stroke-width=\"4\"/>\n  <rect x=\"2532\" y=\"1684\" width=\"370\" height=\"464\" rx=\"8\" fill=\"none\" stroke=\"#E2C789\" stroke-width=\"2\"/>\n  <rect x=\"2532\" y=\"1684\" width=\"370\" height=\"122\" rx=\"6\" fill=\"#C89B65\"/>\n  <circle cx=\"2717\" cy=\"1745\" r=\"34\" fill=\"#FAF5EC\"/>\n  <circle cx=\"2717\" cy=\"1745\" r=\"16\" fill=\"#1F363D\"/>\n  <rect x=\"2586\" y=\"1862\" width=\"262\" height=\"28\" rx=\"14\" fill=\"#1F363D\"/>\n  <rect x=\"2622\" y=\"1916\" width=\"190\" height=\"16\" rx=\"8\" fill=\"#9E6B38\"/>\n  <line x1=\"2584\" y1=\"1968\" x2=\"2850\" y2=\"1968\" stroke=\"#DFD2BE\" stroke-width=\"3\"/>\n  <rect x=\"2604\" y=\"1998\" width=\"226\" height=\"12\" rx=\"6\" fill=\"#8C8070\"/>\n  <rect x=\"2638\" y=\"2028\" width=\"158\" height=\"12\" rx=\"6\" fill=\"#B8AC9A\"/>\n  <rect x=\"2604\" y=\"2074\" width=\"226\" height=\"34\" rx=\"17\" fill=\"#1F363D\"/>\n  <rect x=\"2658\" y=\"2086\" width=\"118\" height=\"10\" rx=\"5\" fill=\"#D4A854\"/>\n</g></g><g id=\"Prop_04_Tin_Coffee_Canister\" data-name=\"Prop 04 Tin Coffee Canister\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3473.84\" data-vm-oy=\"2051\" data-vm-group=\"true\"><path id=\"Canister_Shadow_Multiply\" d=\"M 3220,2346 L 3620,2346 L 3792,2412 L 3330,2412 C 3258,2412 3220,2376 3220,2346 Z\" fill=\"url(#pkShadow_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Canister_Body_And_Lid\" data-name=\"Canister Body And Lid\">\n  <path d=\"M 3420 1696 C 3451.2 1698.67 3620.8 1701.33 3628 1704 C 3638.8 1708 3644 1712 3644 1716 C 3644 1738 3644 1760 3644 1782 C 3641.33 1785.33 3636 1788.67 3636 1792 C 3636 1969.33 3636 2146.67 3636 2324 C 3636 2329.33 3631.7 2334.67 3630 2340 C 3630 2362.13 3535.98 2380.07 3420 2380.07 C 3304.02 2380.07 3210 2362.13 3210 2340 C 3208.3 2334.67 3204 2329.33 3204 2324 C 3204 2146.67 3204 1969.33 3204 1792 C 3204 1788.67 3198.67 1785.33 3196 1782 C 3196 1760 3196 1738 3196 1716 C 3196 1712 3201.2 1708 3212 1704 C 3219.2 1701.33 3388.8 1698.67 3420 1696 L 3420 1696 Z\" fill=\"url(#rev_ceramic_3420_2340_224_body_grad)\"/>\n  <g clip-path=\"url(#rev_ceramic_3420_2340_224_body_clip)\">\n    <path d=\"M 3155.68 1690 L 3684.32 1690 L 3684.32 1792 L 3636 1792 C 3636 1814.76 3539.29 1833.21 3420 1833.21 C 3300.71 1833.21 3204 1814.76 3204 1792 L 3155.68 1792 Z\" fill=\"url(#rev_ceramic_3420_2340_224_band_0_grad)\"/>\n  </g>\n  <ellipse cx=\"3420\" cy=\"1716\" rx=\"220\" ry=\"26\" fill=\"#EBD6A7\"/>\n  <ellipse cx=\"3420\" cy=\"1716\" rx=\"194\" ry=\"20\" fill=\"#D4A854\"/>\n</g><g id=\"Canister_Editable_Label\" data-name=\"Canister Editable Label\">\n  <path d=\"M 3252.54 2262.03 C 3245.74 2260.44 3240.93 2251.44 3240.93 2242.05 C 3240.93 2140.05 3240.93 2038.05 3240.93 1936.05 C 3240.93 1926.66 3245.74 1920.44 3252.54 1922.03 C 3292.88 1931.48 3356.12 1937.21 3420 1937.21 C 3483.88 1937.21 3547.12 1931.48 3587.46 1922.03 C 3594.26 1920.44 3599.07 1926.66 3599.07 1936.05 C 3599.07 2038.05 3599.07 2140.05 3599.07 2242.05 C 3599.07 2251.44 3594.26 2260.44 3587.46 2262.03 C 3547.12 2271.48 3483.88 2277.21 3420 2277.21 C 3356.12 2277.21 3292.88 2271.48 3252.54 2262.03 Z\" fill=\"#FAF5EA\" stroke=\"#D4A854\" stroke-width=\"4\"/>\n  <path d=\"M 3261.04 2244.07 C 3257.4 2243.32 3254.61 2238.87 3254.61 2234.18 C 3254.61 2139.73 3254.61 2045.29 3254.61 1950.84 C 3254.61 1946.15 3257.4 1942.98 3261.04 1943.74 C 3301.36 1952.1 3360.45 1957.05 3420 1957.05 C 3479.55 1957.05 3538.64 1952.1 3578.96 1943.74 C 3582.6 1942.98 3585.39 1946.15 3585.39 1950.84 C 3585.39 2045.29 3585.39 2139.73 3585.39 2234.18 C 3585.39 2238.87 3582.6 2243.32 3578.96 2244.07 C 3538.64 2252.43 3479.55 2257.38 3420 2257.38 C 3360.45 2257.38 3301.36 2252.43 3261.04 2244.07 Z\" fill=\"none\" stroke=\"#E4C886\" stroke-width=\"2\"/>\n  <path d=\"M 3420 1996.71 C 3426.5 2008.05 3432.99 2019.33 3439.46 2030.55 C 3452.4 2035.99 3465.23 2041.21 3477.75 2046.21 C 3465.23 2052.54 3452.4 2058.66 3439.46 2064.55 C 3432.99 2075.99 3426.5 2087.38 3420 2098.71 C 3413.5 2087.38 3407.01 2075.99 3400.54 2064.55 C 3387.6 2058.66 3374.77 2052.54 3362.25 2046.21 C 3374.77 2041.21 3387.6 2035.99 3400.54 2030.55 C 3407.01 2019.33 3413.5 2008.05 3420 1996.71 Z\" fill=\"#C89B3C\"/>\n  <path d=\"M 3307.31 2154.99 C 3298.9 2154.01 3292.48 2146.12 3292.48 2137.52 C 3292.48 2128.91 3298.9 2122.85 3307.31 2123.83 C 3374.74 2131.7 3465.26 2131.7 3532.69 2123.83 C 3541.1 2122.85 3547.52 2128.91 3547.52 2137.52 C 3547.52 2146.12 3541.1 2154.01 3532.69 2154.99 C 3465.26 2162.86 3374.74 2162.86 3307.31 2154.99 Z\" fill=\"#1F363D\"/>\n  <path d=\"M 3342.21 2200.78 C 3336.36 2200.35 3331.72 2195.51 3331.72 2190.03 C 3331.72 2184.56 3336.36 2180.52 3342.21 2180.95 C 3391.7 2184.59 3448.3 2184.59 3497.79 2180.95 C 3503.64 2180.52 3508.28 2184.56 3508.28 2190.03 C 3508.28 2195.51 3503.64 2200.35 3497.79 2200.78 C 3448.3 2204.43 3391.7 2204.43 3342.21 2200.78 Z\" fill=\"#9E6B38\"/>\n  <path d=\"M 3322.92 2227.48 C 3319.72 2227.18 3317.16 2224.37 3317.16 2221.24 C 3317.16 2218.11 3319.72 2215.84 3322.92 2216.15 C 3382.88 2221.91 3457.12 2221.91 3517.08 2216.15 C 3520.28 2215.84 3522.84 2218.11 3522.84 2221.24 C 3522.84 2224.37 3520.28 2227.18 3517.08 2227.48 C 3457.12 2233.24 3382.88 2233.24 3322.92 2227.48 Z\" fill=\"#C9BBA6\"/>\n</g><path id=\"rev_ceramic_3420_2340_224_Highlight_Screen\" d=\"M 3312.12 1747.75 C 3312.12 1761.96 3310.43 1786.41 3312.12 1795.11 C 3312.91 1799.16 3314.96 1799.44 3315.97 1804.64 C 3323.1 1841.27 3315.97 2161.19 3315.97 2314 L 3367.99 2315.36 C 3367.99 2162.55 3371.67 1842.65 3367.99 1806 C 3367.48 1800.95 3366.46 1800.48 3366.06 1796.52 C 3365.18 1787.76 3366.06 1763.37 3366.06 1749.16 Z\" fill=\"url(#rev_ceramic_3420_2340_224_spec_grad)\" style=\"mix-blend-mode: screen\"/></g><g id=\"Prop_05_Pastry_Takeout_Box\" data-name=\"Prop 05 Pastry Takeout Box\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4480\" data-vm-oy=\"2142\" data-vm-group=\"true\"><polygon id=\"Box_Shadow_Multiply\" points=\"3920,2356 4736,2356 4872,2208 5040,2268 4908,2416 4012,2416\" fill=\"url(#pkShadow_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Box_Kraft_Structure\" data-name=\"Box Kraft Structure\">\n  <polygon points=\"3920,2016 4736,2016 4872,1868 4096,1868\" fill=\"url(#pkBoxTop)\"/>\n  <polygon points=\"3920,2016 4736,2016 4736,2356 3920,2356\" fill=\"url(#pkBoxFront)\"/>\n  <polygon points=\"4736,2016 4872,1868 4872,2208 4736,2356\" fill=\"url(#pkBoxSide)\"/>\n  <path d=\"M 3920,2016 L 4736,2016 L 4736,2098 L 4380,2098 C 4364,2098 4354,2118 4328,2118 C 4302,2118 4292,2098 4276,2098 L 3920,2098 Z\" fill=\"#DFB885\" stroke=\"#B68752\" stroke-width=\"4\" stroke-linejoin=\"round\"/>\n</g><g id=\"Box_Brand_Belly_Band\" data-name=\"Box Brand Belly Band\">\n  <polygon points=\"4196,2016 4460,2016 4588,1868 4342,1868\" fill=\"url(#pkSleeveTop)\"/>\n  <rect x=\"4196\" y=\"2016\" width=\"264\" height=\"340\" fill=\"#1F363D\"/>\n  <rect x=\"4196\" y=\"2016\" width=\"12\" height=\"340\" fill=\"#D4A854\"/>\n  <rect x=\"4448\" y=\"2016\" width=\"12\" height=\"340\" fill=\"#D4A854\"/>\n  <polygon points=\"4412,1912 4412,1934 4442,1942 4404,1950 4380,1972 4380,1950 4350,1942 4388,1934\" fill=\"#D4A854\"/>\n  <rect x=\"4246\" y=\"2162\" width=\"164\" height=\"22\" rx=\"11\" fill=\"#FAF5EC\"/>\n  <rect x=\"4274\" y=\"2206\" width=\"108\" height=\"12\" rx=\"6\" fill=\"#D4A854\"/>\n  <rect x=\"4264\" y=\"2236\" width=\"128\" height=\"8\" rx=\"4\" fill=\"#7D98A1\"/>\n</g></g></svg>",
+  "totalSvgChars": 22856,
+  "svgTruncated": false
+}

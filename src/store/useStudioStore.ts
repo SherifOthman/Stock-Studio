@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { defaultBridgeAdapter } from '../adapters/bridgeAdapter';
+import { notifyStudioEvent } from '../utils/studioNotifications';
 import {
   defaultBrowserRenderAdapter,
   StudioRenderAdapter,
@@ -1700,6 +1701,12 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         const detail = custom.detail ?? {};
         const count = typeof detail.count === 'number' ? detail.count : 0;
         if (count > 0) {
+          notifyStudioEvent({
+            kind: 'shots',
+            title: 'SVG Shots Ready',
+            body: `AI prepared ${count} inspection shot${count === 1 ? '' : 's'} — send them to continue.`,
+            tag: 'vm-svg-shots',
+          });
           set({
             inspectionBanner: {
               count,

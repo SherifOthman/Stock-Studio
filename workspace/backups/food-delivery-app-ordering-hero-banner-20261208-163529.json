@@ -1,0 +1,872 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T14:35:29.585Z",
+  "project": {
+    "id": "doc_mxantbf3_kui5",
+    "name": "Food_Delivery_App_Ordering_Hero_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFF9F2",
+    "isPattern": false,
+    "updatedAt": 1796490277575,
+    "updatedAtIso": "2026-12-05T17:04:37.575Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 12,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Food_Ordering_Smartphone",
+        "name": "Hero_Food_Ordering_Smartphone",
+        "childCount": 1
+      },
+      {
+        "id": "Prop_Gourmet_Meal_And_Delivery_Bag",
+        "name": "Prop_Gourmet_Meal_And_Delivery_Bag",
+        "childCount": 3
+      },
+      {
+        "id": "FG_Floating_Food_Delivery_Badges",
+        "name": "FG_Floating_Food_Delivery_Badges",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#1E293B",
+      "#FFFFFF",
+      "#E11D48",
+      "#0F172A",
+      "#334155",
+      "#F59E0B",
+      "#94A3B8",
+      "#B45309"
+    ],
+    "svgCharLength": 17252
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFF9F2"
+  },
+  "layerCount": 12,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "CopySpace_Food_Accents"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F9E3C8",
+        "#E5C4A1",
+        "#E11D48",
+        "#F59E0B",
+        "#FFFBF6",
+        "#FEF3E6",
+        "#FCE4CC",
+        "#FDE0B6",
+        "#FCEBD4"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "CopySpace_Food_Accents",
+      "name": "CopySpace Food Accents",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E5C4A1",
+        "#E11D48",
+        "#F59E0B"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "Hero_Food_Ordering_Smartphone",
+      "name": "Hero_Food_Ordering_Smartphone",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Food_App_UI"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3620,
+        "originY": 1589
+      },
+      "colors": [
+        "#E6D2BC",
+        "#0F172A",
+        "#334155",
+        "#FFFDF9",
+        "#FFFFFF",
+        "#E11D48",
+        "#FECDD3",
+        "#F1E4D4",
+        "#FEF3C7",
+        "#D97706",
+        "#1E293B",
+        "#7C2D12",
+        "#FACC15",
+        "#16A34A",
+        "#F59E0B",
+        "#94A3B8",
+        "#FFE4E6",
+        "#B45309",
+        "#DCFCE7",
+        "#CBD5E1",
+        "#A88E76",
+        "#DFCFC0",
+        "#FB7185",
+        "#BE123C",
+        "#F97316"
+      ],
+      "elementCount": 56
+    },
+    {
+      "id": "Food_App_UI",
+      "name": "Food App UI",
+      "parentId": "Hero_Food_Ordering_Smartphone",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#E11D48",
+        "#FECDD3",
+        "#F1E4D4",
+        "#FEF3C7",
+        "#D97706",
+        "#1E293B",
+        "#7C2D12",
+        "#FACC15",
+        "#16A34A",
+        "#F59E0B",
+        "#0F172A",
+        "#94A3B8",
+        "#FFE4E6",
+        "#B45309",
+        "#DCFCE7",
+        "#CBD5E1",
+        "#FB7185",
+        "#BE123C",
+        "#F97316"
+      ],
+      "elementCount": 47
+    },
+    {
+      "id": "Prop_Gourmet_Meal_And_Delivery_Bag",
+      "name": "Prop_Gourmet_Meal_And_Delivery_Bag",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Crispy_Fries_Carton",
+        "Layered_Gourmet_Burger",
+        "Thermal_Courier_Delivery_Box"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3617.03,
+        "originY": 2070.51
+      },
+      "colors": [
+        "#991B1B",
+        "#1E293B",
+        "#FACC15",
+        "#FDE047",
+        "#E11D48",
+        "#3B1206",
+        "#EF4444",
+        "#DC2626",
+        "#22C55E",
+        "#FEF08A",
+        "#FEF9C3",
+        "#B45309",
+        "#475569",
+        "#BE123C",
+        "#E2E8F0",
+        "#FFFFFF",
+        "#EAB308",
+        "#FB7185",
+        "#B91C1C",
+        "#FBBF24",
+        "#D97706",
+        "#8C3A1E",
+        "#5C200E",
+        "#9F1239",
+        "#881337"
+      ],
+      "elementCount": 45
+    },
+    {
+      "id": "Crispy_Fries_Carton",
+      "name": "Crispy Fries Carton",
+      "parentId": "Prop_Gourmet_Meal_And_Delivery_Bag",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2565,
+        "y": 2040,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -10,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#991B1B",
+        "#1E293B",
+        "#FACC15",
+        "#FDE047",
+        "#E11D48",
+        "#EAB308",
+        "#FB7185",
+        "#B91C1C"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "Layered_Gourmet_Burger",
+      "name": "Layered Gourmet Burger",
+      "parentId": "Prop_Gourmet_Meal_And_Delivery_Bag",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2920,
+        "y": 2235,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E293B",
+        "#3B1206",
+        "#FACC15",
+        "#EF4444",
+        "#DC2626",
+        "#22C55E",
+        "#FEF08A",
+        "#FEF9C3",
+        "#B45309",
+        "#FBBF24",
+        "#D97706",
+        "#8C3A1E",
+        "#5C200E"
+      ],
+      "elementCount": 20
+    },
+    {
+      "id": "Thermal_Courier_Delivery_Box",
+      "name": "Thermal Courier Delivery Box",
+      "parentId": "Prop_Gourmet_Meal_And_Delivery_Bag",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4540,
+        "y": 2130,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#1E293B",
+        "#475569",
+        "#BE123C",
+        "#FDE047",
+        "#E2E8F0",
+        "#FFFFFF",
+        "#E11D48",
+        "#9F1239",
+        "#881337",
+        "#FB7185",
+        "#B91C1C"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "FG_Floating_Food_Delivery_Badges",
+      "name": "FG_Floating_Food_Delivery_Badges",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Express_Stopwatch_Badge",
+        "Five_Star_Review_Card",
+        "Delivery_Route_Pin_Pill"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3646,
+        "originY": 1201
+      },
+      "colors": [
+        "#E6D2BC",
+        "#FFFFFF",
+        "#1E293B",
+        "#475569",
+        "#FEF3C7",
+        "#F59E0B",
+        "#FDE047",
+        "#E11D48",
+        "#B45309",
+        "#0F172A",
+        "#94A3B8",
+        "#DCFCE7",
+        "#16A34A"
+      ],
+      "elementCount": 26
+    },
+    {
+      "id": "Express_Stopwatch_Badge",
+      "name": "Express Stopwatch Badge",
+      "parentId": "FG_Floating_Food_Delivery_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2640,
+        "y": 980,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E6D2BC",
+        "#FFFFFF",
+        "#1E293B",
+        "#475569",
+        "#FEF3C7",
+        "#F59E0B",
+        "#FDE047",
+        "#E11D48"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Five_Star_Review_Card",
+      "name": "Five Star Review Card",
+      "parentId": "FG_Floating_Food_Delivery_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4560,
+        "y": 960,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E6D2BC",
+        "#FFFFFF",
+        "#1E293B",
+        "#F59E0B",
+        "#B45309",
+        "#0F172A",
+        "#94A3B8"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Delivery_Route_Pin_Pill",
+      "name": "Delivery Route Pin Pill",
+      "parentId": "FG_Floating_Food_Delivery_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4560,
+        "y": 1480,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E6D2BC",
+        "#FFFFFF",
+        "#1E293B",
+        "#DCFCE7",
+        "#16A34A",
+        "#0F172A",
+        "#94A3B8"
+      ],
+      "elementCount": 7
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "CopySpace_Food_Accents",
+      "name": "CopySpace Food Accents",
+      "x": 373,
+      "y": 453,
+      "width": 209,
+      "height": 2019,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Food_Ordering_Smartphone",
+      "name": "Hero_Food_Ordering_Smartphone",
+      "x": 2280,
+      "y": 660,
+      "width": 2680,
+      "height": 1858,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Food_App_UI",
+      "name": "Food App UI",
+      "x": 3288,
+      "y": 808,
+      "width": 744,
+      "height": 1472,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Gourmet_Meal_And_Delivery_Bag",
+      "name": "Prop_Gourmet_Meal_And_Delivery_Bag",
+      "x": 2406,
+      "y": 1758,
+      "width": 2444,
+      "height": 644,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Crispy_Fries_Carton",
+      "name": "Crispy Fries Carton",
+      "x": 2406,
+      "y": 1758,
+      "width": 328,
+      "height": 516,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Layered_Gourmet_Burger",
+      "name": "Layered Gourmet Burger",
+      "x": 2665,
+      "y": 2007,
+      "width": 510,
+      "height": 394,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Thermal_Courier_Delivery_Box",
+      "name": "Thermal Courier Delivery Box",
+      "x": 4268,
+      "y": 1835,
+      "width": 582,
+      "height": 568,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Floating_Food_Delivery_Badges",
+      "name": "FG_Floating_Food_Delivery_Badges",
+      "x": 2472,
+      "y": 812,
+      "width": 2348,
+      "height": 778,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Express_Stopwatch_Badge",
+      "name": "Express Stopwatch Badge",
+      "x": 2472,
+      "y": 812,
+      "width": 350,
+      "height": 354,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Five_Star_Review_Card",
+      "name": "Five Star Review Card",
+      "x": 4316,
+      "y": 832,
+      "width": 504,
+      "height": 276,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Delivery_Route_Pin_Pill",
+      "name": "Delivery Route Pin Pill",
+      "x": 4340,
+      "y": 1388,
+      "width": 454,
+      "height": 202,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "CopySpace_Food_Accents",
+        "x": 373,
+        "y": 453,
+        "width": 209,
+        "height": 2019,
+        "right": 582,
+        "bottom": 2472,
+        "cx": 478,
+        "cy": 1463
+      },
+      {
+        "id": "Hero_Food_Ordering_Smartphone",
+        "x": 2280,
+        "y": 660,
+        "width": 2680,
+        "height": 1858,
+        "right": 4960,
+        "bottom": 2518,
+        "cx": 3620,
+        "cy": 1589
+      },
+      {
+        "id": "Food_App_UI",
+        "x": 3288,
+        "y": 808,
+        "width": 744,
+        "height": 1472,
+        "right": 4032,
+        "bottom": 2280,
+        "cx": 3660,
+        "cy": 1544
+      },
+      {
+        "id": "Prop_Gourmet_Meal_And_Delivery_Bag",
+        "x": 2406,
+        "y": 1758,
+        "width": 2444,
+        "height": 644,
+        "right": 4850,
+        "bottom": 2402,
+        "cx": 3628,
+        "cy": 2080
+      },
+      {
+        "id": "Crispy_Fries_Carton",
+        "x": 2406,
+        "y": 1758,
+        "width": 328,
+        "height": 516,
+        "right": 2734,
+        "bottom": 2274,
+        "cx": 2570,
+        "cy": 2016
+      },
+      {
+        "id": "Layered_Gourmet_Burger",
+        "x": 2665,
+        "y": 2007,
+        "width": 510,
+        "height": 394,
+        "right": 3175,
+        "bottom": 2401,
+        "cx": 2920,
+        "cy": 2204
+      },
+      {
+        "id": "Thermal_Courier_Delivery_Box",
+        "x": 4268,
+        "y": 1835,
+        "width": 582,
+        "height": 568,
+        "right": 4850,
+        "bottom": 2403,
+        "cx": 4559,
+        "cy": 2119
+      },
+      {
+        "id": "FG_Floating_Food_Delivery_Badges",
+        "x": 2472,
+        "y": 812,
+        "width": 2348,
+        "height": 778,
+        "right": 4820,
+        "bottom": 1590,
+        "cx": 3646,
+        "cy": 1201
+      },
+      {
+        "id": "Express_Stopwatch_Badge",
+        "x": 2472,
+        "y": 812,
+        "width": 350,
+        "height": 354,
+        "right": 2822,
+        "bottom": 1166,
+        "cx": 2647,
+        "cy": 989
+      },
+      {
+        "id": "Five_Star_Review_Card",
+        "x": 4316,
+        "y": 832,
+        "width": 504,
+        "height": 276,
+        "right": 4820,
+        "bottom": 1108,
+        "cx": 4568,
+        "cy": 970
+      },
+      {
+        "id": "Delivery_Route_Pin_Pill",
+        "x": 4340,
+        "y": 1388,
+        "width": 454,
+        "height": 202,
+        "right": 4794,
+        "bottom": 1590,
+        "cx": 4567,
+        "cy": 1489
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BG_Backdrop",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.56\") on <path> in BG_Backdrop. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CopySpace_Food_Accents",
+        "elementTag": "rect",
+        "elementIndex": 12,
+        "message": "Banned live transparency (opacity=\"0.34\") on <rect> in CopySpace_Food_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CopySpace_Food_Accents",
+        "elementTag": "rect",
+        "elementIndex": 13,
+        "message": "Banned live transparency (opacity=\"0.45\") on <rect> in CopySpace_Food_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Food_Ordering_Smartphone",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_Food_Ordering_Smartphone. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Food_Ordering_Smartphone",
+        "elementTag": "rect",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.65\") on <rect> in Hero_Food_Ordering_Smartphone. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Food_App_UI",
+        "elementTag": "rect",
+        "elementIndex": 7,
+        "message": "Banned live transparency (opacity=\"0.24\") on <rect> in Food_App_UI. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Layered_Gourmet_Burger",
+        "elementTag": "path",
+        "elementIndex": 4,
+        "message": "Banned live transparency (opacity=\"0.62\") on <path> in Layered_Gourmet_Burger. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Express_Stopwatch_Badge",
+        "elementTag": "circle",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.62\") on <circle> in Express_Stopwatch_Badge. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Five_Star_Review_Card",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.62\") on <rect> in Five_Star_Review_Card. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_10",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Delivery_Route_Pin_Pill",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.62\") on <rect> in Delivery_Route_Pin_Pill. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "10 critical blockers",
+    "checkedAt": 1796740529528,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 10,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 4,
+    "checkedLayerCount": 12,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 12 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"fd_bg_g\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FFFBF6\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#FEF3E6\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FCE4CC\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"fd_halo_g\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#FDE0B6\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#FCEBD4\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FEF3E6\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"fd_sh_Multiply\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#A88E76\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#DFCFC0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"fd_phone_shell\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#334155\" stop-opacity=\"1\"/><stop offset=\"50%\" stop-color=\"#1E293B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#0F172A\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fd_red_hdr\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FB7185\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#E11D48\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#BE123C\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fd_orange_btn\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#F97316\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#E11D48\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fd_bun_top\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FBBF24\" stop-opacity=\"1\"/><stop offset=\"58%\" stop-color=\"#D97706\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B45309\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fd_patty_g\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#8C3A1E\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#5C200E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#3B1206\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fd_fry_g\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FDE047\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EAB308\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fd_bag_front\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FB7185\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#E11D48\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#B91C1C\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"fd_bag_side\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#9F1239\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#881337\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#fd_bg_g)\"/><circle cx=\"3660\" cy=\"1520\" r=\"1180\" fill=\"url(#fd_halo_g)\"/><path d=\"M2340,2420 C2160,1920 2280,1160 2780,760 C3280,380 4200,440 4680,880 C5120,1280 5080,2060 4640,2440 C4220,2820 2540,2800 2340,2420 Z\" fill=\"#F9E3C8\" opacity=\"0.56\"/><g id=\"CopySpace_Food_Accents\" data-name=\"CopySpace Food Accents\"><g fill=\"#E5C4A1\"><circle cx=\"380\" cy=\"460\" r=\"7\"/><circle cx=\"440\" cy=\"460\" r=\"7\"/><circle cx=\"500\" cy=\"460\" r=\"7\"/><circle cx=\"560\" cy=\"460\" r=\"7\"/><circle cx=\"380\" cy=\"520\" r=\"7\"/><circle cx=\"440\" cy=\"520\" r=\"7\"/><circle cx=\"500\" cy=\"520\" r=\"7\"/><circle cx=\"560\" cy=\"520\" r=\"7\"/><circle cx=\"380\" cy=\"580\" r=\"7\"/><circle cx=\"440\" cy=\"580\" r=\"7\"/><circle cx=\"500\" cy=\"580\" r=\"7\"/><circle cx=\"560\" cy=\"580\" r=\"7\"/></g><rect x=\"380\" y=\"2460\" width=\"132\" height=\"12\" rx=\"6\" fill=\"#E11D48\" opacity=\"0.34\"/><rect x=\"536\" y=\"2460\" width=\"46\" height=\"12\" rx=\"6\" fill=\"#F59E0B\" opacity=\"0.45\"/></g></g>\n<g id=\"Hero_Food_Ordering_Smartphone\" data-name=\"Hero_Food_Ordering_Smartphone\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3620\" data-vm-oy=\"1589\"><ellipse id=\"Food_Floor_Sh_Multiply\" cx=\"3620\" cy=\"2442\" rx=\"1340\" ry=\"76\" fill=\"url(#fd_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><rect x=\"3216\" y=\"676\" width=\"920\" height=\"1700\" rx=\"74\" fill=\"#E6D2BC\" opacity=\"0.65\"/><rect x=\"3200\" y=\"660\" width=\"920\" height=\"1700\" rx=\"74\" fill=\"url(#fd_phone_shell)\" stroke=\"#0F172A\" stroke-width=\"6\"/><rect x=\"4120\" y=\"960\" width=\"14\" height=\"164\" rx=\"7\" fill=\"#334155\"/><rect x=\"3186\" y=\"920\" width=\"14\" height=\"118\" rx=\"7\" fill=\"#334155\"/><rect x=\"3186\" y=\"1068\" width=\"14\" height=\"118\" rx=\"7\" fill=\"#334155\"/><rect x=\"3244\" y=\"704\" width=\"832\" height=\"1612\" rx=\"48\" fill=\"#FFFDF9\"/><rect x=\"3540\" y=\"732\" width=\"240\" height=\"34\" rx=\"17\" fill=\"#0F172A\"/><circle cx=\"3724\" cy=\"749\" r=\"9\" fill=\"#334155\"/><g id=\"Food_App_UI\" data-name=\"Food App UI\"><rect x=\"3288\" y=\"808\" width=\"744\" height=\"256\" rx=\"34\" fill=\"url(#fd_red_hdr)\"/><circle cx=\"3376\" cy=\"906\" r=\"46\" fill=\"#FFFFFF\"/><path d=\"M3354,918 C3354,894 3398,894 3398,918 Z\" fill=\"#E11D48\"/><rect x=\"3348\" y=\"920\" width=\"56\" height=\"9\" rx=\"4.5\" fill=\"#E11D48\"/><circle cx=\"3376\" cy=\"888\" r=\"6\" fill=\"#E11D48\"/><rect x=\"3452\" y=\"876\" width=\"320\" height=\"26\" rx=\"13\" fill=\"#FFFFFF\"/><rect x=\"3452\" y=\"918\" width=\"212\" height=\"18\" rx=\"9\" fill=\"#FECDD3\"/><rect x=\"3330\" y=\"982\" width=\"660\" height=\"52\" rx=\"22\" fill=\"#FFFFFF\" opacity=\"0.24\"/><rect x=\"3358\" y=\"1000\" width=\"240\" height=\"16\" rx=\"8\" fill=\"#FFFFFF\"/><rect x=\"3288\" y=\"1106\" width=\"744\" height=\"414\" rx=\"34\" fill=\"#FFFFFF\" stroke=\"#F1E4D4\" stroke-width=\"4\"/><rect x=\"3326\" y=\"1144\" width=\"668\" height=\"214\" rx=\"24\" fill=\"#FEF3C7\"/><g transform=\"translate(3660,1268) scale(0.56)\"><path d=\"M-164,54 L164,54 C164,96 126,118 0,118 C-126,118 -164,96 -164,54 Z\" fill=\"#D97706\" stroke=\"#1E293B\" stroke-width=\"8\"/><rect x=\"-176\" y=\"10\" width=\"352\" height=\"50\" rx=\"25\" fill=\"#7C2D12\" stroke=\"#1E293B\" stroke-width=\"8\"/><polygon points=\"-164,10 164,10 104,54 24,18 -46,66 -128,24\" fill=\"#FACC15\" stroke=\"#1E293B\" stroke-width=\"7\" stroke-linejoin=\"round\"/><path d=\"M-174,-4 C-140,-28 -100,14 -60,-8 C-20,-28 20,14 60,-8 C100,-28 140,14 174,-4 C164,18 -164,18 -174,-4 Z\" fill=\"#16A34A\" stroke=\"#1E293B\" stroke-width=\"7\" stroke-linejoin=\"round\"/><path d=\"M-168,-12 C-168,-126 -88,-168 0,-168 C88,-168 168,-126 168,-12 Z\" fill=\"#F59E0B\" stroke=\"#1E293B\" stroke-width=\"8\" stroke-linejoin=\"round\"/></g><rect x=\"3326\" y=\"1394\" width=\"318\" height=\"26\" rx=\"13\" fill=\"#0F172A\"/><rect x=\"3326\" y=\"1438\" width=\"214\" height=\"18\" rx=\"9\" fill=\"#94A3B8\"/><rect x=\"3826\" y=\"1400\" width=\"168\" height=\"54\" rx=\"22\" fill=\"#FEF3C7\"/><rect x=\"3864\" y=\"1419\" width=\"92\" height=\"16\" rx=\"8\" fill=\"#D97706\"/><rect x=\"3288\" y=\"1560\" width=\"744\" height=\"214\" rx=\"32\" fill=\"#FFFFFF\" stroke=\"#F1E4D4\" stroke-width=\"4\"/><rect x=\"3326\" y=\"1596\" width=\"142\" height=\"142\" rx=\"24\" fill=\"#FFE4E6\"/><polygon points=\"3397,1620 3448,1712 3346,1712\" fill=\"#F59E0B\" stroke=\"#1E293B\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path d=\"M3342,1712 C3368,1724 3426,1724 3452,1712\" fill=\"none\" stroke=\"#B45309\" stroke-width=\"14\" stroke-linecap=\"round\"/><circle cx=\"3394\" cy=\"1674\" r=\"10\" fill=\"#E11D48\"/><circle cx=\"3416\" cy=\"1692\" r=\"9\" fill=\"#E11D48\"/><circle cx=\"3378\" cy=\"1694\" r=\"9\" fill=\"#E11D48\"/><rect x=\"3504\" y=\"1618\" width=\"268\" height=\"24\" rx=\"12\" fill=\"#0F172A\"/><rect x=\"3504\" y=\"1662\" width=\"194\" height=\"18\" rx=\"9\" fill=\"#94A3B8\"/><rect x=\"3504\" y=\"1702\" width=\"124\" height=\"20\" rx=\"10\" fill=\"#E11D48\"/><circle cx=\"3952\" cy=\"1667\" r=\"36\" fill=\"#E11D48\"/><line x1=\"3936\" y1=\"1667\" x2=\"3968\" y2=\"1667\" stroke=\"#FFFFFF\" stroke-width=\"8\" stroke-linecap=\"round\"/><line x1=\"3952\" y1=\"1651\" x2=\"3952\" y2=\"1683\" stroke=\"#FFFFFF\" stroke-width=\"8\" stroke-linecap=\"round\"/><rect x=\"3288\" y=\"1814\" width=\"744\" height=\"214\" rx=\"32\" fill=\"#FFFFFF\" stroke=\"#F1E4D4\" stroke-width=\"4\"/><rect x=\"3326\" y=\"1850\" width=\"142\" height=\"142\" rx=\"24\" fill=\"#DCFCE7\"/><polygon points=\"3368,1894 3426,1894 3418,1972 3376,1972\" fill=\"#16A34A\" stroke=\"#1E293B\" stroke-width=\"5\" stroke-linejoin=\"round\"/><rect x=\"3362\" y=\"1882\" width=\"70\" height=\"16\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#1E293B\" stroke-width=\"4\"/><line x1=\"3397\" y1=\"1882\" x2=\"3410\" y2=\"1858\" stroke=\"#1E293B\" stroke-width=\"6\" stroke-linecap=\"round\"/><rect x=\"3504\" y=\"1872\" width=\"246\" height=\"24\" rx=\"12\" fill=\"#0F172A\"/><rect x=\"3504\" y=\"1916\" width=\"176\" height=\"18\" rx=\"9\" fill=\"#94A3B8\"/><rect x=\"3504\" y=\"1956\" width=\"112\" height=\"20\" rx=\"10\" fill=\"#16A34A\"/><circle cx=\"3952\" cy=\"1921\" r=\"36\" fill=\"#E11D48\"/><line x1=\"3936\" y1=\"1921\" x2=\"3968\" y2=\"1921\" stroke=\"#FFFFFF\" stroke-width=\"8\" stroke-linecap=\"round\"/><line x1=\"3952\" y1=\"1905\" x2=\"3952\" y2=\"1937\" stroke=\"#FFFFFF\" stroke-width=\"8\" stroke-linecap=\"round\"/><rect x=\"3322\" y=\"2096\" width=\"676\" height=\"114\" rx=\"34\" fill=\"url(#fd_orange_btn)\"/><rect x=\"3520\" y=\"2140\" width=\"280\" height=\"26\" rx=\"13\" fill=\"#FFFFFF\"/><rect x=\"3566\" y=\"2266\" width=\"188\" height=\"14\" rx=\"7\" fill=\"#CBD5E1\"/></g></g><g id=\"Prop_Gourmet_Meal_And_Delivery_Bag\" data-name=\"Prop_Gourmet_Meal_And_Delivery_Bag\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3617.03\" data-vm-oy=\"2070.51\"><g id=\"Crispy_Fries_Carton\" transform=\"translate(2565,2040) rotate(-10)\" data-name=\"Crispy Fries Carton\"><path d=\"M-128,-112 L128,-112 L106,162 C102,188 76,204 0,204 C-76,204 -102,188 -106,162 Z\" fill=\"#991B1B\" stroke=\"#1E293B\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g stroke=\"#1E293B\" stroke-width=\"4.5\" stroke-linejoin=\"round\"><rect x=\"-108\" y=\"-234\" width=\"32\" height=\"178\" rx=\"8\" fill=\"url(#fd_fry_g)\" transform=\"rotate(-8 -92 -145)\"/><rect x=\"-76\" y=\"-264\" width=\"34\" height=\"206\" rx=\"8\" fill=\"url(#fd_fry_g)\" transform=\"rotate(-4 -59 -160)\"/><rect x=\"-42\" y=\"-282\" width=\"34\" height=\"222\" rx=\"8\" fill=\"url(#fd_fry_g)\"/><rect x=\"-8\" y=\"-254\" width=\"34\" height=\"196\" rx=\"8\" fill=\"#FACC15\" transform=\"rotate(3 9 -156)\"/><rect x=\"26\" y=\"-276\" width=\"34\" height=\"218\" rx=\"8\" fill=\"url(#fd_fry_g)\" transform=\"rotate(5 43 -167)\"/><rect x=\"60\" y=\"-248\" width=\"32\" height=\"192\" rx=\"8\" fill=\"#FACC15\" transform=\"rotate(9 76 -152)\"/><rect x=\"86\" y=\"-216\" width=\"30\" height=\"162\" rx=\"8\" fill=\"url(#fd_fry_g)\" transform=\"rotate(12 101 -135)\"/></g><path d=\"M-134,-94 C-72,-42 72,-42 134,-94 L108,176 C104,200 76,214 0,214 C-76,214 -104,200 -108,176 Z\" fill=\"url(#fd_bag_front)\" stroke=\"#1E293B\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><circle cx=\"0\" cy=\"68\" r=\"46\" fill=\"#FDE047\" stroke=\"#1E293B\" stroke-width=\"4.5\"/><circle cx=\"0\" cy=\"68\" r=\"24\" fill=\"#E11D48\"/></g><g id=\"Layered_Gourmet_Burger\" transform=\"translate(2920,2235)\" data-name=\"Layered Gourmet Burger\"><path d=\"M-236,84 L236,84 C236,138 188,166 0,166 C-188,166 -236,138 -236,84 Z\" fill=\"url(#fd_bun_top)\" stroke=\"#1E293B\" stroke-width=\"6\" stroke-linejoin=\"round\"/><rect x=\"-252\" y=\"22\" width=\"504\" height=\"72\" rx=\"34\" fill=\"url(#fd_patty_g)\" stroke=\"#1E293B\" stroke-width=\"6\"/><g stroke=\"#3B1206\" stroke-width=\"5\" stroke-linecap=\"round\"><line x1=\"-156\" y1=\"42\" x2=\"-136\" y2=\"74\"/><line x1=\"-76\" y1=\"42\" x2=\"-56\" y2=\"74\"/><line x1=\"4\" y1=\"42\" x2=\"24\" y2=\"74\"/><line x1=\"84\" y1=\"42\" x2=\"104\" y2=\"74\"/><line x1=\"164\" y1=\"42\" x2=\"184\" y2=\"74\"/></g><path d=\"M-234,20 L234,20 L226,46 L146,34 L62,88 L-16,38 L-122,76 L-198,36 Z\" fill=\"#FACC15\" stroke=\"#1E293B\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><rect x=\"-218\" y=\"-12\" width=\"212\" height=\"36\" rx=\"16\" fill=\"#EF4444\" stroke=\"#1E293B\" stroke-width=\"5\"/><rect x=\"6\" y=\"-12\" width=\"212\" height=\"36\" rx=\"16\" fill=\"#DC2626\" stroke=\"#1E293B\" stroke-width=\"5\"/><path d=\"M-254,-12 C-222,-42 -178,10 -138,-16 C-98,-42 -58,10 -18,-16 C22,-42 62,10 102,-16 C142,-42 182,10 222,-16 C244,-28 258,-12 254,4 C232,22 184,18 144,6 C104,24 58,18 18,6 C-22,24 -68,18 -108,6 C-148,24 -194,18 -234,6 C-250,4 -258,-2 -254,-12 Z\" fill=\"#22C55E\" stroke=\"#1E293B\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M-244,-24 C-244,-166 -138,-228 0,-228 C138,-228 244,-166 244,-24 C244,-4 226,4 0,4 C-226,4 -244,-4 -244,-24 Z\" fill=\"url(#fd_bun_top)\" stroke=\"#1E293B\" stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"M-174,-126 C-138,-178 -68,-202 8,-196\" fill=\"none\" stroke=\"#FEF08A\" stroke-width=\"14\" stroke-linecap=\"round\" opacity=\"0.62\"/><g fill=\"#FEF9C3\" stroke=\"#B45309\" stroke-width=\"2\"><ellipse cx=\"-118\" cy=\"-126\" rx=\"14\" ry=\"8\" transform=\"rotate(-24 -118 -126)\"/><ellipse cx=\"-44\" cy=\"-164\" rx=\"14\" ry=\"8\" transform=\"rotate(-8 -44 -164)\"/><ellipse cx=\"42\" cy=\"-168\" rx=\"14\" ry=\"8\" transform=\"rotate(10 42 -168)\"/><ellipse cx=\"118\" cy=\"-134\" rx=\"14\" ry=\"8\" transform=\"rotate(24 118 -134)\"/><ellipse cx=\"-78\" cy=\"-84\" rx=\"14\" ry=\"8\" transform=\"rotate(-12 -78 -84)\"/><ellipse cx=\"8\" cy=\"-102\" rx=\"14\" ry=\"8\" transform=\"rotate(4 8 -102)\"/><ellipse cx=\"86\" cy=\"-86\" rx=\"14\" ry=\"8\" transform=\"rotate(16 86 -86)\"/></g></g><g id=\"Thermal_Courier_Delivery_Box\" transform=\"translate(4540,2130)\" data-name=\"Thermal Courier Delivery Box\"><path d=\"M-92,-240 C-92,-314 92,-314 92,-240\" fill=\"none\" stroke=\"#1E293B\" stroke-width=\"34\" stroke-linecap=\"round\"/><path d=\"M-92,-240 C-92,-314 92,-314 92,-240\" fill=\"none\" stroke=\"#475569\" stroke-width=\"18\" stroke-linecap=\"round\"/><rect x=\"-204\" y=\"-244\" width=\"514\" height=\"510\" rx=\"46\" fill=\"url(#fd_bag_side)\" stroke=\"#1E293B\" stroke-width=\"6\"/><rect x=\"-272\" y=\"-232\" width=\"504\" height=\"504\" rx=\"46\" fill=\"url(#fd_bag_front)\" stroke=\"#1E293B\" stroke-width=\"6\"/><path d=\"M-226,-232 L186,-232 A46,46 0 0,1 232,-186 L232,-124 L-272,-124 L-272,-186 A46,46 0 0,1 -226,-232 Z\" fill=\"#BE123C\" stroke=\"#1E293B\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><line x1=\"-272\" y1=\"-124\" x2=\"232\" y2=\"-124\" stroke=\"#1E293B\" stroke-width=\"9\"/><rect x=\"116\" y=\"-134\" width=\"44\" height=\"24\" rx=\"8\" fill=\"#FDE047\" stroke=\"#1E293B\" stroke-width=\"4\"/><rect x=\"-272\" y=\"184\" width=\"504\" height=\"36\" fill=\"#E2E8F0\" stroke=\"#1E293B\" stroke-width=\"4\"/><circle cx=\"-20\" cy=\"24\" r=\"106\" fill=\"#FFFFFF\" stroke=\"#1E293B\" stroke-width=\"5.5\"/><g fill=\"#E11D48\" transform=\"translate(-20,24)\"><rect x=\"-46\" y=\"-56\" width=\"12\" height=\"112\" rx=\"6\"/><rect x=\"-64\" y=\"-56\" width=\"10\" height=\"44\" rx=\"5\"/><rect x=\"-28\" y=\"-56\" width=\"10\" height=\"44\" rx=\"5\"/><rect x=\"-64\" y=\"-22\" width=\"46\" height=\"14\" rx=\"7\"/><path d=\"M22,-56 C44,-56 54,-36 54,-8 L54,56 L36,56 L36,12 L22,12 Z\"/></g></g></g><g id=\"FG_Floating_Food_Delivery_Badges\" data-name=\"FG_Floating_Food_Delivery_Badges\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3646\" data-vm-oy=\"1201\"><g id=\"Express_Stopwatch_Badge\" transform=\"translate(2640,980)\" data-name=\"Express Stopwatch Badge\"><circle cx=\"14\" cy=\"18\" r=\"168\" fill=\"#E6D2BC\" opacity=\"0.62\"/><circle cx=\"0\" cy=\"0\" r=\"168\" fill=\"#FFFFFF\" stroke=\"#1E293B\" stroke-width=\"5.5\"/><rect x=\"-28\" y=\"-128\" width=\"56\" height=\"24\" rx=\"8\" fill=\"#1E293B\"/><rect x=\"-12\" y=\"-108\" width=\"24\" height=\"22\" fill=\"#475569\"/><circle cx=\"0\" cy=\"12\" r=\"96\" fill=\"#FEF3C7\" stroke=\"#1E293B\" stroke-width=\"5.5\"/><circle cx=\"0\" cy=\"12\" r=\"76\" fill=\"#FFFFFF\" stroke=\"#F59E0B\" stroke-width=\"4\"/><path d=\"M0,12 L0,-46 A58,58 0 0,1 50,42 Z\" fill=\"#FDE047\"/><line x1=\"0\" y1=\"12\" x2=\"0\" y2=\"-44\" stroke=\"#1E293B\" stroke-width=\"9\" stroke-linecap=\"round\"/><line x1=\"0\" y1=\"12\" x2=\"44\" y2=\"34\" stroke=\"#E11D48\" stroke-width=\"9\" stroke-linecap=\"round\"/><circle cx=\"0\" cy=\"12\" r=\"12\" fill=\"#1E293B\"/></g><g id=\"Five_Star_Review_Card\" transform=\"translate(4560,960)\" data-name=\"Five Star Review Card\"><rect x=\"-244\" y=\"-128\" width=\"488\" height=\"256\" rx=\"38\" fill=\"#E6D2BC\" opacity=\"0.62\" transform=\"translate(16,20)\"/><rect x=\"-244\" y=\"-128\" width=\"488\" height=\"256\" rx=\"38\" fill=\"#FFFFFF\" stroke=\"#1E293B\" stroke-width=\"5.5\"/><g fill=\"#F59E0B\" stroke=\"#B45309\" stroke-width=\"3\" stroke-linejoin=\"round\" transform=\"translate(-144,-36)\"><polygon points=\"0,-32 9,-10 32,-10 14,5 20,28 0,14 -20,28 -14,5 -32,-10 -9,-10\"/><polygon points=\"72,-32 81,-10 104,-10 86,5 92,28 72,14 52,28 58,5 40,-10 63,-10\"/><polygon points=\"144,-32 153,-10 176,-10 158,5 164,28 144,14 124,28 130,5 112,-10 135,-10\"/><polygon points=\"216,-32 225,-10 248,-10 230,5 236,28 216,14 196,28 202,5 184,-10 207,-10\"/><polygon points=\"288,-32 297,-10 320,-10 302,5 308,28 288,14 268,28 274,5 256,-10 279,-10\"/></g><rect x=\"-176\" y=\"34\" width=\"352\" height=\"24\" rx=\"12\" fill=\"#0F172A\"/><rect x=\"-112\" y=\"76\" width=\"224\" height=\"16\" rx=\"8\" fill=\"#94A3B8\"/></g><g id=\"Delivery_Route_Pin_Pill\" transform=\"translate(4560,1480)\" data-name=\"Delivery Route Pin Pill\"><rect x=\"-220\" y=\"-92\" width=\"440\" height=\"184\" rx=\"34\" fill=\"#E6D2BC\" opacity=\"0.62\" transform=\"translate(14,18)\"/><rect x=\"-220\" y=\"-92\" width=\"440\" height=\"184\" rx=\"34\" fill=\"#FFFFFF\" stroke=\"#1E293B\" stroke-width=\"5\"/><circle cx=\"-132\" cy=\"0\" r=\"54\" fill=\"#DCFCE7\"/><path d=\"M-132,-34 C-112,-34 -96,-18 -96,2 C-96,24 -120,40 -132,48 C-144,40 -168,24 -168,2 C-168,-18 -152,-34 -132,-34 Z\" fill=\"#16A34A\"/><circle cx=\"-132\" cy=\"0\" r=\"14\" fill=\"#FFFFFF\"/><rect x=\"-54\" y=\"-34\" width=\"218\" height=\"22\" rx=\"11\" fill=\"#0F172A\"/><rect x=\"-54\" y=\"10\" width=\"152\" height=\"18\" rx=\"9\" fill=\"#94A3B8\"/></g></g></svg>",
+  "totalSvgChars": 17252,
+  "svgTruncated": false
+}

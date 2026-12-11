@@ -1,5 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Clapperboard, Film, Grid2x2, RefreshCw } from 'lucide-react';
+import {
+  AlertTriangle,
+  BookOpen,
+  Clapperboard,
+  Film,
+  Grid2x2,
+  Pause,
+  Play,
+  RefreshCw,
+} from 'lucide-react';
 import * as THREE from 'three';
 import {
   buildFrameInfo,
@@ -10,11 +19,10 @@ import {
   type StudioPostPipeline,
   type VideoSceneInstance,
 } from './sdk';
-import { VIDEO_STARTER_SCENES } from './starters';
 import { useVideoStudioStore } from './useVideoStudioStore';
 
-const PREVIEW_WIDTH = 1280;
-const PREVIEW_HEIGHT = 720;
+const PREVIEW_LONG = 1280;
+const PREVIEW_SHORT = 720;
 
 interface ActiveRuntime {
   engine: '2d-canvas' | '3d-webgl';
@@ -31,17 +39,54 @@ export const VideoLiveStage: React.FC = () => {
   const settings = useVideoStudioStore((s) => s.settings);
   const artifacts = useVideoStudioStore((s) => s.artifacts);
   const currentFrame = useVideoStudioStore((s) => s.currentFrame);
+  const playing = useVideoStudioStore((s) => s.playing);
+  const playbackRate = useVideoStudioStore((s) => s.playbackRate);
   const viewMode = useVideoStudioStore((s) => s.viewMode);
   const showSafeArea = useVideoStudioStore((s) => s.showSafeArea);
+  const replayNonce = useVideoStudioStore((s) => s.replayNonce);
   const runtimeError = useVideoStudioStore((s) => s.runtimeError);
   const setRuntimeError = useVideoStudioStore((s) => s.setRuntimeError);
-  const loadStarterScene = useVideoStudioStore((s) => s.loadStarterScene);
+  const togglePlaying = useVideoStudioStore((s) => s.togglePlaying);
+  const setCatalogOpen = useVideoStudioStore((s) => s.setCatalogOpen);
+  const catalogCount = useVideoStudioStore((s) => s.catalogCount);
+  const bridgeStatus = useVideoStudioStore((s) => s.bridgeStatus);
+  const saveSceneThumbnail = useVideoStudioStore((s) => s.saveSceneThumbnail);
   const registerRuntimeDisposer = useVideoStudioStore((s) => s.registerRuntimeDisposer);
 
+  const previewWidth = settings.aspectRatio === '9:16' ? PREVIEW_SHORT : PREVIEW_LONG;
+  const previewHeight = settings.aspectRatio === '9:16' ? PREVIEW_LONG : PREVIEW_SHORT;
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const draftVideoRef = useRef<HTMLVideoElement | null>(null);
   const runtimeRef = useRef<ActiveRuntime | null>(null);
+  const capturedThumbKeyRef = useRef<string | null>(null);
   const [contextLost, setContextLost] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
+  const [clickBadge, setClickBadge] = useState<'play' | 'pause' | null>(null);
+  const badgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleStageClickToggle = () => {
+    if (!scene) return;
+    const nextAction = playing ? 'pause' : 'play';
+    togglePlaying();
+    setClickBadge(nextAction);
+    if (badgeTimerRef.current) clearTimeout(badgeTimerRef.current);
+    badgeTimerRef.current = setTimeout(() => setClickBadge(null), 450);
+  };
+
+  useEffect(() => {
+    if (viewMode === 'draft' && draftVideoRef.current) {
+      draftVideoRef.current.playbackRate = playbackRate;
+    }
+  }, [playbackRate, viewMode]);
+
+  useEffect(() => {
+    if (viewMode === 'draft' && replayNonce > 0 && draftVideoRef.current) {
+      draftVideoRef.current.currentTime = 0;
+      draftVideoRef.current.playbackRate = playbackRate;
+      void draftVideoRef.current.play().catch(() => {});
+    }
+  }, [playbackRate, replayNonce, viewMode]);
 
   // Build / hot-reload deterministic 2D or 3D runtime cleanly when scene or background changes
   useEffect(() => {
@@ -65,8 +110,8 @@ export const VideoLiveStage: React.FC = () => {
     const canvas = canvasRef.current;
     if (!canvas) return cleanupCurrent;
 
-    canvas.width = PREVIEW_WIDTH;
-    canvas.height = PREVIEW_HEIGHT;
+    canvas.width = previewWidth;
+    canvas.height = previewHeight;
 
     const compiled = compileVideoSceneCode(scene.code);
     if (!compiled.ok) {
@@ -83,8 +128,8 @@ export const VideoLiveStage: React.FC = () => {
 
     try {
       const setupCtx = {
-        width: PREVIEW_WIDTH,
-        height: PREVIEW_HEIGHT,
+        width: previewWidth,
+        height: previewHeight,
         fps: settings.fps,
         durationSec: settings.durationSec,
         loopMode: settings.loopMode,
@@ -101,6 +146,8 @@ export const VideoLiveStage: React.FC = () => {
         if (!ctx) {
           throw new Error('Could not initialize 2D Canvas context.');
         }
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
         ctx2d = ctx;
         const instance = compiled.factory.createScene(
           { ...setupCtx, ctx2d: ctx },
@@ -145,7 +192,7 @@ export const VideoLiveStage: React.FC = () => {
           preserveDrawingBuffer: false,
         });
         renderer.setPixelRatio(1);
-        renderer.setSize(PREVIEW_WIDTH, PREVIEW_HEIGHT, false);
+        renderer.setSize(previewWidth, previewHeight, false);
 
         const instance = compiled.factory.createScene(
           { ...setupCtx, renderer },
@@ -163,11 +210,12 @@ export const VideoLiveStage: React.FC = () => {
           renderer,
           scene: instance.scene,
           camera: instance.camera,
-          width: PREVIEW_WIDTH,
-          height: PREVIEW_HEIGHT,
+          width: previewWidth,
+          height: previewHeight,
           backgroundMode: settings.backgroundMode,
           bloom: instance.bloom,
           grade: instance.grade,
+          postProcessing: instance.postProcessing,
           backdrop: instance.backdrop,
         });
 
@@ -231,6 +279,7 @@ export const VideoLiveStage: React.FC = () => {
     scene?.code,
     scene?.engine,
     settings.backgroundMode,
+    settings.aspectRatio,
     settings.fps,
     settings.durationSec,
     settings.loopMode,
@@ -238,6 +287,8 @@ export const VideoLiveStage: React.FC = () => {
     settings.outroSec,
     viewMode,
     reloadNonce,
+    previewWidth,
+    previewHeight,
     registerRuntimeDisposer,
     setRuntimeError,
   ]);
@@ -265,6 +316,29 @@ export const VideoLiveStage: React.FC = () => {
         rt.instance.update(frame);
         rt.pipeline.render();
       }
+
+      // Auto-capture lightweight 320x180 JPEG thumbnail once per scene version right after drawing frame
+      const thumbKey = scene ? `${scene.sceneId}::${scene.updatedAt}::${settings.backgroundMode}` : '';
+      if (scene && thumbKey && capturedThumbKeyRef.current !== thumbKey && canvasRef.current) {
+        capturedThumbKeyRef.current = thumbKey;
+        try {
+          const thumbCanvas = document.createElement('canvas');
+          thumbCanvas.width = 320;
+          thumbCanvas.height = 180;
+          const tctx = thumbCanvas.getContext('2d');
+          if (tctx) {
+            tctx.fillStyle = settings.backgroundMode === 'transparent' ? '#1E293B' : '#06080D';
+            tctx.fillRect(0, 0, 320, 180);
+            tctx.drawImage(canvasRef.current, 0, 0, 320, 180);
+            const dataUrl = thumbCanvas.toDataURL('image/jpeg', 0.72);
+            if (dataUrl.startsWith('data:image/jpeg')) {
+              void saveSceneThumbnail(scene.sceneId, dataUrl);
+            }
+          }
+        } catch {
+          // Non-fatal in mock/test DOMs without canvas.toDataURL
+        }
+      }
     } catch (err) {
       setRuntimeError(`Frame ${currentFrame} error: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -284,42 +358,35 @@ export const VideoLiveStage: React.FC = () => {
     setRuntimeError,
   ]);
 
-  // Empty state: invite AI or 1-click load of the 4 polished starter benchmarks
+  // Empty state: clean AI-ready prompt + quick button to open saved Catalog projects
   if (!scene && viewMode === 'live') {
     return (
       <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#06080D]">
-        <div className="w-11 h-11 rounded-lg bg-[#111827] border border-[#1F2A40] flex items-center justify-center mb-3.5 text-[#38BDF8]">
+        <div className="w-12 h-12 rounded-xl bg-[#111827] border border-[#1F2A40] flex items-center justify-center mb-3.5 text-[#38BDF8]">
           <Clapperboard className="w-5 h-5" />
         </div>
         <h2 className="text-[14px] font-semibold text-[#F1F5F9] tracking-tight">
-          AI-First Programmatic Video Stage
+          Ready for Procedural Video
         </h2>
-        <p className="text-[12px] text-[#8B97B4] max-w-md mt-1 leading-relaxed">
-          Drive scenes from AI via <span className="font-mono text-[#BAE6FD]">vectormotion-video</span>{' '}
-          (port <span className="font-mono text-[#BAE6FD]">4120</span>) or launch a calibrated 2D/3D benchmark starter below.
+        <p className="text-[12px] text-[#8B97B4] max-w-md mt-1.5 leading-relaxed">
+          Send a scene from AI via{' '}
+          <span className="font-mono text-[#BAE6FD]">vectormotion-video</span> (port{' '}
+          <span className="font-mono text-[#BAE6FD]">4120</span>), or reopen a saved scene from your{' '}
+          Catalog. Workspace auto-saves locally across refreshes.
         </p>
 
-        <div className="mt-5 grid grid-cols-2 gap-2.5 w-full max-w-xl">
-          {VIDEO_STARTER_SCENES.map((starter) => (
-            <button
-              key={starter.id}
-              type="button"
-              onClick={() => loadStarterScene(starter.id)}
-              className="group text-left p-3 rounded-md bg-[#0E131D] hover:bg-[#131B2A] border border-[#1E273B] hover:border-[#38BDF8]/55 transition-colors cursor-pointer"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] font-medium text-[#E6ECF8] group-hover:text-white truncate">
-                  {starter.title}
-                </span>
-                <span className="text-[10px] font-mono uppercase text-[#7DD3FC] shrink-0">
-                  {starter.engine === '3d-webgl' ? '3D' : '2D'} · {starter.recommendedDurationSec}s
-                </span>
-              </div>
-              <p className="text-[11px] text-[#7D8CA8] mt-1 line-clamp-2 leading-snug">
-                {starter.description}
-              </p>
-            </button>
-          ))}
+        <div className="mt-5 flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setCatalogOpen(true)}
+            className="h-8 px-3.5 rounded-md bg-[#162238] hover:bg-[#1E2E4D] border border-[#2F4368] text-xs font-medium text-[#E6ECF8] inline-flex items-center gap-2 cursor-pointer transition-colors"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <span>Open Saved Projects ({catalogCount})</span>
+          </button>
+          <span className="text-[11px] font-mono text-[#64748B]">
+            Bridge: {bridgeStatus === 'connected' ? 'Connected' : 'Waiting (4120)'}
+          </span>
         </div>
       </div>
     );
@@ -340,14 +407,24 @@ export const VideoLiveStage: React.FC = () => {
           : { backgroundColor: '#04060A' }
       }
     >
-      {/* Live Canvas Stage */}
+      {/* Live Canvas Stage (click anywhere on canvas to Play/Pause) */}
       {viewMode === 'live' && (
         <canvas
           key={scene?.engine ?? 'none'}
           ref={canvasRef}
+          onClick={handleStageClickToggle}
+          title="Click stage to Play / Pause (Space)"
           data-testid="video-live-canvas"
-          className="w-full h-full block object-contain"
+          className="w-full h-full block object-contain cursor-pointer"
         />
+      )}
+
+      {viewMode === 'live' && clickBadge && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="w-14 h-14 rounded-full bg-[#0B101B]/80 border border-white/20 flex items-center justify-center text-white shadow-xl backdrop-blur-xs">
+            {clickBadge === 'play' ? <Play className="w-6 h-6 ml-0.5" /> : <Pause className="w-6 h-6" />}
+          </div>
+        </div>
       )}
 
       {/* Draft MP4 Player */}
@@ -355,6 +432,7 @@ export const VideoLiveStage: React.FC = () => {
         <div className="w-full h-full flex items-center justify-center bg-[#04060A]">
           {artifacts.draftMp4Url ? (
             <video
+              ref={draftVideoRef}
               key={artifacts.draftMp4Url}
               src={artifacts.draftMp4Url}
               controls

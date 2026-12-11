@@ -1,0 +1,1078 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T13:48:05.512Z",
+  "project": {
+    "id": "doc_mxantaas_wvcz",
+    "name": "Legal_Justice_Law_Firm_Hero_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF8F4",
+    "isPattern": false,
+    "updatedAt": 1796490275734,
+    "updatedAtIso": "2026-12-05T17:04:35.734Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 16,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Scales_Of_Justice",
+        "name": "Hero_Scales_Of_Justice",
+        "childCount": 2
+      },
+      {
+        "id": "Prop_Gavel_And_Legal_Contract",
+        "name": "Prop_Gavel_And_Legal_Contract",
+        "childCount": 2
+      },
+      {
+        "id": "FG_Legal_Compliance_Badges",
+        "name": "FG_Legal_Compliance_Badges",
+        "childCount": 2
+      }
+    ],
+    "dominantColors": [
+      "#162238",
+      "#FFFFFF",
+      "#F7E094",
+      "#CFA041",
+      "#8C6015",
+      "#7D5410",
+      "#D4C9B8",
+      "#94A3B8"
+    ],
+    "svgCharLength": 14474
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FAF8F4"
+  },
+  "layerCount": 16,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "CopySpace_Law_Accents"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#EAE2D2",
+        "#CFC4B0",
+        "#162238",
+        "#CFA041",
+        "#FCFBF8",
+        "#F5F1E8",
+        "#EAE3D5",
+        "#F3E5C8",
+        "#F2ECE0"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "CopySpace_Law_Accents",
+      "name": "CopySpace Law Accents",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#CFC4B0",
+        "#162238",
+        "#CFA041"
+      ],
+      "elementCount": 14
+    },
+    {
+      "id": "Hero_Scales_Of_Justice",
+      "name": "Hero_Scales_Of_Justice",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Scales_Pedestal_And_Column",
+        "Scales_Crossbeam_And_Pans"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3680,
+        "originY": 1636
+      },
+      "colors": [
+        "#162238",
+        "#8C6015",
+        "#F7E094",
+        "#7D5410",
+        "#FFF4C2",
+        "#9A8E7E",
+        "#D8CFC2",
+        "#FFFFFF",
+        "#9E701E",
+        "#D4A33E",
+        "#F2D27C",
+        "#855A12",
+        "#FCE7A2",
+        "#CFA041",
+        "#F7DF92",
+        "#C99636"
+      ],
+      "elementCount": 34
+    },
+    {
+      "id": "Scales_Pedestal_And_Column",
+      "name": "Scales Pedestal And Column",
+      "parentId": "Hero_Scales_Of_Justice",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#162238",
+        "#9E701E",
+        "#F7E094",
+        "#D4A33E",
+        "#F2D27C",
+        "#855A12",
+        "#FCE7A2",
+        "#CFA041",
+        "#8C6015"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Scales_Crossbeam_And_Pans",
+      "name": "Scales Crossbeam And Pans",
+      "parentId": "Hero_Scales_Of_Justice",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Left_Scale_Pan",
+        "Right_Scale_Pan"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#162238",
+        "#8C6015",
+        "#F7E094",
+        "#7D5410",
+        "#FFF4C2",
+        "#FCE7A2",
+        "#CFA041",
+        "#F7DF92",
+        "#C99636"
+      ],
+      "elementCount": 23
+    },
+    {
+      "id": "Left_Scale_Pan",
+      "name": "Left Scale Pan",
+      "parentId": "Scales_Crossbeam_And_Pans",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#8C6015",
+        "#F7E094",
+        "#7D5410",
+        "#162238",
+        "#FFF4C2",
+        "#F7DF92",
+        "#C99636"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Right_Scale_Pan",
+      "name": "Right Scale Pan",
+      "parentId": "Scales_Crossbeam_And_Pans",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#8C6015",
+        "#F7E094",
+        "#7D5410",
+        "#162238",
+        "#FFF4C2",
+        "#F7DF92",
+        "#C99636"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Prop_Gavel_And_Legal_Contract",
+      "name": "Prop_Gavel_And_Legal_Contract",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Legal_Statute_Document",
+        "Judge_Gavel_And_Sound_Block"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3510.92,
+        "originY": 2038.22
+      },
+      "colors": [
+        "#D4C9B8",
+        "#FFFFFF",
+        "#162238",
+        "#334155",
+        "#94A3B8",
+        "#CBD5E1",
+        "#FDA4AF",
+        "#FDE68A",
+        "#9E4F28",
+        "#7D3818",
+        "#4A1D0B",
+        "#A6542B",
+        "#B86438",
+        "#9E701E",
+        "#F7E094",
+        "#D4A33E",
+        "#F2D27C",
+        "#855A12",
+        "#FCE7A2",
+        "#CFA041",
+        "#8C6015",
+        "#F43F5E",
+        "#BE123C",
+        "#881337",
+        "#5C250F",
+        "#783416",
+        "#451908",
+        "#8A3F1D"
+      ],
+      "elementCount": 30
+    },
+    {
+      "id": "Legal_Statute_Document",
+      "name": "Legal Statute Document",
+      "parentId": "Prop_Gavel_And_Legal_Contract",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Crimson_Wax_Seal"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2670,
+        "y": 2030,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -7,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D4C9B8",
+        "#FFFFFF",
+        "#162238",
+        "#334155",
+        "#94A3B8",
+        "#CBD5E1",
+        "#FDA4AF",
+        "#FDE68A",
+        "#9E701E",
+        "#F7E094",
+        "#D4A33E",
+        "#F2D27C",
+        "#855A12",
+        "#FCE7A2",
+        "#CFA041",
+        "#8C6015",
+        "#F43F5E",
+        "#BE123C",
+        "#881337"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Crimson_Wax_Seal",
+      "name": "Crimson Wax Seal",
+      "parentId": "Legal_Statute_Document",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 114,
+        "y": 174,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#162238",
+        "#FDA4AF",
+        "#FDE68A",
+        "#FCE7A2",
+        "#CFA041",
+        "#8C6015",
+        "#F43F5E",
+        "#BE123C",
+        "#881337"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Judge_Gavel_And_Sound_Block",
+      "name": "Judge Gavel And Sound Block",
+      "parentId": "Prop_Gavel_And_Legal_Contract",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Wooden_Sound_Block",
+        "Turned_Mahogany_Gavel"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#162238",
+        "#9E4F28",
+        "#7D3818",
+        "#4A1D0B",
+        "#A6542B",
+        "#B86438",
+        "#5C250F",
+        "#783416",
+        "#451908",
+        "#8A3F1D",
+        "#FCE7A2",
+        "#CFA041",
+        "#8C6015",
+        "#9E701E",
+        "#F7E094",
+        "#D4A33E",
+        "#F2D27C",
+        "#855A12"
+      ],
+      "elementCount": 13
+    },
+    {
+      "id": "Wooden_Sound_Block",
+      "name": "Wooden Sound Block",
+      "parentId": "Judge_Gavel_And_Sound_Block",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4420,
+        "y": 2280,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#162238",
+        "#9E4F28",
+        "#7D3818",
+        "#4A1D0B",
+        "#5C250F",
+        "#A6542B",
+        "#783416",
+        "#451908"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Turned_Mahogany_Gavel",
+      "name": "Turned Mahogany Gavel",
+      "parentId": "Judge_Gavel_And_Sound_Block",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4370,
+        "y": 2065,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -26,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#162238",
+        "#A6542B",
+        "#B86438",
+        "#8A3F1D",
+        "#4A1D0B",
+        "#FCE7A2",
+        "#CFA041",
+        "#8C6015",
+        "#5C250F",
+        "#783416",
+        "#451908",
+        "#9E701E",
+        "#F7E094",
+        "#D4A33E",
+        "#F2D27C",
+        "#855A12"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "FG_Legal_Compliance_Badges",
+      "name": "FG_Legal_Compliance_Badges",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Courthouse_Pillars_Shield",
+        "Legal_Compliance_Card"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 3689,
+        "originY": 978
+      },
+      "colors": [
+        "#D4C9B8",
+        "#FFFFFF",
+        "#162238",
+        "#F7E094",
+        "#FEF3C7",
+        "#CFA041",
+        "#94A3B8",
+        "#EAE3D5",
+        "#9E701E",
+        "#D4A33E",
+        "#F2D27C",
+        "#855A12"
+      ],
+      "elementCount": 17
+    },
+    {
+      "id": "Courthouse_Pillars_Shield",
+      "name": "Courthouse Pillars Shield",
+      "parentId": "FG_Legal_Compliance_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2680,
+        "y": 960,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D4C9B8",
+        "#FFFFFF",
+        "#162238",
+        "#F7E094",
+        "#9E701E",
+        "#D4A33E",
+        "#F2D27C",
+        "#855A12"
+      ],
+      "elementCount": 9
+    },
+    {
+      "id": "Legal_Compliance_Card",
+      "name": "Legal Compliance Card",
+      "parentId": "FG_Legal_Compliance_Badges",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4610,
+        "y": 940,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#D4C9B8",
+        "#FFFFFF",
+        "#162238",
+        "#FEF3C7",
+        "#CFA041",
+        "#94A3B8",
+        "#EAE3D5",
+        "#9E701E",
+        "#F7E094",
+        "#D4A33E",
+        "#F2D27C",
+        "#855A12"
+      ],
+      "elementCount": 8
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "CopySpace_Law_Accents",
+      "name": "CopySpace Law Accents",
+      "x": 373,
+      "y": 453,
+      "width": 209,
+      "height": 2019,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Scales_Of_Justice",
+      "name": "Hero_Scales_Of_Justice",
+      "x": 2420,
+      "y": 828,
+      "width": 2520,
+      "height": 1616,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Scales_Pedestal_And_Column",
+      "name": "Scales Pedestal And Column",
+      "x": 3420,
+      "y": 828,
+      "width": 520,
+      "height": 1534,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Scales_Crossbeam_And_Pans",
+      "name": "Scales Crossbeam And Pans",
+      "x": 2860,
+      "y": 986,
+      "width": 1640,
+      "height": 880,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Left_Scale_Pan",
+      "name": "Left Scale Pan",
+      "x": 2860,
+      "y": 1086,
+      "width": 408,
+      "height": 780,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Right_Scale_Pan",
+      "name": "Right Scale Pan",
+      "x": 4092,
+      "y": 1086,
+      "width": 408,
+      "height": 780,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Gavel_And_Legal_Contract",
+      "name": "Prop_Gavel_And_Legal_Contract",
+      "x": 2390,
+      "y": 1675,
+      "width": 2242,
+      "height": 726,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Legal_Statute_Document",
+      "name": "Legal Statute Document",
+      "x": 2390,
+      "y": 1675,
+      "width": 578,
+      "height": 726,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Crimson_Wax_Seal",
+      "name": "Crimson Wax Seal",
+      "x": 2733,
+      "y": 2117,
+      "width": 143,
+      "height": 202,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Judge_Gavel_And_Sound_Block",
+      "name": "Judge Gavel And Sound Block",
+      "x": 3961,
+      "y": 1874,
+      "width": 671,
+      "height": 520,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Wooden_Sound_Block",
+      "name": "Wooden Sound Block",
+      "x": 4208,
+      "y": 2236,
+      "width": 424,
+      "height": 158,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Turned_Mahogany_Gavel",
+      "name": "Turned Mahogany Gavel",
+      "x": 3961,
+      "y": 1874,
+      "width": 576,
+      "height": 406,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "FG_Legal_Compliance_Badges",
+      "name": "FG_Legal_Compliance_Badges",
+      "x": 2518,
+      "y": 764,
+      "width": 2342,
+      "height": 428,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Courthouse_Pillars_Shield",
+      "name": "Courthouse Pillars Shield",
+      "x": 2518,
+      "y": 764,
+      "width": 338,
+      "height": 428,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Legal_Compliance_Card",
+      "name": "Legal Compliance Card",
+      "x": 4374,
+      "y": 830,
+      "width": 486,
+      "height": 238,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "CopySpace_Law_Accents",
+        "x": 373,
+        "y": 453,
+        "width": 209,
+        "height": 2019,
+        "right": 582,
+        "bottom": 2472,
+        "cx": 478,
+        "cy": 1463
+      },
+      {
+        "id": "Hero_Scales_Of_Justice",
+        "x": 2420,
+        "y": 828,
+        "width": 2520,
+        "height": 1616,
+        "right": 4940,
+        "bottom": 2444,
+        "cx": 3680,
+        "cy": 1636
+      },
+      {
+        "id": "Scales_Pedestal_And_Column",
+        "x": 3420,
+        "y": 828,
+        "width": 520,
+        "height": 1534,
+        "right": 3940,
+        "bottom": 2362,
+        "cx": 3680,
+        "cy": 1595
+      },
+      {
+        "id": "Scales_Crossbeam_And_Pans",
+        "x": 2860,
+        "y": 986,
+        "width": 1640,
+        "height": 880,
+        "right": 4500,
+        "bottom": 1866,
+        "cx": 3680,
+        "cy": 1426
+      },
+      {
+        "id": "Left_Scale_Pan",
+        "x": 2860,
+        "y": 1086,
+        "width": 408,
+        "height": 780,
+        "right": 3268,
+        "bottom": 1866,
+        "cx": 3064,
+        "cy": 1476
+      },
+      {
+        "id": "Right_Scale_Pan",
+        "x": 4092,
+        "y": 1086,
+        "width": 408,
+        "height": 780,
+        "right": 4500,
+        "bottom": 1866,
+        "cx": 4296,
+        "cy": 1476
+      },
+      {
+        "id": "Prop_Gavel_And_Legal_Contract",
+        "x": 2390,
+        "y": 1675,
+        "width": 2242,
+        "height": 726,
+        "right": 4632,
+        "bottom": 2401,
+        "cx": 3511,
+        "cy": 2038
+      },
+      {
+        "id": "Legal_Statute_Document",
+        "x": 2390,
+        "y": 1675,
+        "width": 578,
+        "height": 726,
+        "right": 2968,
+        "bottom": 2401,
+        "cx": 2679,
+        "cy": 2038
+      },
+      {
+        "id": "Crimson_Wax_Seal",
+        "x": 2733,
+        "y": 2117,
+        "width": 143,
+        "height": 202,
+        "right": 2876,
+        "bottom": 2319,
+        "cx": 2805,
+        "cy": 2218
+      },
+      {
+        "id": "Judge_Gavel_And_Sound_Block",
+        "x": 3961,
+        "y": 1874,
+        "width": 671,
+        "height": 520,
+        "right": 4632,
+        "bottom": 2394,
+        "cx": 4297,
+        "cy": 2134
+      },
+      {
+        "id": "Wooden_Sound_Block",
+        "x": 4208,
+        "y": 2236,
+        "width": 424,
+        "height": 158,
+        "right": 4632,
+        "bottom": 2394,
+        "cx": 4420,
+        "cy": 2315
+      },
+      {
+        "id": "Turned_Mahogany_Gavel",
+        "x": 3961,
+        "y": 1874,
+        "width": 576,
+        "height": 406,
+        "right": 4537,
+        "bottom": 2280,
+        "cx": 4249,
+        "cy": 2077
+      },
+      {
+        "id": "FG_Legal_Compliance_Badges",
+        "x": 2518,
+        "y": 764,
+        "width": 2342,
+        "height": 428,
+        "right": 4860,
+        "bottom": 1192,
+        "cx": 3689,
+        "cy": 978
+      },
+      {
+        "id": "Courthouse_Pillars_Shield",
+        "x": 2518,
+        "y": 764,
+        "width": 338,
+        "height": 428,
+        "right": 2856,
+        "bottom": 1192,
+        "cx": 2687,
+        "cy": 978
+      },
+      {
+        "id": "Legal_Compliance_Card",
+        "x": 4374,
+        "y": 830,
+        "width": 486,
+        "height": 238,
+        "right": 4860,
+        "bottom": 1068,
+        "cx": 4617,
+        "cy": 949
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "BG_Backdrop",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.58\") on <path> in BG_Backdrop. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CopySpace_Law_Accents",
+        "elementTag": "rect",
+        "elementIndex": 12,
+        "message": "Banned live transparency (opacity=\"0.34\") on <rect> in CopySpace_Law_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "CopySpace_Law_Accents",
+        "elementTag": "rect",
+        "elementIndex": 13,
+        "message": "Banned live transparency (opacity=\"0.55\") on <rect> in CopySpace_Law_Accents. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Hero_Scales_Of_Justice",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Hero_Scales_Of_Justice. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Left_Scale_Pan",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.65\") on <path> in Left_Scale_Pan. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Right_Scale_Pan",
+        "elementTag": "path",
+        "elementIndex": 1,
+        "message": "Banned live transparency (opacity=\"0.65\") on <path> in Right_Scale_Pan. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Legal_Statute_Document",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.58\") on <rect> in Legal_Statute_Document. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Courthouse_Pillars_Shield",
+        "elementTag": "path",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.6\") on <path> in Courthouse_Pillars_Shield. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Legal_Compliance_Card",
+        "elementTag": "rect",
+        "elementIndex": 0,
+        "message": "Banned live transparency (opacity=\"0.58\") on <rect> in Legal_Compliance_Card. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "9 critical blockers",
+    "checkedAt": 1796737685454,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 9,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 7,
+    "checkedLayerCount": 16,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 16 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"law_bg_g\" x1=\"0\" y1=\"0\" x2=\"5334\" y2=\"3000\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0%\" stop-color=\"#FCFBF8\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#F5F1E8\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#EAE3D5\" stop-opacity=\"1\"/></linearGradient><radialGradient id=\"law_halo_g\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#F3E5C8\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#F2ECE0\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F5F1E8\" stop-opacity=\"1\"/></radialGradient><radialGradient id=\"law_sh_Multiply\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#9A8E7E\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#D8CFC2\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"law_gold_h\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#9E701E\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#F7E094\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#D4A33E\" stop-opacity=\"1\"/><stop offset=\"84%\" stop-color=\"#F2D27C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#855A12\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"law_gold_v\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FCE7A2\" stop-opacity=\"1\"/><stop offset=\"48%\" stop-color=\"#CFA041\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#8C6015\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"law_pan_bowl\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F7DF92\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#C99636\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#7D5410\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"law_wood_cyl\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#B86438\" stop-opacity=\"1\"/><stop offset=\"42%\" stop-color=\"#8A3F1D\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#4A1D0B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"law_wood_h\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#5C250F\" stop-opacity=\"1\"/><stop offset=\"32%\" stop-color=\"#A6542B\" stop-opacity=\"1\"/><stop offset=\"72%\" stop-color=\"#783416\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#451908\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"law_seal_red\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F43F5E\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#BE123C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#881337\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#law_bg_g)\"/><circle cx=\"3660\" cy=\"1500\" r=\"1180\" fill=\"url(#law_halo_g)\"/><path d=\"M2340,2420 C2160,1920 2280,1160 2780,760 C3280,380 4200,440 4680,880 C5120,1280 5080,2060 4640,2440 C4220,2820 2540,2800 2340,2420 Z\" fill=\"#EAE2D2\" opacity=\"0.58\"/><g id=\"CopySpace_Law_Accents\" data-name=\"CopySpace Law Accents\"><g fill=\"#CFC4B0\"><circle cx=\"380\" cy=\"460\" r=\"7\"/><circle cx=\"440\" cy=\"460\" r=\"7\"/><circle cx=\"500\" cy=\"460\" r=\"7\"/><circle cx=\"560\" cy=\"460\" r=\"7\"/><circle cx=\"380\" cy=\"520\" r=\"7\"/><circle cx=\"440\" cy=\"520\" r=\"7\"/><circle cx=\"500\" cy=\"520\" r=\"7\"/><circle cx=\"560\" cy=\"520\" r=\"7\"/><circle cx=\"380\" cy=\"580\" r=\"7\"/><circle cx=\"440\" cy=\"580\" r=\"7\"/><circle cx=\"500\" cy=\"580\" r=\"7\"/><circle cx=\"560\" cy=\"580\" r=\"7\"/></g><rect x=\"380\" y=\"2460\" width=\"132\" height=\"12\" rx=\"6\" fill=\"#162238\" opacity=\"0.34\"/><rect x=\"536\" y=\"2460\" width=\"46\" height=\"12\" rx=\"6\" fill=\"#CFA041\" opacity=\"0.55\"/></g></g>\n<g id=\"Hero_Scales_Of_Justice\" data-name=\"Hero_Scales_Of_Justice\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3680\" data-vm-oy=\"1636\"><ellipse id=\"Law_Floor_Sh_Multiply\" cx=\"3680\" cy=\"2370\" rx=\"1260\" ry=\"74\" fill=\"url(#law_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Scales_Pedestal_And_Column\" data-name=\"Scales Pedestal And Column\"><path d=\"M3420,2268 L3940,2268 L3940,2316 C3940,2344 3824,2362 3680,2362 C3536,2362 3420,2344 3420,2316 Z\" fill=\"url(#law_gold_h)\" stroke=\"#162238\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"3680\" cy=\"2268\" rx=\"260\" ry=\"38\" fill=\"url(#law_gold_v)\" stroke=\"#162238\" stroke-width=\"5\"/><path d=\"M3480,2206 L3880,2206 L3880,2252 C3880,2274 3790,2288 3680,2288 C3570,2288 3480,2274 3480,2252 Z\" fill=\"url(#law_gold_h)\" stroke=\"#162238\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"3680\" cy=\"2206\" rx=\"200\" ry=\"28\" fill=\"url(#law_gold_v)\" stroke=\"#162238\" stroke-width=\"4.5\"/><path d=\"M3550,2138 C3562,2168 3542,2192 3530,2204 C3594,2222 3766,2222 3830,2204 C3818,2192 3798,2168 3810,2138 Z\" fill=\"url(#law_gold_h)\" stroke=\"#162238\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path d=\"M3644,1040 L3716,1040 L3732,2142 C3700,2152 3660,2152 3628,2142 Z\" fill=\"url(#law_gold_h)\" stroke=\"#162238\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"3680\" cy=\"1972\" rx=\"56\" ry=\"20\" fill=\"url(#law_gold_h)\" stroke=\"#162238\" stroke-width=\"4.5\"/><ellipse cx=\"3680\" cy=\"1480\" rx=\"52\" ry=\"18\" fill=\"url(#law_gold_h)\" stroke=\"#162238\" stroke-width=\"4.5\"/><ellipse cx=\"3680\" cy=\"1164\" rx=\"54\" ry=\"18\" fill=\"url(#law_gold_h)\" stroke=\"#162238\" stroke-width=\"4.5\"/><path d=\"M3680,828 C3702,882 3718,928 3718,966 C3718,996 3702,1018 3680,1018 C3658,1018 3642,996 3642,966 C3642,928 3658,882 3680,828 Z\" fill=\"url(#law_gold_h)\" stroke=\"#162238\" stroke-width=\"5\" stroke-linejoin=\"round\"/></g><g id=\"Scales_Crossbeam_And_Pans\" data-name=\"Scales Crossbeam And Pans\"><path d=\"M3064,1046 C3188,1046 3284,1096 3412,1076 C3512,1060 3592,1008 3680,1008 C3768,1008 3848,1060 3948,1076 C4076,1096 4172,1046 4296,1046 L4296,1084 C4172,1084 4076,1134 3948,1114 C3848,1098 3768,1054 3680,1054 C3592,1054 3512,1098 3412,1114 C3284,1134 3188,1084 3064,1084 Z\" fill=\"url(#law_gold_v)\" stroke=\"#162238\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><circle cx=\"3680\" cy=\"1032\" r=\"46\" fill=\"url(#law_gold_v)\" stroke=\"#162238\" stroke-width=\"5.5\"/><circle cx=\"3680\" cy=\"1032\" r=\"20\" fill=\"#162238\"/><circle cx=\"3064\" cy=\"1065\" r=\"22\" fill=\"url(#law_gold_v)\" stroke=\"#162238\" stroke-width=\"4.5\"/><circle cx=\"4296\" cy=\"1065\" r=\"22\" fill=\"url(#law_gold_v)\" stroke=\"#162238\" stroke-width=\"4.5\"/><g id=\"Left_Scale_Pan\" data-name=\"Left Scale Pan\"><g stroke=\"#8C6015\" stroke-width=\"7\" stroke-linecap=\"round\"><line x1=\"3064\" y1=\"1086\" x2=\"2872\" y2=\"1712\"/><line x1=\"3064\" y1=\"1086\" x2=\"3064\" y2=\"1692\"/><line x1=\"3064\" y1=\"1086\" x2=\"3256\" y2=\"1712\"/></g><g stroke=\"#F7E094\" stroke-width=\"2.5\" stroke-dasharray=\"10 12\" stroke-linecap=\"round\"><line x1=\"3064\" y1=\"1094\" x2=\"2872\" y2=\"1706\"/><line x1=\"3064\" y1=\"1094\" x2=\"3064\" y2=\"1688\"/><line x1=\"3064\" y1=\"1094\" x2=\"3256\" y2=\"1706\"/></g><ellipse cx=\"3064\" cy=\"1712\" rx=\"204\" ry=\"26\" fill=\"#7D5410\" stroke=\"#162238\" stroke-width=\"5\"/><path d=\"M2860,1712 C2874,1824 2962,1866 3064,1866 C3166,1866 3254,1824 3268,1712 C3200,1734 2928,1734 2860,1712 Z\" fill=\"url(#law_pan_bowl)\" stroke=\"#162238\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M2926,1768 C2964,1820 3018,1836 3076,1836\" fill=\"none\" stroke=\"#FFF4C2\" stroke-width=\"8\" stroke-linecap=\"round\" opacity=\"0.65\"/></g><g id=\"Right_Scale_Pan\" data-name=\"Right Scale Pan\"><g stroke=\"#8C6015\" stroke-width=\"7\" stroke-linecap=\"round\"><line x1=\"4296\" y1=\"1086\" x2=\"4104\" y2=\"1712\"/><line x1=\"4296\" y1=\"1086\" x2=\"4296\" y2=\"1692\"/><line x1=\"4296\" y1=\"1086\" x2=\"4488\" y2=\"1712\"/></g><g stroke=\"#F7E094\" stroke-width=\"2.5\" stroke-dasharray=\"10 12\" stroke-linecap=\"round\"><line x1=\"4296\" y1=\"1094\" x2=\"4104\" y2=\"1706\"/><line x1=\"4296\" y1=\"1094\" x2=\"4296\" y2=\"1688\"/><line x1=\"4296\" y1=\"1094\" x2=\"4488\" y2=\"1706\"/></g><ellipse cx=\"4296\" cy=\"1712\" rx=\"204\" ry=\"26\" fill=\"#7D5410\" stroke=\"#162238\" stroke-width=\"5\"/><path d=\"M4092,1712 C4106,1824 4194,1866 4296,1866 C4398,1866 4486,1824 4500,1712 C4432,1734 4160,1734 4092,1712 Z\" fill=\"url(#law_pan_bowl)\" stroke=\"#162238\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M4158,1768 C4196,1820 4250,1836 4308,1836\" fill=\"none\" stroke=\"#FFF4C2\" stroke-width=\"8\" stroke-linecap=\"round\" opacity=\"0.65\"/></g></g></g><g id=\"Prop_Gavel_And_Legal_Contract\" data-name=\"Prop_Gavel_And_Legal_Contract\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3510.92\" data-vm-oy=\"2038.22\"><g id=\"Legal_Statute_Document\" transform=\"translate(2670,2030) rotate(-7)\" data-name=\"Legal Statute Document\"><rect x=\"-242\" y=\"-328\" width=\"484\" height=\"656\" rx=\"34\" fill=\"#D4C9B8\" opacity=\"0.58\" transform=\"translate(16,18)\"/><rect x=\"-242\" y=\"-328\" width=\"484\" height=\"656\" rx=\"34\" fill=\"#FFFFFF\" stroke=\"#162238\" stroke-width=\"5.5\"/><path d=\"M-208,-328 L208,-328 A34,34 0 0,1 242,-294 L242,-216 L-242,-216 L-242,-294 A34,34 0 0,1 -208,-328 Z\" fill=\"#162238\" stroke=\"#162238\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><rect x=\"-166\" y=\"-286\" width=\"218\" height=\"24\" rx=\"12\" fill=\"url(#law_gold_h)\"/><circle cx=\"170\" cy=\"-274\" r=\"20\" fill=\"#334155\"/><rect x=\"-176\" y=\"-144\" width=\"352\" height=\"24\" rx=\"12\" fill=\"#162238\"/><rect x=\"-176\" y=\"-92\" width=\"292\" height=\"18\" rx=\"9\" fill=\"#94A3B8\"/><rect x=\"-176\" y=\"-48\" width=\"332\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"-176\" y=\"-4\" width=\"268\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><rect x=\"-176\" y=\"40\" width=\"308\" height=\"18\" rx=\"9\" fill=\"#CBD5E1\"/><line x1=\"-176\" y1=\"214\" x2=\"-12\" y2=\"214\" stroke=\"#94A3B8\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M-162,196 C-132,168 -116,204 -88,180 C-68,162 -48,196 -22,184\" fill=\"none\" stroke=\"#162238\" stroke-width=\"6\" stroke-linecap=\"round\"/><g id=\"Crimson_Wax_Seal\" transform=\"translate(114,174)\" data-name=\"Crimson Wax Seal\"><polygon points=\"-28,34 0,34 -14,126 -30,104 -46,126\" fill=\"url(#law_gold_v)\" stroke=\"#162238\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"0,34 28,34 46,126 30,104 14,126\" fill=\"url(#law_gold_v)\" stroke=\"#162238\" stroke-width=\"4\" stroke-linejoin=\"round\"/><circle cx=\"0\" cy=\"0\" r=\"64\" fill=\"url(#law_seal_red)\" stroke=\"#162238\" stroke-width=\"5\"/><circle cx=\"0\" cy=\"0\" r=\"46\" fill=\"none\" stroke=\"#FDA4AF\" stroke-width=\"4\" stroke-dasharray=\"10 8\"/><polygon points=\"0,-24 7,-7 25,-7 10,4 16,22 0,11 -16,22 -10,4 -25,-7 -7,-7\" fill=\"#FDE68A\"/></g></g><g id=\"Judge_Gavel_And_Sound_Block\" data-name=\"Judge Gavel And Sound Block\"><g id=\"Wooden_Sound_Block\" transform=\"translate(4420,2280)\" data-name=\"Wooden Sound Block\"><path d=\"M-212,0 L212,0 L212,62 C212,92 117,114 0,114 C-117,114 -212,92 -212,62 Z\" fill=\"url(#law_wood_h)\" stroke=\"#162238\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><ellipse cx=\"0\" cy=\"0\" rx=\"212\" ry=\"44\" fill=\"#9E4F28\" stroke=\"#162238\" stroke-width=\"5.5\"/><ellipse cx=\"0\" cy=\"0\" rx=\"164\" ry=\"30\" fill=\"#7D3818\" stroke=\"#4A1D0B\" stroke-width=\"3.5\"/></g><g id=\"Turned_Mahogany_Gavel\" transform=\"translate(4370,2065) rotate(-26)\" data-name=\"Turned Mahogany Gavel\"><path d=\"M-410,-16 L-12,-22 L-12,22 L-410,16 C-432,16 -444,8 -444,0 C-444,-8 -432,-16 -410,-16 Z\" fill=\"url(#law_wood_cyl)\" stroke=\"#162238\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><rect x=\"-340\" y=\"-22\" width=\"22\" height=\"44\" rx=\"8\" fill=\"url(#law_gold_v)\" stroke=\"#162238\" stroke-width=\"4\"/><rect x=\"-78\" y=\"-26\" width=\"28\" height=\"52\" rx=\"8\" fill=\"url(#law_gold_v)\" stroke=\"#162238\" stroke-width=\"4\"/><g transform=\"translate(26,0)\"><ellipse cx=\"0\" cy=\"-126\" rx=\"72\" ry=\"26\" fill=\"#A6542B\" stroke=\"#162238\" stroke-width=\"5.5\"/><path d=\"M-72,-126 L-72,126 A72,26 0 0,0 72,126 L72,-126 A72,26 0 0,1 -72,-126 Z\" fill=\"url(#law_wood_h)\" stroke=\"#162238\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><path d=\"M-72,-78 A72,26 0 0,0 72,-78 L72,-54 A72,26 0 0,1 -72,-54 Z\" fill=\"url(#law_gold_h)\" stroke=\"#162238\" stroke-width=\"4.5\"/><path d=\"M-72,54 A72,26 0 0,0 72,54 L72,78 A72,26 0 0,1 -72,78 Z\" fill=\"url(#law_gold_h)\" stroke=\"#162238\" stroke-width=\"4.5\"/><path d=\"M-82,-132 A82,28 0 0,0 82,-132 L82,-112 A82,28 0 0,1 -82,-112 Z\" fill=\"url(#law_wood_h)\" stroke=\"#162238\" stroke-width=\"5\"/><ellipse cx=\"0\" cy=\"-132\" rx=\"82\" ry=\"28\" fill=\"#B86438\" stroke=\"#162238\" stroke-width=\"5.5\"/><path d=\"M-82,112 A82,28 0 0,0 82,112 L82,132 A82,28 0 0,1 -82,132 Z\" fill=\"url(#law_wood_h)\" stroke=\"#162238\" stroke-width=\"5.5\"/></g></g></g></g><g id=\"FG_Legal_Compliance_Badges\" data-name=\"FG_Legal_Compliance_Badges\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"3689\" data-vm-oy=\"978\"><g id=\"Courthouse_Pillars_Shield\" transform=\"translate(2680,960)\" data-name=\"Courthouse Pillars Shield\"><path d=\"M0,-196 L162,-130 L162,-6 C162,104 88,180 0,214 C-88,180 -162,104 -162,-6 L-162,-130 Z\" fill=\"#D4C9B8\" opacity=\"0.6\" transform=\"translate(14,18)\"/><path d=\"M0,-196 L162,-130 L162,-6 C162,104 88,180 0,214 C-88,180 -162,104 -162,-6 L-162,-130 Z\" fill=\"#FFFFFF\" stroke=\"#162238\" stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"M0,-162 L132,-106 L132,-10 C132,82 70,144 0,174 C-70,144 -132,82 -132,-10 L-132,-106 Z\" fill=\"#162238\"/><polygon points=\"-76,-28 0,-74 76,-28\" fill=\"url(#law_gold_h)\"/><rect x=\"-76\" y=\"-22\" width=\"152\" height=\"14\" rx=\"4\" fill=\"url(#law_gold_h)\"/><g fill=\"#F7E094\"><rect x=\"-56\" y=\"-2\" width=\"20\" height=\"72\" rx=\"4\"/><rect x=\"-10\" y=\"-2\" width=\"20\" height=\"72\" rx=\"4\"/><rect x=\"36\" y=\"-2\" width=\"20\" height=\"72\" rx=\"4\"/></g><rect x=\"-80\" y=\"72\" width=\"160\" height=\"18\" rx=\"5\" fill=\"url(#law_gold_h)\"/></g><g id=\"Legal_Compliance_Card\" transform=\"translate(4610,940)\" data-name=\"Legal Compliance Card\"><rect x=\"-236\" y=\"-110\" width=\"472\" height=\"220\" rx=\"38\" fill=\"#D4C9B8\" opacity=\"0.58\" transform=\"translate(14,18)\"/><rect x=\"-236\" y=\"-110\" width=\"472\" height=\"220\" rx=\"38\" fill=\"#FFFFFF\" stroke=\"#162238\" stroke-width=\"5\"/><circle cx=\"-136\" cy=\"0\" r=\"62\" fill=\"#FEF3C7\" stroke=\"#CFA041\" stroke-width=\"5\"/><polyline points=\"-164,0 -144,20 -106,-18\" fill=\"none\" stroke=\"#162238\" stroke-width=\"13\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"-46\" y=\"-46\" width=\"224\" height=\"24\" rx=\"12\" fill=\"#162238\"/><rect x=\"-46\" y=\"-4\" width=\"156\" height=\"16\" rx=\"8\" fill=\"#94A3B8\"/><rect x=\"-46\" y=\"34\" width=\"224\" height=\"20\" rx=\"10\" fill=\"#EAE3D5\"/><rect x=\"-46\" y=\"34\" width=\"172\" height=\"20\" rx=\"10\" fill=\"url(#law_gold_h)\"/></g></g></svg>",
+  "totalSvgChars": 14474,
+  "svgTruncated": false
+}

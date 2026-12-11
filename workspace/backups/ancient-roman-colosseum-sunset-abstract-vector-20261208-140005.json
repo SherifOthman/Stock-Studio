@@ -1,0 +1,406 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T12:00:05.667Z",
+  "project": {
+    "id": "doc_mxaw571u_wjkc",
+    "name": "Ancient_Roman_Colosseum_Sunset_Abstract_Vector",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#2B133B",
+    "isPattern": false,
+    "updatedAt": 1796514053483,
+    "updatedAtIso": "2026-12-05T23:40:53.483Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 6,
+    "topLevelLayers": [
+      {
+        "id": "BG_Roman_Sunset_Hills",
+        "name": "BG Roman Sunset Hills",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Roman_Colosseum",
+        "name": "Hero Roman Colosseum",
+        "childCount": 3
+      },
+      {
+        "id": "Prop_Cypress_And_Laurel_Border",
+        "name": "Prop Cypress And Laurel Border",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#FFF8E8",
+      "#2A1410",
+      "#3D161E",
+      "#F2B441",
+      "#1A0A2A",
+      "#4A1940",
+      "#9E3C48",
+      "#E6834D"
+    ],
+    "svgCharLength": 8466
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#2B133B"
+  },
+  "layerCount": 6,
+  "layers": [
+    {
+      "id": "BG_Roman_Sunset_Hills",
+      "name": "BG Roman Sunset Hills",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#401A15",
+        "#1A0A2A",
+        "#4A1940",
+        "#9E3C48",
+        "#E6834D",
+        "#FFD478",
+        "#9E4226",
+        "#381414",
+        "#000000",
+        "#FFF5C4",
+        "#F7AD40",
+        "#8A3E3E",
+        "#5C2428",
+        "#7D3E2B",
+        "#4A2018"
+      ],
+      "elementCount": 6
+    },
+    {
+      "id": "Hero_Roman_Colosseum",
+      "name": "Hero Roman Colosseum",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Hero_Roman_Colosseum_Part_1",
+        "Hero_Roman_Colosseum_Part_2",
+        "Hero_Roman_Colosseum_Part_3"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2E1110",
+        "#A87447",
+        "#FFF8E8",
+        "#3D161E",
+        "#331118",
+        "#D4B082",
+        "#B58C5D",
+        "#FFF7E2",
+        "#E3BF8C",
+        "#B88656",
+        "#FFF3D6",
+        "#E8CA98",
+        "#C49260",
+        "#9A683E"
+      ],
+      "elementCount": 29
+    },
+    {
+      "id": "Hero_Roman_Colosseum_Part_1",
+      "name": "Hero Roman Colosseum Part 1",
+      "parentId": "Hero_Roman_Colosseum",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#3D161E"
+      ],
+      "elementCount": 5
+    },
+    {
+      "id": "Hero_Roman_Colosseum_Part_2",
+      "name": "Hero Roman Colosseum Part 2",
+      "parentId": "Hero_Roman_Colosseum",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#3D161E"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Hero_Roman_Colosseum_Part_3",
+      "name": "Hero Roman Colosseum Part 3",
+      "parentId": "Hero_Roman_Colosseum",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#331118"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Prop_Cypress_And_Laurel_Border",
+      "name": "Prop Cypress And Laurel Border",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#2A1410",
+        "#1C5B4E",
+        "#113D35",
+        "#236E5E",
+        "#144A40",
+        "#174D42",
+        "#591224",
+        "#F2B441",
+        "#F7C75C"
+      ],
+      "elementCount": 28
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Roman_Sunset_Hills",
+      "name": "BG Roman Sunset Hills",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Roman_Colosseum",
+      "name": "Hero Roman Colosseum",
+      "x": 1740,
+      "y": 865,
+      "width": 3500,
+      "height": 1745,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Roman_Colosseum_Part_1",
+      "name": "Hero Roman Colosseum Part 1",
+      "x": 2130,
+      "y": 990,
+      "width": 1910,
+      "height": 375,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Roman_Colosseum_Part_2",
+      "name": "Hero Roman Colosseum Part 2",
+      "x": 2110,
+      "y": 1465,
+      "width": 2700,
+      "height": 385,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Roman_Colosseum_Part_3",
+      "name": "Hero Roman Colosseum Part 3",
+      "x": 2100,
+      "y": 1950,
+      "width": 2715,
+      "height": 400,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Prop_Cypress_And_Laurel_Border",
+      "name": "Prop Cypress And Laurel Border",
+      "x": 0,
+      "y": 1850,
+      "width": 5334,
+      "height": 1150,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Roman_Sunset_Hills",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Roman_Colosseum",
+        "x": 1740,
+        "y": 865,
+        "width": 3500,
+        "height": 1745,
+        "right": 5240,
+        "bottom": 2610,
+        "cx": 3490,
+        "cy": 1738
+      },
+      {
+        "id": "Hero_Roman_Colosseum_Part_1",
+        "x": 2130,
+        "y": 990,
+        "width": 1910,
+        "height": 375,
+        "right": 4040,
+        "bottom": 1365,
+        "cx": 3085,
+        "cy": 1178
+      },
+      {
+        "id": "Hero_Roman_Colosseum_Part_2",
+        "x": 2110,
+        "y": 1465,
+        "width": 2700,
+        "height": 385,
+        "right": 4810,
+        "bottom": 1850,
+        "cx": 3460,
+        "cy": 1658
+      },
+      {
+        "id": "Hero_Roman_Colosseum_Part_3",
+        "x": 2100,
+        "y": 1950,
+        "width": 2715,
+        "height": 400,
+        "right": 4815,
+        "bottom": 2350,
+        "cx": 3458,
+        "cy": 2150
+      },
+      {
+        "id": "Prop_Cypress_And_Laurel_Border",
+        "x": 0,
+        "y": 1850,
+        "width": 5334,
+        "height": 1150,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2425
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "BG_Roman_Sunset_Hills",
+        "elementTag": "circle",
+        "elementIndex": 1,
+        "message": "Banned mix-blend-mode=\"screen\" on <circle> in BG_Roman_Sunset_Hills. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796731205623,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 1,
+    "checkedLayerCount": 6,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 6 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs>\n    <linearGradient id=\"rmSky12\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"2150\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#1A0A2A\" stop-opacity=\"1\"/>\n      <stop offset=\"46%\" stop-color=\"#4A1940\" stop-opacity=\"1\"/>\n      <stop offset=\"80%\" stop-color=\"#9E3C48\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#E6834D\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <radialGradient id=\"rmSunGlow12_Screen\" cx=\"1280\" cy=\"1120\" r=\"760\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFD478\" stop-opacity=\"1\"/>\n      <stop offset=\"48%\" stop-color=\"#9E4226\" stop-opacity=\"1\"/>\n      <stop offset=\"78%\" stop-color=\"#381414\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#000000\" stop-opacity=\"1\"/>\n    </radialGradient>\n    <linearGradient id=\"rmSun12\" x1=\"1280\" y1=\"770\" x2=\"1280\" y2=\"1470\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFF5C4\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#F7AD40\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"rmWall12\" x1=\"1940\" y1=\"1600\" x2=\"4920\" y2=\"1600\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFF3D6\" stop-opacity=\"1\"/>\n      <stop offset=\"48%\" stop-color=\"#E8CA98\" stop-opacity=\"1\"/>\n      <stop offset=\"84%\" stop-color=\"#C49260\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#9A683E\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"rmAttic12\" x1=\"1940\" y1=\"1000\" x2=\"4120\" y2=\"1000\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#FFF7E2\" stop-opacity=\"1\"/>\n      <stop offset=\"65%\" stop-color=\"#E3BF8C\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#B88656\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"rmHillBack12\" x1=\"0\" y1=\"1900\" x2=\"0\" y2=\"2450\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#8A3E3E\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#5C2428\" stop-opacity=\"1\"/>\n    </linearGradient>\n    <linearGradient id=\"rmGround12\" x1=\"0\" y1=\"2320\" x2=\"0\" y2=\"2780\" gradientUnits=\"userSpaceOnUse\">\n      <stop offset=\"0%\" stop-color=\"#7D3E2B\" stop-opacity=\"1\"/>\n      <stop offset=\"100%\" stop-color=\"#4A2018\" stop-opacity=\"1\"/>\n    </linearGradient>\n  </defs>\n\n  <g id=\"BG_Roman_Sunset_Hills\" data-name=\"BG Roman Sunset Hills\" data-vm-role=\"backdrop\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#rmSky12)\"/>\n    <circle id=\"Roman_Sun_Glow_Screen\" cx=\"1280\" cy=\"1120\" r=\"760\" fill=\"url(#rmSunGlow12_Screen)\" style=\"mix-blend-mode: screen\"/>\n    <circle cx=\"1280\" cy=\"1120\" r=\"345\" fill=\"url(#rmSun12)\"/>\n    <path d=\"M 0,1960 C 820,1820 1580,1920 2360,2060 L 5334,2020 L 5334,2420 L 0,2420 Z\" fill=\"url(#rmHillBack12)\"/>\n    <rect x=\"0\" y=\"2320\" width=\"5334\" height=\"440\" fill=\"url(#rmGround12)\"/>\n    <path d=\"M 0,2530 C 1220,2460 2560,2560 3980,2510 C 4520,2490 4980,2460 5334,2440 L 5334,2760 L 0,2760 Z\" fill=\"#401A15\"/>\n  </g>\n\n  <g id=\"Hero_Roman_Colosseum\" data-name=\"Hero Roman Colosseum\" data-vm-group=\"true\">\n    <polygon points=\"1840,2440 5000,2440 5240,2610 2160,2610\" fill=\"#2E1110\"/>\n\n    <polygon points=\"3920,910 4160,910 4260,1040 4480,1040 4620,1220 4820,1220 4820,1365 3920,1365\" fill=\"#A87447\"/>\n    <rect x=\"1980\" y=\"900\" width=\"2120\" height=\"465\" fill=\"url(#rmAttic12)\"/>\n    <rect x=\"1940\" y=\"865\" width=\"2200\" height=\"48\" fill=\"#FFF8E8\"/>\n\n    <rect x=\"1940\" y=\"1365\" width=\"2960\" height=\"485\" fill=\"url(#rmWall12)\"/>\n    <rect x=\"1900\" y=\"1330\" width=\"3040\" height=\"48\" fill=\"#FFF8E8\"/>\n\n    <rect x=\"1900\" y=\"1850\" width=\"3040\" height=\"500\" fill=\"url(#rmWall12)\"/>\n    <rect x=\"1860\" y=\"1815\" width=\"3120\" height=\"48\" fill=\"#FFF8E8\"/>\n\n    <g fill=\"#3D161E\" id=\"Hero_Roman_Colosseum_Part_1\" data-name=\"Hero Roman Colosseum Part 1\">\n      <path d=\"M 2130,1365 L 2130,1115 C 2130,1040 2180,990 2245,990 C 2310,990 2360,1040 2360,1115 L 2360,1365 Z\"/>\n      <path d=\"M 2550,1365 L 2550,1115 C 2550,1040 2600,990 2665,990 C 2730,990 2780,1040 2780,1115 L 2780,1365 Z\"/>\n      <path d=\"M 2970,1365 L 2970,1115 C 2970,1040 3020,990 3085,990 C 3150,990 3200,1040 3200,1115 L 3200,1365 Z\"/>\n      <path d=\"M 3390,1365 L 3390,1115 C 3390,1040 3440,990 3505,990 C 3570,990 3620,1040 3620,1115 L 3620,1365 Z\"/>\n      <path d=\"M 3810,1365 L 3810,1115 C 3810,1040 3860,990 3925,990 C 3990,990 4040,1040 4040,1115 L 4040,1365 Z\"/>\n    </g>\n\n    <g fill=\"#3D161E\" id=\"Hero_Roman_Colosseum_Part_2\" data-name=\"Hero Roman Colosseum Part 2\">\n      <path d=\"M 2110,1850 L 2110,1595 C 2110,1515 2165,1465 2235,1465 C 2305,1465 2360,1515 2360,1595 L 2360,1850 Z\"/>\n      <path d=\"M 2530,1850 L 2530,1595 C 2530,1515 2585,1465 2655,1465 C 2725,1465 2780,1515 2780,1595 L 2780,1850 Z\"/>\n      <path d=\"M 2950,1850 L 2950,1595 C 2950,1515 3005,1465 3075,1465 C 3145,1465 3200,1515 3200,1595 L 3200,1850 Z\"/>\n      <path d=\"M 3370,1850 L 3370,1595 C 3370,1515 3425,1465 3495,1465 C 3565,1465 3620,1515 3620,1595 L 3620,1850 Z\"/>\n      <path d=\"M 3790,1850 L 3790,1595 C 3790,1515 3845,1465 3915,1465 C 3985,1465 4040,1515 4040,1595 L 4040,1850 Z\"/>\n      <path d=\"M 4210,1850 L 4210,1595 C 4210,1515 4265,1465 4335,1465 C 4405,1465 4460,1515 4460,1595 L 4460,1850 Z\"/>\n      <path d=\"M 4600,1850 L 4600,1595 C 4600,1525 4645,1475 4705,1475 C 4765,1475 4810,1525 4810,1595 L 4810,1850 Z\"/>\n    </g>\n\n    <g fill=\"#331118\" id=\"Hero_Roman_Colosseum_Part_3\" data-name=\"Hero Roman Colosseum Part 3\">\n      <path d=\"M 2100,2350 L 2100,2085 C 2100,2005 2158,1950 2232,1950 C 2306,1950 2364,2005 2364,2085 L 2364,2350 Z\"/>\n      <path d=\"M 2520,2350 L 2520,2085 C 2520,2005 2578,1950 2652,1950 C 2726,1950 2784,2005 2784,2085 L 2784,2350 Z\"/>\n      <path d=\"M 2940,2350 L 2940,2085 C 2940,2005 2998,1950 3072,1950 C 3146,1950 3204,2005 3204,2085 L 3204,2350 Z\"/>\n      <path d=\"M 3360,2350 L 3360,2085 C 3360,2005 3418,1950 3492,1950 C 3566,1950 3624,2005 3624,2085 L 3624,2350 Z\"/>\n      <path d=\"M 3780,2350 L 3780,2085 C 3780,2005 3838,1950 3912,1950 C 3986,1950 4044,2005 4044,2085 L 4044,2350 Z\"/>\n      <path d=\"M 4200,2350 L 4200,2085 C 4200,2005 4258,1950 4332,1950 C 4406,1950 4464,2005 4464,2085 L 4464,2350 Z\"/>\n      <path d=\"M 4595,2350 L 4595,2085 C 4595,2010 4642,1960 4705,1960 C 4768,1960 4815,2010 4815,2085 L 4815,2350 Z\"/>\n    </g>\n\n    <rect x=\"1820\" y=\"2350\" width=\"3200\" height=\"62\" fill=\"#D4B082\"/>\n    <rect x=\"1740\" y=\"2412\" width=\"3360\" height=\"58\" fill=\"#B58C5D\"/>\n  </g>\n\n  <g id=\"Prop_Cypress_And_Laurel_Border\" data-name=\"Prop Cypress And Laurel Border\" data-vm-group=\"true\">\n    <rect x=\"528\" y=\"2440\" width=\"24\" height=\"220\" fill=\"#2A1410\"/>\n    <path d=\"M 540,1850 C 460,2040 438,2330 485,2530 L 595,2530 C 642,2330 620,2040 540,1850 Z\" fill=\"#1C5B4E\"/>\n    <path d=\"M 540,1850 C 598,2040 618,2330 595,2530 L 540,2530 Z\" fill=\"#113D35\"/>\n\n    <rect x=\"802\" y=\"2490\" width=\"20\" height=\"180\" fill=\"#2A1410\"/>\n    <path d=\"M 812,2010 C 748,2170 732,2390 770,2555 L 854,2555 C 892,2390 876,2170 812,2010 Z\" fill=\"#236E5E\"/>\n    <path d=\"M 812,2010 C 860,2170 875,2390 854,2555 L 812,2555 Z\" fill=\"#144A40\"/>\n\n    <rect x=\"330\" y=\"2530\" width=\"16\" height=\"140\" fill=\"#2A1410\"/>\n    <path d=\"M 338,2150 C 288,2280 276,2455 306,2580 L 370,2580 C 400,2455 388,2280 338,2150 Z\" fill=\"#174D42\"/>\n\n    <rect x=\"0\" y=\"2760\" width=\"5334\" height=\"240\" fill=\"#591224\"/>\n    <rect x=\"0\" y=\"2756\" width=\"5334\" height=\"30\" fill=\"#F2B441\"/>\n    <rect x=\"0\" y=\"2968\" width=\"5334\" height=\"32\" fill=\"#F2B441\"/>\n    <g fill=\"#F7C75C\">\n      <ellipse cx=\"266\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"566\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"866\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"1166\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"1466\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"1766\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"2066\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"2366\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"2666\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"2966\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"3266\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"3566\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"3866\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"4166\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"4466\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"4766\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n      <ellipse cx=\"5066\" cy=\"2876\" rx=\"95\" ry=\"26\"/>\n    </g>\n  </g>\n</svg>",
+  "totalSvgChars": 8466,
+  "svgTruncated": false
+}

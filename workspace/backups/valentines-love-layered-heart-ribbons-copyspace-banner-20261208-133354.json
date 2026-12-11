@@ -1,0 +1,397 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T11:33:54.638Z",
+  "project": {
+    "id": "doc_mxaw5j3s_e0jg",
+    "name": "Valentines_Love_Layered_Heart_Ribbons_CopySpace_Banner",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFF8F4",
+    "isPattern": false,
+    "updatedAt": 1796510744868,
+    "updatedAtIso": "2026-12-05T22:45:44.868Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 5,
+    "topLevelLayers": [
+      {
+        "id": "Background",
+        "name": "Background",
+        "childCount": 0
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "name": "Backdrop Atmosphere",
+        "childCount": 0
+      },
+      {
+        "id": "Ground_Grounded_Shadows",
+        "name": "Ground Grounded Shadows",
+        "childCount": 0
+      },
+      {
+        "id": "Hero_Interlocking_Heart_Petals_Silk_Curves",
+        "name": "Hero Interlocking Heart Petals Silk Curves",
+        "childCount": 0
+      },
+      {
+        "id": "Supporting_Geometric_Gems_Accents",
+        "name": "Supporting Geometric Gems Accents",
+        "childCount": 0
+      }
+    ],
+    "dominantColors": [
+      "#E84A7F",
+      "#FFF8F4",
+      "#FF9E80",
+      "#B80F37",
+      "#8A0927",
+      "#5A0418",
+      "#FFF9F6",
+      "#FCECE8"
+    ],
+    "svgCharLength": 4700
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFF8F4"
+  },
+  "layerCount": 5,
+  "layers": [
+    {
+      "id": "Background",
+      "name": "Background",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF8F4"
+      ],
+      "elementCount": 1,
+      "shapeMeta": {
+        "kind": "rect",
+        "rx": 0,
+        "maxRx": 1500,
+        "rectX": 0,
+        "rectY": 0,
+        "rectWidth": 5334,
+        "rectHeight": 3000
+      }
+    },
+    {
+      "id": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FAE3E0",
+        "#F4CCD5",
+        "#F2C6D1",
+        "#FFF9F6",
+        "#FCECE8",
+        "#F7D9DC"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Ground_Grounded_Shadows",
+      "name": "Ground Grounded Shadows",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#E99EB4",
+        "#5A0418",
+        "#8A0927",
+        "#B80F37"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Hero_Interlocking_Heart_Petals_Silk_Curves",
+      "name": "Hero Interlocking Heart Petals Silk Curves",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 4247,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFF8F4",
+        "#E84A7F",
+        "#FF9E80",
+        "#C91442",
+        "#8A0927",
+        "#FFB79E",
+        "#F27D63",
+        "#F26B96",
+        "#D9366B"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Supporting_Geometric_Gems_Accents",
+      "name": "Supporting Geometric Gems Accents",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#B80F37",
+        "#E84A7F",
+        "#FF9E80",
+        "#FFF8F4"
+      ],
+      "elementCount": 10
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "Background",
+      "name": "Background",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Backdrop_Atmosphere",
+      "name": "Backdrop Atmosphere",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Ground_Grounded_Shadows",
+      "name": "Ground Grounded Shadows",
+      "x": 0,
+      "y": 2160,
+      "width": 5334,
+      "height": 840,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Interlocking_Heart_Petals_Silk_Curves",
+      "name": "Hero Interlocking Heart Petals Silk Curves",
+      "x": 3160,
+      "y": 0,
+      "width": 2174,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Supporting_Geometric_Gems_Accents",
+      "name": "Supporting Geometric Gems Accents",
+      "x": 0,
+      "y": 0,
+      "width": 3130,
+      "height": 2324,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "Background",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Backdrop_Atmosphere",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Ground_Grounded_Shadows",
+        "x": 0,
+        "y": 2160,
+        "width": 5334,
+        "height": 840,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 2580
+      },
+      {
+        "id": "Hero_Interlocking_Heart_Petals_Silk_Curves",
+        "x": 3160,
+        "y": 0,
+        "width": 2174,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 4247,
+        "cy": 1500
+      },
+      {
+        "id": "Supporting_Geometric_Gems_Accents",
+        "x": 0,
+        "y": 0,
+        "width": 3130,
+        "height": 2324,
+        "right": 3130,
+        "bottom": 2324,
+        "cx": 1565,
+        "cy": 1162
+      }
+    ],
+    "overlaps": [
+      {
+        "layerA": "Ground_Grounded_Shadows",
+        "layerB": "Hero_Interlocking_Heart_Petals_Silk_Curves",
+        "overlapPct": 40.8,
+        "intersectedBox": {
+          "x": 3160,
+          "y": 2160,
+          "width": 2174,
+          "height": 840
+        }
+      },
+      {
+        "layerA": "Ground_Grounded_Shadows",
+        "layerB": "Supporting_Geometric_Gems_Accents",
+        "overlapPct": 11.5,
+        "intersectedBox": {
+          "x": 0,
+          "y": 2160,
+          "width": 3130,
+          "height": 164
+        }
+      }
+    ],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Hero_Interlocking_Heart_Petals_Silk_Curves",
+        "elementTag": "path",
+        "elementIndex": 6,
+        "message": "Banned live transparency (opacity=\"0.65\") on <path> in Hero_Interlocking_Heart_Petals_Silk_Curves. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [
+      {
+        "id": "hint_1",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Ground_Grounded_Shadows",
+        "message": "Foreground layers \"Ground_Grounded_Shadows\" and \"Hero_Interlocking_Heart_Petals_Silk_Curves\" overlap by 40.8%. Verify intentional layering."
+      },
+      {
+        "id": "hint_2",
+        "code": "FOREGROUND_OVERLAP",
+        "layerId": "Ground_Grounded_Shadows",
+        "message": "Foreground layers \"Ground_Grounded_Shadows\" and \"Supporting_Geometric_Gems_Accents\" overlap by 11.5%. Verify intentional layering."
+      }
+    ],
+    "summary": "1 critical blocker",
+    "checkedAt": 1796729634606,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 1,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 0,
+    "checkedLayerCount": 5,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 5 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><linearGradient id=\"valBgGrad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFF9F6\"/><stop offset=\"55%\" stop-color=\"#FCECE8\"/><stop offset=\"100%\" stop-color=\"#F7D9DC\"/></linearGradient><linearGradient id=\"valGroundRuby\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#8A0927\"/><stop offset=\"100%\" stop-color=\"#B80F37\"/></linearGradient><linearGradient id=\"valSilkRuby\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#C91442\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#8A0927\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"valSilkRose\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F26B96\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#D9366B\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"valSilkPeach\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FFB79E\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#F27D63\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"Background\" data-name=\"Background\">\n    <rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#FFF8F4\"/>\n  </g>\n<g id=\"Backdrop_Atmosphere\" data-name=\"Backdrop Atmosphere\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"url(#valBgGrad)\"/><path d=\"M 0 0 L 2160 0 C 1780 380 1220 620 660 940 C 350 1120 140 1340 0 1560 Z\" fill=\"#FAE3E0\"/><path d=\"M 3080 0 L 5334 0 L 5334 2460 C 4600 2200 4020 1720 3660 1100 C 3380 620 3240 260 3080 0 Z\" fill=\"#F4CCD5\"/><path d=\"M 0 2220 C 1020 2020 2020 2320 3060 2420 C 3960 2500 4700 2300 5334 2060 L 5334 3000 L 0 3000 Z\" fill=\"#F2C6D1\"/></g><g id=\"Ground_Grounded_Shadows\" data-name=\"Ground Grounded Shadows\"><path d=\"M 0 2620 C 1080 2440 2220 2720 3380 2600 C 4200 2510 4800 2340 5334 2160 L 5334 3000 L 0 3000 Z\" fill=\"#E99EB4\"/><path d=\"M 0 2800 C 1040 2660 2140 2860 3320 2760 C 4180 2690 4800 2540 5334 2380 L 5334 3000 L 0 3000 Z\" fill=\"url(#valGroundRuby)\"/><ellipse cx=\"4280\" cy=\"2780\" rx=\"640\" ry=\"68\" fill=\"#5A0418\"/><ellipse cx=\"4860\" cy=\"2680\" rx=\"320\" ry=\"48\" fill=\"#5A0418\"/></g><g id=\"Hero_Interlocking_Heart_Petals_Silk_Curves\" data-name=\"Hero Interlocking Heart Petals Silk Curves\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"4247\" data-vm-oy=\"1500\"><path d=\"M 3560 0 C 3340 480 3440 1040 3920 1440 C 4360 1810 4920 1980 5334 2220 L 5334 1860 C 4920 1660 4440 1480 4100 1140 C 3780 840 3740 380 3920 0 Z\" fill=\"url(#valSilkRuby)\"/><path d=\"M 4120 0 C 3940 440 4040 940 4440 1280 C 4740 1540 5060 1660 5334 1780 L 5334 1420 C 5060 1320 4780 1200 4560 960 C 4300 680 4260 320 4460 0 Z\" fill=\"url(#valSilkPeach)\"/><path d=\"M 3160 3000 C 3480 2420 4000 2080 4640 1940 C 4940 1870 5160 1760 5334 1620 L 5334 2040 C 5120 2180 4860 2300 4540 2380 C 4020 2510 3640 2720 3420 3000 Z\" fill=\"url(#valSilkRose)\"/><path d=\"M 4260 2220 C 3840 1900 3480 1560 3480 1220 C 3480 960 3680 780 3920 780 C 4080 780 4200 880 4260 1020 C 4320 880 4440 780 4600 780 C 4840 780 5040 960 5040 1220 C 5040 1560 4680 1900 4260 2220 Z\" fill=\"url(#valSilkRuby)\"/><path d=\"M 4260 2020 C 3940 1780 3680 1520 3680 1260 C 3680 1070 3830 940 4010 940 C 4130 940 4220 1020 4260 1120 C 4300 1020 4390 940 4510 940 C 4690 940 4840 1070 4840 1260 C 4840 1520 4580 1780 4260 2020 Z\" fill=\"url(#valSilkRose)\"/><path d=\"M 4260 1820 C 4050 1660 3880 1480 3880 1310 C 3880 1190 3980 1100 4090 1100 C 4170 1100 4230 1150 4260 1220 C 4290 1150 4350 1100 4430 1100 C 4540 1100 4640 1190 4640 1310 C 4640 1480 4470 1660 4260 1820 Z\" fill=\"url(#valSilkPeach)\"/><path d=\"M 3955 1300 C 3965 1195 4045 1142 4128 1160 C 4058 1192 4012 1252 3995 1326 Z\" fill=\"#FFF8F4\" opacity=\"0.65\"/><polygon points=\"4260,1290 4370,1410 4260,1530 4150,1410\" fill=\"#FFF8F4\"/><polygon points=\"4820,460 4940,580 4820,700 4700,580\" fill=\"#E84A7F\"/><polygon points=\"3660,1920 3770,2030 3660,2140 3550,2030\" fill=\"#FF9E80\"/></g><g id=\"Supporting_Geometric_Gems_Accents\" data-name=\"Supporting Geometric Gems Accents\"><path d=\"M 0 0 L 920 0 C 740 280 460 480 0 640 Z\" fill=\"#B80F37\"/><path d=\"M 0 0 L 620 0 C 480 190 280 330 0 430 Z\" fill=\"#E84A7F\"/><path d=\"M 0 0 L 320 0 C 240 110 140 190 0 240 Z\" fill=\"#FF9E80\"/><polygon points=\"2980,520 3090,630 2980,740 2870,630\" fill=\"#E84A7F\"/><polygon points=\"2980,570 3040,630 2980,690 2920,630\" fill=\"#FFF8F4\"/><polygon points=\"3040,1260 3130,1350 3040,1440 2950,1350\" fill=\"#B80F37\"/><polygon points=\"2820,1860 2920,1960 2820,2060 2720,1960\" fill=\"#FF9E80\"/><circle cx=\"3020\" cy=\"2280\" r=\"44\" fill=\"#E84A7F\"/><circle cx=\"1160\" cy=\"240\" r=\"36\" fill=\"#E84A7F\"/><polygon points=\"900,460 980,540 900,620 820,540\" fill=\"#FF9E80\"/></g></svg>",
+  "totalSvgChars": 4700,
+  "svgTruncated": false
+}

@@ -1,0 +1,1064 @@
+{
+  "version": 1,
+  "backedUpAt": "2026-12-08T14:35:30.254Z",
+  "project": {
+    "id": "doc_mxaqj4n5_8x00",
+    "name": "Realistic_Art_Painting_Stationery_Supplies_Illustration_Set_6",
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFFFFF",
+    "isPattern": false,
+    "updatedAt": 1796497669809,
+    "updatedAtIso": "2026-12-05T19:07:49.809Z",
+    "isOpenInTab": false,
+    "isActiveUiTab": false,
+    "layerCount": 15,
+    "topLevelLayers": [
+      {
+        "id": "BG_Backdrop",
+        "name": "BG_Backdrop",
+        "childCount": 1
+      },
+      {
+        "id": "Hero_Row1_Palette_Brushes_Pen",
+        "name": "Hero_Row1_Palette_Brushes_Pen",
+        "childCount": 3
+      },
+      {
+        "id": "Hero_Row2_Sketchbook_Tube_Pencils",
+        "name": "Hero_Row2_Sketchbook_Tube_Pencils",
+        "childCount": 3
+      }
+    ],
+    "dominantColors": [
+      "#181C24",
+      "#475569",
+      "#FFFFFF",
+      "#E11D48",
+      "#1E293B",
+      "#FB7185",
+      "#F59E0B",
+      "#2563EB"
+    ],
+    "svgCharLength": 15106
+  },
+  "artboard": {
+    "preset": "16:9-4k",
+    "width": 5334,
+    "height": 3000,
+    "backgroundMode": "solid",
+    "backgroundColor": "#FFFFFF"
+  },
+  "layerCount": 15,
+  "layers": [
+    {
+      "id": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Subtle_Showcase_Grid"
+      ],
+      "visible": true,
+      "locked": true,
+      "role": "backdrop",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#FFFFFF",
+        "#EEF2F6"
+      ],
+      "elementCount": 4
+    },
+    {
+      "id": "Subtle_Showcase_Grid",
+      "name": "Subtle Showcase Grid",
+      "parentId": "BG_Backdrop",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#EEF2F6"
+      ],
+      "elementCount": 3
+    },
+    {
+      "id": "Hero_Row1_Palette_Brushes_Pen",
+      "name": "Hero_Row1_Palette_Brushes_Pen",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Art_01_Wooden_Artist_Palette",
+        "Art_02_Sculpted_Paintbrushes",
+        "Art_03_Fountain_Pen"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2657,
+        "originY": 810.03
+      },
+      "colors": [
+        "#8C5322",
+        "#181C24",
+        "#FFFFFF",
+        "#EF4444",
+        "#F59E0B",
+        "#FDE047",
+        "#10B981",
+        "#2563EB",
+        "#8B5CF6",
+        "#C98A4B",
+        "#8C5824",
+        "#475569",
+        "#0F766E",
+        "#5EEAD4",
+        "#5C3A21",
+        "#E11D48",
+        "#B45320",
+        "#F4A26E",
+        "#1E293B",
+        "#64748B",
+        "#A6B5C6",
+        "#DCE4EE",
+        "#F2C894",
+        "#D49B5C",
+        "#A66B32",
+        "#F8FAFC",
+        "#CBD5E1",
+        "#FEF08A",
+        "#E5B03B",
+        "#9A6814",
+        "#0F172A",
+        "#334155",
+        "#090D16"
+      ],
+      "elementCount": 44
+    },
+    {
+      "id": "Art_01_Wooden_Artist_Palette",
+      "name": "Art 01 Wooden Artist Palette",
+      "parentId": "Hero_Row1_Palette_Brushes_Pen",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 900,
+        "y": 770,
+        "scaleX": 1.4,
+        "scaleY": 1.4,
+        "rotation": 0,
+        "originX": 0,
+        "originY": 0
+      },
+      "colors": [
+        "#8C5322",
+        "#181C24",
+        "#FFFFFF",
+        "#EF4444",
+        "#F59E0B",
+        "#FDE047",
+        "#10B981",
+        "#2563EB",
+        "#8B5CF6",
+        "#A6B5C6",
+        "#DCE4EE",
+        "#F2C894",
+        "#D49B5C",
+        "#A66B32"
+      ],
+      "elementCount": 16
+    },
+    {
+      "id": "Art_02_Sculpted_Paintbrushes",
+      "name": "Art 02 Sculpted Paintbrushes",
+      "parentId": "Hero_Row1_Palette_Brushes_Pen",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Flat_Artist_Brush",
+        "Round_Pointed_Brush"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2667,
+        "y": 770,
+        "scaleX": 1.4,
+        "scaleY": 1.4,
+        "rotation": 0,
+        "originX": 0,
+        "originY": 0
+      },
+      "colors": [
+        "#C98A4B",
+        "#181C24",
+        "#2563EB",
+        "#8C5824",
+        "#475569",
+        "#0F766E",
+        "#5EEAD4",
+        "#5C3A21",
+        "#E11D48",
+        "#B45320",
+        "#F4A26E",
+        "#A6B5C6",
+        "#DCE4EE",
+        "#FFFFFF",
+        "#64748B",
+        "#F8FAFC",
+        "#CBD5E1"
+      ],
+      "elementCount": 18
+    },
+    {
+      "id": "Flat_Artist_Brush",
+      "name": "Flat Artist Brush",
+      "parentId": "Art_02_Sculpted_Paintbrushes",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": -52,
+        "y": -12,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -26,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#C98A4B",
+        "#181C24",
+        "#2563EB",
+        "#8C5824",
+        "#475569",
+        "#0F766E",
+        "#5EEAD4",
+        "#64748B",
+        "#F8FAFC",
+        "#CBD5E1"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Round_Pointed_Brush",
+      "name": "Round Pointed Brush",
+      "parentId": "Art_02_Sculpted_Paintbrushes",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 76,
+        "y": 12,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 22,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#5C3A21",
+        "#181C24",
+        "#E11D48",
+        "#475569",
+        "#B45320",
+        "#F4A26E",
+        "#64748B",
+        "#F8FAFC",
+        "#CBD5E1"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Art_03_Fountain_Pen",
+      "name": "Art 03 Fountain Pen",
+      "parentId": "Hero_Row1_Palette_Brushes_Pen",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4434,
+        "y": 770,
+        "scaleX": 1.4,
+        "scaleY": 1.4,
+        "rotation": 0,
+        "originX": 0,
+        "originY": 0
+      },
+      "colors": [
+        "#181C24",
+        "#1E293B",
+        "#64748B",
+        "#A6B5C6",
+        "#DCE4EE",
+        "#FFFFFF",
+        "#FEF08A",
+        "#E5B03B",
+        "#9A6814",
+        "#0F172A",
+        "#334155",
+        "#090D16"
+      ],
+      "elementCount": 10
+    },
+    {
+      "id": "Hero_Row2_Sketchbook_Tube_Pencils",
+      "name": "Hero_Row2_Sketchbook_Tube_Pencils",
+      "parentId": null,
+      "depth": 0,
+      "isGroup": true,
+      "childIds": [
+        "Art_04_Hardcover_Sketchbook",
+        "Art_05_Oil_Paint_Tube",
+        "Art_06_Colored_Pencils_Trio"
+      ],
+      "visible": true,
+      "locked": false,
+      "role": "foreground",
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2688,
+        "originY": 2272.2
+      },
+      "colors": [
+        "#FFFDF8",
+        "#181C24",
+        "#CBD5E1",
+        "#0F766E",
+        "#1E293B",
+        "#FFFFFF",
+        "#0F172A",
+        "#94A3B8",
+        "#F59E0B",
+        "#475569",
+        "#E11D48",
+        "#FDA4AF",
+        "#F2D1A6",
+        "#D97706",
+        "#FDE047",
+        "#FB7185",
+        "#2563EB",
+        "#1D4ED8",
+        "#60A5FA",
+        "#BE123C",
+        "#A6B5C6",
+        "#DCE4EE",
+        "#2DD4BF",
+        "#0D9488",
+        "#115E59",
+        "#9F1239",
+        "#881337",
+        "#64748B",
+        "#F8FAFC"
+      ],
+      "elementCount": 48
+    },
+    {
+      "id": "Art_04_Hardcover_Sketchbook",
+      "name": "Art 04 Hardcover Sketchbook",
+      "parentId": "Hero_Row2_Sketchbook_Tube_Pencils",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 900,
+        "y": 2240,
+        "scaleX": 1.4,
+        "scaleY": 1.4,
+        "rotation": 0,
+        "originX": 0,
+        "originY": 0
+      },
+      "colors": [
+        "#FFFDF8",
+        "#181C24",
+        "#CBD5E1",
+        "#0F766E",
+        "#1E293B",
+        "#FFFFFF",
+        "#0F172A",
+        "#94A3B8",
+        "#F59E0B",
+        "#A6B5C6",
+        "#DCE4EE",
+        "#2DD4BF",
+        "#0D9488",
+        "#115E59"
+      ],
+      "elementCount": 11
+    },
+    {
+      "id": "Art_05_Oil_Paint_Tube",
+      "name": "Art 05 Oil Paint Tube",
+      "parentId": "Hero_Row2_Sketchbook_Tube_Pencils",
+      "depth": 1,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 2667,
+        "y": 2240,
+        "scaleX": 1.4,
+        "scaleY": 1.4,
+        "rotation": 0,
+        "originX": 0,
+        "originY": 0
+      },
+      "colors": [
+        "#CBD5E1",
+        "#181C24",
+        "#475569",
+        "#FFFDF8",
+        "#0F172A",
+        "#E11D48",
+        "#94A3B8",
+        "#FDA4AF",
+        "#1E293B",
+        "#A6B5C6",
+        "#DCE4EE",
+        "#FFFFFF",
+        "#9F1239",
+        "#FB7185",
+        "#881337",
+        "#64748B",
+        "#F8FAFC"
+      ],
+      "elementCount": 15
+    },
+    {
+      "id": "Art_06_Colored_Pencils_Trio",
+      "name": "Art_06_Colored_Pencils_Trio",
+      "parentId": "Hero_Row2_Sketchbook_Tube_Pencils",
+      "depth": 1,
+      "isGroup": true,
+      "childIds": [
+        "Pencil_Left_Amber",
+        "Pencil_Right_Blue",
+        "Pencil_Center_Coral"
+      ],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 4434,
+        "y": 2240,
+        "scaleX": 1.4,
+        "scaleY": 1.4,
+        "rotation": 0,
+        "originX": 0,
+        "originY": 0
+      },
+      "colors": [
+        "#F2D1A6",
+        "#181C24",
+        "#F59E0B",
+        "#D97706",
+        "#FDE047",
+        "#FB7185",
+        "#2563EB",
+        "#1D4ED8",
+        "#60A5FA",
+        "#E11D48",
+        "#BE123C",
+        "#FDA4AF",
+        "#A6B5C6",
+        "#DCE4EE",
+        "#FFFFFF",
+        "#64748B",
+        "#F8FAFC",
+        "#CBD5E1",
+        "#475569"
+      ],
+      "elementCount": 22
+    },
+    {
+      "id": "Pencil_Left_Amber",
+      "name": "Pencil Left Amber",
+      "parentId": "Art_06_Colored_Pencils_Trio",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": -148,
+        "y": 16,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": -14,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F2D1A6",
+        "#181C24",
+        "#F59E0B",
+        "#D97706",
+        "#FDE047",
+        "#FB7185",
+        "#64748B",
+        "#F8FAFC",
+        "#CBD5E1",
+        "#475569"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Pencil_Right_Blue",
+      "name": "Pencil Right Blue",
+      "parentId": "Art_06_Colored_Pencils_Trio",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 148,
+        "y": 16,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 14,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F2D1A6",
+        "#181C24",
+        "#2563EB",
+        "#1D4ED8",
+        "#60A5FA",
+        "#FB7185",
+        "#64748B",
+        "#F8FAFC",
+        "#CBD5E1",
+        "#475569"
+      ],
+      "elementCount": 7
+    },
+    {
+      "id": "Pencil_Center_Coral",
+      "name": "Pencil Center Coral",
+      "parentId": "Art_06_Colored_Pencils_Trio",
+      "depth": 2,
+      "isGroup": false,
+      "childIds": [],
+      "visible": true,
+      "locked": false,
+      "transform": {
+        "x": 0,
+        "y": -8,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotation": 0,
+        "originX": 2667,
+        "originY": 1500
+      },
+      "colors": [
+        "#F2D1A6",
+        "#181C24",
+        "#E11D48",
+        "#BE123C",
+        "#FB7185",
+        "#FDA4AF",
+        "#64748B",
+        "#F8FAFC",
+        "#CBD5E1",
+        "#475569"
+      ],
+      "elementCount": 7
+    }
+  ],
+  "boundingBoxes": [
+    {
+      "layerId": "BG_Backdrop",
+      "name": "BG_Backdrop",
+      "x": 0,
+      "y": 0,
+      "width": 5334,
+      "height": 3000,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Subtle_Showcase_Grid",
+      "name": "Subtle Showcase Grid",
+      "x": 160,
+      "y": 160,
+      "width": 5014,
+      "height": 2680,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row1_Palette_Brushes_Pen",
+      "name": "Hero_Row1_Palette_Brushes_Pen",
+      "x": 326,
+      "y": 364,
+      "width": 4654,
+      "height": 896,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Art_01_Wooden_Artist_Palette",
+      "name": "Art 01 Wooden Artist Palette",
+      "x": 326,
+      "y": 393,
+      "width": 1148,
+      "height": 867,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Art_02_Sculpted_Paintbrushes",
+      "name": "Art 02 Sculpted Paintbrushes",
+      "x": 2121,
+      "y": 438,
+      "width": 1092,
+      "height": 822,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Flat_Artist_Brush",
+      "name": "Flat Artist Brush",
+      "x": 2400,
+      "y": 446,
+      "width": 406,
+      "height": 678,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Round_Pointed_Brush",
+      "name": "Round Pointed Brush",
+      "x": 2597,
+      "y": 438,
+      "width": 351,
+      "height": 723,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Art_03_Fountain_Pen",
+      "name": "Art 03 Fountain Pen",
+      "x": 3888,
+      "y": 364,
+      "width": 1092,
+      "height": 896,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Hero_Row2_Sketchbook_Tube_Pencils",
+      "name": "Hero_Row2_Sketchbook_Tube_Pencils",
+      "x": 424,
+      "y": 1814,
+      "width": 4528,
+      "height": 916,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Art_04_Hardcover_Sketchbook",
+      "name": "Art 04 Hardcover Sketchbook",
+      "x": 424,
+      "y": 1862,
+      "width": 952,
+      "height": 868,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Art_05_Oil_Paint_Tube",
+      "name": "Art 05 Oil Paint Tube",
+      "x": 2177,
+      "y": 1869,
+      "width": 980,
+      "height": 861,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Art_06_Colored_Pencils_Trio",
+      "name": "Art_06_Colored_Pencils_Trio",
+      "x": 3916,
+      "y": 1814,
+      "width": 1036,
+      "height": 916,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Pencil_Left_Amber",
+      "name": "Pencil Left Amber",
+      "x": 4085,
+      "y": 1858,
+      "width": 279,
+      "height": 793,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Pencil_Right_Blue",
+      "name": "Pencil Right Blue",
+      "x": 4504,
+      "y": 1858,
+      "width": 279,
+      "height": 793,
+      "outOfBounds": false
+    },
+    {
+      "layerId": "Pencil_Center_Coral",
+      "name": "Pencil Center Coral",
+      "x": 4386,
+      "y": 1814,
+      "width": 95,
+      "height": 815,
+      "outOfBounds": false
+    }
+  ],
+  "spatialDiagnostics": {
+    "layers": [
+      {
+        "id": "BG_Backdrop",
+        "x": 0,
+        "y": 0,
+        "width": 5334,
+        "height": 3000,
+        "right": 5334,
+        "bottom": 3000,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Subtle_Showcase_Grid",
+        "x": 160,
+        "y": 160,
+        "width": 5014,
+        "height": 2680,
+        "right": 5174,
+        "bottom": 2840,
+        "cx": 2667,
+        "cy": 1500
+      },
+      {
+        "id": "Hero_Row1_Palette_Brushes_Pen",
+        "x": 326,
+        "y": 364,
+        "width": 4654,
+        "height": 896,
+        "right": 4980,
+        "bottom": 1260,
+        "cx": 2653,
+        "cy": 812
+      },
+      {
+        "id": "Art_01_Wooden_Artist_Palette",
+        "x": 326,
+        "y": 393,
+        "width": 1148,
+        "height": 867,
+        "right": 1474,
+        "bottom": 1260,
+        "cx": 900,
+        "cy": 827
+      },
+      {
+        "id": "Art_02_Sculpted_Paintbrushes",
+        "x": 2121,
+        "y": 438,
+        "width": 1092,
+        "height": 822,
+        "right": 3213,
+        "bottom": 1260,
+        "cx": 2667,
+        "cy": 849
+      },
+      {
+        "id": "Flat_Artist_Brush",
+        "x": 2400,
+        "y": 446,
+        "width": 406,
+        "height": 678,
+        "right": 2806,
+        "bottom": 1124,
+        "cx": 2603,
+        "cy": 785
+      },
+      {
+        "id": "Round_Pointed_Brush",
+        "x": 2597,
+        "y": 438,
+        "width": 351,
+        "height": 723,
+        "right": 2948,
+        "bottom": 1161,
+        "cx": 2773,
+        "cy": 800
+      },
+      {
+        "id": "Art_03_Fountain_Pen",
+        "x": 3888,
+        "y": 364,
+        "width": 1092,
+        "height": 896,
+        "right": 4980,
+        "bottom": 1260,
+        "cx": 4434,
+        "cy": 812
+      },
+      {
+        "id": "Hero_Row2_Sketchbook_Tube_Pencils",
+        "x": 424,
+        "y": 1814,
+        "width": 4528,
+        "height": 916,
+        "right": 4952,
+        "bottom": 2730,
+        "cx": 2688,
+        "cy": 2272
+      },
+      {
+        "id": "Art_04_Hardcover_Sketchbook",
+        "x": 424,
+        "y": 1862,
+        "width": 952,
+        "height": 868,
+        "right": 1376,
+        "bottom": 2730,
+        "cx": 900,
+        "cy": 2296
+      },
+      {
+        "id": "Art_05_Oil_Paint_Tube",
+        "x": 2177,
+        "y": 1869,
+        "width": 980,
+        "height": 861,
+        "right": 3157,
+        "bottom": 2730,
+        "cx": 2667,
+        "cy": 2300
+      },
+      {
+        "id": "Art_06_Colored_Pencils_Trio",
+        "x": 3916,
+        "y": 1814,
+        "width": 1036,
+        "height": 916,
+        "right": 4952,
+        "bottom": 2730,
+        "cx": 4434,
+        "cy": 2272
+      },
+      {
+        "id": "Pencil_Left_Amber",
+        "x": 4085,
+        "y": 1858,
+        "width": 279,
+        "height": 793,
+        "right": 4364,
+        "bottom": 2651,
+        "cx": 4225,
+        "cy": 2255
+      },
+      {
+        "id": "Pencil_Right_Blue",
+        "x": 4504,
+        "y": 1858,
+        "width": 279,
+        "height": 793,
+        "right": 4783,
+        "bottom": 2651,
+        "cx": 4644,
+        "cy": 2255
+      },
+      {
+        "id": "Pencil_Center_Coral",
+        "x": 4386,
+        "y": 1814,
+        "width": 95,
+        "height": 815,
+        "right": 4481,
+        "bottom": 2629,
+        "cx": 4434,
+        "cy": 2222
+      }
+    ],
+    "overlaps": [],
+    "occlusions": [],
+    "outOfBounds": []
+  },
+  "audit": {
+    "status": "FAIL",
+    "issues": [
+      {
+        "id": "audit_1",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Art_01_Wooden_Artist_Palette",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Art_01_Wooden_Artist_Palette. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_2",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Art_01_Wooden_Artist_Palette",
+        "elementTag": "g",
+        "message": "Banned live transparency (opacity=\"0.65\") on <g> in Art_01_Wooden_Artist_Palette. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_3",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Art_02_Sculpted_Paintbrushes",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Art_02_Sculpted_Paintbrushes. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_4",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Flat_Artist_Brush",
+        "elementTag": "line",
+        "elementIndex": 9,
+        "message": "Banned live transparency (opacity=\"0.52\") on <line> in Flat_Artist_Brush. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_5",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Round_Pointed_Brush",
+        "elementTag": "line",
+        "elementIndex": 6,
+        "message": "Banned live transparency (opacity=\"0.52\") on <line> in Round_Pointed_Brush. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_6",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Art_03_Fountain_Pen",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Art_03_Fountain_Pen. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_7",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Art_03_Fountain_Pen",
+        "elementTag": "line",
+        "elementIndex": 7,
+        "message": "Banned live transparency (opacity=\"0.58\") on <line> in Art_03_Fountain_Pen. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_8",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Art_04_Hardcover_Sketchbook",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Art_04_Hardcover_Sketchbook. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_9",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Art_05_Oil_Paint_Tube",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Art_05_Oil_Paint_Tube. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_10",
+        "code": "SEMI_TRANSPARENT_OPACITY",
+        "severity": "FAIL",
+        "layerId": "Art_05_Oil_Paint_Tube",
+        "elementTag": "line",
+        "elementIndex": 9,
+        "message": "Banned live transparency (opacity=\"0.52\") on <line> in Art_05_Oil_Paint_Tube. Replace with 100% opaque pre-blended #RRGGBB colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      },
+      {
+        "id": "audit_11",
+        "code": "BLEND_MODE_EFFECT",
+        "severity": "FAIL",
+        "layerId": "Art_06_Colored_Pencils_Trio",
+        "elementTag": "ellipse",
+        "elementIndex": 0,
+        "message": "Banned mix-blend-mode=\"multiply\" on <ellipse> in Art_06_Colored_Pencils_Trio. Live blend modes trigger EPS-10 transparency flattening and layer corruption — replace with 100% opaque pre-blended colors or opaque gradients matched to the local backdrop.",
+        "autoFixable": true
+      }
+    ],
+    "compositionHints": [],
+    "summary": "11 critical blockers",
+    "checkedAt": 1796740530222,
+    "canAutoFlatten": true,
+    "hazardCount": {
+      "fail": 11,
+      "warn": 0,
+      "info": 0
+    }
+  },
+  "seamAudit": {
+    "scope": "scene",
+    "artboard": {
+      "width": 5334,
+      "height": 3000
+    },
+    "checkedGroupCount": 5,
+    "checkedLayerCount": 15,
+    "defectCount": 0,
+    "highCount": 0,
+    "mediumCount": 0,
+    "lowCount": 0,
+    "defects": [],
+    "summary": "Clean objective geometry — 0 defects across 15 checked layer(s) (bounds, stray paths, Z-order occlusion, containment, structural miters, sloped shadows)."
+  },
+  "svgCode": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 5334 3000\" width=\"5334\" height=\"3000\">\n  <defs><radialGradient id=\"art_sh_Multiply\" cx=\"50%\" cy=\"50%\" r=\"50%\"><stop offset=\"0%\" stop-color=\"#A6B5C6\" stop-opacity=\"1\"/><stop offset=\"58%\" stop-color=\"#DCE4EE\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#FFFFFF\" stop-opacity=\"1\"/></radialGradient><linearGradient id=\"art_wood_pal\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#F2C894\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#D49B5C\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#A66B32\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"art_ferrule_g\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#64748B\" stop-opacity=\"1\"/><stop offset=\"32%\" stop-color=\"#F8FAFC\" stop-opacity=\"1\"/><stop offset=\"72%\" stop-color=\"#CBD5E1\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#475569\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"art_gold_nib\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#FEF08A\" stop-opacity=\"1\"/><stop offset=\"52%\" stop-color=\"#E5B03B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#9A6814\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"art_pen_navy\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#0F172A\" stop-opacity=\"1\"/><stop offset=\"34%\" stop-color=\"#334155\" stop-opacity=\"1\"/><stop offset=\"76%\" stop-color=\"#1E293B\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#090D16\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"art_book_teal\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#2DD4BF\" stop-opacity=\"1\"/><stop offset=\"56%\" stop-color=\"#0D9488\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#115E59\" stop-opacity=\"1\"/></linearGradient><linearGradient id=\"art_tube_coral\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#9F1239\" stop-opacity=\"1\"/><stop offset=\"28%\" stop-color=\"#FB7185\" stop-opacity=\"1\"/><stop offset=\"68%\" stop-color=\"#E11D48\" stop-opacity=\"1\"/><stop offset=\"100%\" stop-color=\"#881337\" stop-opacity=\"1\"/></linearGradient></defs>\n  <g id=\"BG_Backdrop\" data-name=\"BG_Backdrop\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2667\" data-vm-oy=\"1500\" data-vm-role=\"backdrop\" data-vm-group=\"true\"><rect x=\"0\" y=\"0\" width=\"5334\" height=\"3000\" fill=\"#FFFFFF\"/><g id=\"Subtle_Showcase_Grid\" stroke=\"#EEF2F6\" stroke-width=\"3\" data-name=\"Subtle Showcase Grid\"><line x1=\"1778\" y1=\"160\" x2=\"1778\" y2=\"2840\"/><line x1=\"3556\" y1=\"160\" x2=\"3556\" y2=\"2840\"/><line x1=\"160\" y1=\"1500\" x2=\"5174\" y2=\"1500\"/></g></g>\n<g id=\"Hero_Row1_Palette_Brushes_Pen\" data-name=\"Hero_Row1_Palette_Brushes_Pen\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2657\" data-vm-oy=\"810.03\"><g id=\"Art_01_Wooden_Artist_Palette\" transform=\"translate(900 770) scale(1.4)\" data-name=\"Art 01 Wooden Artist Palette\" data-vm-x=\"900\" data-vm-y=\"770\" data-vm-sx=\"1.4\" data-vm-sy=\"1.4\" data-vm-rot=\"0\" data-vm-ox=\"0\" data-vm-oy=\"0\"><ellipse id=\"Art01_Sh_Multiply\" cx=\"0\" cy=\"316\" rx=\"410\" ry=\"34\" fill=\"url(#art_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><g transform=\"rotate(-10)\"><path d=\"M-280,14 C-288,-132 -152,-226 18,-222 C178,-218 294,-120 292,10 C290,126 196,204 86,206 C18,208 -14,158 -12,118 C-10,74 -64,58 -92,104 C-128,162 -208,176 -252,120 C-274,92 -278,52 -280,14 Z\" fill=\"#8C5322\" stroke=\"#181C24\" stroke-width=\"6\" stroke-linejoin=\"round\" transform=\"translate(10,18)\"/><path d=\"M-280,14 C-288,-132 -152,-226 18,-222 C178,-218 294,-120 292,10 C290,126 196,204 86,206 C18,208 -14,158 -12,118 C-10,74 -64,58 -92,104 C-128,162 -208,176 -252,120 C-274,92 -278,52 -280,14 Z\" fill=\"url(#art_wood_pal)\" stroke=\"#181C24\" stroke-width=\"6\" stroke-linejoin=\"round\"/><ellipse cx=\"-164\" cy=\"48\" rx=\"46\" ry=\"34\" transform=\"rotate(-14 -164 48)\" fill=\"#FFFFFF\" stroke=\"#181C24\" stroke-width=\"5.5\"/><g stroke=\"#181C24\" stroke-width=\"4\"><ellipse cx=\"-168\" cy=\"-86\" rx=\"44\" ry=\"32\" transform=\"rotate(-24 -168 -86)\" fill=\"#EF4444\"/><ellipse cx=\"-52\" cy=\"-146\" rx=\"44\" ry=\"32\" transform=\"rotate(-8 -52 -146)\" fill=\"#F59E0B\"/><ellipse cx=\"78\" cy=\"-142\" rx=\"44\" ry=\"32\" transform=\"rotate(14 78 -142)\" fill=\"#FDE047\"/><ellipse cx=\"188\" cy=\"-68\" rx=\"44\" ry=\"32\" transform=\"rotate(28 188 -68)\" fill=\"#10B981\"/><ellipse cx=\"204\" cy=\"54\" rx=\"44\" ry=\"32\" transform=\"rotate(-16 204 54)\" fill=\"#2563EB\"/><ellipse cx=\"96\" cy=\"134\" rx=\"44\" ry=\"32\" transform=\"rotate(-4 96 134)\" fill=\"#8B5CF6\"/></g><g fill=\"#FFFFFF\" opacity=\"0.65\"><ellipse cx=\"-180\" cy=\"-94\" rx=\"14\" ry=\"7\" transform=\"rotate(-24 -180 -94)\"/><ellipse cx=\"-64\" cy=\"-154\" rx=\"14\" ry=\"7\" transform=\"rotate(-8 -64 -154)\"/><ellipse cx=\"66\" cy=\"-150\" rx=\"14\" ry=\"7\" transform=\"rotate(14 66 -150)\"/><ellipse cx=\"176\" cy=\"-76\" rx=\"14\" ry=\"7\" transform=\"rotate(28 176 -76)\"/><ellipse cx=\"192\" cy=\"46\" rx=\"14\" ry=\"7\" transform=\"rotate(-16 192 46)\"/><ellipse cx=\"84\" cy=\"126\" rx=\"14\" ry=\"7\" transform=\"rotate(-4 84 126)\"/></g></g></g><g id=\"Art_02_Sculpted_Paintbrushes\" transform=\"translate(2667 770) scale(1.4)\" data-name=\"Art 02 Sculpted Paintbrushes\" data-vm-x=\"2667\" data-vm-y=\"770\" data-vm-sx=\"1.4\" data-vm-sy=\"1.4\" data-vm-rot=\"0\" data-vm-ox=\"0\" data-vm-oy=\"0\"><ellipse id=\"Art02_Sh_Multiply\" cx=\"0\" cy=\"316\" rx=\"390\" ry=\"34\" fill=\"url(#art_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Flat_Artist_Brush\" transform=\"translate(-52,-12) rotate(-26)\" data-name=\"Flat Artist Brush\"><path d=\"M-38,-222 L38,-222 L46,-116 L-46,-116 Z\" fill=\"#C98A4B\" stroke=\"#181C24\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path d=\"M-38,-222 L38,-222 L40,-182 C16,-164 -16,-164 -40,-182 Z\" fill=\"#2563EB\" stroke=\"#181C24\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><g stroke=\"#8C5824\" stroke-width=\"3\"><line x1=\"-18\" y1=\"-172\" x2=\"-22\" y2=\"-118\"/><line x1=\"0\" y1=\"-168\" x2=\"0\" y2=\"-118\"/><line x1=\"18\" y1=\"-172\" x2=\"22\" y2=\"-118\"/></g><path d=\"M-46,-116 L46,-116 L34,-26 L-34,-26 Z\" fill=\"url(#art_ferrule_g)\" stroke=\"#181C24\" stroke-width=\"5\" stroke-linejoin=\"round\"/><line x1=\"-42\" y1=\"-92\" x2=\"42\" y2=\"-92\" stroke=\"#475569\" stroke-width=\"4\"/><line x1=\"-38\" y1=\"-56\" x2=\"38\" y2=\"-56\" stroke=\"#475569\" stroke-width=\"4\"/><path d=\"M-32,-26 L32,-26 C36,46 22,172 12,262 C8,284 -8,284 -12,262 C-22,172 -36,46 -32,-26 Z\" fill=\"#0F766E\" stroke=\"#181C24\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><line x1=\"-12\" y1=\"-6\" x2=\"-6\" y2=\"236\" stroke=\"#5EEAD4\" stroke-width=\"7\" stroke-linecap=\"round\" opacity=\"0.52\"/></g><g id=\"Round_Pointed_Brush\" transform=\"translate(76,12) rotate(22)\" data-name=\"Round Pointed Brush\"><path d=\"M0,-256 C28,-208 38,-154 26,-116 L-26,-116 C-38,-154 -28,-208 0,-256 Z\" fill=\"#5C3A21\" stroke=\"#181C24\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path d=\"M0,-256 C16,-228 24,-198 24,-176 C8,-164 -8,-164 -24,-176 C-24,-198 -16,-228 0,-256 Z\" fill=\"#E11D48\" stroke=\"#181C24\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><path d=\"M-26,-116 L26,-116 L22,-26 L-22,-26 Z\" fill=\"url(#art_ferrule_g)\" stroke=\"#181C24\" stroke-width=\"5\" stroke-linejoin=\"round\"/><line x1=\"-24\" y1=\"-88\" x2=\"24\" y2=\"-88\" stroke=\"#475569\" stroke-width=\"4\"/><line x1=\"-23\" y1=\"-56\" x2=\"23\" y2=\"-56\" stroke=\"#475569\" stroke-width=\"4\"/><path d=\"M-22,-26 L22,-26 C26,46 16,176 10,266 C6,284 -6,284 -10,266 C-16,176 -26,46 -22,-26 Z\" fill=\"#B45320\" stroke=\"#181C24\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><line x1=\"-8\" y1=\"-6\" x2=\"-4\" y2=\"240\" stroke=\"#F4A26E\" stroke-width=\"6\" stroke-linecap=\"round\" opacity=\"0.52\"/></g></g><g id=\"Art_03_Fountain_Pen\" transform=\"translate(4434 770) scale(1.4)\" data-name=\"Art 03 Fountain Pen\" data-vm-x=\"4434\" data-vm-y=\"770\" data-vm-sx=\"1.4\" data-vm-sy=\"1.4\" data-vm-rot=\"0\" data-vm-ox=\"0\" data-vm-oy=\"0\"><ellipse id=\"Art03_Sh_Multiply\" cx=\"0\" cy=\"316\" rx=\"390\" ry=\"34\" fill=\"url(#art_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><g transform=\"rotate(38)\"><path d=\"M0,-332 L46,-218 L28,-162 L-28,-162 L-46,-218 Z\" fill=\"url(#art_gold_nib)\" stroke=\"#181C24\" stroke-width=\"5\" stroke-linejoin=\"round\"/><line x1=\"0\" y1=\"-326\" x2=\"0\" y2=\"-234\" stroke=\"#181C24\" stroke-width=\"4.5\" stroke-linecap=\"round\"/><circle cx=\"0\" cy=\"-228\" r=\"10\" fill=\"#181C24\"/><path d=\"M-30,-162 L30,-162 L38,-92 L-38,-92 Z\" fill=\"#1E293B\" stroke=\"#181C24\" stroke-width=\"5\" stroke-linejoin=\"round\"/><rect x=\"-42\" y=\"-98\" width=\"84\" height=\"22\" rx=\"6\" fill=\"url(#art_gold_nib)\" stroke=\"#181C24\" stroke-width=\"4.5\"/><path d=\"M-42,-76 L42,-76 L34,268 C32,294 18,312 0,312 C-18,312 -32,294 -34,268 Z\" fill=\"url(#art_pen_navy)\" stroke=\"#181C24\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><line x1=\"-16\" y1=\"-54\" x2=\"-12\" y2=\"256\" stroke=\"#64748B\" stroke-width=\"10\" stroke-linecap=\"round\" opacity=\"0.58\"/><rect x=\"-38\" y=\"246\" width=\"76\" height=\"18\" rx=\"6\" fill=\"url(#art_gold_nib)\" stroke=\"#181C24\" stroke-width=\"4\"/><path d=\"M40,-56 L58,-56 L58,108 C58,124 44,128 38,116 L38,-36 Z\" fill=\"url(#art_gold_nib)\" stroke=\"#181C24\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/></g></g></g><g id=\"Hero_Row2_Sketchbook_Tube_Pencils\" data-name=\"Hero_Row2_Sketchbook_Tube_Pencils\" data-vm-role=\"foreground\" data-vm-group=\"true\" data-vm-x=\"0\" data-vm-y=\"0\" data-vm-sx=\"1\" data-vm-sy=\"1\" data-vm-rot=\"0\" data-vm-ox=\"2688\" data-vm-oy=\"2272.2\"><g id=\"Art_04_Hardcover_Sketchbook\" transform=\"translate(900 2240) scale(1.4)\" data-name=\"Art 04 Hardcover Sketchbook\" data-vm-x=\"900\" data-vm-y=\"2240\" data-vm-sx=\"1.4\" data-vm-sy=\"1.4\" data-vm-rot=\"0\" data-vm-ox=\"0\" data-vm-oy=\"0\"><ellipse id=\"Art04_Sh_Multiply\" cx=\"0\" cy=\"316\" rx=\"340\" ry=\"34\" fill=\"url(#art_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><g transform=\"rotate(-7)\"><rect x=\"-174\" y=\"-232\" width=\"388\" height=\"492\" rx=\"32\" fill=\"#FFFDF8\" stroke=\"#181C24\" stroke-width=\"5.5\" transform=\"translate(18,16)\"/><g stroke=\"#CBD5E1\" stroke-width=\"3.5\"><line x1=\"-142\" y1=\"264\" x2=\"218\" y2=\"264\"/><line x1=\"220\" y1=\"-206\" x2=\"220\" y2=\"246\"/></g><rect x=\"-192\" y=\"-248\" width=\"388\" height=\"492\" rx=\"30\" fill=\"url(#art_book_teal)\" stroke=\"#181C24\" stroke-width=\"6\"/><rect x=\"-192\" y=\"-248\" width=\"62\" height=\"492\" rx=\"18\" fill=\"#0F766E\" stroke=\"#181C24\" stroke-width=\"5.5\"/><rect x=\"116\" y=\"-248\" width=\"32\" height=\"492\" fill=\"#1E293B\" stroke=\"#181C24\" stroke-width=\"4.5\"/><rect x=\"-86\" y=\"-142\" width=\"172\" height=\"122\" rx=\"16\" fill=\"#FFFFFF\" stroke=\"#181C24\" stroke-width=\"4.5\"/><rect x=\"-58\" y=\"-102\" width=\"116\" height=\"18\" rx=\"9\" fill=\"#0F172A\"/><rect x=\"-42\" y=\"-66\" width=\"84\" height=\"14\" rx=\"7\" fill=\"#94A3B8\"/><polygon points=\"-132,244 -94,244 -94,306 -113,286 -132,306\" fill=\"#F59E0B\" stroke=\"#181C24\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/></g></g><g id=\"Art_05_Oil_Paint_Tube\" transform=\"translate(2667 2240) scale(1.4)\" data-name=\"Art 05 Oil Paint Tube\" data-vm-x=\"2667\" data-vm-y=\"2240\" data-vm-sx=\"1.4\" data-vm-sy=\"1.4\" data-vm-rot=\"0\" data-vm-ox=\"0\" data-vm-oy=\"0\"><ellipse id=\"Art05_Sh_Multiply\" cx=\"0\" cy=\"316\" rx=\"350\" ry=\"34\" fill=\"url(#art_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><g transform=\"rotate(34)\"><path d=\"M-98,236 L98,236 L88,284 L-88,284 Z\" fill=\"#CBD5E1\" stroke=\"#181C24\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><g stroke=\"#475569\" stroke-width=\"4\"><line x1=\"-74\" y1=\"252\" x2=\"74\" y2=\"252\"/><line x1=\"-70\" y1=\"268\" x2=\"70\" y2=\"268\"/></g><path d=\"M-56,-172 L56,-172 L98,236 L-98,236 Z\" fill=\"url(#art_tube_coral)\" stroke=\"#181C24\" stroke-width=\"6\" stroke-linejoin=\"round\"/><path d=\"M-70,-54 L70,-54 L84,116 L-84,116 Z\" fill=\"#FFFDF8\" stroke=\"#181C24\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><rect x=\"-54\" y=\"-14\" width=\"108\" height=\"22\" rx=\"11\" fill=\"#0F172A\"/><rect x=\"-38\" y=\"24\" width=\"76\" height=\"14\" rx=\"7\" fill=\"#E11D48\"/><rect x=\"-46\" y=\"54\" width=\"92\" height=\"14\" rx=\"7\" fill=\"#94A3B8\"/><line x1=\"-38\" y1=\"-152\" x2=\"-66\" y2=\"206\" stroke=\"#FDA4AF\" stroke-width=\"12\" stroke-linecap=\"round\" opacity=\"0.52\"/><path d=\"M-56,-172 L56,-172 L30,-226 L-30,-226 Z\" fill=\"url(#art_ferrule_g)\" stroke=\"#181C24\" stroke-width=\"5.5\" stroke-linejoin=\"round\"/><rect x=\"-38\" y=\"-294\" width=\"76\" height=\"68\" rx=\"10\" fill=\"#1E293B\" stroke=\"#181C24\" stroke-width=\"5.5\"/><g stroke=\"#475569\" stroke-width=\"4\"><line x1=\"-20\" y1=\"-284\" x2=\"-20\" y2=\"-236\"/><line x1=\"0\" y1=\"-284\" x2=\"0\" y2=\"-236\"/><line x1=\"20\" y1=\"-284\" x2=\"20\" y2=\"-236\"/></g></g></g><g id=\"Art_06_Colored_Pencils_Trio\" transform=\"translate(4434 2240) scale(1.4)\" data-name=\"Art_06_Colored_Pencils_Trio\" data-vm-group=\"true\" data-vm-x=\"4434\" data-vm-y=\"2240\" data-vm-sx=\"1.4\" data-vm-sy=\"1.4\" data-vm-rot=\"0\" data-vm-ox=\"0\" data-vm-oy=\"0\"><ellipse id=\"Art06_Sh_Multiply\" cx=\"0\" cy=\"316\" rx=\"370\" ry=\"34\" fill=\"url(#art_sh_Multiply)\" style=\"mix-blend-mode: multiply\"/><g id=\"Pencil_Left_Amber\" transform=\"translate(-148,16) rotate(-14)\" data-name=\"Pencil Left Amber\"><polygon points=\"0,-290 32,-182 -32,-182\" fill=\"#F2D1A6\" stroke=\"#181C24\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><polygon points=\"0,-290 14,-244 -14,-244\" fill=\"#F59E0B\" stroke=\"#181C24\" stroke-width=\"3.8\" stroke-linejoin=\"round\"/><rect x=\"-32\" y=\"-182\" width=\"64\" height=\"360\" fill=\"#F59E0B\" stroke=\"#181C24\" stroke-width=\"4.8\"/><line x1=\"-11\" y1=\"-182\" x2=\"-11\" y2=\"178\" stroke=\"#D97706\" stroke-width=\"3.8\"/><line x1=\"11\" y1=\"-182\" x2=\"11\" y2=\"178\" stroke=\"#FDE047\" stroke-width=\"3.8\"/><rect x=\"-32\" y=\"178\" width=\"64\" height=\"44\" fill=\"url(#art_ferrule_g)\" stroke=\"#181C24\" stroke-width=\"4.5\"/><path d=\"M-32,222 L32,222 L32,252 C32,268 18,278 0,278 C-18,278 -32,268 -32,252 Z\" fill=\"#FB7185\" stroke=\"#181C24\" stroke-width=\"4.5\"/></g><g id=\"Pencil_Right_Blue\" transform=\"translate(148,16) rotate(14)\" data-name=\"Pencil Right Blue\"><polygon points=\"0,-290 32,-182 -32,-182\" fill=\"#F2D1A6\" stroke=\"#181C24\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><polygon points=\"0,-290 14,-244 -14,-244\" fill=\"#2563EB\" stroke=\"#181C24\" stroke-width=\"3.8\" stroke-linejoin=\"round\"/><rect x=\"-32\" y=\"-182\" width=\"64\" height=\"360\" fill=\"#2563EB\" stroke=\"#181C24\" stroke-width=\"4.8\"/><line x1=\"-11\" y1=\"-182\" x2=\"-11\" y2=\"178\" stroke=\"#1D4ED8\" stroke-width=\"3.8\"/><line x1=\"11\" y1=\"-182\" x2=\"11\" y2=\"178\" stroke=\"#60A5FA\" stroke-width=\"3.8\"/><rect x=\"-32\" y=\"178\" width=\"64\" height=\"44\" fill=\"url(#art_ferrule_g)\" stroke=\"#181C24\" stroke-width=\"4.5\"/><path d=\"M-32,222 L32,222 L32,252 C32,268 18,278 0,278 C-18,278 -32,268 -32,252 Z\" fill=\"#FB7185\" stroke=\"#181C24\" stroke-width=\"4.5\"/></g><g id=\"Pencil_Center_Coral\" transform=\"translate(0,-8)\" data-name=\"Pencil Center Coral\"><polygon points=\"0,-296 34,-184 -34,-184\" fill=\"#F2D1A6\" stroke=\"#181C24\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><polygon points=\"0,-296 15,-248 -15,-248\" fill=\"#E11D48\" stroke=\"#181C24\" stroke-width=\"3.8\" stroke-linejoin=\"round\"/><rect x=\"-34\" y=\"-184\" width=\"68\" height=\"368\" fill=\"#E11D48\" stroke=\"#181C24\" stroke-width=\"4.8\"/><line x1=\"-12\" y1=\"-184\" x2=\"-12\" y2=\"184\" stroke=\"#BE123C\" stroke-width=\"3.8\"/><line x1=\"12\" y1=\"-184\" x2=\"12\" y2=\"184\" stroke=\"#FB7185\" stroke-width=\"3.8\"/><rect x=\"-34\" y=\"184\" width=\"68\" height=\"46\" fill=\"url(#art_ferrule_g)\" stroke=\"#181C24\" stroke-width=\"4.5\"/><path d=\"M-34,230 L34,230 L34,260 C34,276 20,286 0,286 C-20,286 -34,276 -34,260 Z\" fill=\"#FDA4AF\" stroke=\"#181C24\" stroke-width=\"4.5\"/></g></g></g></svg>",
+  "totalSvgChars": 15106,
+  "svgTruncated": false
+}
