@@ -528,8 +528,9 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
           }
         : state.exportCompleteBanner,
       customExportsDir: snapshot.customExportsDir ?? snapshot.outputDirs?.exportsDir ?? state.customExportsDir,
+      playing: !snapshot.scene ? false : state.playing,
       currentFrame:
-        tabChanged || prevSceneUpdated !== nextSceneUpdated
+        !snapshot.scene || tabChanged || prevSceneUpdated !== nextSceneUpdated
           ? 0
           : Math.min(state.currentFrame, totalFrames - 1),
       runtimeError:

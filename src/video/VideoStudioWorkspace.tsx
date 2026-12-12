@@ -173,9 +173,9 @@ export const VideoStudioWorkspace: React.FC = () => {
       ? Math.min(100, Math.round((renderJob.frame / renderJob.totalFrames) * 100))
       : 0;
 
-  // Deterministic live playback clock paced to exact FPS * playbackRate
+  // Deterministic live playback clock paced to exact FPS * playbackRate (stopped when no scene is loaded)
   useEffect(() => {
-    if (!playing || viewMode !== 'live') return;
+    if (!playing || viewMode !== 'live' || !scene) return;
     let rafId = 0;
     let lastTick = performance.now();
     const frameIntervalMs = 1000 / Math.max(1, settings.fps);
@@ -219,7 +219,7 @@ export const VideoStudioWorkspace: React.FC = () => {
 
     rafId = scheduleFrame(tick);
     return () => cancelScheduledFrame(rafId);
-  }, [playing, playbackRate, settings.fps, viewMode]);
+  }, [playing, playbackRate, scene, settings.fps, viewMode]);
 
   // Transport keyboard shortcuts: Space = Play/Pause, R = Replay, Left/Right = Frame, Shift+Left/Right = 1s
   useEffect(() => {

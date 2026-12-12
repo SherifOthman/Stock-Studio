@@ -1280,7 +1280,7 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
           res,
           200,
           renderAuthorizeHtml({
-            actionPath: `${mountPrefix}/authorize`,
+            actionPath: `${baseUrl}/authorize`,
             clientId,
             redirectUri,
             state,
@@ -1330,7 +1330,7 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
             res,
             403,
             renderAuthorizeHtml({
-              actionPath: `${mountPrefix}/authorize`,
+              actionPath: `${baseUrl}/authorize`,
               clientId,
               redirectUri,
               state,
