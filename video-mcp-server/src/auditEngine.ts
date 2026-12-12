@@ -98,6 +98,17 @@ export function auditSceneSource(
       : 'Pure deterministic frame-indexed math',
   });
 
+  // 1f. Per-frame O(1) performance / anti-timeout check
+  const hasHeavyCurveEval = /\.getPointAt\s*\(|\.getUtoTmapping\s*\(/.test(trimmed);
+  checks.push({
+    id: 'frame_performance',
+    label: 'Per-Frame Performance (O(1))',
+    status: hasHeavyCurveEval ? 'warn' : 'pass',
+    detail: hasHeavyCurveEval
+      ? 'Detected Curve.getPointAt()/getUtoTmapping() — precompute lookup tables once in createScene() so per-frame update()/renderFrame() stays fast and avoids 20000ms timeouts'
+      : 'No slow per-frame arc-length curve sampling detected',
+  });
+
   return checks;
 }
 

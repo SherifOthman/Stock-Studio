@@ -15,33 +15,33 @@ import {
 } from './videoCatalog.js';
 
 /**
- * Concise, video-only MCP instructions so AI video sessions never load SVG vector rules.
+ * Concise Video MCP Instructions: strict technical guardrails + workflow facts, full creative freedom.
  */
-export const VIDEO_MCP_INSTRUCTIONS = `You are operating VectorMotion Video Studio MCP Server (\`vectormotion-video\`, Port 4120) — an AI-first programmatic 2D Motion Graphics and 3D Procedural Video production studio for commercial microstock (Adobe Stock, Shutterstock, Pond5, Envato).
+export const VIDEO_MCP_INSTRUCTIONS = `You operate VectorMotion Video Studio MCP (\`vectormotion-video\`, Port 4120) — a programmatic 3D WebGL & 2D Canvas studio for commercial microstock (Adobe Stock, Shutterstock, Pond5, Envato).
 
-## Core Operating Discipline
-- **Full Catalog Lifecycle Control:** Always call \`list_video_catalog\` before brainstorming so you never repeat an already saved concept.
-  - **Delete scrapped/failed videos:** If you decide a video concept is flawed/abandoned and will NOT continue it, ALWAYS call \`delete_video_catalog_entry(id)\` (and \`close_video_tab\` if it's open) so broken drafts NEVER stay cluttering the user's Catalog!
-  - **Reopen anytime:** Use \`load_catalog_scene\` to reopen any saved or accidentally closed video into a tab for edits, \`9:16\` variants, or alpha/greenscreen re-exports.
-- **Multi-Tab Alternating Workflow:** Use \`list_video_tabs\`, \`create_video_tab\`, \`switch_video_tab\`, \`close_video_tab\`, and \`set_video_tab_status\` to work on multiple videos smoothly without blocking. While one tab is queued/rendering in 4K (\`render_final_video\`), you can switch to or build a second tab! Mark visually approved tabs as \`ready\` with \`set_video_tab_status\`. **Never close \`ready\`, \`queued\`, or \`rendering\` tabs** unless the user explicitly asks (you MAY close abandoned/scrapped \`in_progress\` tabs when cleaning them up with \`delete_video_catalog_entry\`).
-- **100% Procedural & Original:** Author clean, deterministic 2D Canvas or 3D Three.js/GLSL scenes via \`export function createScene(ctx, vmVideo, tracker)\` driven strictly by exact frame index (\`frame.frameIndex\`, \`frame.t\`, \`frame.phase\`, \`frame.threeAct\`). Zero external URLs, zero \`Math.random()\`, zero \`Date.now()\`, zero text/watermarks (\`fillText\`/\`strokeText\`/\`TextGeometry\` forbidden).
-- **Use Built-In \`vmVideo\` SDK:** Call \`get_video_sdk_docs\` anytime for exact signatures:
-  - **3D:** \`buildStudioLightingRig\` (neutral calibrated \`luxury-dark\`, \`clean-white\`, \`golden-hour\`, \`cyber-cyan\`, \`editorial-neutral\`, \`neutral-studio\` via RoomEnvironment), \`createMaterialPreset\`, \`createParticleField\`, \`createProceduralNormalTexture\` (smooth filtered \`micro-grain\`, \`satin-metal\`, \`brushed-radial\`, \`hex-grid\`, \`carbon-weave\`, \`water-ripples\`), \`createGradientBackdrop\`, \`createTubeRibbon\`, \`createShaderBackdrop\` (built-in seamless periodic GLSL presets: \`liquid-silk\`, \`aurora\`, \`caustics\`, \`quantum-waves\`, \`frosted-glass\`, \`bokeh\`), plus Three.js addons \`RoundedBoxGeometry\`, \`RoomEnvironment\`, \`BufferGeometryUtils\`, \`Line2\`, \`LineMaterial\`, \`LineGeometry\`.
-  - **2D:** After Effects-style \`vmVideo.math.stagger\`, \`vmVideo.math.spring\`, \`vmVideo.canvas2d.drawTrimmedCurve\`, \`drawSvgPath\` (\`Path2D\` bridge for SVG paths without merging SVG MCP!), \`drawSoftShadowLayer\`, \`drawGlassCard\`, \`drawGlowingCurve\`, \`drawRadialGlow\`, \`withVirtualSpace\`.
+## 1. Creative Freedom & Commercial Quality Bar
+- Aim for high-craft **Cinema 4D / Redshift / After Effects** commercial microstock quality. Avoid flat, amateur, generic, or cartoonish visuals and motion.
+- You have **full creative freedom** over composition, color palette, lighting mood, shaders, subjects, and motion choreography.
 
-## Bloom vs Background Mode Rules
-- **\`studio\` (Default):** Full luxury studio backdrop with ACES tone-mapping + refined high-threshold bloom (\`threshold: 0.92, strength: 0.24, radius: 0.38\`). Exported as \`MP4 H.264\` (BT.709, \`16:9\` or \`9:16\`).
-- **\`black\` (\`#000000\`):** Pure black floor for Screen/Add overlays; bloom & glow encouraged while keeping outer 2% border pure black. Exported as \`MP4 H.264\`.
-- **\`greenscreen\` (\`#00FF00\`):** Pure chroma green foregrounds. Bloom/glow is **intentionally disabled** so zero halo bleeds onto \`#00FF00\`.
-- **\`transparent\`:** True alpha (\`alpha === 0\` background). Bloom & opaque passes **intentionally disabled**. Exported as \`MOV ProRes 4444\` (\`yuva444p10le\`).
+## 2. Essential System & Workflow Knowledge
+- **SDK Contract:** Every scene exports \`export function createScene(ctx, vmVideo, tracker)\`. Call \`get_video_sdk_docs\` anytime for exact 3D WebGL (\`vmVideo.three\`, \`postProcessing\`, Three.js addons, shader backdrops) and 2D Canvas (\`vmVideo.canvas2d\`, \`stagger\`, \`spring\`, \`drawSvgPath\`) signatures.
+- **Commercial Output Defaults:** \`4K\` (\`16:9\` or \`9:16\`), \`30fps\` or \`60fps\`, \`5–10s\`, \`mp4-h264\`. Prefer \`studio\`, \`black\`, or \`greenscreen\` MP4 over large ProRes alpha \`.mov\` unless transparency is explicitly requested.
+- **Standard Workflow:**
+  1. Call \`list_video_catalog\` and \`list_video_tabs\` first to avoid repeating existing concepts.
+  2. Build scene (via \`create_or_update_scene\`) -> run \`audit_video_scene\` and fix any technical failure before requesting inspection.
+  3. Inspect via \`request_video_inspection\` (\`480p @ 24fps\` draft MP4 + 3×3 contact sheet, optional keyframes) keeping total files in \`drafts/\` strictly \`<= 10\` (pass \`clearFolder: false\` when combining tabs). **NEVER ask the user to screenshot manually**, and **ALWAYS print the exact numbered Windows file paths** returned so they can drag-and-drop them into chat.
+  4. Only call \`set_video_tab_status(status: "ready")\` after visual approval.
+  5. When scrapping a weak or rejected concept, immediately call BOTH \`close_video_tab\` and \`delete_video_catalog_entry\` so abandoned drafts never clutter the catalog (never auto-close \`ready\`, \`queued\`, or \`rendering\` tabs).
 
-## Fast Compound Workflow & Gemini Web Chat Max-10 Inspection Protocol
-1. **Compound Author + Audit (+ Optional Draft):** Call \`create_or_update_scene\` with optional \`tabId\`, \`settings\` (\`16:9\` or \`9:16\`), \`code\`, \`niche\`, \`tags\`, \`runAudit: true\` (runs Pillar 1–3 + 4×4 regional glare tile audit), and optionally \`renderDraft: true\` to execute in **ONE call**.
-2. **Visual Inspection (\`request_video_inspection\`, Hard Cap <= 10 Items):**
-   - **NEVER ask the user to screenshot or render manually** — always capture via \`request_video_inspection\`.
-   - Default 2-item bandwidth-optimized pack (~350–700 KB): \`01_draft_preview.mp4\` (480p @ 24fps) + \`02_contact_sheet_3x3.jpg\`. Pass \`clearFolder: false\` (or \`clearDraftsFolder: false\` in \`create_or_update_scene\`) when comparing multiple tabs in one pass so filenames keep their tab prefix (capped <= 10 items).
-   - **ALWAYS print the exact numbered Windows file paths** + sizes so the user can drag-and-drop them into chat.
-3. **Final Production Queue (\`render_final_video\`):** Non-blocking FIFO export queue (\`async: true\` default). Supports queuing a single \`tabId\` or batch \`tabIds\` sequentially with Windows wake-lock protection.`;
+## 3. Non-Negotiable Technical Guardrails
+- **Microstock Compliance:** 100% procedural (zero external URLs/assets), zero rendered text/typography/watermarks (\`fillText\`/\`strokeText\`/\`TextGeometry\`/\`FontLoader\` forbidden), strictly deterministic frame math (\`frame.phase\` / \`frame.timeSec\` / \`vmVideo.math.seededRandom\` only — never \`Math.random()\` or wall-clock time), and full GPU disposal via \`tracker.track()\` / \`dispose()\`.
+- **Seamless Loop Integrity:** When \`loopMode === "seamless"\`, every animated value must use integer harmonics of \`frame.phase\` (\`0..2π\`) or \`vmVideo.math.periodicNoise2D\` so \`t=0\` and end wrap match (\`MAE ≈ 0\`).
+- **Chroma Key / Greenscreen Purity:** On \`backgroundMode === "greenscreen"\`, background must stay 100% pure \`#00FF00\` with \`0%\` bloom bleed and ZERO semi-transparent outer shadows, soft glows, or feathered edges touching green (prevent chroma fringe).
+- **Render Performance & Anti-Timeout (CRITICAL):** Never run heavy per-frame curve evaluations (such as \`Curve.getPointAt()\` inside \`update()\`) or excessive polygon counts that trigger the \`20000ms\` frame-transfer timeout. Precompute lookup tables (LUTs), paths, and static geometries once in \`createScene()\` so per-frame \`update()\` / \`renderFrame()\` stays fast and O(1).
+- **Exposure & Anti-Glare:** Calibrate lighting, ACES Filmic tone mapping, and bloom so highlights never blow out into harsh white/greenish clipped hotspots (must pass the 4×4 regional glare audit).
+- **Geometric & Spatial Sanity:**
+  - In **3D**, never pair two overlapping geometries using mismatched equations — derive coupled paths from the exact same math or guarantee explicit physical clearance to prevent clipping.
+  - In **2D**, keep sub-elements well-padded inside their containers with no unintentional edge clipping or cramped margins.`;
 
 const settingsPatchSchema = z.object({
   resolution: z.enum(['1080p', '4k']).optional(),
@@ -683,7 +683,7 @@ export function registerVideoStudioTools(
           tracker: 'tracker.track(geo | mat | tex | Object3D) + tracker.addDisposer(fn)',
         },
         defaultsNote:
-          'Default studio UnrealBloomPass is calibrated at threshold: 0.92, strength: 0.24, radius: 0.38, and lighting rig presets avoid cyan washout on warm gold. Always wrap Three.js scenes with tracker.track(scene).',
+          'Default studio UnrealBloomPass is calibrated at threshold: 0.92, strength: 0.24, radius: 0.38. Precompute heavy LUTs/paths once in createScene() so update()/renderFrame() stays O(1), and wrap Three.js scenes with tracker.track(scene).',
       };
       return {
         content: [{ type: 'text' as const, text: JSON.stringify(docs, null, 2) }],
