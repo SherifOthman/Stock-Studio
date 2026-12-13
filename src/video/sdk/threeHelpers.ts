@@ -620,10 +620,12 @@ export function createStudioPostPipeline(params: {
     renderer.setClearColor(0x020612, 1);
   }
 
+  // Avoid allocating a massive 4x MSAA HalfFloat target (~400 MB) at 4K so integrated GPUs never hit Windows TDR
+  const msaaSamples = width > 1920 ? 0 : 4;
   const rt = new THREE.WebGLRenderTarget(width, height, {
     type: THREE.HalfFloatType,
     format: THREE.RGBAFormat,
-    samples: 4,
+    samples: msaaSamples,
   });
 
   const composer = new EffectComposer(renderer, rt);
@@ -1087,6 +1089,50 @@ function getShaderPresetBody(preset: ShaderBackdropPreset): string {
           col += mix(uColorB, uColorC, mod(fi, 2.0)) * disc * 0.22;
         }
       `;
+    case 'ribbed-glass':
+      return /* glsl */ `
+        float ribs = 54.0;
+        float cell = fract(vUv.x * ribs);
+        float flute = sin(cell * 3.14159265);
+        float refractOffset = (cell - 0.5) * 0.065;
+        vec2 rUv = vec2(clamp(vUv.x + refractOffset, 0.0, 1.0), vUv.y);
+        float flow = fbmPeriodic(rUv * vec2(2.2, 1.8), uPhase * uSpeedCycles, 0.75);
+        vec3 baseGrad = mix(uColorA, uColorB, smoothstep(0.12, 0.88, rUv.y * 0.55 + flow * 0.55));
+        baseGrad = mix(baseGrad, uColorC, pow(flow, 1.8) * 0.72);
+        float bevelSpec = pow(flute, 0.55) * 0.14 - pow(1.0 - flute, 3.0) * 0.18;
+        float microGrain = (fract(sin(dot(floor(vUv * uResolution * 0.5), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.045;
+        vec3 col = clamp(baseGrad + bevelSpec + microGrain, 0.0, 1.0);
+      `;
+    case 'smoke-curl':
+      return /* glsl */ `
+        float swirl = fbmPeriodic(vUv * vec2(2.6, 1.8), uPhase * uSpeedCycles, 1.05);
+        vec2 warpUv = vUv * vec2(3.2, 2.1) + vec2(swirl * 0.75, -0.35 * swirl);
+        float wispA = fbmPeriodic(warpUv, uPhase * uSpeedCycles, 1.15);
+        float wispB = fbmPeriodic(warpUv * 1.8 + vec2(1.9, -2.3), -uPhase * uSpeedCycles, 0.95);
+        float density = smoothstep(0.28, 0.86, wispA * 0.65 + wispB * 0.45);
+        float vertMask = smoothstep(0.0, 0.35, vUv.y) * (1.0 - smoothstep(0.72, 1.0, vUv.y));
+        vec3 smokeCol = mix(uColorB, uColorC, pow(density, 1.6));
+        vec3 col = mix(uColorA, smokeCol, density * vertMask);
+      `;
+    case 'flame-ethereal':
+      return /* glsl */ `
+        float baseWarp = fbmPeriodic(vec2(vUv.x * 3.4, vUv.y * 2.0), uPhase * uSpeedCycles, 1.1);
+        float tongue = fbmPeriodic(vec2(vUv.x * 5.2 + baseWarp * 0.65, vUv.y * 3.0), uPhase * uSpeedCycles * 2.0, 0.9);
+        float heightFalloff = 1.0 - smoothstep(0.1, 0.92, vUv.y + (0.5 - tongue) * 0.25);
+        float core = smoothstep(0.25, 0.9, tongue * heightFalloff * 1.45);
+        vec3 col = mix(uColorA, uColorB, smoothstep(0.05, 0.65, core));
+        col = mix(col, uColorC, pow(core, 2.2) * 0.88);
+      `;
+    case 'holographic-ribbon':
+      return /* glsl */ `
+        float wave = sin(vUv.x * 7.85 + fbmPeriodic(vUv * vec2(2.1, 1.6), uPhase * uSpeedCycles, 0.75) * 4.2 + uPhase * uSpeedCycles);
+        float ridge = smoothstep(-0.2, 0.95, wave) * (1.0 - smoothstep(0.75, 1.0, abs(wave)));
+        float foldPos = vUv.y * 0.7 + wave * 0.22 + 0.15;
+        vec3 irid = mix(uColorA, uColorB, smoothstep(0.1, 0.9, foldPos));
+        irid = mix(irid, uColorC, pow(clamp(ridge, 0.0, 1.0), 1.4) * 0.85);
+        float satin = pow(0.5 + 0.5 * cos(vUv.y * 22.0 + wave * 2.4), 6.0) * 0.16;
+        vec3 col = clamp(irid + satin, 0.0, 1.0);
+      `;
     case 'liquid-silk':
     default:
       return /* glsl */ `
@@ -1100,7 +1146,8 @@ function getShaderPresetBody(preset: ShaderBackdropPreset): string {
 
 /**
  * Fullscreen seamless periodic GLSL shader backdrop mesh (`liquid-silk`, `aurora`, `caustics`,
- * `quantum-waves`, `frosted-glass`, `bokeh`, or custom `fragmentShader`).
+ * `quantum-waves`, `frosted-glass`, `bokeh`, `ribbed-glass`, `smoke-curl`, `flame-ethereal`,
+ * `holographic-ribbon`, or custom `fragmentShader`).
  */
 export function createShaderBackdrop(
   opts: {

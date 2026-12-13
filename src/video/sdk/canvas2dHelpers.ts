@@ -599,6 +599,500 @@ export function drawSoftShadowLayer(
   ctx.restore();
 }
 
+/**
+ * Deterministic multi-ray optical starburst + chromatic anamorphic flare (`transparent` PNG & `black` Screen overlays).
+ */
+export function drawStarburstFlare(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  opts: {
+    radius?: number;
+    rayCount?: number;
+    coreColor?: string;
+    tintColor?: string;
+    chromaticColor?: string;
+    anamorphicStreak?: boolean;
+    rotation?: number;
+    intensity?: number;
+    seed?: number;
+  } = {}
+): void {
+  const radius = Math.max(20, opts.radius ?? 420);
+  const rayCount = Math.max(4, Math.round(opts.rayCount ?? 18));
+  const coreColor = opts.coreColor ?? '#FFFFFF';
+  const tintColor = opts.tintColor ?? '#60A5FA';
+  const chromaticColor = opts.chromaticColor ?? '#EC4899';
+  const intensity = clamp01(opts.intensity ?? 0.92);
+  const rot = opts.rotation ?? 0;
+  const rand = seededRandom(opts.seed ?? 3107);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+
+  // Soft outer chromatic halo
+  const halo = ctx.createRadialGradient(0, 0, radius * 0.02, 0, 0, radius);
+  halo.addColorStop(0, coreColor);
+  halo.addColorStop(0.18, tintColor);
+  halo.addColorStop(0.5, chromaticColor);
+  halo.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = 0.48 * intensity;
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sharp tapered diffraction spikes
+  for (let i = 0; i < rayCount; i++) {
+    const angle = (i / rayCount) * Math.PI * 2 + (rand() - 0.5) * 0.08;
+    const len = radius * (0.42 + rand() * 0.62);
+    const width = Math.max(1.5, radius * (0.008 + rand() * 0.012));
+    ctx.save();
+    ctx.rotate(angle);
+    const rayGrad = ctx.createLinearGradient(0, 0, len, 0);
+    rayGrad.addColorStop(0, coreColor);
+    rayGrad.addColorStop(0.35, i % 2 === 0 ? tintColor : chromaticColor);
+    rayGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = (0.35 + rand() * 0.5) * intensity;
+    ctx.fillStyle = rayGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -width);
+    ctx.lineTo(len, 0);
+    ctx.lineTo(0, width);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Horizontal anamorphic streak
+  if (opts.anamorphicStreak !== false) {
+    const streakW = radius * 1.9;
+    const streakH = Math.max(4, radius * 0.045);
+    const sGrad = ctx.createLinearGradient(-streakW, 0, streakW, 0);
+    sGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    sGrad.addColorStop(0.3, tintColor);
+    sGrad.addColorStop(0.5, coreColor);
+    sGrad.addColorStop(0.7, chromaticColor);
+    sGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.65 * intensity;
+    ctx.fillStyle = sGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, streakW, streakH, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Crisp bright core
+  const core = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 0.22);
+  core.addColorStop(0, coreColor);
+  core.addColorStop(0.45, tintColor);
+  core.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = 0.95 * intensity;
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Deterministic refractive 3D-shaded water condensation droplets (`Pixora_light` style PNG / glass overlay).
+ */
+export function drawWaterCondensation(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  opts: {
+    count?: number;
+    minRadius?: number;
+    maxRadius?: number;
+    tint?: string;
+    highlightColor?: string;
+    seed?: number;
+  } = {}
+): void {
+  const count = Math.max(1, Math.min(800, Math.round(opts.count ?? 140)));
+  const minR = Math.max(2, opts.minRadius ?? Math.min(width, height) * 0.004);
+  const maxR = Math.max(minR + 2, opts.maxRadius ?? Math.min(width, height) * 0.028);
+  const tint = opts.tint ?? 'rgba(210, 232, 255, 0.32)';
+  const highlight = opts.highlightColor ?? '#FFFFFF';
+  const rand = seededRandom(opts.seed ?? 7719);
+
+  ctx.save();
+  for (let i = 0; i < count; i++) {
+    const r = minR + Math.pow(rand(), 1.8) * (maxR - minR);
+    const x = rand() * width;
+    const y = rand() * height;
+    const stretchY = 1.0 + rand() * 0.22;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, stretchY);
+
+    // Subtle lower contact shadow
+    const sh = ctx.createRadialGradient(0, r * 0.24, r * 0.2, 0, r * 0.24, r * 1.15);
+    sh.addColorStop(0, 'rgba(0, 12, 28, 0.28)');
+    sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sh;
+    ctx.beginPath();
+    ctx.arc(0, r * 0.18, r * 1.12, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Translucent lens body with lower caustic brightening
+    const body = ctx.createRadialGradient(-r * 0.28, -r * 0.28, r * 0.08, 0, r * 0.15, r);
+    body.addColorStop(0, 'rgba(255,255,255,0.12)');
+    body.addColorStop(0.65, tint);
+    body.addColorStop(0.92, 'rgba(255,255,255,0.52)');
+    body.addColorStop(1, 'rgba(15,23,42,0.22)');
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rim specular glint
+    ctx.fillStyle = highlight;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.34, -r * 0.34, r * 0.24, r * 0.14, -0.65, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/**
+ * Fast tileable deterministic analog film grain overlay (`yun visual` / `PixPacks` grainy gradient texture).
+ */
+export function drawGrainNoiseOverlay(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  opts: {
+    alpha?: number;
+    tileSize?: number;
+    scale?: number;
+    monochrome?: boolean;
+    seed?: number;
+  } = {}
+): void {
+  if (typeof document === 'undefined') return;
+  const tileSize = Math.max(64, Math.min(512, Math.round(opts.tileSize ?? 256)));
+  const alpha = clamp01(opts.alpha ?? 0.07);
+  const scale = Math.max(0.5, opts.scale ?? 1.5);
+  const mono = opts.monochrome !== false;
+  const rand = seededRandom(opts.seed ?? 9133);
+
+  const tile = document.createElement('canvas');
+  tile.width = tileSize;
+  tile.height = tileSize;
+  const tctx = tile.getContext('2d');
+  if (!tctx) return;
+
+  const img = tctx.createImageData(tileSize, tileSize);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (mono) {
+      const v = Math.floor(rand() * 255);
+      d[i] = v;
+      d[i + 1] = v;
+      d[i + 2] = v;
+    } else {
+      d[i] = Math.floor(rand() * 255);
+      d[i + 1] = Math.floor(rand() * 255);
+      d[i + 2] = Math.floor(rand() * 255);
+    }
+    d[i + 3] = 255;
+  }
+  tctx.putImageData(img, 0, 0);
+
+  const pattern = ctx.createPattern(tile, 'repeat');
+  if (!pattern) return;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = pattern;
+  if (scale !== 1) {
+    ctx.scale(scale, scale);
+    ctx.fillRect(0, 0, width / scale, height / scale);
+  } else {
+    ctx.fillRect(0, 0, width, height);
+  }
+  ctx.restore();
+}
+
+/**
+ * Deterministic radial shattered glass fracture web + crystalline shards (`Vitaliy` transparent PNG / VFX overlay).
+ */
+export function drawShatteredGlass(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  opts: {
+    radius?: number;
+    radialSpokes?: number;
+    rings?: number;
+    strokeColor?: string;
+    shardFill?: string;
+    lineWidth?: number;
+    seed?: number;
+  } = {}
+): void {
+  const radius = Math.max(60, opts.radius ?? 680);
+  const spokes = Math.max(6, Math.round(opts.radialSpokes ?? 22));
+  const rings = Math.max(2, Math.round(opts.rings ?? 6));
+  const strokeColor = opts.strokeColor ?? 'rgba(255, 255, 255, 0.85)';
+  const shardFill = opts.shardFill ?? 'rgba(215, 240, 255, 0.14)';
+  const baseLineW = Math.max(0.8, opts.lineWidth ?? 2.4);
+  const rand = seededRandom(opts.seed ?? 4421);
+
+  const ringPts: Point2D[][] = [];
+  for (let rIdx = 0; rIdx < rings; rIdx++) {
+    const row: Point2D[] = [];
+    const baseDist = radius * Math.pow((rIdx + 0.65) / rings, 1.15);
+    for (let s = 0; s < spokes; s++) {
+      const ang = (s / spokes) * Math.PI * 2 + (rand() - 0.5) * (Math.PI / spokes) * 0.45;
+      const dist = baseDist * (0.78 + rand() * 0.42);
+      row.push({ x: cx + Math.cos(ang) * dist, y: cy + Math.sin(ang) * dist });
+    }
+    ringPts.push(row);
+  }
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Translucent faceted shards
+  for (let rIdx = 0; rIdx < rings - 1; rIdx++) {
+    for (let s = 0; s < spokes; s++) {
+      if (rand() > 0.62) continue;
+      const sNext = (s + 1) % spokes;
+      const a = ringPts[rIdx][s];
+      const b = ringPts[rIdx][sNext];
+      const c = ringPts[rIdx + 1][sNext];
+      const d = ringPts[rIdx + 1][s];
+      ctx.fillStyle = shardFill;
+      ctx.globalAlpha = 0.25 + rand() * 0.75;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(c.x, c.y);
+      ctx.lineTo(d.x, d.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  // Concentric fracture webs & radial cracks
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = strokeColor;
+  for (let s = 0; s < spokes; s++) {
+    ctx.lineWidth = baseLineW * (0.65 + rand() * 0.85);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    for (let rIdx = 0; rIdx < rings; rIdx++) {
+      ctx.lineTo(ringPts[rIdx][s].x, ringPts[rIdx][s].y);
+    }
+    ctx.stroke();
+  }
+  for (let rIdx = 0; rIdx < rings; rIdx++) {
+    ctx.lineWidth = Math.max(0.8, baseLineW * (1 - rIdx / (rings + 1)));
+    ctx.beginPath();
+    for (let s = 0; s <= spokes; s++) {
+      const p = ringPts[rIdx][s % spokes];
+      if (s === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * Organic multi-bristle paint / ink stroke & edge splatter along a smooth curve (PNG strokes & Video luma wipes).
+ */
+export function drawPaintStrokeOrSplatter(
+  ctx: CanvasRenderingContext2D,
+  points: Point2D[],
+  opts: {
+    width?: number;
+    color?: string;
+    bristles?: number;
+    splatters?: number;
+    progress?: number;
+    seed?: number;
+  } = {}
+): void {
+  if (points.length < 2) return;
+  const strokeW = Math.max(6, opts.width ?? 72);
+  const color = opts.color ?? '#FFFFFF';
+  const bristles = Math.max(3, Math.min(28, Math.round(opts.bristles ?? 14)));
+  const splatters = Math.max(0, Math.min(120, Math.round(opts.splatters ?? 24)));
+  const progress = clamp01(opts.progress ?? 1);
+  if (progress <= 0.001) return;
+  const rand = seededRandom(opts.seed ?? 6103);
+
+  const curvePts = sampleCatmullRom(points, 96, false);
+  const maxIdx = Math.max(1, Math.floor((curvePts.length - 1) * progress));
+
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  for (let b = 0; b < bristles; b++) {
+    const offset = ((b / Math.max(1, bristles - 1)) - 0.5) * strokeW * 0.85;
+    const lw = Math.max(2, strokeW * (0.14 + rand() * 0.22));
+    ctx.lineWidth = lw;
+    ctx.globalAlpha = 0.55 + rand() * 0.45;
+    ctx.beginPath();
+    for (let i = 0; i <= maxIdx; i++) {
+      const p = curvePts[i];
+      const next = curvePts[Math.min(curvePts.length - 1, i + 1)];
+      const prev = curvePts[Math.max(0, i - 1)];
+      const dx = next.x - prev.x;
+      const dy = next.y - prev.y;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      const nx = -dy / len;
+      const ny = dx / len;
+      const taper = Math.sin((i / Math.max(1, curvePts.length - 1)) * Math.PI);
+      const px = p.x + nx * offset * (0.35 + 0.65 * taper);
+      const py = p.y + ny * offset * (0.35 + 0.65 * taper);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+
+  for (let s = 0; s < splatters; s++) {
+    const tPos = rand() * progress;
+    const idx = Math.min(curvePts.length - 1, Math.floor(tPos * (curvePts.length - 1)));
+    const p = curvePts[idx];
+    const ang = rand() * Math.PI * 2;
+    const dist = strokeW * (0.45 + rand() * 1.15);
+    const rad = Math.max(1.5, strokeW * (0.02 + rand() * 0.08));
+    ctx.globalAlpha = 0.4 + rand() * 0.55;
+    ctx.beginPath();
+    ctx.arc(p.x + Math.cos(ang) * dist, p.y + Math.sin(ang) * dist, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * Soft botanical leaf / window gobo dappled light-and-shadow overlay (`Pixora_light` / `Vitaliy` aesthetic).
+ */
+export function drawDappledShadowOverlay(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  opts: {
+    leafCount?: number;
+    angleDeg?: number;
+    shadowColor?: string;
+    softness?: number;
+    seed?: number;
+  } = {}
+): void {
+  const leafCount = Math.max(4, Math.min(80, Math.round(opts.leafCount ?? 26)));
+  const ang = ((opts.angleDeg ?? -28) * Math.PI) / 180;
+  const shadowColor = opts.shadowColor ?? 'rgba(15, 23, 42, 0.28)';
+  const softness = Math.max(8, opts.softness ?? Math.min(width, height) * 0.028);
+  const rand = seededRandom(opts.seed ?? 8317);
+
+  ctx.save();
+  ctx.fillStyle = shadowColor;
+  ctx.shadowColor = shadowColor;
+  ctx.shadowBlur = softness;
+
+  for (let i = 0; i < leafCount; i++) {
+    const cx = rand() * width;
+    const cy = rand() * height;
+    const len = Math.min(width, height) * (0.14 + rand() * 0.24);
+    const wid = len * (0.18 + rand() * 0.16);
+    const rot = ang + (rand() - 0.5) * 0.55;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.5, 0);
+    ctx.quadraticCurveTo(0, -wid, len * 0.5, 0);
+    ctx.quadraticCurveTo(0, wid, -len * 0.5, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/**
+ * Deterministic 35mm vintage film dust specks, hair fibers & subtle vertical hairline scratches.
+ */
+export function drawFilmDustScratches(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  seed: number,
+  opts: {
+    speckCount?: number;
+    scratchCount?: number;
+    fiberCount?: number;
+    color?: string;
+    opacity?: number;
+  } = {}
+): void {
+  const speckCount = Math.max(0, Math.min(400, Math.round(opts.speckCount ?? 65)));
+  const scratchCount = Math.max(0, Math.min(40, Math.round(opts.scratchCount ?? 6)));
+  const fiberCount = Math.max(0, Math.min(80, Math.round(opts.fiberCount ?? 14)));
+  const color = opts.color ?? '#E2E8F0';
+  const opacity = clamp01(opts.opacity ?? 0.55);
+  const rand = seededRandom(seed);
+
+  ctx.save();
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+
+  for (let i = 0; i < speckCount; i++) {
+    ctx.globalAlpha = opacity * (0.35 + rand() * 0.65);
+    const r = Math.max(0.8, Math.min(width, height) * (0.0006 + rand() * 0.002));
+    ctx.beginPath();
+    ctx.arc(rand() * width, rand() * height, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (let i = 0; i < scratchCount; i++) {
+    ctx.globalAlpha = opacity * (0.2 + rand() * 0.55);
+    ctx.lineWidth = Math.max(0.8, width * 0.0008);
+    const x = rand() * width;
+    const y0 = rand() * height * 0.5;
+    const y1 = y0 + height * (0.25 + rand() * 0.65);
+    ctx.beginPath();
+    ctx.moveTo(x, y0);
+    ctx.lineTo(x + (rand() - 0.5) * width * 0.005, y1);
+    ctx.stroke();
+  }
+
+  for (let i = 0; i < fiberCount; i++) {
+    ctx.globalAlpha = opacity * (0.3 + rand() * 0.6);
+    ctx.lineWidth = Math.max(0.9, Math.min(width, height) * 0.0011);
+    const x = rand() * width;
+    const y = rand() * height;
+    const len = Math.min(width, height) * (0.015 + rand() * 0.035);
+    const a = rand() * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(
+      x + Math.cos(a + 0.5) * len * 0.5,
+      y + Math.sin(a + 0.5) * len * 0.5,
+      x + Math.cos(a) * len,
+      y + Math.sin(a) * len
+    );
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export const canvas2d = {
   paintBackground2D,
   withVirtualSpace,
@@ -613,6 +1107,13 @@ export const canvas2d = {
   drawGlowingCurve,
   drawSvgPath,
   drawSoftShadowLayer,
+  drawStarburstFlare,
+  drawWaterCondensation,
+  drawGrainNoiseOverlay,
+  drawShatteredGlass,
+  drawPaintStrokeOrSplatter,
+  drawDappledShadowOverlay,
+  drawFilmDustScratches,
   drawArrowhead,
   drawHudArc,
   drawAmbientParticles2D,

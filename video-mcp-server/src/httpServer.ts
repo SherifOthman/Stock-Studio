@@ -167,6 +167,32 @@ function timingSafeEqualString(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
+function isTrustedLoopbackHubRequest(req: IncomingMessage): boolean {
+  const remote = req.socket.remoteAddress || '';
+  if (remote !== '127.0.0.1' && remote !== '::1' && remote !== '::ffff:127.0.0.1') {
+    return false;
+  }
+  const hdr = req.headers['x-vm-hub-key'];
+  const provided = Array.isArray(hdr) ? hdr[0] : hdr || '';
+  if (!provided) return false;
+  if (process.env.VM_HUB_INTERNAL_KEY && timingSafeEqualString(provided, process.env.VM_HUB_INTERNAL_KEY)) {
+    return true;
+  }
+  const hubEnvPath = path.join(REPO_ROOT, '.env.hub-mcp');
+  if (fs.existsSync(hubEnvPath)) {
+    try {
+      for (const line of fs.readFileSync(hubEnvPath, 'utf8').split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('HUB_INTERNAL_KEY=')) {
+          const val = trimmed.slice('HUB_INTERNAL_KEY='.length).trim();
+          if (val && timingSafeEqualString(provided, val)) return true;
+        }
+      }
+    } catch { /* ignore */ }
+  }
+  return false;
+}
+
 function stripOptionalVideoPrefix(pathname: string): { normalizedPath: string; mountPrefix: string } {
   if (pathname === '/video' || pathname === '/video/') {
     return { normalizedPath: '/', mountPrefix: '/video' };
@@ -1466,17 +1492,19 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
 
       // Protected MCP Streamable HTTP Endpoint
       if (pathname === '/mcp') {
-        const authHeader = req.headers.authorization || '';
-        const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-        const tokenRecord = bearer ? tokens.get(bearer) : undefined;
-        if (!tokenRecord || tokenRecord.expiresAt < Date.now()) {
-          if (bearer) tokens.delete(bearer);
-          res.writeHead(401, {
-            'Content-Type': 'application/json; charset=utf-8',
-            'WWW-Authenticate': `Bearer resource_metadata="${baseUrl}/.well-known/oauth-protected-resource"`,
-          });
-          res.end(JSON.stringify({ error: 'unauthorized' }));
-          return;
+        if (!isTrustedLoopbackHubRequest(req)) {
+          const authHeader = req.headers.authorization || '';
+          const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+          const tokenRecord = bearer ? tokens.get(bearer) : undefined;
+          if (!tokenRecord || tokenRecord.expiresAt < Date.now()) {
+            if (bearer) tokens.delete(bearer);
+            res.writeHead(401, {
+              'Content-Type': 'application/json; charset=utf-8',
+              'WWW-Authenticate': `Bearer resource_metadata="${baseUrl}/.well-known/oauth-protected-resource"`,
+            });
+            res.end(JSON.stringify({ error: 'unauthorized' }));
+            return;
+          }
         }
 
         if (req.method === 'POST') {

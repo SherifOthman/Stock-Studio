@@ -11,6 +11,7 @@ import {
   Images,
   Loader2,
   PanelRight,
+  Pause,
   Plug,
   PlugZap,
 } from 'lucide-react';
@@ -41,7 +42,7 @@ export const VideoStudioHeader: React.FC = () => {
   const toggleFollowAiLive = useVideoStudioStore((s) => s.toggleFollowAiLive);
   const toggleBridgeConnection = useVideoStudioStore((s) => s.toggleBridgeConnection);
   const setCatalogOpen = useVideoStudioStore((s) => s.setCatalogOpen);
-  const setExportDialogOpen = useVideoStudioStore((s) => s.setExportDialogOpen);
+  const openExportDialog = useVideoStudioStore((s) => s.openExportDialog);
   const setRightPanelTab = useVideoStudioStore((s) => s.setRightPanelTab);
   const openOutputFolder = useVideoStudioStore((s) => s.openOutputFolder);
   const showRightPanel = useVideoStudioStore((s) => s.showRightPanel);
@@ -98,12 +99,15 @@ export const VideoStudioHeader: React.FC = () => {
   const activeQueueJobs = exportQueue.filter(
     (q) => q.status === 'rendering' || q.status === 'queued'
   );
+  const completedInBatch = exportQueue.filter((q) => q.status === 'complete').length;
+  const totalInBatch = completedInBatch + activeQueueJobs.length;
+  const currentBatchIndex = Math.min(totalInBatch, completedInBatch + 1);
   const activeExport = activeQueueJobs.find((q) => q.status === 'rendering');
-  const isRendering =
-    renderJob.status === 'drafting' ||
-    renderJob.status === 'rendering' ||
-    activeQueueJobs.length > 0;
-  const isAiWorking = Boolean(activeMcpTool) || isRendering;
+  const activeExportPct =
+    activeExport && activeExport.totalFrames > 0
+      ? Math.min(100, Math.round((activeExport.frame / activeExport.totalFrames) * 100))
+      : 0;
+  const hasMcpActivity = Boolean(activeMcpTool);
 
   const bridgeState: 'live' | 'local-only' | 'connecting' | 'offline' =
     isWsConnected && isTunnelActive
@@ -114,13 +118,8 @@ export const VideoStudioHeader: React.FC = () => {
           ? 'connecting'
           : 'offline';
 
-  const bridgeLabel = isAiWorking
-    ? activeMcpTool
-      ? `AI: ${activeMcpTool}`
-      : activeExport && activeExport.totalFrames > 0
-        ? `Export ${Math.round((activeExport.frame / activeExport.totalFrames) * 100)}%`
-        : 'Rendering...'
-    : bridgeState === 'live'
+  const bridgeLabel =
+    bridgeState === 'live'
       ? 'Live'
       : bridgeState === 'local-only'
         ? 'Local'
@@ -194,8 +193,8 @@ export const VideoStudioHeader: React.FC = () => {
                 toggleBridgeConnection();
               }
             }}
-            className={`h-7 px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer max-w-[175px] ${
-              isAiWorking
+            className={`h-7 px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              hasMcpActivity
                 ? 'bg-[#11243E] border-[#38BDF8]/70 text-[#BAE6FD]'
                 : bridgeState === 'live'
                   ? 'bg-[#0F241B] border-[#1E5B42] text-[#34D399]'
@@ -206,7 +205,7 @@ export const VideoStudioHeader: React.FC = () => {
                       : 'bg-[#251518] border-[#532B30] text-[#F87171]'
             }`}
           >
-            {isAiWorking ? (
+            {hasMcpActivity ? (
               <Loader2 className="w-3.5 h-3.5 text-[#38BDF8] animate-spin shrink-0" />
             ) : bridgeState === 'live' ? (
               <PlugZap className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
@@ -215,9 +214,43 @@ export const VideoStudioHeader: React.FC = () => {
             ) : (
               <Plug className="w-3.5 h-3.5 shrink-0" />
             )}
-            <span className="truncate">{bridgeLabel}</span>
+            <span>{bridgeLabel}</span>
           </button>
         </StudioTooltip>
+
+        {/* Dedicated Live Export Progress Pill (left of primary Export button — opens Live Export Monitor) */}
+        {(activeExport || activeQueueJobs.length > 0 || renderJob.status === 'drafting') && (
+          <StudioTooltip content="View Active Exports & Queue Progress" side="bottom">
+            <button
+              type="button"
+              onClick={() => openExportDialog('monitor')}
+              className="h-7 px-2 rounded-md border border-[#38BDF8]/55 bg-[#102036] hover:bg-[#152B47] text-[11px] font-mono tabular-nums text-[#7DD3FC] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              {activeExport?.paused ? (
+                <Pause className="w-3 h-3 text-[#FBBF24] shrink-0" />
+              ) : (
+                <Loader2 className="w-3 h-3 text-[#38BDF8] animate-spin shrink-0" />
+              )}
+              <span>
+                {activeExport
+                  ? totalInBatch > 1
+                    ? activeExport.paused
+                      ? `Paused ${currentBatchIndex}/${totalInBatch}`
+                      : activeExport.frame > 0
+                        ? `${currentBatchIndex}/${totalInBatch} · ${activeExportPct}%`
+                        : `${currentBatchIndex}/${totalInBatch}...`
+                    : activeExport.paused
+                      ? `Paused ${activeExportPct}%`
+                      : activeExport.frame > 0
+                        ? `${activeExportPct}%`
+                        : 'Starting...'
+                  : activeQueueJobs.length > 0
+                    ? `Queue (${activeQueueJobs.length})`
+                    : 'Draft...'}
+              </span>
+            </button>
+          </StudioTooltip>
+        )}
 
         <StudioTooltip
           content={
@@ -277,26 +310,12 @@ export const VideoStudioHeader: React.FC = () => {
         <Button
           variant="default"
           size="xs"
-          disabled={!scene && activeQueueJobs.length === 0}
-          onClick={() => setExportDialogOpen(true)}
+          disabled={!scene}
+          onClick={() => openExportDialog('setup')}
           className="px-2.5 whitespace-nowrap shrink-0"
         >
-          {activeExport ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <Download className="w-3.5 h-3.5" />
-          )}
-          <span>
-            {activeExport
-              ? activeExport.paused
-                ? 'Paused'
-                : activeExport.totalFrames > 0 && activeExport.frame > 0
-                  ? `Export ${Math.round((activeExport.frame / activeExport.totalFrames) * 100)}%`
-                  : 'Exporting...'
-              : activeQueueJobs.length > 0
-                ? `Export (${activeQueueJobs.length})`
-                : 'Export'}
-          </span>
+          <Download className="w-3.5 h-3.5" />
+          <span>Export</span>
         </Button>
 
         <StudioTooltip

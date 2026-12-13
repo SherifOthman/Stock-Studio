@@ -155,6 +155,40 @@ export function getVideoCatalogCount(overrideRoot?: string): number {
   return loadVideoCatalog(overrideRoot).length;
 }
 
+function syncVideoUnifiedBackupIfLive(overrideRoot?: string): void {
+  if (overrideRoot || process.env.NODE_TEST_CONTEXT || process.env.VITEST) return;
+  try {
+    const bundle = exportCatalogBackupBundle();
+    const jsonText = JSON.stringify({
+      version: 1,
+      app: 'VectorMotion Video Studio',
+      exportedAt: bundle.exportedAt,
+      count: bundle.entries.length,
+      entries: bundle.entries,
+    });
+    const backupRoots = [
+      process.platform === 'win32' && fs.existsSync('D:\\') ? 'D:\\VectorMotion-Backups\\latest' : '',
+      process.platform === 'win32' && fs.existsSync('H:\\My Drive')
+        ? 'H:\\My Drive\\VectorMotion-Studio-Backups'
+        : '',
+    ].filter(Boolean);
+    for (const root of backupRoots) {
+      try {
+        const subDir = path.join(root, 'video');
+        fs.mkdirSync(subDir, { recursive: true });
+        const dest = path.join(subDir, 'video-catalog-backup.json');
+        const tmp = `${dest}.tmp_${process.pid}_${Date.now()}`;
+        fs.writeFileSync(tmp, jsonText, 'utf8');
+        fs.renameSync(tmp, dest);
+      } catch {
+        // Non-fatal backup sync error
+      }
+    }
+  } catch {
+    // Non-fatal
+  }
+}
+
 function saveVideoCatalog(entries: VideoCatalogEntry[], overrideRoot?: string): string {
   const dirs = ensureVideoOutputDirs(resolveVideoOutputDirs({ overrideRoot }));
   const catalogPath = path.join(dirs.rootDir, VIDEO_CATALOG_FILENAME);
@@ -168,6 +202,7 @@ function saveVideoCatalog(entries: VideoCatalogEntry[], overrideRoot?: string): 
   const tmpPath = `${catalogPath}.tmp_${process.pid}_${Date.now()}`;
   fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2) + '\n', 'utf8');
   fs.renameSync(tmpPath, catalogPath);
+  syncVideoUnifiedBackupIfLive(overrideRoot);
   return catalogPath;
 }
 
@@ -208,6 +243,8 @@ export function saveCatalogThumbnailBuffer(
   if (idx >= 0 && existing[idx].thumbnailFilename !== thumbFileName) {
     existing[idx] = { ...existing[idx], thumbnailFilename: thumbFileName };
     saveVideoCatalog(existing, overrideRoot);
+  } else {
+    syncVideoUnifiedBackupIfLive(overrideRoot);
   }
   return thumbFileName;
 }

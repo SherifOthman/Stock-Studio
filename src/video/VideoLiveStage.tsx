@@ -42,6 +42,7 @@ export const VideoLiveStage: React.FC = () => {
   const playing = useVideoStudioStore((s) => s.playing);
   const playbackRate = useVideoStudioStore((s) => s.playbackRate);
   const viewMode = useVideoStudioStore((s) => s.viewMode);
+  const setViewMode = useVideoStudioStore((s) => s.setViewMode);
   const showSafeArea = useVideoStudioStore((s) => s.showSafeArea);
   const replayNonce = useVideoStudioStore((s) => s.replayNonce);
   const runtimeError = useVideoStudioStore((s) => s.runtimeError);
@@ -56,6 +57,7 @@ export const VideoLiveStage: React.FC = () => {
   const previewWidth = settings.aspectRatio === '9:16' ? PREVIEW_SHORT : PREVIEW_LONG;
   const previewHeight = settings.aspectRatio === '9:16' ? PREVIEW_LONG : PREVIEW_SHORT;
 
+  const stageHostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const draftVideoRef = useRef<HTMLVideoElement | null>(null);
   const runtimeRef = useRef<ActiveRuntime | null>(null);
@@ -88,8 +90,9 @@ export const VideoLiveStage: React.FC = () => {
     }
   }, [playbackRate, replayNonce, viewMode]);
 
-  // Build / hot-reload deterministic 2D or 3D runtime cleanly when scene or background changes
+  // Build / hot-reload deterministic 2D or 3D runtime on a fresh <canvas> with strict WebGL cleanup
   useEffect(() => {
+    let mountedCanvas: HTMLCanvasElement | null = null;
     const cleanupCurrent = () => {
       if (runtimeRef.current) {
         try {
@@ -99,6 +102,13 @@ export const VideoLiveStage: React.FC = () => {
         }
         runtimeRef.current = null;
       }
+      if (mountedCanvas) {
+        mountedCanvas.remove();
+        mountedCanvas = null;
+      }
+      if (canvasRef.current && !canvasRef.current.isConnected) {
+        canvasRef.current = null;
+      }
     };
 
     cleanupCurrent();
@@ -107,11 +117,23 @@ export const VideoLiveStage: React.FC = () => {
       return cleanupCurrent;
     }
 
-    const canvas = canvasRef.current;
-    if (!canvas) return cleanupCurrent;
+    const host = stageHostRef.current;
+    if (!host) return cleanupCurrent;
 
-    canvas.width = previewWidth;
-    canvas.height = previewHeight;
+    const createFreshStageCanvas = (): HTMLCanvasElement => {
+      const c = document.createElement('canvas');
+      c.width = previewWidth;
+      c.height = previewHeight;
+      c.className = 'w-full h-full block object-contain cursor-pointer';
+      c.title = 'Click stage to Play / Pause (Space)';
+      c.setAttribute('data-testid', 'video-live-canvas');
+      host.replaceChildren(c);
+      canvasRef.current = c;
+      mountedCanvas = c;
+      return c;
+    };
+
+    let canvas = createFreshStageCanvas();
 
     const compiled = compileVideoSceneCode(scene.code);
     if (!compiled.ok) {
@@ -172,6 +194,29 @@ export const VideoLiveStage: React.FC = () => {
           },
         };
       } else {
+        try {
+          renderer = new THREE.WebGLRenderer({
+            canvas,
+            antialias: true,
+            alpha: true,
+            premultipliedAlpha: false,
+            powerPreference: 'high-performance',
+            preserveDrawingBuffer: false,
+          });
+        } catch {
+          // Retry once on a fresh canvas with conservative GPU flags if high-performance context fails
+          canvas = createFreshStageCanvas();
+          renderer = new THREE.WebGLRenderer({
+            canvas,
+            antialias: false,
+            alpha: true,
+            premultipliedAlpha: false,
+            powerPreference: 'default',
+            preserveDrawingBuffer: false,
+            failIfMajorPerformanceCaveat: false,
+          });
+        }
+
         handleContextLost = (e: Event) => {
           e.preventDefault();
           setContextLost(true);
@@ -183,14 +228,6 @@ export const VideoLiveStage: React.FC = () => {
         canvas.addEventListener('webglcontextlost', handleContextLost, false);
         canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
 
-        renderer = new THREE.WebGLRenderer({
-          canvas,
-          antialias: true,
-          alpha: true,
-          premultipliedAlpha: false,
-          powerPreference: 'high-performance',
-          preserveDrawingBuffer: false,
-        });
         renderer.setPixelRatio(1);
         renderer.setSize(previewWidth, previewHeight, false);
 
@@ -219,6 +256,7 @@ export const VideoLiveStage: React.FC = () => {
           backdrop: instance.backdrop,
         });
 
+        const boundCanvas = canvas;
         runtimeRef.current = {
           engine: '3d-webgl',
           instance,
@@ -227,10 +265,10 @@ export const VideoLiveStage: React.FC = () => {
           pipeline,
           dispose: () => {
             if (handleContextLost) {
-              canvas.removeEventListener('webglcontextlost', handleContextLost);
+              boundCanvas.removeEventListener('webglcontextlost', handleContextLost);
             }
             if (handleContextRestored) {
-              canvas.removeEventListener('webglcontextrestored', handleContextRestored);
+              boundCanvas.removeEventListener('webglcontextrestored', handleContextRestored);
             }
             try {
               instance.dispose?.();
@@ -245,6 +283,8 @@ export const VideoLiveStage: React.FC = () => {
             tracker.disposeAll();
             try {
               renderer?.dispose();
+              // Explicitly release GPU WebGL context slot immediately so switching 10+ 3D scenes never exhausts Chrome's limit
+              renderer?.forceContextLoss();
             } catch {
               // ignore
             }
@@ -259,6 +299,7 @@ export const VideoLiveStage: React.FC = () => {
       try {
         pipeline?.dispose();
         renderer?.dispose();
+        renderer?.forceContextLoss();
       } catch {
         // ignore
       }
@@ -407,15 +448,13 @@ export const VideoLiveStage: React.FC = () => {
           : { backgroundColor: '#04060A' }
       }
     >
-      {/* Live Canvas Stage (click anywhere on canvas to Play/Pause) */}
+      {/* Live Canvas Stage (mounts a fresh <canvas> per runtime, click anywhere to Play/Pause) */}
       {viewMode === 'live' && (
-        <canvas
-          key={scene?.engine ?? 'none'}
-          ref={canvasRef}
+        <div
+          ref={stageHostRef}
           onClick={handleStageClickToggle}
           title="Click stage to Play / Pause (Space)"
-          data-testid="video-live-canvas"
-          className="w-full h-full block object-contain cursor-pointer"
+          className="w-full h-full cursor-pointer"
         />
       )}
 
@@ -507,13 +546,47 @@ export const VideoLiveStage: React.FC = () => {
       {/* Sandboxed Scene Compile/Runtime Error Overlay */}
       {runtimeError && viewMode === 'live' && !contextLost && (
         <div className="absolute inset-x-4 bottom-4 rounded-md bg-[#241216]/95 border border-[#7F1D1D] px-3.5 py-2.5 text-left shadow-lg">
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-[#FCA5A5]">
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-            <span>Scene Runtime Error (Isolated from SVG Studio)</span>
+          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#FCA5A5]">
+            <span className="inline-flex items-center gap-2">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {/WebGL/i.test(runtimeError)
+                  ? 'Browser WebGL Context Blocked'
+                  : 'Scene Runtime Error (Isolated from SVG Studio)'}
+              </span>
+            </span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {/WebGL/i.test(runtimeError) && artifacts.draftMp4Url && (
+                <button
+                  type="button"
+                  onClick={() => setViewMode('draft')}
+                  className="h-6 px-2 rounded bg-[#162238] hover:bg-[#1E2E4D] border border-[#38BDF8]/50 text-[10.5px] font-medium text-[#7DD3FC] inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Film className="w-3 h-3" />
+                  <span>Open Draft</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setRuntimeError(null);
+                  setReloadNonce((n) => n + 1);
+                }}
+                className="h-6 px-2 rounded bg-[#3B1D24] hover:bg-[#522832] border border-[#991B1B]/60 text-[10.5px] font-medium text-white inline-flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" />
+                <span>Retry</span>
+              </button>
+            </div>
           </div>
           <pre className="mt-1 text-[11px] font-mono text-[#FECACA] whitespace-pre-wrap break-words max-h-24 overflow-y-auto">
             {runtimeError}
           </pre>
+          {/WebGL/i.test(runtimeError) && (
+            <p className="mt-1.5 text-[10.5px] text-[#FDA4AF]">
+              Chrome temporarily blocked WebGL in this window (after a GPU reset/crash or Graphics Acceleration setting change). Close &amp; reopen Chrome completely (all windows), or verify Graphics Acceleration is ON in chrome://settings/system.
+            </p>
+          )}
         </div>
       )}
     </div>

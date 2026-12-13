@@ -1,0 +1,182 @@
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+
+export type StudioDomain = 'svg' | 'video' | 'image';
+
+export interface StudioEndpointConfig {
+  studio: StudioDomain;
+  label: string;
+  mcpUrl: string;
+  healthUrl: string;
+}
+
+export function getDefaultStudioEndpoints(ports?: Partial<Record<StudioDomain, number>>): Record<StudioDomain, StudioEndpointConfig> {
+  const svgPort = ports?.svg ?? Number(process.env.MCP_HTTP_PORT || 4110);
+  const vidPort = ports?.video ?? Number(process.env.VIDEO_MCP_HTTP_PORT || 4120);
+  const imgPort = ports?.image ?? Number(process.env.IMAGE_MCP_HTTP_PORT || 4130);
+  return {
+    svg: {
+      studio: 'svg',
+      label: 'VectorMotion SVG Studio (EPS-10 Vector Illustrations)',
+      mcpUrl: `http://127.0.0.1:${svgPort}/mcp`,
+      healthUrl: `http://127.0.0.1:${svgPort}/health`,
+    },
+    video: {
+      studio: 'video',
+      label: 'VectorMotion Video Studio (4K 3D WebGL & 2D Motion)',
+      mcpUrl: `http://127.0.0.1:${vidPort}/mcp`,
+      healthUrl: `http://127.0.0.1:${vidPort}/health`,
+    },
+    image: {
+      studio: 'image',
+      label: 'VectorMotion Image Studio (6K-10K Stills & Transparent PNG)',
+      mcpUrl: `http://127.0.0.1:${imgPort}/mcp`,
+      healthUrl: `http://127.0.0.1:${imgPort}/health`,
+    },
+  };
+}
+
+export class HubBackendRouter {
+  private hubKey: string;
+  private endpoints: Record<StudioDomain, StudioEndpointConfig>;
+  private uiBaseUrl: string;
+  private activeStudio: StudioDomain | null = null;
+
+  constructor(options: {
+    hubKey: string;
+    ports?: Partial<Record<StudioDomain, number>>;
+    uiBaseUrl?: string;
+  }) {
+    this.hubKey = options.hubKey;
+    this.endpoints = getDefaultStudioEndpoints(options.ports);
+    this.uiBaseUrl = (options.uiBaseUrl ?? process.env.VM_UI_URL ?? 'http://127.0.0.1:3000').replace(/\/+$/, '');
+  }
+
+  getActiveStudio(): StudioDomain | null {
+    return this.activeStudio;
+  }
+
+  setActiveStudio(studio: StudioDomain): void {
+    this.activeStudio = studio;
+  }
+
+  private async withStudioClient<T>(
+    studio: StudioDomain,
+    fn: (client: Client) => Promise<T>
+  ): Promise<T> {
+    const cfg = this.endpoints[studio];
+    const transport = new StreamableHTTPClientTransport(new URL(cfg.mcpUrl), {
+      requestInit: {
+        headers: { 'x-vm-hub-key': this.hubKey },
+      },
+    });
+    const client = new Client({ name: 'vectormotion-hub-proxy', version: '1.0.0' }, { capabilities: {} });
+    await client.connect(transport);
+    try {
+      return await fn(client);
+    } finally {
+      await transport.close().catch(() => {});
+      await client.close().catch(() => {});
+    }
+  }
+
+  async notifyUiSwitch(studio: StudioDomain): Promise<boolean> {
+    try {
+      const res = await fetch(`${this.uiBaseUrl}/api/hub-workspace`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studio }),
+        signal: AbortSignal.timeout(1200),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  async checkAllHealth(): Promise<Record<StudioDomain, { online: boolean; bridgeConnected?: boolean }>> {
+    const checkOne = async (studio: StudioDomain) => {
+      try {
+        const res = await fetch(this.endpoints[studio].healthUrl, { signal: AbortSignal.timeout(1200) });
+        if (!res.ok) return { online: false };
+        const json = (await res.json()) as { ok?: boolean; bridgeConnected?: boolean };
+        return { online: Boolean(json.ok), bridgeConnected: Boolean(json.bridgeConnected) };
+      } catch {
+        return { online: false };
+      }
+    };
+    const [svg, video, image] = await Promise.all([checkOne('svg'), checkOne('video'), checkOne('image')]);
+    return { svg, video, image };
+  }
+
+  async enterStudioCorridor(studio: StudioDomain): Promise<{
+    ok: boolean;
+    studio: StudioDomain;
+    label: string;
+    instructions: string;
+    tools: Array<{ name: string; description: string; params: string[] }>;
+    initialStateText?: string;
+  }> {
+    this.activeStudio = studio;
+    void this.notifyUiSwitch(studio);
+
+    return this.withStudioClient(studio, async (client) => {
+      const instructions = client.getInstructions() || '';
+      const listed = await client.listTools();
+      const tools = (listed.tools ?? []).map((t) => {
+        const props =
+          t.inputSchema && typeof t.inputSchema === 'object' && 'properties' in t.inputSchema
+            ? Object.keys((t.inputSchema as { properties?: Record<string, unknown> }).properties ?? {})
+            : [];
+        return {
+          name: t.name,
+          description: (t.description || '').slice(0, 260),
+          params: props,
+        };
+      });
+
+      const statusTool = studio === 'svg' ? 'list_document_tabs' : studio === 'video' ? 'list_video_tabs' : 'list_image_tabs';
+      let initialStateText: string | undefined;
+      try {
+        const res = await client.callTool({ name: statusTool, arguments: {} });
+        const firstText = Array.isArray(res.content) ? res.content.find((c) => c.type === 'text') : undefined;
+        if (firstText && 'text' in firstText) initialStateText = firstText.text;
+      } catch { /* ignore if bridge not connected yet */ }
+
+      return {
+        ok: true,
+        studio,
+        label: this.endpoints[studio].label,
+        instructions,
+        tools,
+        initialStateText,
+      };
+    });
+  }
+
+  async callStudioTool(
+    studio: StudioDomain,
+    toolName: string,
+    args: Record<string, unknown>
+  ): Promise<{ isError?: boolean; content: Array<{ type: 'text'; text: string }> }> {
+    this.activeStudio = studio;
+    return this.withStudioClient(studio, async (client) => {
+      const result = await client.callTool({ name: toolName, arguments: args });
+      const textItems: Array<{ type: 'text'; text: string }> = [];
+      if (Array.isArray(result.content)) {
+        for (const item of result.content) {
+          if (item && typeof item === 'object' && item.type === 'text' && 'text' in item) {
+            textItems.push({ type: 'text', text: String(item.text) });
+          }
+        }
+      }
+      if (textItems.length === 0) {
+        textItems.push({ type: 'text', text: JSON.stringify(result) });
+      }
+      return {
+        isError: Boolean(result.isError),
+        content: textItems,
+      };
+    });
+  }
+}

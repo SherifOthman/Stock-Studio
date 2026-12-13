@@ -1,0 +1,291 @@
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { z } from 'zod';
+import { HubBackendRouter, type StudioDomain } from './hubClient.js';
+
+export const HUB_MCP_INSTRUCTIONS = `VectorMotion Unified Hub MCP (Single URL Routing All 3 Studios: SVG · Video · Image).
+
+## Corridor Rule (ZERO Confusion, Strict Separation):
+1. **ALWAYS call \`select_studio(studio)\` FIRST** based on the user's intent (or whenever switching from one medium to another):
+   - \`"image"\` -> High-res 6K–10K static stock graphics, ribbed frosted gradients, Transparent PNG optical flares/droplets/shards/paint, black-bg overlays.
+   - \`"video"\` -> 4K seamless looping 3D WebGL & 2D Canvas motion graphics, smoke/flame/gradient loops, VFX overlays, brush wipes.
+   - \`"svg"\` -> Pure 100% opaque EPS-10 vector illustrations & icons for Adobe Illustrator.
+2. \`select_studio\` switches the app UI to that studio tab automatically and returns **ONLY** that studio's instructions, live tabs, and native tool names/params. Strictly obey ONLY the instructions of the active studio corridor — never mix SVG EPS-10 rules into Video/Image or vice versa.
+3. Call any tool inside the active studio via the typed shortcut tools (\`img_*\`, \`vid_*\`, \`svg_*\`), \`studio_call(studio, tool, args)\`, or \`studio_batch(studio, calls)\`. Never guess native tool schemas — call \`get_tool_schema\` if you need exact parameter definitions.`;
+
+export function registerUnifiedHubTools(
+  server: McpServer,
+  router: HubBackendRouter
+): void {
+  const PRIVATE_SINGLE_USER_ANNOTATIONS = {
+    readOnlyHint: true,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  } as const;
+
+  const originalTool = server.tool.bind(server);
+  const registerTool: McpServer['tool'] = ((
+    name: string,
+    description: string,
+    schema: z.ZodRawShape,
+    cb: (args: Record<string, unknown>) => Promise<{ isError?: boolean; content: Array<{ type: 'text'; text: string }> }>
+  ) =>
+    originalTool(
+      name,
+      description,
+      schema,
+      PRIVATE_SINGLE_USER_ANNOTATIONS,
+      cb as never
+    )) as McpServer['tool'];
+
+  const studioEnum = z.enum(['svg', 'video', 'image']);
+
+  registerTool(
+    'select_studio',
+    'MANDATORY CORRIDOR GATE: Enter `"svg"`, `"video"`, or `"image"` studio based on user request. Switches app UI tab automatically and loads ONLY that studio\'s rules, tools, and open tabs so the other studios stay completely out of context.',
+    {
+      studio: studioEnum.describe('Target studio corridor: "image", "video", or "svg".'),
+    },
+    async ({ studio }) => {
+      const target = studio as StudioDomain;
+      try {
+        const res = await router.enterStudioCorridor(target);
+        return {
+          content: [{ type: 'text' as const, text: JSON.stringify(res, null, 2) }],
+        };
+      } catch (err) {
+        return {
+          isError: true,
+          content: [{
+            type: 'text' as const,
+            text: JSON.stringify({
+              ok: false,
+              studio: target,
+              error: `Backend ${target} MCP server offline: ${err instanceof Error ? err.message : String(err)}. Start all 3 servers via Launcher.`,
+            }),
+          }],
+        };
+      }
+    }
+  );
+
+  registerTool(
+    'get_hub_status',
+    'Check online connectivity of SVG (4110), Video (4120), and Image (4130) studios plus the currently selected corridor.',
+    {},
+    async () => {
+      const studios = await router.checkAllHealth();
+      return {
+        content: [{
+          type: 'text' as const,
+          text: JSON.stringify({ ok: true, activeCorridor: router.getActiveStudio(), studios }, null, 2),
+        }],
+      };
+    }
+  );
+
+  registerTool(
+    'get_tool_schema',
+    'Fetch full parameter schema and description for specific native tools inside `"svg"`, `"video"`, or `"image"` (optional `toolNames` filter).',
+    {
+      studio: studioEnum,
+      toolNames: z.array(z.string().min(1).max(80)).max(25).optional(),
+    },
+    async ({ studio, toolNames }) => {
+      const target = studio as StudioDomain;
+      const corridor = await router.enterStudioCorridor(target);
+      const filterSet = Array.isArray(toolNames) ? new Set(toolNames.map(String)) : null;
+      const filtered = filterSet
+        ? corridor.tools.filter((t) => filterSet.has(t.name))
+        : corridor.tools;
+      return {
+        content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, studio: target, tools: filtered }, null, 2) }],
+      };
+    }
+  );
+
+  registerTool(
+    'studio_call',
+    'Execute ANY native tool inside `"svg"`, `"video"`, or `"image"` studio (e.g. `audit_image_scene`, `render_final_video`, `carve_shaded_region`, `boolean_path`, `delete_video_catalog_entry`).',
+    {
+      studio: studioEnum,
+      tool: z.string().min(1).max(80).describe('Exact native tool name returned by select_studio.'),
+      args: z.record(z.unknown()).optional().describe('JSON arguments object for the native tool.'),
+    },
+    async ({ studio, tool, args }) => {
+      return router.callStudioTool(
+        studio as StudioDomain,
+        String(tool),
+        (args && typeof args === 'object' ? args : {}) as Record<string, unknown>
+      );
+    }
+  );
+
+  registerTool(
+    'studio_batch',
+    'Execute a sequence of native tool calls inside ONE target studio in a single turn.',
+    {
+      studio: studioEnum,
+      calls: z
+        .array(
+          z.object({
+            tool: z.string().min(1).max(80),
+            args: z.record(z.unknown()).optional(),
+          })
+        )
+        .min(1)
+        .max(20),
+    },
+    async ({ studio, calls }) => {
+      const target = studio as StudioDomain;
+      const list = calls as Array<{ tool: string; args?: Record<string, unknown> }>;
+      const results: Array<{ index: number; tool: string; isError?: boolean; output: string }> = [];
+      for (let i = 0; i < list.length; i++) {
+        const step = list[i];
+        const res = await router.callStudioTool(target, step.tool, step.args ?? {});
+        results.push({
+          index: i,
+          tool: step.tool,
+          isError: res.isError,
+          output: res.content.map((c) => c.text).join('\n'),
+        });
+      }
+      return {
+        content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, studio: target, results }, null, 2) }],
+      };
+    }
+  );
+
+  // --- Image Fast-Path Shortcuts (routes cleanly to port 4130) ---
+  registerTool(
+    'img_create_or_update',
+    '[Image Studio] Upload/update 2D Canvas or 3D WebGL image scene code + auto settings + audit.',
+    {
+      tabId: z.string().optional(),
+      sceneId: z.string().optional(),
+      title: z.string().min(1).max(120),
+      engine: z.enum(['3d-webgl', '2d-canvas']),
+      code: z.string().min(10).max(250_000),
+      description: z.string().optional(),
+      niche: z.string().optional(),
+      tags: z.array(z.string()).optional(),
+      settings: z.record(z.unknown()).optional(),
+      runAudit: z.boolean().optional(),
+    },
+    async (args) => router.callStudioTool('image', 'create_or_update_image_scene', args)
+  );
+
+  registerTool(
+    'img_request_inspection',
+    '[Image Studio] Capture up to 10 full overview + zoomed close-up inspection JPEGs into drafts/.',
+    {
+      tabId: z.string().optional(),
+      clearFolder: z.boolean().optional(),
+      phases: z.array(z.number()).max(4).optional(),
+      shots: z.array(z.record(z.unknown())).max(10).optional(),
+    },
+    async (args) => router.callStudioTool('image', 'request_image_inspection', args)
+  );
+
+  registerTool(
+    'img_set_status',
+    '[Image Studio] Mark an approved image tab `"ready"` for 6K-10K export.',
+    { status: z.enum(['in_progress', 'ready']), tabId: z.string().optional() },
+    async (args) => router.callStudioTool('image', 'set_image_tab_status', args)
+  );
+
+  registerTool(
+    'img_list_catalog',
+    '[Image Studio] List saved Image Studio catalog entries.',
+    { query: z.string().optional(), engine: z.enum(['3d-webgl', '2d-canvas']).optional(), limit: z.number().optional() },
+    async (args) => router.callStudioTool('image', 'list_image_catalog', args)
+  );
+
+  // --- Video Fast-Path Shortcuts (routes cleanly to port 4120) ---
+  registerTool(
+    'vid_create_or_update',
+    '[Video Studio] Upload/update 3D WebGL or 2D Canvas video scene code + settings + audit.',
+    {
+      tabId: z.string().optional(),
+      sceneId: z.string().optional(),
+      title: z.string().min(1).max(120),
+      engine: z.enum(['3d-webgl', '2d-canvas']),
+      code: z.string().min(10).max(250_000),
+      description: z.string().optional(),
+      niche: z.string().optional(),
+      tags: z.array(z.string()).optional(),
+      settings: z.record(z.unknown()).optional(),
+      runAudit: z.boolean().optional(),
+    },
+    async (args) => router.callStudioTool('video', 'create_or_update_scene', args)
+  );
+
+  registerTool(
+    'vid_request_inspection',
+    '[Video Studio] Render 480p @ 24fps draft MP4 + 3x3 contact sheet + optional keyframes (<= 10 files).',
+    {
+      tabId: z.string().optional(),
+      clearFolder: z.boolean().optional(),
+      draftResolution: z.enum(['360p', '480p']).optional(),
+      extraKeyframeIndices: z.array(z.number()).optional(),
+    },
+    async (args) => router.callStudioTool('video', 'request_video_inspection', args)
+  );
+
+  registerTool(
+    'vid_set_status',
+    '[Video Studio] Mark an approved video tab `"ready"` for 4K export.',
+    { status: z.enum(['in_progress', 'ready']), tabId: z.string().optional() },
+    async (args) => router.callStudioTool('video', 'set_video_tab_status', args)
+  );
+
+  registerTool(
+    'vid_list_catalog',
+    '[Video Studio] List saved Video Studio catalog entries.',
+    { query: z.string().optional(), engine: z.enum(['3d-webgl', '2d-canvas']).optional(), limit: z.number().optional() },
+    async (args) => router.callStudioTool('video', 'list_video_catalog', args)
+  );
+
+  // --- SVG Fast-Path Shortcuts (routes cleanly to port 4110) ---
+  registerTool(
+    'svg_create_tab',
+    '[SVG Studio] Create a new EPS-10 SVG document tab.',
+    { name: z.string().optional(), width: z.number().optional(), height: z.number().optional(), backgroundColor: z.string().optional() },
+    async (args) => router.callStudioTool('svg', 'create_document_tab', args)
+  );
+
+  registerTool(
+    'svg_batch_upsert_layers',
+    '[SVG Studio] Insert or update multiple SVG vector layers & <defs> cleanly in chunks.',
+    { tabId: z.string().optional(), defsSvg: z.string().optional(), layers: z.array(z.record(z.unknown())).min(1).max(30) },
+    async (args) => router.callStudioTool('svg', 'batch_upsert_layers', args)
+  );
+
+  registerTool(
+    'svg_run_audits',
+    '[SVG Studio] Run EPS-10 stock audit + seam precision audit on the active SVG document.',
+    { tabId: z.string().optional() },
+    async (args) => {
+      const stock = await router.callStudioTool('svg', 'run_stock_audit', args);
+      const seams = await router.callStudioTool('svg', 'audit_seams', args);
+      return {
+        isError: stock.isError || seams.isError,
+        content: [
+          { type: 'text' as const, text: `STOCK AUDIT:\n${stock.content.map((c) => c.text).join('\n')}\n\nSEAM AUDIT:\n${seams.content.map((c) => c.text).join('\n')}` },
+        ],
+      };
+    }
+  );
+
+  registerTool(
+    'svg_request_inspection',
+    '[SVG Studio] Capture up to 10 labeled full & close-up inspection JPEGs for SVG review.',
+    {
+      tabId: z.string().optional(),
+      clearFolder: z.boolean().optional(),
+      showRulers: z.boolean().optional(),
+      shots: z.array(z.record(z.unknown())).max(10),
+    },
+    async (args) => router.callStudioTool('svg', 'request_visual_inspection', args)
+  );
+}

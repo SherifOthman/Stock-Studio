@@ -31,6 +31,7 @@ import {
   assertPathInsideDir,
   ensureVideoOutputDirs,
   openVideoOutputFolderInOS,
+  scheduleWindowsShotsReady,
 } from './outputPaths.js';
 import type {
   VideoAuditState,
@@ -336,19 +337,23 @@ async function encodeRgbaBufferToJpg(
   });
 }
 
-async function launchHeadlessBrowser(): Promise<Browser> {
+async function launchHeadlessBrowser(engine: '2d-canvas' | '3d-webgl' = '3d-webgl'): Promise<Browser> {
   const perfFlags = [
-    '--enable-webgl',
-    '--ignore-gpu-blocklist',
     '--disable-background-timer-throttling',
     '--disable-renderer-backgrounding',
     '--disable-backgrounding-occluded-windows',
     '--disable-ipc-flooding-protection',
   ];
   const args =
-    process.platform === 'win32'
-      ? ['--use-gl=angle', '--use-angle=d3d11', '--disable-gpu-sandbox', ...perfFlags]
-      : ['--no-sandbox', ...perfFlags];
+    engine === '2d-canvas'
+      ? [
+          ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
+          '--disable-gpu',
+          ...perfFlags,
+        ]
+      : process.platform === 'win32'
+        ? ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=d3d11', '--disable-gpu-vsync', '--disable-gpu-sandbox', ...perfFlags]
+        : ['--enable-webgl', '--ignore-gpu-blocklist', '--no-sandbox', ...perfFlags];
 
   const channels: Array<'chrome' | 'msedge' | undefined> =
     process.platform === 'win32' ? ['chrome', 'msedge', undefined] : ['chrome', undefined];
@@ -1207,7 +1212,7 @@ export class VideoRenderPipeline {
         });
       });
 
-      browser = await launchHeadlessBrowser();
+      browser = await launchHeadlessBrowser(scene.engine);
       const context = await browser.newContext({
         viewport: { width, height },
         deviceScaleFactor: 1,
@@ -1577,7 +1582,7 @@ export class VideoRenderPipeline {
 
     let browser: Browser | null = null;
     try {
-      browser = await launchHeadlessBrowser();
+      browser = await launchHeadlessBrowser(scene.engine);
       const context = await browser.newContext({
         viewport: { width: AUDIT_WIDTH, height: AUDIT_HEIGHT },
         deviceScaleFactor: 1,
@@ -1893,7 +1898,7 @@ export class VideoRenderPipeline {
         const stillH = settings.aspectRatio === '9:16' ? INSPECTION_STILL_WIDTH : INSPECTION_STILL_HEIGHT;
         let browser: Browser | null = null;
         try {
-          browser = await launchHeadlessBrowser();
+          browser = await launchHeadlessBrowser(scene.engine);
           const context = await browser.newContext({
             viewport: { width: stillW, height: stillH },
             deviceScaleFactor: 1,
@@ -2087,6 +2092,11 @@ export class VideoRenderPipeline {
         folderPath: dirs.draftsDir,
         files: files.map((f) => f.filename),
       });
+      scheduleWindowsShotsReady(
+        'VectorMotion Video — Shots Ready',
+        files.length,
+        'file'
+      );
     }
 
     const totalSizeKb = Math.round(files.reduce((sum, f) => sum + f.fileSizeKb, 0) * 10) / 10;

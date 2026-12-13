@@ -42,6 +42,7 @@ import {
   DropdownMenuTrigger,
 } from '../../components/ui/shadcn/dropdown-menu';
 import { StudioInput } from '../../components/ui/StudioControls';
+import { UnifiedBackupFooter } from '../../components/ui/UnifiedBackupFooter';
 import { extractLayers } from '../../core/document/svgEngine';
 import { exportCleanSvg, sanitizeExportBaseName } from '../../core/export/exportCleanSvg';
 import { GalleryDiskBackupStatus, projectGallery } from '../../core/storage/projectGallery';
@@ -526,29 +527,20 @@ export const ProjectGalleryModal: React.FC = () => {
               </div>
             )}
 
-            {/* Footer info + Disk Auto-Backup Status */}
+            {/* Footer info + Unified Multi-Studio Disk & Drive Backup */}
             <div className="pt-2 border-t border-[#1F2636] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7D89A6] shrink-0">
               <span>
-                {galleryProjects.length} saved project{galleryProjects.length === 1 ? '' : 's'} in
+                {galleryProjects.length} saved SVG project{galleryProjects.length === 1 ? '' : 's'} in
                 local IndexedDB
               </span>
-              <div className="flex items-center gap-2.5">
-                <span className="truncate max-w-[420px]">
-                  {backupStatus?.ok && backupStatus.savedAt
-                    ? `Auto-backup: ${backupStatus.driveSynced ? 'D: (latest/) + Drive' : 'D:\\VectorMotion-Backups\\latest'} · ${formatRelativeTime(Date.parse(backupStatus.savedAt))}`
-                    : 'Auto-backup: D:\\VectorMotion-Backups\\latest (max 5 local history)'}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  disabled={isSyncingBackup}
-                  onClick={() => void handleSyncBackupNow()}
-                  className="h-6 px-2 text-[10px] text-[#93C5FD] hover:text-white"
-                >
-                  <RefreshCw className={`w-3 h-3 ${isSyncingBackup ? 'animate-spin' : ''}`} />
-                  Sync Now
-                </Button>
-              </div>
+              <span className="text-[10.5px] text-[#64748B]">
+                {backupStatus?.ok && backupStatus.savedAt
+                  ? `Last SVG sync: ${formatRelativeTime(Date.parse(backupStatus.savedAt))}`
+                  : ''}
+              </span>
+            </div>
+            <div className="-mx-6 -mb-6 mt-1">
+              <UnifiedBackupFooter onSynced={(msg) => showToast(msg)} />
             </div>
           </div>
         </DialogContent>

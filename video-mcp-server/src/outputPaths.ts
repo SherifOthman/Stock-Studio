@@ -290,3 +290,110 @@ export async function openVideoOutputFolderInOS(
     };
   }
 }
+
+const WINDOWS_NOTIFY_PS_SCRIPT = `
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+[System.Media.SystemSounds]::Asterisk.Play()
+$notify = New-Object System.Windows.Forms.NotifyIcon
+$notify.Icon = [System.Drawing.SystemIcons]::Information
+$notify.BalloonTipTitle = $env:VM_NOTIFY_TITLE
+$notify.BalloonTipText = $env:VM_NOTIFY_BODY
+$notify.Visible = $true
+$notify.ShowBalloonTip(5500)
+Start-Sleep -Milliseconds 6000
+$notify.Dispose()
+`.trim();
+
+const WINDOWS_NOTIFY_PS_ENCODED = Buffer.from(WINDOWS_NOTIFY_PS_SCRIPT, 'utf16le').toString('base64');
+
+let pendingVideoShotsTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingVideoShotsCount = 0;
+let pendingVideoShotsTitle = 'VectorMotion Video — Shots Ready';
+
+/**
+ * Cancels any pending batch notification timer when the AI starts a new Video MCP tool call,
+ * preventing premature chimes while the AI is still capturing multiple tabs.
+ */
+export function cancelPendingWindowsShotsAlert(): void {
+  if (pendingVideoShotsTimer !== null) {
+    clearTimeout(pendingVideoShotsTimer);
+    pendingVideoShotsTimer = null;
+  }
+}
+
+/**
+ * Debounces shot-ready Windows alerts across multi-tab tool bursts so ONE single chime
+ * and notification fire only after the AI stops calling tools (`delayMs` of quiet).
+ */
+export function scheduleWindowsShotsReady(
+  title: string,
+  count: number,
+  unitLabel: 'shot' | 'file' = 'file',
+  delayMs = 6000
+): void {
+  if (count <= 0) return;
+  cancelPendingWindowsShotsAlert();
+  pendingVideoShotsTitle = title;
+  pendingVideoShotsCount += count;
+
+  pendingVideoShotsTimer = setTimeout(() => {
+    pendingVideoShotsTimer = null;
+    const total = pendingVideoShotsCount;
+    pendingVideoShotsCount = 0;
+    if (total > 0) {
+      notifyWindowsShotsReady(
+        pendingVideoShotsTitle,
+        `AI finished preparing ${total} inspection ${unitLabel}${total === 1 ? '' : 's'} and is waiting for you.`
+      );
+    }
+  }, delayMs);
+  if (typeof pendingVideoShotsTimer.unref === 'function') {
+    pendingVideoShotsTimer.unref();
+  }
+}
+
+/**
+ * Plays a native Windows chime and shows a desktop notification when Video inspection files are ready.
+ * Fire-and-forget so it adds 0ms latency and is skipped automatically inside automated test runners.
+ */
+export function notifyWindowsShotsReady(title: string, message: string): void {
+  if (
+    process.platform !== 'win32' ||
+    process.env.NODE_TEST_CONTEXT ||
+    process.env.VITEST ||
+    process.env.VM_DISABLE_OS_ALERTS === '1'
+  ) {
+    return;
+  }
+  try {
+    const child = spawn(
+      'powershell.exe',
+      [
+        '-NoProfile',
+        '-STA',
+        '-WindowStyle',
+        'Hidden',
+        '-EncodedCommand',
+        WINDOWS_NOTIFY_PS_ENCODED,
+      ],
+      {
+        detached: true,
+        stdio: 'ignore',
+        shell: false,
+        windowsHide: true,
+        env: {
+          ...process.env,
+          VM_NOTIFY_TITLE: title,
+          VM_NOTIFY_BODY: message,
+        },
+      }
+    );
+    child.on('error', () => {
+      // Ignore if PowerShell cannot launch
+    });
+    child.unref();
+  } catch {
+    // Non-fatal
+  }
+}

@@ -1,4 +1,4 @@
-export type StudioWorkspaceMode = 'svg' | 'video';
+export type StudioWorkspaceMode = 'svg' | 'video' | 'image';
 
 export type VideoEngineMode = '3d-webgl' | '2d-canvas';
 export type VideoResolutionPreset = '1080p' | '4k';

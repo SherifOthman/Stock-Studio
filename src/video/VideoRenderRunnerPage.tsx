@@ -142,6 +142,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
       st.tracker.disposeAll();
       try {
         st.renderer?.dispose();
+        st.renderer?.forceContextLoss();
       } catch {
         // ignore
       }
@@ -224,7 +225,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
 
         const renderer = new THREE.WebGLRenderer({
           canvas: freshCanvas,
-          antialias: true,
+          antialias: cfg.width <= 1920,
           alpha: true,
           premultipliedAlpha: false,
           powerPreference: 'high-performance',
@@ -442,6 +443,11 @@ export const VideoRenderRunnerPage: React.FC = () => {
               gl2.readPixels(0, 0, config.width, config.height, gl2.RGBA, gl2.UNSIGNED_BYTE, 0);
               gl2.bindBuffer(gl2.PIXEL_PACK_BUFFER, null);
 
+              if (config.width > 1920) {
+                // Brief WDDM scheduler yield at 4K prevents Windows TDR black-flash GPU resets on integrated GPUs
+                await new Promise<void>((r) => window.setTimeout(r, 4));
+              }
+
               if (pendingSlot !== null) {
                 if (inflightAck) {
                   await inflightAck;
@@ -468,6 +474,9 @@ export const VideoRenderRunnerPage: React.FC = () => {
               gl2.bindBuffer(gl2.PIXEL_PACK_BUFFER, null);
               await sendBinaryAndAwaitAck(st.readbackBuf);
               framesSent++;
+              if (config.width > 1920) {
+                await new Promise<void>((r) => window.setTimeout(r, 4));
+              }
             }
           } else {
             const gl = st.renderer.getContext();
@@ -496,6 +505,9 @@ export const VideoRenderRunnerPage: React.FC = () => {
               );
               await sendBinaryAndAwaitAck(st.readbackBuf);
               framesSent++;
+              if (config.width > 1920) {
+                await new Promise<void>((r) => window.setTimeout(r, 4));
+              }
             }
           }
         }

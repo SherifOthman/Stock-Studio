@@ -1,6 +1,7 @@
 import { FolderOpen, Images, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { StudioTooltipProvider } from './components/ui/Primitives';
+import { UnifiedBackupDialog } from './components/ui/UnifiedBackupDialog';
 import { ENABLE_MOTION_STUDIO } from './core/config/features';
 import { CanvasStage } from './features/canvas/CanvasStage';
 import { LayerContextMenu } from './features/contextMenu/LayerContextMenu';
@@ -12,6 +13,8 @@ import { RightInspector } from './features/inspector/RightInspector';
 import { DocumentTabsBar } from './features/tabs/DocumentTabsBar';
 import { MotionTimeline } from './features/timeline/MotionTimeline';
 import { useStudioStore } from './store/useStudioStore';
+import { ImageRenderRunnerPage } from './image/ImageRenderRunnerPage';
+import { ImageStudioWorkspace } from './image/ImageStudioWorkspace';
 import { useWorkspaceStore } from './video/useWorkspaceStore';
 import { VideoRenderRunnerPage } from './video/VideoRenderRunnerPage';
 import { VideoStudioWorkspace } from './video/VideoStudioWorkspace';
@@ -44,6 +47,9 @@ export default function App() {
   const isRenderRunner =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('renderRunner') === '1';
+  const isImageRenderRunner =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('renderImageRunner') === '1';
   const activeWorkspace = useWorkspaceStore((s) => s.activeWorkspace);
   const initialize = useStudioStore((s) => s.initialize);
   const mode = useStudioStore((s) => s.mode);
@@ -56,9 +62,29 @@ export default function App() {
   const redo = useStudioStore((s) => s.redo);
 
   useEffect(() => {
-    if (isRenderRunner) return;
+    if (isRenderRunner || isImageRenderRunner) return;
     void initialize();
-  }, [initialize, isRenderRunner]);
+  }, [initialize, isRenderRunner, isImageRenderRunner]);
+
+  // Listen to Unified Hub corridor switches (`select_studio`) when running under Vite dev server
+  useEffect(() => {
+    if (isRenderRunner || isImageRenderRunner || typeof EventSource === 'undefined') return;
+    let es: EventSource | null = null;
+    try {
+      es = new EventSource('/api/hub-workspace/stream');
+      es.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(String(ev.data)) as { studio?: string };
+          if (msg.studio === 'svg' || msg.studio === 'video' || msg.studio === 'image') {
+            useWorkspaceStore.getState().setActiveWorkspace(msg.studio);
+          }
+        } catch { /* ignore */ }
+      };
+    } catch { /* ignore */ }
+    return () => {
+      try { es?.close(); } catch { /* ignore */ }
+    };
+  }, [isRenderRunner, isImageRenderRunner]);
 
   // Lightweight navigation guard ONLY while an active MCP edit is running
   useEffect(() => {
@@ -205,10 +231,24 @@ export default function App() {
     return <VideoRenderRunnerPage />;
   }
 
+  if (isImageRenderRunner) {
+    return <ImageRenderRunnerPage />;
+  }
+
   if (activeWorkspace === 'video') {
     return (
       <StudioTooltipProvider>
         <VideoStudioWorkspace />
+        <UnifiedBackupDialog />
+      </StudioTooltipProvider>
+    );
+  }
+
+  if (activeWorkspace === 'image') {
+    return (
+      <StudioTooltipProvider>
+        <ImageStudioWorkspace />
+        <UnifiedBackupDialog />
       </StudioTooltipProvider>
     );
   }
@@ -272,6 +312,7 @@ export default function App() {
         <ProjectGalleryModal />
         <ExportDialog />
         <LayerContextMenu />
+        <UnifiedBackupDialog />
       </div>
     </StudioTooltipProvider>
   );

@@ -1,6 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BookOpen,
+  CheckCircle2,
   Download,
   Film,
   FolderOpen,
@@ -8,14 +9,19 @@ import {
   RefreshCw,
   Search,
   Trash2,
-  Upload,
   X,
 } from 'lucide-react';
 import { Button } from '../components/ui/shadcn/button';
+import { UnifiedBackupFooter } from '../components/ui/UnifiedBackupFooter';
+import { useWorkspaceStore } from './useWorkspaceStore';
 import { useVideoStudioStore } from './useVideoStudioStore';
 
 function formatReadableTitle(raw: string): string {
   return raw.replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function isEntryExported(entry: { status?: string; exportFilename?: string }): boolean {
+  return entry.status === 'exported' || Boolean(entry.exportFilename);
 }
 
 /**
@@ -36,18 +42,20 @@ export const VideoCatalogModal: React.FC = () => {
   const fetchCatalog = useVideoStudioStore((s) => s.fetchCatalog);
   const loadCatalogScene = useVideoStudioStore((s) => s.loadCatalogScene);
   const deleteCatalogEntry = useVideoStudioStore((s) => s.deleteCatalogEntry);
-  const exportCatalogBackup = useVideoStudioStore((s) => s.exportCatalogBackup);
-  const importCatalogBackup = useVideoStudioStore((s) => s.importCatalogBackup);
   const openOutputFolder = useVideoStudioStore((s) => s.openOutputFolder);
+  const showToast = useVideoStudioStore((s) => s.showToast);
 
   const [query, setQuery] = useState('');
   const [engineFilter, setEngineFilter] = useState<'all' | '3d-webgl' | '2d-canvas'>('all');
-  const importInputRef = useRef<HTMLInputElement | null>(null);
+  const [exportFilter, setExportFilter] = useState<'all' | 'exported' | 'not-exported'>('all');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return catalogEntries.filter((entry) => {
       if (engineFilter !== 'all' && entry.engine !== engineFilter) return false;
+      const exported = isEntryExported(entry);
+      if (exportFilter === 'exported' && !exported) return false;
+      if (exportFilter === 'not-exported' && exported) return false;
       if (!q) return true;
       const haystack = [
         formatReadableTitle(entry.title),
@@ -59,7 +67,7 @@ export const VideoCatalogModal: React.FC = () => {
         .toLowerCase();
       return haystack.includes(q);
     });
-  }, [catalogEntries, query, engineFilter]);
+  }, [catalogEntries, query, engineFilter, exportFilter]);
 
   if (!catalogOpen) return null;
 
@@ -88,35 +96,17 @@ export const VideoCatalogModal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <input
-              ref={importInputRef}
-              type="file"
-              accept=".json,application/json"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                if (file) void importCatalogBackup(file);
+            <Button
+              variant="secondary"
+              size="xs"
+              onClick={() => {
+                setCatalogOpen(false);
+                useWorkspaceStore.getState().setBackupDialogOpen(true);
               }}
-            />
-            <Button
-              variant="secondary"
-              size="xs"
-              onClick={() => importInputRef.current?.click()}
-              title="Import Saved Videos JSON Backup"
+              title="Open Unified 1-File / Folder Backup Manager (All 3 Studios)"
             >
-              <Upload className="w-3.5 h-3.5 text-[#38BDF8]" />
-              <span>Import</span>
-            </Button>
-            <Button
-              variant="secondary"
-              size="xs"
-              disabled={catalogEntries.length === 0}
-              onClick={() => void exportCatalogBackup()}
-              title="Export Saved Videos JSON Backup"
-            >
-              <Download className="w-3.5 h-3.5 text-[#34D399]" />
-              <span>Export JSON</span>
+              <Download className="w-3.5 h-3.5 text-[#38BDF8]" />
+              <span>Backup (All 3)</span>
             </Button>
             <Button
               variant="ghost"
@@ -173,6 +163,28 @@ export const VideoCatalogModal: React.FC = () => {
                 onClick={() => setEngineFilter(opt.id)}
                 className={`h-6 px-2.5 rounded text-[11px] font-medium cursor-pointer transition-colors ${
                   engineFilter === opt.id
+                    ? 'bg-[#1D283E] text-white'
+                    : 'text-[#8B97B4] hover:text-[#E6ECF8]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <div className="inline-flex items-center p-0.5 rounded-md bg-[#090C12] border border-[#1E2638] shrink-0">
+            {(
+              [
+                { id: 'all', label: 'All' },
+                { id: 'exported', label: 'Exported' },
+                { id: 'not-exported', label: 'Not Exported' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setExportFilter(opt.id)}
+                className={`h-6 px-2.5 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                  exportFilter === opt.id
                     ? 'bg-[#1D283E] text-white'
                     : 'text-[#8B97B4] hover:text-[#E6ECF8]'
                 }`}
@@ -247,12 +259,16 @@ export const VideoCatalogModal: React.FC = () => {
                       </div>
 
                       <div className="absolute top-2 right-2">
-                        <span
-                          className={`w-2 h-2 rounded-full inline-block ${
-                            entry.status === 'draft' ? 'bg-[#60A5FA]' : 'bg-[#34D399]'
-                          }`}
-                          title={entry.status === 'draft' ? 'Saved' : 'Exported'}
-                        />
+                        {isEntryExported(entry) ? (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#0A291E]/90 border border-[#34D399]/75 text-[10px] font-medium text-[#34D399]">
+                            <CheckCircle2 className="w-3 h-3" />
+                            Exported
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-black/75 border border-[#475569]/60 text-[10px] font-medium text-[#CBD5E1]">
+                            Not Exported
+                          </span>
+                        )}
                       </div>
                     </button>
 
@@ -294,6 +310,8 @@ export const VideoCatalogModal: React.FC = () => {
             </div>
           )}
         </div>
+
+        <UnifiedBackupFooter onSynced={(msg) => showToast(msg)} />
       </div>
     </div>
   );

@@ -27,7 +27,11 @@ export type ShaderBackdropPreset =
   | 'caustics'
   | 'quantum-waves'
   | 'frosted-glass'
-  | 'bokeh';
+  | 'bokeh'
+  | 'ribbed-glass'
+  | 'smoke-curl'
+  | 'flame-ethereal'
+  | 'holographic-ribbon';
 
 export type ProceduralTextureKind =
   | 'micro-grain'

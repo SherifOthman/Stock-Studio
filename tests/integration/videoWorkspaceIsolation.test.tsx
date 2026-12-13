@@ -6,6 +6,7 @@ import { createRoot, Root } from 'react-dom/client';
 import App from '../../src/App';
 import { defaultBridgeAdapter } from '../../src/adapters/bridgeAdapter';
 import { useStudioStore } from '../../src/store/useStudioStore';
+import { useImageStudioStore } from '../../src/image/useImageStudioStore';
 import { useWorkspaceStore } from '../../src/video/useWorkspaceStore';
 import { useVideoStudioStore } from '../../src/video/useVideoStudioStore';
 
@@ -110,11 +111,30 @@ test('Workspace Isolation: defaults to SVG Studio, keeps Gallery strictly SVG-on
     });
     assert.equal(useVideoStudioStore.getState().settings.format, 'mov-prores4444');
 
+    // Click "Image Studio" tab to verify 3-way isolation & transparent PNG lock
+    const imageTabBtn = container.querySelector(
+      '[aria-label="Workspace Switcher"] button[role="tab"]:nth-of-type(3)'
+    ) as HTMLButtonElement | null;
+    assert.ok(imageTabBtn, 'Image Studio tab button must be rendered in WorkspaceModeSwitch');
+    act(() => {
+      imageTabBtn.click();
+    });
+
+    assert.equal(useWorkspaceStore.getState().activeWorkspace, 'image');
+    assert.ok(
+      container.querySelector('[data-testid="image-studio-workspace"]'),
+      'Image Studio workspace must mount when activeWorkspace === "image"'
+    );
+    act(() => {
+      useImageStudioStore.getState().updateSettings({ backgroundMode: 'transparent' });
+    });
+    assert.equal(useImageStudioStore.getState().settings.format, 'png');
+
     // Click "SVG Studio" tab to return to SVG Studio
     const svgTabBtn = container.querySelector(
       '[aria-label="Workspace Switcher"] button[role="tab"]:nth-of-type(1)'
     ) as HTMLButtonElement | null;
-    assert.ok(svgTabBtn, 'SVG Studio tab button must be rendered in VideoStudioHeader');
+    assert.ok(svgTabBtn, 'SVG Studio tab button must be rendered in ImageStudioHeader');
     act(() => {
       svgTabBtn.click();
     });
@@ -123,7 +143,7 @@ test('Workspace Isolation: defaults to SVG Studio, keeps Gallery strictly SVG-on
 
     // 5. Verify runtime resources were released, playback paused, scene code preserved, and SVG tabs untouched
     assert.equal(useWorkspaceStore.getState().activeWorkspace, 'svg');
-    assert.equal(disposerCalls, 1, 'Switching from Video Studio to SVG Studio must invoke GPU/runtime disposer');
+    assert.equal(disposerCalls, 1, 'Switching away from Video Studio must invoke GPU/runtime disposer');
     assert.equal(useVideoStudioStore.getState().playing, false, 'Playback must pause on workspace exit');
     assert.equal(
       useVideoStudioStore.getState().scene?.code,

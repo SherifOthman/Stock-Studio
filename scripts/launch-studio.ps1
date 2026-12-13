@@ -1,5 +1,5 @@
 param(
-  [ValidateSet('', 'svg', 'video', 'both')]
+  [ValidateSet('', 'hub', 'svg', 'video', 'image', 'both', 'all')]
   [string]$Mode = ''
 )
 
@@ -16,32 +16,44 @@ if (-not $Mode) {
   Write-Host '  VectorMotion Studio Launcher - Select Active MCP Mode' -ForegroundColor Cyan
   Write-Host '======================================================================' -ForegroundColor Cyan
   Write-Host ''
-  Write-Host '  [1] SVG Studio           (Port 4110 - VectorMotion SVG MCP)  [default]' -ForegroundColor White
-  Write-Host '  [2] Video Studio         (Port 4120 - vectormotion-video MCP)' -ForegroundColor White
-  Write-Host '  [3] Both SVG + Video     (Ports 4110 & 4120)' -ForegroundColor White
+  Write-Host '  [1] Unified Hub (1 URL -> All 3: SVG + Video + Image) [RECOMMENDED]' -ForegroundColor Green
+  Write-Host '  [2] SVG Studio Only      (Port 4110 - VectorMotion SVG MCP)' -ForegroundColor White
+  Write-Host '  [3] Video Studio Only    (Port 4120 - vectormotion-video MCP)' -ForegroundColor White
+  Write-Host '  [4] Image Studio Only    (Port 4130 - vectormotion-image MCP)' -ForegroundColor White
+  Write-Host '  [5] All 3 Separate URLs  (Ports 4110, 4120 & 4130)' -ForegroundColor White
   Write-Host ''
-  $choice = (Read-Host 'Select mode [1/2/3]').Trim().ToLowerInvariant()
+  $choice = (Read-Host 'Select mode [1/2/3/4/5]').Trim().ToLowerInvariant()
   switch ($choice) {
-    ''      { $Mode = 'svg' }
-    '1'     { $Mode = 'svg' }
+    ''      { $Mode = 'hub' }
+    '1'     { $Mode = 'hub' }
+    'hub'   { $Mode = 'hub' }
+    '2'     { $Mode = 'svg' }
     'svg'   { $Mode = 'svg' }
-    '2'     { $Mode = 'video' }
+    '3'     { $Mode = 'video' }
     'video' { $Mode = 'video' }
-    '3'     { $Mode = 'both' }
-    'both'  { $Mode = 'both' }
+    '4'     { $Mode = 'image' }
+    'image' { $Mode = 'image' }
+    '5'     { $Mode = 'all' }
+    'all'   { $Mode = 'all' }
+    'both'  { $Mode = 'all' }
     default {
-      Write-Host "[WARN] Unrecognized choice '$choice' - defaulting to SVG Studio." -ForegroundColor Yellow
-      $Mode = 'svg'
+      Write-Host "[WARN] Unrecognized choice '$choice' - defaulting to Unified Hub." -ForegroundColor Yellow
+      $Mode = 'hub'
     }
   }
 }
 
-$RunSvg   = ($Mode -eq 'svg' -or $Mode -eq 'both')
-$RunVideo = ($Mode -eq 'video' -or $Mode -eq 'both')
+$RunHub   = ($Mode -eq 'hub')
+$RunSvg   = ($Mode -eq 'hub' -or $Mode -eq 'svg'   -or $Mode -eq 'both' -or $Mode -eq 'all')
+$RunVideo = ($Mode -eq 'hub' -or $Mode -eq 'video' -or $Mode -eq 'both' -or $Mode -eq 'all')
+$RunImage = ($Mode -eq 'hub' -or $Mode -eq 'image' -or $Mode -eq 'all')
 $ModeLabel = switch ($Mode) {
+  'hub'   { 'Unified Studio Hub (1 URL -> SVG + Video + Image, Port 4100)' }
   'svg'   { 'SVG Studio (Port 4110)' }
   'video' { 'Video Studio (Port 4120)' }
-  'both'  { 'Both SVG + Video (Ports 4110 & 4120)' }
+  'image' { 'Image Studio (Port 4130)' }
+  'both'  { 'SVG + Video (Ports 4110 & 4120)' }
+  'all'   { 'All 3 Studios Separate (Ports 4110, 4120 & 4130)' }
 }
 
 function Read-EnvMap {
@@ -73,20 +85,14 @@ function Normalize-Domain {
 # Read tunnel domains from active server env files (with clean cross-fallback)
 $SvgEnvMap   = Read-EnvMap (Join-Path $RepoRoot 'mcp-server\.env')
 $VideoEnvMap = Read-EnvMap (Join-Path $RepoRoot 'video-mcp-server\.env')
+$ImageEnvMap = Read-EnvMap (Join-Path $RepoRoot 'image-mcp-server\.env')
 
-$TailscaleDomain = ''
-$NgrokDomain     = ''
-if ($RunVideo -and -not $RunSvg) {
-  $TailscaleDomain = Normalize-Domain ($VideoEnvMap['TAILSCALE_DOMAIN'])
-  if (-not $TailscaleDomain) { $TailscaleDomain = Normalize-Domain ($SvgEnvMap['TAILSCALE_DOMAIN']) }
-  $NgrokDomain = Normalize-Domain ($VideoEnvMap['NGROK_DOMAIN'])
-  if (-not $NgrokDomain) { $NgrokDomain = Normalize-Domain ($SvgEnvMap['NGROK_DOMAIN']) }
-} else {
-  $TailscaleDomain = Normalize-Domain ($SvgEnvMap['TAILSCALE_DOMAIN'])
-  if (-not $TailscaleDomain) { $TailscaleDomain = Normalize-Domain ($VideoEnvMap['TAILSCALE_DOMAIN']) }
-  $NgrokDomain = Normalize-Domain ($SvgEnvMap['NGROK_DOMAIN'])
-  if (-not $NgrokDomain) { $NgrokDomain = Normalize-Domain ($VideoEnvMap['NGROK_DOMAIN']) }
-}
+$TailscaleDomain = Normalize-Domain ($SvgEnvMap['TAILSCALE_DOMAIN'])
+if (-not $TailscaleDomain) { $TailscaleDomain = Normalize-Domain ($VideoEnvMap['TAILSCALE_DOMAIN']) }
+if (-not $TailscaleDomain) { $TailscaleDomain = Normalize-Domain ($ImageEnvMap['TAILSCALE_DOMAIN']) }
+$NgrokDomain = Normalize-Domain ($SvgEnvMap['NGROK_DOMAIN'])
+if (-not $NgrokDomain) { $NgrokDomain = Normalize-Domain ($VideoEnvMap['NGROK_DOMAIN']) }
+if (-not $NgrokDomain) { $NgrokDomain = Normalize-Domain ($ImageEnvMap['NGROK_DOMAIN']) }
 
 $UseTailscale = $false
 $TailscaleExe = $null
@@ -142,8 +148,10 @@ if (-not $UseTailscale -and -not $UseNgrok) {
 
 # One-Click Clean Restart: stop lingering tunnels and listeners on active ports
 $ActivePorts = @(3000)
+if ($RunHub)   { $ActivePorts += 4100 }
 if ($RunSvg)   { $ActivePorts += 4110 }
 if ($RunVideo) { $ActivePorts += 4120 }
+if ($RunImage) { $ActivePorts += 4130 }
 
 $CleanedAny = $false
 foreach ($procName in @('ngrok', 'cloudflared')) {
@@ -180,14 +188,22 @@ $SvgMcpOut   = Join-Path $LogDir 'mcp.out.log'
 $SvgMcpErr   = Join-Path $LogDir 'mcp.err.log'
 $VidMcpOut   = Join-Path $LogDir 'video-mcp.out.log'
 $VidMcpErr   = Join-Path $LogDir 'video-mcp.err.log'
+$ImgMcpOut   = Join-Path $LogDir 'image-mcp.out.log'
+$ImgMcpErr   = Join-Path $LogDir 'image-mcp.err.log'
+$HubMcpOut   = Join-Path $LogDir 'hub-mcp.out.log'
+$HubMcpErr   = Join-Path $LogDir 'hub-mcp.err.log'
+$CfHubOut    = Join-Path $LogDir 'cloudflared-hub.out.log'
+$CfHubErr    = Join-Path $LogDir 'cloudflared-hub.err.log'
 $CfSvgOut    = Join-Path $LogDir 'cloudflared.out.log'
 $CfSvgErr    = Join-Path $LogDir 'cloudflared.err.log'
 $CfVidOut    = Join-Path $LogDir 'cloudflared-video.out.log'
 $CfVidErr    = Join-Path $LogDir 'cloudflared-video.err.log'
+$CfImgOut    = Join-Path $LogDir 'cloudflared-image.out.log'
+$CfImgErr    = Join-Path $LogDir 'cloudflared-image.err.log'
 $NgrokOut    = Join-Path $LogDir 'ngrok.out.log'
 $NgrokErr    = Join-Path $LogDir 'ngrok.err.log'
 
-foreach ($f in @($ViteOut, $ViteErr, $SvgMcpOut, $SvgMcpErr, $VidMcpOut, $VidMcpErr, $CfSvgOut, $CfSvgErr, $CfVidOut, $CfVidErr, $NgrokOut, $NgrokErr)) {
+foreach ($f in @($ViteOut, $ViteErr, $SvgMcpOut, $SvgMcpErr, $VidMcpOut, $VidMcpErr, $ImgMcpOut, $ImgMcpErr, $HubMcpOut, $HubMcpErr, $CfHubOut, $CfHubErr, $CfSvgOut, $CfSvgErr, $CfVidOut, $CfVidErr, $CfImgOut, $CfImgErr, $NgrokOut, $NgrokErr)) {
   if (Test-Path $f) { Remove-Item $f -Force -ErrorAction SilentlyContinue }
 }
 
@@ -225,47 +241,76 @@ try {
     $ChildProcs += $VidMcpProc
   }
 
+  $ImgMcpProc = $null
+  if ($RunImage) {
+    $imgCmd = if ($UseTailscale -and -not $RunHub) { 'set IMAGE_PUBLIC_PREFIX=/image&& npm --prefix image-mcp-server run start:http' } else { 'npm --prefix image-mcp-server run start:http' }
+    $ImgMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', $imgCmd -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $ImgMcpOut -RedirectStandardError $ImgMcpErr -PassThru
+    $ChildProcs += $ImgMcpProc
+  }
+
+  $HubMcpProc = $null
+  if ($RunHub) {
+    $HubMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm --prefix unified-mcp-server run start:http' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $HubMcpOut -RedirectStandardError $HubMcpErr -PassThru
+    $ChildProcs += $HubMcpProc
+  }
+
   $SvgTunnelProc = $null
   $VidTunnelProc = $null
+  $ImgTunnelProc = $null
+  $HubTunnelUrl = $null
   $SvgTunnelUrl = $null
   $VidTunnelUrl = $null
+  $ImgTunnelUrl = $null
 
   if ($UseTailscale) {
-    if ($Mode -eq 'svg') {
-      & $TailscaleExe funnel --bg --set-path / 4110 *> $null
-      $SvgTunnelUrl = "https://$TailscaleDomain"
-    } elseif ($Mode -eq 'video') {
-      & $TailscaleExe funnel --bg --set-path /video 4120 *> $null
-      $VidTunnelUrl = "https://$TailscaleDomain/video"
+    if ($RunHub) {
+      & $TailscaleExe funnel --bg --set-path / 4100 *> $null
+      $HubTunnelUrl = "https://$TailscaleDomain"
     } else {
-      & $TailscaleExe funnel --bg --set-path / 4110 *> $null
-      & $TailscaleExe funnel --bg --set-path /video 4120 *> $null
-      $SvgTunnelUrl = "https://$TailscaleDomain"
-      $VidTunnelUrl = "https://$TailscaleDomain/video"
+      if ($RunSvg) {
+        & $TailscaleExe funnel --bg --set-path / 4110 *> $null
+        $SvgTunnelUrl = "https://$TailscaleDomain"
+      }
+      if ($RunVideo) {
+        & $TailscaleExe funnel --bg --set-path /video 4120 *> $null
+        $VidTunnelUrl = "https://$TailscaleDomain/video"
+      }
+      if ($RunImage) {
+        & $TailscaleExe funnel --bg --set-path /image 4130 *> $null
+        $ImgTunnelUrl = "https://$TailscaleDomain/image"
+      }
     }
   } elseif ($UseNgrok) {
-    $NgrokTargetPort = if ($RunSvg) { '4110' } else { '4120' }
+    $NgrokTargetPort = if ($RunHub) { '4100' } elseif ($RunSvg) { '4110' } elseif ($RunVideo) { '4120' } else { '4130' }
     $SvgTunnelProc = Start-Process -FilePath $NgrokExe -ArgumentList 'http', "--url=$NgrokDomain", $NgrokTargetPort -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $NgrokOut -RedirectStandardError $NgrokErr -PassThru
     $ChildProcs += $SvgTunnelProc
-    if ($RunSvg) {
-      $SvgTunnelUrl = "https://$NgrokDomain"
-    } else {
-      $VidTunnelUrl = "https://$NgrokDomain"
-    }
+    if ($RunHub) { $HubTunnelUrl = "https://$NgrokDomain" }
+    elseif ($RunSvg) { $SvgTunnelUrl = "https://$NgrokDomain" }
+    elseif ($RunVideo) { $VidTunnelUrl = "https://$NgrokDomain" }
+    else { $ImgTunnelUrl = "https://$NgrokDomain" }
   } else {
-    if ($RunSvg) {
-      $SvgTunnelProc = Start-Process -FilePath $CloudflaredExe -ArgumentList 'tunnel', '--url', 'http://127.0.0.1:4110' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $CfSvgOut -RedirectStandardError $CfSvgErr -PassThru
+    if ($RunHub) {
+      $SvgTunnelProc = Start-Process -FilePath $CloudflaredExe -ArgumentList 'tunnel', '--url', 'http://127.0.0.1:4100' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $CfHubOut -RedirectStandardError $CfHubErr -PassThru
       $ChildProcs += $SvgTunnelProc
-    }
-    if ($RunVideo) {
-      $VidTunnelProc = Start-Process -FilePath $CloudflaredExe -ArgumentList 'tunnel', '--url', 'http://127.0.0.1:4120' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $CfVidOut -RedirectStandardError $CfVidErr -PassThru
-      $ChildProcs += $VidTunnelProc
+    } else {
+      if ($RunSvg) {
+        $SvgTunnelProc = Start-Process -FilePath $CloudflaredExe -ArgumentList 'tunnel', '--url', 'http://127.0.0.1:4110' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $CfSvgOut -RedirectStandardError $CfSvgErr -PassThru
+        $ChildProcs += $SvgTunnelProc
+      }
+      if ($RunVideo) {
+        $VidTunnelProc = Start-Process -FilePath $CloudflaredExe -ArgumentList 'tunnel', '--url', 'http://127.0.0.1:4120' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $CfVidOut -RedirectStandardError $CfVidErr -PassThru
+        $ChildProcs += $VidTunnelProc
+      }
+      if ($RunImage) {
+        $ImgTunnelProc = Start-Process -FilePath $CloudflaredExe -ArgumentList 'tunnel', '--url', 'http://127.0.0.1:4130' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $CfImgOut -RedirectStandardError $CfImgErr -PassThru
+        $ChildProcs += $ImgTunnelProc
+      }
     }
   }
 
   # Hidden watchdog: guarantees all active child servers & ports are killed immediately if window is closed
   $WatchPids = @()
-  foreach ($proc in @($ViteProc, $SvgMcpProc, $VidMcpProc, $SvgTunnelProc, $VidTunnelProc)) {
+  foreach ($proc in @($ViteProc, $HubMcpProc, $SvgMcpProc, $VidMcpProc, $ImgMcpProc, $SvgTunnelProc, $VidTunnelProc, $ImgTunnelProc)) {
     if ($null -ne $proc) { $WatchPids += $proc.Id }
   }
   $WatchPidsLiteral  = ($WatchPids -join ', ')
@@ -294,8 +339,10 @@ while (`$true) {
   $ChildProcs += $WatchdogProc
 
   $viteOk = $false
+  $hubMcpOk = (-not $RunHub)
   $svgMcpOk = (-not $RunSvg)
   $vidMcpOk = (-not $RunVideo)
+  $imgMcpOk = (-not $RunImage)
   $ngrokReady = $false
   $ngrokRetried = $false
 
@@ -312,6 +359,14 @@ while (`$true) {
       Write-Host '[ERROR] Video MCP HTTP Server (port 4120) crashed on startup!' -ForegroundColor Red
       if (Test-Path $VidMcpErr) { Write-Host '--- video-mcp.err.log ---' -ForegroundColor Yellow; Get-Content $VidMcpErr -Raw | Write-Host }
       if (Test-Path $VidMcpOut) { Write-Host '--- video-mcp.out.log ---' -ForegroundColor Yellow; Get-Content $VidMcpOut -Raw | Write-Host }
+      Read-Host 'Press Enter to exit'
+      exit 1
+    }
+
+    if ($RunImage -and $ImgMcpProc -and $ImgMcpProc.HasExited) {
+      Write-Host '[ERROR] Image MCP HTTP Server (port 4130) crashed on startup!' -ForegroundColor Red
+      if (Test-Path $ImgMcpErr) { Write-Host '--- image-mcp.err.log ---' -ForegroundColor Yellow; Get-Content $ImgMcpErr -Raw | Write-Host }
+      if (Test-Path $ImgMcpOut) { Write-Host '--- image-mcp.out.log ---' -ForegroundColor Yellow; Get-Content $ImgMcpOut -Raw | Write-Host }
       Read-Host 'Press Enter to exit'
       exit 1
     }
@@ -336,6 +391,13 @@ while (`$true) {
       exit 1
     }
 
+    if (-not $hubMcpOk) {
+      try {
+        $rHub = Invoke-WebRequest -Uri 'http://127.0.0.1:4100/health' -UseBasicParsing -TimeoutSec 1
+        if ($rHub.StatusCode -eq 200) { $hubMcpOk = $true }
+      } catch {}
+    }
+
     if (-not $viteOk) {
       try {
         $r1 = Invoke-WebRequest -Uri 'http://127.0.0.1:3000/' -UseBasicParsing -TimeoutSec 2
@@ -357,6 +419,13 @@ while (`$true) {
       } catch {}
     }
 
+    if (-not $imgMcpOk) {
+      try {
+        $rImg = Invoke-WebRequest -Uri 'http://127.0.0.1:4130/health' -UseBasicParsing -TimeoutSec 1
+        if ($rImg.StatusCode -eq 200) { $imgMcpOk = $true }
+      } catch {}
+    }
+
     if ($UseNgrok -and -not $ngrokReady) {
       try {
         $r3 = Invoke-WebRequest -Uri 'http://127.0.0.1:4040/api/tunnels' -UseBasicParsing -TimeoutSec 1
@@ -365,6 +434,17 @@ while (`$true) {
     }
 
     if (-not $UseTailscale -and -not $UseNgrok) {
+      if ($RunHub -and -not $HubTunnelUrl) {
+        foreach ($logFile in @($CfHubErr, $CfHubOut)) {
+          if (Test-Path $logFile) {
+            $text = Get-Content $logFile -Raw -ErrorAction SilentlyContinue
+            if ($text -match 'https://[a-zA-Z0-9-]+\.trycloudflare\.com') {
+              $HubTunnelUrl = $Matches[0]
+              break
+            }
+          }
+        }
+      }
       if ($RunSvg -and -not $SvgTunnelUrl) {
         foreach ($logFile in @($CfSvgErr, $CfSvgOut)) {
           if (Test-Path $logFile) {
@@ -387,34 +467,51 @@ while (`$true) {
           }
         }
       }
+      if ($RunImage -and -not $ImgTunnelUrl) {
+        foreach ($logFile in @($CfImgErr, $CfImgOut)) {
+          if (Test-Path $logFile) {
+            $text = Get-Content $logFile -Raw -ErrorAction SilentlyContinue
+            if ($text -match 'https://[a-zA-Z0-9-]+\.trycloudflare\.com') {
+              $ImgTunnelUrl = $Matches[0]
+              break
+            }
+          }
+        }
+      }
     }
 
     $tunnelsReady = $true
     if ($UseNgrok) {
       $tunnelsReady = ($ngrokReady -or $i -ge 12)
     } elseif (-not $UseTailscale) {
-      if ($RunSvg -and -not $SvgTunnelUrl)   { $tunnelsReady = $false }
-      if ($RunVideo -and -not $VidTunnelUrl) { $tunnelsReady = $false }
+      if ($RunHub -and -not $HubTunnelUrl)   { $tunnelsReady = $false }
+      if (-not $RunHub -and $RunSvg -and -not $SvgTunnelUrl)   { $tunnelsReady = $false }
+      if (-not $RunHub -and $RunVideo -and -not $VidTunnelUrl) { $tunnelsReady = $false }
+      if (-not $RunHub -and $RunImage -and -not $ImgTunnelUrl) { $tunnelsReady = $false }
     }
 
-    if ($viteOk -and $svgMcpOk -and $vidMcpOk -and $tunnelsReady) { break }
+    if ($viteOk -and $hubMcpOk -and $svgMcpOk -and $vidMcpOk -and $imgMcpOk -and $tunnelsReady) { break }
     Start-Sleep -Milliseconds 300
   }
 
-  $StudioLaunchUrl = if ($Mode -eq 'video') { 'http://localhost:3000/?studio=video' } else { 'http://localhost:3000/' }
+  $StudioLaunchUrl = if ($Mode -eq 'video') { 'http://localhost:3000/?studio=video' } elseif ($Mode -eq 'image') { 'http://localhost:3000/?studio=image' } else { 'http://localhost:3000/' }
   if ($viteOk) {
     Start-Process $StudioLaunchUrl
   } else {
     Write-Host '[WARN] Vite did not respond on http://localhost:3000/ within timeout.' -ForegroundColor Yellow
   }
 
+  $HubOAuth   = Read-EnvMap (Join-Path $RepoRoot '.env.hub-mcp')
   $SvgOAuth   = Read-EnvMap (Join-Path $RepoRoot '.env.mcp')
   $VideoOAuth = Read-EnvMap (Join-Path $RepoRoot '.env.video-mcp')
+  $ImageOAuth = Read-EnvMap (Join-Path $RepoRoot '.env.image-mcp')
 
+  $HubMcpUrl = if ($HubTunnelUrl) { "$HubTunnelUrl/mcp" } else { 'http://127.0.0.1:4100/mcp' }
   $SvgMcpUrl = if ($SvgTunnelUrl) { "$SvgTunnelUrl/mcp" } else { 'http://127.0.0.1:4110/mcp' }
   $VidMcpUrl = if ($VidTunnelUrl) { "$VidTunnelUrl/mcp" } else { 'http://127.0.0.1:4120/mcp' }
+  $ImgMcpUrl = if ($ImgTunnelUrl) { "$ImgTunnelUrl/mcp" } else { 'http://127.0.0.1:4130/mcp' }
 
-  $ClipboardUrl = if ($Mode -eq 'video') { $VidMcpUrl } else { $SvgMcpUrl }
+  $ClipboardUrl = if ($RunHub) { $HubMcpUrl } elseif ($Mode -eq 'video') { $VidMcpUrl } elseif ($Mode -eq 'image') { $ImgMcpUrl } else { $SvgMcpUrl }
   if ($ClipboardUrl) {
     try { Set-Clipboard -Value $ClipboardUrl } catch {}
   }
@@ -427,6 +524,16 @@ while (`$true) {
   Write-Host "  Studio Local URL      : $StudioLaunchUrl" -ForegroundColor White
   Write-Host "  Tunnel Mode           : $TunnelLabel" -ForegroundColor White
   Write-Host ''
+
+  if ($RunHub) {
+    Write-Host '  --- UNIFIED STUDIO HUB (1 URL -> ALL 3 STUDIOS | Port 4100) ---------' -ForegroundColor Green
+    Write-Host "  Gemini / Chat MCP URL : $HubMcpUrl" -ForegroundColor Green
+    Write-Host "  Hub Local Health      : http://127.0.0.1:4100/health" -ForegroundColor DarkGray
+    Write-Host "  Hub OAuth Client ID   : $($HubOAuth['HUB_OAUTH_CLIENT_ID'])" -ForegroundColor Yellow
+    Write-Host "  Hub OAuth Secret      : $($HubOAuth['HUB_OAUTH_CLIENT_SECRET'])" -ForegroundColor Yellow
+    Write-Host "  Hub Approval Passcode : $($HubOAuth['HUB_OAUTH_PASSCODE'])" -ForegroundColor Yellow
+    Write-Host ''
+  }
 
   if ($RunSvg) {
     Write-Host '  --- SVG Studio MCP (Port 4110) ------------------------------------' -ForegroundColor Cyan
@@ -451,6 +558,16 @@ while (`$true) {
     Write-Host ''
   }
 
+  if ($RunImage) {
+    Write-Host '  --- Image Studio MCP (Port 4130 | vectormotion-image) -------------' -ForegroundColor Cyan
+    Write-Host "  Image MCP Endpoint    : $ImgMcpUrl" -ForegroundColor Cyan
+    Write-Host "  Image Local Health    : http://127.0.0.1:4130/health" -ForegroundColor DarkGray
+    Write-Host "  Image OAuth Client ID : $($ImageOAuth['IMAGE_OAUTH_CLIENT_ID'])" -ForegroundColor Yellow
+    Write-Host "  Image OAuth Secret    : $($ImageOAuth['IMAGE_OAUTH_CLIENT_SECRET'])" -ForegroundColor Yellow
+    Write-Host "  Image Passcode        : $($ImageOAuth['IMAGE_OAUTH_PASSCODE'])" -ForegroundColor Yellow
+    Write-Host ''
+  }
+
   Write-Host "  (Copied primary MCP URL to clipboard: $ClipboardUrl)" -ForegroundColor DarkGray
   Write-Host ''
   Write-Host '======================================================================' -ForegroundColor Green
@@ -464,6 +581,12 @@ while (`$true) {
       Write-Host '[WARN] Vite exited unexpectedly. Shutting down launcher...' -ForegroundColor Yellow
       break
     }
+    if ($RunHub -and $null -ne $HubMcpProc -and $HubMcpProc.HasExited) {
+      Write-Host '[WARN] Unified Hub (port 4100) exited unexpectedly. Restarting in 2s...' -ForegroundColor Yellow
+      Start-Sleep -Seconds 2
+      $HubMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm --prefix unified-mcp-server run start:http' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $HubMcpOut -RedirectStandardError $HubMcpErr -PassThru
+      $ChildProcs += $HubMcpProc
+    }
     if ($RunSvg -and $null -ne $SvgMcpProc -and $SvgMcpProc.HasExited) {
       Write-Host '[WARN] SVG MCP (port 4110) exited unexpectedly. Restarting in 2s...' -ForegroundColor Yellow
       Start-Sleep -Seconds 2
@@ -476,6 +599,13 @@ while (`$true) {
       $vidCmd = if ($UseTailscale) { 'set VIDEO_PUBLIC_PREFIX=/video&& npm --prefix video-mcp-server run start:http' } else { 'npm --prefix video-mcp-server run start:http' }
       $VidMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', $vidCmd -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $VidMcpOut -RedirectStandardError $VidMcpErr -PassThru
       $ChildProcs += $VidMcpProc
+    }
+    if ($RunImage -and $null -ne $ImgMcpProc -and $ImgMcpProc.HasExited) {
+      Write-Host '[WARN] Image MCP (port 4130) exited unexpectedly. Restarting in 2s...' -ForegroundColor Yellow
+      Start-Sleep -Seconds 2
+      $imgCmd = if ($UseTailscale) { 'set IMAGE_PUBLIC_PREFIX=/image&& npm --prefix image-mcp-server run start:http' } else { 'npm --prefix image-mcp-server run start:http' }
+      $ImgMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', $imgCmd -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $ImgMcpOut -RedirectStandardError $ImgMcpErr -PassThru
+      $ChildProcs += $ImgMcpProc
     }
   }
 } finally {

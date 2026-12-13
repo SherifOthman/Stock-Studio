@@ -17,7 +17,12 @@ export const VideoTabsBar: React.FC = () => {
     <div
       role="tablist"
       aria-label="Open Video Tabs"
-      className="h-8 shrink-0 bg-[#0D1017] border-b border-[#1B2232] px-2.5 flex items-center gap-1 overflow-x-auto select-none"
+      onWheel={(e) => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.currentTarget.scrollLeft += e.deltaY;
+        }
+      }}
+      className="h-8 shrink-0 bg-[#0D1017] border-b border-[#1B2232] px-2.5 flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden select-none"
     >
       {tabs.map((tab) => {
         const isActive = tab.tabId === activeTabId;
@@ -74,6 +79,15 @@ export const VideoTabsBar: React.FC = () => {
             {tab.engine && (
               <span className="text-[9.5px] font-mono uppercase text-[#7DD3FC] shrink-0">
                 {tab.engine === '3d-webgl' ? '3D' : '2D'}
+              </span>
+            )}
+
+            {tab.hasFinal && tab.status !== 'rendering' && tab.status !== 'queued' && (
+              <span
+                title="Already exported"
+                className="text-[9px] font-mono uppercase bg-[#0F2920] text-[#34D399] px-1 rounded shrink-0"
+              >
+                Exported
               </span>
             )}
 

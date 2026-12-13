@@ -40,9 +40,11 @@ import {
 import { runCarveShadedRegion } from './shadingAndLightingEngine.js';
 import { runGenerateSurfaceDetail } from './detailGeneratorsEngine.js';
 import {
+  cancelPendingWindowsShotsAlert,
   getInspectionShotsDir,
   saveInspectionShotsToDisk,
   saveTabOverviewShotsToDisk,
+  scheduleWindowsShotsReady,
 } from './inspectionManager.js';
 import {
   analyzeLayoutPrecisionInNode,
@@ -304,7 +306,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         description,
         paramsSchema,
         PRIVATE_SINGLE_USER_ANNOTATIONS,
-        cb as never
+        (async (args: z.infer<z.ZodObject<Args>>, extra: unknown) => {
+          cancelPendingWindowsShotsAlert();
+          return cb(args, extra);
+        }) as never
       );
     },
   };
@@ -4721,6 +4726,14 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           folderPath: saved.folderPath,
           files: saved.files,
         });
+
+        if (saved.files.length > 0) {
+          scheduleWindowsShotsReady(
+            'VectorMotion SVG — Shots Ready',
+            saved.files.length,
+            'shot'
+          );
+        }
 
         return formatToolResult({
           ok: true,

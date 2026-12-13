@@ -1,0 +1,295 @@
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { resolveRepoRoot } from './repoRoot.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const REPO_ROOT = resolveRepoRoot(__dirname);
+
+export type ImageOutputBucket = 'root' | 'drafts' | 'exports';
+
+export interface ImageOutputDirs {
+  rootDir: string;
+  draftsDir: string;
+  exportsDir: string;
+}
+
+/**
+ * Resolves the configurable Image Studio output directories.
+ * Priority:
+ * 1. Explicit override / `process.env.IMAGE_OUTPUT_DIR`
+ * 2. `D:\VectorMotion-Images` on Windows when `D:\` exists
+ * 3. `<repoRoot>/image-outputs` fallback
+ */
+export function resolveImageOutputDirs(options?: {
+  overrideRoot?: string;
+  platform?: NodeJS.Platform;
+  hasDDrive?: boolean;
+}): ImageOutputDirs {
+  const platform = options?.platform ?? process.platform;
+  const envRoot = (options?.overrideRoot ?? process.env.IMAGE_OUTPUT_DIR ?? '').trim();
+
+  let rootDir: string;
+  if (envRoot.length > 0) {
+    rootDir = path.resolve(envRoot);
+  } else {
+    const hasDDrive =
+      options?.hasDDrive !== undefined
+        ? options.hasDDrive
+        : platform === 'win32' && fs.existsSync('D:\\');
+    rootDir = hasDDrive
+      ? path.win32.join('D:\\', 'VectorMotion-Images')
+      : path.resolve(REPO_ROOT, 'image-outputs');
+  }
+
+  return {
+    rootDir,
+    draftsDir: path.join(rootDir, 'drafts'),
+    exportsDir: path.join(rootDir, 'exports'),
+  };
+}
+
+export function ensureImageOutputDirs(dirs?: ImageOutputDirs): ImageOutputDirs {
+  const resolved = dirs ?? resolveImageOutputDirs();
+  fs.mkdirSync(resolved.rootDir, { recursive: true });
+  fs.mkdirSync(resolved.draftsDir, { recursive: true });
+  fs.mkdirSync(resolved.exportsDir, { recursive: true });
+  return resolved;
+}
+
+export function assertPathInsideDir(baseDir: string, targetPath: string): void {
+  const resolvedBase = path.resolve(baseDir);
+  const resolvedTarget = path.resolve(targetPath);
+  if (
+    resolvedTarget !== resolvedBase &&
+    !resolvedTarget.startsWith(resolvedBase + path.sep)
+  ) {
+    throw new Error('Refusing to access path outside Image Studio output directory.');
+  }
+}
+
+export function resolveImageBucketDir(
+  bucket: ImageOutputBucket = 'root',
+  overrideRoot?: string
+): string {
+  const dirs = resolveImageOutputDirs({ overrideRoot });
+  if (bucket === 'drafts') return dirs.draftsDir;
+  if (bucket === 'exports') return dirs.exportsDir;
+  return dirs.rootDir;
+}
+
+export interface OpenImageFolderResult {
+  opened: boolean;
+  reusedExistingWindow?: boolean;
+  folderPath: string;
+  bucket: ImageOutputBucket;
+  platform: NodeJS.Platform;
+  error?: string;
+}
+
+const WINDOWS_FOCUS_EXPLORER_PS_SCRIPT = `
+$ErrorActionPreference = 'Stop'
+$targetRaw = $env:VM_TARGET_FOLDER
+if (-not $targetRaw) { exit 2 }
+$target = [System.IO.Path]::GetFullPath($targetRaw).TrimEnd('\\')
+$targetLower = $target.ToLowerInvariant()
+
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class WinFocusHelper {
+    [DllImport("user32.dll")]
+    public static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
+    [DllImport("user32.dll")]
+    public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")]
+    public static extern bool BringWindowToTop(IntPtr hWnd);
+}
+"@
+
+$shell = New-Object -ComObject Shell.Application
+foreach ($w in @($shell.Windows())) {
+    try {
+        $locUrl = [string]$w.LocationURL
+        if (-not $locUrl) { continue }
+        $uri = [System.Uri]$locUrl
+        if (-not $uri.IsFile) { continue }
+        $openPath = [System.IO.Path]::GetFullPath($uri.LocalPath).TrimEnd('\\').ToLowerInvariant()
+        if ($openPath -eq $targetLower) {
+            $hwnd = [IntPtr]::new([int64]$w.HWND)
+            if ($hwnd -ne [IntPtr]::Zero) {
+                [void][WinFocusHelper]::ShowWindowAsync($hwnd, 9)
+                [void][WinFocusHelper]::BringWindowToTop($hwnd)
+                [void][WinFocusHelper]::SetForegroundWindow($hwnd)
+                Write-Output 'FOCUSED'
+                exit 0
+            }
+        }
+    } catch { }
+}
+Write-Output 'NOT_FOUND'
+exit 1
+`.trim();
+
+const WINDOWS_FOCUS_ENCODED = Buffer.from(WINDOWS_FOCUS_EXPLORER_PS_SCRIPT, 'utf16le').toString('base64');
+
+async function tryFocusWindowsExplorer(folderPath: string): Promise<boolean> {
+  if (process.platform !== 'win32') return false;
+  return new Promise<boolean>((resolve) => {
+    try {
+      const child = spawn(
+        'powershell.exe',
+        ['-NoProfile', '-STA', '-WindowStyle', 'Hidden', '-EncodedCommand', WINDOWS_FOCUS_ENCODED],
+        {
+          stdio: ['ignore', 'pipe', 'ignore'],
+          shell: false,
+          windowsHide: true,
+          env: { ...process.env, VM_TARGET_FOLDER: folderPath },
+        }
+      );
+      let stdout = '';
+      child.stdout?.on('data', (chunk: Buffer | string) => {
+        stdout += chunk.toString();
+      });
+      const timer = setTimeout(() => {
+        try { child.kill(); } catch { /* ignore */ }
+        resolve(false);
+      }, 2200);
+      child.once('error', () => { clearTimeout(timer); resolve(false); });
+      child.once('close', (code) => {
+        clearTimeout(timer);
+        resolve(code === 0 && stdout.includes('FOCUSED'));
+      });
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+export async function openImageOutputFolderInOS(
+  bucket: ImageOutputBucket = 'root',
+  overrideRoot?: string
+): Promise<OpenImageFolderResult> {
+  ensureImageOutputDirs(resolveImageOutputDirs({ overrideRoot }));
+  const targetDir = resolveImageBucketDir(bucket, overrideRoot);
+  if (process.platform === 'win32') {
+    const reused = await tryFocusWindowsExplorer(targetDir);
+    if (reused) {
+      return { opened: true, reusedExistingWindow: true, folderPath: targetDir, bucket, platform: process.platform };
+    }
+  }
+  const cmd =
+    process.platform === 'win32'
+      ? 'explorer.exe'
+      : process.platform === 'darwin'
+        ? 'open'
+        : 'xdg-open';
+  try {
+    const child = spawn(cmd, [targetDir], { detached: true, stdio: 'ignore', shell: false });
+    child.on('error', () => {});
+    child.unref();
+    return { opened: true, reusedExistingWindow: false, folderPath: targetDir, bucket, platform: process.platform };
+  } catch (err) {
+    return {
+      opened: false,
+      folderPath: targetDir,
+      bucket,
+      platform: process.platform,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+const WINDOWS_NOTIFY_PS_SCRIPT = `
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+try {
+    $snd = Join-Path $env:WINDIR 'Media\\Windows Notify System Generic.wav'
+    if (Test-Path $snd) {
+        (New-Object System.Media.SoundPlayer $snd).Play()
+    } else {
+        [System.Media.SystemSounds]::Asterisk.Play()
+    }
+} catch {
+    [System.Media.SystemSounds]::Asterisk.Play()
+}
+$notify = New-Object System.Windows.Forms.NotifyIcon
+$notify.Icon = [System.Drawing.SystemIcons]::Information
+$notify.BalloonTipIcon = [System.Windows.Forms.ToolTipIcon]::Info
+$notify.BalloonTipTitle = $env:VM_NOTIFY_TITLE
+$notify.BalloonTipText = $env:VM_NOTIFY_BODY
+$notify.Visible = $true
+$notify.ShowBalloonTip(5500)
+Start-Sleep -Milliseconds 6000
+$notify.Dispose()
+`.trim();
+
+const WINDOWS_NOTIFY_PS_ENCODED = Buffer.from(WINDOWS_NOTIFY_PS_SCRIPT, 'utf16le').toString('base64');
+
+let pendingImageShotsTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingImageShotsCount = 0;
+let pendingImageShotsTitle = 'VectorMotion Image — Shots Ready';
+
+export function cancelPendingWindowsShotsAlert(): void {
+  if (pendingImageShotsTimer !== null) {
+    clearTimeout(pendingImageShotsTimer);
+    pendingImageShotsTimer = null;
+  }
+}
+
+export function scheduleWindowsShotsReady(
+  title: string,
+  count: number,
+  unitLabel: 'shot' | 'file' = 'file',
+  delayMs = 6000
+): void {
+  if (count <= 0) return;
+  cancelPendingWindowsShotsAlert();
+  pendingImageShotsTitle = title;
+  pendingImageShotsCount += count;
+
+  pendingImageShotsTimer = setTimeout(() => {
+    pendingImageShotsTimer = null;
+    const total = pendingImageShotsCount;
+    pendingImageShotsCount = 0;
+    if (total > 0) {
+      notifyWindowsShotsReady(
+        pendingImageShotsTitle,
+        `AI finished preparing ${total} inspection ${unitLabel}${total === 1 ? '' : 's'} and is waiting for you.`
+      );
+    }
+  }, delayMs);
+  if (typeof pendingImageShotsTimer.unref === 'function') {
+    pendingImageShotsTimer.unref();
+  }
+}
+
+export function notifyWindowsShotsReady(title: string, message: string): void {
+  if (
+    process.platform !== 'win32' ||
+    process.env.NODE_TEST_CONTEXT ||
+    process.env.VITEST ||
+    process.env.VM_DISABLE_OS_ALERTS === '1'
+  ) {
+    return;
+  }
+  try {
+    const child = spawn(
+      'powershell.exe',
+      ['-NoProfile', '-STA', '-WindowStyle', 'Hidden', '-EncodedCommand', WINDOWS_NOTIFY_PS_ENCODED],
+      {
+        detached: true,
+        stdio: 'ignore',
+        shell: false,
+        windowsHide: true,
+        env: { ...process.env, VM_NOTIFY_TITLE: title, VM_NOTIFY_BODY: message },
+      }
+    );
+    child.on('error', () => {});
+    child.unref();
+  } catch {
+    // Non-fatal
+  }
+}

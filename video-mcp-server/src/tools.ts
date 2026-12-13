@@ -2,7 +2,10 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { VideoStudioWebSocketBridge } from './bridge.js';
 import { checkVideoBinaries, MAX_GEMINI_VISUAL_ITEMS } from './ffmpegBuilder.js';
-import { openVideoOutputFolderInOS } from './outputPaths.js';
+import {
+  cancelPendingWindowsShotsAlert,
+  openVideoOutputFolderInOS,
+} from './outputPaths.js';
 import { VideoRenderPipeline } from './renderPipeline.js';
 import type { VideoSessionStore, VideoSettings } from './sessionState.js';
 import {
@@ -19,11 +22,20 @@ import {
  */
 export const VIDEO_MCP_INSTRUCTIONS = `You operate VectorMotion Video Studio MCP (\`vectormotion-video\`, Port 4120) — a programmatic 3D WebGL & 2D Canvas studio for commercial microstock (Adobe Stock, Shutterstock, Pond5, Envato).
 
-## 1. Creative Freedom & Commercial Quality Bar
+## 1. Creative Freedom, Honest Scope & Commercial Quality Bar
 - Aim for high-craft **Cinema 4D / Redshift / After Effects** commercial microstock quality. Avoid flat, amateur, generic, or cartoonish visuals and motion.
-- You have **full creative freedom** over composition, color palette, lighting mood, shaders, subjects, and motion choreography.
+- You have **full creative freedom** over composition, color palette, lighting mood, shaders, subjects, and motion choreography. Do NOT attempt photorealistic live-action human faces or animals — specialize in procedural 3D, optical VFX, shaders, particles, and sharp 2D motion design.
 
-## 2. Essential System & Workflow Knowledge
+## 2. Autonomous Technical Selection & Adobe Stock Video Market Research
+- **Zero-Friction Rule:** The user describes only the idea (or asks freely). YOU must automatically pick \`resolution\` (\`4k\` default), \`fps\` (\`60\` vs \`30\`), \`aspectRatio\` (\`16:9\` vs \`9:16\`), \`durationSec\`, \`loopMode\`, \`backgroundMode\` (\`studio\`, \`black\`, \`greenscreen\`, \`transparent\`), and \`format\` without asking the user.
+- **When Prompt Is Open / Broad:** Gravitate toward verified top-selling **Non-Camera Adobe Stock Video** categories that excel in this engine:
+  1. **Endless Smoke, Steam & Ethereal Flame Loops** (#1 overall Graphic Resources video style): \`3d-webgl\`, \`createShaderBackdrop\` (\`"smoke-curl"\`, \`"flame-ethereal"\`) + drifting micro-dust, \`backgroundMode: "black"\`, \`4k\`, \`30fps\`, \`12–15s\`, \`seamless\`, \`mp4-h264\`.
+  2. **Soft Blurred / Ribbed Gradient Background Cycles** (#8 overall bestseller category): \`3d-webgl\`, \`"ribbed-glass"\`, \`"liquid-silk"\`, \`"aurora"\`, \`"holographic-ribbon"\`, \`backgroundMode: "studio"\`, \`4k\`, \`30fps\`, \`10–15s\`, \`seamless\`, \`mp4-h264\`.
+  3. **Black-Bg Screen/Add VFX Overlays** (falling snow/depth bokeh, drifting dust specks, 35mm film scratches \`drawFilmDustScratches\`, rising embers, glowing HUD/data lines): \`backgroundMode: "black"\`, \`4k\`, \`60fps\`, \`10s\`, \`seamless\`, \`mp4-h264\`.
+  4. **Paint Brush Luma-Matte Wipe Transitions** (pure \`#FFFFFF\` \`drawPaintStrokeOrSplatter\` sweeping across \`#000000\` to full white): \`2d-canvas\`, \`backgroundMode: "black"\`, \`loopMode: "oneshot-3act"\`, \`4k\`, \`60fps\`, \`5s\`, \`mp4-h264\`.
+  5. **3D Glass, Prisms & Sleek 2D Tech Infographics / Vertical Reels** (set \`aspectRatio: "9:16"\` for vertical social/Reels requests, \`60fps\`, \`8–10s\`). Only use \`mov-prores4444\` / \`transparent\` when true cutout alpha is explicitly needed.
+
+## 3. Essential System & Workflow Knowledge
 - **SDK Contract:** Every scene exports \`export function createScene(ctx, vmVideo, tracker)\`. Call \`get_video_sdk_docs\` anytime for exact 3D WebGL (\`vmVideo.three\`, \`postProcessing\`, Three.js addons, shader backdrops) and 2D Canvas (\`vmVideo.canvas2d\`, \`stagger\`, \`spring\`, \`drawSvgPath\`) signatures.
 - **Commercial Output Defaults:** \`4K\` (\`16:9\` or \`9:16\`), \`30fps\` or \`60fps\`, \`5–10s\`, \`mp4-h264\`. Prefer \`studio\`, \`black\`, or \`greenscreen\` MP4 over large ProRes alpha \`.mov\` unless transparency is explicitly requested.
 - **Standard Workflow:**
@@ -33,7 +45,7 @@ export const VIDEO_MCP_INSTRUCTIONS = `You operate VectorMotion Video Studio MCP
   4. Only call \`set_video_tab_status(status: "ready")\` after visual approval.
   5. When scrapping a weak or rejected concept, immediately call BOTH \`close_video_tab\` and \`delete_video_catalog_entry\` so abandoned drafts never clutter the catalog (never auto-close \`ready\`, \`queued\`, or \`rendering\` tabs).
 
-## 3. Non-Negotiable Technical Guardrails
+## 4. Non-Negotiable Technical Guardrails
 - **Microstock Compliance:** 100% procedural (zero external URLs/assets), zero rendered text/typography/watermarks (\`fillText\`/\`strokeText\`/\`TextGeometry\`/\`FontLoader\` forbidden), strictly deterministic frame math (\`frame.phase\` / \`frame.timeSec\` / \`vmVideo.math.seededRandom\` only — never \`Math.random()\` or wall-clock time), and full GPU disposal via \`tracker.track()\` / \`dispose()\`.
 - **Seamless Loop Integrity:** When \`loopMode === "seamless"\`, every animated value must use integer harmonics of \`frame.phase\` (\`0..2π\`) or \`vmVideo.math.periodicNoise2D\` so \`t=0\` and end wrap match (\`MAE ≈ 0\`).
 - **Chroma Key / Greenscreen Purity:** On \`backgroundMode === "greenscreen"\`, background must stay 100% pure \`#00FF00\` with \`0%\` bloom bleed and ZERO semi-transparent outer shadows, soft glows, or feathered edges touching green (prevent chroma fringe).
@@ -69,6 +81,7 @@ export function registerVideoStudioTools(
     fn: (args: TArgs) => Promise<TRes>
   ): (args: TArgs) => Promise<TRes> {
     return async (args: TArgs) => {
+      cancelPendingWindowsShotsAlert();
       const id = `vmact_${Date.now().toString(36)}_${++activitySeq}`;
       const started = Date.now();
       bridge.updateHealth({ lastMcpRequestAt: started });
@@ -659,7 +672,7 @@ export function registerVideoStudioTools(
             'createProceduralNormalTexture(kind: "micro-grain" | "satin-metal" | "brushed-radial" | "hex-grid" | "carbon-weave" | "water-ripples", seed?, tracker, maxAnisotropy?)',
             'createGradientBackdrop(topHex?, midHex?, bottomHex?, tracker)',
             'createTubeRibbon(pointsArray, { radius?, tubularSegments?, radialSegments?, closed?, colorStart?, colorEnd?, roughness?, metalness?, material? }, tracker) -> THREE.Mesh',
-            'createShaderBackdrop({ preset?: "liquid-silk" | "aurora" | "caustics" | "quantum-waves" | "frosted-glass" | "bokeh", fragmentShader?, colorA?, colorB?, colorC?, speedCycles?, intensity?, size? }, tracker) -> { mesh, uniforms, update(phase, timeSec?) }',
+            'createShaderBackdrop({ preset?: "liquid-silk" | "aurora" | "caustics" | "quantum-waves" | "frosted-glass" | "bokeh" | "ribbed-glass" | "smoke-curl" | "flame-ethereal" | "holographic-ribbon", fragmentShader?, colorA?, colorB?, colorC?, speedCycles?, intensity?, size? }, tracker) -> { mesh, uniforms, update(phase, timeSec?) }',
             'cameraRig.orbit(camera, phase, opts)',
             'cameraRig.crane(camera, phase, opts)',
           ],
@@ -676,6 +689,13 @@ export function registerVideoStudioTools(
             'drawGlowingCurve(ctx, activePts, opts)',
             'drawSvgPath(ctx, pathData, { x?, y?, scale?, rotation?, fillStyle?, strokeStyle?, lineWidth?, glowColor?, glowBlur?, dashLength?, trimEnd? })',
             'drawSoftShadowLayer(ctx, drawFn, { blur?, color?, offsetX?, offsetY? })',
+            'drawStarburstFlare(ctx, cx, cy, { radius?, rayCount?, coreColor?, tintColor?, chromaticColor?, anamorphicStreak?, rotation?, intensity?, seed? })',
+            'drawWaterCondensation(ctx, width, height, { count?, minRadius?, maxRadius?, tint?, highlightColor?, seed? })',
+            'drawGrainNoiseOverlay(ctx, width, height, { alpha?, tileSize?, scale?, monochrome?, seed? })',
+            'drawShatteredGlass(ctx, cx, cy, { radius?, radialSpokes?, rings?, strokeColor?, shardFill?, lineWidth?, seed? })',
+            'drawPaintStrokeOrSplatter(ctx, points, { width?, color?, bristles?, splatters?, progress?, seed? })',
+            'drawDappledShadowOverlay(ctx, width, height, { leafCount?, angleDeg?, shadowColor?, softness?, seed? })',
+            'drawFilmDustScratches(ctx, width, height, seed, { speckCount?, scratchCount?, fiberCount?, color?, opacity? })',
             'drawArrowhead(ctx, x, y, angleRad, scale?, opts)',
             'drawHudArc(ctx, cx, cy, radius, startRad, endRad, opts)',
             'drawAmbientParticles2D(ctx, phase, opts)',

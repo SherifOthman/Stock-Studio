@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { triggerBlobDownload } from '../adapters/renderAdapter';
-import { notifyStudioEvent } from '../utils/studioNotifications';
 import type {
   VideoAuditSummary,
   VideoBridgeConnectionStatus,
@@ -178,6 +177,7 @@ export interface VideoStudioStoreState {
   showRightPanel: boolean;
   rightPanelTab: VideoInspectorTab;
   exportDialogOpen: boolean;
+  exportDialogMode: 'setup' | 'monitor';
   runtimeError: string | null;
   catalogOpen: boolean;
   catalogCount: number;
@@ -222,6 +222,8 @@ export interface VideoStudioStoreState {
   toggleRightPanel: () => void;
   setRightPanelTab: (tab: VideoInspectorTab) => void;
   setExportDialogOpen: (open: boolean) => void;
+  openExportDialog: (mode?: 'setup' | 'monitor') => void;
+  setExportDialogMode: (mode: 'setup' | 'monitor') => void;
   setCatalogOpen: (open: boolean) => void;
   fetchCatalog: () => Promise<void>;
   loadCatalogScene: (id: string, newTab?: boolean) => Promise<void>;
@@ -275,6 +277,7 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
   showRightPanel: true,
   rightPanelTab: 'stage',
   exportDialogOpen: false,
+  exportDialogMode: 'setup',
   runtimeError: null,
   catalogOpen: false,
   catalogCount: 0,
@@ -381,12 +384,6 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
         });
       });
       defaultVideoBridgeAdapter.subscribeInspectionReady((banner) => {
-        notifyStudioEvent({
-          kind: 'shots',
-          title: 'Video Shots Ready',
-          body: `AI prepared ${banner.count} inspection file${banner.count === 1 ? '' : 's'} — send them to continue.`,
-          tag: 'vm-video-shots',
-        });
         set({ inspectionBanner: banner });
       });
     }
@@ -421,7 +418,8 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
     const hasActiveQueueJob = nextQueue.some((q) => q.status === 'rendering');
     void syncBrowserScreenWakeLock(nextKeepAwake && hasActiveQueueJob);
 
-    // Detect any export job that just transitioned from rendering/queued -> complete (works across all tabs!)
+    // Never play sound or OS notifications on export completion (keep silent visual banner only);
+    // sound + Windows popups are reserved strictly for AI inspection shots!
     let newlyCompletedJob: VideoRenderQueueItem | null = null;
     for (const job of nextQueue) {
       if (job.status === 'complete' && !notifiedCompletedExportIds.has(job.jobId)) {
@@ -433,17 +431,6 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
           newlyCompletedJob = job;
         }
       }
-    }
-    const hasRemainingQueue = nextQueue.some(
-      (q) => q.status === 'rendering' || q.status === 'queued'
-    );
-    if (newlyCompletedJob && !hasRemainingQueue) {
-      notifyStudioEvent({
-        kind: 'export-done',
-        title: `Export Done — ${newlyCompletedJob.title.replace(/[_]+/g, ' ')}`,
-        body: `All queued exports finished — ready in Exports folder.`,
-        tag: `vm-export-${newlyCompletedJob.jobId}`,
-      });
     }
 
     // If Follow AI is OFF and the user is looking at a different still-open tab, don't hijack viewport
@@ -724,6 +711,11 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
   setRightPanelTab: (rightPanelTab) => set({ rightPanelTab, showRightPanel: true }),
 
   setExportDialogOpen: (exportDialogOpen) => set({ exportDialogOpen }),
+
+  openExportDialog: (mode = 'setup') =>
+    set({ exportDialogOpen: true, exportDialogMode: mode }),
+
+  setExportDialogMode: (exportDialogMode) => set({ exportDialogMode }),
 
   setCatalogOpen: (catalogOpen) => {
     set({ catalogOpen });
