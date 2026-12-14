@@ -22,6 +22,11 @@ import {
   type StudioPostPipeline,
   type VideoSceneInstance,
 } from '../video/sdk';
+import {
+  acquireStageWebglRenderer,
+  invalidateStageWebglRenderer,
+  releaseStageWebglScene,
+} from '../video/sdk/stageWebglPool';
 import { useImageStudioStore } from './useImageStudioStore';
 
 const PREVIEW_MAX = 1280;
@@ -250,12 +255,6 @@ export const ImageLiveStage: React.FC = () => {
     const host = stageHostRef.current;
     if (!host) return disposePrevious;
 
-    const canvas = document.createElement('canvas');
-    canvas.width = previewW;
-    canvas.height = previewH;
-    canvas.className = 'w-full h-full block';
-    host.appendChild(canvas);
-
     const tracker = new ThreeResourceTracker();
     const bgMode = settings.backgroundMode;
     const baseCtx = {
@@ -274,6 +273,12 @@ export const ImageLiveStage: React.FC = () => {
 
     try {
       if (scene.engine === '2d-canvas') {
+        const canvas = document.createElement('canvas');
+        canvas.width = previewW;
+        canvas.height = previewH;
+        canvas.className = 'w-full h-full block';
+        host.replaceChildren(canvas);
+
         const ctx2d = canvas.getContext('2d', { alpha: true });
         if (!ctx2d) throw new Error('Unable to acquire 2D canvas context.');
         const instance = compiled.factory.createScene({ ...baseCtx, ctx2d }, vmVideo, tracker);
@@ -291,22 +296,27 @@ export const ImageLiveStage: React.FC = () => {
           },
         };
       } else {
-        const renderer = new THREE.WebGLRenderer({
-          canvas,
-          antialias: true,
-          alpha: true,
+        const { canvas, renderer } = acquireStageWebglRenderer('image-live', host, {
+          width: previewW,
+          height: previewH,
           preserveDrawingBuffer: true,
-          powerPreference: 'default',
+          className: 'w-full h-full block',
         });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-        renderer.setSize(previewW, previewH, false);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.0;
+
+        const handleContextLost = (e: Event) => {
+          e.preventDefault();
+          invalidateStageWebglRenderer('image-live');
+          setRuntimeError('WebGL context was lost. Click Retry or close & reopen Chrome if blocked.');
+        };
+        const handleContextRestored = () => {
+          setRuntimeError(null);
+          setReloadNonce((n) => n + 1);
+        };
+        canvas.addEventListener('webglcontextlost', handleContextLost, false);
+        canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
 
         const instance = compiled.factory.createScene({ ...baseCtx, renderer }, vmVideo, tracker);
         if (instance.engine !== '3d-webgl') {
-          renderer.dispose();
           throw new Error('Scene returned 2d-canvas while configured for 3d-webgl.');
         }
         if (instance.backdrop && bgMode !== 'studio') instance.backdrop.visible = false;
@@ -339,16 +349,18 @@ export const ImageLiveStage: React.FC = () => {
           renderer,
           pipeline,
           dispose: () => {
+            canvas.removeEventListener('webglcontextlost', handleContextLost);
+            canvas.removeEventListener('webglcontextrestored', handleContextRestored);
             pipeline.dispose();
             instance.dispose?.();
             tracker.disposeAll();
-            renderer.forceContextLoss();
-            renderer.dispose();
+            releaseStageWebglScene(renderer);
           },
         };
       }
       registerRuntimeDisposer(disposePrevious);
     } catch (err) {
+      tracker.disposeAll();
       setRuntimeError(err instanceof Error ? err.message : String(err));
     }
 
@@ -640,7 +652,7 @@ export const ImageLiveStage: React.FC = () => {
                   </pre>
                   {/WebGL/i.test(runtimeError) && (
                     <p className="mt-1.5 text-[10.5px] text-[#FDA4AF]">
-                      Chrome temporarily blocked WebGL in this window (after a GPU reset/crash or multi-tab context limit). Close &amp; reopen Chrome completely (all windows), or verify Graphics Acceleration is ON in chrome://settings/system.
+                      Chrome temporarily blocked WebGL in this window (after a GPU reset/crash or multi-tab context limit). Close &amp; reopen Chrome completely (all windows). To help prevent future blocks, enable &quot;Override software rendering list&quot; at chrome://flags/#ignore-gpu-blocklist and verify Graphics Acceleration is ON in chrome://settings/system.
                     </p>
                   )}
                 </div>

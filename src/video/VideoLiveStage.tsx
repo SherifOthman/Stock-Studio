@@ -19,6 +19,11 @@ import {
   type StudioPostPipeline,
   type VideoSceneInstance,
 } from './sdk';
+import {
+  acquireStageWebglRenderer,
+  invalidateStageWebglRenderer,
+  releaseStageWebglScene,
+} from './sdk/stageWebglPool';
 import { useVideoStudioStore } from './useVideoStudioStore';
 
 const PREVIEW_LONG = 1280;
@@ -143,8 +148,6 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
       return c;
     };
 
-    let canvas = createFreshStageCanvas();
-
     const compiled = compileVideoSceneCode(scene.code);
     if (!compiled.ok) {
       setRuntimeError(compiled.error);
@@ -174,6 +177,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
       };
 
       if (scene.engine === '2d-canvas') {
+        const canvas = createFreshStageCanvas();
         const ctx = canvas.getContext('2d', { alpha: true });
         if (!ctx) {
           throw new Error('Could not initialize 2D Canvas context.');
@@ -204,31 +208,22 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
           },
         };
       } else {
-        try {
-          renderer = new THREE.WebGLRenderer({
-            canvas,
-            antialias: true,
-            alpha: true,
-            premultipliedAlpha: false,
-            powerPreference: 'high-performance',
-            preserveDrawingBuffer: false,
-          });
-        } catch {
-          // Retry once on a fresh canvas with conservative GPU flags if high-performance context fails
-          canvas = createFreshStageCanvas();
-          renderer = new THREE.WebGLRenderer({
-            canvas,
-            antialias: false,
-            alpha: true,
-            premultipliedAlpha: false,
-            powerPreference: 'default',
-            preserveDrawingBuffer: false,
-            failIfMajorPerformanceCaveat: false,
-          });
-        }
+        const acquired = acquireStageWebglRenderer('video-live', host, {
+          width: previewWidth,
+          height: previewHeight,
+          preserveDrawingBuffer: false,
+          className: 'w-full h-full block object-contain cursor-pointer',
+          title: 'Click stage to Play / Pause (Space)',
+          testId: 'video-live-canvas',
+        });
+        const canvas = acquired.canvas;
+        renderer = acquired.renderer;
+        canvasRef.current = canvas;
+        mountedCanvas = canvas;
 
         handleContextLost = (e: Event) => {
           e.preventDefault();
+          invalidateStageWebglRenderer('video-live');
           setContextLost(true);
         };
         handleContextRestored = () => {
@@ -237,9 +232,6 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
         };
         canvas.addEventListener('webglcontextlost', handleContextLost, false);
         canvas.addEventListener('webglcontextrestored', handleContextRestored, false);
-
-        renderer.setPixelRatio(1);
-        renderer.setSize(previewWidth, previewHeight, false);
 
         const instance = compiled.factory.createScene(
           { ...setupCtx, renderer },
@@ -292,13 +284,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
               // ignore
             }
             tracker.disposeAll();
-            try {
-              renderer?.dispose();
-              // Explicitly release GPU WebGL context slot immediately so switching 10+ 3D scenes never exhausts Chrome's limit
-              renderer?.forceContextLoss();
-            } catch {
-              // ignore
-            }
+            releaseStageWebglScene(renderer);
           },
         };
       }
@@ -309,8 +295,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
       tracker.disposeAll();
       try {
         pipeline?.dispose();
-        renderer?.dispose();
-        renderer?.forceContextLoss();
+        releaseStageWebglScene(renderer);
       } catch {
         // ignore
       }
@@ -608,7 +593,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
           </pre>
           {/WebGL/i.test(runtimeError) && (
             <p className="mt-1.5 text-[10.5px] text-[#FDA4AF]">
-              Chrome temporarily blocked WebGL in this window (after a GPU reset/crash or Graphics Acceleration setting change). Close &amp; reopen Chrome completely (all windows), or verify Graphics Acceleration is ON in chrome://settings/system.
+              Chrome temporarily blocked WebGL in this window (after a GPU reset/crash or Graphics Acceleration setting change). Close &amp; reopen Chrome completely (all windows). To help prevent future blocks, enable &quot;Override software rendering list&quot; at chrome://flags/#ignore-gpu-blocklist and verify Graphics Acceleration is ON in chrome://settings/system.
             </p>
           )}
         </div>
