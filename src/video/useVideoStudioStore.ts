@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { triggerBlobDownload } from '../adapters/renderAdapter';
 import { isStudioAlertsEnabled, notifyStudioEvent } from '../utils/studioNotifications';
+import { useWorkspaceStore } from './useWorkspaceStore';
 import type {
   VideoAuditSummary,
   VideoBridgeConnectionStatus,
@@ -39,9 +40,9 @@ const DEFAULT_VIDEO_SETTINGS: VideoSettings = {
 };
 
 const DEFAULT_OUTPUT_DIRS: VideoOutputDirsInfo = {
-  rootDir: 'D:\\VectorMotion-Videos',
-  draftsDir: 'D:\\VectorMotion-Videos\\drafts',
-  exportsDir: 'D:\\VectorMotion-Videos\\exports',
+  rootDir: '%LOCALAPPDATA%\\VectorMotion\\video',
+  draftsDir: '%LOCALAPPDATA%\\VectorMotion\\drafts\\video',
+  exportsDir: 'D:\\Stock Content\\_INBOX\\VectorMotion\\Video',
 };
 
 const DEFAULT_RENDER_JOB: VideoRenderJobState = {
@@ -256,7 +257,7 @@ export interface VideoStudioStoreState {
 export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => ({
   activeTabId: 'tab_1',
   aiActiveTabId: null,
-  followAiLive: true,
+  followAiLive: useWorkspaceStore.getState().followAiGlobal,
   tabs: [INITIAL_TAB_SUMMARY],
   scenesByTabId: { tab_1: { scene: null, settings: { ...DEFAULT_VIDEO_SETTINGS } } },
   thumbnailsById: {},
@@ -343,7 +344,7 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
     set({
       localRestored: true,
       activeTabId: saved.activeTabId || 'tab_1',
-      followAiLive: saved.followAiLive ?? true,
+      followAiLive: useWorkspaceStore.getState().followAiGlobal,
       tabs: saved.tabs?.length ? saved.tabs : [INITIAL_TAB_SUMMARY],
       scenesByTabId: saved.scenesByTabId || {},
       thumbnailsById: saved.thumbnailsById || {},
@@ -546,12 +547,13 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
   },
 
   toggleFollowAiLive: () => {
-    const next = !get().followAiLive;
+    const next = !(useWorkspaceStore.getState().followAiGlobal && get().followAiLive);
     const aiTab = get().aiActiveTabId;
+    useWorkspaceStore.getState().setFollowAiGlobal(next);
     set({ followAiLive: next });
     if (next && aiTab && aiTab !== get().activeTabId) {
       void defaultVideoBridgeAdapter.switchTab(aiTab).then((res) => {
-        if (res.snapshot) get().applyServerSnapshot(res.snapshot);
+        if (res.snapshot) get().applyServerSnapshot(res.snapshot, { forceFocus: true });
       });
     }
     get().schedulePersistLocal();
@@ -591,6 +593,7 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
   switchTab: async (tabId) => {
     const aiTab = get().aiActiveTabId;
     if (aiTab && tabId !== aiTab && get().followAiLive) {
+      useWorkspaceStore.getState().setFollowAiGlobal(false);
       set({ followAiLive: false });
     }
     const res = await defaultVideoBridgeAdapter.switchTab(tabId);
@@ -779,6 +782,66 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
       get().applyServerSnapshot(res.snapshot, { forceFocus: true });
       set({ catalogOpen: false, viewMode: 'live', playing: true });
       get().showToast(`Loaded project`);
+      return;
+    }
+    if (res.ok && res.localEntry && res.localCode) {
+      const entry = res.localEntry;
+      const nextSettings: VideoSettings = {
+        ...get().settings,
+        resolution: entry.resolution ?? '4k',
+        aspectRatio: entry.aspectRatio ?? '16:9',
+        fps: entry.fps ?? 60,
+        durationSec: entry.durationSec ?? 10,
+        loopMode: entry.loopMode ?? 'seamless',
+        backgroundMode: entry.backgroundMode ?? 'studio',
+        format: entry.backgroundMode === 'transparent' ? 'mov-prores4444' : 'mp4-h264',
+      };
+      const loadedScene: VideoSceneState = {
+        sceneId: entry.id,
+        title: entry.title,
+        engine: entry.engine,
+        code: res.localCode,
+        updatedAt: entry.updatedAt || new Date().toISOString(),
+        niche: entry.niche,
+        tags: entry.tags,
+      };
+      set((state) => {
+        const targetTabId = newTab ? `tab_${Date.now().toString(36)}` : state.activeTabId;
+        const summary: VideoTabSummary = {
+          ...INITIAL_TAB_SUMMARY,
+          tabId: targetTabId,
+          title: entry.title,
+          status: 'ready',
+          engine: entry.engine,
+          hasScene: true,
+          resolution: nextSettings.resolution,
+          aspectRatio: nextSettings.aspectRatio ?? '16:9',
+          fps: nextSettings.fps,
+          durationSec: nextSettings.durationSec,
+          backgroundMode: nextSettings.backgroundMode,
+          updatedAt: loadedScene.updatedAt,
+        };
+        const exists = state.tabs.some((t) => t.tabId === targetTabId);
+        const nextTabs = exists
+          ? state.tabs.map((t) => (t.tabId === targetTabId ? summary : t))
+          : [...state.tabs, summary];
+        return {
+          tabs: nextTabs,
+          activeTabId: targetTabId,
+          scene: loadedScene,
+          settings: nextSettings,
+          scenesByTabId: {
+            ...state.scenesByTabId,
+            [targetTabId]: { scene: loadedScene, settings: nextSettings },
+          },
+          catalogOpen: false,
+          viewMode: 'live',
+          playing: true,
+          currentFrame: 0,
+        };
+      });
+      get().schedulePersistLocal();
+      get().showToast(`Loaded "${entry.title}" (Offline Preview)`);
       return;
     }
     get().showToast(res.error || 'Could not load saved scene source from disk');
@@ -1107,3 +1170,23 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
     }
   },
 }));
+
+useWorkspaceStore.subscribe((state, prevState) => {
+  if (state.followAiRevision === prevState.followAiRevision) return;
+  const next = state.followAiGlobal;
+  const cur = useVideoStudioStore.getState();
+  if (cur.followAiLive !== next) {
+    useVideoStudioStore.setState({ followAiLive: next });
+    cur.schedulePersistLocal();
+  }
+  if (
+    next &&
+    cur.aiActiveTabId &&
+    cur.aiActiveTabId !== cur.activeTabId &&
+    cur.bridgeStatus === 'connected'
+  ) {
+    void defaultVideoBridgeAdapter.switchTab(cur.aiActiveTabId).then((res) => {
+      if (res.snapshot) useVideoStudioStore.getState().applyServerSnapshot(res.snapshot, { forceFocus: true });
+    });
+  }
+});

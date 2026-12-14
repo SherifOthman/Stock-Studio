@@ -163,26 +163,35 @@ function syncImageUnifiedBackupIfLive(overrideRoot?: string): void {
   if (overrideRoot || process.env.NODE_TEST_CONTEXT || process.env.VITEST) return;
   try {
     const bundle = exportCatalogBackupBundle();
-    const jsonText = JSON.stringify({
-      version: 1,
-      app: 'VectorMotion Image Studio',
-      exportedAt: bundle.exportedAt,
-      count: bundle.entries.length,
-      entries: bundle.entries,
-    });
-    const backupRoots = [
-      process.platform === 'win32' && fs.existsSync('D:\\') ? 'D:\\VectorMotion-Backups\\latest' : '',
-      process.platform === 'win32' && fs.existsSync('H:\\My Drive')
-        ? 'H:\\My Drive\\VectorMotion-Studio-Backups'
-        : '',
+    const backupDirs = [
+      process.platform === 'win32' && fs.existsSync('D:\\') ? 'D:\\VectorMotion-Backups' : '',
+      process.platform === 'win32' && fs.existsSync('G:\\My Drive')
+        ? 'G:\\My Drive\\VectorMotion-Backups'
+        : process.platform === 'win32' && fs.existsSync('H:\\My Drive')
+          ? 'H:\\My Drive\\VectorMotion-Backups'
+          : '',
     ].filter(Boolean);
-    for (const root of backupRoots) {
+    const savedAt = new Date().toISOString();
+    for (const dir of backupDirs) {
       try {
-        const subDir = path.join(root, 'image');
-        fs.mkdirSync(subDir, { recursive: true });
-        const dest = path.join(subDir, 'image-catalog-backup.json');
+        fs.mkdirSync(dir, { recursive: true });
+        const dest = path.join(dir, 'vectormotion-full-backup-latest.json');
+        let existing: Record<string, unknown> = {};
+        if (fs.existsSync(dest)) {
+          try {
+            existing = JSON.parse(fs.readFileSync(dest, 'utf8')) as Record<string, unknown>;
+          } catch { /* ignore */ }
+        }
+        const updated = {
+          version: 2,
+          app: 'VectorMotion Studio Full Backup',
+          savedAt,
+          svg: existing.svg ?? { projectCount: 0, projects: [] },
+          video: existing.video ?? { count: 0, entries: [] },
+          image: { count: bundle.entries.length, entries: bundle.entries },
+        };
         const tmp = `${dest}.tmp_${process.pid}_${Date.now()}`;
-        fs.writeFileSync(tmp, jsonText, 'utf8');
+        fs.writeFileSync(tmp, JSON.stringify(updated), 'utf8');
         fs.renameSync(tmp, dest);
       } catch {
         // Non-fatal backup sync error

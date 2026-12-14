@@ -745,13 +745,14 @@ test('Gemini Web Chat <=10 inspection budget, seam compare args, video catalog p
   assert.match(fc, /F-END/);
   assert.match(fc, /pad=iw\+2:ih:0:0:color=0x38BDF8/);
 
-  // 5. Windows D:\VectorMotion-Videos default path & Windows FFmpeg candidate paths
+  // 5. Windows AppData + unified D:\Stock Content\_INBOX\VectorMotion\Video default path & Windows FFmpeg candidate paths
   const winDirs = resolveVideoOutputDirs({
     overrideRoot: '',
     platform: 'win32',
     hasDDrive: true,
   });
-  assert.equal(winDirs.rootDir, 'D:\\VectorMotion-Videos');
+  assert.ok(winDirs.rootDir.endsWith(path.win32.join('VectorMotion', 'video')));
+  assert.equal(winDirs.exportsDir, path.win32.join('D:\\', 'Stock Content', '_INBOX', 'VectorMotion', 'Video'));
 
   const winBins = getCandidateBinaryPaths('ffmpeg', {
     platform: 'win32',

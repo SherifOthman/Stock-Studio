@@ -9,38 +9,9 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $RepoRoot
 
-# 1. Interactive mode selector when -Mode is not supplied
+# 1. Default straight to Unified Hub (1 URL -> All 3 Studios: SVG + Video + Image)
 if (-not $Mode) {
-  Clear-Host
-  Write-Host '======================================================================' -ForegroundColor Cyan
-  Write-Host '  VectorMotion Studio Launcher - Select Active MCP Mode' -ForegroundColor Cyan
-  Write-Host '======================================================================' -ForegroundColor Cyan
-  Write-Host ''
-  Write-Host '  [1] Unified Hub (1 URL -> All 3: SVG + Video + Image) [RECOMMENDED]' -ForegroundColor Green
-  Write-Host '  [2] SVG Studio Only      (Port 4110 - VectorMotion SVG MCP)' -ForegroundColor White
-  Write-Host '  [3] Video Studio Only    (Port 4120 - vectormotion-video MCP)' -ForegroundColor White
-  Write-Host '  [4] Image Studio Only    (Port 4130 - vectormotion-image MCP)' -ForegroundColor White
-  Write-Host '  [5] All 3 Separate URLs  (Ports 4110, 4120 & 4130)' -ForegroundColor White
-  Write-Host ''
-  $choice = (Read-Host 'Select mode [1/2/3/4/5]').Trim().ToLowerInvariant()
-  switch ($choice) {
-    ''      { $Mode = 'hub' }
-    '1'     { $Mode = 'hub' }
-    'hub'   { $Mode = 'hub' }
-    '2'     { $Mode = 'svg' }
-    'svg'   { $Mode = 'svg' }
-    '3'     { $Mode = 'video' }
-    'video' { $Mode = 'video' }
-    '4'     { $Mode = 'image' }
-    'image' { $Mode = 'image' }
-    '5'     { $Mode = 'all' }
-    'all'   { $Mode = 'all' }
-    'both'  { $Mode = 'all' }
-    default {
-      Write-Host "[WARN] Unrecognized choice '$choice' - defaulting to Unified Hub." -ForegroundColor Yellow
-      $Mode = 'hub'
-    }
-  }
+  $Mode = 'hub'
 }
 
 $RunHub   = ($Mode -eq 'hub')

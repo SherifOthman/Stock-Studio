@@ -53,6 +53,8 @@ export const VideoStudioHeader: React.FC = () => {
   const toggleRightPanel = useVideoStudioStore((s) => s.toggleRightPanel);
   const showToast = useVideoStudioStore((s) => s.showToast);
   const setBackupDialogOpen = useWorkspaceStore((s) => s.setBackupDialogOpen);
+  const followAiGlobal = useWorkspaceStore((s) => s.followAiGlobal);
+  const isFollowAiOn = followAiGlobal && followAiLive;
 
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [alertsEnabled, setAlertsEnabled] = useState(() => isStudioAlertsEnabled());
@@ -259,20 +261,20 @@ export const VideoStudioHeader: React.FC = () => {
 
         <StudioTooltip
           content={
-            followAiLive
-              ? 'Follow AI is ON — automatically switches to active AI tab'
-              : 'Follow AI is OFF — browse any tab freely while AI works in background'
+            isFollowAiOn
+              ? 'Follow AI is ON — automatically switches studios & active AI tabs'
+              : 'Follow AI is OFF — browse any studio/tab freely while AI works in background'
           }
           side="bottom"
         >
           <button
             type="button"
             role="switch"
-            aria-checked={followAiLive}
+            aria-checked={isFollowAiOn}
             aria-label="Follow AI"
             onClick={toggleFollowAiLive}
             className={`h-7 px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-              followAiLive
+              isFollowAiOn
                 ? 'bg-[#0284C7] border-[#38BDF8]/80 text-white hover:bg-[#0369A1] shadow-xs'
                 : 'bg-[#1E2534] border-[#334155] text-[#CBD5E1] hover:bg-[#273145] hover:text-white'
             }`}
@@ -280,7 +282,7 @@ export const VideoStudioHeader: React.FC = () => {
             <span
               aria-hidden="true"
               className={`w-2 h-2 rounded-full shrink-0 ${
-                followAiLive ? 'bg-[#BAE6FD]' : 'bg-[#64748B]'
+                isFollowAiOn ? 'bg-[#BAE6FD]' : 'bg-[#64748B]'
               }`}
             />
             <span className="hidden xl:inline">Follow AI</span>
@@ -288,33 +290,6 @@ export const VideoStudioHeader: React.FC = () => {
         </StudioTooltip>
 
         <StudioDivider orientation="vertical" className="h-4" />
-
-        <StudioTooltip content="Open Video Inspection Shots Folder" side="bottom">
-          <Button
-            variant="secondary"
-            size="xs"
-            onClick={() => void openOutputFolder('drafts')}
-            className="px-2 whitespace-nowrap shrink-0 relative"
-          >
-            <Images className="w-3.5 h-3.5 text-[#38BDF8]" />
-            <span className="hidden lg:inline">Shots</span>
-            {hasShots && (
-              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" />
-            )}
-          </Button>
-        </StudioTooltip>
-
-        <StudioTooltip content="Open Exported Videos Folder (4K / 1080p)" side="bottom">
-          <Button
-            variant="secondary"
-            size="xs"
-            onClick={() => void openOutputFolder('exports')}
-            className="px-2 whitespace-nowrap shrink-0"
-          >
-            <FolderOpen className="w-3.5 h-3.5 text-[#34D399]" />
-            <span className="hidden xl:inline">Exports</span>
-          </Button>
-        </StudioTooltip>
 
         {readyTabsCount > 0 && (
           <StudioTooltip
@@ -329,7 +304,7 @@ export const VideoStudioHeader: React.FC = () => {
               className="px-2 whitespace-nowrap shrink-0 border-[#10B981]/50 bg-[#0D261D] hover:bg-[#123629] text-[#6EE7B7] hover:text-white"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" />
-              <span>Export Ready</span>
+              <span>Ready</span>
               <span className="font-mono tabular-nums text-[10.5px] text-[#A7F3D0]">
                 {readyTabsCount}
               </span>
@@ -348,14 +323,41 @@ export const VideoStudioHeader: React.FC = () => {
           <span>Export</span>
         </Button>
 
-        <div className="flex items-center gap-0.5 shrink-0">
+        <div className="flex items-center gap-0.5 shrink-0 bg-[#0B0E15] border border-[#1E2536] rounded-md p-0.5">
+          <StudioTooltip content="Open Video Inspection Shots Folder" side="bottom">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => void openOutputFolder('drafts')}
+              aria-label="Open Inspection Shots Folder"
+              className="h-6 w-6 text-[#8B97B4] hover:text-[#38BDF8] relative"
+            >
+              <Images className="w-3.5 h-3.5 text-[#38BDF8]" />
+              {hasShots && (
+                <span aria-hidden="true" className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#38BDF8]" />
+              )}
+            </Button>
+          </StudioTooltip>
+
+          <StudioTooltip content="Open Exported Videos Folder (4K / 1080p)" side="bottom">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => void openOutputFolder('exports')}
+              aria-label="Open Exports Folder"
+              className="h-6 w-6 text-[#8B97B4] hover:text-[#34D399]"
+            >
+              <FolderOpen className="w-3.5 h-3.5 text-[#34D399]" />
+            </Button>
+          </StudioTooltip>
+
           <StudioTooltip content="Unified Backup & Restore (All 3 Studios)" side="bottom">
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setBackupDialogOpen(true)}
               aria-label="Unified Backup"
-              className="text-[#8B97B4] hover:text-[#38BDF8]"
+              className="h-6 w-6 text-[#8B97B4] hover:text-[#38BDF8]"
             >
               <HardDriveDownload className="w-3.5 h-3.5" />
             </Button>
@@ -377,13 +379,13 @@ export const VideoStudioHeader: React.FC = () => {
               onClick={() => void handleToggleAlerts()}
               aria-label="Toggle AI Notifications"
               aria-pressed={alertsEnabled}
-              className={
+              className={`h-6 w-6 ${
                 alertsEnabled
                   ? notifPerm === 'granted'
                     ? 'text-[#34D399]'
                     : 'text-[#FBBF24]'
                   : 'text-[#64748B]'
-              }
+              }`}
             >
               {alertsEnabled ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
             </Button>
@@ -399,6 +401,7 @@ export const VideoStudioHeader: React.FC = () => {
               onClick={toggleRightPanel}
               aria-label={showRightPanel ? 'Hide Inspector' : 'Show Inspector'}
               aria-pressed={showRightPanel}
+              className="h-6 w-6"
             >
               <PanelRight className="w-3.5 h-3.5" />
             </Button>

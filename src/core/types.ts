@@ -187,6 +187,7 @@ export interface StudioDocument {
   lockedLayers: Record<string, boolean>;
   backdropGenerator?: BackdropGeneratorState;
   updatedAt: number;
+  exportedAt?: number;
 }
 
 export type AssetSource = 'user' | 'ai' | 'gallery';

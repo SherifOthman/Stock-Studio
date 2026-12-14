@@ -274,22 +274,58 @@ export class ImageBridgeAdapter {
   runAudit(tabId?: string) {
     return this.postJson('/audit', { tabId });
   }
-  openOutputFolder(bucket: 'root' | 'drafts' | 'exports') {
-    return this.postJson('/open-output-folder', { bucket });
+  async openOutputFolder(bucket: 'root' | 'drafts' | 'exports') {
+    try {
+      return await this.postJson('/open-output-folder', { bucket });
+    } catch {
+      if (bucket === 'exports' || bucket === 'root') {
+        const res = await fetch('/api/local-catalog/open-exports?studio=image', { method: 'POST' });
+        if (res.ok) return { ok: true };
+      }
+      return { ok: false };
+    }
   }
-  fetchCatalog(params?: { q?: string; engine?: string; status?: string }) {
+  async fetchCatalog(params?: { q?: string; engine?: string; status?: string }) {
     const sp = new URLSearchParams();
     if (params?.q) sp.set('q', params.q);
     if (params?.engine && params.engine !== 'all') sp.set('engine', params.engine);
     if (params?.status && params.status !== 'all') sp.set('status', params.status);
     const qs = sp.toString();
-    return this.getJson<{ ok: boolean; entries: ImageCatalogEntry[] }>(`/catalog${qs ? `?${qs}` : ''}`);
+    try {
+      const live = await this.getJson<{ ok: boolean; entries: ImageCatalogEntry[] }>(`/catalog${qs ? `?${qs}` : ''}`);
+      if (live.ok && Array.isArray(live.entries) && live.entries.length > 0) {
+        return live;
+      }
+    } catch {
+      // Fallback cleanly to Vite local catalog API when Image MCP (4130) is offline
+    }
+    const localRes = await fetch('/api/local-catalog/image');
+    if (!localRes.ok) throw new Error(`HTTP ${localRes.status}`);
+    return (await localRes.json()) as { ok: boolean; entries: ImageCatalogEntry[] };
   }
-  loadCatalogEntry(id: string, options?: { newTab?: boolean; tabId?: string }) {
-    return this.postJson<{ ok: boolean; snapshot: ImageSessionSnapshot }>('/catalog/load', { id, ...options });
+  async loadCatalogEntry(id: string, options?: { newTab?: boolean; tabId?: string }): Promise<{
+    ok: boolean;
+    snapshot?: ImageSessionSnapshot;
+    localEntry?: ImageCatalogEntry;
+    localCode?: string;
+  }> {
+    try {
+      return await this.postJson<{ ok: boolean; snapshot: ImageSessionSnapshot }>('/catalog/load', { id, ...options });
+    } catch {
+      const localRes = await fetch(`/api/local-catalog/load?studio=image&id=${encodeURIComponent(id)}`);
+      if (!localRes.ok) throw new Error(`HTTP ${localRes.status}`);
+      const json = (await localRes.json()) as { ok: boolean; entry?: ImageCatalogEntry; code?: string };
+      return { ok: Boolean(json.ok), localEntry: json.entry, localCode: json.code };
+    }
   }
-  deleteCatalogEntry(id: string) {
-    return this.postJson('/catalog/delete', { id });
+  async deleteCatalogEntry(id: string) {
+    try {
+      return await this.postJson('/catalog/delete', { id });
+    } catch {
+      const localRes = await fetch(`/api/local-catalog/image?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!localRes.ok) throw new Error(`HTTP ${localRes.status}`);
+      return (await localRes.json()) as Record<string, unknown>;
+    }
   }
   saveCatalogThumbnail(id: string, dataUrl: string) {
     return this.postJson('/catalog/thumbnail', { id, dataUrl });

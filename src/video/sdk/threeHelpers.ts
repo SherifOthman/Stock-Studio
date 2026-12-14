@@ -13,6 +13,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp, color as colorHelper, easing, lerp, seededRandom, tileableNoise2D } from './mathAndMotion';
 import { PERF_LIMITS } from './perfLimits';
@@ -858,6 +859,14 @@ export function createStudioPostPipeline(params: {
     composer.addPass(gradePass);
   }
 
+  let fxaaPass: ShaderPass | null = null;
+  if (width > 1920) {
+    fxaaPass = new ShaderPass(FXAAShader);
+    const pr = renderer.getPixelRatio() || 1;
+    fxaaPass.uniforms.resolution.value.set(1 / Math.max(1, width * pr), 1 / Math.max(1, height * pr));
+    composer.addPass(fxaaPass);
+  }
+
   return {
     render() {
       composer.render();
@@ -875,6 +884,10 @@ export function createStudioPostPipeline(params: {
       bokehPass?.setSize(w, h);
       if (gradePass) {
         gradePass.uniforms.uResolution.value.set(w, h);
+      }
+      if (fxaaPass) {
+        const pr = renderer.getPixelRatio() || 1;
+        fxaaPass.uniforms.resolution.value.set(1 / Math.max(1, w * pr), 1 / Math.max(1, h * pr));
       }
       camera.aspect = w / Math.max(1, h);
       camera.updateProjectionMatrix();

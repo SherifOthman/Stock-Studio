@@ -42,7 +42,7 @@ export const UnifiedBackupFooter: React.FC<UnifiedBackupFooterProps> = ({ onSync
         const vCount = res.videoCount ?? res.counts?.video ?? 0;
         const iCount = res.imageCount ?? res.counts?.image ?? 0;
         onSynced?.(
-          `Unified Backup synced (SVG ${sCount} · Video ${vCount} · Image ${iCount}) to D:\\VectorMotion-Backups\\latest${res.driveSynced ? ' + Google Drive' : ''}`
+          `Unified Backup synced (SVG ${sCount} · Video ${vCount} · Image ${iCount}) to D:\\VectorMotion-Backups${res.driveSynced ? ' + Google Drive' : ''}`
         );
       } else {
         onSynced?.(`Unified Backup failed: ${res.error || 'Offline'}`);
@@ -57,10 +57,10 @@ export const UnifiedBackupFooter: React.FC<UnifiedBackupFooterProps> = ({ onSync
       <div className="flex items-center gap-2 min-w-0">
         <HardDriveDownload className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
         <span className="truncate">
-          Unified Backup ({status?.driveSynced ? 'D:\\VectorMotion-Backups\\latest + Drive' : 'D:\\VectorMotion-Backups\\latest'}):{' '}
+          Unified Backup ({status?.driveSynced ? 'D:\\VectorMotion-Backups + Drive' : 'D:\\VectorMotion-Backups'}):{' '}
           {svgN !== undefined || vidN !== undefined || imgN !== undefined
             ? `SVG ${svgN ?? 0} · Video ${vidN ?? 0} · Image ${imgN ?? 0}`
-            : 'svg/ · video/ · image/'}
+            : 'vectormotion-full-backup-latest.json'}
         </span>
       </div>
       <div className="flex items-center gap-1.5 shrink-0">
@@ -92,7 +92,7 @@ export const UnifiedBackupFooter: React.FC<UnifiedBackupFooterProps> = ({ onSync
           variant="ghost"
           onClick={() => void openUnifiedBackupFolder()}
           className="h-6 px-2 text-[10.5px] text-[#8B97B4] hover:text-white gap-1"
-          title="Open D:\VectorMotion-Backups\latest for Google Drive Sync"
+          title="Open D:\VectorMotion-Backups for Google Drive Sync"
         >
           <FolderOpen className="w-3 h-3 text-[#34D399]" />
           Folder

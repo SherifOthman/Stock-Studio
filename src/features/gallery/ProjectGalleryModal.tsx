@@ -1,20 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ChevronDown,
-  Copy,
+  BookOpen,
+  CheckCircle2,
   Download,
-  FileArchive,
-  FilePlus2,
   FolderOpen,
-  HardDriveDownload,
   Layers,
   LayoutGrid,
   RefreshCw,
   Search,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
-import { triggerBlobDownload } from '../../adapters/renderAdapter';
+import { openSvgExportsFolder, saveSvgExportDirect } from '../../utils/unifiedBackup';
 import { StudioTooltip } from '../../components/ui/Primitives';
 import {
   AlertDialog,
@@ -27,28 +25,13 @@ import {
   AlertDialogTitle,
 } from '../../components/ui/shadcn/alert-dialog';
 import { Button } from '../../components/ui/shadcn/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '../../components/ui/shadcn/dialog';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '../../components/ui/shadcn/dropdown-menu';
-import { StudioInput } from '../../components/ui/StudioControls';
 import { UnifiedBackupFooter } from '../../components/ui/UnifiedBackupFooter';
 import { extractLayers } from '../../core/document/svgEngine';
 import { exportCleanSvg, sanitizeExportBaseName } from '../../core/export/exportCleanSvg';
-import { GalleryDiskBackupStatus, projectGallery } from '../../core/storage/projectGallery';
 import { StudioDocument } from '../../core/types';
 import { isDocumentEmpty } from '../../lib/utils';
 import { useStudioStore } from '../../store/useStudioStore';
+import { useWorkspaceStore } from '../../video/useWorkspaceStore';
 
 function formatRelativeTime(timestamp: number): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
@@ -107,10 +90,7 @@ const SvgThumbnailPreview: React.FC<{ doc: StudioDocument }> = ({ doc }) => {
         };
 
   return (
-    <div
-      style={bgStyle}
-      className="w-full aspect-[16/10] rounded-t-lg overflow-hidden flex items-center justify-center relative border-b border-[#1F2636]"
-    >
+    <div style={bgStyle} className="w-full h-full flex items-center justify-center relative">
       {blobUrl ? (
         <img
           src={blobUrl}
@@ -132,40 +112,43 @@ export const ProjectGalleryModal: React.FC = () => {
   const tabs = useStudioStore((s) => s.tabs);
   const activeTabId = useStudioStore((s) => s.activeTabId);
   const openProjectInTab = useStudioStore((s) => s.openProjectInTab);
-  const duplicateGalleryProject = useStudioStore((s) => s.duplicateGalleryProject);
   const deleteGalleryProject = useStudioStore((s) => s.deleteGalleryProject);
-  const createDocumentTab = useStudioStore((s) => s.createDocumentTab);
   const importSvgAsNewTab = useStudioStore((s) => s.importSvgAsNewTab);
+  const markTabExported = useStudioStore((s) => s.markTabExported);
   const refreshGallery = useStudioStore((s) => s.refreshGallery);
   const showToast = useStudioStore((s) => s.showToast);
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [scopeFilter, setScopeFilter] = useState<'all' | 'open'>('all');
+  const [exportFilter, setExportFilter] = useState<'all' | 'exported' | 'not-exported'>('all');
+  const [refreshing, setRefreshing] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<StudioDocument | null>(null);
-  const [backupStatus, setBackupStatus] = useState<GalleryDiskBackupStatus | null>(() =>
-    projectGallery.getLastBackupStatus()
-  );
-  const [isSyncingBackup, setIsSyncingBackup] = useState(false);
   const svgInputRef = useRef<HTMLInputElement>(null);
-  const backupInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (!galleryOpen) return;
-    let active = true;
-    void projectGallery.fetchDiskBackupStatus().then((status) => {
-      if (active) setBackupStatus(status);
-    });
-    return () => {
-      active = false;
-    };
-  }, [galleryOpen]);
 
   const openTabIds = useMemo(() => new Set(tabs.map((t) => t.id)), [tabs]);
 
+  useEffect(() => {
+    if (!galleryOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && pendingDelete === null) {
+        setGalleryOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [galleryOpen, pendingDelete, setGalleryOpen]);
+
   const filteredProjects = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return galleryProjects;
-    return galleryProjects.filter((proj) => proj.name.toLowerCase().includes(q));
-  }, [galleryProjects, searchQuery]);
+    return galleryProjects.filter((proj) => {
+      if (scopeFilter === 'open' && !openTabIds.has(proj.id)) return false;
+      const isExported = Boolean(proj.exportedAt);
+      if (exportFilter === 'exported' && !isExported) return false;
+      if (exportFilter === 'not-exported' && isExported) return false;
+      if (!q) return true;
+      return proj.name.toLowerCase().includes(q);
+    });
+  }, [galleryProjects, openTabIds, scopeFilter, exportFilter, searchQuery]);
 
   const layerCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -182,6 +165,16 @@ export const ProjectGalleryModal: React.FC = () => {
     return counts;
   }, [filteredProjects]);
 
+  const handleRefresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await refreshGallery();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const handleExportProjectSvg = async (doc: StudioDocument) => {
     try {
       const cleanSvg = exportCleanSvg(doc.svgString, {
@@ -193,9 +186,10 @@ export const ProjectGalleryModal: React.FC = () => {
       });
       const safeName = sanitizeExportBaseName(doc.name, 'vectormotion-artwork');
       const blob = new Blob([cleanSvg], { type: 'image/svg+xml;charset=utf-8' });
-      const res = await triggerBlobDownload(blob, `${safeName}.svg`);
+      const res = await saveSvgExportDirect(blob, `${safeName}.svg`);
       if (res.saved) {
-        showToast(`Exported "${res.filename}"`);
+        markTabExported(doc.id);
+        showToast(`Saved ${res.filename}`);
       }
     } catch {
       showToast('Failed to export SVG');
@@ -226,71 +220,7 @@ export const ProjectGalleryModal: React.FC = () => {
     }
   };
 
-  const handleExportGalleryBackup = async () => {
-    try {
-      const payload = await projectGallery.exportBackupPayload();
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const blob = new Blob([JSON.stringify(payload, null, 2)], {
-        type: 'application/json;charset=utf-8',
-      });
-      triggerBlobDownload(blob, `vectormotion-gallery-backup-${dateStr}.json`);
-      showToast(`Exported ${payload.projectCount} project(s) backup JSON`);
-    } catch {
-      showToast('Failed to export Gallery backup');
-    }
-  };
-
-  const handleImportGalleryBackup = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    try {
-      const raw = await file.text();
-      const res = await projectGallery.importBackupPayload(raw);
-      await refreshGallery();
-      showToast(
-        `Gallery backup imported: ${res.addedCount} added, ${res.updatedCount} updated`
-      );
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Invalid Gallery backup JSON');
-    }
-  };
-
-  const handleSyncBackupNow = async () => {
-    if (isSyncingBackup) return;
-    setIsSyncingBackup(true);
-    try {
-      const res = await projectGallery.syncBackupToDisk('manual-ui');
-      setBackupStatus(res);
-      if (res.ok) {
-        showToast(
-          res.driveSynced
-            ? `Backed up ${res.projectCount ?? 0} projects to D: + Google Drive`
-            : `Backed up ${res.projectCount ?? 0} projects to D:`
-        );
-      } else {
-        showToast(`Disk backup failed: ${res.error || 'Server offline'}`);
-      }
-    } finally {
-      setIsSyncingBackup(false);
-    }
-  };
-
-  const handleRestoreFromDiskBackup = async () => {
-    try {
-      const raw = await projectGallery.fetchLatestDiskBackupJson();
-      const res = await projectGallery.importBackupPayload(raw);
-      await refreshGallery();
-      showToast(
-        `Restored from disk backup: ${res.addedCount} added, ${res.updatedCount} updated`
-      );
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'No disk backup found on D: or Drive');
-    }
-  };
-
   const handleRequestDelete = (proj: StudioDocument) => {
-    // Zero-nag instant delete on empty/blank documents
     if (isDocumentEmpty(proj)) {
       void deleteGalleryProject(proj.id);
       return;
@@ -298,254 +228,8 @@ export const ProjectGalleryModal: React.FC = () => {
     setPendingDelete(proj);
   };
 
-  return (
-    <>
-      <Dialog open={galleryOpen} onOpenChange={setGalleryOpen}>
-        <DialogContent className="max-w-5xl p-0 flex flex-col max-h-[86vh]">
-          <DialogHeader>
-            <DialogTitle>Project Gallery</DialogTitle>
-            <DialogDescription>
-              Every document you edit or import is auto-saved locally in IndexedDB.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="p-5 flex-1 min-h-0 flex flex-col gap-4 overflow-hidden">
-            {/* Toolbar: Search + Import SVG + New Blank Tab */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 shrink-0">
-              <div className="relative flex-1 min-w-[200px] max-w-sm">
-                <Search className="w-3.5 h-3.5 text-[#6F7C9B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <StudioInput
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search saved projects..."
-                  aria-label="Search saved projects"
-                  className="pl-8 h-8"
-                />
-              </div>
-
-              <div className="flex items-center gap-2">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="secondary" size="sm">
-                      <FileArchive className="w-3.5 h-3.5 text-[#34D399]" />
-                      Backup
-                      <ChevronDown className="w-3 h-3 text-[#7D89A6]" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuItem onSelect={() => void handleSyncBackupNow()}>
-                      <RefreshCw className="w-3.5 h-3.5 text-[#60A5FA]" />
-                      <span>Save Backup to D: Now</span>
-                    </DropdownMenuItem>
-                    {backupStatus?.ok && (
-                      <DropdownMenuItem onSelect={() => void handleRestoreFromDiskBackup()}>
-                        <RefreshCw className="w-3.5 h-3.5 text-[#FBBF24]" />
-                        <span>Restore from D: Backup</span>
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onSelect={() => void handleExportGalleryBackup()}>
-                      <FileArchive className="w-3.5 h-3.5 text-[#34D399]" />
-                      <span>Export Backup (.json)</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onSelect={() => backupInputRef.current?.click()}>
-                      <HardDriveDownload className="w-3.5 h-3.5 text-[#A78BFA]" />
-                      <span>Import Backup (.json)</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => svgInputRef.current?.click()}
-                >
-                  <Upload className="w-3.5 h-3.5 text-[#60A5FA]" />
-                  Import SVG
-                </Button>
-                <Button
-                  variant="default"
-                  size="sm"
-                  onClick={() => {
-                    createDocumentTab();
-                    setGalleryOpen(false);
-                  }}
-                >
-                  <FilePlus2 className="w-3.5 h-3.5" />
-                  New Blank Tab
-                </Button>
-                <input
-                  ref={svgInputRef}
-                  type="file"
-                  accept=".svg,image/svg+xml"
-                  multiple
-                  className="hidden"
-                  onChange={(e) => void handleImportSvgFiles(e)}
-                />
-                <input
-                  ref={backupInputRef}
-                  type="file"
-                  accept=".json,application/json"
-                  className="hidden"
-                  onChange={(e) => void handleImportGalleryBackup(e)}
-                />
-              </div>
-            </div>
-
-            {/* Project Cards Grid */}
-            {filteredProjects.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-[#242B3D] bg-[#0C0F16] py-14 px-6 flex flex-col items-center justify-center text-center gap-2.5">
-                <LayoutGrid className="w-8 h-8 text-[#4C5875]" />
-                <div className="text-sm font-medium text-[#E6ECF8]">
-                  {searchQuery.trim()
-                    ? `No projects matching "${searchQuery.trim()}"`
-                    : 'No saved projects yet'}
-                </div>
-                <p className="text-xs text-[#8B97B4] max-w-sm">
-                  Every document you edit or import is auto-saved here so closing a tab never loses
-                  your artwork.
-                </p>
-              </div>
-            ) : (
-              <div className="flex-1 min-h-0 overflow-y-auto studio-scroll pr-1">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 auto-rows-max">
-                  {filteredProjects.map((proj) => {
-                  const isActive = proj.id === activeTabId;
-                  const isOpen = openTabIds.has(proj.id);
-                  const layerCount = layerCounts.get(proj.id) ?? 0;
-
-                  return (
-                    <div
-                      key={proj.id}
-                      className={`group rounded-lg bg-[#0D1119] border transition-colors flex flex-col overflow-hidden ${
-                        isActive
-                          ? 'border-[#3B82F6]/70 shadow-[0_0_0_1px_rgba(59,130,246,0.22)]'
-                          : 'border-[#1F2636] hover:border-[#323E59]'
-                      }`}
-                    >
-                      {/* Visual SVG Thumbnail */}
-                      <button
-                        type="button"
-                        onClick={() => void openProjectInTab(proj.id)}
-                        className="relative w-full text-left cursor-pointer focus:outline-none group/thumb"
-                      >
-                        <SvgThumbnailPreview doc={proj} />
-                        <div className="absolute inset-0 bg-[#090C12]/0 group-hover/thumb:bg-[#090C12]/25 transition-colors flex items-center justify-center">
-                          <span className="opacity-0 group-hover/thumb:opacity-100 transition-opacity px-2.5 py-1 rounded-md bg-[#11151C]/95 border border-[#3B82F6]/70 text-[11px] font-medium text-white shadow-md">
-                            {isActive
-                              ? 'Currently Active'
-                              : isOpen
-                                ? 'Switch to Tab'
-                                : 'Open in Tab'}
-                          </span>
-                        </div>
-
-                        {isActive ? (
-                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#3B82F6] text-[10px] font-semibold text-white">
-                            Active
-                          </span>
-                        ) : isOpen ? (
-                          <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-[#11151C]/90 border border-[#2A3550] text-[10px] font-medium text-[#93C5FD]">
-                            Open Tab
-                          </span>
-                        ) : null}
-                      </button>
-
-                      {/* Metadata & Actions */}
-                      <div className="p-3 flex flex-col gap-2.5">
-                        <div className="min-w-0">
-                          <div
-                            title={proj.name}
-                            className="text-xs font-semibold text-[#F1F5FF] truncate"
-                          >
-                            {proj.name}
-                          </div>
-                          <div className="mt-1 flex items-center gap-2 text-[11px] text-[#7D89A6]">
-                            <span className="font-mono tabular-nums">
-                              {proj.artboard.width}×{proj.artboard.height}
-                            </span>
-                            <span>·</span>
-                            <span className="inline-flex items-center gap-1">
-                              <Layers className="w-3 h-3" />
-                              {layerCount}
-                            </span>
-                            <span>·</span>
-                            <span className="truncate">{formatRelativeTime(proj.updatedAt)}</span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-1.5 pt-2 border-t border-[#1B2231]">
-                          <Button
-                            variant={isActive ? 'secondary' : 'default'}
-                            size="xs"
-                            onClick={() => void openProjectInTab(proj.id)}
-                            className="flex-1"
-                          >
-                            <FolderOpen className="w-3 h-3" />
-                            <span>{isOpen ? 'Focus Tab' : 'Open in Tab'}</span>
-                          </Button>
-
-                          <StudioTooltip content="Duplicate project" side="top">
-                            <Button
-                              variant="secondary"
-                              size="icon"
-                              aria-label={`Duplicate ${proj.name}`}
-                              onClick={() => void duplicateGalleryProject(proj.id)}
-                            >
-                              <Copy className="w-3.5 h-3.5" />
-                            </Button>
-                          </StudioTooltip>
-
-                          <StudioTooltip content="Export clean SVG" side="top">
-                            <Button
-                              variant="secondary"
-                              size="icon"
-                              aria-label={`Export ${proj.name} as SVG`}
-                              onClick={() => handleExportProjectSvg(proj)}
-                            >
-                              <Download className="w-3.5 h-3.5" />
-                            </Button>
-                          </StudioTooltip>
-
-                          <StudioTooltip content="Delete project" side="top">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Delete ${proj.name}`}
-                              onClick={() => handleRequestDelete(proj)}
-                              className="text-[#8B97B4] hover:text-[#FCA5A5] hover:bg-[#3A1B20]"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </Button>
-                          </StudioTooltip>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-                </div>
-              </div>
-            )}
-
-            {/* Footer info + Unified Multi-Studio Disk & Drive Backup */}
-            <div className="pt-2 border-t border-[#1F2636] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#7D89A6] shrink-0">
-              <span>
-                {galleryProjects.length} saved SVG project{galleryProjects.length === 1 ? '' : 's'} in
-                local IndexedDB
-              </span>
-              <span className="text-[10.5px] text-[#64748B]">
-                {backupStatus?.ok && backupStatus.savedAt
-                  ? `Last SVG sync: ${formatRelativeTime(Date.parse(backupStatus.savedAt))}`
-                  : ''}
-              </span>
-            </div>
-            <div className="-mx-6 -mb-6 mt-1">
-              <UnifiedBackupFooter onSynced={(msg) => showToast(msg)} />
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
+  if (!galleryOpen) {
+    return (
       <AlertDialog
         open={pendingDelete !== null}
         onOpenChange={(open) => {
@@ -554,10 +238,10 @@ export const ProjectGalleryModal: React.FC = () => {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Project Permanently?</AlertDialogTitle>
+            <AlertDialogTitle>Delete SVG Permanently?</AlertDialogTitle>
             <AlertDialogDescription>
               {pendingDelete
-                ? `Permanently delete "${pendingDelete.name}" (${pendingDelete.artboard.width}×${pendingDelete.artboard.height}) from your local Gallery? This action cannot be undone.`
+                ? `Permanently delete "${pendingDelete.name}" (${pendingDelete.artboard.width}×${pendingDelete.artboard.height}) from your local SVG Catalog? This action cannot be undone.`
                 : ''}
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -572,7 +256,322 @@ export const ProjectGalleryModal: React.FC = () => {
                 setPendingDelete(null);
               }}
             >
-              Delete Project
+              Delete SVG
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    );
+  }
+
+  return (
+    <>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Saved SVGs"
+        className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4 select-none"
+        onClick={() => setGalleryOpen(false)}
+      >
+        <div
+          className="w-full max-w-4xl max-h-[84vh] bg-[#10141C] border border-[#242D42] rounded-xl shadow-[0_24px_80px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Unified Catalog Header */}
+          <div className="px-4 py-3 border-b border-[#1E2638] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <BookOpen className="w-4 h-4 text-[#60A5FA] shrink-0" />
+              <h2 className="text-[13px] font-semibold text-[#F1F5F9] truncate">Saved SVGs</h2>
+              <span className="text-[11px] font-mono tabular-nums text-[#93C5FD]">
+                ({galleryProjects.length})
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => {
+                  setGalleryOpen(false);
+                  useWorkspaceStore.getState().setBackupDialogOpen(true);
+                }}
+                className="h-7 gap-1 text-[11px]"
+                title="Open Unified 1-File / Folder Backup Manager (All 3 Studios)"
+              >
+                <Download className="w-3 h-3 text-[#60A5FA]" />
+                <span>Backup (All 3)</span>
+              </Button>
+
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => void openSvgExportsFolder()}
+                className="h-7 gap-1 text-[11px]"
+                title="Open D:\\Stock Content\\_INBOX\\VectorMotion\\SVG"
+              >
+                <FolderOpen className="w-3 h-3 text-[#34D399]" />
+                <span>Exports</span>
+              </Button>
+
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => svgInputRef.current?.click()}
+                className="h-7 gap-1 text-[11px]"
+              >
+                <Upload className="w-3 h-3 text-[#60A5FA]" />
+                <span>Import SVG</span>
+              </Button>
+
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => void handleRefresh()}
+                disabled={refreshing}
+                aria-label="Refresh SVG Catalog"
+                className="w-7 h-7"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              </Button>
+
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setGalleryOpen(false)}
+                aria-label="Close SVG Catalog"
+                className="w-7 h-7"
+              >
+                <X className="w-4 h-4" />
+              </Button>
+
+              <input
+                ref={svgInputRef}
+                type="file"
+                accept=".svg,image/svg+xml"
+                multiple
+                className="hidden"
+                onChange={(e) => void handleImportSvgFiles(e)}
+              />
+            </div>
+          </div>
+
+          {/* Unified Search + Filter Bar */}
+          <div className="px-4 py-2 border-b border-[#1A2130] bg-[#0D1119] flex flex-wrap items-center gap-2">
+            <div className="relative flex-1 min-w-[180px]">
+              <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search saved SVGs..."
+                aria-label="Search saved SVGs"
+                className="w-full h-7 pl-8 pr-3 rounded-md bg-[#090C12] border border-[#222B3F] text-xs text-[#E6ECF8] placeholder:text-[#5B6782] focus:outline-none focus:border-[#3B82F6]"
+              />
+            </div>
+
+            <div className="inline-flex items-center p-0.5 rounded-md bg-[#090C12] border border-[#1E2638] shrink-0">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'open', label: 'Open Tabs' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setScopeFilter(opt.id)}
+                  className={`h-6 px-2.5 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                    scopeFilter === opt.id
+                      ? 'bg-[#1D283E] text-white'
+                      : 'text-[#8B97B4] hover:text-[#E6ECF8]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="inline-flex items-center p-0.5 rounded-md bg-[#090C12] border border-[#1E2638] shrink-0">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'exported', label: 'Exported' },
+                  { id: 'not-exported', label: 'Not Exported' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setExportFilter(opt.id)}
+                  className={`h-6 px-2.5 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                    exportFilter === opt.id
+                      ? opt.id === 'exported'
+                        ? 'bg-[#059669] text-white'
+                        : opt.id === 'not-exported'
+                          ? 'bg-[#D97706] text-white'
+                          : 'bg-[#1D283E] text-white'
+                      : 'text-[#8B97B4] hover:text-[#E6ECF8]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Unified Visual Card Grid */}
+          <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-4">
+            {filteredProjects.length === 0 ? (
+              <div className="py-14 text-center space-y-2">
+                <LayoutGrid className="w-7 h-7 text-[#475569] mx-auto" />
+                <div className="text-xs font-medium text-[#CBD5E1]">
+                  {galleryProjects.length === 0 ? 'No saved SVGs yet' : 'No matching SVGs'}
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {filteredProjects.map((proj) => {
+                  const isActive = proj.id === activeTabId;
+                  const isOpen = openTabIds.has(proj.id);
+                  const isExported = Boolean(proj.exportedAt);
+                  const layerCount = layerCounts.get(proj.id) ?? 0;
+
+                  return (
+                    <div
+                      key={proj.id}
+                      className={`group rounded-lg bg-[#0B0E14] border overflow-hidden flex flex-col transition-colors ${
+                        isActive
+                          ? 'border-[#3B82F6]/70 shadow-[0_0_0_1px_rgba(59,130,246,0.2)]'
+                          : 'border-[#1E2638] hover:border-[#3B82F6]/55'
+                      }`}
+                    >
+                      {/* Unified 16:9 Thumbnail Preview */}
+                      <button
+                        type="button"
+                        onClick={() => void openProjectInTab(proj.id)}
+                        title={proj.name}
+                        className="relative aspect-video w-full bg-[#06080D] overflow-hidden cursor-pointer focus:outline-none"
+                      >
+                        <SvgThumbnailPreview doc={proj} />
+
+                        {/* Top-Left Metadata / Open Badge */}
+                        <div className="absolute top-2 left-2 flex items-center gap-1">
+                          {isActive ? (
+                            <span className="px-1.5 py-0.5 rounded bg-[#2563EB]/90 text-[10px] font-semibold text-white">
+                              Active
+                            </span>
+                          ) : isOpen ? (
+                            <span className="px-1.5 py-0.5 rounded bg-black/75 border border-[#3B82F6]/50 text-[10px] font-medium text-[#93C5FD]">
+                              Open
+                            </span>
+                          ) : (
+                            <span className="px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-mono text-[#CBD5E1] inline-flex items-center gap-1">
+                              <Layers className="w-2.5 h-2.5 text-[#93C5FD]" />
+                              {layerCount}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Top-Right Exported Status Badge */}
+                        <div className="absolute top-2 right-2">
+                          {isExported ? (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#0A291E]/90 border border-[#34D399]/75 text-[10px] font-medium text-[#34D399]">
+                              <CheckCircle2 className="w-3 h-3" />
+                              Exported
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-black/75 border border-[#475569]/60 text-[10px] font-medium text-[#CBD5E1]">
+                              Not Exported
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Subtle Dimensions Stamp */}
+                        <span className="absolute bottom-1.5 right-2 px-1.5 py-0.5 rounded bg-black/70 text-[9.5px] font-mono text-[#94A3B8]">
+                          {proj.artboard.width}×{proj.artboard.height} · {formatRelativeTime(proj.updatedAt)}
+                        </span>
+                      </button>
+
+                      {/* Unified Card Footer */}
+                      <div className="px-2.5 py-2 flex items-center justify-between gap-2">
+                        <span
+                          className="text-[11.5px] font-medium text-[#E6ECF8] truncate"
+                          title={proj.name}
+                        >
+                          {proj.name}
+                        </span>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <Button
+                            size="sm"
+                            variant={isActive ? 'secondary' : 'default'}
+                            onClick={() => void openProjectInTab(proj.id)}
+                            className="h-6 px-2 text-[10.5px]"
+                          >
+                            {isOpen ? 'Focus' : 'Open'}
+                          </Button>
+
+                          <StudioTooltip content="Export Clean SVG" side="top">
+                            <button
+                              type="button"
+                              onClick={() => void handleExportProjectSvg(proj)}
+                              aria-label={`Export ${proj.name} as SVG`}
+                              className="p-1 rounded text-[#8B97B4] hover:text-[#60A5FA] hover:bg-[#172033] transition-colors cursor-pointer"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                            </button>
+                          </StudioTooltip>
+
+                          <StudioTooltip content="Delete permanently" side="top">
+                            <button
+                              type="button"
+                              onClick={() => handleRequestDelete(proj)}
+                              aria-label={`Delete ${proj.name}`}
+                              className="p-1 rounded text-[#64748B] hover:text-[#F87171] hover:bg-[#251518] transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </StudioTooltip>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <UnifiedBackupFooter onSynced={(msg) => showToast(msg)} />
+        </div>
+      </div>
+
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete SVG Permanently?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete
+                ? `Permanently delete "${pendingDelete.name}" (${pendingDelete.artboard.width}×${pendingDelete.artboard.height}) from your local SVG Catalog? This action cannot be undone.`
+                : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                if (pendingDelete) {
+                  void deleteGalleryProject(pendingDelete.id);
+                }
+                setPendingDelete(null);
+              }}
+            >
+              Delete SVG
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

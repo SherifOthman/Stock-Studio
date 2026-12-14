@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveRepoRoot } from './repoRoot.js';
@@ -31,23 +32,37 @@ export function resolveImageOutputDirs(options?: {
   const platform = options?.platform ?? process.platform;
   const envRoot = (options?.overrideRoot ?? process.env.IMAGE_OUTPUT_DIR ?? '').trim();
 
-  let rootDir: string;
   if (envRoot.length > 0) {
-    rootDir = path.resolve(envRoot);
-  } else {
-    const hasDDrive =
-      options?.hasDDrive !== undefined
-        ? options.hasDDrive
-        : platform === 'win32' && fs.existsSync('D:\\');
-    rootDir = hasDDrive
-      ? path.win32.join('D:\\', 'VectorMotion-Images')
-      : path.resolve(REPO_ROOT, 'image-outputs');
+    const rootDir = path.resolve(envRoot);
+    return {
+      rootDir,
+      draftsDir: path.join(rootDir, 'drafts'),
+      exportsDir: path.join(rootDir, 'exports'),
+    };
   }
 
+  const hasDDrive =
+    options?.hasDDrive !== undefined
+      ? options.hasDDrive
+      : platform === 'win32' && fs.existsSync('D:\\');
+
+  if (platform === 'win32') {
+    const localAppData = process.env.LOCALAPPDATA?.trim() || path.win32.join(os.homedir(), 'AppData', 'Local');
+    const appDataBase = path.win32.join(localAppData, 'VectorMotion');
+    return {
+      rootDir: path.win32.join(appDataBase, 'image'),
+      draftsDir: path.win32.join(appDataBase, 'drafts', 'image'),
+      exportsDir: hasDDrive
+        ? path.win32.join('D:\\', 'Stock Content', '_INBOX', 'VectorMotion', 'Images')
+        : path.win32.join(appDataBase, 'exports', 'images'),
+    };
+  }
+
+  const fallbackRoot = path.resolve(REPO_ROOT, 'image-outputs');
   return {
-    rootDir,
-    draftsDir: path.join(rootDir, 'drafts'),
-    exportsDir: path.join(rootDir, 'exports'),
+    rootDir: fallbackRoot,
+    draftsDir: path.join(fallbackRoot, 'drafts'),
+    exportsDir: path.join(fallbackRoot, 'exports'),
   };
 }
 

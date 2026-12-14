@@ -154,7 +154,7 @@ export const ImageCatalogModal: React.FC = () => {
                     : 'text-[#8B97B4] hover:text-white'
                 }`}
               >
-                {st === 'all' ? 'All Status' : st === 'exported' ? 'Exported' : 'Not Exported'}
+                {st === 'all' ? 'All' : st === 'exported' ? 'Exported' : 'Not Exported'}
               </button>
             ))}
           </div>
@@ -201,11 +201,13 @@ export const ImageCatalogModal: React.FC = () => {
 
                       <span
                         className={`absolute top-2 right-2 px-1.5 py-0.5 rounded text-[10px] font-medium inline-flex items-center gap-1 ${
-                          exported ? 'bg-[#064E3B]/90 text-[#6EE7B7]' : 'bg-[#78350F]/90 text-[#FDE68A]'
+                          exported
+                            ? 'bg-[#0A291E]/90 border border-[#34D399]/75 text-[#34D399]'
+                            : 'bg-black/75 border border-[#475569]/60 text-[#CBD5E1]'
                         }`}
                       >
-                        {exported && <CheckCircle2 className="w-2.5 h-2.5" />}
-                        {exported ? 'Exported' : 'Draft'}
+                        {exported && <CheckCircle2 className="w-3 h-3" />}
+                        {exported ? 'Exported' : 'Not Exported'}
                       </span>
 
                       <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/75 text-[9.5px] font-mono text-[#CBD5E1]">

@@ -6,6 +6,7 @@ import {
 } from '../adapters/renderAdapter';
 import { defaultStorageAdapter } from '../adapters/storageAdapter';
 import { isStudioAlertsEnabled, notifyStudioEvent } from '../utils/studioNotifications';
+import { useWorkspaceStore } from '../video/useWorkspaceStore';
 import { runSeamAudit } from '../core/audit/seamAudit';
 import {
   computeSpatialDiagnostics,
@@ -1202,15 +1203,18 @@ function upsertGalleryList(list: StudioDocument[], doc: StudioDocument): StudioD
 const FOLLOW_AI_STORAGE_KEY = 'vm_follow_ai_live';
 
 function loadInitialFollowAiLive(): boolean {
-  if (typeof window === 'undefined') return true;
+  const globalFollow = useWorkspaceStore.getState().followAiGlobal;
+  if (typeof window === 'undefined') return globalFollow;
   try {
+    const rawGlobal = window.localStorage.getItem('vm_follow_ai_global');
+    if (rawGlobal === 'false' || rawGlobal === 'true') return globalFollow;
     const raw = window.localStorage.getItem(FOLLOW_AI_STORAGE_KEY);
     if (raw === 'false' || raw === '0') return false;
     if (raw === 'true' || raw === '1') return true;
   } catch {
     // Ignore storage read errors
   }
-  return true;
+  return globalFollow;
 }
 
 const saveTimersByDocId = new Map<string, ReturnType<typeof setTimeout>>();
@@ -2568,6 +2572,7 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         // Ignore storage write errors
       }
     }
+    useWorkspaceStore.getState().setFollowAiGlobal(enabled);
     set({ followAiLive: enabled });
     if (enabled) {
       const state = get();
@@ -2840,12 +2845,15 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
     const shouldPauseFollowAi =
       options?.userInitiated === true && state.followAiLive && target.id !== state.activeTabId;
-    if (shouldPauseFollowAi && typeof window !== 'undefined') {
-      try {
-        window.localStorage.setItem(FOLLOW_AI_STORAGE_KEY, 'false');
-      } catch {
-        // Ignore storage write errors
+    if (shouldPauseFollowAi) {
+      if (typeof window !== 'undefined') {
+        try {
+          window.localStorage.setItem(FOLLOW_AI_STORAGE_KEY, 'false');
+        } catch {
+          // Ignore storage write errors
+        }
       }
+      useWorkspaceStore.getState().setFollowAiGlobal(false);
     }
 
     set({
@@ -2912,16 +2920,39 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   },
 
   markTabExported: (tabId) => {
+    const exportedAt = Date.now();
+    let docToPersist: StudioDocument | null = null;
     set((state) => {
       const targetId = tabId ?? state.activeTabId;
+      const matchedTab = state.tabs.find((t) => t.id === targetId);
+      if (matchedTab) {
+        docToPersist = { ...matchedTab.document, exportedAt };
+      } else {
+        const matchedGallery = state.galleryProjects.find((p) => p.id === targetId);
+        if (matchedGallery) {
+          docToPersist = { ...matchedGallery, exportedAt };
+        }
+      }
       return {
         tabs: state.tabs.map((t) =>
           t.id === targetId
-            ? { ...t, exportedSinceLastEdit: true, status: 'none' as TabStatus }
+            ? {
+                ...t,
+                document: docToPersist && t.id === targetId ? docToPersist : t.document,
+                exportedSinceLastEdit: true,
+                status: 'none' as TabStatus,
+              }
             : t
         ),
+        ...(state.activeTabId === targetId && docToPersist ? { document: docToPersist } : {}),
+        ...(docToPersist
+          ? { galleryProjects: upsertGalleryList(state.galleryProjects, docToPersist) }
+          : {}),
       };
     });
+    if (docToPersist) {
+      void projectGallery.saveProject(docToPersist);
+    }
   },
 
   setDocumentTabStatus: (params) => {
@@ -3880,3 +3911,27 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
 
   getActiveRenderAdapter: () => defaultBrowserRenderAdapter,
 }));
+
+useWorkspaceStore.subscribe((state, prevState) => {
+  if (state.followAiRevision === prevState.followAiRevision) return;
+  const next = state.followAiGlobal;
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(FOLLOW_AI_STORAGE_KEY, next ? 'true' : 'false');
+    } catch {
+      // Ignore storage write errors
+    }
+  }
+  const cur = useStudioStore.getState();
+  if (cur.followAiLive !== next) {
+    useStudioStore.setState({ followAiLive: next });
+  }
+  if (
+    next &&
+    cur.aiActiveTabId &&
+    cur.aiActiveTabId !== cur.activeTabId &&
+    cur.tabs.some((t) => t.id === cur.aiActiveTabId)
+  ) {
+    cur.switchDocumentTab(cur.aiActiveTabId, { activateInUi: true });
+  }
+});

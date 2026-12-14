@@ -185,7 +185,11 @@ export const VideoCatalogModal: React.FC = () => {
                 onClick={() => setExportFilter(opt.id)}
                 className={`h-6 px-2.5 rounded text-[11px] font-medium cursor-pointer transition-colors ${
                   exportFilter === opt.id
-                    ? 'bg-[#1D283E] text-white'
+                    ? opt.id === 'exported'
+                      ? 'bg-[#059669] text-white'
+                      : opt.id === 'not-exported'
+                        ? 'bg-[#D97706] text-white'
+                        : 'bg-[#1D283E] text-white'
                     : 'text-[#8B97B4] hover:text-[#E6ECF8]'
                 }`}
               >
@@ -282,6 +286,16 @@ export const VideoCatalogModal: React.FC = () => {
                       </span>
 
                       <div className="flex items-center gap-1 shrink-0">
+                        {canLoad && (
+                          <Button
+                            size="sm"
+                            disabled={activeTabBusy}
+                            onClick={() => void loadCatalogScene(entry.id, activeTabBusy)}
+                            className="h-6 px-2 text-[10.5px] bg-[#0284C7] hover:bg-[#0EA5E9] text-white"
+                          >
+                            Open
+                          </Button>
+                        )}
                         {canLoad && (
                           <button
                             type="button"

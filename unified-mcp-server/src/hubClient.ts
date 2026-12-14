@@ -160,6 +160,7 @@ export class HubBackendRouter {
     args: Record<string, unknown>
   ): Promise<{ isError?: boolean; content: Array<{ type: 'text'; text: string }> }> {
     this.activeStudio = studio;
+    void this.notifyUiSwitch(studio);
     return this.withStudioClient(studio, async (client) => {
       const result = await client.callTool({ name: toolName, arguments: args });
       const textItems: Array<{ type: 'text'; text: string }> = [];

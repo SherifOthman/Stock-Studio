@@ -182,7 +182,8 @@ test('Isolated image HTTP server handles /image prefix OAuth metadata & health o
 
 test('resolveImageOutputDirs isolates image outputs away from SVG/Video folders', () => {
   const winDirs = resolveImageOutputDirs({ platform: 'win32', hasDDrive: true });
-  assert.equal(winDirs.rootDir, 'D:\\VectorMotion-Images');
+  assert.ok(winDirs.rootDir.endsWith(path.win32.join('VectorMotion', 'image')));
+  assert.equal(winDirs.exportsDir, path.win32.join('D:\\', 'Stock Content', '_INBOX', 'VectorMotion', 'Images'));
 });
 
 test('computePreviewOutputDimensions and readJpegDimensions report exact aspect-accurate sizes (16:9, 3:2, 2:3, 1:1)', () => {

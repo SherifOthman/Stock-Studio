@@ -4,6 +4,7 @@ import {
   isStudioAlertsEnabled,
   notifyStudioEvent,
 } from '../utils/studioNotifications';
+import { useWorkspaceStore } from '../video/useWorkspaceStore';
 import { defaultImageBridgeAdapter } from './imageBridgeAdapter';
 import {
   loadImageWorkspaceLocal,
@@ -40,9 +41,9 @@ const DEFAULT_IMAGE_SETTINGS: ImageSettings = {
 };
 
 const DEFAULT_OUTPUT_DIRS: ImageOutputDirsInfo = {
-  rootDir: 'D:\\VectorMotion-Images',
-  draftsDir: 'D:\\VectorMotion-Images\\drafts',
-  exportsDir: 'D:\\VectorMotion-Images\\exports',
+  rootDir: '%LOCALAPPDATA%\\VectorMotion\\image',
+  draftsDir: '%LOCALAPPDATA%\\VectorMotion\\drafts\\image',
+  exportsDir: 'D:\\Stock Content\\_INBOX\\VectorMotion\\Images',
 };
 
 const DEFAULT_RENDER_JOB: ImageRenderJobState = {
@@ -162,7 +163,7 @@ export interface ImageStudioStoreState {
   hydrateLocalWorkspace: () => Promise<void>;
   initBridge: () => void;
   toggleBridgeConnection: () => void;
-  applyServerSnapshot: (snapshot: ImageSessionSnapshot) => void;
+  applyServerSnapshot: (snapshot: ImageSessionSnapshot, options?: { forceFocus?: boolean }) => void;
   createTab: (title?: string) => Promise<void>;
   switchTab: (tabId: string) => Promise<void>;
   closeTab: (tabId: string) => Promise<void>;
@@ -236,7 +237,7 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
   bridgeHealth: { wsConnected: false, tunnelActive: false, tunnelUrl: null, lastMcpRequestAt: null },
   mcpActivity: [],
   activeMcpTool: null,
-  followAiLive: true,
+  followAiLive: useWorkspaceStore.getState().followAiGlobal,
   shotsBanner: null,
   runtimeError: null,
   toastMessage: null,
@@ -261,7 +262,7 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
       catalogCount: saved.catalogEntries?.length ?? 0,
       customExportsDir: saved.customExportsDir ?? null,
       keepAwakeEnabled: saved.keepAwakeEnabled ?? true,
-      followAiLive: saved.followAiLive ?? true,
+      followAiLive: useWorkspaceStore.getState().followAiGlobal,
     });
   },
 
@@ -310,11 +311,12 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
     else void defaultImageBridgeAdapter.connect({ retry: true }).catch(() => {});
   },
 
-  applyServerSnapshot: (snapshot) => {
+  applyServerSnapshot: (snapshot, options) => {
+    const forceFocus = options?.forceFocus === true;
     set((prev) => {
       const nextMap = { ...prev.scenesByTabId };
       nextMap[snapshot.tabId] = { scene: snapshot.scene, settings: snapshot.settings };
-      const followId = prev.followAiLive ? snapshot.tabId : prev.activeTabId;
+      const followId = forceFocus || prev.followAiLive ? snapshot.tabId : prev.activeTabId;
       const effectiveTabExists = snapshot.tabs.some((t) => t.tabId === followId);
       const nextActive = effectiveTabExists ? followId : snapshot.tabId;
       const activeSlot = nextMap[nextActive] ?? { scene: snapshot.scene, settings: snapshot.settings };
@@ -342,7 +344,7 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
   createTab: async (title) => {
     if (get().bridgeStatus === 'connected') {
       const res = await defaultImageBridgeAdapter.createTab(title);
-      if (res.snapshot) get().applyServerSnapshot(res.snapshot);
+      if (res.snapshot) get().applyServerSnapshot(res.snapshot, { forceFocus: true });
       return;
     }
     const id = `tab-${Date.now().toString(36)}`;
@@ -371,9 +373,14 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
   },
 
   switchTab: async (tabId) => {
+    const aiTab = get().aiActiveTabId;
+    if (aiTab && tabId !== aiTab && get().followAiLive) {
+      useWorkspaceStore.getState().setFollowAiGlobal(false);
+      set({ followAiLive: false });
+    }
     if (get().bridgeStatus === 'connected') {
       const res = await defaultImageBridgeAdapter.switchTab(tabId);
-      if (res.snapshot) get().applyServerSnapshot(res.snapshot);
+      if (res.snapshot) get().applyServerSnapshot(res.snapshot, { forceFocus: true });
       return;
     }
     set((s) => {
@@ -385,7 +392,7 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
   closeTab: async (tabId) => {
     if (get().bridgeStatus === 'connected') {
       const res = await defaultImageBridgeAdapter.closeTab(tabId);
-      if (res.snapshot) get().applyServerSnapshot(res.snapshot);
+      if (res.snapshot) get().applyServerSnapshot(res.snapshot, { forceFocus: true });
       return;
     }
     set((s) => {
@@ -439,7 +446,17 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
   setExportDialogOpen: (exportDialogOpen) => set({ exportDialogOpen }),
   setExportDialogMode: (exportDialogMode) => set({ exportDialogMode }),
   openExportDialog: (mode = 'setup') => set({ exportDialogOpen: true, exportDialogMode: mode }),
-  toggleFollowAiLive: () => set((s) => ({ followAiLive: !s.followAiLive })),
+  toggleFollowAiLive: () => {
+    const next = !(useWorkspaceStore.getState().followAiGlobal && get().followAiLive);
+    const aiTab = get().aiActiveTabId;
+    useWorkspaceStore.getState().setFollowAiGlobal(next);
+    set({ followAiLive: next });
+    if (next && aiTab && aiTab !== get().activeTabId && get().bridgeStatus === 'connected') {
+      void defaultImageBridgeAdapter.switchTab(aiTab).then((res) => {
+        if (res.snapshot) get().applyServerSnapshot(res.snapshot, { forceFocus: true });
+      });
+    }
+  },
 
   fetchCatalog: async () => {
     set({ catalogLoading: true, catalogError: null });
@@ -457,8 +474,60 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
         newTab: options?.newTab ?? true,
         tabId: options?.newTab ? undefined : get().activeTabId,
       });
-      if (res.snapshot) get().applyServerSnapshot(res.snapshot);
-      set({ catalogOpen: false });
+      if (res.snapshot) {
+        get().applyServerSnapshot(res.snapshot, { forceFocus: true });
+        set({ catalogOpen: false });
+        return;
+      }
+      if (res.localEntry && res.localCode) {
+        const entry = res.localEntry;
+        const nextSettings: ImageSettings = {
+          ...get().settings,
+          preset: entry.preset ?? '16:9-wallpaper',
+          width: entry.width ?? 6720,
+          height: entry.height ?? 3780,
+          backgroundMode: entry.backgroundMode ?? 'studio',
+          format: entry.format ?? 'jpg',
+          seedPhase: entry.seedPhase ?? 0,
+        };
+        const loadedScene: ImageSceneState = {
+          sceneId: entry.id,
+          title: entry.title,
+          engine: entry.engine,
+          code: res.localCode,
+          updatedAt: entry.updatedAt || new Date().toISOString(),
+          niche: entry.niche,
+          tags: entry.tags,
+        };
+        set((s) => {
+          const newTab = options?.newTab ?? true;
+          const targetTabId = newTab ? `tab-${Date.now().toString(36)}` : s.activeTabId;
+          const nextTab: ImageTabSummary = {
+            tabId: targetTabId,
+            title: entry.title,
+            status: 'ready',
+            engine: entry.engine,
+            hasScene: true,
+            width: nextSettings.width,
+            height: nextSettings.height,
+            backgroundMode: nextSettings.backgroundMode,
+            format: nextSettings.format,
+            auditStatus: 'pass',
+            exportStatus: entry.status === 'exported' ? 'complete' : 'idle',
+          };
+          const exists = s.tabs.some((t) => t.tabId === targetTabId);
+          return {
+            tabs: exists ? s.tabs.map((t) => (t.tabId === targetTabId ? nextTab : t)) : [...s.tabs, nextTab],
+            activeTabId: targetTabId,
+            scene: loadedScene,
+            settings: nextSettings,
+            scenesByTabId: { ...s.scenesByTabId, [targetTabId]: { scene: loadedScene, settings: nextSettings } },
+            catalogOpen: false,
+            viewMode: 'live',
+          };
+        });
+        get().showToast(`Loaded "${entry.title}" (Offline Preview)`);
+      }
     } catch (err) {
       get().showToast(`Failed to load catalog item: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -560,7 +629,7 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
 
   chooseExportsFolder: async () => {
     const typed = window.prompt(
-      'Enter folder path for high-res image exports (leave empty for default D:\\VectorMotion-Images\\exports):',
+      'Enter folder path for high-res image exports (leave empty for default D:\\Stock Content\\_INBOX\\VectorMotion\\Images):',
       get().customExportsDir || get().outputDirs.exportsDir
     );
     if (typed === null) return;
@@ -592,3 +661,23 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
   },
   clearToast: () => set({ toastMessage: null, toastActionLabel: null, toastActionKind: null }),
 }));
+
+useWorkspaceStore.subscribe((state, prevState) => {
+  if (state.followAiRevision === prevState.followAiRevision) return;
+  const next = state.followAiGlobal;
+  const cur = useImageStudioStore.getState();
+  if (cur.followAiLive !== next) {
+    useImageStudioStore.setState({ followAiLive: next });
+    persistWorkspaceSnapshot(useImageStudioStore.getState());
+  }
+  if (
+    next &&
+    cur.aiActiveTabId &&
+    cur.aiActiveTabId !== cur.activeTabId &&
+    cur.bridgeStatus === 'connected'
+  ) {
+    void defaultImageBridgeAdapter.switchTab(cur.aiActiveTabId).then((res) => {
+      if (res.snapshot) useImageStudioStore.getState().applyServerSnapshot(res.snapshot, { forceFocus: true });
+    });
+  }
+});

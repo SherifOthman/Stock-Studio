@@ -306,10 +306,10 @@ export const UnifiedBackupDialog: React.FC = () => {
               )}
             </div>
             <div className="font-mono text-[10.5px] bg-[#070B12] border border-[#1D2B44] rounded px-2.5 py-1.5 text-[#E2E8F0]">
-              {diskStatus?.latestDir || 'D:\\VectorMotion-Backups\\latest'}
+              {diskStatus?.latestDir || 'D:\\VectorMotion-Backups'}
             </div>
             <p className="text-[10.5px] text-[#94A3B8] leading-relaxed">
-              Every project change automatically updates <code>vectormotion-full-backup-latest.json</code> and subfolders (<code>svg/</code>, <code>video/</code>, <code>image/</code>) inside this single folder. Point <strong>Google Drive for Desktop</strong> once at this folder to keep everything synced safely.
+              Every project change automatically saves <strong>all 3 studios</strong> into ONE single file (<code>vectormotion-full-backup-latest.json</code>) inside this folder — zero history duplicates. Automatically mirrors to <code>G:\My Drive\VectorMotion-Backups</code> when mounted.
             </p>
             <div className="flex items-center gap-2 pt-0.5">
               <Button size="sm" variant="secondary" disabled={busy} onClick={() => void handleSyncToDisk()} className="h-7 gap-1.5 text-[11px]">

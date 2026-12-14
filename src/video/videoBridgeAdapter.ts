@@ -562,14 +562,36 @@ export class VideoBridgeAdapter {
     id: string;
     tabId?: string;
     newTab?: boolean;
-  }): Promise<{ ok: boolean; tabId?: string; snapshot?: VideoSessionSnapshot; error?: string }> {
+  }): Promise<{
+    ok: boolean;
+    tabId?: string;
+    snapshot?: VideoSessionSnapshot;
+    localEntry?: import('./types').VideoCatalogEntry;
+    localCode?: string;
+    error?: string;
+  }> {
     const res = await this.postLocalAction<{ tabId?: string; snapshot?: VideoSessionSnapshot }>(
       '/catalog/load',
       opts
     );
-    return res.ok
-      ? { ok: true, tabId: res.data?.tabId, snapshot: res.data?.snapshot }
-      : { ok: false, error: res.error };
+    if (res.ok) {
+      return { ok: true, tabId: res.data?.tabId, snapshot: res.data?.snapshot };
+    }
+    try {
+      const localRes = await fetch(`/api/local-catalog/load?studio=video&id=${encodeURIComponent(opts.id)}`);
+      const localJson = (await localRes.json().catch(() => ({}))) as {
+        ok?: boolean;
+        entry?: import('./types').VideoCatalogEntry;
+        code?: string;
+        error?: string;
+      };
+      if (localRes.ok && localJson.ok && localJson.entry && localJson.code) {
+        return { ok: true, localEntry: localJson.entry, localCode: localJson.code };
+      }
+      return { ok: false, error: localJson.error || res.error };
+    } catch {
+      return { ok: false, error: res.error };
+    }
   }
 
   async triggerAudit(tabId?: string): Promise<{ ok: boolean; error?: string }> {
@@ -582,6 +604,8 @@ export class VideoBridgeAdapter {
     catalogPath?: string;
     error?: string;
   }> {
+    let liveEntries: Array<import('./types').VideoCatalogEntry> | null = null;
+    let livePath: string | undefined;
     try {
       const res = await fetch(`${this.getHttpBaseUrl()}/catalog`);
       const json = (await res.json().catch(() => ({}))) as {
@@ -590,24 +614,45 @@ export class VideoBridgeAdapter {
         catalogPath?: string;
         error?: string;
       };
-      if (!res.ok || json.ok === false) {
-        return { ok: false, entries: [], error: json.error || `Request failed (${res.status})` };
+      if (res.ok && json.ok !== false && Array.isArray(json.entries) && json.entries.length > 0) {
+        return { ok: true, entries: json.entries, catalogPath: json.catalogPath };
       }
-      return {
-        ok: true,
-        entries: Array.isArray(json.entries) ? json.entries : [],
-        catalogPath: json.catalogPath,
-      };
-    } catch (err) {
-      return {
-        ok: false,
-        entries: [],
-        error:
-          err instanceof Error
-            ? `Video MCP offline (port 4120): ${err.message}`
-            : 'Video MCP offline (port 4120)',
-      };
+      if (res.ok && json.ok !== false) {
+        liveEntries = Array.isArray(json.entries) ? json.entries : [];
+        livePath = json.catalogPath;
+      }
+    } catch {
+      // Fallback seamlessly to local Vite catalog API when MCP server is offline
     }
+
+    try {
+      const localRes = await fetch('/api/local-catalog/video');
+      if (localRes.ok) {
+        const localJson = (await localRes.json().catch(() => ({}))) as {
+          ok?: boolean;
+          entries?: Array<import('./types').VideoCatalogEntry>;
+          catalogPath?: string;
+        };
+        if (localJson.ok && Array.isArray(localJson.entries)) {
+          return {
+            ok: true,
+            entries: localJson.entries,
+            catalogPath: localJson.catalogPath ?? livePath,
+          };
+        }
+      }
+    } catch {
+      // ignore if dev server unavailable
+    }
+
+    if (liveEntries !== null) {
+      return { ok: true, entries: liveEntries, catalogPath: livePath };
+    }
+    return {
+      ok: false,
+      entries: [],
+      error: 'Unable to load local Video Catalog.',
+    };
   }
 
   async deleteCatalogEntry(id: string): Promise<{ ok: boolean; count?: number; error?: string }> {
@@ -620,17 +665,29 @@ export class VideoBridgeAdapter {
         count?: number;
         error?: string;
       };
-      if (!res.ok || json.ok === false) {
-        return { ok: false, error: json.error || `Delete failed (${res.status})` };
+      if (res.ok && json.ok !== false) {
+        return { ok: true, count: json.count };
       }
-      return { ok: true, count: json.count };
+    } catch {
+      // Fall through to local Vite catalog delete
+    }
+    try {
+      const localRes = await fetch(`/api/local-catalog/video?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      const localJson = (await localRes.json().catch(() => ({}))) as {
+        ok?: boolean;
+        count?: number;
+        error?: string;
+      };
+      if (localRes.ok && localJson.ok) {
+        return { ok: true, count: localJson.count };
+      }
+      return { ok: false, error: localJson.error || `Delete failed (${localRes.status})` };
     } catch (err) {
       return {
         ok: false,
-        error:
-          err instanceof Error
-            ? `Video MCP offline (port 4120): ${err.message}`
-            : 'Video MCP offline (port 4120)',
+        error: err instanceof Error ? err.message : 'Unable to delete catalog entry',
       };
     }
   }
@@ -648,6 +705,13 @@ export class VideoBridgeAdapter {
       } catch (err) {
         return { ok: false, error: err instanceof Error ? err.message : String(err) };
       }
+    }
+
+    if (bucket === 'exports' || bucket === 'root') {
+      try {
+        const localRes = await fetch('/api/local-catalog/open-exports?studio=video', { method: 'POST' });
+        if (localRes.ok) return { ok: true };
+      } catch { /* ignore */ }
     }
 
     return { ok: false, error: 'Video MCP Bridge is offline (port 4120)' };

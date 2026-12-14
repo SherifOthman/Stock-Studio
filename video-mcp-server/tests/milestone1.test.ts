@@ -15,11 +15,11 @@ import {
 } from '../src/outputPaths.js';
 import { VideoSessionStore } from '../src/sessionState.js';
 
-test('outputPaths: defaults to D:\\VectorMotion-Videos on Windows with D: drive, respects override, and enforces path confinement', () => {
+test('outputPaths: defaults to AppData Video + D:\\Stock Content\\_INBOX\\VectorMotion\\Video on Windows with D: drive, respects override, and enforces path confinement', () => {
   const winWithD = resolveVideoOutputDirs({ platform: 'win32', hasDDrive: true, overrideRoot: '' });
-  assert.equal(winWithD.rootDir, 'D:\\VectorMotion-Videos');
-  assert.equal(winWithD.draftsDir, path.join('D:\\VectorMotion-Videos', 'drafts'));
-  assert.equal(winWithD.exportsDir, path.join('D:\\VectorMotion-Videos', 'exports'));
+  assert.ok(winWithD.rootDir.endsWith(path.win32.join('VectorMotion', 'video')));
+  assert.ok(winWithD.draftsDir.endsWith(path.win32.join('VectorMotion', 'drafts', 'video')));
+  assert.equal(winWithD.exportsDir, path.win32.join('D:\\', 'Stock Content', '_INBOX', 'VectorMotion', 'Video'));
 
   const customDir = path.join(os.tmpdir(), 'vm-video-custom-test');
   const custom = resolveVideoOutputDirs({ overrideRoot: customDir });

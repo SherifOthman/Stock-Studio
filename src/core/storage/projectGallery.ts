@@ -132,6 +132,28 @@ class ProjectGalleryStorage {
     try {
       const rows = await this.runTx<StudioDocument[]>('readonly', (s) => s.getAll());
       if (rows) {
+        const migrationKey = 'vm_svg_legacy_exported_v1';
+        const needsLegacyExportMark =
+          typeof window !== 'undefined' &&
+          rows.length > 0 &&
+          !window.localStorage.getItem(migrationKey);
+        if (needsLegacyExportMark) {
+          let migratedCount = 0;
+          for (let i = 0; i < rows.length; i++) {
+            const doc = rows[i];
+            if (!doc.exportedAt) {
+              const patched: StudioDocument = { ...doc, exportedAt: doc.updatedAt || Date.now() };
+              rows[i] = patched;
+              this.memCache.set(patched.id, patched);
+              migratedCount++;
+              try {
+                await this.runTx('readwrite', (s) => s.put(patched));
+              } catch { /* ignore */ }
+            }
+          }
+          try { window.localStorage.setItem(migrationKey, '1'); } catch { /* ignore */ }
+          if (migratedCount > 0) this.markBackupDirty();
+        }
         for (const doc of rows) {
           this.memCache.set(doc.id, doc);
         }

@@ -5,6 +5,7 @@ import React, { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { StudioTooltipProvider } from '../../src/components/ui/Primitives';
 import { useStudioStore } from '../../src/store/useStudioStore';
+import { useWorkspaceStore } from '../../src/video/useWorkspaceStore';
 import { DocumentTabsBar } from '../../src/features/tabs/DocumentTabsBar';
 import { StudioHeader } from '../../src/features/header/StudioHeader';
 import { ShortcutsPopover } from '../../src/features/header/ShortcutsModal';
@@ -50,6 +51,7 @@ function resetUiStore(): { tabAId: string; tabBId: string } {
     height: 1000,
     activateInUi: false,
   });
+  useWorkspaceStore.setState({ followAiGlobal: true });
   useStudioStore.setState({
     followAiLive: true,
     aiActiveTabId: tabA.id,

@@ -25,19 +25,43 @@ function syncStudioQueryParam(mode: StudioWorkspaceMode): void {
   }
 }
 
+const FOLLOW_GLOBAL_KEY = 'vm_follow_ai_global';
+
+function loadInitialFollowAiGlobal(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    return window.localStorage.getItem(FOLLOW_GLOBAL_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
 interface WorkspaceStoreState {
   activeWorkspace: StudioWorkspaceMode;
   backupDialogOpen: boolean;
+  followAiGlobal: boolean;
+  followAiRevision: number;
   setActiveWorkspace: (mode: StudioWorkspaceMode) => void;
   setBackupDialogOpen: (open: boolean) => void;
+  setFollowAiGlobal: (enabled: boolean) => void;
 }
 
 export const useWorkspaceStore = create<WorkspaceStoreState>((set) => ({
   activeWorkspace: detectInitialWorkspace(),
   backupDialogOpen: false,
+  followAiGlobal: loadInitialFollowAiGlobal(),
+  followAiRevision: 0,
   setActiveWorkspace: (mode) => {
     syncStudioQueryParam(mode);
     set({ activeWorkspace: mode });
   },
   setBackupDialogOpen: (open) => set({ backupDialogOpen: open }),
+  setFollowAiGlobal: (enabled) => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(FOLLOW_GLOBAL_KEY, enabled ? 'true' : 'false');
+      } catch { /* ignore */ }
+    }
+    set((s) => ({ followAiGlobal: enabled, followAiRevision: s.followAiRevision + 1 }));
+  },
 }));

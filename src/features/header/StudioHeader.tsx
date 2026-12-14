@@ -4,13 +4,16 @@ import {
   Bell,
   BellOff,
   BookOpen,
+  CheckCircle2,
   Code2,
   Download,
   Eraser,
   FileCode2,
   FilePlus2,
   Film,
+  FolderOpen,
   HardDriveDownload,
+  Images,
   Keyboard,
   MoreHorizontal,
   PanelRight,
@@ -39,6 +42,8 @@ import {
   requestDesktopNotificationPermission,
   setStudioAlertsEnabled,
 } from '../../utils/studioNotifications';
+import { exportCleanSvg, sanitizeExportBaseName } from '../../core/export/exportCleanSvg';
+import { openSvgExportsFolder, saveSvgExportDirect } from '../../utils/unifiedBackup';
 import { ShortcutsPopover } from './ShortcutsModal';
 
 export const StudioHeader: React.FC = () => {
@@ -67,13 +72,19 @@ export const StudioHeader: React.FC = () => {
   const setShortcutsOpen = useStudioStore((s) => s.setShortcutsOpen);
   const tabs = useStudioStore((s) => s.tabs);
   const activeTabId = useStudioStore((s) => s.activeTabId);
+  const activeDocument = useStudioStore((s) => s.document);
+  const markTabExported = useStudioStore((s) => s.markTabExported);
   const followAiLive = useStudioStore((s) => s.followAiLive);
+  const inspectionBanner = useStudioStore((s) => s.inspectionBanner);
+  const openInspectionFolder = useStudioStore((s) => s.openInspectionFolder);
   const aiLastActivity = useStudioStore((s) => s.aiLastActivity);
   const setFollowAiLive = useStudioStore((s) => s.setFollowAiLive);
   const jumpToAiActiveTab = useStudioStore((s) => s.jumpToAiActiveTab);
   const showRightDock = useStudioStore((s) => s.showRightDock);
   const toggleRightDock = useStudioStore((s) => s.toggleRightDock);
   const setBackupDialogOpen = useWorkspaceStore((s) => s.setBackupDialogOpen);
+  const followAiGlobal = useWorkspaceStore((s) => s.followAiGlobal);
+  const isFollowAiOn = followAiGlobal && followAiLive;
 
   const svgFileInputRef = useRef<HTMLInputElement>(null);
   const shortcutsAnchorRef = useRef<HTMLDivElement>(null);
@@ -81,6 +92,44 @@ export const StudioHeader: React.FC = () => {
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [alertsEnabled, setAlertsEnabled] = useState(() => isStudioAlertsEnabled());
   const [notifPerm, setNotifPerm] = useState(() => getDesktopNotificationPermission());
+  const [batchExporting, setBatchExporting] = useState(false);
+
+  const readySvgTabs = tabs.filter((t) => t.status === 'ready');
+  const readyTabsCount = readySvgTabs.length;
+
+  const handleBatchExportReadyTabs = async () => {
+    if (batchExporting || readySvgTabs.length === 0) return;
+    setBatchExporting(true);
+    let exportedCount = 0;
+    try {
+      for (const tab of readySvgTabs) {
+        const doc = tab.id === activeTabId ? activeDocument : tab.document;
+        const cleanSvg = exportCleanSvg(doc.svgString, {
+          backgroundMode: doc.artboard.backgroundMode,
+          backgroundColor: doc.artboard.backgroundColor,
+          flattenOpacity: false,
+          includeHiddenLayers: false,
+          clipToArtboard: true,
+        });
+        const safeName = sanitizeExportBaseName(doc.name, 'vectormotion-artwork');
+        const blob = new Blob([cleanSvg], { type: 'image/svg+xml;charset=utf-8' });
+        const res = await saveSvgExportDirect(blob, `${safeName}.svg`);
+        if (res.saved) {
+          markTabExported(tab.id);
+          exportedCount += 1;
+        }
+      }
+      if (exportedCount > 0) {
+        showToast(`Batch-exported ${exportedCount} READY SVG${exportedCount === 1 ? '' : 's'} to Inbox`);
+      } else {
+        showToast('Batch export finished (0 saved)');
+      }
+    } catch {
+      showToast('Failed during SVG batch export');
+    } finally {
+      setBatchExporting(false);
+    }
+  };
 
   const handleToggleAlerts = async () => {
     if (!alertsEnabled) {
@@ -326,20 +375,20 @@ export const StudioHeader: React.FC = () => {
             <div className="inline-flex items-center gap-1 shrink-0">
               <StudioTooltip
                 content={
-                  followAiLive
-                    ? 'Follow AI is ON — automatically switches to active AI tab'
-                    : 'Follow AI is OFF — browse or edit any tab freely while AI works in background'
+                  isFollowAiOn
+                    ? 'Follow AI is ON — automatically switches studios & active AI tabs'
+                    : 'Follow AI is OFF — browse any studio/tab freely while AI works in background'
                 }
                 side="bottom"
               >
                 <button
                   type="button"
                   role="switch"
-                  aria-checked={followAiLive}
+                  aria-checked={isFollowAiOn}
                   aria-label="Follow AI"
-                  onClick={() => setFollowAiLive(!followAiLive)}
+                  onClick={() => setFollowAiLive(!isFollowAiOn)}
                   className={`h-7 px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    followAiLive
+                    isFollowAiOn
                       ? 'bg-[#2563EB] border-[#3B82F6] text-white hover:bg-[#1D4ED8] shadow-xs'
                       : 'bg-[#1E2534] border-[#334155] text-[#CBD5E1] hover:bg-[#273145] hover:text-white'
                   }`}
@@ -347,7 +396,7 @@ export const StudioHeader: React.FC = () => {
                   <span
                     aria-hidden="true"
                     className={`w-2 h-2 rounded-full shrink-0 ${
-                      followAiLive ? 'bg-[#BAE6FD]' : 'bg-[#64748B]'
+                      isFollowAiOn ? 'bg-[#BAE6FD]' : 'bg-[#64748B]'
                     }`}
                   />
                   <span className="hidden xl:inline">Follow AI</span>
@@ -379,6 +428,27 @@ export const StudioHeader: React.FC = () => {
 
         <StudioDivider orientation="vertical" className="h-4" />
 
+        {readyTabsCount > 0 && (
+          <StudioTooltip
+            content={`Batch-export all ${readyTabsCount} READY SVG tab${readyTabsCount === 1 ? '' : 's'} to Inbox`}
+            side="bottom"
+          >
+            <Button
+              variant="secondary"
+              size="xs"
+              disabled={batchExporting}
+              onClick={() => void handleBatchExportReadyTabs()}
+              className="px-2 whitespace-nowrap shrink-0 border-[#10B981]/50 bg-[#0D261D] hover:bg-[#123629] text-[#6EE7B7] hover:text-white"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" />
+              <span>Ready</span>
+              <span className="font-mono tabular-nums text-[10.5px] text-[#A7F3D0]">
+                {readyTabsCount}
+              </span>
+            </Button>
+          </StudioTooltip>
+        )}
+
         <Button
           variant="default"
           size="xs"
@@ -389,7 +459,95 @@ export const StudioHeader: React.FC = () => {
           <span>Export</span>
         </Button>
 
-        <div className="flex items-center gap-0.5 shrink-0">
+        <div className="flex items-center gap-0.5 shrink-0 bg-[#0B0E15] border border-[#1E2536] rounded-md p-0.5">
+          <StudioTooltip content="Open SVG Inspection Shots Folder" side="bottom">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => void openInspectionFolder()}
+              aria-label="Open Inspection Shots Folder"
+              className="h-6 w-6 text-[#8B97B4] hover:text-[#60A5FA] relative"
+            >
+              <Images className="w-3.5 h-3.5 text-[#60A5FA]" />
+              {inspectionBanner && (
+                <span aria-hidden="true" className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#60A5FA]" />
+              )}
+            </Button>
+          </StudioTooltip>
+
+          <StudioTooltip content="Open Exported SVGs Folder (D:\Stock Content\_INBOX\VectorMotion\SVG)" side="bottom">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => void openSvgExportsFolder()}
+              aria-label="Open Exports Folder"
+              className="h-6 w-6 text-[#8B97B4] hover:text-[#34D399]"
+            >
+              <FolderOpen className="w-3.5 h-3.5 text-[#34D399]" />
+            </Button>
+          </StudioTooltip>
+
+          <StudioTooltip content="Unified Backup & Restore (All 3 Studios)" side="bottom">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setBackupDialogOpen(true)}
+              aria-label="Unified Backup"
+              className="h-6 w-6 text-[#8B97B4] hover:text-[#60A5FA]"
+            >
+              <HardDriveDownload className="w-3.5 h-3.5" />
+            </Button>
+          </StudioTooltip>
+
+          <StudioTooltip
+            content={
+              !alertsEnabled
+                ? 'AI Alerts muted (click to enable sound + Windows notifications)'
+                : notifPerm === 'granted'
+                  ? 'AI Sound & Windows Notifications ON (click to mute)'
+                  : 'Sound Alerts ON — click to also enable Windows Desktop Notifications'
+            }
+            side="bottom"
+          >
+            <Button
+              variant={alertsEnabled ? 'ghost' : 'secondary'}
+              size="icon"
+              onClick={() => void handleToggleAlerts()}
+              aria-label="Toggle AI Notifications"
+              aria-pressed={alertsEnabled}
+              className={`h-6 w-6 ${
+                alertsEnabled
+                  ? notifPerm === 'granted'
+                    ? 'text-[#34D399]'
+                    : 'text-[#FBBF24]'
+                  : 'text-[#64748B]'
+              }`}
+            >
+              {alertsEnabled ? (
+                <Bell className="w-3.5 h-3.5" />
+              ) : (
+                <BellOff className="w-3.5 h-3.5" />
+              )}
+            </Button>
+          </StudioTooltip>
+
+          <StudioTooltip
+            content={showRightDock ? 'Hide Inspector' : 'Show Inspector'}
+            shortcut="Tab"
+            side="bottom"
+          >
+            <Button
+              variant={showRightDock ? 'secondary' : 'ghost'}
+              size="icon"
+              onClick={toggleRightDock}
+              aria-label={showRightDock ? 'Hide Inspector' : 'Show Inspector'}
+              aria-pressed={showRightDock}
+              className="h-6 w-6"
+            >
+              <PanelRight className="w-3.5 h-3.5" />
+            </Button>
+          </StudioTooltip>
+
           {/* Studio Options Menu (Document actions, Live Reveal, Shortcuts) */}
           <div ref={shortcutsAnchorRef} className="relative">
             <DropdownMenu>
@@ -399,9 +557,9 @@ export const StudioHeader: React.FC = () => {
                     variant="ghost"
                     size="icon"
                     aria-label="Studio Options"
-                    className="relative"
+                    className="h-6 w-6 relative"
                   >
-                    <MoreHorizontal className="w-4 h-4" />
+                    <MoreHorizontal className="w-3.5 h-3.5" />
                     {(liveRevealEnabled || hiddenRevealCount > 0) && (
                       <span
                         aria-hidden="true"
@@ -483,66 +641,6 @@ export const StudioHeader: React.FC = () => {
 
             <ShortcutsPopover anchorRef={shortcutsAnchorRef} />
           </div>
-
-          <StudioTooltip content="Unified Backup & Restore (All 3 Studios)" side="bottom">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setBackupDialogOpen(true)}
-              aria-label="Unified Backup"
-              className="text-[#8B97B4] hover:text-[#60A5FA]"
-            >
-              <HardDriveDownload className="w-3.5 h-3.5" />
-            </Button>
-          </StudioTooltip>
-
-          <StudioTooltip
-            content={
-              !alertsEnabled
-                ? 'AI Alerts muted (click to enable sound + Windows notifications)'
-                : notifPerm === 'granted'
-                  ? 'AI Sound & Windows Notifications ON (click to mute)'
-                  : 'Sound Alerts ON — click to also enable Windows Desktop Notifications'
-            }
-            side="bottom"
-          >
-            <Button
-              variant={alertsEnabled ? 'ghost' : 'secondary'}
-              size="icon"
-              onClick={() => void handleToggleAlerts()}
-              aria-label="Toggle AI Notifications"
-              aria-pressed={alertsEnabled}
-              className={
-                alertsEnabled
-                  ? notifPerm === 'granted'
-                    ? 'text-[#34D399]'
-                    : 'text-[#FBBF24]'
-                  : 'text-[#64748B]'
-              }
-            >
-              {alertsEnabled ? (
-                <Bell className="w-3.5 h-3.5" />
-              ) : (
-                <BellOff className="w-3.5 h-3.5" />
-              )}
-            </Button>
-          </StudioTooltip>
-
-          <StudioTooltip
-            content={showRightDock ? 'Hide Inspector' : 'Show Inspector'}
-            shortcut="Tab"
-            side="bottom"
-          >
-            <Button
-              variant={showRightDock ? 'secondary' : 'ghost'}
-              size="icon"
-              onClick={toggleRightDock}
-              aria-label={showRightDock ? 'Hide Inspector' : 'Show Inspector'}
-              aria-pressed={showRightDock}
-            >
-              <PanelRight className="w-3.5 h-3.5" />
-            </Button>
-          </StudioTooltip>
         </div>
       </div>
     </header>

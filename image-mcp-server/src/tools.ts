@@ -186,6 +186,7 @@ export function registerImageStudioTools(
         settings: settings as Partial<ImageSettings> | undefined,
         activate: typeof activate === 'boolean' ? activate : true,
       });
+      bridge.broadcastStateSync();
       return {
         content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, tab: created }, null, 2) }],
       };
@@ -198,6 +199,7 @@ export function registerImageStudioTools(
     { tabId: z.string().min(1).max(32) },
     async ({ tabId }) => {
       const tab = sessionStore.switchTab(String(tabId));
+      bridge.broadcastStateSync();
       return {
         content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, activeTabId: tab.tabId, title: tab.title }, null, 2) }],
       };
@@ -210,6 +212,7 @@ export function registerImageStudioTools(
     { tabId: z.string().min(1).max(32) },
     async ({ tabId }) => {
       const result = sessionStore.closeTab(String(tabId));
+      bridge.broadcastStateSync();
       return { content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, ...result }, null, 2) }] };
     }
   );
@@ -226,6 +229,7 @@ export function registerImageStudioTools(
         status === 'ready' ? 'ready' : 'in_progress',
         typeof tabId === 'string' ? tabId : undefined
       );
+      bridge.broadcastStateSync();
       return {
         content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, tabId: updated.tabId, status: updated.status, title: updated.title }, null, 2) }],
       };
@@ -361,6 +365,7 @@ export function registerImageStudioTools(
       );
       const tabAfter = sessionStore.getTab(targetTabId);
       bridge.broadcastFollowAiHint(tabAfter.tabId, saved.title);
+      bridge.broadcastStateSync();
 
       const wantsRenderCapture =
         Boolean(includePixelProbe) ||
@@ -432,6 +437,7 @@ export function registerImageStudioTools(
       if (runAudit) {
         auditResult = runImageCodeAudit(saved, tabAfter.settings);
         sessionStore.setAudit(auditResult, tabAfter.tabId);
+        bridge.broadcastStateSync();
       }
       return {
         content: [{
@@ -460,6 +466,7 @@ export function registerImageStudioTools(
     async (args) => {
       const { tabId, ...patch } = args as { tabId?: string } & Record<string, unknown>;
       const updated = sessionStore.updateSettings(patch, typeof tabId === 'string' ? tabId : undefined);
+      bridge.broadcastStateSync();
       return { content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, settings: updated }, null, 2) }] };
     }
   );
@@ -482,6 +489,7 @@ export function registerImageStudioTools(
       }
       const audit = runImageCodeAudit(targetTab.scene, targetTab.settings);
       sessionStore.setAudit(audit, targetTab.tabId);
+      bridge.broadcastStateSync();
       return {
         content: [{ type: 'text' as const, text: JSON.stringify({ ok: audit.status !== 'fail', audit }, null, 2) }],
       };
@@ -668,6 +676,7 @@ export function registerImageStudioTools(
           seedPhase: entry.seedPhase,
         },
       }, useTabId);
+      bridge.broadcastStateSync();
       return { content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, loadedId: entry.id, title: entry.title }, null, 2) }] };
     }
   );

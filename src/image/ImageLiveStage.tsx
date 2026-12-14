@@ -601,18 +601,48 @@ export const ImageLiveStage: React.FC = () => {
               )}
 
               {runtimeError && viewMode === 'live' && (
-                <div className="absolute inset-x-3 bottom-3 z-20 bg-[#450A0A]/92 border border-[#991B1B] rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-[#FECACA]">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <AlertTriangle className="w-4 h-4 shrink-0 text-[#F87171]" />
-                    <span className="truncate">{runtimeError}</span>
+                <div className="absolute inset-x-3 bottom-3 z-20 rounded-md bg-[#241216]/95 border border-[#7F1D1D] px-3.5 py-2.5 text-left shadow-lg">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[#FCA5A5]">
+                    <span className="inline-flex items-center gap-2">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-[#F87171]" />
+                      <span>
+                        {/WebGL/i.test(runtimeError)
+                          ? 'Browser WebGL Context Blocked'
+                          : 'Image Scene Runtime Error'}
+                      </span>
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {/WebGL/i.test(runtimeError) && artifacts.previewImageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setViewMode('preview')}
+                          className="h-6 px-2 rounded bg-[#162238] hover:bg-[#1E2E4D] border border-[#22D3EE]/50 text-[10.5px] font-medium text-[#67E8F9] inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <ImageIcon className="w-3 h-3" />
+                          <span>Open Shot</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRuntimeError(null);
+                          setReloadNonce((n) => n + 1);
+                        }}
+                        className="h-6 px-2 rounded bg-[#3B1D24] hover:bg-[#522832] border border-[#991B1B]/60 text-[10.5px] font-medium text-white inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        <span>Retry</span>
+                      </button>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setReloadNonce((n) => n + 1)}
-                    className="px-2 py-0.5 rounded bg-[#7F1D1D] hover:bg-[#991B1B] text-white shrink-0 inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <RefreshCw className="w-3 h-3" /> Retry
-                  </button>
+                  <pre className="mt-1 text-[11px] font-mono text-[#FECACA] whitespace-pre-wrap break-words max-h-24 overflow-y-auto">
+                    {runtimeError}
+                  </pre>
+                  {/WebGL/i.test(runtimeError) && (
+                    <p className="mt-1.5 text-[10.5px] text-[#FDA4AF]">
+                      Chrome temporarily blocked WebGL in this window (after a GPU reset/crash or multi-tab context limit). Close &amp; reopen Chrome completely (all windows), or verify Graphics Acceleration is ON in chrome://settings/system.
+                    </p>
+                  )}
                 </div>
               )}
             </div>

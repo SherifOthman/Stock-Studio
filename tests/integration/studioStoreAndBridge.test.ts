@@ -2,6 +2,7 @@ import '../helpers/domEnv';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { useStudioStore } from '../../src/store/useStudioStore';
+import { useWorkspaceStore } from '../../src/video/useWorkspaceStore';
 import { StudioBridgeAdapter } from '../../src/adapters/bridgeAdapter';
 import { extractLayers } from '../../src/core/document/svgEngine';
 
@@ -20,6 +21,7 @@ function resetStoreToFreshSingleTab(): string {
       useStudioStore.getState().closeDocumentTab(t.id);
     }
   }
+  useWorkspaceStore.setState({ followAiGlobal: false });
   useStudioStore.setState({
     followAiLive: false,
     aiActiveTabId: null,

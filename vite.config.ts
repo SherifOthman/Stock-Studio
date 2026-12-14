@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { spawn } from 'child_process';
 import fs from 'fs';
 import type { IncomingMessage, ServerResponse } from 'http';
+import os from 'os';
 import path from 'path';
 import { defineConfig, type Plugin } from 'vite';
 
@@ -168,54 +169,42 @@ function vectorMotionKitApiPlugin(): Plugin {
   };
 }
 
-const MAX_HISTORY_SNAPSHOTS = 5;
-const MIN_HISTORY_INTERVAL_MS = 10 * 60 * 1000;
-
 function resolveBackupDirs(repoRoot: string): {
   localDir: string;
   latestDir: string;
-  historyDir: string;
   driveDir: string | null;
 } {
   const hasDDrive = fs.existsSync('D:\\');
   const localDir = hasDDrive ? 'D:\\VectorMotion-Backups' : path.resolve(repoRoot, '.backups');
-  const latestDir = path.join(localDir, 'latest');
-  const historyDir = path.join(localDir, 'history');
-  // Optional direct sync if H:\My Drive is mounted (never copies history/)
-  const driveRoot = 'H:\\My Drive';
-  const driveDir = fs.existsSync(driveRoot)
-    ? path.join(driveRoot, 'VectorMotion-Studio-Backups')
-    : null;
-  return { localDir, latestDir, historyDir, driveDir };
+  const latestDir = localDir;
+  const gDriveRoot = 'G:\\My Drive';
+  const hDriveRoot = 'H:\\My Drive';
+  const driveRoot = fs.existsSync(gDriveRoot)
+    ? gDriveRoot
+    : fs.existsSync(hDriveRoot)
+      ? hDriveRoot
+      : null;
+  const driveDir = driveRoot ? path.join(driveRoot, 'VectorMotion-Backups') : null;
+  return { localDir, latestDir, driveDir };
 }
 
-function getLatestHistoryFileMtimeMs(historyDir: string): number {
-  if (!fs.existsSync(historyDir)) return 0;
-  let newestMs = 0;
-  for (const name of fs.readdirSync(historyDir)) {
-    if (!name.startsWith('gallery-backup-') || !name.endsWith('.json')) continue;
-    try {
-      const mtime = fs.statSync(path.join(historyDir, name)).mtimeMs;
-      if (mtime > newestMs) newestMs = mtime;
-    } catch {
-      // ignore stat errors
-    }
+function resolveAppDataStudioDir(studio: 'video' | 'image', repoRoot: string): string {
+  if (process.platform === 'win32') {
+    const localAppData = process.env.LOCALAPPDATA?.trim() || path.win32.join(os.homedir(), 'AppData', 'Local');
+    return path.win32.join(localAppData, 'VectorMotion', studio);
   }
-  return newestMs;
+  return path.resolve(repoRoot, `${studio}-outputs`);
 }
 
-function pruneHistorySnapshots(historyDir: string, maxSnapshots = MAX_HISTORY_SNAPSHOTS): void {
-  if (!fs.existsSync(historyDir)) return;
-  const histFiles = fs
-    .readdirSync(historyDir)
-    .filter((f) => f.startsWith('gallery-backup-') && f.endsWith('.json'))
-    .sort();
-  while (histFiles.length > maxSnapshots) {
-    const oldest = histFiles.shift();
-    if (oldest) {
-      fs.rmSync(path.join(historyDir, oldest), { force: true });
-    }
+function resolveSvgExportsInboxDir(repoRoot: string): string {
+  if (process.platform === 'win32' && fs.existsSync('D:\\')) {
+    return path.win32.join('D:\\', 'Stock Content', '_INBOX', 'VectorMotion', 'SVG');
   }
+  if (process.platform === 'win32') {
+    const localAppData = process.env.LOCALAPPDATA?.trim() || path.win32.join(os.homedir(), 'AppData', 'Local');
+    return path.win32.join(localAppData, 'VectorMotion', 'exports', 'svg');
+  }
+  return path.resolve(repoRoot, 'svg-exports');
 }
 
 function writeTextAtomically(destPath: string, content: string): void {
@@ -281,24 +270,69 @@ function collectDiskStudioCatalogBackup(params: {
 }
 
 function vectorMotionGalleryBackupPlugin(): Plugin {
-  const { localDir, latestDir, historyDir, driveDir } = resolveBackupDirs(__dirname);
-  const latestLocalFile = path.join(latestDir, 'gallery-backup-latest.json');
-  const fullUnifiedFile = path.join(latestDir, 'vectormotion-full-backup-latest.json');
-  const svgSubFile = path.join(latestDir, 'svg', 'gallery-backup-latest.json');
-  const videoSubFile = path.join(latestDir, 'video', 'video-catalog-backup.json');
-  const imageSubFile = path.join(latestDir, 'image', 'image-catalog-backup.json');
-  const manifestFile = path.join(latestDir, 'manifest.json');
+  const { localDir, latestDir, driveDir } = resolveBackupDirs(__dirname);
+  const fullUnifiedFile = path.join(localDir, 'vectormotion-full-backup-latest.json');
+  const legacySubLatestDir = path.join(localDir, 'latest');
+  const legacyHistoryDir = path.join(localDir, 'history');
+  const legacySubUnifiedFile = path.join(legacySubLatestDir, 'vectormotion-full-backup-latest.json');
+  const latestLocalFile = path.join(legacySubLatestDir, 'gallery-backup-latest.json');
+  const svgSubFile = path.join(legacySubLatestDir, 'svg', 'gallery-backup-latest.json');
+  const videoSubFile = path.join(legacySubLatestDir, 'video', 'video-catalog-backup.json');
+  const imageSubFile = path.join(legacySubLatestDir, 'image', 'image-catalog-backup.json');
+  const manifestFile = path.join(legacySubLatestDir, 'manifest.json');
   const legacyRootLatestFile = path.join(localDir, 'gallery-backup-latest.json');
 
-  const hasDDrive = fs.existsSync('D:\\');
-  const videoRootDir = hasDDrive ? 'D:\\VectorMotion-Videos' : path.resolve(__dirname, 'video-outputs');
-  const imageRootDir = hasDDrive ? 'D:\\VectorMotion-Images' : path.resolve(__dirname, 'image-outputs');
+  const videoRootDir = resolveAppDataStudioDir('video', __dirname);
+  const imageRootDir = resolveAppDataStudioDir('image', __dirname);
+  const svgExportsDir = resolveSvgExportsInboxDir(__dirname);
 
   const resolveReadableLatestFile = (): string | null => {
+    if (fs.existsSync(fullUnifiedFile)) return fullUnifiedFile;
+    if (fs.existsSync(legacySubUnifiedFile)) return legacySubUnifiedFile;
     if (fs.existsSync(svgSubFile)) return svgSubFile;
     if (fs.existsSync(latestLocalFile)) return latestLocalFile;
     if (fs.existsSync(legacyRootLatestFile)) return legacyRootLatestFile;
     return null;
+  };
+
+  const readSvgTextFromBackupFile = (filePath: string): string | undefined => {
+    if (!fs.existsSync(filePath)) return undefined;
+    const raw = fs.readFileSync(filePath, 'utf8');
+    try {
+      const parsed = JSON.parse(raw) as {
+        savedAt?: string;
+        exportedAt?: string;
+        svg?: { projects?: unknown[]; projectCount?: number };
+        projects?: unknown[];
+      };
+      if (parsed.svg && Array.isArray(parsed.svg.projects)) {
+        return JSON.stringify({
+          version: 1,
+          app: 'VectorMotion Studio',
+          exportedAt: parsed.savedAt || parsed.exportedAt || new Date().toISOString(),
+          projectCount: parsed.svg.projects.length,
+          projects: parsed.svg.projects,
+        });
+      }
+      if (Array.isArray(parsed.projects)) {
+        return raw;
+      }
+    } catch { /* ignore */ }
+    return undefined;
+  };
+
+  const cleanupRedundantLatestCopies = (): void => {
+    if (!fs.existsSync(fullUnifiedFile)) return;
+    for (const redundantFile of [legacyRootLatestFile]) {
+      try {
+        if (fs.existsSync(redundantFile)) fs.rmSync(redundantFile, { force: true });
+      } catch { /* ignore */ }
+    }
+    for (const redundantDir of [legacySubLatestDir, legacyHistoryDir]) {
+      try {
+        if (fs.existsSync(redundantDir)) fs.rmSync(redundantDir, { recursive: true, force: true });
+      } catch { /* ignore */ }
+    }
   };
 
   const syncAllStudiosToLatest = (svgJsonText?: string): {
@@ -314,8 +348,8 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
 
     if (!svgText) {
       const existingSvgFile = resolveReadableLatestFile();
-      if (existingSvgFile && fs.existsSync(existingSvgFile)) {
-        svgText = fs.readFileSync(existingSvgFile, 'utf8');
+      if (existingSvgFile) {
+        svgText = readSvgTextFromBackupFile(existingSvgFile);
       }
     }
     if (svgText) {
@@ -325,8 +359,6 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
           ? parsedSvg.projectCount
           : Array.isArray(parsedSvg.projects) ? parsedSvg.projects.length : 0;
       } catch { /* ignore */ }
-      writeTextAtomically(latestLocalFile, svgText);
-      writeTextAtomically(svgSubFile, svgText);
     }
 
     const videoBundle = collectDiskStudioCatalogBackup({
@@ -339,9 +371,6 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
       catalogFilename: 'image-catalog.json',
       appTitle: 'VectorMotion Image Studio',
     });
-
-    if (videoBundle) writeTextAtomically(videoSubFile, videoBundle.jsonText);
-    if (imageBundle) writeTextAtomically(imageSubFile, imageBundle.jsonText);
 
     const savedAt = new Date().toISOString();
     let parsedSvgObj: { exportedAt?: string; projects?: unknown[] } | null = null;
@@ -359,32 +388,12 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
       image: { count: imageBundle?.count ?? 0, entries: Array.isArray(parsedImageObj.entries) ? parsedImageObj.entries : [] },
     });
     writeTextAtomically(fullUnifiedFile, fullBundleJson);
-
-    const manifest = {
-      version: 2,
-      app: 'VectorMotion Studio Unified Backup',
-      savedAt,
-      singleFile: 'vectormotion-full-backup-latest.json',
-      folders: { svg: 'svg/gallery-backup-latest.json', video: 'video/video-catalog-backup.json', image: 'image/image-catalog-backup.json' },
-      counts: {
-        svg: svgCount,
-        video: videoBundle?.count ?? 0,
-        image: imageBundle?.count ?? 0,
-      },
-    };
-    writeTextAtomically(manifestFile, JSON.stringify(manifest, null, 2) + '\n');
+    cleanupRedundantLatestCopies();
 
     let driveSynced = false;
     if (driveDir) {
       try {
         writeTextAtomically(path.join(driveDir, 'vectormotion-full-backup-latest.json'), fullBundleJson);
-        if (svgText) {
-          writeTextAtomically(path.join(driveDir, 'gallery-backup-latest.json'), svgText);
-          writeTextAtomically(path.join(driveDir, 'svg', 'gallery-backup-latest.json'), svgText);
-        }
-        if (videoBundle) writeTextAtomically(path.join(driveDir, 'video', 'video-catalog-backup.json'), videoBundle.jsonText);
-        if (imageBundle) writeTextAtomically(path.join(driveDir, 'image', 'image-catalog-backup.json'), imageBundle.jsonText);
-        writeTextAtomically(path.join(driveDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
         driveSynced = true;
       } catch {
         driveSynced = false;
@@ -469,11 +478,10 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
       try {
         if (fs.existsSync(localDir)) {
           fs.mkdirSync(latestDir, { recursive: true });
-          if (!fs.existsSync(latestLocalFile) && fs.existsSync(legacyRootLatestFile)) {
-            fs.renameSync(legacyRootLatestFile, latestLocalFile);
-          }
-          if (fs.existsSync(latestLocalFile) && !fs.existsSync(svgSubFile)) {
-            writeTextAtomically(svgSubFile, fs.readFileSync(latestLocalFile, 'utf8'));
+          if (!fs.existsSync(fullUnifiedFile)) {
+            syncAllStudiosToLatest();
+          } else {
+            cleanupRedundantLatestCopies();
           }
         }
       } catch {
@@ -484,7 +492,9 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
         const urlStr = req.url || '';
         const isGalleryApi = urlStr.startsWith('/api/gallery-backup');
         const isUnifiedApi = urlStr.startsWith('/api/unified-backup');
-        if (!isGalleryApi && !isUnifiedApi) {
+        const isSvgExportApi = urlStr.startsWith('/api/svg-export');
+        const isLocalCatalogApi = urlStr.startsWith('/api/local-catalog');
+        if (!isGalleryApi && !isUnifiedApi && !isSvgExportApi && !isLocalCatalogApi) {
           next();
           return;
         }
@@ -493,11 +503,161 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
         const pathname = parsedUrl.pathname;
 
         try {
+          if (isLocalCatalogApi) {
+            const studio = parsedUrl.searchParams.get('studio') === 'image' || pathname.endsWith('/image') ? 'image' : 'video';
+            const studioRoot = studio === 'image' ? imageRootDir : videoRootDir;
+            const catFilename = studio === 'image' ? 'image-catalog.json' : 'video-catalog.json';
+            const catFile = path.join(studioRoot, catFilename);
+            const scenesDir = path.join(studioRoot, 'catalog-scenes');
+            const thumbsDir = path.join(studioRoot, 'catalog-thumbs');
+            const exportsInboxDir = process.platform === 'win32' && fs.existsSync('D:\\')
+              ? path.win32.join('D:\\', 'Stock Content', '_INBOX', 'VectorMotion', studio === 'image' ? 'Images' : 'Video')
+              : path.join(studioRoot, 'exports');
+
+            if (req.method === 'GET' && (pathname === '/api/local-catalog/video' || pathname === '/api/local-catalog/image')) {
+              let rawEntries: Array<Record<string, unknown>> = [];
+              if (fs.existsSync(catFile)) {
+                try {
+                  const parsed = JSON.parse(fs.readFileSync(catFile, 'utf8')) as { entries?: unknown[] } | unknown[];
+                  const arr = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.entries) ? parsed.entries : [];
+                  rawEntries = arr.filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'));
+                } catch { /* ignore */ }
+              }
+              const entries = rawEntries.map((item) => {
+                const id = String(item.id || '').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+                const thumbName = typeof item.thumbnailFilename === 'string' && item.thumbnailFilename
+                  ? path.basename(item.thumbnailFilename)
+                  : id ? `${id}.jpg` : '';
+                const hasThumb = Boolean(thumbName && fs.existsSync(path.join(thumbsDir, thumbName)));
+                const hasSavedCode = Boolean(id && fs.existsSync(path.join(scenesDir, `${id}.js`)));
+                return {
+                  ...item,
+                  hasSavedCode,
+                  ...(hasThumb ? { thumbnailUrl: `/api/local-catalog/thumb?studio=${studio}&file=${encodeURIComponent(thumbName)}` } : {}),
+                };
+              });
+              sendJson(res, 200, { ok: true, entries, catalogPath: catFile });
+              return;
+            }
+
+            if (req.method === 'GET' && pathname === '/api/local-catalog/thumb') {
+              const file = path.basename(parsedUrl.searchParams.get('file') || '');
+              const thumbPath = path.join(thumbsDir, file);
+              if (!file || !fs.existsSync(thumbPath)) {
+                sendJson(res, 404, { ok: false, error: 'Thumbnail not found' });
+                return;
+              }
+              res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store' });
+              fs.createReadStream(thumbPath).pipe(res);
+              return;
+            }
+
+            if (req.method === 'GET' && pathname === '/api/local-catalog/load') {
+              const id = String(parsedUrl.searchParams.get('id') || '').trim();
+              const cleanId = id.replace(/[^a-zA-Z0-9_-]/g, '_');
+              let entry: Record<string, unknown> | undefined;
+              if (fs.existsSync(catFile)) {
+                try {
+                  const parsed = JSON.parse(fs.readFileSync(catFile, 'utf8')) as { entries?: unknown[] } | unknown[];
+                  const arr = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.entries) ? parsed.entries : [];
+                  entry = arr.find((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object' && (x as { id?: string }).id === id));
+                } catch { /* ignore */ }
+              }
+              const codePath = cleanId ? path.join(scenesDir, `${cleanId}.js`) : '';
+              if (!entry || !codePath || !fs.existsSync(codePath)) {
+                sendJson(res, 404, { ok: false, error: 'Saved scene code not found on disk.' });
+                return;
+              }
+              const code = fs.readFileSync(codePath, 'utf8');
+              sendJson(res, 200, { ok: true, entry, code });
+              return;
+            }
+
+            if (req.method === 'DELETE' && (pathname === '/api/local-catalog/video' || pathname === '/api/local-catalog/image')) {
+              const id = String(parsedUrl.searchParams.get('id') || '').trim();
+              const cleanId = id.replace(/[^a-zA-Z0-9_-]/g, '_');
+              if (fs.existsSync(catFile) && id) {
+                const parsed = JSON.parse(fs.readFileSync(catFile, 'utf8')) as { entries?: unknown[] } | unknown[];
+                const arr = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.entries) ? parsed.entries : [];
+                const kept = arr.filter((x) => !x || typeof x !== 'object' || (x as { id?: string }).id !== id);
+                writeTextAtomically(catFile, JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), count: kept.length, entries: kept }, null, 2) + '\n');
+                if (cleanId) {
+                  try { fs.rmSync(path.join(scenesDir, `${cleanId}.js`), { force: true }); } catch { /* ignore */ }
+                  try { fs.rmSync(path.join(thumbsDir, `${cleanId}.jpg`), { force: true }); } catch { /* ignore */ }
+                }
+                syncAllStudiosToLatest();
+                sendJson(res, 200, { ok: true, count: kept.length });
+                return;
+              }
+              sendJson(res, 404, { ok: false, error: 'Catalog entry not found' });
+              return;
+            }
+
+            if (req.method === 'POST' && pathname === '/api/local-catalog/open-exports') {
+              fs.mkdirSync(exportsInboxDir, { recursive: true });
+              const cmd = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+              const child = spawn(cmd, [exportsInboxDir], { detached: true, stdio: 'ignore', shell: false });
+              child.unref();
+              sendJson(res, 200, { ok: true, dir: exportsInboxDir });
+              return;
+            }
+
+            sendJson(res, 404, { ok: false, error: 'Unknown local-catalog endpoint' });
+            return;
+          }
+          if (isSvgExportApi) {
+            if (req.method === 'POST' && pathname === '/api/svg-export/save') {
+              const raw = await readRequestBody(req);
+              const body = JSON.parse(raw || '{}') as {
+                filename?: string;
+                text?: string;
+                contentBase64?: string;
+              };
+              const safeBase = path.basename(String(body.filename || 'vectormotion-export.svg'))
+                .replace(/[^a-zA-Z0-9._-]+/g, '_') || 'vectormotion-export.svg';
+              fs.mkdirSync(svgExportsDir, { recursive: true });
+              const outPath = path.join(svgExportsDir, safeBase);
+              const tmpPath = `${outPath}.tmp_${process.pid}_${Date.now()}`;
+              if (typeof body.contentBase64 === 'string' && body.contentBase64.length > 0) {
+                fs.writeFileSync(tmpPath, Buffer.from(body.contentBase64, 'base64'));
+              } else {
+                fs.writeFileSync(tmpPath, String(body.text ?? ''), 'utf8');
+              }
+              fs.renameSync(tmpPath, outPath);
+              sendJson(res, 200, { ok: true, filename: safeBase, filePath: outPath, dir: svgExportsDir });
+              return;
+            }
+            if (req.method === 'POST' && pathname === '/api/svg-export/open') {
+              fs.mkdirSync(svgExportsDir, { recursive: true });
+              const cmd = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+              const child = spawn(cmd, [svgExportsDir], { detached: true, stdio: 'ignore', shell: false });
+              child.unref();
+              sendJson(res, 200, { ok: true, dir: svgExportsDir });
+              return;
+            }
+            sendJson(res, 404, { ok: false, error: 'Unknown svg-export endpoint' });
+            return;
+          }
           if (isUnifiedApi) {
             if (req.method === 'GET' && pathname === '/api/unified-backup/status') {
               let counts = { svg: 0, video: 0, image: 0 };
               let savedAt: string | undefined;
-              if (fs.existsSync(manifestFile)) {
+              if (fs.existsSync(fullUnifiedFile)) {
+                try {
+                  const full = JSON.parse(fs.readFileSync(fullUnifiedFile, 'utf8')) as {
+                    savedAt?: string;
+                    svg?: { projectCount?: number; projects?: unknown[] };
+                    video?: { count?: number; entries?: unknown[] };
+                    image?: { count?: number; entries?: unknown[] };
+                  };
+                  savedAt = full.savedAt;
+                  counts = {
+                    svg: full.svg?.projectCount ?? (Array.isArray(full.svg?.projects) ? full.svg.projects.length : 0),
+                    video: full.video?.count ?? (Array.isArray(full.video?.entries) ? full.video.entries.length : 0),
+                    image: full.image?.count ?? (Array.isArray(full.image?.entries) ? full.image.entries.length : 0),
+                  };
+                } catch { /* ignore */ }
+              } else if (fs.existsSync(manifestFile)) {
                 try {
                   const m = JSON.parse(fs.readFileSync(manifestFile, 'utf8')) as {
                     savedAt?: string;
@@ -512,11 +672,11 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
                 } catch { /* ignore */ }
               }
               sendJson(res, 200, {
-                ok: fs.existsSync(manifestFile) || Boolean(resolveReadableLatestFile()),
+                ok: fs.existsSync(fullUnifiedFile) || Boolean(resolveReadableLatestFile()),
                 savedAt,
                 latestDir,
                 driveDir,
-                driveSynced: Boolean(driveDir && fs.existsSync(path.join(driveDir, 'manifest.json'))),
+                driveSynced: Boolean(driveDir && fs.existsSync(path.join(driveDir, 'vectormotion-full-backup-latest.json'))),
                 counts,
               });
               return;
@@ -656,22 +816,23 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
             if (readableFile) {
               try {
                 const parsed = JSON.parse(fs.readFileSync(readableFile, 'utf8')) as {
+                  savedAt?: string;
                   exportedAt?: string;
                   projectCount?: number;
                   projects?: unknown[];
+                  svg?: { projectCount?: number; projects?: unknown[] };
                 };
-                savedAt = parsed.exportedAt;
+                savedAt = parsed.savedAt || parsed.exportedAt;
                 projectCount =
-                  typeof parsed.projectCount === 'number'
-                    ? parsed.projectCount
-                    : Array.isArray(parsed.projects)
-                      ? parsed.projects.length
-                      : undefined;
+                  parsed.svg?.projectCount ??
+                  (Array.isArray(parsed.svg?.projects) ? parsed.svg.projects.length : undefined) ??
+                  parsed.projectCount ??
+                  (Array.isArray(parsed.projects) ? parsed.projects.length : undefined);
               } catch {
                 savedAt = fs.statSync(readableFile).mtime.toISOString();
               }
             }
-            const driveFile = driveDir ? path.join(driveDir, 'gallery-backup-latest.json') : null;
+            const driveFile = driveDir ? path.join(driveDir, 'vectormotion-full-backup-latest.json') : null;
             sendJson(res, 200, {
               ok: exists,
               savedAt,
@@ -685,11 +846,11 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
 
           if (req.method === 'GET' && pathname === '/api/gallery-backup/latest') {
             const readableFile = resolveReadableLatestFile();
-            if (!readableFile) {
+            const content = readableFile ? readSvgTextFromBackupFile(readableFile) : undefined;
+            if (!content) {
               sendJson(res, 404, { ok: false, error: 'No backup file found on D:' });
               return;
             }
-            const content = fs.readFileSync(readableFile, 'utf8');
             res.writeHead(200, {
               'Content-Type': 'application/json; charset=utf-8',
               'Cache-Control': 'no-store',
@@ -723,31 +884,10 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
             };
             const jsonText = JSON.stringify(payload);
 
-            // Unified sync updates latest/ (root legacy SVG + svg/, video/, image/, manifest.json + H:\My Drive mirror)
+            // Single-file unified sync directly in D:\VectorMotion-Backups\ (+ G:\My Drive mirror)
             const unified = syncAllStudiosToLatest(jsonText);
 
-            if (fs.existsSync(legacyRootLatestFile)) {
-              try {
-                fs.rmSync(legacyRootLatestFile, { force: true });
-              } catch {
-                // ignore
-              }
-            }
-
-            fs.mkdirSync(historyDir, { recursive: true });
-            const lastHistoryMtimeMs = getLatestHistoryFileMtimeMs(historyDir);
-            const shouldWriteHistory =
-              reason === 'manual-ui' ||
-              lastHistoryMtimeMs === 0 ||
-              Date.now() - lastHistoryMtimeMs >= MIN_HISTORY_INTERVAL_MS;
-            if (shouldWriteHistory) {
-              const stamp = savedAt.replace(/[:.]/g, '-').slice(0, 19);
-              const historyFile = path.join(historyDir, `gallery-backup-${stamp}.json`);
-              fs.writeFileSync(historyFile, jsonText, 'utf8');
-            }
-            pruneHistorySnapshots(historyDir, MAX_HISTORY_SNAPSHOTS);
-
-            const driveFile = driveDir ? path.join(driveDir, 'gallery-backup-latest.json') : null;
+            const driveFile = driveDir ? path.join(driveDir, 'vectormotion-full-backup-latest.json') : null;
             sendJson(res, 200, {
               ok: true,
               savedAt,

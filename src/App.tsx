@@ -75,7 +75,10 @@ export default function App() {
       es.onmessage = (ev) => {
         try {
           const msg = JSON.parse(String(ev.data)) as { studio?: string };
-          if (msg.studio === 'svg' || msg.studio === 'video' || msg.studio === 'image') {
+          if (
+            useWorkspaceStore.getState().followAiGlobal &&
+            (msg.studio === 'svg' || msg.studio === 'video' || msg.studio === 'image')
+          ) {
             useWorkspaceStore.getState().setActiveWorkspace(msg.studio);
           }
         } catch { /* ignore */ }

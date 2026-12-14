@@ -10,7 +10,8 @@ import {
   Unlink2,
   XCircle,
 } from 'lucide-react';
-import { ImageExportOptions, triggerBlobDownload } from '../../adapters/renderAdapter';
+import { ImageExportOptions } from '../../adapters/renderAdapter';
+import { saveSvgExportDirect } from '../../utils/unifiedBackup';
 import { Button } from '../../components/ui/shadcn/button';
 import {
   Dialog,
@@ -137,7 +138,7 @@ export const ExportDialog: React.FC = () => {
         includeHiddenLayers: svgIncludeHidden,
         clipToArtboard: true,
       });
-      const res = await triggerBlobDownload(blob, `${safeBaseName}.svg`);
+      const res = await saveSvgExportDirect(blob, `${safeBaseName}.svg`);
       if (res.saved) {
         markTabExported(activeTabId);
         setStatusText(null);
@@ -173,7 +174,7 @@ export const ExportDialog: React.FC = () => {
         backgroundMode: imgFormat === 'jpg' && imgBgMode === 'transparent' ? 'solid' : imgBgMode,
         quality: imgFormat === 'jpg' ? jpgQuality / 100 : undefined,
       });
-      const res = await triggerBlobDownload(blob, `${safeBaseName}-${suffix}.${imgFormat}`);
+      const res = await saveSvgExportDirect(blob, `${safeBaseName}-${suffix}.${imgFormat}`);
       if (res.saved) {
         markTabExported(activeTabId);
         setStatusText(null);
@@ -213,7 +214,7 @@ export const ExportDialog: React.FC = () => {
           setStatusText(label);
         },
       });
-      const res = await triggerBlobDownload(
+      const res = await saveSvgExportDirect(
         result.blob,
         `${safeBaseName}-${vidRes}-${vidFps}fps.${result.extension}`
       );
