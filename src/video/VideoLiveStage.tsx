@@ -252,6 +252,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
           width: previewWidth,
           height: previewHeight,
           backgroundMode: settings.backgroundMode,
+          ao: instance.ao,
           bloom: instance.bloom,
           dof: instance.dof,
           grade: instance.grade,

@@ -61,9 +61,11 @@ export function auditSceneSource(
       : 'No dispose() or tracker.track() detected — add cleanup to prevent VRAM leaks',
   });
 
-  // 1c. Zero external network calls / zero external asset URLs
+  // 1c. Zero external network calls / zero external asset URLs (exempt standard W3C XML namespaces for inline SVG strings)
   const hasNetwork =
-    /\bfetch\s*\(|\bXMLHttpRequest\b|https?:\/\/[a-zA-Z0-9.-]+/.test(trimmed);
+    /\bfetch\s*\(|\bXMLHttpRequest\b|https?:\/\/(?!www\.w3\.org\/(?:2000\/svg|1999\/xlink|2000\/xmlns)(?:[\s"'`<>/?#]|$))[a-zA-Z0-9.-]+/i.test(
+      trimmed
+    );
   checks.push({
     id: 'zero_network',
     label: '100% Procedural / Zero External URLs',

@@ -1,5 +1,6 @@
 import { FolderOpen, Images, X } from 'lucide-react';
 import { useEffect } from 'react';
+import { defaultBridgeAdapter } from './adapters/bridgeAdapter';
 import { StudioTooltipProvider } from './components/ui/Primitives';
 import { UnifiedBackupDialog } from './components/ui/UnifiedBackupDialog';
 import { ENABLE_MOTION_STUDIO } from './core/config/features';
@@ -12,10 +13,14 @@ import { StudioHeader } from './features/header/StudioHeader';
 import { RightInspector } from './features/inspector/RightInspector';
 import { DocumentTabsBar } from './features/tabs/DocumentTabsBar';
 import { MotionTimeline } from './features/timeline/MotionTimeline';
-import { useStudioStore } from './store/useStudioStore';
+import { defaultImageBridgeAdapter } from './image/imageBridgeAdapter';
 import { ImageRenderRunnerPage } from './image/ImageRenderRunnerPage';
 import { ImageStudioWorkspace } from './image/ImageStudioWorkspace';
+import { useImageStudioStore } from './image/useImageStudioStore';
+import { useStudioStore } from './store/useStudioStore';
+import { useVideoStudioStore } from './video/useVideoStudioStore';
 import { useWorkspaceStore } from './video/useWorkspaceStore';
+import { defaultVideoBridgeAdapter } from './video/videoBridgeAdapter';
 import { VideoRenderRunnerPage } from './video/VideoRenderRunnerPage';
 import { VideoStudioWorkspace } from './video/VideoStudioWorkspace';
 
@@ -61,10 +66,33 @@ export default function App() {
   const undo = useStudioStore((s) => s.undo);
   const redo = useStudioStore((s) => s.redo);
 
+  // Keep ALL THREE studio WebSocket bridges (4110 SVG, 4120 Video, 4130 Image) and their
+  // store-level command handlers alive at app root regardless of which workspace tab is visible.
   useEffect(() => {
     if (isRenderRunner || isImageRenderRunner) return;
     void initialize();
+    useVideoStudioStore.getState().activateBridge();
+    useImageStudioStore.getState().initBridge();
   }, [initialize, isRenderRunner, isImageRenderRunner]);
+
+  // Nudge the newly focused studio bridge immediately on workspace change and reset transient drawers.
+  useEffect(() => {
+    if (isRenderRunner || isImageRenderRunner) return;
+    if (activeWorkspace === 'svg') {
+      defaultBridgeAdapter.ensureConnectedNow();
+    } else if (activeWorkspace === 'video') {
+      if (!defaultVideoBridgeAdapter.isConnected()) {
+        defaultVideoBridgeAdapter.startAutoConnect();
+      }
+    } else if (activeWorkspace === 'image') {
+      if (!defaultImageBridgeAdapter.isConnected()) {
+        void defaultImageBridgeAdapter.connect({ retry: true }).catch(() => {});
+      }
+    }
+    if (activeWorkspace !== 'image') {
+      useImageStudioStore.getState().setMcpDrawerOpen(false);
+    }
+  }, [activeWorkspace, isRenderRunner, isImageRenderRunner]);
 
   // Listen to Unified Hub corridor switches (`select_studio`) when running under Vite dev server
   useEffect(() => {
@@ -80,6 +108,13 @@ export default function App() {
             (msg.studio === 'svg' || msg.studio === 'video' || msg.studio === 'image')
           ) {
             useWorkspaceStore.getState().setActiveWorkspace(msg.studio);
+            if (msg.studio === 'svg') {
+              defaultBridgeAdapter.ensureConnectedNow();
+            } else if (msg.studio === 'video' && !defaultVideoBridgeAdapter.isConnected()) {
+              defaultVideoBridgeAdapter.startAutoConnect();
+            } else if (msg.studio === 'image' && !defaultImageBridgeAdapter.isConnected()) {
+              void defaultImageBridgeAdapter.connect({ retry: true }).catch(() => {});
+            }
           }
         } catch { /* ignore */ }
       };

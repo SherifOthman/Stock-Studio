@@ -29,7 +29,10 @@ const NETWORK_CODE_PATTERNS: Array<{ regex: RegExp; label: string }> = [
   { regex: /\bfetch\s*\(/, label: 'fetch()' },
   { regex: /\bXMLHttpRequest\b/, label: 'XMLHttpRequest' },
   { regex: /\bWebSocket\b/, label: 'WebSocket' },
-  { regex: /https?:\/\//i, label: 'external URL' },
+  {
+    regex: /https?:\/\/(?!www\.w3\.org\/(?:2000\/svg|1999\/xlink|2000\/xmlns)(?:[\s"'`<>/?#]|$))/i,
+    label: 'external URL',
+  },
   { regex: /\bimport\s*\(/, label: 'dynamic import()' },
 ];
 

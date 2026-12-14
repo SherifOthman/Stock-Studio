@@ -136,7 +136,7 @@ export class StudioBridgeAdapter {
   private scheduleQuietReconnect(): void {
     if (!this.autoRetryEnabled || this.retryTimer !== null) return;
     const step = Math.min(this.retryAttempt, this.maxBackoffStep);
-    const delayMs = Math.min(30_000, 4000 * Math.pow(1.6, step));
+    const delayMs = Math.min(5_000, 1200 * Math.pow(1.4, step));
     this.retryAttempt += 1;
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
@@ -150,6 +150,16 @@ export class StudioBridgeAdapter {
     if (!StudioBridgeAdapter.isLocalHost()) return;
     this.autoRetryEnabled = true;
     this.retryAttempt = 0;
+    this.connect(undefined, { silent: true });
+  }
+
+  /** Cancel any backoff timer and immediately establish the bridge socket if disconnected. */
+  ensureConnectedNow(): void {
+    if (!StudioBridgeAdapter.isLocalHost()) return;
+    this.autoRetryEnabled = true;
+    if (this.isConnected()) return;
+    this.retryAttempt = 0;
+    this.clearRetryTimer();
     this.connect(undefined, { silent: true });
   }
 

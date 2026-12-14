@@ -56,66 +56,83 @@ import {
 import { computeFitOrAlignToTarget } from './layoutAlignEngine.js';
 import { resolveRepoRoot } from './repoRoot.js';
 
+import { STUDIO_MCP_INSTRUCTIONS } from './instructions.js';
+
+export { STUDIO_MCP_INSTRUCTIONS };
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = resolveRepoRoot(__dirname);
 const KIT_DIR = path.join(REPO_ROOT, 'workspace', 'my-kit');
 
+const INLINE_CONTAINMENT_DEFECT_TYPES = new Set([
+  'CONTAINMENT_OVERFLOW',
+  'ROUNDED_CORNER_BLEED',
+  'FLUSH_EDGE_UNDERFLOW',
+]);
+
 /**
- * Official MCP Server Instructions — VectorMotion Studio v2.0 (Illustrator-Grade Craft + Strict 100% Opaque EPS-10).
+ * Advisory-only, concise containment/overhang scanner (capped at maxWarnings, default 5)
+ * used inline by `upsert_layer` and `batch_upsert_layers` to flag interior shapes poking outside
+ * curved/rounded/stroked host containers immediately without blocking authoring.
  */
-export const STUDIO_MCP_INSTRUCTIONS = `You are operating VectorMotion Studio MCP Server v2.0 for commercial Adobe Illustrator SVG / .AI / EPS-10 production (Adobe Stock, Freepik & Shutterstock Pure Vector Standard — Strict 100% Opaque EPS-10 + ZERO <clipPath> + Designer-Grade Layer Hygiene).
+export function collectConciseContainmentWarnings(params: {
+  svgString: string;
+  width?: number;
+  height?: number;
+  touchedLayerIds?: string[];
+  maxWarnings?: number;
+}): string[] {
+  const maxWarnings = Math.max(1, Math.min(5, params.maxWarnings ?? 5));
+  const report = analyzeLayoutPrecisionInNode({
+    svgString: params.svgString,
+    width: params.width,
+    height: params.height,
+    options: {
+      checks: ['containment', 'flush'],
+      maxDefects: 20,
+    },
+  });
+  if (!report.defects || report.defects.length === 0) return [];
 
-## 1. Full Creative Freedom, Buyer-Ready Layering & Commercial Hygiene
-- Draw freely with \`batch_upsert_layers\` / \`upsert_layer\` using smooth cubic/quadratic Bézier curves (\`C\`/\`Q\`), rich multi-stop opaque gradients, temperature-shifted lighting, and organic detail tailored to the brief. Never settle for flat stacked primitives when craft tools can sculpt realistic volume and texture.
-- **LOGICAL BUYER-READY LAYER HIERARCHY (WARN if violated):**
-  - Every top-level \`<g id="...">\` MUST have a unique, descriptive English semantic ID (\`BG_Sky\`, \`BG_Cliffs\`, \`Hero_Villa\`, \`Prop_OliveTree\`, \`FG_Terrace\`). NEVER use generic names (\`Layer_1\`, \`Group_2\`, \`Asset_*\`, \`Item_1\`) or duplicate IDs.
-  - **Semantic Parent Grouping (\`parentId\` auto-created):** Nest each standalone prop with its sub-parts and opaque cast shadow inside ONE semantic parent \`<g id="...">\` via \`parentId\` or \`group_layers\` so buyers can move one prop cleanly in Illustrator. Missing \`parentId\` groups are auto-created on first upsert (no dummy placeholder shapes needed). Keep single-shape layers flat (no redundant single-child \`<g>\` wrappers).
-- **CLEAN GEOMETRY HYGIENE:**
-  - ZERO hidden elements (\`display="none"\`, \`visibility="hidden"\`), ZERO stray single-point/empty paths, ZERO zero-area primitives, ZERO unpainted ghost shapes.
-  - ALWAYS close filled \`<path>\` with \`Z\` (use closed \`<polygon>\` instead of filled \`<polyline>\`; set \`fill="none"\` on open strokes).
-  - Keep ALL geometry and strokes strictly inside \`[0..width, 0..height]\` (default \`5334×3000\`, \`16:9-4k\`).
-- **GALLERY SAFETY:** Check open tabs (\`list_document_tabs\` / \`inspect_scene\`) before starting new artwork; open a fresh tab with \`create_document_tab\` rather than wiping existing art. Always call \`batch_gallery_prep\` or \`backup_gallery_project\` BEFORE modifying any saved gallery project.
+  const touched = new Set(
+    (params.touchedLayerIds ?? [])
+      .map((id) => String(id || '').trim())
+      .filter(Boolean)
+  );
+  const matchesTouched = (layerId: string, relatedLayerId?: string): boolean => {
+    if (touched.size === 0) return true;
+    if (touched.has(layerId)) return true;
+    if (relatedLayerId && touched.has(relatedLayerId)) return true;
+    for (const id of touched) {
+      if (layerId.startsWith(`${id}/`) || layerId.startsWith(`${id}#`)) return true;
+      if (relatedLayerId && (relatedLayerId.startsWith(`${id}/`) || relatedLayerId.startsWith(`${id}#`))) {
+        return true;
+      }
+    }
+    return false;
+  };
 
-## 2. Mandatory 100% Opaque EPS-10 Rules & Lighting Craft (Hard Bans)
-- **HARD BANS (Audit = \`FAIL\`, Export = HARD-BLOCKED):**
-  - ZERO live transparency: \`opacity < 1\`, \`fill-opacity < 1\`, \`stroke-opacity < 1\`, \`stop-opacity < 1\`, \`rgba()\`, \`#RGBA\`, \`#RRGGBBAA\`, or \`transparent\`.
-  - ZERO CSS \`mix-blend-mode\` (\`screen\`, \`multiply\`, \`overlay\`, etc.) and ZERO legacy \`*_Screen\` / \`*_Multiply\` markers.
-  - ZERO \`<clipPath>\` / \`clip-path\` (ALL clipping is pure Paper.js boolean intersection), ZERO \`<filter>\`/\`<fe*>\`, ZERO \`<mask>\`, ZERO \`<image>\`, ZERO live \`<text>\`/\`<tspan>\`.
-  - ZERO \`<use>\`, \`<symbol>\`, or \`<pattern>\` paint servers (expand repeated motifs into plain inline vector paths — \`data-vm-pattern="true"\` seamless-pattern metadata is separate and allowed).
-  - ZERO unclosed filled \`<path>\`, ZERO \`stroke="url(#...)"\`, ZERO broken \`url(#id)\` references, and NEVER offset \`<radialGradient>\` \`fx\`/\`fy\` from \`cx\`/\`cy\` (omit \`fx\`/\`fy\` completely).
-- **5 OPAQUE EPS-10 LIGHTING & SHADOW CRAFT RULES:**
-  1. **No Floating Glow Discs (Baked Surface Glow):** Bake warm/cool light directly into the receiving surface's own \`<radialGradient gradientUnits="userSpaceOnUse">\` (\`cx\`/\`cy\`/\`r\`, zero \`fx\`/\`fy\`). Split multi-pane windows along mullions so each pane carries its own baked radial gradient.
-  2. **Geometric Texture Darkening Under Shadows:** Match outer shadow gradient stops to the local surface hex. When shadows cross planks/tiles/seams, call \`project_shadow(preserveTexture: true, textureLinesLayerId: "<seams-only-layer>")\` — Paper.js trims & darkens intersecting lines with ZERO \`<clipPath>\`.
-  3. **No Flat Slab Shadows Over Water Reflections:** Darken reflections directly inside \`create_water_reflection(..., shadowZones: [...])\` (Paper.js geometric intersection, ZERO \`<clipPath>\`) instead of slapping dark opaque slabs over water.
-  4. **Strict Artboard Bounds (Geometric Trimming):** Trim any overflowing paths via \`clip_layer_to_artboard\` (pure Paper.js boolean intersection, ZERO \`<clipPath>\`).
-  5. **Warm-Key / Cool-Shadow Temperature Discipline:** Never shade by only darkening hex toward muddy grey. Use \`lightingMood\` (\`'golden-hour' | 'cool-daylight' | 'overcast' | 'studio-warm' | 'moonlight'\` or custom \`{ keyLightHex, ambientShadowHex, bounceHex }\`) and OKLab multi-stop ramps so lit faces shift warm and shadows shift cool with bounced ambient fill.
-
-## 3. Illustrator-Grade Craft Playbook (How to Combine Phase 2 Tools)
-- **Physical Assembly & Seamless Silhouettes (Anti-Flat-Stacking Rules):**
-  - **Zero Lazy Flat Stacking:** Never stack raw primitives lazily behind/on top of each other with floating gaps, harsh unrounded corners, or awkward seam overlaps.
-  - **Mechanical Joints & Seated Parts:** Seat shafts, blades, pipes, and stems directly into hubs, bearings, collars, flanges, or rotor drums with proper Z-order (back housing/collar -> inserted blade/shaft -> front rim lip via \`rimSandwich\` or layered collar) and zero accidental air gap. Use \`round_and_offset\` for realistic fillets, bevels, and wall thickness, \`extrude_path\` for 3D depth, and \`mirror_and_array\` (\`radial\`/\`mirror\`) for exact symmetry (turbines, gears, spokes, rivets).
-  - **Continuous Organic & Fluid Silhouettes (\`boolean_path(unite)\` -> \`carve_shaded_region\`):** Unite connected continuous assemblies (magma + overflowing lava, taproot + branch roots, trunk + branches, vessel + spout, merged ducts/flames) with \`boolean_path(operation: "unite")\` into ONE seamless contour with zero internal dividing stroke seams, then carve multi-zone color transitions, core shadows, and rim highlights flush inside that unified silhouette using \`carve_shaded_region\` (ZERO \`<clipPath>\`). Trim excess overhangs cleanly via \`boolean_path(subtract/intersect)\` or \`carve_shaded_region\`.
-  - **Deterministic Contact Verification:** Call \`check_path_contact\` whenever parts must physically touch (blades on hubs/drums, shafts in bearings, stems on branches, connectors on ports) before visual inspection.
-- **Form Sculpting & Clip-Shading (\`carve_shaded_region\`):** Instead of stacking flat shapes or hand-tracing curved seams, pass any host silhouette (\`host\`) + multiple oversized shadow, terminator, bounce-light, and rim-highlight \`overlays\` (solid \`#RRGGBB\` OR \`url(#...)\` gradients) into \`carve_shaded_region\` to geometrically intersect or subtract them flush inside the host with ZERO \`<clipPath>\` and automatic artboard clamping.
-- **Turned 3D Vessels & Architecture (\`revolve_profile\`, \`create_2pt_perspective_box\`):** Pass \`lightingMood\` (and \`lightSide\`) to automatically generate temperature-shifted warm-key / cool-shadow / reflected-bounce cylindrical and architectural gradients instead of flat monochrome tints. Nest vessel + contents + \`rimSandwich\` + shadow inside one \`parentId\` prop group.
-- **Tapered Wrapping & Gradient-Preserving Perspective (\`wrap_to_cylinder\`, \`project_to_quad\`):**
-  - \`wrap_to_cylinder\` now accepts tapered \`cylinder.profile\` (matching \`revolve_profile\` stations) or \`topRadius\`/\`bottomRadius\`, preserves source \`url(#...)\` linear/radial gradients across the wrap, and supports \`applyCylindricalShading: true\` (+ \`lightingMood\`) so wrapped labels/windows shade seamlessly with the host vessel/tower. Use \`bottomPitchDeg: 0\` with negative \`pitchDeg\` for tall towers on flat ground.
-  - \`project_to_quad\` automatically preserves and transforms source \`url(#...)\` \`<linearGradient>\` and isotropic \`<radialGradient>\` fills (zero \`fx\`/\`fy\`, zero \`gradientTransform\`) across 2-point/3-point walls and floors.
-- **Perceptual Color Blends (\`blend_paths\`):** Pass \`colorStops: ["#...", "#...", "#..."]\` for contiguous/overlapping stepped OKLab color blends (soft contour ribbons, stepped architectural ribs) and \`order: "BtoA"\` to stack \`pathA\` on top when needed. NEVER use \`blend_paths\` across wide gaps for light beams — draw continuous light beams with ONE closed polygon + \`<linearGradient>\`.
-- **Waterfront Reflections v2 (\`create_water_reflection\`):** Pass \`fadeGradient: { topColor, bottomColor, sunPathX?, sunPathColor?, sunPathWidthPx? }\` so reflected ripples blend seamlessly into vertically graded water and glow warmer across the sun reflection corridor — 100% opaque, auto-ordered below the lowest-Z source layer, ZERO \`<clipPath>\`. Never manually rewrite its generated Bézier paths.
-- **Architectural Surface Textures (\`generate_surface_detail\`):** Generates perspective-projected (\`targetQuad\`) or silhouette-clipped (\`host\`) full-coverage architectural textures (\`terracotta_tiles | ashlar_stone | cobble_stone | wood_planks | shutter_louvers\`) with subtle OKLab color variation and crisp mortar/shadow crevices inside anchor caps (default \`maxPaths: 120, maxAnchors: 1600\`).
-- **Organic Foliage, Terrain & Botanical Craft:** Hand-sculpt rich layered organic silhouettes with \`spline_path(expandToFilledShape: true)\` + \`carve_shaded_region\` (multi-overlay boolean shading, 0 \`<clipPath>\`) or reuse/recolor saved Kit assets (\`list_kit\` / \`insert_from_kit\`).
-- **Precision Placement, Shadows & Opaque Baking:** Use \`fit_or_align_to_target\` (with Paper.js geometric \`clipToTarget: true\`, ZERO \`<clipPath>\`), \`project_shadow\`, \`bake_layer_opaque\`, \`spline_path(expandToFilledShape: true)\`, \`boolean_path\`, \`round_and_offset\`, \`mirror_and_array\`, and \`expand_stroke\`.
-
-## 4. Standard Commercial Stock Workflows & Mandatory Verification Gate
-- **(a) High-Throughput Batch Cleanup (3–5 tabs/batch, max 10):** \`batch_gallery_prep\` -> \`bake_layer_opaque\` + \`batch_patch_documents\` (up to 15 layers/chunk, auto-pruning orphan \`<defs>\`) -> \`batch_finalize_tabs\` -> \`batch_update_tabs\`.
-- **(b) New Commercial Stock Illustration:**
-  1. Confirm fresh tab & artboard (\`5334×3000\`, \`16:9-4k\` default) and cohesive lighting mood / palette.
-  2. Build semantic self-contained prop groups (\`parentId\` auto-creates missing parent groups), combining \`generate_surface_detail\`, \`carve_shaded_region\`, temperature-shifted \`revolve_profile\`/\`create_2pt_perspective_box\`, tapered \`wrap_to_cylinder\`, \`project_to_quad\`, \`spline_path\`, \`project_shadow\`, and \`create_water_reflection\`.
-  3. Run \`run_stock_audit\` (\`0 FAIL\`, \`0 WARN\`) + \`audit_seams\` + \`audit_layout_precision\` + \`request_visual_inspection\` (1 full overview + close-ups up to 10-shot budget, rulers ON by default). Pause for screenshots and Pass 2 verification before finishing.
-  4. Export via \`export_clean_svg\` (strict all-FAIL opaque gate, never pass \`allowLegacyUnsafe\`).
-- **(c) Legacy File Cleanup (Single File):** \`backup_gallery_project\` FIRST -> Baked Surface Glow + \`bake_layer_opaque\` + geometric \`project_shadow\`/\`create_water_reflection\` + hygiene fixes -> verify \`0 FAIL / 0 WARN\` + visual inspection -> \`export_clean_svg\`.`;
+  const warnings: string[] = [];
+  for (const d of report.defects) {
+    if (!INLINE_CONTAINMENT_DEFECT_TYPES.has(d.type)) continue;
+    if (!matchesTouched(d.layerId, d.relatedLayerId)) continue;
+    const rel = d.relatedLayerId ? ` vs ${d.relatedLayerId}` : '';
+    const metric =
+      typeof d.deltas?.overflowPx === 'number'
+        ? ` (+${Math.round(d.deltas.overflowPx)}px)`
+        : typeof d.deltas?.gapPx === 'number'
+          ? ` (${Math.round(d.deltas.gapPx)}px gap)`
+          : '';
+    const fixHint =
+      d.type === 'FLUSH_EDGE_UNDERFLOW'
+        ? 'Use fit_or_align_to_target(flush* + clipToTarget:true).'
+        : 'Trim with carve_shaded_region, boolean_path(intersect), or fit_or_align_to_target(clipToTarget:true).';
+    warnings.push(`[${d.type}] ${d.layerId}${rel}${metric}: ${fixHint}`);
+    if (warnings.length >= maxWarnings) break;
+  }
+  return warnings;
+}
 
 const NonZeroScaleSchema = z
   .number()
@@ -1190,21 +1207,68 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       formatToolResult(await executeForTab({ type: 'set_document_svg', ...args }, tabId))
   );
 
+  const attachInlineContainmentWarnings = async <T extends Record<string, unknown>>(
+    res: { ok: boolean; data?: T; error?: string },
+    targetTabId: string | undefined,
+    touchedLayerIds: string[]
+  ): Promise<{ ok: boolean; data?: T; error?: string }> => {
+    if (!res.ok || touchedLayerIds.length === 0) return res;
+    try {
+      const docRes = await executeForTab<{
+        svg?: string;
+        artboard?: { width?: number; height?: number };
+      }>(
+        { type: 'get_document_svg' },
+        targetTabId,
+        15_000,
+        { suppressActivityEvent: true }
+      );
+      if (docRes.ok && typeof docRes.data?.svg === 'string' && docRes.data.svg.includes('<svg')) {
+        const warnings = collectConciseContainmentWarnings({
+          svgString: docRes.data.svg,
+          width: docRes.data.artboard?.width,
+          height: docRes.data.artboard?.height,
+          touchedLayerIds,
+          maxWarnings: 5,
+        });
+        if (warnings.length > 0 && res.data && typeof res.data === 'object') {
+          return {
+            ...res,
+            data: {
+              ...res.data,
+              containmentWarnings: warnings,
+            },
+          };
+        }
+      }
+    } catch {
+      // Advisory only: never fail or slow down upsert when mock bridges omit get_document_svg
+    }
+    return res;
+  };
+
   // 2. Illustrator Layer & Nested Hierarchy Authoring
   studioServer.tool(
     'upsert_layer',
-    'Create or update an Illustrator `<g>` layer or sub-layer with 100% OPAQUE EPS-10 pure vector SVG geometry and commercial buyer-ready hygiene. HARD BANS: ZERO `opacity < 1`, `fill-opacity`/`stroke-opacity`/`stop-opacity < 1`, `rgba()`, `mix-blend-mode`, `*_Screen`/`*_Multiply`, `<clipPath>`/`clip-path`, `<image>`, `<filter>`, `<text>`, `<mask>`, `<use>`, `<symbol>`, `<pattern>` paint servers, or unclosed filled `<path>` missing `Z`. HYGIENE: unique semantic English `id` (never `Layer_N`/`Group_N`/`Asset_*`), self-contained prop groups (`parentId`), zero hidden items (`display="none"`/`visibility="hidden"`), zero stray 1-point paths, zero zero-area/unpainted ghost shapes, and closed `<polygon>` instead of filled `<polyline>`. OPAQUE CRAFT: (1) Baked Surface Glow (no floating glow discs), (2) Geometric Texture Darkening (`project_shadow(preserveTexture: true, textureLinesLayerId: "<seams-only-layer>")`), (3) `create_water_reflection(opaqueBake: true, shadowZones: [...])` (no flat slabs over reflections), (4) geometric `[0..width, 0..height]` trimming, and (5) NEVER manually rewrite `create_water_reflection` markup. PHYSICAL ASSEMBLY & CRAFT: never lazily stack flat parts with floating gaps or awkward overlaps; seat mechanical shafts/blades into hubs/flanges/bearings/collars/drums with proper Z-order (`round_and_offset` for fillets/bevels, `mirror_and_array` for symmetry); unite continuous organic/fluid assemblies (magma+lava, taproot+roots, trunk+branches, vessel+spout) via `boolean_path(operation: "unite")` into ONE seamless contour (zero internal seams) and shade/color-zone inside via `carve_shaded_region` (ZERO `<clipPath>`); verify physical contact via `check_path_contact` before visual inspection.',
+    'Create or update an Illustrator `<g>` layer or sub-layer with 100% OPAQUE EPS-10 pure vector SVG geometry and commercial buyer-ready hygiene. HARD BANS: ZERO `opacity < 1`, `fill-opacity`/`stroke-opacity`/`stop-opacity < 1`, `rgba()`, `mix-blend-mode`, `*_Screen`/`*_Multiply`, `<clipPath>`/`clip-path`, `<image>`, `<filter>`, `<text>`, `<mask>`, `<use>`, `<symbol>`, `<pattern>` paint servers, or unclosed filled `<path>` missing `Z`. HYGIENE: unique semantic English `id` (never `Layer_N`/`Group_N`/`Asset_*`), self-contained prop groups (`parentId`), zero hidden items (`display="none"`/`visibility="hidden"`), zero stray 1-point paths, zero zero-area/unpainted ghost shapes, and closed `<polygon>` instead of filled `<polyline>`. INTERIOR CLIPPING & CONTACT RULE: NEVER hand-draw interior stripes, wing trims, or solar grids over curved/rounded silhouettes — clip them flush via `carve_shaded_region`, `boolean_path(intersect)`, or `fit_or_align_to_target(clipToTarget: true)`, and verify touching assemblies via `check_path_contact`. Returns concise advisory `containmentWarnings` (<=5) if overhang/corner bleed is detected.',
     {
       ...OptionalTabIdField,
       ...UpsertLayerShape,
     },
-    async ({ tabId, ...args }) =>
-      formatToolResult(await executeForTab({ type: 'upsert_layer', ...args }, tabId))
+    async ({ tabId, ...args }) => {
+      const targetTabId = resolveTargetTabId(tabId);
+      const res = await executeForTab<Record<string, unknown>>(
+        { type: 'upsert_layer', ...args },
+        targetTabId
+      );
+      const touched = [args.id, args.parentId].filter((v): v is string => typeof v === 'string' && v.length > 0);
+      return formatToolResult(await attachInlineContainmentWarnings(res, targetTabId, touched));
+    }
   );
 
   studioServer.tool(
     'batch_upsert_layers',
-    'Create or update multiple Illustrator `<g>` layers/sub-layers, merge `<defs>`, delete targeted layers, remove explicit `<defs>` IDs (`removeDefIds`), and optionally prune unreferenced legacy `<defs>` (`pruneUnusedDefs`) in a single call (automatically chunked safely for heavy payloads; returns per-layer bboxes and inline `auditStatus`/`auditIssues`). For patching multiple tabs in one call, use `batch_patch_documents`. HARD BANS: ZERO `opacity < 1`, `stop-opacity < 1`, `rgba()`, `mix-blend-mode`, `*_Screen`/`*_Multiply`, `<clipPath>`/`clip-path`, `<filter>`, `<mask>`, `<use>`, `<symbol>`, `<pattern>` paint servers, `<text>`, `stroke="url(#...)"`, radialGradient `fx`/`fy` offsets, or unclosed filled `<path>`. HYGIENE: unique descriptive top-level IDs (never `Layer_N`/`Group_N`), self-contained prop groups (`parentId`), zero hidden/stray/zero-area/unpainted ghost shapes. OPAQUE CRAFT: Baked Surface Glow, Geometric Texture Darkening (`project_shadow` with `preserveTexture: true` on seams-only layer), `create_water_reflection(opaqueBake: true, shadowZones: [...])`, and geometric `[0..width, 0..height]` trimming. PHYSICAL ASSEMBLY & CRAFT: avoid lazy flat-part stacking with floating gaps or seam overlaps; seat mechanical shafts/blades into hubs/flanges/bearings/collars/drums cleanly (`round_and_offset` fillets, `mirror_and_array` symmetry); unite continuous organic/fluid silhouettes (magma+lava, roots, trunk+branches, vessel+spout) via `boolean_path(unite)` -> `carve_shaded_region` (ZERO `<clipPath>`); verify joints with `check_path_contact`.',
+    'Create or update multiple Illustrator `<g>` layers/sub-layers, merge `<defs>`, delete targeted layers, remove explicit `<defs>` IDs (`removeDefIds`), and optionally prune unreferenced legacy `<defs>` (`pruneUnusedDefs`) in a single call (automatically chunked safely for heavy payloads; returns per-layer bboxes, inline `auditStatus`/`auditIssues`, and concise advisory `containmentWarnings` <= 5 if any shape bleeds outside its container). HARD BANS: ZERO `opacity < 1`, `stop-opacity < 1`, `rgba()`, `mix-blend-mode`, `*_Screen`/`*_Multiply`, `<clipPath>`/`clip-path`, `<filter>`, `<mask>`, `<use>`, `<symbol>`, `<pattern>` paint servers, `<text>`, `stroke="url(#...)"`, radialGradient `fx`/`fy` offsets, or unclosed filled `<path>`. INTERIOR CLIPPING & CONTACT RULE: NEVER hand-draw interior stripes, wing trims, or solar grids over curved/rounded silhouettes — clip them flush via `carve_shaded_region`, `boolean_path(intersect)`, or `fit_or_align_to_target(clipToTarget: true)`, and verify touching assemblies with `check_path_contact`.',
     {
       ...OptionalTabIdField,
       layers: z.array(z.object(UpsertLayerShape)).optional().default([]),
@@ -1241,6 +1305,11 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       }
 
       const targetTabId = resolveTargetTabId(tabId);
+      const touchedLayerIds = Array.from(
+        new Set(
+          layers.flatMap((l) => [l.id, l.parentId].filter((v): v is string => typeof v === 'string' && v.length > 0))
+        )
+      );
       const MAX_LAYERS_PER_CHUNK = 15;
       const MAX_CHUNK_BYTES = 250 * 1024;
 
@@ -1269,20 +1338,19 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       }
 
       if (chunks.length <= 1) {
-        return formatToolResult(
-          await executeForTab(
-            {
-              type: 'batch_upsert_layers',
-              layers,
-              ...(defsSvg ? { defsSvg } : {}),
-              ...(removeDefIds && removeDefIds.length > 0 ? { removeDefIds } : {}),
-              ...(deleteLayerIds && deleteLayerIds.length > 0 ? { deleteLayerIds } : {}),
-              ...(pruneUnusedDefs === true ? { pruneUnusedDefs: true } : {}),
-            },
-            targetTabId,
-            90_000
-          )
+        const singleRes = await executeForTab<Record<string, unknown>>(
+          {
+            type: 'batch_upsert_layers',
+            layers,
+            ...(defsSvg ? { defsSvg } : {}),
+            ...(removeDefIds && removeDefIds.length > 0 ? { removeDefIds } : {}),
+            ...(deleteLayerIds && deleteLayerIds.length > 0 ? { deleteLayerIds } : {}),
+            ...(pruneUnusedDefs === true ? { pruneUnusedDefs: true } : {}),
+          },
+          targetTabId,
+          90_000
         );
+        return formatToolResult(await attachInlineContainmentWarnings(singleRes, targetTabId, touchedLayerIds));
       }
 
       return runSerialized(targetTabId, async () => {
@@ -1363,27 +1431,33 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
         const aggregatedOutOfBounds = Array.from(outOfBoundsByLayerId.values());
 
-        return formatToolResult({
-          ok: true,
-          data: {
-            results: aggregatedResults,
-            chunksExecuted: chunks.length,
-            ...(finalDeletedLayerIds && finalDeletedLayerIds.length > 0
-              ? { deletedLayerIds: finalDeletedLayerIds }
-              : {}),
-            ...(finalRemovedDefIds && finalRemovedDefIds.length > 0
-              ? { removedDefIds: finalRemovedDefIds }
-              : {}),
-            ...(typeof finalPrunedDefsCount === 'number' && finalPrunedDefsCount > 0
-              ? { prunedDefsCount: finalPrunedDefsCount }
-              : {}),
-            ...(finalAuditStatus !== undefined ? { auditStatus: finalAuditStatus } : {}),
-            ...(finalAuditIssues !== undefined ? { auditIssues: finalAuditIssues } : {}),
-            ...(aggregatedOutOfBounds.length > 0
-              ? { outOfBoundsLayers: aggregatedOutOfBounds }
-              : {}),
-          },
-        });
+        return formatToolResult(
+          await attachInlineContainmentWarnings(
+            {
+              ok: true,
+              data: {
+                results: aggregatedResults,
+                chunksExecuted: chunks.length,
+                ...(finalDeletedLayerIds && finalDeletedLayerIds.length > 0
+                  ? { deletedLayerIds: finalDeletedLayerIds }
+                  : {}),
+                ...(finalRemovedDefIds && finalRemovedDefIds.length > 0
+                  ? { removedDefIds: finalRemovedDefIds }
+                  : {}),
+                ...(typeof finalPrunedDefsCount === 'number' && finalPrunedDefsCount > 0
+                  ? { prunedDefsCount: finalPrunedDefsCount }
+                  : {}),
+                ...(finalAuditStatus !== undefined ? { auditStatus: finalAuditStatus } : {}),
+                ...(finalAuditIssues !== undefined ? { auditIssues: finalAuditIssues } : {}),
+                ...(aggregatedOutOfBounds.length > 0
+                  ? { outOfBoundsLayers: aggregatedOutOfBounds }
+                  : {}),
+              },
+            },
+            targetTabId,
+            touchedLayerIds
+          )
+        );
       });
     }
   );

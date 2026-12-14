@@ -1782,14 +1782,15 @@ test('Phase 2 (Illustrator JSX): SVG top-level layer name parser, smart Layer_N 
 });
 
 test('Phase 2 (Onboarding Sync): STUDIO_MCP_INSTRUCTIONS and SKILL.md document Phase 1 + Phase 2 rules, seams-only textureLinesLayerId, shadowZones, and New/Legacy workflows', () => {
-  const toolsSource = fs.readFileSync(path.join(REPO_ROOT, 'mcp-server', 'src', 'tools.ts'), 'utf8');
+  const instructionsSource = fs.readFileSync(path.join(REPO_ROOT, 'mcp-server', 'src', 'instructions.ts'), 'utf8');
+  const toolsSource = `${instructionsSource}\n${fs.readFileSync(path.join(REPO_ROOT, 'mcp-server', 'src', 'tools.ts'), 'utf8')}`;
   const skillSource = fs.readFileSync(
     path.join(REPO_ROOT, '.agents', 'skills', 'vectormotion-art-director', 'SKILL.md'),
     'utf8'
   );
 
   for (const [label, src] of [
-    ['mcp-server/src/tools.ts', toolsSource],
+    ['mcp-server/src/instructions.ts+tools.ts', toolsSource],
     ['SKILL.md', skillSource],
   ] as const) {
     assert.match(src, /<use>/i, `${label} must document <use> ban`);

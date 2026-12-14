@@ -94,31 +94,53 @@ export class HubBackendRouter {
     }
   }
 
+  async checkStudioHealth(studio: StudioDomain): Promise<{ online: boolean; bridgeConnected?: boolean }> {
+    try {
+      const res = await fetch(this.endpoints[studio].healthUrl, { signal: AbortSignal.timeout(1200) });
+      if (!res.ok) return { online: false };
+      const json = (await res.json()) as { ok?: boolean; bridgeConnected?: boolean };
+      return { online: Boolean(json.ok), bridgeConnected: Boolean(json.bridgeConnected) };
+    } catch {
+      return { online: false };
+    }
+  }
+
   async checkAllHealth(): Promise<Record<StudioDomain, { online: boolean; bridgeConnected?: boolean }>> {
-    const checkOne = async (studio: StudioDomain) => {
-      try {
-        const res = await fetch(this.endpoints[studio].healthUrl, { signal: AbortSignal.timeout(1200) });
-        if (!res.ok) return { online: false };
-        const json = (await res.json()) as { ok?: boolean; bridgeConnected?: boolean };
-        return { online: Boolean(json.ok), bridgeConnected: Boolean(json.bridgeConnected) };
-      } catch {
-        return { online: false };
-      }
-    };
-    const [svg, video, image] = await Promise.all([checkOne('svg'), checkOne('video'), checkOne('image')]);
+    const [svg, video, image] = await Promise.all([
+      this.checkStudioHealth('svg'),
+      this.checkStudioHealth('video'),
+      this.checkStudioHealth('image'),
+    ]);
     return { svg, video, image };
+  }
+
+  async waitForBridgeConnected(
+    studio: StudioDomain,
+    timeoutMs = 2500,
+    pollIntervalMs = 150
+  ): Promise<boolean> {
+    const deadline = Date.now() + Math.max(0, timeoutMs);
+    while (true) {
+      const health = await this.checkStudioHealth(studio);
+      if (health.bridgeConnected) return true;
+      if (!health.online || Date.now() >= deadline) return false;
+      const remaining = deadline - Date.now();
+      await new Promise((resolve) => setTimeout(resolve, Math.min(pollIntervalMs, Math.max(10, remaining))));
+    }
   }
 
   async enterStudioCorridor(studio: StudioDomain): Promise<{
     ok: boolean;
     studio: StudioDomain;
     label: string;
+    bridgeConnected: boolean;
     instructions: string;
     tools: Array<{ name: string; description: string; params: string[] }>;
     initialStateText?: string;
   }> {
     this.activeStudio = studio;
-    void this.notifyUiSwitch(studio);
+    await this.notifyUiSwitch(studio);
+    const bridgeConnected = await this.waitForBridgeConnected(studio, 2500, 150);
 
     return this.withStudioClient(studio, async (client) => {
       const instructions = client.getInstructions() || '';
@@ -130,7 +152,7 @@ export class HubBackendRouter {
             : [];
         return {
           name: t.name,
-          description: (t.description || '').slice(0, 260),
+          description: (t.description || '').slice(0, 520),
           params: props,
         };
       });
@@ -147,6 +169,7 @@ export class HubBackendRouter {
         ok: true,
         studio,
         label: this.endpoints[studio].label,
+        bridgeConnected,
         instructions,
         tools,
         initialStateText,

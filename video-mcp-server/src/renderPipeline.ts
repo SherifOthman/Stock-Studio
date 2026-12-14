@@ -16,6 +16,16 @@ import {
 } from './auditEngine.js';
 import type { VideoStudioWebSocketBridge } from './bridge.js';
 import {
+  CancellableFifoLock,
+  cleanStaleDraftFiles,
+  compositeAlphaOverCheckerboard,
+  enforceDraftsMaxItems,
+  formatTimestampTag,
+  getFileSizeKb,
+  makeShortTabPrefix,
+  sanitizeFileSlug,
+} from './draftQueueUtils.js';
+import {
   auditDeliverableStats,
   buildContactSheetArgs,
   buildFfmpegEncodeArgs,
@@ -187,129 +197,8 @@ export interface VideoInspectionPackageResult {
   error?: string;
 }
 
-function sanitizeFileSlug(raw: string): string {
-  return (
-    raw
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]+/g, '_')
-      .replace(/^_+|_+$/g, '')
-      .slice(0, 48) || 'video_scene'
-  );
-}
+// Draft slug/cleanup/checkerboard helpers live in ./draftQueueUtils.ts
 
-function makeShortTabPrefix(tabId: string): string {
-  const clean = tabId
-    .trim()
-    .toLowerCase()
-    .replace(/^tab_/, 't')
-    .replace(/[^a-z0-9_-]+/g, '')
-    .slice(0, 12);
-  return clean || 'tab';
-}
-
-function formatTimestampTag(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(
-    d.getMinutes()
-  )}${pad(d.getSeconds())}`;
-}
-
-function isManagedDraftFilename(name: string): boolean {
-  return (
-    (name.startsWith('draft_') && name.endsWith('.mp4')) ||
-    (name.startsWith('sheet_') && name.endsWith('.jpg')) ||
-    (/^(?:[a-z0-9-]+_)?\d{2}_/.test(name) &&
-      (name.endsWith('.mp4') || name.endsWith('.jpg') || name.endsWith('.png'))) ||
-    (name.startsWith('_tmp_seam_') && name.endsWith('.jpg'))
-  );
-}
-
-function cleanStaleDraftFiles(draftsDir: string): void {
-  try {
-    const entries = fs.readdirSync(draftsDir);
-    for (const name of entries) {
-      if (isManagedDraftFilename(name)) {
-        const fullPath = path.join(draftsDir, name);
-        assertPathInsideDir(draftsDir, fullPath);
-        try {
-          fs.unlinkSync(fullPath);
-        } catch {
-          // Ignore locked preview file
-        }
-      }
-    }
-  } catch {
-    // Ignore non-fatal cleanup failure
-  }
-}
-
-function enforceDraftsMaxItems(draftsDir: string, maxItems = MAX_GEMINI_VISUAL_ITEMS, keepNames?: Set<string>): number {
-  try {
-    const candidates = fs
-      .readdirSync(draftsDir)
-      .filter((name) => isManagedDraftFilename(name) && !name.startsWith('_tmp_seam_'))
-      .map((name) => {
-        const full = path.join(draftsDir, name);
-        const stat = fs.statSync(full);
-        return { name, full, mtimeMs: stat.mtimeMs };
-      });
-    if (candidates.length <= maxItems) return 0;
-
-    candidates.sort((a, b) => a.mtimeMs - b.mtimeMs);
-    let removed = 0;
-    let remaining = candidates.length;
-    for (const item of candidates) {
-      if (remaining <= maxItems) break;
-      if (keepNames?.has(item.name)) continue;
-      assertPathInsideDir(draftsDir, item.full);
-      try {
-        fs.unlinkSync(item.full);
-        removed++;
-        remaining--;
-      } catch {
-        // ignore locked file
-      }
-    }
-    return removed;
-  } catch {
-    return 0;
-  }
-}
-
-function getFileSizeKb(filePath: string): number {
-  try {
-    const bytes = fs.statSync(filePath).size;
-    return Math.round((bytes / 1024) * 10) / 10;
-  } catch {
-    return 0;
-  }
-}
-
-function compositeAlphaOverCheckerboard(
-  rgba: Uint8Array,
-  width: number,
-  height: number,
-  tileSize = 16
-): Uint8Array {
-  const out = new Uint8Array(rgba.length);
-  for (let y = 0; y < height; y++) {
-    const ty = Math.floor(y / tileSize);
-    for (let x = 0; x < width; x++) {
-      const tx = Math.floor(x / tileSize);
-      const bg = (tx + ty) % 2 === 0 ? 44 : 70;
-      const i = (y * width + x) * 4;
-      const a = rgba[i + 3] / 255;
-      const inv = 1 - a;
-      out[i] = Math.round(rgba[i] * a + bg * inv);
-      out[i + 1] = Math.round(rgba[i + 1] * a + bg * inv);
-      out[i + 2] = Math.round(rgba[i + 2] * a + bg * inv);
-      out[i + 3] = 255;
-    }
-  }
-  return out;
-}
 
 async function encodeRgbaBufferToJpg(
   ffmpegBin: string,
@@ -410,6 +299,7 @@ export class VideoRenderPipeline {
 
   // Strictly isolated render slots so Draft/Audit NEVER collide with Final Export Queue!
   private activeDraftHandle: ActiveRenderHandle | null = null;
+  private draftFifoLock = new CancellableFifoLock();
   private activeFinalHandle: ActiveRenderHandle | null = null;
   private finalQueue: QueuedFinalJobInternal[] = [];
   private isProcessingQueue = false;
@@ -466,11 +356,11 @@ export class VideoRenderPipeline {
   }
 
   isBusy(): boolean {
-    return this.activeDraftHandle !== null || this.activeFinalHandle !== null;
+    return this.activeDraftHandle !== null || this.draftFifoLock.isBusy() || this.activeFinalHandle !== null;
   }
 
   isDraftBusy(): boolean {
-    return this.activeDraftHandle !== null;
+    return this.activeDraftHandle !== null || this.draftFifoLock.isBusy();
   }
 
   isFinalQueueBusy(): boolean {
@@ -548,10 +438,16 @@ export class VideoRenderPipeline {
     }
 
     let cancelledAny = false;
-    if (options?.tier !== 'final' && this.activeDraftHandle) {
-      this.activeDraftHandle.cancelled = true;
-      await this.activeDraftHandle.cancel();
-      cancelledAny = true;
+    if (options?.tier !== 'final') {
+      const pendingDraftCancelled = this.draftFifoLock.cancelPending();
+      if (pendingDraftCancelled > 0) {
+        cancelledAny = true;
+      }
+      if (this.activeDraftHandle) {
+        this.activeDraftHandle.cancelled = true;
+        await this.activeDraftHandle.cancel();
+        cancelledAny = true;
+      }
     }
 
     if (options?.tier !== 'draft') {
@@ -583,6 +479,26 @@ export class VideoRenderPipeline {
   }
 
   async renderDraft(options?: {
+    tabId?: string;
+    draftResolution?: DraftResolutionPreset;
+    draftFileName?: string;
+    contactSheetFileName?: string;
+    includeContactSheet?: boolean;
+    clearDrafts?: boolean;
+  }): Promise<VideoRenderResult> {
+    return this.draftFifoLock.enqueue(
+      () => this.renderDraftInternal(options),
+      () => ({
+        ok: false,
+        cancelled: true,
+        tier: 'draft',
+        tabId: options?.tabId,
+        error: 'Queued Draft Preview render was cancelled.',
+      })
+    );
+  }
+
+  private async renderDraftInternal(options?: {
     tabId?: string;
     draftResolution?: DraftResolutionPreset;
     draftFileName?: string;
@@ -1528,6 +1444,37 @@ export class VideoRenderPipeline {
     tabId?: string;
     includePixelProbe?: boolean;
   }): Promise<VideoAuditRunResult> {
+    const includePixelProbe = options?.includePixelProbe !== false;
+    if (!includePixelProbe) {
+      return this.runSceneAuditInternal(options);
+    }
+    return this.draftFifoLock.enqueue(
+      () => this.runSceneAuditInternal(options),
+      () => {
+        const cancelledAudit: VideoAuditState = {
+          status: 'warn',
+          checkedAt: new Date().toISOString(),
+          summary: 'Queued video pixel audit was cancelled.',
+          loopDeltaMae: null,
+          backgroundPurityOk: null,
+          framingIssues: [],
+          checks: [],
+        };
+        return {
+          ok: false,
+          tabId: options?.tabId,
+          pixelProbeUsed: false,
+          pixelProbeNote: 'Cancelled before execution.',
+          audit: cancelledAudit,
+        };
+      }
+    );
+  }
+
+  private async runSceneAuditInternal(options?: {
+    tabId?: string;
+    includePixelProbe?: boolean;
+  }): Promise<VideoAuditRunResult> {
     const tab = this.sessionStore.getTabState(options?.tabId);
     const scene = tab.scene;
     if (!scene) {
@@ -1754,6 +1701,31 @@ export class VideoRenderPipeline {
   async captureInspectionPackage(
     options?: VideoInspectionPackageOptions
   ): Promise<VideoInspectionPackageResult> {
+    return this.draftFifoLock.enqueue(
+      () => this.captureInspectionPackageInternal(options),
+      () => ({
+        ok: false,
+        tabId: options?.tabId,
+        folderPath: ensureVideoOutputDirs().draftsDir,
+        clearedPreviousFiles: false,
+        totalItems: 0,
+        totalSizeKb: 0,
+        maxItems: MAX_GEMINI_VISUAL_ITEMS,
+        truncatedKeyframes: 0,
+        files: [],
+        draftMp4Path: null,
+        contactSheetPath: null,
+        seamComparePath: null,
+        explorerOpened: false,
+        dragDropNote: 'Queued video inspection package was cancelled.',
+        error: 'Queued video inspection package was cancelled.',
+      })
+    );
+  }
+
+  private async captureInspectionPackageInternal(
+    options?: VideoInspectionPackageOptions
+  ): Promise<VideoInspectionPackageResult> {
     const dirs = ensureVideoOutputDirs();
     const tab = this.sessionStore.getTabState(options?.tabId);
     const scene = tab.scene;
@@ -1809,7 +1781,7 @@ export class VideoRenderPipeline {
       const sheetIndex = plan.includeDraftVideo ? nextIndex + 1 : nextIndex;
       const sheetFilename = `${namePrefix}${padIdx(sheetIndex)}_contact_sheet_3x3.jpg`;
 
-      const draftRes = await this.renderDraft({
+      const draftRes = await this.renderDraftInternal({
         tabId: tab.tabId,
         draftResolution: options?.draftResolution,
         draftFileName: draftFilename,

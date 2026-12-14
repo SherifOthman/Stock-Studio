@@ -335,6 +335,7 @@ export const ImageLiveStage: React.FC = () => {
           width: previewW,
           height: previewH,
           backgroundMode: bgMode,
+          ao: instance.ao,
           bloom: instance.bloom,
           dof: instance.dof,
           grade: instance.grade,

@@ -1,9 +1,10 @@
+import { createNoise4D } from 'simplex-noise';
 import * as THREE from 'three';
-import { clamp, clamp01, lerp, seededRandom, tileableNoise2D } from './mathAndMotion';
+import { clamp, seededRandom, smoothstep } from './mathAndMotion';
 import { PERF_LIMITS } from './perfLimits';
 import type { ThreeResourceTracker } from './threeHelpers';
 
-export type PbrSurfacePreset =
+export type PbrMaterialPreset =
   | 'veined-marble'
   | 'brushed-brass'
   | 'brushed-steel'
@@ -14,337 +15,632 @@ export type PbrSurfacePreset =
   | 'fine-paper';
 
 export interface PbrTextureSetOptions {
+  /** Texture resolution (square power-of-2; default 512, capped at PERF_LIMITS.MAX_PBR_TEX_RES). */
   size?: number;
   seed?: number;
   repeat?: [number, number];
-  /** Optional primary albedo tint override (hex string or number). */
-  baseColor?: THREE.ColorRepresentation;
-  /** Optional secondary vein / aggregate / grain accent tint. */
-  accentColor?: THREE.ColorRepresentation;
-  /** Normal strength multiplier (default 1.0). */
+  /** Primary base tint hex string (e.g. `#EAE6DF`). */
+  baseColor?: string;
+  /** Secondary vein/speck/accent hex string. */
+  accentColor?: string;
   normalStrength?: number;
-  anisotropy?: number;
 }
 
 export interface PbrTextureSet {
-  preset: PbrSurfacePreset;
   size: number;
+  /** Alias for `albedoMap` (matches Three.js `MeshStandardMaterial.map`). */
   map: THREE.DataTexture;
-  normalMap: THREE.DataTexture;
+  albedoMap: THREE.DataTexture;
   roughnessMap: THREE.DataTexture;
-  /** Suggested default PBR scalars matching the surface physics. */
-  defaults: {
+  normalMap: THREE.DataTexture;
+  /** Recommended base material scalars to pair with the generated maps. */
+  recommended: {
     metalness: number;
     roughness: number;
     clearcoat?: number;
     clearcoatRoughness?: number;
     normalScale: number;
   };
-  dispose: () => void;
 }
 
-function tileableFbm(x: number, y: number, period: number, octaves: number, seed: number): number {
-  let sum = 0;
-  let amp = 0.5;
-  let freq = 1;
-  let norm = 0;
-  for (let o = 0; o < octaves; o++) {
-    sum += tileableNoise2D(x * freq, y * freq, period * freq, seed + o * 137) * amp;
-    norm += amp;
-    amp *= 0.5;
-    freq *= 2;
+function parseHexRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '').trim();
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean.padEnd(6, '0').slice(0, 6);
+  const n = parseInt(full, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function mixRgb(
+  a: [number, number, number],
+  b: [number, number, number],
+  t: number
+): [number, number, number] {
+  const k = clamp(t, 0, 1);
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+}
+
+/**
+ * Precomputed 1D trigonometric lookup tables for 4D Torus Simplex Noise.
+ * Eliminates all Math.cos/Math.sin calls from the inner pixel loop while guaranteeing
+ * exact mathematical seamlessness across u=0 <-> u=1 and v=0 <-> v=1 for ANY frequency.
+ */
+interface Torus4DLut {
+  size: number;
+  cosU: Float32Array;
+  sinU: Float32Array;
+  cosV: Float32Array;
+  sinV: Float32Array;
+}
+
+function buildTorus4DLut(size: number): Torus4DLut {
+  const cosU = new Float32Array(size);
+  const sinU = new Float32Array(size);
+  const cosV = new Float32Array(size);
+  const sinV = new Float32Array(size);
+  const twoPiOverN = (Math.PI * 2) / size;
+  for (let i = 0; i < size; i++) {
+    const a = i * twoPiOverN;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    cosU[i] = c;
+    sinU[i] = s;
+    cosV[i] = c;
+    sinV[i] = s;
   }
-  return norm > 0 ? sum / norm : 0;
+  return { size, cosU, sinU, cosV, sinV };
 }
 
-function buildNormalFromHeight(
-  heights: Float32Array,
-  size: number,
-  strength: number
-): Uint8Array {
-  const out = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) {
-    const ym = (y - 1 + size) % size;
-    const yp = (y + 1) % size;
-    for (let x = 0; x < size; x++) {
-      const xm = (x - 1 + size) % size;
-      const xp = (x + 1) % size;
-      const hL = heights[y * size + xm];
-      const hR = heights[y * size + xp];
-      const hD = heights[ym * size + x];
-      const hU = heights[yp * size + x];
-      const dx = (hL - hR) * strength;
-      const dy = (hD - hU) * strength;
-      const dz = 1.0;
-      const invLen = 1 / Math.hypot(dx, dy, dz);
-      const idx = (y * size + x) * 4;
-      out[idx] = Math.round(clamp01((dx * invLen) * 0.5 + 0.5) * 255);
-      out[idx + 1] = Math.round(clamp01((dy * invLen) * 0.5 + 0.5) * 255);
-      out[idx + 2] = Math.round(clamp01((dz * invLen) * 0.5 + 0.5) * 255);
-      out[idx + 3] = 255;
+type Noise4DFn = (x: number, y: number, z: number, w: number) => number;
+
+function makeTorusSampler(noise4D: Noise4DFn, lut: Torus4DLut) {
+  const { cosU, sinU, cosV, sinV } = lut;
+
+  const sample = (
+    x: number,
+    y: number,
+    radU: number,
+    radV: number,
+    ox = 0,
+    oy = 0
+  ): number =>
+    noise4D(
+      cosU[x] * radU + ox,
+      sinU[x] * radU + oy,
+      cosV[y] * radV,
+      sinV[y] * radV
+    );
+
+  const fbm = (
+    x: number,
+    y: number,
+    baseRadU: number,
+    baseRadV: number,
+    octaves = 3,
+    ox = 0,
+    oy = 0
+  ): number => {
+    let sum = 0;
+    let amp = 0.56;
+    let norm = 0;
+    let ru = baseRadU;
+    let rv = baseRadV;
+    const cu = cosU[x];
+    const su = sinU[x];
+    const cv = cosV[y];
+    const sv = sinV[y];
+    for (let o = 0; o < octaves; o++) {
+      sum += noise4D(cu * ru + ox + o * 5.7, su * ru + oy + o * 3.1, cv * rv, sv * rv) * amp;
+      norm += amp;
+      ru *= 2.05;
+      rv *= 2.05;
+      amp *= 0.48;
+    }
+    return sum / norm;
+  };
+
+  return { sample, fbm };
+}
+
+/**
+ * Generates seamless periodic angular stone chips for Terrazzo using a jittered
+ * toroidal Voronoi grid (3x3 wrapped neighbor lookup -> O(1) per pixel, 100% tileable).
+ */
+interface TerrazzoGrid {
+  cells: number;
+  px: Float32Array;
+  py: Float32Array;
+  colorIdx: Uint8Array;
+  chipScale: Float32Array;
+  aspect: Float32Array;
+  rotCos: Float32Array;
+  rotSin: Float32Array;
+}
+
+function buildTerrazzoGrid(cells: number, seed: number): TerrazzoGrid {
+  const rand = seededRandom(seed ^ 0x51a7);
+  const count = cells * cells;
+  const px = new Float32Array(count);
+  const py = new Float32Array(count);
+  const colorIdx = new Uint8Array(count);
+  const chipScale = new Float32Array(count);
+  const aspect = new Float32Array(count);
+  const rotCos = new Float32Array(count);
+  const rotSin = new Float32Array(count);
+
+  for (let gy = 0; gy < cells; gy++) {
+    for (let gx = 0; gx < cells; gx++) {
+      const idx = gy * cells + gx;
+      px[idx] = gx + 0.24 + rand() * 0.52;
+      py[idx] = gy + 0.24 + rand() * 0.52;
+      colorIdx[idx] = Math.floor(rand() * 5);
+      // Mix of medium angular stone flakes and smaller mineral flecks; bounded strictly inside 3x3 toroidal window
+      chipScale[idx] = rand() < 0.24 ? 0 : 0.20 + rand() * 0.22;
+      aspect[idx] = 0.72 + rand() * 0.54;
+      const a = rand() * Math.PI;
+      rotCos[idx] = Math.cos(a);
+      rotSin[idx] = Math.sin(a);
     }
   }
-  return out;
+  return { cells, px, py, colorIdx, chipScale, aspect, rotCos, rotSin };
 }
 
-function configureDataTex(
+function buildNormalData(heights: Float32Array, size: number, strength: number): Uint8Array {
+  const data = new Uint8Array(size * size * 4);
+  const at = (x: number, y: number) => heights[((y + size) % size) * size + ((x + size) % size)];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const tl = at(x - 1, y - 1);
+      const t = at(x, y - 1);
+      const tr = at(x + 1, y - 1);
+      const l = at(x - 1, y);
+      const r = at(x + 1, y);
+      const bl = at(x - 1, y + 1);
+      const b = at(x, y + 1);
+      const br = at(x + 1, y + 1);
+      const dx = (tr + 2 * r + br - (tl + 2 * l + bl)) * strength;
+      const dy = (bl + 2 * b + br - (tl + 2 * t + tr)) * strength;
+      const dz = 1.0;
+      const len = Math.hypot(dx, dy, dz) || 1;
+      const idx = (y * size + x) * 4;
+      data[idx] = clamp(Math.round(((-dx / len) * 0.5 + 0.5) * 255), 0, 255);
+      data[idx + 1] = clamp(Math.round(((-dy / len) * 0.5 + 0.5) * 255), 0, 255);
+      data[idx + 2] = clamp(Math.round(((dz / len) * 0.5 + 0.5) * 255), 0, 255);
+      data[idx + 3] = 255;
+    }
+  }
+  return data;
+}
+
+function configureDataTexture(
   data: Uint8Array,
   size: number,
-  isSrgb: boolean,
   repeat: [number, number],
-  anisotropy: number,
+  isColor: boolean,
   tracker?: ThreeResourceTracker
 ): THREE.DataTexture {
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeat[0], repeat[1]);
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
-  tex.anisotropy = Math.max(1, anisotropy);
-  tex.colorSpace = isSrgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
+  tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.needsUpdate = true;
-  return tracker ? tracker.track(tex) : tex;
+  tracker?.track(tex);
+  return tex;
 }
 
 /**
- * Generates seamless tileable procedural PBR texture maps (`map`, `normalMap`, `roughnessMap`)
- * strictly offline using seeded deterministic math. Works in both WebGL and headless Node tests.
+ * Generates a 100% offline, mathematically seamless 4D torus-mapped PBR texture trio
+ * (`map`/`albedoMap`, `roughnessMap`, `normalMap`) with precomputed trigonometric LUTs
+ * (zero Math.cos/sin inside pixel loops) for photorealistic materials.
  */
 export function createPbrTextureSet(
-  preset: PbrSurfacePreset,
+  preset: PbrMaterialPreset,
   opts: PbrTextureSetOptions = {},
   tracker?: ThreeResourceTracker
 ): PbrTextureSet {
-  const rawSize = opts.size ?? PERF_LIMITS.DEFAULT_PBR_TEX_RES;
-  const size = clamp(Math.pow(2, Math.round(Math.log2(Math.max(64, rawSize)))), 64, PERF_LIMITS.MAX_PBR_TEX_RES);
-  const seed = Math.round(opts.seed ?? 1024);
-  const repeat: [number, number] = opts.repeat ?? [1, 1];
-  const anisotropy = opts.anisotropy ?? 4;
-  const normalStrength = opts.normalStrength ?? 1.0;
+  const size = clamp(Math.round(opts.size ?? 512), 64, PERF_LIMITS.MAX_PBR_TEX_RES);
+  const seed = opts.seed ?? 4201;
+  const repeat = opts.repeat ?? [1, 1];
 
-  const albedoData = new Uint8Array(size * size * 4);
-  const roughData = new Uint8Array(size * size * 4);
-  const heightField = new Float32Array(size * size);
+  const heights = new Float32Array(size * size);
+  const aData = new Uint8Array(size * size * 4);
+  const rData = new Uint8Array(size * size * 4);
 
-  const defaultPalettes: Record<PbrSurfacePreset, { base: number; accent: number; metalness: number; roughness: number; clearcoat?: number; clearcoatRoughness?: number; normalScale: number; bumpGain: number }> = {
-    'veined-marble': { base: 0xf1eee9, accent: 0x6f6a63, metalness: 0.0, roughness: 0.16, clearcoat: 0.72, clearcoatRoughness: 0.14, normalScale: 0.28, bumpGain: 1.4 },
-    'brushed-brass': { base: 0xd9b36a, accent: 0xa47b35, metalness: 0.94, roughness: 0.26, normalScale: 0.35, bumpGain: 1.8 },
-    'brushed-steel': { base: 0xc9d0d8, accent: 0x8d97a4, metalness: 0.96, roughness: 0.24, normalScale: 0.32, bumpGain: 1.8 },
-    'terrazzo': { base: 0xe9e3d8, accent: 0xb67a5b, metalness: 0.02, roughness: 0.34, clearcoat: 0.3, clearcoatRoughness: 0.28, normalScale: 0.38, bumpGain: 2.0 },
-    'architectural-concrete': { base: 0x9ea3a8, accent: 0x6b7076, metalness: 0.0, roughness: 0.84, normalScale: 0.65, bumpGain: 2.8 },
-    'fluted-ceramic': { base: 0xedeae4, accent: 0xd4cfc7, metalness: 0.0, roughness: 0.22, clearcoat: 0.55, clearcoatRoughness: 0.18, normalScale: 0.85, bumpGain: 4.5 },
-    'woven-linen': { base: 0xdad2c3, accent: 0xb2a58e, metalness: 0.0, roughness: 0.92, normalScale: 0.72, bumpGain: 3.2 },
-    'fine-paper': { base: 0xf4f0e8, accent: 0xded7ca, metalness: 0.0, roughness: 0.95, normalScale: 0.45, bumpGain: 2.2 },
+  const noise4D = createNoise4D(seededRandom(seed));
+  const lut = buildTorus4DLut(size);
+  const { sample, fbm } = makeTorusSampler(noise4D, lut);
+
+  let normalStrength = opts.normalStrength ?? 1.4;
+  let recommended: PbrTextureSet['recommended'] = {
+    metalness: 0.05,
+    roughness: 0.5,
+    normalScale: 0.65,
   };
 
-  const spec = defaultPalettes[preset];
-  const baseCol = new THREE.Color(opts.baseColor ?? spec.base);
-  const accentCol = new THREE.Color(opts.accentColor ?? spec.accent);
-  const thirdCol = accentCol.clone().offsetHSL(0.08, -0.1, -0.15);
+  if (preset === 'veined-marble') {
+    const base = parseHexRgb(opts.baseColor ?? '#EFECE6');
+    const warmMineral = mixRgb(base, [214, 205, 192], 0.55);
+    const vein = parseHexRgb(opts.accentColor ?? '#6E6963');
+    const hairline = mixRgb(base, vein, 0.45);
+    normalStrength = opts.normalStrength ?? 0.75;
+    recommended = {
+      metalness: 0.02,
+      roughness: 0.16,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.11,
+      normalScale: 0.24,
+    };
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        // Two-stage 4D domain-warped organic stone flow (zero synthetic sine stripes)
+        const warpA = fbm(x, y, 0.85, 0.85, 3, 1.3, 2.7);
+        const warpB = fbm(x, y, 1.6, 1.6, 2, 9.1, 4.4);
+        const ridgeInput = fbm(x, y, 1.1, 1.1, 3, warpA * 1.45, warpB * 1.45);
+        const absRidge = Math.abs(ridgeInput);
+        const primaryVein = Math.pow(1 - smoothstep(0.0, 0.16, absRidge), 2.3);
+        const capillary = Math.pow(
+          1 - smoothstep(0.0, 0.09, Math.abs(sample(x, y, 2.8, 2.8, warpB * 1.1, warpA * 1.1))),
+          3.0
+        );
+        const calciteCloud = clamp(warpA * 0.5 + 0.5, 0, 1);
 
-  // Pre-generate deterministic terrazzo chips if needed
-  const terrazzoChips: Array<{ x: number; y: number; r: number; col: THREE.Color; rough: number }> = [];
-  if (preset === 'terrazzo') {
-    const rand = seededRandom(seed + 77);
-    const chipPalette = [
-      accentCol,
-      thirdCol,
-      new THREE.Color(0x475569),
-      new THREE.Color(0xd6c7b2),
-      new THREE.Color(0x8a6d52),
-    ];
-    for (let i = 0; i < 140; i++) {
-      terrazzoChips.push({
-        x: rand(),
-        y: rand(),
-        r: 0.012 + rand() * 0.032,
-        col: chipPalette[Math.floor(rand() * chipPalette.length)],
-        rough: 0.18 + rand() * 0.25,
-      });
+        let col = mixRgb(base, warmMineral, calciteCloud * 0.34);
+        col = mixRgb(col, hairline, capillary * 0.38);
+        col = mixRgb(col, vein, primaryVein * 0.74);
+
+        const idx = (y * size + x) * 4;
+        aData[idx] = Math.round(col[0]);
+        aData[idx + 1] = Math.round(col[1]);
+        aData[idx + 2] = Math.round(col[2]);
+        aData[idx + 3] = 255;
+
+        const rVal = clamp(Math.round((0.12 + primaryVein * 0.24 + capillary * 0.08) * 255), 0, 255);
+        rData[idx] = rData[idx + 1] = rData[idx + 2] = rVal;
+        rData[idx + 3] = 255;
+        heights[y * size + x] = 0.55 - primaryVein * 0.26 - capillary * 0.1 + calciteCloud * 0.06;
+      }
     }
-  }
+  } else if (preset === 'brushed-brass' || preset === 'brushed-steel') {
+    const isBrass = preset === 'brushed-brass';
+    const base = parseHexRgb(opts.baseColor ?? (isBrass ? '#D9B166' : '#C5CFD9'));
+    const dark = parseHexRgb(opts.accentColor ?? (isBrass ? '#A87D36' : '#8D9AA8'));
+    const bright = mixRgb(base, [255, 252, 245], 0.28);
+    normalStrength = opts.normalStrength ?? 0.95;
+    recommended = {
+      metalness: 0.95,
+      roughness: isBrass ? 0.24 : 0.2,
+      normalScale: 0.26,
+    };
+    // Precompute subtle 1D horizontal sheen profile (strictly periodic across y)
+    const rowSheen = new Float32Array(size);
+    for (let y = 0; y < size; y++) {
+      rowSheen[y] = sample(0, y, 0.01, 18.0, 2.2, 4.8) * 0.5 + 0.5;
+    }
+    for (let y = 0; y < size; y++) {
+      const rs = rowSheen[y];
+      for (let x = 0; x < size; x++) {
+        // True 4D torus anisotropic brush streaks — 100% seamless along u AND v (fixes old u*3 seam!)
+        const streakCoarse = sample(x, y, 0.45, 16.0, 0.4, 1.9);
+        const streakFine = sample(x, y, 1.15, 34.0, 7.3, 3.6);
+        const microGrain = sample(x, y, 4.0, 4.0, 12.1, 6.2) * 0.06;
+        const brush = clamp(0.5 + streakCoarse * 0.26 + streakFine * 0.16 + (rs - 0.5) * 0.18 + microGrain, 0, 1);
 
-  for (let y = 0; y < size; y++) {
-    const v = y / size;
-    for (let x = 0; x < size; x++) {
-      const u = x / size;
-      const idx = y * size + x;
-      let r = baseCol.r;
-      let g = baseCol.g;
-      let b = baseCol.b;
-      let h = 0.5;
-      let rough = spec.roughness;
+        const col =
+          brush < 0.5
+            ? mixRgb(dark, base, brush * 2)
+            : mixRgb(base, bright, (brush - 0.5) * 2 * 0.65);
 
-      if (preset === 'veined-marble') {
-        const warp = tileableFbm(u * 4, v * 4, 4, 4, seed) * 1.45;
-        const nFine = tileableFbm(u * 12, v * 12, 12, 3, seed + 29);
-        const veinWave = Math.abs(Math.sin((u * 2 + v * 1.0 + warp) * Math.PI * 2));
-        const vein = Math.pow(clamp01(1 - veinWave), 6.5);
-        const subVein = Math.pow(clamp01(1 - Math.abs(Math.sin((u * 4 - v * 2 + warp * 0.8) * Math.PI * 2))), 10) * 0.55;
-        const mixV = clamp01(vein * 0.85 + subVein);
-        const cloud = (nFine * 0.5 + 0.5) * 0.08;
-        r = lerp(baseCol.r - cloud, accentCol.r, mixV);
-        g = lerp(baseCol.g - cloud, accentCol.g, mixV);
-        b = lerp(baseCol.b - cloud, accentCol.b, mixV);
-        h = 0.5 - mixV * 0.16 + nFine * 0.03;
-        rough = clamp01(0.14 + mixV * 0.18 + Math.abs(nFine) * 0.05);
-      } else if (preset === 'brushed-brass' || preset === 'brushed-steel') {
-        const streak = tileableFbm(u * 3, v * 64, 64, 3, seed);
-        const micro = tileableNoise2D(u * 16, v * 128, 128, seed + 53);
-        const grain = clamp01(0.5 + streak * 0.4 + micro * 0.25);
-        r = lerp(accentCol.r, baseCol.r, 0.55 + grain * 0.45);
-        g = lerp(accentCol.g, baseCol.g, 0.55 + grain * 0.45);
-        b = lerp(accentCol.b, baseCol.b, 0.55 + grain * 0.45);
-        h = grain;
-        rough = clamp01(spec.roughness + (grain - 0.5) * 0.16);
-      } else if (preset === 'terrazzo') {
-        const speckle = tileableFbm(u * 16, v * 16, 16, 3, seed);
-        r = baseCol.r + speckle * 0.03;
-        g = baseCol.g + speckle * 0.03;
-        b = baseCol.b + speckle * 0.03;
-        h = 0.5 + speckle * 0.06;
-        rough = 0.42 + speckle * 0.06;
-        for (let c = 0; c < terrazzoChips.length; c++) {
-          const chip = terrazzoChips[c];
-          let dx = Math.abs(u - chip.x);
-          let dy = Math.abs(v - chip.y);
-          if (dx > 0.5) dx = 1 - dx;
-          if (dy > 0.5) dy = 1 - dy;
-          const dist = Math.hypot(dx, dy);
-          if (dist < chip.r) {
-            const angularPerturb = 1 + 0.22 * Math.sin(Math.atan2(dy, dx) * 3 + c);
-            if (dist < chip.r * angularPerturb) {
-              r = chip.col.r;
-              g = chip.col.g;
-              b = chip.col.b;
-              h = 0.58;
-              rough = chip.rough;
-              break;
-            }
+        const idx = (y * size + x) * 4;
+        aData[idx] = Math.round(col[0]);
+        aData[idx + 1] = Math.round(col[1]);
+        aData[idx + 2] = Math.round(col[2]);
+        aData[idx + 3] = 255;
+
+        const rVal = clamp(Math.round((0.18 + (1 - brush) * 0.28) * 255), 0, 255);
+        rData[idx] = rData[idx + 1] = rData[idx + 2] = rVal;
+        rData[idx + 3] = 255;
+        heights[y * size + x] = brush;
+      }
+    }
+  } else if (preset === 'terrazzo') {
+    const base = parseHexRgb(opts.baseColor ?? '#EDE7DC');
+    const accent = parseHexRgb(opts.accentColor ?? '#C77954');
+    const chipColors: Array<[number, number, number]> = [
+      accent,
+      parseHexRgb('#343B46'),
+      parseHexRgb('#8D99AE'),
+      parseHexRgb('#D7BA89'),
+      parseHexRgb('#5D7366'),
+    ];
+    normalStrength = opts.normalStrength ?? 0.65;
+    recommended = {
+      metalness: 0.02,
+      roughness: 0.24,
+      clearcoat: 0.48,
+      clearcoatRoughness: 0.18,
+      normalScale: 0.22,
+    };
+    const coarseGrid = buildTerrazzoGrid(9, seed);
+    const fineGrid = buildTerrazzoGrid(19, seed + 311);
+    const invSize = 1 / size;
+
+    const evalGridChip = (
+      grid: TerrazzoGrid,
+      u: number,
+      v: number,
+      warp: number
+    ): { mask: number; colorIdx: number; shade: number } => {
+      const N = grid.cells;
+      const gxF = u * N;
+      const gyF = v * N;
+      const baseCellX = Math.floor(gxF);
+      const baseCellY = Math.floor(gyF);
+
+      let bestMask = 0;
+      let bestColor = 0;
+      let bestShade = 0.5;
+
+      for (let oy = -1; oy <= 1; oy++) {
+        const cy = (baseCellY + oy + N) % N;
+        for (let ox = -1; ox <= 1; ox++) {
+          const cx = (baseCellX + ox + N) % N;
+          const cIdx = cy * N + cx;
+          const radius = grid.chipScale[cIdx];
+          if (radius <= 0) continue;
+
+          // Toroidal signed delta in grid cell units
+          let dx = gxF - grid.px[cIdx];
+          let dy = gyF - grid.py[cIdx];
+          if (dx > N * 0.5) dx -= N;
+          else if (dx < -N * 0.5) dx += N;
+          if (dy > N * 0.5) dy -= N;
+          else if (dy < -N * 0.5) dy += N;
+
+          // Rotate & squash into angular polygonal shard (L_inf + L_2 blend -> crisp mineral facets)
+          const rc = grid.rotCos[cIdx];
+          const rs = grid.rotSin[cIdx];
+          const lx = (dx * rc + dy * rs) * grid.aspect[cIdx];
+          const ly = (-dx * rs + dy * rc) / grid.aspect[cIdx];
+          const ax = Math.abs(lx);
+          const ay = Math.abs(ly);
+          const polyDist = Math.max(ax, ay) * 0.62 + Math.hypot(lx, ly) * 0.38 + warp * 0.045;
+          // Smooth anti-aliased edge transition (zero blocky/polka-dot artifacts)
+          const aa = 0.025;
+          const m = 1 - smoothstep(radius - aa, radius + aa, polyDist);
+          if (m > bestMask) {
+            bestMask = m;
+            bestColor = grid.colorIdx[cIdx];
+            bestShade = clamp(0.45 + (lx - ly) * 0.4, 0.25, 0.85);
           }
         }
-      } else if (preset === 'architectural-concrete') {
-        const macro = tileableFbm(u * 6, v * 6, 6, 4, seed);
-        const pores = tileableNoise2D(u * 48, v * 48, 48, seed + 91);
-        const pit = pores < -0.58 ? 0.35 : 0;
-        const seam = Math.abs(v - 0.5) < 0.004 || Math.abs(u - 0.5) < 0.004 ? 0.14 : 0;
-        const shade = clamp01(0.5 + macro * 0.35 - pit - seam);
-        r = lerp(accentCol.r, baseCol.r, shade);
-        g = lerp(accentCol.g, baseCol.g, shade);
-        b = lerp(accentCol.b, baseCol.b, shade);
-        h = clamp01(0.5 + macro * 0.28 - pit * 0.65 - seam * 0.8);
-        rough = clamp01(0.76 + (1 - shade) * 0.22);
-      } else if (preset === 'fluted-ceramic') {
-        const flutes = 12;
-        const phase = u * flutes * Math.PI * 2;
-        const ridge = Math.sin(phase) * 0.5 + 0.5;
-        const shaped = Math.pow(ridge, 0.72);
-        const glazeNoise = tileableFbm(u * 8, v * 8, 8, 2, seed) * 0.03;
-        r = lerp(accentCol.r, baseCol.r, 0.35 + shaped * 0.65) + glazeNoise;
-        g = lerp(accentCol.g, baseCol.g, 0.35 + shaped * 0.65) + glazeNoise;
-        b = lerp(accentCol.b, baseCol.b, 0.35 + shaped * 0.65) + glazeNoise;
-        h = shaped + glazeNoise;
-        rough = clamp01(0.18 + (1 - shaped) * 0.12);
-      } else if (preset === 'woven-linen') {
-        const threads = 32;
-        const wx = Math.sin(u * threads * Math.PI * 2);
-        const wy = Math.sin(v * threads * Math.PI * 2);
-        const checker = ((Math.floor(u * threads) + Math.floor(v * threads)) & 1) === 0;
-        const weave = checker ? wx * 0.5 + 0.5 : wy * 0.5 + 0.5;
-        const slub = tileableFbm(u * 12, v * 12, 12, 3, seed) * 0.12;
-        const shade = clamp01(0.35 + weave * 0.55 + slub);
-        r = lerp(accentCol.r, baseCol.r, shade);
-        g = lerp(accentCol.g, baseCol.g, shade);
-        b = lerp(accentCol.b, baseCol.b, shade);
-        h = shade;
-        rough = clamp01(0.84 + (1 - weave) * 0.14);
-      } else {
-        // fine-paper
-        const fiberA = tileableFbm(u * 18, v * 18, 18, 4, seed);
-        const fiberB = tileableNoise2D(u * 64, v * 64, 64, seed + 41);
-        const grain = clamp01(0.5 + fiberA * 0.32 + fiberB * 0.18);
-        r = lerp(accentCol.r, baseCol.r, 0.4 + grain * 0.6);
-        g = lerp(accentCol.g, baseCol.g, 0.4 + grain * 0.6);
-        b = lerp(accentCol.b, baseCol.b, 0.4 + grain * 0.6);
-        h = grain;
-        rough = clamp01(0.88 + (1 - grain) * 0.1);
       }
+      return { mask: bestMask, colorIdx: bestColor, shade: bestShade };
+    };
 
-      heightField[idx] = h;
-      const p4 = idx * 4;
-      albedoData[p4] = Math.round(clamp01(r) * 255);
-      albedoData[p4 + 1] = Math.round(clamp01(g) * 255);
-      albedoData[p4 + 2] = Math.round(clamp01(b) * 255);
-      albedoData[p4 + 3] = 255;
+    for (let y = 0; y < size; y++) {
+      const v = y * invSize;
+      for (let x = 0; x < size; x++) {
+        const u = x * invSize;
+        const cementGrain = fbm(x, y, 3.2, 3.2, 2, 1.7, 5.3);
+        const facetWarp = sample(x, y, 4.5, 4.5, 8.2, 2.9);
 
-      const rByte = Math.round(clamp01(rough) * 255);
-      roughData[p4] = rByte;
-      roughData[p4 + 1] = rByte;
-      roughData[p4 + 2] = rByte;
-      roughData[p4 + 3] = 255;
+        let col = mixRgb(base, [215, 208, 196], clamp(cementGrain * 0.5 + 0.5, 0, 1) * 0.24);
+        let rough = 0.34 + cementGrain * 0.06;
+        let h = 0.48 + cementGrain * 0.04;
+
+        const fine = evalGridChip(fineGrid, u, v, facetWarp);
+        if (fine.mask > 0.001) {
+          const fc = mixRgb(chipColors[fine.colorIdx], [255, 255, 255], (fine.shade - 0.5) * 0.18);
+          col = mixRgb(col, fc, fine.mask);
+          rough = rough * (1 - fine.mask) + 0.16 * fine.mask;
+          h = h * (1 - fine.mask) + 0.56 * fine.mask;
+        }
+
+        const coarse = evalGridChip(coarseGrid, u, v, facetWarp);
+        if (coarse.mask > 0.001) {
+          const cc = mixRgb(chipColors[coarse.colorIdx], [255, 255, 255], (coarse.shade - 0.5) * 0.22);
+          col = mixRgb(col, cc, coarse.mask);
+          rough = rough * (1 - coarse.mask) + 0.14 * coarse.mask;
+          h = h * (1 - coarse.mask) + 0.6 * coarse.mask;
+        }
+
+        const idx = (y * size + x) * 4;
+        aData[idx] = Math.round(col[0]);
+        aData[idx + 1] = Math.round(col[1]);
+        aData[idx + 2] = Math.round(col[2]);
+        aData[idx + 3] = 255;
+
+        const rVal = clamp(Math.round(rough * 255), 0, 255);
+        rData[idx] = rData[idx + 1] = rData[idx + 2] = rVal;
+        rData[idx + 3] = 255;
+        heights[y * size + x] = h;
+      }
+    }
+  } else if (preset === 'architectural-concrete') {
+    const base = parseHexRgb(opts.baseColor ?? '#9CA2AA');
+    const dark = parseHexRgb(opts.accentColor ?? '#6D737C');
+    const light = mixRgb(base, [232, 235, 238], 0.32);
+    normalStrength = opts.normalStrength ?? 1.55;
+    recommended = { metalness: 0.02, roughness: 0.82, normalScale: 0.55 };
+
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        // Multi-scale poured concrete: soft formwork mottling + aggregate mineral tooth + gentle air micro-pores
+        const mottle = fbm(x, y, 0.9, 0.9, 3, 2.1, 6.4);
+        const trowel = sample(x, y, 1.8, 0.7, 9.5, 1.2);
+        const aggregate = fbm(x, y, 5.2, 5.2, 2, 4.7, 8.9);
+        const poreNoise = sample(x, y, 11.5, 11.5, 3.3, 14.2);
+        // Smooth realistic air-void micro-pitting (zero hard binary black spots or fake cross-hairs)
+        const microPore = smoothstep(-0.62, -0.84, poreNoise) * 0.28;
+
+        const tonal = clamp(0.5 + mottle * 0.3 + trowel * 0.14 + aggregate * 0.12 - microPore, 0, 1);
+        const col =
+          tonal < 0.5
+            ? mixRgb(dark, base, tonal * 2)
+            : mixRgb(base, light, (tonal - 0.5) * 2);
+
+        const idx = (y * size + x) * 4;
+        aData[idx] = Math.round(col[0]);
+        aData[idx + 1] = Math.round(col[1]);
+        aData[idx + 2] = Math.round(col[2]);
+        aData[idx + 3] = 255;
+
+        const rVal = clamp(Math.round((0.74 + (1 - tonal) * 0.16 + microPore * 0.35) * 255), 0, 255);
+        rData[idx] = rData[idx + 1] = rData[idx + 2] = rVal;
+        rData[idx + 3] = 255;
+        heights[y * size + x] = clamp(0.54 + aggregate * 0.18 + mottle * 0.1 - microPore * 0.85, 0, 1);
+      }
+    }
+  } else if (preset === 'fluted-ceramic') {
+    const base = parseHexRgb(opts.baseColor ?? '#EDEAE3');
+    const valley = parseHexRgb(opts.accentColor ?? '#D2CCC1');
+    normalStrength = opts.normalStrength ?? 2.3;
+    recommended = {
+      metalness: 0.02,
+      roughness: 0.28,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.12,
+      normalScale: 0.9,
+    };
+    // Precompute 1D sinusoidal flute profile (zero Math.sin inside pixel loop)
+    const flutes = 16;
+    const fluteProfile = new Float32Array(size);
+    for (let x = 0; x < size; x++) {
+      fluteProfile[x] = Math.sin((x / size) * flutes * Math.PI * 2) * 0.5 + 0.5;
+    }
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const flute = fluteProfile[x];
+        const glaze = fbm(x, y, 2.0, 2.0, 2, 3.1, 7.2) * 0.045;
+        const h = clamp(flute * 0.86 + 0.08 + glaze, 0, 1);
+        const col = mixRgb(valley, base, flute * 0.88 + 0.12 + glaze);
+        const idx = (y * size + x) * 4;
+        aData[idx] = Math.round(col[0]);
+        aData[idx + 1] = Math.round(col[1]);
+        aData[idx + 2] = Math.round(col[2]);
+        aData[idx + 3] = 255;
+        const rVal = clamp(Math.round((0.18 + (1 - flute) * 0.15) * 255), 0, 255);
+        rData[idx] = rData[idx + 1] = rData[idx + 2] = rVal;
+        rData[idx + 3] = 255;
+        heights[y * size + x] = h;
+      }
+    }
+  } else if (preset === 'woven-linen') {
+    const base = parseHexRgb(opts.baseColor ?? '#DED4C3');
+    const warpCol = parseHexRgb(opts.accentColor ?? '#C2B49E');
+    normalStrength = opts.normalStrength ?? 1.75;
+    recommended = { metalness: 0.0, roughness: 0.88, normalScale: 0.72 };
+    const threads = 32;
+    const sinTX = new Float32Array(size);
+    const sinTY = new Float32Array(size);
+    const cellX = new Int32Array(size);
+    const cellY = new Int32Array(size);
+    for (let i = 0; i < size; i++) {
+      const f = (i / size) * threads;
+      cellX[i] = Math.floor(f);
+      cellY[i] = Math.floor(f);
+      const s = Math.sin(f * Math.PI * 2) * 0.5 + 0.5;
+      sinTX[i] = s;
+      sinTY[i] = s;
+    }
+    for (let y = 0; y < size; y++) {
+      const cy = cellY[y];
+      const weft = sinTY[y];
+      for (let x = 0; x < size; x++) {
+        const warp = sinTX[x];
+        const over = (cellX[x] + cy) % 2 === 0;
+        const threadH = over ? warp * 0.75 + weft * 0.25 : weft * 0.75 + warp * 0.25;
+        const slub = fbm(x, y, 2.2, 2.2, 2, 1.9, 4.1) * 0.1;
+        const col = mixRgb(warpCol, base, clamp(threadH + slub, 0, 1));
+        const idx = (y * size + x) * 4;
+        aData[idx] = Math.round(col[0]);
+        aData[idx + 1] = Math.round(col[1]);
+        aData[idx + 2] = Math.round(col[2]);
+        aData[idx + 3] = 255;
+        const rVal = clamp(Math.round((0.82 + (1 - threadH) * 0.14) * 255), 0, 255);
+        rData[idx] = rData[idx + 1] = rData[idx + 2] = rVal;
+        rData[idx + 3] = 255;
+        heights[y * size + x] = clamp(threadH + slub, 0, 1);
+      }
+    }
+  } else {
+    // fine-paper
+    const base = parseHexRgb(opts.baseColor ?? '#F6F2EA');
+    const fiber = parseHexRgb(opts.accentColor ?? '#E4DDD1');
+    normalStrength = opts.normalStrength ?? 0.9;
+    recommended = { metalness: 0.0, roughness: 0.9, normalScale: 0.34 };
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const tooth = fbm(x, y, 6.0, 6.0, 2, 1.5, 8.1);
+        const rag = sample(x, y, 2.6, 5.8, 11.2, 2.4) * 0.5;
+        const t = clamp(0.5 + tooth * 0.24 + rag * 0.16, 0, 1);
+        const col = mixRgb(fiber, base, t);
+        const idx = (y * size + x) * 4;
+        aData[idx] = Math.round(col[0]);
+        aData[idx + 1] = Math.round(col[1]);
+        aData[idx + 2] = Math.round(col[2]);
+        aData[idx + 3] = 255;
+        const rVal = clamp(Math.round((0.86 + (1 - t) * 0.12) * 255), 0, 255);
+        rData[idx] = rData[idx + 1] = rData[idx + 2] = rVal;
+        rData[idx + 3] = 255;
+        heights[y * size + x] = t;
+      }
     }
   }
 
-  const normalData = buildNormalFromHeight(heightField, size, spec.bumpGain * normalStrength);
-  const map = configureDataTex(albedoData, size, true, repeat, anisotropy, tracker);
-  const normalMap = configureDataTex(normalData, size, false, repeat, anisotropy, tracker);
-  const roughnessMap = configureDataTex(roughData, size, false, repeat, anisotropy, tracker);
+  const normalData = buildNormalData(heights, size, normalStrength);
+  const albedoMap = configureDataTexture(aData, size, repeat, true, tracker);
+  const roughnessMap = configureDataTexture(rData, size, repeat, false, tracker);
+  const normalMap = configureDataTexture(normalData, size, repeat, false, tracker);
 
   return {
-    preset,
     size,
-    map,
-    normalMap,
+    map: albedoMap,
+    albedoMap,
     roughnessMap,
-    defaults: {
-      metalness: spec.metalness,
-      roughness: spec.roughness,
-      clearcoat: spec.clearcoat,
-      clearcoatRoughness: spec.clearcoatRoughness,
-      normalScale: spec.normalScale,
-    },
-    dispose: () => {
-      map.dispose();
-      normalMap.dispose();
-      roughnessMap.dispose();
-    },
+    normalMap,
+    recommended,
   };
 }
 
 /**
- * One-call PBR material factory combining tileable procedural albedo, normal, and roughness maps.
- * Every texture and material is automatically registered in `tracker` when provided.
+ * Convenience helper: returns a calibrated `THREE.MeshPhysicalMaterial` wired with
+ * a freshly generated seamless 4D PBR texture set and tracked in `tracker`.
  */
 export function createPbrMaterial(
-  preset: PbrSurfacePreset,
-  opts: PbrTextureSetOptions & {
-    metalness?: number;
-    roughness?: number;
-    clearcoat?: number;
-    clearcoatRoughness?: number;
-    envMapIntensity?: number;
-  } = {},
+  preset: PbrMaterialPreset,
+  opts: PbrTextureSetOptions = {},
   tracker?: ThreeResourceTracker
 ): THREE.MeshPhysicalMaterial {
-  const texSet = createPbrTextureSet(preset, opts, tracker);
-  const nScale = texSet.defaults.normalScale * (opts.normalStrength ?? 1);
+  const set = createPbrTextureSet(preset, opts, tracker);
   const mat = new THREE.MeshPhysicalMaterial({
-    map: texSet.map,
-    normalMap: texSet.normalMap,
-    normalScale: new THREE.Vector2(nScale, nScale),
-    roughnessMap: texSet.roughnessMap,
-    roughness: opts.roughness ?? 1.0,
-    metalness: opts.metalness ?? texSet.defaults.metalness,
-    clearcoat: opts.clearcoat ?? texSet.defaults.clearcoat ?? 0,
-    clearcoatRoughness: opts.clearcoatRoughness ?? texSet.defaults.clearcoatRoughness ?? 0.2,
-    envMapIntensity: opts.envMapIntensity ?? 1.15,
+    map: set.albedoMap,
+    roughnessMap: set.roughnessMap,
+    normalMap: set.normalMap,
+    normalScale: new THREE.Vector2(set.recommended.normalScale, set.recommended.normalScale),
+    metalness: set.recommended.metalness,
+    roughness: set.recommended.roughness,
+    clearcoat: set.recommended.clearcoat ?? 0,
+    clearcoatRoughness: set.recommended.clearcoatRoughness ?? 0.2,
+    envMapIntensity: 1.5,
   });
-  return tracker ? tracker.track(mat) : mat;
+  tracker?.track(mat);
+  return mat;
 }
 
 export const textures = {
   createPbrTextureSet,
   createPbrMaterial,
 };
+
+export const texturesSdk = textures;

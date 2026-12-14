@@ -949,17 +949,19 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
         const raw = await readRawBody(req, 16 * 1024);
         let jobId: string | undefined;
         let tier: 'draft' | 'final' | undefined;
+        let tabId: string | undefined;
         if (raw.trim()) {
           try {
-            const parsed = JSON.parse(raw) as { jobId?: string; tier?: 'draft' | 'final' };
+            const parsed = JSON.parse(raw) as { jobId?: string; tier?: 'draft' | 'final'; tabId?: string };
             jobId = parsed.jobId;
             tier = parsed.tier;
+            tabId = typeof parsed.tabId === 'string' && parsed.tabId.trim() ? parsed.tabId.trim() : undefined;
           } catch {
             // cancel all
           }
         }
         const result = await renderPipeline.cancelActiveRender({ jobId, tier });
-        sendJson(res, 200, { ok: true, ...result, snapshot: sessionStore.getSnapshot() });
+        sendJson(res, 200, { ok: true, ...result, snapshot: sessionStore.getSnapshot(tabId) });
         return;
       }
 

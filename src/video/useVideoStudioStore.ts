@@ -1021,8 +1021,42 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
   },
 
   cancelRender: async (opts) => {
-    const res = await defaultVideoBridgeAdapter.cancelRender(opts);
-    if (res.snapshot) get().applyServerSnapshot(res.snapshot);
+    const currentTabId = get().activeTabId;
+    const res = await defaultVideoBridgeAdapter.cancelRender({
+      ...opts,
+      tabId: currentTabId,
+    });
+    if (res.snapshot) {
+      const snap = res.snapshot;
+      set((state) => {
+        const nextQueue = snap.exportQueue ?? state.exportQueue;
+        const currentTabQueueJob = nextQueue.find(
+          (q) => q.tabId === state.activeTabId && (q.status === 'rendering' || q.status === 'queued')
+        );
+        const sameTab = snap.activeTabId === state.activeTabId;
+        return {
+          tabs: snap.tabs && snap.tabs.length > 0 ? snap.tabs : state.tabs,
+          exportQueue: nextQueue,
+          wakeLockActive: snap.wakeLockActive ?? false,
+          renderJob: sameTab
+            ? snap.renderJob
+            : currentTabQueueJob
+              ? {
+                  status: currentTabQueueJob.status === 'rendering' ? 'rendering' : 'idle',
+                  tier: 'final',
+                  jobId: currentTabQueueJob.jobId,
+                  paused: currentTabQueueJob.paused,
+                  frame: currentTabQueueJob.frame,
+                  totalFrames: currentTabQueueJob.totalFrames,
+                  elapsedSec: currentTabQueueJob.elapsedSec,
+                  etaSec: currentTabQueueJob.etaSec,
+                }
+              : state.renderJob.status === 'rendering' || state.renderJob.status === 'drafting'
+                ? { status: 'cancelled', tier: state.renderJob.tier, frame: 0, totalFrames: 0, elapsedSec: 0, etaSec: null }
+                : state.renderJob,
+        };
+      });
+    }
     if (!res.ok) {
       get().showToast(res.error || 'No active render to cancel');
     } else {

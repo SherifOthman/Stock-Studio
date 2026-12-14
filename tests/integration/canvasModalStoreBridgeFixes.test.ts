@@ -282,7 +282,7 @@ test('Bug #16 (browser): StudioBridgeAdapter returns structured error on handler
     firstSock.onclose?.(); // stale socket closes late
     assert.equal(statuses.at(-1), 'connected', 'Stale socket onclose must be ignored');
 
-    // 3. Repeated closes on localhost must continue scheduling retries past 6 attempts, capped at 30_000ms
+    // 3. Repeated closes on localhost must continue scheduling retries past 6 attempts, capped at 5_000ms
     scheduledCallbacks.length = 0;
     for (let i = 0; i < 9; i++) {
       const current = FakeWebSocket.instances[FakeWebSocket.instances.length - 1];
@@ -295,10 +295,10 @@ test('Bug #16 (browser): StudioBridgeAdapter returns structured error on handler
     assert.equal(scheduledCallbacks.length, 9);
     const delays = scheduledCallbacks.map((c) => c.delay);
     assert.ok(
-      delays.every((d) => d > 0 && d <= 30_000),
-      `Every reconnect delay must be capped at 30_000ms, got: ${JSON.stringify(delays)}`
+      delays.every((d) => d > 0 && d <= 5_000),
+      `Every reconnect delay must be capped at 5_000ms, got: ${JSON.stringify(delays)}`
     );
-    assert.equal(delays.at(-1), 30_000, 'Later retries should plateau at 30_000ms cap');
+    assert.equal(delays.at(-1), 5_000, 'Later retries should plateau at 5_000ms cap');
 
     adapter.disconnect();
   } finally {

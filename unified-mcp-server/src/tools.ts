@@ -159,7 +159,7 @@ export function registerUnifiedHubTools(
   // --- Image Fast-Path Shortcuts (routes cleanly to port 4130) ---
   registerTool(
     'img_create_or_update',
-    '[Image Studio] Upload/update 2D Canvas or 3D WebGL image scene code + auto settings + audit.',
+    '[Image Studio] Upload/update 2D Canvas or 3D WebGL image scene code + auto settings + audit + optional 1-call inspection shots.',
     {
       tabId: z.string().optional(),
       sceneId: z.string().optional(),
@@ -171,6 +171,10 @@ export function registerUnifiedHubTools(
       tags: z.array(z.string()).optional(),
       settings: z.record(z.unknown()).optional(),
       runAudit: z.boolean().optional(),
+      includePixelProbe: z.boolean().optional(),
+      inspectionShots: z.array(z.record(z.unknown())).max(10).optional(),
+      inspectionPhases: z.array(z.number()).max(4).optional(),
+      clearDraftsFolder: z.boolean().optional(),
     },
     async (args) => router.callStudioTool('image', 'create_or_update_image_scene', args)
   );
@@ -204,7 +208,7 @@ export function registerUnifiedHubTools(
   // --- Video Fast-Path Shortcuts (routes cleanly to port 4120) ---
   registerTool(
     'vid_create_or_update',
-    '[Video Studio] Upload/update 3D WebGL or 2D Canvas video scene code + settings + audit.',
+    '[Video Studio] Upload/update 3D WebGL or 2D Canvas video scene code + settings + audit + optional 1-call draft inspection pack.',
     {
       tabId: z.string().optional(),
       sceneId: z.string().optional(),
@@ -216,6 +220,13 @@ export function registerUnifiedHubTools(
       tags: z.array(z.string()).optional(),
       settings: z.record(z.unknown()).optional(),
       runAudit: z.boolean().optional(),
+      includePixelProbe: z.boolean().optional(),
+      renderDraft: z.boolean().optional(),
+      clearDraftsFolder: z.boolean().optional(),
+      captureKeyframeStrip: z.boolean().optional(),
+      keyframePercents: z.array(z.number().min(0).max(100)).max(8).optional(),
+      includeSeamCompare: z.boolean().optional(),
+      openDraftsFolder: z.boolean().optional(),
     },
     async (args) => router.callStudioTool('video', 'create_or_update_scene', args)
   );
@@ -262,16 +273,70 @@ export function registerUnifiedHubTools(
   );
 
   registerTool(
+    'svg_carve_shaded_region',
+    '[SVG Studio] Geometrically intersect or subtract stripes, wing trims, solar grids, shadows, or highlights strictly flush inside any curved/angled host silhouette (ZERO <clipPath>, ZERO overhangs).',
+    {
+      tabId: z.string().optional(),
+      host: z.record(z.unknown()),
+      overlays: z.array(z.record(z.unknown())).min(1).max(40),
+      operation: z.enum(['intersect', 'subtract']).optional(),
+      clampToArtboard: z.boolean().optional(),
+      targetLayerId: z.string().optional(),
+      targetName: z.string().optional(),
+      parentId: z.string().optional(),
+    },
+    async (args) => router.callStudioTool('svg', 'carve_shaded_region', args)
+  );
+
+  registerTool(
+    'svg_fit_or_align',
+    '[SVG Studio] Align, flush-fit, or geometrically clip inner artwork/grids inside a target layer or rounded rect (`clipToTarget: true`, `insetForTargetStroke: true`, ZERO <clipPath>).',
+    {
+      tabId: z.string().optional(),
+      layerId: z.string().optional(),
+      innerSvg: z.string().optional(),
+      defsSvg: z.string().optional(),
+      targetLayerId: z.string().optional(),
+      targetRect: z.record(z.unknown()).optional(),
+      mode: z.enum([
+        'center',
+        'centerX',
+        'centerY',
+        'alignTop',
+        'alignBottom',
+        'alignLeft',
+        'alignRight',
+        'flushTop',
+        'flushBottom',
+        'flushLeft',
+        'flushRight',
+        'fitInside',
+      ]),
+      paddingPx: z.number().optional(),
+      preserveAspectRatio: z.boolean().optional(),
+      insetForTargetStroke: z.boolean().optional(),
+      clipToTarget: z.boolean().optional(),
+      tagConstraints: z.boolean().optional(),
+      targetLayerIdOut: z.string().optional(),
+      parentId: z.string().optional(),
+    },
+    async (args) => router.callStudioTool('svg', 'fit_or_align_to_target', args)
+  );
+
+  registerTool(
     'svg_run_audits',
-    '[SVG Studio] Run EPS-10 stock audit + seam precision audit on the active SVG document.',
-    { tabId: z.string().optional() },
+    '[SVG Studio] Run EPS-10 stock audit + seam audit + layout precision audit (`CONTAINMENT_OVERFLOW`, `ROUNDED_CORNER_BLEED`, `FLUSH_EDGE_UNDERFLOW`) on the active SVG document.',
+    { tabId: z.string().optional(), layerId: z.string().optional() },
     async (args) => {
       const stock = await router.callStudioTool('svg', 'run_stock_audit', args);
-      const seams = await router.callStudioTool('svg', 'audit_seams', args);
+      const seams = await router.callStudioTool('svg', 'audit_seams', {
+        ...args,
+        includeLayoutPrecision: true,
+      });
       return {
         isError: stock.isError || seams.isError,
         content: [
-          { type: 'text' as const, text: `STOCK AUDIT:\n${stock.content.map((c) => c.text).join('\n')}\n\nSEAM AUDIT:\n${seams.content.map((c) => c.text).join('\n')}` },
+          { type: 'text' as const, text: `STOCK AUDIT:\n${stock.content.map((c) => c.text).join('\n')}\n\nSEAM + LAYOUT PRECISION AUDIT:\n${seams.content.map((c) => c.text).join('\n')}` },
         ],
       };
     }

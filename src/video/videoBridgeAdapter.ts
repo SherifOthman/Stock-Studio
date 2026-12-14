@@ -378,6 +378,7 @@ export class VideoBridgeAdapter {
   async cancelRender(opts?: {
     jobId?: string;
     tier?: 'draft' | 'final';
+    tabId?: string;
   }): Promise<{ ok: boolean; snapshot?: VideoSessionSnapshot; error?: string }> {
     const res = await this.postLocalAction<{ snapshot?: VideoSessionSnapshot }>(
       '/render/cancel',

@@ -106,10 +106,31 @@ export interface VideoGradeConfig {
   filmGrain?: number;
 }
 
+export interface VideoAoConfig {
+  /** Opt-in screen-space contact shadows via GTAOPass (default false). */
+  enabled?: boolean;
+  /** World-space occlusion sampling radius (default 0.35). */
+  radius?: number;
+  /** Distance falloff exponent (default 1.8). */
+  distanceExponent?: number;
+  /** Occlusion thickness parameter (default 1.0). */
+  thickness?: number;
+  /** AO scale multiplier (default 1.0). */
+  scale?: number;
+  /** Samples per pixel (default 12, clamped 4..24). */
+  samples?: number;
+  /** Multiplicative blend intensity over the lit scene (0..1.5, default 0.82). */
+  blendIntensity?: number;
+  /** Cap on GTAO internal long-edge resolution for 4K/6K GPU TDR safety (default 1280). */
+  maxResolution?: number;
+}
+
 export type VideoPostProcessingConfig =
   | false
   | {
       enabled?: boolean;
+      /** Opt-in GTAO contact shadows (default false; automatically bypassed in transparent/greenscreen). */
+      ao?: boolean | VideoAoConfig;
       bloom?: false | VideoBloomConfig;
       dof?: false | VideoDofConfig;
       grade?: false | VideoGradeConfig;
@@ -146,10 +167,12 @@ export interface VideoScene3DInstance {
   engine: '3d-webgl';
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
+  /** Optional opt-in GTAO contact shadows (default disabled). */
+  ao?: boolean | VideoAoConfig;
   bloom?: VideoBloomConfig;
   dof?: VideoDofConfig;
   grade?: VideoGradeConfig;
-  /** Optional unified post-processing config (`false` disables bloom/dof/grade composer for crisp direct tone-mapping). */
+  /** Optional unified post-processing config (`false` disables ao/bloom/dof/grade composer for crisp direct tone-mapping). */
   postProcessing?: VideoPostProcessingConfig;
   /** Optional custom backdrop object hidden automatically in black/greenscreen/transparent modes. */
   backdrop?: THREE.Object3D | null;

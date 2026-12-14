@@ -45,6 +45,7 @@ export function drawLumaWipe2D(
   const accentColor = opts.accentColor;
   const divisions = Math.max(2, Math.min(24, Math.round(opts.divisions ?? 8)));
   const pRaw = clamp01(progress);
+  const inOut = Boolean(opts.inOut);
 
   // Paint clean base background first
   ctx.save();
@@ -58,8 +59,27 @@ export function drawLumaWipe2D(
     ctx.fillRect(0, 0, width, height);
   }
 
-  const inPhase = opts.inOut ? clamp01(pRaw * 2) : pRaw;
-  const outPhase = opts.inOut ? clamp01((pRaw - 0.5) * 2) : 0;
+  // Hard boundary guarantees (both inOut: false and inOut: true):
+  // - pRaw <= 0: 100% pure base background (#000000 / transparent / #00FF00)
+  // - !inOut && pRaw >= 1: 100% solid fillColor (#FFFFFF) with zero cracks/leftover pixels
+  // - inOut && pRaw >= 1: 100% pure base background (zero leftover pixels after wipe-out)
+  if (pRaw <= 0) {
+    ctx.restore();
+    return;
+  }
+  if (!inOut && pRaw >= 1) {
+    ctx.fillStyle = fillColor;
+    ctx.fillRect(0, 0, width, height);
+    ctx.restore();
+    return;
+  }
+  if (inOut && pRaw >= 1) {
+    ctx.restore();
+    return;
+  }
+
+  const inPhase = inOut ? clamp01(pRaw * 2) : pRaw;
+  const outPhase = inOut ? clamp01((pRaw - 0.5) * 2) : 0;
 
   if (style === 'split-doors') {
     const covIn = easing.easeInOutCubic(inPhase);
@@ -69,8 +89,8 @@ export function drawLumaWipe2D(
     const wSpan = Math.max(0, (covIn - covOut) * halfW);
     if (wSpan > 0.5) {
       ctx.fillStyle = fillColor;
-      ctx.fillRect(xStart, 0, wSpan, height);
-      ctx.fillRect(width - xStart - wSpan, 0, wSpan, height);
+      ctx.fillRect(xStart, 0, wSpan + 1, height);
+      ctx.fillRect(width - xStart - wSpan - 1, 0, wSpan + 1, height);
       if (accentColor && bgMode !== 'black') {
         const edgeW = Math.max(4, width * 0.008);
         ctx.fillStyle = accentColor;
@@ -90,7 +110,7 @@ export function drawLumaWipe2D(
     for (let i = 0; i < divisions; i++) {
       const stagger = (i / Math.max(1, divisions - 1)) * 0.28;
       const localIn = easing.easeInOutQuart(clamp01((inPhase - stagger * 0.65) / (1 - stagger * 0.65)));
-      const localOut = opts.inOut
+      const localOut = inOut
         ? easing.easeInOutQuart(clamp01((outPhase - stagger * 0.65) / (1 - stagger * 0.65)))
         : 0;
       const fillFrac = Math.max(0, localIn - localOut);
@@ -107,7 +127,7 @@ export function drawLumaWipe2D(
   } else if (style === 'radial-iris') {
     const maxR = Math.hypot(width * 0.5, height * 0.5) * 1.04;
     const outerR = easing.easeInOutCubic(inPhase) * maxR;
-    const innerR = opts.inOut ? easing.easeInOutCubic(outPhase) * maxR : 0;
+    const innerR = inOut ? easing.easeInOutCubic(outPhase) * maxR : 0;
     if (outerR > innerR + 0.5) {
       ctx.beginPath();
       ctx.arc(width * 0.5, height * 0.5, outerR, 0, Math.PI * 2);
@@ -118,30 +138,59 @@ export function drawLumaWipe2D(
       ctx.fill('evenodd');
     }
   } else if (style === 'ink-brush') {
+    // Pre-consume deterministic PRNG per band & bristle so bands activating/deactivating
+    // never shift subsequent bands' random sequence (fixes stutter/choppiness completely).
     const rand = seededRandom(opts.seed ?? 8842);
-    const bandCount = Math.max(5, divisions);
+    const bandCount = Math.max(6, divisions);
     const bandH = height / bandCount;
+    const bristles = 9;
+    const overscan = Math.max(24, width * 0.08);
+    ctx.fillStyle = fillColor;
+
     for (let i = 0; i < bandCount; i++) {
-      const delay = rand() * 0.26;
+      const delay = rand() * 0.24;
       const dir = i % 2 === 0 ? 1 : -1;
-      const localIn = easing.easeOutCubic(clamp01((inPhase - delay) / (1 - delay)));
-      const localOut = opts.inOut
-        ? easing.easeInCubic(clamp01((outPhase - delay) / (1 - delay)))
+      const bristleHeights: number[] = [];
+      const bristleJitters: number[] = [];
+      for (let b = 0; b < bristles; b++) {
+        bristleHeights.push((bandH / bristles) * (1.55 + rand() * 0.45));
+        bristleJitters.push((rand() - 0.5) * width * 0.055);
+      }
+
+      const localIn = easing.easeInOutSine(clamp01((inPhase - delay) / Math.max(0.05, 1 - delay)));
+      const localOut = inOut
+        ? easing.easeInOutSine(clamp01((outPhase - delay) / Math.max(0.05, 1 - delay)))
         : 0;
       const span = Math.max(0, localIn - localOut);
-      if (span <= 0.002) continue;
+      if (span <= 0.0005) continue;
 
       const yCenter = (i + 0.5) * bandH;
-      const xA = dir > 0 ? localOut * width : (1 - localIn) * width;
-      const w = span * width * 1.06;
-      const bristles = 9;
-      ctx.fillStyle = fillColor;
+      const totalSweep = width + overscan * 2;
+      // Smooth sine envelope guarantees bristle tip jitter decays cleanly to 0 at both endpoints
+      const leadEnvelope = Math.sin(localIn * Math.PI);
+      const trailEnvelope = inOut ? Math.sin(localOut * Math.PI) : 0;
+
       for (let b = 0; b < bristles; b++) {
-        const frac = (b / (bristles - 1)) - 0.5;
-        const bh = (bandH / bristles) * (1.35 + rand() * 0.55);
-        const jitterX = (rand() - 0.5) * width * 0.06 * (1 - localIn * 0.65);
+        const frac = b / (bristles - 1) - 0.5;
+        const bh = bristleHeights[b];
+        const j = bristleJitters[b];
+        const leadDist = localIn * totalSweep + j * leadEnvelope;
+        const trailDist = inOut ? localOut * totalSweep + j * trailEnvelope : 0;
+        const strokeLen = leadDist - trailDist;
+        if (strokeLen <= 0.5) continue;
+
+        const x0 =
+          dir > 0
+            ? -overscan + trailDist
+            : width + overscan - leadDist;
+        const y0 = yCenter + frac * bandH - bh * 0.5;
+        const capRadius = Math.min(bh * 0.45, strokeLen * 0.45) * (inOut ? 1 : 1 - Math.pow(localIn, 4));
         ctx.beginPath();
-        ctx.roundRect(xA + jitterX, yCenter + frac * bandH - bh * 0.5, w, bh, bh * 0.45);
+        if (capRadius > 0.75) {
+          ctx.roundRect(x0, y0, strokeLen, bh, capRadius);
+        } else {
+          ctx.rect(x0, y0, strokeLen, bh);
+        }
         ctx.fill();
       }
     }
@@ -157,7 +206,7 @@ export function drawLumaWipe2D(
       for (let c = 0; c < cols; c++) {
         const order = ((c + r) / Math.max(1, cols + rows - 2)) * 0.55 + rand() * 0.25;
         const localIn = easing.easeOutBack(clamp01((inPhase - order * 0.65) / (1 - order * 0.65)));
-        const localOut = opts.inOut
+        const localOut = inOut
           ? easing.easeInCubic(clamp01((outPhase - order * 0.65) / (1 - order * 0.65)))
           : 0;
         const scale = clamp01(Math.min(1, localIn) * (1 - localOut));

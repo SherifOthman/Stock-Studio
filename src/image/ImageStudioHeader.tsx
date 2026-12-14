@@ -46,7 +46,6 @@ export const ImageStudioHeader: React.FC = () => {
   const setCatalogOpen = useImageStudioStore((s) => s.setCatalogOpen);
   const openExportDialog = useImageStudioStore((s) => s.openExportDialog);
   const enqueueReadyTabs = useImageStudioStore((s) => s.enqueueReadyTabs);
-  const toggleMcpDrawer = useImageStudioStore((s) => s.toggleMcpDrawer);
   const openOutputFolder = useImageStudioStore((s) => s.openOutputFolder);
   const showRightPanel = useImageStudioStore((s) => s.showRightPanel);
   const toggleRightPanel = useImageStudioStore((s) => s.toggleRightPanel);
@@ -190,11 +189,7 @@ export const ImageStudioHeader: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              if (isWsConnected) {
-                toggleMcpDrawer();
-              } else {
-                toggleBridgeConnection();
-              }
+              toggleBridgeConnection();
             }}
             className={`h-7 px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               hasMcpActivity

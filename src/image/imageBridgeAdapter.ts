@@ -86,6 +86,10 @@ export class ImageBridgeAdapter {
     return { ...this.health };
   }
 
+  isConnected(): boolean {
+    return this.status === 'connected' && this.ws?.readyState === WebSocket.OPEN;
+  }
+
   subscribeStatus(fn: StatusListener): () => void {
     this.statusListeners.add(fn);
     return () => this.statusListeners.delete(fn);

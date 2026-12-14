@@ -275,29 +275,29 @@ export function registerImageStudioTools(
       const docs = {
         ok: true,
         presets: IMAGE_DIMENSION_PRESETS,
-        contract: 'export function createScene(ctx, vmVideo, tracker) -> 3D:{engine:"3d-webgl",scene,camera,backdrop?,bloom?,dof?,grade?,postProcessing?,update(frame),dispose?} | 2D:{engine:"2d-canvas",renderFrame(ctx2d,frame),dispose?}',
+        contract: 'export function createScene(ctx, vmVideo, tracker) -> 3D:{engine:"3d-webgl",scene,camera,backdrop?,bloom?,ao?,dof?,grade?,postProcessing?,update(frame),dispose?} | 2D:{engine:"2d-canvas",renderFrame(ctx2d,frame),dispose?}',
         ctx: 'width,height,backgroundMode("studio"|"black"|"transparent"),isTransparent,isPureBlack,renderer?,ctx2d? | frame: phase(0..2*PI),t,timeSec',
-        postProcessing: 'false | {enabled?,bloom?:false|{strength:0.24,radius:0.38,threshold:0.92},dof?:false|{focus:10,aperture:0.00025,maxblur:0.008},grade?:false|{exposure:1,contrast:1.06,vignetteStrength:0.28,chromaticAberration:0.0007,halation:0,filmGrain:0}} (BokehPass runs before grading; auto-bypassed in transparent)',
+        postProcessing: 'false | {enabled?,ao?:false|true|{radius:0.35,blendIntensity:0.82,samples:12,maxResolution:1280},bloom?:false|{strength:0.24,radius:0.38,threshold:0.92},dof?:false|{focus:10,aperture:0.00025,maxblur:0.008},grade?:false|{exposure:1,contrast:1.06,vignetteStrength:0.28,chromaticAberration:0.0007,halation:0,filmGrain:0}} (opt-in GTAOPass ao=false by default for 6K-10K safety; auto-bypassed in transparent)',
         perfLimits: 'vmVideo.perfLimits: MAX_REFLECTOR_RES=1024, MAX_RD_GRID=256, DEFAULT_MC_RES=48, MAX_MC_RES=64, MAX_PHYSICS_BODIES=120, MAX_PHYSICS_STEPS=600, MAX_PBR_TEX_RES=2048',
         modules: {
           math: 'clamp,clamp01,lerp,smoothstep,seededRandom(seed),hash2D,noise2D,tileableNoise2D,fbm2D,periodicNoise2D,stagger,spring | easing: linear..easeInBack,easeOutBack,easeInOutBack | color: oklabLerp,oklabRamp,hexToRgba',
           three: [
-            'Addons: THREE,RoundedBoxGeometry,RoomEnvironment,BufferGeometryUtils,Line2,LineGeometry,LineMaterial,MarchingCubes,SVGLoader,Reflector,BokehPass,RectAreaLightUniformsLib',
-            'Env: buildStudioLightingRig / createStudioEnvironment(renderer,scene,preset,tracker,{addSoftboxLights?}) presets: luxury-dark|clean-white|golden-hour|cyber-cyan|editorial-neutral|neutral-studio|architectural-softbox|warm-daylight|editorial-rim|satin-darkroom|white-cyclorama',
+            'Addons: THREE,RoundedBoxGeometry,RoomEnvironment,BufferGeometryUtils,Line2,LineGeometry,LineMaterial,MarchingCubes,SVGLoader,Reflector,BokehPass,GTAOPass,RectAreaLightUniformsLib',
+            'Env: buildStudioLightingRig / createStudioEnvironment(renderer,scene,preset,tracker,{addSoftboxLights:true,castShadows?:false}) presets: luxury-dark|clean-white|golden-hour|cyber-cyan|editorial-neutral|neutral-studio|architectural-softbox|warm-daylight|editorial-rim|satin-darkroom|white-cyclorama',
             'Helpers: createMaterialPreset, createShaderBackdrop({preset:"ribbed-glass"|"liquid-silk"|"aurora"|"caustics"|"quantum-waves"|"frosted-glass"|"bokeh"|"smoke-curl"|"flame-ethereal"|"holographic-ribbon"}), createGradientBackdrop, createTubeRibbon, createParticleField, createProceduralNormalTexture',
             'New3D: createMarchingCubesField({resolution,material,scale,isolation},tracker), extrudeSvgPaths(svgStr,{depth,bevelThickness,bevelSize,scale,center,material},tracker), createReflectiveFloor({width,height,resolution<=1024,color,y},tracker)',
             'cameraRig: orbit, crane, handheld, macroDolly, rackFocus',
           ],
           csg: 'normalizeForCsg(geo), boolean(geoA,geoB,"subtract"|"intersect"|"union",opts?,tracker?), mesh(meshA,meshB,op,mat?,tracker?)',
           voronoi: 'generate({count,width,height,seed,relaxIterations,margin}), draw2D(ctx,diagram,opts), createExtrudedGroup(diagram,opts,tracker)',
-          physics: 'bakeRigidBodySim({bodies,durationSec,stepRate,gravity,groundY,containerBoundsXZ,restitution,friction,jitterSeed}) -> {sampleBody(i,timeSec),applyToObjects(meshes,timeSec)}',
-          textures: 'createPbrTextureSet / createPbrMaterial(preset:"veined-marble"|"brushed-brass"|"brushed-steel"|"terrazzo"|"architectural-concrete"|"fluted-ceramic"|"woven-linen"|"fine-paper", {size,seed,repeat,baseColor,accentColor,normalStrength}, tracker)',
+          physics: 'bakeRigidBodySim({bodies:[{shape:"sphere"|"box"|"cylinder"|{kind|type:"sphere"|"box"|"cylinder",radius?,halfExtents?:[hx,hy,hz],size?:[w,h,d]|n,height?},mass?,position?:[x,y,z],velocity?:[vx,vy,vz],angularVelocity?:[ax,ay,az]}],durationSec,stepRate,gravity?:number|[gx,gy,gz],groundY?,containerBoundsXZ?:number|[hx,hz],restitution?,friction?,jitterSeed?}) -> {sampleBody(i,timeSec),applyToObjects(meshes,timeSec)}',
+          textures: 'createPbrTextureSet / createPbrMaterial(preset:"veined-marble"|"brushed-brass"|"brushed-steel"|"terrazzo"|"architectural-concrete"|"fluted-ceramic"|"woven-linen"|"fine-paper", {size:512,seed,repeat,baseColor,accentColor,normalStrength}, tracker) (true 4D seamless tileable PBR maps)',
           bio: 'createSimplexNoise(seed), bakeReactionDiffusion({gridSize<=256,iterations,feed,kill,seed,colorA,colorB,colorC},tracker), generateCurlFlowPaths, generateLSystem->{segments,toGroup}, createHarmonicMembrane',
           transitions: 'drawLumaWipe2D(ctx,w,h,progress,{style,backgroundMode,fillColor,accentColor,divisions,angleDeg,inOut}), createTransitionShutter3D',
           kits: '3D: createProductPedestal, createFlutedColumn, createCycloramaSweep, createArchitecturalArch, createStudioLightbox, createBotanicalFrond, createOpticalPrism, createCausticPlane | 2D(no text): drawKineticHudRing, drawTelemetryEqualizer, drawDataNodeGraph, drawMinimalChartCard',
           canvas2d: 'paintBackground2D, withVirtualSpace(ctx,w,h,draw), drawStarburstFlare, drawWaterCondensation, drawGrainNoiseOverlay, drawShatteredGlass, drawPaintStrokeOrSplatter, drawDappledShadowOverlay, drawFilmDustScratches, drawGlassCard, drawRadialGlow, drawTrimmedCurve, drawGlowingCurve, drawSvgPath, drawSoftShadowLayer',
         },
-        rules: 'Scale 2D proportionally (or via withVirtualSpace) so 1280px preview matches 6K-10K export; track all WebGL geos/mats/tex/RTs via tracker.track(); zero external URLs, zero text APIs, zero Math.random().',
+        rules: 'Scale 2D proportionally (or via withVirtualSpace) so 1280px preview matches 6K-10K export; track all WebGL geos/mats/tex/RTs via tracker.track(); zero external URLs (W3C SVG/XML xmlns namespaces allowed for extrudeSvgPaths), zero text APIs, zero Math.random().',
       };
       return { content: [{ type: 'text' as const, text: JSON.stringify(docs, null, 2) }] };
     }
