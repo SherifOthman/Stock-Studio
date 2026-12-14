@@ -71,8 +71,8 @@ export class HubBackendRouter {
       },
     });
     const client = new Client({ name: 'vectormotion-hub-proxy', version: '1.0.0' }, { capabilities: {} });
-    await client.connect(transport);
     try {
+      await client.connect(transport);
       return await fn(client);
     } finally {
       await transport.close().catch(() => {});

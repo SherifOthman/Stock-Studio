@@ -1,8 +1,11 @@
+import { examples, workflow, renderHealth } from './studioGuidance.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { HubBackendRouter, type StudioDomain } from './hubClient.js';
 
 export const HUB_MCP_INSTRUCTIONS = `VectorMotion Unified Hub MCP (Single URL Routing All 3 Studios: SVG · Video · Image).
+
+For new work, inspect open tabs, create a separate blank tab and pass its tabId explicitly. Never delete existing artwork. Use get_studio_capabilities and get_sdk_examples before guessing library calls. Check get_render_health before heavy operations. Use get_quality_report and inspect actual previews before recommending approval. Missing pixel checks are incomplete. Never claim platform acceptance or export without the user's request.
 
 ## Corridor Rule (ZERO Confusion, Strict Separation):
 1. **ALWAYS call \`select_studio(studio)\` FIRST** based on the user's intent (or whenever switching from one medium to another):
@@ -17,8 +20,7 @@ export function registerUnifiedHubTools(
   router: HubBackendRouter
 ): void {
   // Unknown and delegated operations may mutate state. Leave their hints unspecified.
-  const queries = new Set(['list_document_tabs', 'list_image_tabs', 'list_video_tabs',
-    'list_image_catalog', 'list_video_catalog', 'get_hub_status', 'get_tool_schema']);
+  const queries = new Set(['get_studio_capabilities', 'get_sdk_examples', 'get_render_health', 'get_hub_status', 'get_tool_schema']);
   const annotationsFor = (name: string) => queries.has(name)
     ? { readOnlyHint: true, openWorldHint: false }
     : { readOnlyHint: false };
@@ -39,6 +41,42 @@ export function registerUnifiedHubTools(
     )) as McpServer['tool'];
 
   const studioEnum = z.enum(['svg', 'video', 'image']);
+
+  const json = (value: unknown) => ({content: [{type:'text' as const, text:JSON.stringify(value)}]});
+
+  registerTool('get_studio_capabilities', 'Current native tools, recommended order and engine selection for one studio.', {studio: studioEnum}, async ({studio}) => {
+    const target = studio as StudioDomain;
+    const available = (await router.getToolSchemas(target)).map(t => t.name);
+    return json({studio, available, workflow:workflow[target].filter(t=>available.includes(t)),
+      engines:target === 'svg' ? ['Editable SVG paths and groups'] : ['2d-canvas for graphic overlays, paths and gradients','3d-webgl for lit geometry and perspective']});
+  });
+
+  registerTool('get_sdk_examples', 'Minimal original SDK examples. Use these as contracts, then design your own composition.', {
+    studio:studioEnum, engine:z.enum(['2d-canvas','3d-webgl']).optional()
+  }, async ({studio,engine}) => json(studio === 'svg'
+    ? {workflow:workflow.svg, path:'<path d="M0 0 L80 0 Q100 0 100 20 L100 80 L0 80 Z" fill="#2563EB"/>', tips:'Use semantic groups, closed shapes, opaque fills and audit before export.'}
+    : {studio, examples:engine ? {[String(engine)]:examples[engine as keyof typeof examples]} : examples,
+       tips:'Precompute geometry in createScene. Use frame.phase for periodic motion. Track owned resources. No external imports.'}));
+
+  registerTool('get_render_health','Local runner occupancy and backend connections. Idle does not guarantee GPU availability.',{},async () =>
+    json({runner:await renderHealth(),studios:await router.checkAllHealth(),mode:process.env.VM_RENDER_MODE === 'performance'?'performance':'stable'}));
+
+  registerTool('get_quality_report','Run technical checks on one tab. Image and video checks use a render slot. Always review an actual preview separately.', {
+    studio:studioEnum, tabId:z.string().min(1)
+  }, async ({studio,tabId}) => {
+    const target = studio as StudioDomain;
+    const checks = target === 'svg' ? ['run_stock_audit','audit_seams'] : ['audit_'+target+'_scene'];
+    const reports: unknown[] = [];
+    for (const tool of checks) {
+      const result = await router.callStudioTool(target,tool,target === 'svg'
+        ? {tabId,...(tool === 'audit_seams'?{includeLayoutPrecision:true}:{})}
+        : {tabId,includePixelProbe:true});
+      if (result.isError) return result;
+      const body = result.content.filter(c=>c.type === 'text').map(c=>c.text).join('\n');
+      try { reports.push(JSON.parse(body)); } catch { reports.push(body); }
+    }
+    return json({studio,tabId,reports,visualReview:'required',unchecked:['Final exported file','Marketplace eligibility']});
+  });
 
   registerTool(
     'select_studio',
