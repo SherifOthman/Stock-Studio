@@ -228,9 +228,45 @@ $notify.Dispose()
 
 const WINDOWS_NOTIFY_PS_ENCODED = Buffer.from(WINDOWS_NOTIFY_PS_SCRIPT, 'utf16le').toString('base64');
 
+export const IMAGE_SHOTS_QUIET_DELAY_MS = 10_000;
+
 let pendingImageShotsTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingImageShotsCount = 0;
 let pendingImageShotsTitle = 'VectorMotion Image — Shots Ready';
+let pendingImageShotsUnitLabel: 'shot' | 'file' = 'shot';
+let pendingImageShotsDelayMs = IMAGE_SHOTS_QUIET_DELAY_MS;
+let pendingImageShotsOnReady: ((total: number, unitLabel: 'shot' | 'file') => boolean | void) | null = null;
+let activeImageToolCalls = 0;
+
+function armImageShotsTimer(): void {
+  if (pendingImageShotsTimer !== null) {
+    clearTimeout(pendingImageShotsTimer);
+    pendingImageShotsTimer = null;
+  }
+  if (pendingImageShotsCount <= 0 || activeImageToolCalls > 0) return;
+
+  pendingImageShotsTimer = setTimeout(() => {
+    pendingImageShotsTimer = null;
+    if (activeImageToolCalls > 0) return;
+    const total = pendingImageShotsCount;
+    const unitLabel = pendingImageShotsUnitLabel;
+    const title = pendingImageShotsTitle;
+    const onReady = pendingImageShotsOnReady;
+    pendingImageShotsCount = 0;
+    pendingImageShotsOnReady = null;
+    if (total <= 0) return;
+    const handledByClient = onReady ? onReady(total, unitLabel) === true : false;
+    if (!handledByClient) {
+      notifyWindowsShotsReady(
+        title,
+        `AI finished preparing ${total} inspection ${unitLabel}${total === 1 ? '' : 's'} and is waiting for you.`
+      );
+    }
+  }, pendingImageShotsDelayMs);
+  if (typeof pendingImageShotsTimer.unref === 'function') {
+    pendingImageShotsTimer.unref();
+  }
+}
 
 export function cancelPendingWindowsShotsAlert(): void {
   if (pendingImageShotsTimer !== null) {
@@ -239,30 +275,36 @@ export function cancelPendingWindowsShotsAlert(): void {
   }
 }
 
+export function noteImageMcpToolStart(): void {
+  activeImageToolCalls++;
+  cancelPendingWindowsShotsAlert();
+}
+
+export function noteImageMcpToolEnd(): void {
+  activeImageToolCalls = Math.max(0, activeImageToolCalls - 1);
+  if (activeImageToolCalls === 0 && pendingImageShotsCount > 0) {
+    armImageShotsTimer();
+  }
+}
+
 export function scheduleWindowsShotsReady(
   title: string,
   count: number,
-  unitLabel: 'shot' | 'file' = 'file',
-  delayMs = 6000
+  unitLabel: 'shot' | 'file' = 'shot',
+  delayMs = IMAGE_SHOTS_QUIET_DELAY_MS,
+  onQuietReady?: (total: number, unitLabel: 'shot' | 'file') => boolean | void
 ): void {
   if (count <= 0) return;
   cancelPendingWindowsShotsAlert();
   pendingImageShotsTitle = title;
+  pendingImageShotsUnitLabel = unitLabel;
+  pendingImageShotsDelayMs = delayMs;
   pendingImageShotsCount += count;
-
-  pendingImageShotsTimer = setTimeout(() => {
-    pendingImageShotsTimer = null;
-    const total = pendingImageShotsCount;
-    pendingImageShotsCount = 0;
-    if (total > 0) {
-      notifyWindowsShotsReady(
-        pendingImageShotsTitle,
-        `AI finished preparing ${total} inspection ${unitLabel}${total === 1 ? '' : 's'} and is waiting for you.`
-      );
-    }
-  }, delayMs);
-  if (typeof pendingImageShotsTimer.unref === 'function') {
-    pendingImageShotsTimer.unref();
+  if (onQuietReady) {
+    pendingImageShotsOnReady = onQuietReady;
+  }
+  if (activeImageToolCalls === 0) {
+    armImageShotsTimer();
   }
 }
 

@@ -701,7 +701,12 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
           res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
         }
         const raw = await readRawBody(req, 64 * 1024);
-        let body: { tabIds?: string[]; tabId?: string; queueReady?: boolean } = {};
+        let body: {
+          tabIds?: string[];
+          tabId?: string;
+          queueReady?: boolean;
+          onlyReady?: boolean;
+        } = {};
         if (raw.trim()) {
           try {
             body = JSON.parse(raw) as typeof body;
@@ -715,7 +720,12 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
         } else if (body.queueReady) {
           targetIds = sessionStore
             .listTabs()
-            .filter((t) => t.hasScene && (t.status === 'ready' || t.status === 'in_progress'))
+            .filter((t) =>
+              t.hasScene &&
+              (body.onlyReady
+                ? t.status === 'ready'
+                : t.status === 'ready' || t.status === 'in_progress')
+            )
             .map((t) => t.tabId);
         } else {
           targetIds = [body.tabId || sessionStore.getActiveTabId()];

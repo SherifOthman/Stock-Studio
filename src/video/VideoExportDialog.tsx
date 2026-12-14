@@ -461,7 +461,7 @@ export const VideoExportDialog: React.FC = () => {
                   disabled={exportSubmitting}
                   onClick={() => {
                     setExportDialogMode('monitor');
-                    void enqueueReadyTabs();
+                    void enqueueReadyTabs(false);
                   }}
                 >
                   {exportSubmitting ? (

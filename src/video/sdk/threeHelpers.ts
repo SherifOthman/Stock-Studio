@@ -1,21 +1,28 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import { Line2 } from 'three/examples/jsm/lines/Line2.js';
 import { LineGeometry } from 'three/examples/jsm/lines/LineGeometry.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
+import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
+import { MarchingCubes } from 'three/examples/jsm/objects/MarchingCubes.js';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
+import { BokehPass } from 'three/examples/jsm/postprocessing/BokehPass.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { color as colorHelper, seededRandom, tileableNoise2D } from './mathAndMotion';
+import { clamp, color as colorHelper, easing, lerp, seededRandom, tileableNoise2D } from './mathAndMotion';
+import { PERF_LIMITS } from './perfLimits';
 import type {
   MaterialPresetName,
   ProceduralTextureKind,
   ShaderBackdropPreset,
   StudioRigPreset,
   VideoBloomConfig,
+  VideoDofConfig,
   VideoGradeConfig,
   VideoPostProcessingConfig,
   VideoSdkBackgroundMode,
@@ -202,7 +209,100 @@ const STUDIO_RIG_SPECS: Record<
       { color: 0x94a3b8, intensity: 1.1, pos: [6, 3, -5] },
     ],
   },
+  'architectural-softbox': {
+    bg: 0x1b1d22,
+    panels: [
+      { color: 0xfffbf5, intensity: 3.3, pos: [-6, 8.5, 4], scale: [14, 5, 1], rot: [Math.PI * 0.36, 0.4, 0] },
+      { color: 0xdce6f2, intensity: 1.9, pos: [9, 3.5, 2], scale: [10, 7, 1], rot: [0.1, -Math.PI * 0.46, 0] },
+      { color: 0x4b5563, intensity: 0.9, pos: [0, -7, 0], scale: [18, 18, 1], rot: [-Math.PI * 0.5, 0, 0] },
+    ],
+    lights: [
+      { color: 0xfff8ee, intensity: 2.0, pos: [-5, 9, 5] },
+      { color: 0xdbeafe, intensity: 0.9, pos: [7, 4, -3] },
+    ],
+  },
+  'warm-daylight': {
+    bg: 0xdbe7f4,
+    panels: [
+      { color: 0xfff0d4, intensity: 3.2, pos: [-7, 8, 6], scale: [10, 8, 1], rot: [0.45, 0.55, 0] },
+      { color: 0xbcd8f8, intensity: 2.3, pos: [7, 6, -4], scale: [14, 9, 1], rot: [0.3, -0.7, 0] },
+      { color: 0xe6dccb, intensity: 1.3, pos: [0, -7, 2], scale: [16, 12, 1], rot: [-Math.PI * 0.45, 0, 0] },
+    ],
+    lights: [
+      { color: 0xffe6bd, intensity: 2.15, pos: [-6, 9, 6] },
+      { color: 0xbfdbfe, intensity: 0.95, pos: [6, 5, -5] },
+    ],
+  },
+  'editorial-rim': {
+    bg: 0x090b10,
+    panels: [
+      { color: 0xfff4e0, intensity: 3.8, pos: [-7.5, 5, -7], scale: [6, 10, 1], rot: [0.1, 2.3, 0] },
+      { color: 0xbce3ff, intensity: 3.2, pos: [7.5, 4, -7], scale: [6, 10, 1], rot: [0.1, -2.3, 0] },
+      { color: 0x94a3b8, intensity: 1.2, pos: [0, 8, 5], scale: [10, 3, 1], rot: [Math.PI * 0.35, 0, 0] },
+    ],
+    lights: [
+      { color: 0xfff3de, intensity: 1.65, pos: [-6, 6, -6] },
+      { color: 0x93c5fd, intensity: 1.45, pos: [6, 4, -6] },
+      { color: 0xe2e8f0, intensity: 0.85, pos: [0, 4, 7] },
+    ],
+  },
+  'satin-darkroom': {
+    bg: 0x05060a,
+    panels: [
+      { color: 0xe2e8f0, intensity: 2.6, pos: [0, 9.5, 1], scale: [16, 2.2, 1], rot: [Math.PI * 0.48, 0, 0] },
+      { color: 0xfde68a, intensity: 1.6, pos: [-9, 2.5, 3], scale: [5, 8, 1], rot: [0, Math.PI * 0.4, 0] },
+      { color: 0x334155, intensity: 0.8, pos: [9, 2, -2], scale: [6, 8, 1], rot: [0, -Math.PI * 0.45, 0] },
+    ],
+    lights: [
+      { color: 0xf8fafc, intensity: 1.65, pos: [-3, 8, 4] },
+      { color: 0xfef3c7, intensity: 0.85, pos: [-6, 2, 5] },
+    ],
+  },
+  'white-cyclorama': {
+    bg: 0xf2f4f7,
+    panels: [
+      { color: 0xffffff, intensity: 2.9, pos: [0, 9.5, 3], scale: [18, 10, 1], rot: [Math.PI * 0.44, 0, 0] },
+      { color: 0xf8fafc, intensity: 2.1, pos: [-9.5, 4, 2], scale: [10, 9, 1], rot: [0, Math.PI * 0.46, 0] },
+      { color: 0xf1f5f9, intensity: 2.1, pos: [9.5, 4, 2], scale: [10, 9, 1], rot: [0, -Math.PI * 0.46, 0] },
+    ],
+    lights: [
+      { color: 0xffffff, intensity: 1.75, pos: [-4, 9, 6] },
+      { color: 0xf1f5f9, intensity: 0.95, pos: [6, 5, 4] },
+    ],
+  },
 };
+
+let rectAreaLibReady = false;
+function ensureRectAreaLightsInit(): void {
+  if (!rectAreaLibReady) {
+    RectAreaLightUniformsLib.init();
+    rectAreaLibReady = true;
+  }
+}
+
+/** Alias + enhanced studio environment builder supporting architectural RectAreaLight softboxes. */
+export function createStudioEnvironment(
+  renderer: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  preset: StudioRigPreset = 'architectural-softbox',
+  tracker?: ThreeResourceTracker,
+  opts: { addSoftboxLights?: boolean } = {}
+): { envRT: THREE.WebGLRenderTarget; lights: THREE.Light[] } {
+  const rig = buildStudioLightingRig(renderer, scene, preset, tracker);
+  const lights: THREE.Light[] = [...rig.lights];
+  if (opts.addSoftboxLights) {
+    ensureRectAreaLightsInit();
+    const keySoft = new THREE.RectAreaLight(0xfffaf2, 3.2, 6, 3.5);
+    keySoft.position.set(-4.5, 5.2, 4.5);
+    keySoft.lookAt(0, 0, 0);
+    const rimSoft = new THREE.RectAreaLight(0xdbeafe, 2.2, 5, 3);
+    rimSoft.position.set(5.0, 3.5, -4.5);
+    rimSoft.lookAt(0, 0, 0);
+    scene.add(keySoft, rimSoft);
+    lights.push(keySoft, rimSoft);
+  }
+  return { envRT: rig.envRT, lights };
+}
 
 /** Build a calibrated procedural PMREM studio environment + matching 3-point lighting rig. */
 export function buildStudioLightingRig(
@@ -457,6 +557,59 @@ export const cameraRig = {
       camera.rotation.z += Math.sin(phase) * opts.rollAmp;
     }
   },
+
+  /** Deterministic periodic handheld micro-shake for organic live-camera feel (seamless loop safe). */
+  handheld(
+    camera: THREE.PerspectiveCamera,
+    phase: number,
+    opts: {
+      basePos?: [number, number, number];
+      lookAt?: [number, number, number];
+      amplitude?: number;
+      rollAmp?: number;
+    } = {}
+  ): void {
+    const base = opts.basePos ?? [0, 0.4, 8.5];
+    const target = opts.lookAt ?? [0, 0, 0];
+    const amp = opts.amplitude ?? 0.14;
+    const dx = Math.sin(phase) * amp + Math.sin(phase * 3 + 0.8) * amp * 0.28;
+    const dy = Math.cos(phase * 2 + 0.4) * amp * 0.7 + Math.sin(phase * 4) * amp * 0.18;
+    const dz = Math.sin(phase + 1.4) * amp * 0.45;
+    camera.position.set(base[0] + dx, base[1] + dy, base[2] + dz);
+    camera.lookAt(target[0], target[1], target[2]);
+    camera.rotation.z += Math.sin(phase * 2 + 0.6) * (opts.rollAmp ?? 0.012);
+  },
+
+  /** Smooth editorial macro dolly push-in/pull-out along a sightline (`t ∈ [0, 1]`). */
+  macroDolly(
+    camera: THREE.PerspectiveCamera,
+    t: number,
+    opts: {
+      from?: [number, number, number];
+      to?: [number, number, number];
+      lookAt?: [number, number, number];
+      ease?: (u: number) => number;
+    } = {}
+  ): void {
+    const from = opts.from ?? [0.6, 0.4, 7.6];
+    const to = opts.to ?? [-0.4, 0.15, 5.2];
+    const target = opts.lookAt ?? [0, 0, 0];
+    const u = (opts.ease ?? easing.easeInOutSine)(t);
+    camera.position.set(
+      lerp(from[0], to[0], u),
+      lerp(from[1], to[1], u),
+      lerp(from[2], to[2], u)
+    );
+    camera.lookAt(target[0], target[1], target[2]);
+  },
+
+  /** Computes exact world-space focus distance from camera to target for `BokehPass` rack focus. */
+  rackFocus(camera: THREE.PerspectiveCamera, target: [number, number, number] | THREE.Vector3): number {
+    const tx = Array.isArray(target) ? target[0] : target.x;
+    const ty = Array.isArray(target) ? target[1] : target.y;
+    const tz = Array.isArray(target) ? target[2] : target.z;
+    return Math.hypot(camera.position.x - tx, camera.position.y - ty, camera.position.z - tz);
+  },
 };
 
 const CINEMATIC_GRADE_SHADER = {
@@ -467,6 +620,8 @@ const CINEMATIC_GRADE_SHADER = {
     uVignetteStrength: { value: 0.28 },
     uExposure: { value: 1.0 },
     uContrast: { value: 1.06 },
+    uHalation: { value: 0.0 },
+    uFilmGrain: { value: 0.0 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -482,6 +637,8 @@ const CINEMATIC_GRADE_SHADER = {
     uniform float uVignetteStrength;
     uniform float uExposure;
     uniform float uContrast;
+    uniform float uHalation;
+    uniform float uFilmGrain;
     varying vec2 vUv;
 
     vec3 acesFilm(vec3 x) {
@@ -509,6 +666,21 @@ const CINEMATIC_GRADE_SHADER = {
       float b = texture2D(tDiffuse, clamp(vUv - offset, 0.0, 1.0)).b;
 
       vec3 col = vec3(r, g, b) * uExposure;
+
+      // Subtle analog film halation around bright speculars
+      if (uHalation > 0.001) {
+        vec2 texel = (1.0 / max(uResolution, vec2(1.0))) * 3.5;
+        vec3 haloSample =
+          texture2D(tDiffuse, clamp(vUv + vec2(texel.x, 0.0), 0.0, 1.0)).rgb +
+          texture2D(tDiffuse, clamp(vUv - vec2(texel.x, 0.0), 0.0, 1.0)).rgb +
+          texture2D(tDiffuse, clamp(vUv + vec2(0.0, texel.y), 0.0, 1.0)).rgb +
+          texture2D(tDiffuse, clamp(vUv - vec2(0.0, texel.y), 0.0, 1.0)).rgb;
+        haloSample *= 0.25 * uExposure;
+        float haloLuma = dot(haloSample, vec3(0.2126, 0.7152, 0.0722));
+        float haloMask = smoothstep(0.78, 1.45, haloLuma);
+        col += vec3(1.0, 0.34, 0.14) * haloMask * uHalation;
+      }
+
       col = acesFilm(col);
       col = pow(col, vec3(1.0 / 2.2));
       col = clamp((col - 0.5) * uContrast + 0.5, 0.0, 1.0);
@@ -516,9 +688,11 @@ const CINEMATIC_GRADE_SHADER = {
       float vig = 1.0 - smoothstep(0.34, 1.05, dist) * uVignetteStrength;
       col *= vig;
 
-      // Subtle Interleaved Gradient Noise dithering prevents 8-bit sky banding
-      float ign = (interleavedGradientNoise(vUv * uResolution) - 0.5) / 255.0;
-      col = clamp(col + ign, 0.0, 1.0);
+      // Deterministic fine film grain + Interleaved Gradient Noise dithering
+      float ignSample = interleavedGradientNoise(vUv * uResolution) - 0.5;
+      float grain = uFilmGrain > 0.0001 ? ignSample * uFilmGrain : 0.0;
+      float ign = ignSample / 255.0;
+      col = clamp(col + ign + grain, 0.0, 1.0);
 
       gl_FragColor = vec4(col, 1.0);
     }
@@ -528,13 +702,14 @@ const CINEMATIC_GRADE_SHADER = {
 export interface StudioPostPipeline {
   render: () => void;
   setSize: (width: number, height: number) => void;
+  setFocus?: (focusDistance: number) => void;
   dispose: () => void;
 }
 
 /**
  * Alpha-safe & Greenscreen-safe 3D Post-Processing Pipeline:
- * - studio / black: HDR RenderTarget -> RenderPass -> UnrealBloomPass -> ACES + IGN GradePass.
- * - greenscreen: Direct ACES tone-mapped render onto exact #00FF00 background (ZERO bloom bleed!).
+ * - studio / black: HDR RenderTarget -> RenderPass -> UnrealBloomPass -> optional BokehPass (BEFORE Color Grading) -> ACES + Halation/Grain/IGN GradePass.
+ * - greenscreen: Direct ACES tone-mapped render onto exact #00FF00 background (ZERO bloom/DOF bleed!).
  * - transparent: Direct ACES tone-mapped render with clearAlpha = 0 (strictly preserves alpha === 0 background!).
  */
 export function createStudioPostPipeline(params: {
@@ -545,11 +720,12 @@ export function createStudioPostPipeline(params: {
   height: number;
   backgroundMode: VideoSdkBackgroundMode;
   bloom?: VideoBloomConfig;
+  dof?: VideoDofConfig;
   grade?: VideoGradeConfig;
   postProcessing?: VideoPostProcessingConfig;
   backdrop?: THREE.Object3D | null;
 }): StudioPostPipeline {
-  const { renderer, scene, camera, width, height, backgroundMode, bloom, grade, postProcessing, backdrop } = params;
+  const { renderer, scene, camera, width, height, backgroundMode, bloom, dof, grade, postProcessing, backdrop } = params;
 
   if (backdrop) {
     backdrop.visible = backgroundMode === 'studio';
@@ -573,7 +749,15 @@ export function createStudioPostPipeline(params: {
         : { ...bloom, ...postProcessing.bloom }
       : bloom;
 
+  const effectiveDof: VideoDofConfig | false | undefined =
+    postProcessing && typeof postProcessing === 'object' && postProcessing.dof !== undefined
+      ? postProcessing.dof === false
+        ? false
+        : { ...dof, ...postProcessing.dof }
+      : dof;
+
   // Strict Alpha-Safe (transparent), Chroma-Safe (greenscreen), OR explicit postProcessing: false direct path
+  // BokehPass & Bloom are automatically bypassed in transparent & greenscreen modes to preserve exact alpha/chroma edges.
   if (backgroundMode === 'transparent' || backgroundMode === 'greenscreen' || ppDisabled) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure =
@@ -584,7 +768,6 @@ export function createStudioPostPipeline(params: {
       scene.background = null;
       renderer.setClearColor(0x000000, 0);
     } else if (backgroundMode === 'greenscreen') {
-      // Exact sRGB #00FF00 chroma key background rendered cleanly without tone-mapping distortion
       scene.background = null;
       renderer.setClearColor(0x00ff00, 1);
     } else if (backgroundMode === 'black') {
@@ -610,7 +793,7 @@ export function createStudioPostPipeline(params: {
     };
   }
 
-  // Full HDR Bloom + ACES + IGN Dithering pipeline for 'studio' and 'black'
+  // Full HDR Bloom + optional BokehPass (before grading) + ACES/Halation/Grain GradePass for 'studio' and 'black'
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   if (backgroundMode === 'black') {
@@ -646,6 +829,17 @@ export function createStudioPostPipeline(params: {
     composer.addPass(bloomPass);
   }
 
+  // BokehPass (Optical Macro DOF) runs strictly BEFORE Color Grading / ACES output pass
+  let bokehPass: BokehPass | null = null;
+  if (effectiveDof && typeof effectiveDof === 'object' && effectiveDof.enabled !== false) {
+    bokehPass = new BokehPass(scene, camera, {
+      focus: effectiveDof.focus ?? 10.0,
+      aperture: effectiveDof.aperture ?? 0.00025,
+      maxblur: effectiveDof.maxblur ?? 0.008,
+    });
+    composer.addPass(bokehPass);
+  }
+
   let gradePass: ShaderPass | null = null;
   if (effectiveGrade !== false) {
     const cfgGrade = typeof effectiveGrade === 'object' ? effectiveGrade : {};
@@ -657,6 +851,10 @@ export function createStudioPostPipeline(params: {
       backgroundMode === 'black' ? 0 : (cfgGrade.vignetteStrength ?? 0.28);
     gradePass.uniforms.uExposure.value = cfgGrade.exposure ?? 1.0;
     gradePass.uniforms.uContrast.value = cfgGrade.contrast ?? 1.06;
+    gradePass.uniforms.uHalation.value =
+      backgroundMode === 'black' ? 0 : clamp(cfgGrade.halation ?? 0, 0, 0.35);
+    gradePass.uniforms.uFilmGrain.value =
+      backgroundMode === 'black' ? 0 : clamp(cfgGrade.filmGrain ?? 0, 0, 0.12);
     composer.addPass(gradePass);
   }
 
@@ -664,10 +862,17 @@ export function createStudioPostPipeline(params: {
     render() {
       composer.render();
     },
+    setFocus(focusDistance: number) {
+      const uniforms = bokehPass?.uniforms as Record<string, THREE.IUniform<number>> | undefined;
+      if (uniforms?.focus) {
+        uniforms.focus.value = Math.max(0.1, focusDistance);
+      }
+    },
     setSize(w: number, h: number) {
       renderer.setSize(w, h, false);
       composer.setSize(w, h);
       bloomPass?.setSize(w, h);
+      bokehPass?.setSize(w, h);
       if (gradePass) {
         gradePass.uniforms.uResolution.value.set(w, h);
       }
@@ -677,6 +882,7 @@ export function createStudioPostPipeline(params: {
     dispose() {
       try {
         bloomPass?.dispose();
+        bokehPass?.dispose();
         composer.dispose();
         rt.dispose();
       } catch {
@@ -1258,6 +1464,169 @@ export function createGradientBackdrop(
   return mesh;
 }
 
+/**
+ * Sculptural metaball & fluid-organic MarchingCubes field wrapper with resolution clamped
+ * safely via `PERF_LIMITS` (`DEFAULT_MC_RES = 48`, `MAX_MC_RES = 64`).
+ */
+export function createMarchingCubesField(
+  opts: {
+    resolution?: number;
+    material?: THREE.Material;
+    scale?: number;
+    isolation?: number;
+    enableUvs?: boolean;
+    enableColors?: boolean;
+  } = {},
+  tracker?: ThreeResourceTracker
+): {
+  field: MarchingCubes;
+  updateBlobs: (blobs: Array<{ x: number; y: number; z: number; strength: number; subtract?: number }>) => void;
+} {
+  const res = clamp(Math.round(opts.resolution ?? PERF_LIMITS.DEFAULT_MC_RES), 20, PERF_LIMITS.MAX_MC_RES);
+  const mat =
+    opts.material ??
+    new THREE.MeshPhysicalMaterial({
+      color: 0xdbeafe,
+      roughness: 0.14,
+      metalness: 0.22,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.08,
+    });
+  if (!opts.material && tracker) tracker.track(mat);
+
+  const field = new MarchingCubes(res, mat, opts.enableUvs ?? false, opts.enableColors ?? false, 60_000);
+  field.isolation = opts.isolation ?? 80;
+  field.scale.setScalar(opts.scale ?? 2.8);
+  if (tracker) {
+    tracker.track(field);
+    tracker.addDisposer(() => field.geometry?.dispose());
+  }
+
+  return {
+    field,
+    updateBlobs(blobs) {
+      field.reset();
+      for (const b of blobs) {
+        field.addBall(b.x, b.y, b.z, b.strength, b.subtract ?? 12);
+      }
+      field.update();
+    },
+  };
+}
+
+/**
+ * Converts inline procedural SVG markup (paths/polygons — zero `<text>`) into beveled 3D extruded meshes.
+ */
+export function extrudeSvgPaths(
+  svgMarkup: string,
+  opts: {
+    depth?: number;
+    bevelEnabled?: boolean;
+    bevelThickness?: number;
+    bevelSize?: number;
+    scale?: number;
+    center?: boolean;
+    curveSegments?: number;
+    material?: THREE.Material;
+  } = {},
+  tracker?: ThreeResourceTracker
+): THREE.Group {
+  const loader = new SVGLoader();
+  const parsed = loader.parse(svgMarkup);
+  const group = new THREE.Group();
+  const depth = opts.depth ?? 8;
+  const bevelEnabled = opts.bevelEnabled ?? true;
+  const bevelThickness = opts.bevelThickness ?? 1.2;
+  const bevelSize = opts.bevelSize ?? 0.9;
+  const curveSegments = opts.curveSegments ?? 12;
+
+  for (const path of parsed.paths) {
+    const shapes = SVGLoader.createShapes(path);
+    const fillCol = path.color ?? new THREE.Color(0xe2e8f0);
+    const mat =
+      opts.material ??
+      new THREE.MeshPhysicalMaterial({
+        color: fillCol,
+        roughness: 0.28,
+        metalness: 0.22,
+        clearcoat: 0.35,
+        side: THREE.DoubleSide,
+      });
+    if (!opts.material && tracker) tracker.track(mat);
+
+    for (const shape of shapes) {
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth,
+        bevelEnabled,
+        bevelThickness,
+        bevelSize,
+        bevelSegments: 2,
+        curveSegments,
+      });
+      if (tracker) tracker.track(geo);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    }
+  }
+
+  // Flip Y from SVG screen coordinates to Three.js Y-up
+  group.scale.set(opts.scale ?? 0.02, -(opts.scale ?? 0.02), opts.scale ?? 0.02);
+  if (opts.center !== false && group.children.length > 0) {
+    group.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(group);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+    group.position.sub(center);
+  }
+
+  return tracker ? tracker.track(group) : group;
+}
+
+/**
+ * Creates a planar mirror `Reflector` floor/panel with resolution strictly clamped to
+ * `PERF_LIMITS.MAX_REFLECTOR_RES` (1024) and its internal WebGLRenderTarget tracked in `tracker`
+ * to prevent WebGL OOM during 6K–10K exports.
+ */
+export function createReflectiveFloor(
+  opts: {
+    width?: number;
+    height?: number;
+    resolution?: number;
+    color?: THREE.ColorRepresentation;
+    clipBias?: number;
+    y?: number;
+  } = {},
+  tracker?: ThreeResourceTracker
+): Reflector {
+  const res = clamp(Math.round(opts.resolution ?? 512), 128, PERF_LIMITS.MAX_REFLECTOR_RES);
+  const geo = new THREE.PlaneGeometry(opts.width ?? 16, opts.height ?? 16);
+  const reflector = new Reflector(geo, {
+    clipBias: opts.clipBias ?? 0.003,
+    textureWidth: res,
+    textureHeight: res,
+    color: opts.color ?? 0x4b5563,
+  });
+  reflector.rotation.x = -Math.PI / 2;
+  reflector.position.y = opts.y ?? 0;
+
+  if (tracker) {
+    tracker.track(geo);
+    tracker.track(reflector);
+    const rt = reflector.getRenderTarget?.();
+    if (rt) tracker.track(rt);
+    tracker.addDisposer(() => {
+      try {
+        reflector.dispose?.();
+      } catch {
+        // ignore
+      }
+    });
+  }
+  return reflector;
+}
+
 export const threeHelpers = {
   THREE,
   RoundedBoxGeometry,
@@ -1266,8 +1635,14 @@ export const threeHelpers = {
   Line2,
   LineMaterial,
   LineGeometry,
+  MarchingCubes,
+  SVGLoader,
+  Reflector,
+  BokehPass,
+  RectAreaLightUniformsLib,
   ThreeResourceTracker,
   buildStudioLightingRig,
+  createStudioEnvironment,
   createBrushedMetalTexture,
   createMaterialPreset,
   createParticleField,
@@ -1275,6 +1650,9 @@ export const threeHelpers = {
   createGradientBackdrop,
   createTubeRibbon,
   createShaderBackdrop,
+  createMarchingCubesField,
+  extrudeSvgPaths,
+  createReflectiveFloor,
   cameraRig,
   createStudioPostPipeline,
 };

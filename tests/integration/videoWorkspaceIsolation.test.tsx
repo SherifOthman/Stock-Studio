@@ -47,15 +47,19 @@ test('Workspace Isolation: defaults to SVG Studio, keeps Gallery strictly SVG-on
   const { container, unmount } = mountApp();
 
   try {
-    // 1. Default workspace is SVG Studio with SVG Gallery button present and Video workspace absent
+    // 1. Default workspace is SVG Studio with SVG Catalog + Import SVG buttons present and Video workspace absent
     assert.equal(useWorkspaceStore.getState().activeWorkspace, 'svg');
     assert.equal(container.querySelector('[data-testid="video-studio-workspace"]'), null);
     const svgHeaderButtons = Array.from(container.querySelectorAll('button')).map((b) =>
       (b.textContent || '').trim()
     );
     assert.ok(
-      svgHeaderButtons.some((t) => t.includes('Gallery')),
-      'SVG Studio must retain the Project Gallery button'
+      svgHeaderButtons.some((t) => t.includes('Catalog')),
+      'SVG Studio must render the unified Catalog button'
+    );
+    assert.ok(
+      svgHeaderButtons.some((t) => t.includes('Import SVG')),
+      'SVG Studio must render the Import SVG button'
     );
 
     // 2. Click "Video Studio" tab in WorkspaceModeSwitch
@@ -73,7 +77,7 @@ test('Workspace Isolation: defaults to SVG Studio, keeps Gallery strictly SVG-on
       'Video Studio workspace must mount when activeWorkspace === "video"'
     );
 
-    // 3. Verify ZERO Gallery button or SVG Export/EPS-10 modal triggers exist in Video Studio
+    // 3. Verify ZERO SVG Import / SVG Gallery / EPS-10 modal triggers exist in Video Studio
     const videoText = container.textContent || '';
     assert.ok(
       !videoText.includes('Project Gallery') && !videoText.includes('Backup Workspace'),
@@ -83,8 +87,8 @@ test('Workspace Isolation: defaults to SVG Studio, keeps Gallery strictly SVG-on
       (b.textContent || '').trim()
     );
     assert.ok(
-      !videoButtons.some((t) => t.startsWith('Gallery')),
-      'Video Studio header must NOT include a Gallery button'
+      !videoButtons.some((t) => t.startsWith('Gallery') || t.includes('Import SVG')),
+      'Video Studio header must NOT include SVG Gallery or Import SVG buttons'
     );
 
     // 4. Register a mock WebGL runtime disposer + draft scene + playing=true, then switch back to SVG Studio

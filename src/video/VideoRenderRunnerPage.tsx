@@ -253,6 +253,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
           height: cfg.height,
           backgroundMode: cfg.backgroundMode,
           bloom: instance.bloom,
+          dof: instance.dof,
           grade: instance.grade,
           postProcessing: instance.postProcessing,
           backdrop: instance.backdrop,

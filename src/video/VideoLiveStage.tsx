@@ -34,7 +34,17 @@ interface ActiveRuntime {
   dispose: () => void;
 }
 
-export const VideoLiveStage: React.FC = () => {
+export type VideoTransparentBackdrop = 'dark' | 'light' | 'sample';
+
+export interface VideoLiveStageProps {
+  transparentBackdrop?: VideoTransparentBackdrop;
+  screenTest?: boolean;
+}
+
+export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
+  transparentBackdrop = 'dark',
+  screenTest = false,
+}) => {
   const scene = useVideoStudioStore((s) => s.scene);
   const settings = useVideoStudioStore((s) => s.settings);
   const artifacts = useVideoStudioStore((s) => s.artifacts);
@@ -251,6 +261,7 @@ export const VideoLiveStage: React.FC = () => {
           height: previewHeight,
           backgroundMode: settings.backgroundMode,
           bloom: instance.bloom,
+          dof: instance.dof,
           grade: instance.grade,
           postProcessing: instance.postProcessing,
           backdrop: instance.backdrop,
@@ -433,28 +444,41 @@ export const VideoLiveStage: React.FC = () => {
     );
   }
 
+  const isScreenTestActive =
+    settings.backgroundMode === 'black' && screenTest && viewMode === 'live';
+
+  const artboardBackdropClass =
+    viewMode !== 'live'
+      ? 'bg-[#04060A]'
+      : settings.backgroundMode === 'transparent'
+        ? transparentBackdrop === 'light'
+          ? 'studio-checkerboard-light'
+          : transparentBackdrop === 'sample'
+            ? 'studio-sample-backdrop'
+            : 'studio-checkerboard'
+        : isScreenTestActive
+          ? 'studio-sample-backdrop'
+          : settings.backgroundMode === 'black'
+            ? 'bg-black'
+            : 'bg-[#04060A]';
+
   return (
-    <div
-      className="absolute inset-0 overflow-hidden"
-      style={
-        settings.backgroundMode === 'transparent' && viewMode === 'live'
-          ? {
-              backgroundImage:
-                'linear-gradient(45deg, #161C29 25%, transparent 25%), linear-gradient(-45deg, #161C29 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #161C29 75%), linear-gradient(-45deg, transparent 75%, #161C29 75%)',
-              backgroundSize: '20px 20px',
-              backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px',
-              backgroundColor: '#0E121B',
-            }
-          : { backgroundColor: '#04060A' }
-      }
-    >
+    <div className="absolute inset-0 overflow-hidden isolate">
+      {/* Artboard-scoped preview backdrop layer */}
+      <div
+        aria-hidden="true"
+        className={`absolute inset-0 pointer-events-none ${artboardBackdropClass}`}
+      />
+
       {/* Live Canvas Stage (mounts a fresh <canvas> per runtime, click anywhere to Play/Pause) */}
       {viewMode === 'live' && (
         <div
           ref={stageHostRef}
           onClick={handleStageClickToggle}
           title="Click stage to Play / Pause (Space)"
-          className="w-full h-full cursor-pointer"
+          className={`relative z-[1] w-full h-full cursor-pointer ${
+            isScreenTestActive ? 'mix-blend-screen' : ''
+          }`}
         />
       )}
 

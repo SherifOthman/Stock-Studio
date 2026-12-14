@@ -14,6 +14,7 @@ type HealthListener = (health: ImageBridgeHealthStatus) => void;
 type StateSyncListener = (snapshot: ImageSessionSnapshot) => void;
 type McpActivityListener = (entry: ImageMcpActivityEntry) => void;
 type ShotsReadyListener = (banner: ImageInspectionBanner) => void;
+type ShotsAlertReadyListener = (payload: { count: number; unitLabel: 'shot' | 'file' }) => void;
 
 const DEFAULT_HEALTH: ImageBridgeHealthStatus = {
   wsConnected: false,
@@ -28,7 +29,8 @@ interface IncomingBridgeMessage {
     | 'image_bridge_status'
     | 'image_state_sync'
     | 'image_mcp_activity'
-    | 'image_shots_ready';
+    | 'image_shots_ready'
+    | 'image_shots_alert_ready';
   wsConnected?: boolean;
   tunnelActive?: boolean;
   tunnelUrl?: string | null;
@@ -36,6 +38,7 @@ interface IncomingBridgeMessage {
   snapshot?: ImageSessionSnapshot;
   event?: ImageMcpActivityEntry;
   count?: number;
+  unitLabel?: 'shot' | 'file';
   artifactsDir?: string;
 }
 
@@ -53,6 +56,7 @@ export class ImageBridgeAdapter {
   private stateSyncListeners = new Set<StateSyncListener>();
   private mcpActivityListeners = new Set<McpActivityListener>();
   private shotsReadyListeners = new Set<ShotsReadyListener>();
+  private shotsAlertReadyListeners = new Set<ShotsAlertReadyListener>();
   private autoRetryEnabled = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retryAttempt = 0;
@@ -105,6 +109,11 @@ export class ImageBridgeAdapter {
   subscribeShotsReady(fn: ShotsReadyListener): () => void {
     this.shotsReadyListeners.add(fn);
     return () => this.shotsReadyListeners.delete(fn);
+  }
+
+  subscribeShotsAlertReady(fn: ShotsAlertReadyListener): () => void {
+    this.shotsAlertReadyListeners.add(fn);
+    return () => this.shotsAlertReadyListeners.delete(fn);
   }
 
   private setStatus(status: ImageBridgeConnectionStatus, detail?: string): void {
@@ -165,6 +174,12 @@ export class ImageBridgeAdapter {
               for (const fn of this.shotsReadyListeners) {
                 fn({ count: msg.count ?? 1, folderPath: msg.artifactsDir || '' });
               }
+            } else if (msg.kind === 'image_shots_alert_ready' && typeof msg.count === 'number' && msg.count > 0) {
+              const payload = {
+                count: msg.count,
+                unitLabel: (msg.unitLabel === 'file' ? 'file' : 'shot') as 'shot' | 'file',
+              };
+              for (const fn of this.shotsAlertReadyListeners) fn(payload);
             }
           } catch { /* ignore */ }
         };
@@ -247,8 +262,8 @@ export class ImageBridgeAdapter {
   startRender(params: { tier: 'draft' | 'final'; tabId?: string; settings?: Partial<ImageSettings>; outputDir?: string }) {
     return this.postJson('/render/start', params);
   }
-  exportAllReady(outputDir?: string) {
-    return this.postJson<{ ok: boolean; queuedCount: number }>('/render/export-all', { outputDir });
+  exportAllReady(outputDir?: string, onlyReady = true) {
+    return this.postJson<{ ok: boolean; queuedCount: number }>('/render/export-all', { outputDir, onlyReady });
   }
   cancelRender(jobId?: string) {
     return this.postJson('/render/cancel', { jobId });

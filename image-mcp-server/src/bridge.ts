@@ -121,6 +121,15 @@ export class ImageStudioWebSocketBridge {
     });
   }
 
+  broadcastShotsAlertReady(count: number, unitLabel: 'shot' | 'file' = 'shot'): void {
+    this.broadcast({
+      kind: 'image_shots_alert_ready',
+      count,
+      unitLabel,
+      timestamp: Date.now(),
+    });
+  }
+
   attach(server: http.Server): void {
     if (this.wss) return;
     this.wss = new WebSocketServer({

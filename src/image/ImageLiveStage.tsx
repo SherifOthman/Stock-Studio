@@ -1,5 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, BookOpen, CheckCircle2, Image as ImageIcon, RefreshCw } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  BookOpen,
+  CheckCircle2,
+  Image as ImageIcon,
+  Images,
+  Maximize2,
+  Minus,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Sparkles,
+} from 'lucide-react';
 import * as THREE from 'three';
 import {
   buildFrameInfo,
@@ -13,6 +25,9 @@ import {
 import { useImageStudioStore } from './useImageStudioStore';
 
 const PREVIEW_MAX = 1280;
+const STAGE_PADDING = 36;
+
+type TransparentBackdropMode = 'dark' | 'light' | 'sample';
 
 interface ActiveImageRuntime {
   engine: '2d-canvas' | '3d-webgl';
@@ -31,33 +46,188 @@ function getPreviewDimensions(width: number, height: number): { w: number; h: nu
   return { w: Math.max(320, Math.round(width * s)), h: Math.max(320, Math.round(height * s)) };
 }
 
+function formatAspectRatioLabel(width: number, height: number): string {
+  if (!width || !height) return '1:1';
+  const ratio = width / height;
+  const known: Array<[number, string]> = [
+    [1, '1:1'],
+    [16 / 9, '16:9'],
+    [9 / 16, '9:16'],
+    [3 / 2, '3:2'],
+    [2 / 3, '2:3'],
+    [4 / 3, '4:3'],
+    [3 / 4, '3:4'],
+    [4 / 5, '4:5'],
+    [5 / 4, '5:4'],
+    [21 / 9, '21:9'],
+    [3, '3:1'],
+    [2, '2:1'],
+    [1 / 2, '1:2'],
+  ];
+  for (const [target, label] of known) {
+    if (Math.abs(ratio - target) / target < 0.015) {
+      return label;
+    }
+  }
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+  const d = gcd(Math.round(width), Math.round(height));
+  return `${Math.round(width / d)}:${Math.round(height / d)}`;
+}
+
 export const ImageLiveStage: React.FC = () => {
   const scene = useImageStudioStore((s) => s.scene);
   const settings = useImageStudioStore((s) => s.settings);
   const artifacts = useImageStudioStore((s) => s.artifacts);
   const viewMode = useImageStudioStore((s) => s.viewMode);
   const setViewMode = useImageStudioStore((s) => s.setViewMode);
-  const showCheckerboard = useImageStudioStore((s) => s.showCheckerboard);
   const runtimeError = useImageStudioStore((s) => s.runtimeError);
   const setRuntimeError = useImageStudioStore((s) => s.setRuntimeError);
   const setCatalogOpen = useImageStudioStore((s) => s.setCatalogOpen);
   const catalogCount = useImageStudioStore((s) => s.catalogCount);
   const saveSceneThumbnail = useImageStudioStore((s) => s.saveSceneThumbnail);
   const registerRuntimeDisposer = useImageStudioStore((s) => s.registerRuntimeDisposer);
+  const updateSettings = useImageStudioStore((s) => s.updateSettings);
+  const startRender = useImageStudioStore((s) => s.startRender);
 
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const stageHostRef = useRef<HTMLDivElement | null>(null);
   const runtimeRef = useRef<ActiveImageRuntime | null>(null);
   const thumbKeyRef = useRef<string | null>(null);
+
+  const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>({ w: 900, h: 560 });
   const [reloadNonce, setReloadNonce] = useState(0);
   const [showSafeArea, setShowSafeArea] = useState(false);
 
+  // Preview-only backdrop states (zero effect on native export)
+  const [transparentBackdrop, setTransparentBackdrop] = useState<TransparentBackdropMode>('dark');
+  const [screenTest, setScreenTest] = useState(false);
+
+  // CSS-transform-only zoom & pan state (never resizes WebGL/Canvas buffer)
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const panStartRef = useRef<{ x: number; y: number; originX: number; originY: number } | null>(null);
+
   const { w: previewW, h: previewH } = getPreviewDimensions(settings.width, settings.height);
+  const aspectLabel = useMemo(
+    () => formatAspectRatioLabel(settings.width, settings.height),
+    [settings.width, settings.height]
+  );
+
+  // Measure available stage viewport so the Artboard always fits cleanly with exact width/height aspect ratio
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setViewportSize({ w: rect.width, h: rect.height });
+      }
+    };
+    update();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => update());
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  const artboardDims = useMemo(() => {
+    const availW = Math.max(160, viewportSize.w - STAGE_PADDING * 2);
+    const availH = Math.max(160, viewportSize.h - STAGE_PADDING * 2);
+    const ratio = Math.max(0.05, settings.width / Math.max(1, settings.height));
+    let w = availW;
+    let h = w / ratio;
+    if (h > availH) {
+      h = availH;
+      w = h * ratio;
+    }
+    return {
+      w: Math.max(80, Math.round(w)),
+      h: Math.max(80, Math.round(h)),
+    };
+  }, [viewportSize.w, viewportSize.h, settings.width, settings.height]);
+
+  const nativeScale = useMemo(() => {
+    if (artboardDims.w <= 0) return 1;
+    return Math.max(0.5, Math.min(4, previewW / artboardDims.w));
+  }, [previewW, artboardDims.w]);
+
+  const resetView = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, []);
+
+  // Reset zoom/pan cleanly when scene, dimensions, or viewMode changes
+  useEffect(() => {
+    resetView();
+  }, [scene?.sceneId, settings.width, settings.height, viewMode, resetView]);
+
+  const clampZoom = useCallback((next: number) => {
+    return Math.max(0.25, Math.min(4, Math.round(next * 100) / 100));
+  }, []);
+
+  const handleZoomIn = () => setZoom((z) => clampZoom(z * 1.25));
+  const handleZoomOut = () =>
+    setZoom((z) => {
+      const next = clampZoom(z / 1.25);
+      if (next <= 1) setPan({ x: 0, y: 0 });
+      return next;
+    });
+
+  const handleZoom100 = () => {
+    setZoom(clampZoom(nativeScale));
+    setPan({ x: 0, y: 0 });
+  };
+
+  const handleWheelZoom = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (!scene) return;
+    if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) > 0) {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+      setZoom((z) => {
+        const next = clampZoom(z * factor);
+        if (next <= 1) setPan({ x: 0, y: 0 });
+        return next;
+      });
+    }
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!scene || zoom <= 1 || e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsPanning(true);
+    panStartRef.current = { x: e.clientX, y: e.clientY, originX: pan.x, originY: pan.y };
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isPanning || !panStartRef.current) return;
+    const dx = e.clientX - panStartRef.current.x;
+    const dy = e.clientY - panStartRef.current.y;
+    setPan({
+      x: panStartRef.current.originX + dx,
+      y: panStartRef.current.originY + dy,
+    });
+  };
+
+  const handlePointerUp = () => {
+    setIsPanning(false);
+    panStartRef.current = null;
+  };
 
   useEffect(() => {
     const disposePrevious = () => {
       const rt = runtimeRef.current;
       if (rt) {
-        try { rt.dispose(); } catch { /* ignore */ }
+        try {
+          rt.dispose();
+        } catch {
+          /* ignore */
+        }
         runtimeRef.current = null;
       }
       registerRuntimeDisposer(null);
@@ -83,8 +253,7 @@ export const ImageLiveStage: React.FC = () => {
     const canvas = document.createElement('canvas');
     canvas.width = previewW;
     canvas.height = previewH;
-    canvas.className = 'w-full h-full object-contain block';
-    canvas.style.aspectRatio = `${settings.width} / ${settings.height}`;
+    canvas.className = 'w-full h-full block';
     host.appendChild(canvas);
 
     const tracker = new ThreeResourceTracker();
@@ -108,7 +277,9 @@ export const ImageLiveStage: React.FC = () => {
         const ctx2d = canvas.getContext('2d', { alpha: true });
         if (!ctx2d) throw new Error('Unable to acquire 2D canvas context.');
         const instance = compiled.factory.createScene({ ...baseCtx, ctx2d }, vmVideo, tracker);
-        if (instance.engine !== '2d-canvas') throw new Error('Scene returned 3d-webgl while configured for 2d-canvas.');
+        if (instance.engine !== '2d-canvas') {
+          throw new Error('Scene returned 3d-webgl while configured for 2d-canvas.');
+        }
         runtimeRef.current = {
           engine: '2d-canvas',
           instance,
@@ -155,6 +326,7 @@ export const ImageLiveStage: React.FC = () => {
           height: previewH,
           backgroundMode: bgMode,
           bloom: instance.bloom,
+          dof: instance.dof,
           grade: instance.grade,
           postProcessing: instance.postProcessing,
           backdrop: instance.backdrop,
@@ -181,7 +353,18 @@ export const ImageLiveStage: React.FC = () => {
     }
 
     return disposePrevious;
-  }, [scene?.sceneId, scene?.updatedAt, scene?.engine, previewW, previewH, settings.backgroundMode, viewMode, reloadNonce, registerRuntimeDisposer, setRuntimeError]);
+  }, [
+    scene?.sceneId,
+    scene?.updatedAt,
+    scene?.engine,
+    previewW,
+    previewH,
+    settings.backgroundMode,
+    viewMode,
+    reloadNonce,
+    registerRuntimeDisposer,
+    setRuntimeError,
+  ]);
 
   // Render active seedPhase immediately
   useEffect(() => {
@@ -231,29 +414,44 @@ export const ImageLiveStage: React.FC = () => {
     } catch (err) {
       setRuntimeError(err instanceof Error ? err.message : String(err));
     }
-  }, [scene, viewMode, settings.seedPhase, settings.backgroundMode, previewW, previewH, saveSceneThumbnail, setRuntimeError]);
+  }, [
+    scene,
+    viewMode,
+    settings.seedPhase,
+    settings.backgroundMode,
+    previewW,
+    previewH,
+    saveSceneThumbnail,
+    setRuntimeError,
+  ]);
 
-  const checkerBgStyle: React.CSSProperties | undefined =
-    settings.backgroundMode === 'transparent' && showCheckerboard
-      ? {
-          backgroundImage:
-            'linear-gradient(45deg, #1E293B 25%, transparent 25%), linear-gradient(-45deg, #1E293B 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #1E293B 75%), linear-gradient(-45deg, transparent 75%, #1E293B 75%)',
-          backgroundSize: '20px 20px',
-          backgroundPosition: '0 0, 0 10px, 10px -10px, -10px 0px',
-          backgroundColor: '#0F172A',
-        }
-      : { backgroundColor: '#05070B' };
+  const isScreenTestActive = settings.backgroundMode === 'black' && screenTest && viewMode === 'live';
+
+  const artboardBackdropClass =
+    settings.backgroundMode === 'transparent'
+      ? transparentBackdrop === 'light'
+        ? 'studio-checkerboard-light'
+        : transparentBackdrop === 'sample'
+          ? 'studio-sample-backdrop'
+          : 'studio-checkerboard'
+      : isScreenTestActive
+        ? 'studio-sample-backdrop'
+        : settings.backgroundMode === 'black'
+          ? 'bg-black'
+          : 'bg-[#05070B]';
+
+  const zoomPercent = Math.round(zoom * 100);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-[#080B10] relative overflow-hidden">
       {/* Compact Top Stage Switch Bar */}
       <div className="h-9 px-3 border-b border-[#181E2C] bg-[#0B0E15] flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-1 bg-[#111622] border border-[#1E273B] rounded-lg p-0.5">
+        <div className="flex items-center gap-0.5 bg-[#07090E] border border-[#1E2536] rounded p-0.5 shrink-0">
           <button
             type="button"
             onClick={() => setViewMode('live')}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
-              viewMode === 'live' ? 'bg-[#0891B2] text-white' : 'text-[#8B97B4] hover:text-white'
+            className={`h-6 px-2.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+              viewMode === 'live' ? 'bg-[#162834] text-[#E0F2FE]' : 'text-[#8B97B4] hover:text-white'
             }`}
           >
             Live Stage
@@ -262,38 +460,57 @@ export const ImageLiveStage: React.FC = () => {
             type="button"
             disabled={!artifacts.previewImageUrl}
             onClick={() => setViewMode('preview')}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-40 ${
-              viewMode === 'preview' ? 'bg-[#0891B2] text-white' : 'text-[#8B97B4] hover:text-white'
+            className={`h-6 px-2.5 rounded text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-40 ${
+              viewMode === 'preview' ? 'bg-[#162834] text-[#E0F2FE]' : 'text-[#8B97B4] hover:text-white'
             }`}
           >
             AI Inspection Shot
           </button>
         </div>
 
-        <div className="flex items-center gap-2 text-[11px] font-mono text-[#94A3B8] min-w-0">
+        <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-[#94A3B8] min-w-0">
           {scene && (
-            <span className="truncate max-w-[260px] text-[#E2E8F0] font-sans font-medium">
+            <span className="truncate max-w-[240px] text-[#E2E8F0] font-sans font-medium">
               {scene.title.replace(/[_]+/g, ' ')}
             </span>
           )}
-          <span className="text-[#334155]">•</span>
-          <span>
-            {settings.width}×{settings.height}
+          <span className="text-[#334155]">·</span>
+          <span className="tabular-nums text-[#CBD5E1]">
+            {settings.width}×{settings.height} · {aspectLabel}
           </span>
-          <span className="text-[#334155]">•</span>
+          <span className="text-[#334155]">·</span>
           <span className="uppercase">{settings.format}</span>
           {settings.backgroundMode === 'transparent' && (
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#083344] text-[#67E8F9] text-[10px]">
               <CheckCircle2 className="w-3 h-3" /> Alpha PNG
             </span>
           )}
+          {isScreenTestActive && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#1E1B4B] border border-[#818CF8]/40 text-[#C7D2FE] text-[10px]">
+              <Sparkles className="w-3 h-3" /> Screen Preview
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            disabled={!scene}
+            onClick={() => void startRender('draft')}
+            title="Capture AI inspection preview shot"
+            className="h-6 px-2 rounded border border-[#1F2636] bg-[#0E121B] hover:border-[#22D3EE]/50 text-[11px] font-medium text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40"
+          >
+            <Images className="w-3 h-3 text-[#22D3EE]" />
+            <span className="hidden md:inline">Capture</span>
+          </button>
           <button
             type="button"
             onClick={() => setShowSafeArea((v) => !v)}
-            className={`ml-1 px-2 py-0.5 rounded text-[10.5px] font-sans border transition-colors cursor-pointer ${
+            aria-pressed={showSafeArea}
+            className={`h-6 px-2 rounded text-[11px] font-medium border transition-colors cursor-pointer ${
               showSafeArea
-                ? 'bg-[#162238] border-[#38BDF8]/70 text-[#7DD3FC]'
-                : 'bg-[#0B0E14] border-[#1F2636] text-[#8B97B4] hover:text-white'
+                ? 'bg-[#112A36] border-[#22D3EE]/60 text-[#67E8F9]'
+                : 'bg-[#0E121B] border-[#1F2636] text-[#8B97B4] hover:text-white'
             }`}
           >
             Safe Guides
@@ -301,10 +518,20 @@ export const ImageLiveStage: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Viewport Canvas Container */}
-      <div className="flex-1 min-h-0 flex items-center justify-center p-4 overflow-hidden">
+      {/* Main Precision Artboard Viewport (Dot-Grid Studio Surface) */}
+      <div
+        ref={viewportRef}
+        onWheel={handleWheelZoom}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        className={`flex-1 min-h-0 flex items-center justify-center overflow-hidden studio-canvas-bg relative select-none ${
+          scene && zoom > 1 ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : ''
+        }`}
+      >
         {!scene ? (
-          <div className="max-w-md text-center flex flex-col items-center gap-3 p-6 rounded-xl bg-[#0E131D] border border-[#1B2335]">
+          <div className="max-w-md text-center flex flex-col items-center gap-3 p-6 rounded-xl bg-[#0E131D]/95 border border-[#1B2335] shadow-xl">
             <div className="w-11 h-11 rounded-xl bg-[#083344]/60 border border-[#06B6D4]/30 flex items-center justify-center">
               <ImageIcon className="w-5 h-5 text-[#22D3EE]" />
             </div>
@@ -321,51 +548,223 @@ export const ImageLiveStage: React.FC = () => {
               Browse Catalog ({catalogCount})
             </button>
           </div>
-        ) : viewMode === 'preview' && artifacts.previewImageUrl ? (
-          <div className="max-w-full max-h-full rounded-lg overflow-hidden border border-[#1E293B] shadow-2xl">
-            <img
-              src={artifacts.previewImageUrl}
-              alt={scene.title}
-              className="max-w-full max-h-[calc(100vh-190px)] object-contain block"
-            />
-          </div>
         ) : (
+          /* CSS-transform zoom/pan wrapper: never alters canvas or WebGL buffer size */
           <div
-            className="relative max-w-full max-h-full rounded-lg overflow-hidden border border-[#1E293B] shadow-2xl flex items-center justify-center"
             style={{
-              aspectRatio: `${settings.width} / ${settings.height}`,
-              width: settings.width >= settings.height ? 'min(100%, 1060px)' : 'auto',
-              height: settings.height > settings.width ? 'calc(100% - 8px)' : 'auto',
-              ...checkerBgStyle,
+              transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+              transformOrigin: 'center center',
             }}
+            className="will-change-transform flex items-center justify-center"
           >
-            <div ref={stageHostRef} className="w-full h-full flex items-center justify-center" />
-            {showSafeArea && (
-              <div className="pointer-events-none absolute inset-0 z-10">
-                <div className="absolute inset-[5%] border border-dashed border-[#38BDF8]/45 rounded-xs" />
-                <div className="absolute left-1/3 top-0 bottom-0 w-px bg-white/15" />
-                <div className="absolute left-2/3 top-0 bottom-0 w-px bg-white/15" />
-                <div className="absolute top-1/3 left-0 right-0 h-px bg-white/15" />
-                <div className="absolute top-2/3 left-0 right-0 h-px bg-white/15" />
-              </div>
-            )}
-            {runtimeError && (
-              <div className="absolute inset-x-3 bottom-3 bg-[#450A0A]/90 border border-[#991B1B] rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-[#FECACA]">
-                <div className="flex items-center gap-2 min-w-0">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-[#F87171]" />
-                  <span className="truncate">{runtimeError}</span>
+            {/* Isolated Artboard matching exact width/height preset ratio */}
+            <div
+              data-testid="image-artboard-frame"
+              style={{
+                width: `${artboardDims.w}px`,
+                height: `${artboardDims.h}px`,
+                aspectRatio: `${settings.width} / ${settings.height}`,
+                border: '1px solid rgba(255, 255, 255, 0.18)',
+              }}
+              className="isolate relative rounded-[4px] overflow-hidden shadow-[0_18px_52px_rgba(0,0,0,0.68)] shrink-0"
+            >
+              {/* Artboard-scoped preview backdrop layer (checkerboard / sample / black) */}
+              <div
+                aria-hidden="true"
+                className={`absolute inset-0 pointer-events-none ${artboardBackdropClass}`}
+              />
+
+              {viewMode === 'preview' && artifacts.previewImageUrl ? (
+                <img
+                  src={artifacts.previewImageUrl}
+                  alt={scene.title}
+                  draggable={false}
+                  className="relative z-[1] w-full h-full object-contain block"
+                />
+              ) : (
+                <div
+                  ref={stageHostRef}
+                  className={`relative z-[1] w-full h-full flex items-center justify-center ${
+                    isScreenTestActive ? 'mix-blend-screen' : ''
+                  }`}
+                />
+              )}
+
+              {showSafeArea && (
+                <div className="pointer-events-none absolute inset-0 z-10">
+                  <div className="absolute inset-[5%] border border-dashed border-[#38BDF8]/50" />
+                  <div className="absolute left-1/3 top-0 bottom-0 w-px bg-white/15" />
+                  <div className="absolute left-2/3 top-0 bottom-0 w-px bg-white/15" />
+                  <div className="absolute top-1/3 left-0 right-0 h-px bg-white/15" />
+                  <div className="absolute top-2/3 left-0 right-0 h-px bg-white/15" />
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setReloadNonce((n) => n + 1)}
-                  className="px-2 py-0.5 rounded bg-[#7F1D1D] hover:bg-[#991B1B] text-white shrink-0 inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <RefreshCw className="w-3 h-3" /> Retry
-                </button>
-              </div>
-            )}
+              )}
+
+              {runtimeError && viewMode === 'live' && (
+                <div className="absolute inset-x-3 bottom-3 z-20 bg-[#450A0A]/92 border border-[#991B1B] rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-[11px] text-[#FECACA]">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <AlertTriangle className="w-4 h-4 shrink-0 text-[#F87171]" />
+                    <span className="truncate">{runtimeError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReloadNonce((n) => n + 1)}
+                    className="px-2 py-0.5 rounded bg-[#7F1D1D] hover:bg-[#991B1B] text-white shrink-0 inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <RefreshCw className="w-3 h-3" /> Retry
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
+      </div>
+
+      {/* Unified Compact Stage Bottom Bar: Dimensions + Variation Phase | Preview Backdrop Switcher | Zoom Controls */}
+      <div className="h-10 shrink-0 border-t border-[#181E2C] bg-[#0B0E15] px-3 flex items-center justify-between gap-3 select-none">
+        {/* Left: Native Dimensions + Aspect Ratio + Variation Phase */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span
+            data-testid="image-dimensions-badge"
+            className="text-[11px] font-mono tabular-nums text-[#CBD5E1] whitespace-nowrap"
+          >
+            {settings.width}×{settings.height} <span className="text-[#475569]">·</span>{' '}
+            <span className="text-[#67E8F9]">{aspectLabel}</span>
+          </span>
+
+          <span className="h-3.5 w-px bg-[#1E2638] hidden lg:block" />
+
+          <div className="hidden lg:flex items-center gap-1.5 text-[11px] text-[#8B97B4]">
+            <span className="text-[10.5px] text-[#64748B]">Phase</span>
+            <input
+              type="range"
+              aria-label="Variation Phase"
+              min={0}
+              max={6.283}
+              step={0.05}
+              disabled={!scene}
+              value={settings.seedPhase}
+              onChange={(e) => updateSettings({ seedPhase: Number(e.target.value) })}
+              className="w-24 accent-[#06B6D4] cursor-pointer"
+            />
+            <span className="font-mono tabular-nums text-[10px] text-[#94A3B8] w-10">
+              {settings.seedPhase.toFixed(2)}
+            </span>
+            <button
+              type="button"
+              disabled={!scene || settings.seedPhase === 0}
+              onClick={() => updateSettings({ seedPhase: 0 })}
+              className="p-1 rounded hover:bg-[#171E2E] text-[#64748B] hover:text-white cursor-pointer disabled:opacity-35"
+              title="Reset variation phase"
+            >
+              <RotateCcw className="w-3 h-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* Center: Preview-Only Backdrop Switcher (Alpha modes OR Screen Test for Pure Black overlays) */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {settings.backgroundMode === 'transparent' && (
+            <div
+              role="group"
+              aria-label="Preview Backdrop"
+              className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-[#07090E] border border-[#1E2536]"
+            >
+              {(
+                [
+                  { id: 'dark', label: 'Dark' },
+                  { id: 'light', label: 'Light' },
+                  { id: 'sample', label: 'Sample' },
+                ] as Array<{ id: TransparentBackdropMode; label: string }>
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTransparentBackdrop(opt.id)}
+                  title={`Preview transparent artboard over ${opt.label} backdrop (preview only)`}
+                  className={`h-6 px-2 rounded text-[10.5px] font-medium transition-colors cursor-pointer ${
+                    transparentBackdrop === opt.id
+                      ? 'bg-[#162834] text-[#67E8F9]'
+                      : 'text-[#8B97B4] hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {settings.backgroundMode === 'black' && (
+            <button
+              type="button"
+              onClick={() => setScreenTest((v) => !v)}
+              aria-pressed={screenTest}
+              title="Preview pure-black overlay composited with Screen blend over a sample backdrop (preview only, export remains pure black)"
+              className={`h-7 px-2.5 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                screenTest
+                  ? 'bg-[#1E1B4B] border-[#818CF8]/70 text-[#E0E7FF]'
+                  : 'bg-[#0E121B] border-[#1F2636] text-[#94A3B8] hover:text-white hover:border-[#334155]'
+              }`}
+            >
+              <Sparkles className="w-3 h-3 text-[#A5B4FC]" />
+              <span>Screen Test</span>
+            </button>
+          )}
+        </div>
+
+        {/* Right: Fit / 100% / Zoom Controls */}
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            disabled={!scene}
+            onClick={handleZoomOut}
+            aria-label="Zoom out"
+            title="Zoom out"
+            className="h-6 w-6 rounded border border-[#1F2636] bg-[#0E121B] hover:border-[#334155] text-[#94A3B8] hover:text-white inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
+          >
+            <Minus className="w-3 h-3" />
+          </button>
+          <span className="w-11 text-center font-mono tabular-nums text-[11px] text-[#CBD5E1]">
+            {zoomPercent}%
+          </span>
+          <button
+            type="button"
+            disabled={!scene}
+            onClick={handleZoomIn}
+            aria-label="Zoom in"
+            title="Zoom in"
+            className="h-6 w-6 rounded border border-[#1F2636] bg-[#0E121B] hover:border-[#334155] text-[#94A3B8] hover:text-white inline-flex items-center justify-center cursor-pointer disabled:opacity-40"
+          >
+            <Plus className="w-3 h-3" />
+          </button>
+          <button
+            type="button"
+            disabled={!scene}
+            onClick={resetView}
+            title="Fit Artboard to Viewport"
+            className={`h-6 px-2 rounded border text-[10.5px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-40 ${
+              zoom === 1 && pan.x === 0 && pan.y === 0
+                ? 'bg-[#162834] border-[#22D3EE]/50 text-[#67E8F9]'
+                : 'bg-[#0E121B] border-[#1F2636] text-[#94A3B8] hover:text-white'
+            }`}
+          >
+            <Maximize2 className="w-2.5 h-2.5" />
+            <span>Fit</span>
+          </button>
+          <button
+            type="button"
+            disabled={!scene}
+            onClick={handleZoom100}
+            title="Zoom to 100% preview pixel scale"
+            className={`h-6 px-2 rounded border text-[10.5px] font-mono transition-colors cursor-pointer disabled:opacity-40 ${
+              Math.abs(zoom - nativeScale) < 0.03 && zoom !== 1
+                ? 'bg-[#162834] border-[#22D3EE]/50 text-[#67E8F9]'
+                : 'bg-[#0E121B] border-[#1F2636] text-[#94A3B8] hover:text-white'
+            }`}
+          >
+            100%
+          </button>
+        </div>
       </div>
     </div>
   );

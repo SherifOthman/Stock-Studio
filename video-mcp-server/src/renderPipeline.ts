@@ -1666,6 +1666,7 @@ export class VideoRenderPipeline {
       const purityResult = auditFramePurityAndFraming({
         frames: purityFrames,
         backgroundMode: settings.backgroundMode,
+        sceneCode: scene.code,
       });
 
       const audit = combineVideoAuditReport({
@@ -2095,7 +2096,15 @@ export class VideoRenderPipeline {
       scheduleWindowsShotsReady(
         'VectorMotion Video — Shots Ready',
         files.length,
-        'file'
+        'file',
+        10_000,
+        (total, unitLabel) => {
+          if (this.bridge.isConnected()) {
+            this.bridge.broadcastInspectionAlertReady(total, unitLabel);
+            return true;
+          }
+          return false;
+        }
       );
     }
 

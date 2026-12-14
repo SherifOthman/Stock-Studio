@@ -4,10 +4,10 @@ import {
   Bell,
   BellOff,
   BookOpen,
+  CheckCircle2,
   Download,
-  Eye,
-  EyeOff,
   FolderOpen,
+  HardDriveDownload,
   Images,
   Loader2,
   PanelRight,
@@ -18,13 +18,14 @@ import {
 import { StudioTooltip } from '../components/ui/Primitives';
 import { Button } from '../components/ui/shadcn/button';
 import { StudioDivider } from '../components/ui/StudioControls';
-import { useVideoStudioStore } from './useVideoStudioStore';
 import {
   getDesktopNotificationPermission,
   isStudioAlertsEnabled,
   requestDesktopNotificationPermission,
   setStudioAlertsEnabled,
 } from '../utils/studioNotifications';
+import { useVideoStudioStore } from './useVideoStudioStore';
+import { useWorkspaceStore } from './useWorkspaceStore';
 import { WorkspaceModeSwitch } from './WorkspaceModeSwitch';
 
 export const VideoStudioHeader: React.FC = () => {
@@ -34,6 +35,8 @@ export const VideoStudioHeader: React.FC = () => {
   const activeMcpTool = useVideoStudioStore((s) => s.activeMcpTool);
   const renderJob = useVideoStudioStore((s) => s.renderJob);
   const exportQueue = useVideoStudioStore((s) => s.exportQueue);
+  const exportSubmitting = useVideoStudioStore((s) => s.exportSubmitting);
+  const tabs = useVideoStudioStore((s) => s.tabs);
   const artifacts = useVideoStudioStore((s) => s.artifacts);
   const scene = useVideoStudioStore((s) => s.scene);
   const catalogOpen = useVideoStudioStore((s) => s.catalogOpen);
@@ -43,11 +46,13 @@ export const VideoStudioHeader: React.FC = () => {
   const toggleBridgeConnection = useVideoStudioStore((s) => s.toggleBridgeConnection);
   const setCatalogOpen = useVideoStudioStore((s) => s.setCatalogOpen);
   const openExportDialog = useVideoStudioStore((s) => s.openExportDialog);
-  const setRightPanelTab = useVideoStudioStore((s) => s.setRightPanelTab);
+  const enqueueReadyTabs = useVideoStudioStore((s) => s.enqueueReadyTabs);
+  const toggleMcpDrawer = useVideoStudioStore((s) => s.toggleMcpDrawer);
   const openOutputFolder = useVideoStudioStore((s) => s.openOutputFolder);
   const showRightPanel = useVideoStudioStore((s) => s.showRightPanel);
   const toggleRightPanel = useVideoStudioStore((s) => s.toggleRightPanel);
   const showToast = useVideoStudioStore((s) => s.showToast);
+  const setBackupDialogOpen = useWorkspaceStore((s) => s.setBackupDialogOpen);
 
   const [nowTick, setNowTick] = useState(() => Date.now());
   const [alertsEnabled, setAlertsEnabled] = useState(() => isStudioAlertsEnabled());
@@ -61,7 +66,7 @@ export const VideoStudioHeader: React.FC = () => {
         const perm = await requestDesktopNotificationPermission();
         setNotifPerm(perm);
       }
-      showToast('AI & Export Alerts ON');
+      showToast('AI & Inspection Alerts ON');
       return;
     }
     if (notifPerm === 'default') {
@@ -74,7 +79,7 @@ export const VideoStudioHeader: React.FC = () => {
     }
     setStudioAlertsEnabled(false);
     setAlertsEnabled(false);
-    showToast('AI & Export Alerts muted');
+    showToast('AI & Inspection Alerts muted');
   };
 
   useEffect(() => {
@@ -96,6 +101,7 @@ export const VideoStudioHeader: React.FC = () => {
 
   const isWsConnected = bridgeHealth.wsConnected || bridgeStatus === 'connected';
   const isTunnelActive = isWsConnected && bridgeHealth.tunnelActive;
+  const readyTabsCount = tabs.filter((t) => t.status === 'ready' && t.hasScene).length;
   const activeQueueJobs = exportQueue.filter(
     (q) => q.status === 'rendering' || q.status === 'queued'
   );
@@ -129,9 +135,9 @@ export const VideoStudioHeader: React.FC = () => {
 
   const bridgeTooltip =
     bridgeState === 'live'
-      ? `Video MCP Live · ${bridgeHealth.tunnelUrl ?? 'Public HTTPS tunnel active'} · Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)} (click to view MCP activity)`
+      ? `Video MCP Live · ${bridgeHealth.tunnelUrl ?? 'Public HTTPS tunnel active'} · Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)} (click to open MCP log)`
       : bridgeState === 'local-only'
-        ? `Local Video MCP Connected (ws://localhost:4120) · Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)} (click to view MCP activity)`
+        ? `Local Video MCP Connected (ws://localhost:4120) · Last MCP call: ${formatElapsed(bridgeHealth.lastMcpRequestAt)} (click to open MCP log)`
         : bridgeState === 'connecting'
           ? 'Connecting to Video MCP on ws://localhost:4120...'
           : `${bridgeDetail || 'Video MCP offline'} · ws://localhost:4120 (click to reconnect)`;
@@ -167,28 +173,28 @@ export const VideoStudioHeader: React.FC = () => {
             onClick={() => setCatalogOpen(true)}
             className="px-2 shrink-0"
           >
-            <BookOpen className="w-3.5 h-3.5" />
+            <BookOpen className="w-3.5 h-3.5 text-[#38BDF8]" />
             <span className="hidden sm:inline">Catalog</span>
             <span className="text-[11px] font-mono tabular-nums text-[#7DD3FC]">
-              ({catalogCount})
+              {catalogCount}
             </span>
           </Button>
         </StudioTooltip>
       </div>
 
-      {/* Center: Studio Mode Switcher (SVG Studio | Video Studio) */}
+      {/* Center: Studio Mode Switcher */}
       <div className="justify-self-center">
         <WorkspaceModeSwitch />
       </div>
 
-      {/* Right: Unified SVG-like Action Bar (MCP Activity Pill | Shots | Export | Inspector) */}
+      {/* Right: Connection | Progress | Follow AI | Shots & Exports | Export Ready | Export | Utility Icons */}
       <div className="flex items-center gap-1.5 shrink-0 justify-self-end">
         <StudioTooltip content={bridgeTooltip} side="bottom">
           <button
             type="button"
             onClick={() => {
               if (isWsConnected) {
-                setRightPanelTab('mcp');
+                toggleMcpDrawer();
               } else {
                 toggleBridgeConnection();
               }
@@ -218,7 +224,6 @@ export const VideoStudioHeader: React.FC = () => {
           </button>
         </StudioTooltip>
 
-        {/* Dedicated Live Export Progress Pill (left of primary Export button — opens Live Export Monitor) */}
         {(activeExport || activeQueueJobs.length > 0 || renderJob.status === 'drafting') && (
           <StudioTooltip content="View Active Exports & Queue Progress" side="bottom">
             <button
@@ -255,23 +260,30 @@ export const VideoStudioHeader: React.FC = () => {
         <StudioTooltip
           content={
             followAiLive
-              ? 'Follow AI: ON — automatically switches to active AI tab'
-              : 'Follow AI: OFF — viewport stays locked on your selected tab while AI works in background'
+              ? 'Follow AI is ON — automatically switches to active AI tab'
+              : 'Follow AI is OFF — browse any tab freely while AI works in background'
           }
           side="bottom"
         >
           <button
             type="button"
+            role="switch"
+            aria-checked={followAiLive}
+            aria-label="Follow AI"
             onClick={toggleFollowAiLive}
-            aria-pressed={followAiLive}
             className={`h-7 px-2 rounded-md border text-[11px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               followAiLive
-                ? 'bg-[#0F241B] border-[#1E5B42] text-[#34D399]'
-                : 'bg-[#171C28] border-[#263044] text-[#94A3B8] hover:text-white'
+                ? 'bg-[#0284C7] border-[#38BDF8]/80 text-white hover:bg-[#0369A1] shadow-xs'
+                : 'bg-[#1E2534] border-[#334155] text-[#CBD5E1] hover:bg-[#273145] hover:text-white'
             }`}
           >
-            {followAiLive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-            <span className="hidden md:inline">Follow AI</span>
+            <span
+              aria-hidden="true"
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                followAiLive ? 'bg-[#BAE6FD]' : 'bg-[#64748B]'
+              }`}
+            />
+            <span className="hidden xl:inline">Follow AI</span>
           </button>
         </StudioTooltip>
 
@@ -285,12 +297,9 @@ export const VideoStudioHeader: React.FC = () => {
             className="px-2 whitespace-nowrap shrink-0 relative"
           >
             <Images className="w-3.5 h-3.5 text-[#38BDF8]" />
-            <span>Shots</span>
+            <span className="hidden lg:inline">Shots</span>
             {hasShots && (
-              <span
-                aria-hidden="true"
-                className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]"
-              />
+              <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" />
             )}
           </Button>
         </StudioTooltip>
@@ -303,63 +312,98 @@ export const VideoStudioHeader: React.FC = () => {
             className="px-2 whitespace-nowrap shrink-0"
           >
             <FolderOpen className="w-3.5 h-3.5 text-[#34D399]" />
-            <span className="hidden lg:inline">Exports</span>
+            <span className="hidden xl:inline">Exports</span>
           </Button>
         </StudioTooltip>
+
+        {readyTabsCount > 0 && (
+          <StudioTooltip
+            content={`Batch-export all ${readyTabsCount} READY tab${readyTabsCount === 1 ? '' : 's'} sequentially`}
+            side="bottom"
+          >
+            <Button
+              variant="secondary"
+              size="xs"
+              disabled={exportSubmitting}
+              onClick={() => void enqueueReadyTabs()}
+              className="px-2 whitespace-nowrap shrink-0 border-[#10B981]/50 bg-[#0D261D] hover:bg-[#123629] text-[#6EE7B7] hover:text-white"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" />
+              <span>Export Ready</span>
+              <span className="font-mono tabular-nums text-[10.5px] text-[#A7F3D0]">
+                {readyTabsCount}
+              </span>
+            </Button>
+          </StudioTooltip>
+        )}
 
         <Button
           variant="default"
           size="xs"
           disabled={!scene}
           onClick={() => openExportDialog('setup')}
-          className="px-2.5 whitespace-nowrap shrink-0"
+          className="px-2.5 whitespace-nowrap shrink-0 bg-[#0284C7] hover:bg-[#0EA5E9] text-white"
         >
           <Download className="w-3.5 h-3.5" />
           <span>Export</span>
         </Button>
 
-        <StudioTooltip
-          content={
-            !alertsEnabled
-              ? 'AI & Export Alerts muted (click to enable sound + Windows notifications)'
-              : notifPerm === 'granted'
-                ? 'Sound & Windows Notifications ON (click to mute)'
-                : 'Sound Alerts ON — click to enable Windows Desktop Notifications'
-          }
-          side="bottom"
-        >
-          <Button
-            variant={alertsEnabled ? 'ghost' : 'secondary'}
-            size="icon"
-            onClick={() => void handleToggleAlerts()}
-            aria-label="Toggle AI and Export Notifications"
-            aria-pressed={alertsEnabled}
-            className={
-              alertsEnabled
-                ? notifPerm === 'granted'
-                  ? 'text-[#34D399]'
-                  : 'text-[#FBBF24]'
-                : 'text-[#64748B]'
-            }
-          >
-            {alertsEnabled ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
-          </Button>
-        </StudioTooltip>
+        <div className="flex items-center gap-0.5 shrink-0">
+          <StudioTooltip content="Unified Backup & Restore (All 3 Studios)" side="bottom">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setBackupDialogOpen(true)}
+              aria-label="Unified Backup"
+              className="text-[#8B97B4] hover:text-[#38BDF8]"
+            >
+              <HardDriveDownload className="w-3.5 h-3.5" />
+            </Button>
+          </StudioTooltip>
 
-        <StudioTooltip
-          content={showRightPanel ? 'Hide Inspector' : 'Show Inspector'}
-          side="bottom"
-        >
-          <Button
-            variant={showRightPanel ? 'secondary' : 'ghost'}
-            size="icon"
-            onClick={toggleRightPanel}
-            aria-label={showRightPanel ? 'Hide Inspector' : 'Show Inspector'}
-            aria-pressed={showRightPanel}
+          <StudioTooltip
+            content={
+              !alertsEnabled
+                ? 'AI Alerts muted (click to enable sound + Windows notifications)'
+                : notifPerm === 'granted'
+                  ? 'Sound & Windows Notifications ON (click to mute)'
+                  : 'Sound Alerts ON — click to enable Windows Desktop Notifications'
+            }
+            side="bottom"
           >
-            <PanelRight className="w-3.5 h-3.5" />
-          </Button>
-        </StudioTooltip>
+            <Button
+              variant={alertsEnabled ? 'ghost' : 'secondary'}
+              size="icon"
+              onClick={() => void handleToggleAlerts()}
+              aria-label="Toggle AI Notifications"
+              aria-pressed={alertsEnabled}
+              className={
+                alertsEnabled
+                  ? notifPerm === 'granted'
+                    ? 'text-[#34D399]'
+                    : 'text-[#FBBF24]'
+                  : 'text-[#64748B]'
+              }
+            >
+              {alertsEnabled ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
+            </Button>
+          </StudioTooltip>
+
+          <StudioTooltip
+            content={showRightPanel ? 'Hide Inspector' : 'Show Inspector'}
+            side="bottom"
+          >
+            <Button
+              variant={showRightPanel ? 'secondary' : 'ghost'}
+              size="icon"
+              onClick={toggleRightPanel}
+              aria-label={showRightPanel ? 'Hide Inspector' : 'Show Inspector'}
+              aria-pressed={showRightPanel}
+            >
+              <PanelRight className="w-3.5 h-3.5" />
+            </Button>
+          </StudioTooltip>
+        </div>
       </div>
     </header>
   );

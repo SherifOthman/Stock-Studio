@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
@@ -18,25 +19,24 @@ import {
   RotateCcw,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Square,
   X,
   XCircle,
 } from 'lucide-react';
 import { Button } from '../components/ui/shadcn/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/shadcn/tabs';
 import {
   getResolutionDimensions,
   type VideoAspectRatio,
   type VideoBackgroundMode,
   type VideoFps,
-  type VideoInspectorTab,
   type VideoLoopMode,
   type VideoPreviewViewMode,
 } from './types';
 import { useVideoStudioStore } from './useVideoStudioStore';
 import { VideoCatalogModal } from './VideoCatalogModal';
 import { VideoExportDialog } from './VideoExportDialog';
-import { VideoLiveStage } from './VideoLiveStage';
+import { VideoLiveStage, type VideoTransparentBackdrop } from './VideoLiveStage';
 import { VideoStudioHeader } from './VideoStudioHeader';
 import { VideoTabsBar } from './VideoTabsBar';
 
@@ -110,7 +110,9 @@ export const VideoStudioWorkspace: React.FC = () => {
   const viewMode = useVideoStudioStore((s) => s.viewMode);
   const showSafeArea = useVideoStudioStore((s) => s.showSafeArea);
   const showRightPanel = useVideoStudioStore((s) => s.showRightPanel);
-  const rightPanelTab = useVideoStudioStore((s) => s.rightPanelTab);
+  const mcpDrawerOpen = useVideoStudioStore((s) => s.mcpDrawerOpen);
+  const setMcpDrawerOpen = useVideoStudioStore((s) => s.setMcpDrawerOpen);
+  const toggleMcpDrawer = useVideoStudioStore((s) => s.toggleMcpDrawer);
   const catalogOpen = useVideoStudioStore((s) => s.catalogOpen);
   const exportDialogOpen = useVideoStudioStore((s) => s.exportDialogOpen);
   const mcpActivityLog = useVideoStudioStore((s) => s.mcpActivityLog);
@@ -130,7 +132,6 @@ export const VideoStudioWorkspace: React.FC = () => {
   const stepSeconds = useVideoStudioStore((s) => s.stepSeconds);
   const setViewMode = useVideoStudioStore((s) => s.setViewMode);
   const toggleSafeArea = useVideoStudioStore((s) => s.toggleSafeArea);
-  const setRightPanelTab = useVideoStudioStore((s) => s.setRightPanelTab);
   const clearMcpActivityLog = useVideoStudioStore((s) => s.clearMcpActivityLog);
   const dismissInspectionBanner = useVideoStudioStore((s) => s.dismissInspectionBanner);
   const dismissExportCompleteBanner = useVideoStudioStore((s) => s.dismissExportCompleteBanner);
@@ -140,6 +141,9 @@ export const VideoStudioWorkspace: React.FC = () => {
   const cancelRender = useVideoStudioStore((s) => s.cancelRender);
   const runAudit = useVideoStudioStore((s) => s.runAudit);
 
+  const [transparentBackdrop, setTransparentBackdrop] = useState<VideoTransparentBackdrop>('dark');
+  const [screenTest, setScreenTest] = useState(false);
+  const [auditExpanded, setAuditExpanded] = useState(false);
   const [timeTick, setTimeTick] = useState(() => Date.now());
 
   useEffect(() => {
@@ -160,10 +164,19 @@ export const VideoStudioWorkspace: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (mcpActivityLog.length === 0) return;
+    if (!mcpDrawerOpen || mcpActivityLog.length === 0) return;
     const timer = window.setInterval(() => setTimeTick(Date.now()), 5_000);
     return () => window.clearInterval(timer);
-  }, [mcpActivityLog.length]);
+  }, [mcpDrawerOpen, mcpActivityLog.length]);
+
+  useEffect(() => {
+    if (!mcpDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMcpDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mcpDrawerOpen, setMcpDrawerOpen]);
 
   const totalFrames = Math.max(1, Math.round(settings.durationSec * settings.fps));
   const dims = getResolutionDimensions(settings.resolution, settings.aspectRatio ?? '16:9');
@@ -299,7 +312,7 @@ export const VideoStudioWorkspace: React.FC = () => {
       <VideoCatalogModal />
       <VideoExportDialog />
 
-      <div className="flex-1 min-h-0 flex overflow-hidden">
+      <div className="flex-1 min-h-0 flex overflow-hidden relative">
         {/* Main Stage + Scrubber Transport */}
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden relative bg-[#080A0F]">
           {/* Stage Top Bar */}
@@ -359,16 +372,21 @@ export const VideoStudioWorkspace: React.FC = () => {
             </button>
           </div>
 
-          {/* Centered Unobstructed 16:9 / 9:16 Stage */}
-          <div className="flex-1 min-h-0 flex items-center justify-center p-5 overflow-hidden">
+          {/* Centered Unobstructed 16:9 / 9:16 Isolated Artboard Stage */}
+          <div className="flex-1 min-h-0 flex items-center justify-center p-5 overflow-hidden studio-canvas-bg">
             <div
-              className={`relative max-h-full rounded-lg border border-[#1E2638] bg-[#06080D] shadow-[0_24px_70px_rgba(0,0,0,0.65)] overflow-hidden ${
+              data-testid="video-artboard-frame"
+              style={{ border: '1px solid rgba(255, 255, 255, 0.18)' }}
+              className={`isolate relative max-h-full rounded-[4px] bg-[#06080D] shadow-[0_18px_52px_rgba(0,0,0,0.68)] overflow-hidden ${
                 settings.aspectRatio === '9:16'
                   ? 'h-full aspect-[9/16]'
                   : 'w-full max-w-[1160px] aspect-video'
               }`}
             >
-              <VideoLiveStage />
+              <VideoLiveStage
+                transparentBackdrop={transparentBackdrop}
+                screenTest={screenTest}
+              />
             </div>
           </div>
 
@@ -495,12 +513,61 @@ export const VideoStudioWorkspace: React.FC = () => {
                 </span>
               </div>
 
-              {settings.loopMode === 'oneshot-3act' && (
-                <span className="font-mono tabular-nums text-[#7D8CA8]">
-                  Intro {settings.introSec.toFixed(1)}s · Hold {actMetrics.holdSec.toFixed(1)}s · Outro{' '}
-                  {settings.outroSec.toFixed(1)}s
-                </span>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {settings.backgroundMode === 'transparent' && (
+                  <div
+                    role="group"
+                    aria-label="Preview Backdrop"
+                    className="inline-flex items-center gap-0.5 p-0.5 rounded-md bg-[#07090E] border border-[#1E2536]"
+                  >
+                    {(
+                      [
+                        { id: 'dark', label: 'Dark' },
+                        { id: 'light', label: 'Light' },
+                        { id: 'sample', label: 'Sample' },
+                      ] as Array<{ id: VideoTransparentBackdrop; label: string }>
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setTransparentBackdrop(opt.id)}
+                        title={`Preview transparent stage over ${opt.label} backdrop (preview only)`}
+                        className={`h-5 px-2 rounded text-[10px] font-medium transition-colors cursor-pointer ${
+                          transparentBackdrop === opt.id
+                            ? 'bg-[#16253C] text-[#7DD3FC]'
+                            : 'text-[#8B97B4] hover:text-white'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {settings.backgroundMode === 'black' && (
+                  <button
+                    type="button"
+                    onClick={() => setScreenTest((v) => !v)}
+                    aria-pressed={screenTest}
+                    title="Preview pure-black overlay composited with Screen blend over a sample backdrop (preview only)"
+                    className={`h-6 px-2 rounded-md border text-[10.5px] font-medium inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                      screenTest
+                        ? 'bg-[#1E1B4B] border-[#818CF8]/70 text-[#E0E7FF]'
+                        : 'bg-[#0B0E14] border-[#1F2636] text-[#94A3B8] hover:text-white hover:border-[#334155]'
+                    }`}
+                  >
+                    <Sparkles className="w-3 h-3 text-[#A5B4FC]" />
+                    <span>Screen Test</span>
+                  </button>
+                )}
+
+                {settings.loopMode === 'oneshot-3act' && (
+                  <span className="hidden lg:inline font-mono tabular-nums text-[#7D8CA8]">
+                    Intro {settings.introSec.toFixed(1)}s · Hold {actMetrics.holdSec.toFixed(1)}s ·
+                    Outro {settings.outroSec.toFixed(1)}s
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
@@ -587,42 +654,44 @@ export const VideoStudioWorkspace: React.FC = () => {
           )}
         </div>
 
-        {/* Clean 2-Tab Right Inspector (Stage with embedded Audit | MCP) matching SVG Studio UX */}
+        {/* Decluttered Right Inspector: Stage always primary, collapsible 1-line Audit, MCP in secondary drawer */}
         {showRightPanel && (
           <aside
             aria-label="Video Studio Inspector"
-            className="w-[284px] shrink-0 border-l border-[#1E2536] bg-[#10141C] flex flex-col overflow-hidden select-none"
+            className="w-[280px] shrink-0 border-l border-[#1E2536] bg-[#10141C] flex flex-col overflow-hidden select-none"
           >
-            <Tabs
-              value={rightPanelTab === 'mcp' ? 'mcp' : 'stage'}
-              onValueChange={(v) => setRightPanelTab(v as VideoInspectorTab)}
-              className="flex-1 min-h-0 flex flex-col"
-            >
-              <TabsList className="h-9 shrink-0 grid grid-cols-2 rounded-none border-b border-[#1D2333] bg-[#0C0F16] p-1">
-                <TabsTrigger value="stage" className="text-[11px] gap-1.5">
-                  <SlidersHorizontal className="w-3 h-3" />
-                  <span>Stage</span>
-                  {audit.status === 'fail' && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#F87171]" />
-                  )}
-                  {audit.status === 'pass' && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
-                  )}
-                </TabsTrigger>
-                <TabsTrigger value="mcp" className="text-[11px] gap-1.5">
-                  <Activity className="w-3 h-3" />
-                  <span>MCP</span>
-                  {activeMcpTool && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8] animate-pulse" />
-                  )}
-                </TabsTrigger>
-              </TabsList>
+            <div className="h-9 shrink-0 px-3 border-b border-[#1D2333] bg-[#0C0F16] flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#E2E8F0]">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#38BDF8]" />
+                <span>Stage</span>
+              </div>
 
-              {/* Tab 1: Live Stage Preview Controls Only (no 1080p/4K or Export clutter) */}
-              <TabsContent
-                value="stage"
-                className="flex-1 min-h-0 overflow-y-auto studio-scroll m-0 p-3.5 space-y-3.5"
+              <button
+                type="button"
+                onClick={toggleMcpDrawer}
+                title="Open Video MCP Activity Drawer"
+                aria-expanded={mcpDrawerOpen}
+                className={`h-6 px-2 rounded border text-[10.5px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  mcpDrawerOpen
+                    ? 'bg-[#12253D] border-[#38BDF8]/60 text-[#7DD3FC]'
+                    : 'bg-[#0B0E14] border-[#1E2638] text-[#8B97B4] hover:text-white hover:border-[#2E3A54]'
+                }`}
               >
+                {activeMcpTool ? (
+                  <Loader2 className="w-3 h-3 text-[#38BDF8] animate-spin" />
+                ) : (
+                  <Activity className="w-3 h-3" />
+                )}
+                <span>MCP</span>
+                {mcpActivityLog.length > 0 && (
+                  <span className="font-mono text-[9.5px] text-[#7DD3FC]">
+                    {mcpActivityLog.length}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-3.5 space-y-3.5">
                 <div>
                   <label className="block text-[10.5px] text-[#8B97B4] mb-1.5">
                     Background Mode
@@ -849,166 +918,224 @@ export const VideoStudioWorkspace: React.FC = () => {
                   </div>
                 )}
 
-                {/* Compact Commercial Audit at the bottom of Stage tab */}
-                <div className="pt-2.5 border-t border-[#1D2434] space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#8B97B4]">
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#34D399]" />
-                      <span>Commercial Audit</span>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={!scene || isRendering}
-                      onClick={() => void runAudit()}
-                      className="text-[11px] font-medium text-[#7DD3FC] hover:text-white disabled:opacity-40 cursor-pointer"
-                    >
-                      Run Audit
-                    </button>
-                  </div>
+                {/* Compact 1-Line Expandable Commercial Audit */}
+                <div className="pt-2.5 border-t border-[#1D2434]">
+                  {(() => {
+                    const checks = audit.checks ?? [];
+                    const passCount = checks.filter((c) => c.status === 'pass').length;
+                    const issueCount = checks.filter(
+                      (c) => c.status === 'fail' || c.status === 'warn'
+                    ).length;
+                    const headline =
+                      audit.status === 'pass'
+                        ? checks.length > 0
+                          ? `PASS ${passCount}/${checks.length}`
+                          : 'PASS'
+                        : audit.status === 'fail'
+                          ? issueCount > 0
+                            ? `FAIL · ${issueCount} issue${issueCount === 1 ? '' : 's'}`
+                            : 'FAIL'
+                          : audit.status === 'warn'
+                            ? issueCount > 0
+                              ? `WARN · ${issueCount} note${issueCount === 1 ? '' : 's'}`
+                              : 'WARN'
+                            : 'Pending';
 
-                  <div className="p-2.5 rounded bg-[#0B0E14] border border-[#1F2636] text-[11px] text-[#94A3B8] leading-snug space-y-1.5">
-                    <div className="flex items-center gap-1.5 font-medium">
-                      {audit.status === 'pass' ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
-                      ) : audit.status === 'fail' ? (
-                        <XCircle className="w-3.5 h-3.5 text-[#F87171] shrink-0" />
-                      ) : audit.status === 'warn' ? (
-                        <AlertTriangle className="w-3.5 h-3.5 text-[#FBBF24] shrink-0" />
-                      ) : (
-                        <ShieldCheck className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
-                      )}
-                      <span
-                        className={
-                          audit.status === 'pass'
-                            ? 'text-[#34D399]'
-                            : audit.status === 'fail'
-                              ? 'text-[#FCA5A5]'
-                              : audit.status === 'warn'
-                                ? 'text-[#FCD34D]'
-                                : 'text-[#CBD5E1]'
-                        }
-                      >
-                        {audit.status === 'unrun' ? 'Pending' : audit.status.toUpperCase()}
-                      </span>
-                    </div>
-                    <p className="text-[10.5px] text-[#8B97B4]">{audit.summary}</p>
-
-                    {audit.checks && audit.checks.length > 0 && (
-                      <div className="pt-1.5 border-t border-[#1B2232] space-y-1">
-                        {audit.checks.map((chk) => (
-                          <div
-                            key={chk.id}
-                            className="flex items-center justify-between gap-2 text-[10px]"
+                    return (
+                      <div className="rounded-lg border border-[#1D2538] bg-[#0B0E15] overflow-hidden">
+                        <div className="flex items-center justify-between gap-1.5 px-2.5 py-2">
+                          <button
+                            type="button"
+                            onClick={() => setAuditExpanded((v) => !v)}
+                            aria-expanded={auditExpanded}
+                            className="flex-1 min-w-0 flex items-center gap-1.5 text-left cursor-pointer group"
                           >
-                            <span className="text-[#CBD5E1] truncate" title={chk.detail}>
-                              {chk.label}
+                            {auditExpanded ? (
+                              <ChevronDown className="w-3.5 h-3.5 text-[#64748B] group-hover:text-white shrink-0" />
+                            ) : (
+                              <ChevronRight className="w-3.5 h-3.5 text-[#64748B] group-hover:text-white shrink-0" />
+                            )}
+                            {audit.status === 'pass' ? (
+                              <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
+                            ) : audit.status === 'fail' ? (
+                              <XCircle className="w-3.5 h-3.5 text-[#F87171] shrink-0" />
+                            ) : audit.status === 'warn' ? (
+                              <AlertTriangle className="w-3.5 h-3.5 text-[#FBBF24] shrink-0" />
+                            ) : (
+                              <ShieldCheck className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                            )}
+                            <span className="text-[10.5px] font-medium text-[#94A3B8] shrink-0">
+                              Audit
                             </span>
                             <span
-                              className={`font-mono uppercase shrink-0 ${
-                                chk.status === 'pass'
+                              className={`text-[10.5px] font-mono font-semibold truncate ${
+                                audit.status === 'pass'
                                   ? 'text-[#34D399]'
-                                  : chk.status === 'fail'
-                                    ? 'text-[#F87171]'
-                                    : chk.status === 'warn'
-                                      ? 'text-[#FBBF24]'
+                                  : audit.status === 'fail'
+                                    ? 'text-[#FCA5A5]'
+                                    : audit.status === 'warn'
+                                      ? 'text-[#FCD34D]'
                                       : 'text-[#64748B]'
                               }`}
                             >
-                              {chk.status}
+                              {headline}
                             </span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={!scene || isRendering}
+                            onClick={() => void runAudit()}
+                            className="px-1.5 py-0.5 rounded text-[10px] font-medium text-[#7DD3FC] hover:bg-[#13253D] cursor-pointer disabled:opacity-40 shrink-0"
+                          >
+                            Run
+                          </button>
+                        </div>
+
+                        {auditExpanded && (
+                          <div className="px-2.5 pb-2.5 pt-1.5 border-t border-[#182032] space-y-2">
+                            <p className="text-[10.5px] text-[#94A3B8] leading-snug">
+                              {audit.summary}
+                            </p>
+                            {checks.length > 0 && (
+                              <div className="pt-1 border-t border-[#161D2C] space-y-1">
+                                {checks.map((chk) => (
+                                  <div
+                                    key={chk.id}
+                                    className="flex items-center justify-between gap-2 text-[10px]"
+                                  >
+                                    <span className="text-[#CBD5E1] truncate" title={chk.detail}>
+                                      {chk.label}
+                                    </span>
+                                    <span
+                                      className={`font-mono uppercase shrink-0 ${
+                                        chk.status === 'pass'
+                                          ? 'text-[#34D399]'
+                                          : chk.status === 'fail'
+                                            ? 'text-[#F87171]'
+                                            : chk.status === 'warn'
+                                              ? 'text-[#FBBF24]'
+                                              : 'text-[#64748B]'
+                                      }`}
+                                    >
+                                      {chk.status}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
-                        ))}
+                        )}
                       </div>
-                    )}
-                  </div>
+                    );
+                  })()}
                 </div>
-              </TabsContent>
+            </div>
+          </aside>
+        )}
 
-              {/* Tab 2: Live Video MCP Activity Feed */}
-              <TabsContent value="mcp" className="flex-1 min-h-0 flex flex-col m-0">
-                <div className="px-3 py-2 border-b border-[#1D2333] flex items-center justify-between shrink-0">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    {activeMcpTool ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 text-[#38BDF8] animate-spin shrink-0" />
-                        <span className="text-[11px] font-medium text-[#BAE6FD] truncate">
-                          AI Active: {activeMcpTool}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span
-                          className={`w-2 h-2 rounded-full shrink-0 ${
-                            isWsConnected ? 'bg-[#34D399]' : 'bg-[#64748B]'
-                          }`}
-                        />
-                        <span className="text-[11px] font-medium text-[#9BA6C0] truncate">
-                          {isWsConnected ? `Idle · Live (${mcpActivityLog.length})` : 'Offline'}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                  {mcpActivityLog.length > 0 && (
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={clearMcpActivityLog}
-                      className="h-6 px-2 text-[10px]"
-                    >
-                      Clear
-                    </Button>
-                  )}
+        {/* Secondary Video MCP Activity Drawer (Opens on demand only; never auto-opens) */}
+        {mcpDrawerOpen && (
+          <div
+            role="dialog"
+            aria-label="Video MCP Activity Drawer"
+            className="absolute top-0 right-0 bottom-0 z-40 w-[320px] max-w-[90vw] bg-[#0F141E] border-l border-[#233049] shadow-[-16px_0_48px_rgba(0,0,0,0.72)] flex flex-col overflow-hidden"
+          >
+            <div className="h-9 px-3 border-b border-[#1D2538] bg-[#0B0F17] flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                {activeMcpTool ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 text-[#38BDF8] animate-spin shrink-0" />
+                    <span className="text-[11.5px] font-semibold text-[#BAE6FD] truncate">
+                      AI: {activeMcpTool}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        isWsConnected ? 'bg-[#34D399]' : 'bg-[#64748B]'
+                      }`}
+                    />
+                    <span className="text-[11.5px] font-semibold text-[#F1F5F9] truncate">
+                      {isWsConnected
+                        ? `Video MCP (${mcpActivityLog.length})`
+                        : 'Video MCP · Offline'}
+                    </span>
+                  </>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                {mcpActivityLog.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={clearMcpActivityLog}
+                    className="h-6 px-2 text-[10px]"
+                  >
+                    Clear
+                  </Button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setMcpDrawerOpen(false)}
+                  aria-label="Close MCP Drawer"
+                  className="p-1 rounded text-[#8B97B4] hover:text-white hover:bg-[#1B2438] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto studio-scroll divide-y divide-[#1A202E]">
+              {mcpActivityLog.length === 0 ? (
+                <div className="py-12 px-5 text-center flex flex-col items-center gap-2">
+                  <Activity className="w-6 h-6 text-[#3E4A66]" />
+                  <div className="text-xs font-medium text-[#CBD5E1]">No MCP activity yet</div>
+                  <p className="text-[11px] text-[#6F7C9B]">
+                    Live AI tool calls to <span className="font-mono">vectormotion-video</span>{' '}
+                    will stream here automatically.
+                  </p>
                 </div>
-
-                <div className="flex-1 min-h-0 overflow-y-auto studio-scroll divide-y divide-[#1A202E]">
-                  {mcpActivityLog.length === 0 ? (
-                    <div className="py-12 px-5 text-center flex flex-col items-center gap-2">
-                      <Activity className="w-6 h-6 text-[#3E4A66]" />
-                      <div className="text-xs font-medium text-[#CBD5E1]">No MCP activity yet</div>
-                      <p className="text-[11px] text-[#6F7C9B]">
-                        Live AI tool calls to <span className="font-mono">vectormotion-video</span> will stream here automatically.
-                      </p>
-                    </div>
-                  ) : (
-                    mcpActivityLog.map((entry) => (
-                      <div key={entry.id} className="px-3 py-2 hover:bg-[#141925] transition-colors">
-                        <div className="flex items-start gap-2">
-                          <span
-                            className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${
-                              entry.status === 'running'
-                                ? 'bg-[#38BDF8] animate-pulse'
-                                : entry.status === 'ok'
-                                  ? 'bg-[#34D399]'
-                                  : 'bg-[#F87171]'
-                            }`}
-                          />
-                          <div className="flex-1 min-w-0">
-                            <div className="text-[11px] text-[#E6ECF8] font-medium truncate">
-                              {entry.tool}
-                            </div>
-                            <div className="text-[10.5px] text-[#94A3B8] leading-snug break-words">
-                              {entry.summary}
-                            </div>
-                            <div className="mt-1 flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-[#6F7C9B]">
-                              <span className="text-[#60A5FA]">MCP</span>
-                              {typeof entry.durationMs === 'number' && (
-                                <>
-                                  <span>·</span>
-                                  <span>{entry.durationMs}ms</span>
-                                </>
-                              )}
+              ) : (
+                mcpActivityLog.map((entry) => (
+                  <div key={entry.id} className="px-3 py-2 hover:bg-[#141925] transition-colors">
+                    <div className="flex items-start gap-2">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${
+                          entry.status === 'running'
+                            ? 'bg-[#38BDF8] animate-pulse'
+                            : entry.status === 'ok'
+                              ? 'bg-[#34D399]'
+                              : 'bg-[#F87171]'
+                        }`}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[11px] text-[#E6ECF8] font-medium truncate">
+                          {entry.tool}
+                        </div>
+                        <div className="text-[10.5px] text-[#94A3B8] leading-snug break-words">
+                          {entry.summary}
+                        </div>
+                        <div className="mt-1 flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-[#6F7C9B]">
+                          <span className="text-[#60A5FA]">MCP</span>
+                          {typeof entry.durationMs === 'number' && (
+                            <>
                               <span>·</span>
-                              <span>{formatTimeAgo(entry.timestamp, timeTick)}</span>
-                            </div>
-                          </div>
+                              <span>{entry.durationMs}ms</span>
+                            </>
+                          )}
+                          <span>·</span>
+                          <span>{formatTimeAgo(entry.timestamp, timeTick)}</span>
                         </div>
                       </div>
-                    ))
-                  )}
-                </div>
-              </TabsContent>
-            </Tabs>
-          </aside>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         )}
       </div>
     </div>

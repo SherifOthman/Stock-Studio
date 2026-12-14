@@ -14,6 +14,7 @@ type HealthListener = (health: VideoBridgeHealthStatus) => void;
 type StateSyncListener = (snapshot: VideoSessionSnapshot) => void;
 type McpActivityListener = (entry: VideoMcpActivityEntry) => void;
 type InspectionReadyListener = (banner: VideoInspectionBanner) => void;
+type InspectionAlertReadyListener = (payload: { count: number; unitLabel: 'shot' | 'file' }) => void;
 
 const DEFAULT_VIDEO_BRIDGE_HEALTH: VideoBridgeHealthStatus = {
   wsConnected: false,
@@ -28,7 +29,8 @@ interface VideoBridgeIncomingMessage {
     | 'video_bridge_status'
     | 'video_state_sync'
     | 'video_mcp_activity'
-    | 'video_inspection_ready';
+    | 'video_inspection_ready'
+    | 'video_inspection_alert_ready';
   requestId?: string;
   wsConnected?: boolean;
   tunnelActive?: boolean;
@@ -37,6 +39,7 @@ interface VideoBridgeIncomingMessage {
   snapshot?: VideoSessionSnapshot;
   entry?: VideoMcpActivityEntry;
   count?: number;
+  unitLabel?: 'shot' | 'file';
   folderPath?: string;
   files?: string[];
 }
@@ -55,6 +58,7 @@ export class VideoBridgeAdapter {
   private stateSyncListeners = new Set<StateSyncListener>();
   private mcpActivityListeners = new Set<McpActivityListener>();
   private inspectionReadyListeners = new Set<InspectionReadyListener>();
+  private inspectionAlertReadyListeners = new Set<InspectionAlertReadyListener>();
   private autoRetryEnabled = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retryAttempt = 0;
@@ -117,6 +121,11 @@ export class VideoBridgeAdapter {
   subscribeInspectionReady(listener: InspectionReadyListener): () => void {
     this.inspectionReadyListeners.add(listener);
     return () => this.inspectionReadyListeners.delete(listener);
+  }
+
+  subscribeInspectionAlertReady(listener: InspectionAlertReadyListener): () => void {
+    this.inspectionAlertReadyListeners.add(listener);
+    return () => this.inspectionAlertReadyListeners.delete(listener);
   }
 
   private updateStatus(next: VideoBridgeConnectionStatus, detail?: string): void {
@@ -227,6 +236,16 @@ export class VideoBridgeAdapter {
             };
             for (const listener of this.inspectionReadyListeners) {
               listener(banner);
+            }
+            return;
+          }
+          if (msg.kind === 'video_inspection_alert_ready' && typeof msg.count === 'number' && msg.count > 0) {
+            const payload = {
+              count: msg.count,
+              unitLabel: (msg.unitLabel === 'shot' ? 'shot' : 'file') as 'shot' | 'file',
+            };
+            for (const listener of this.inspectionAlertReadyListeners) {
+              listener(payload);
             }
           }
         } catch {
@@ -345,6 +364,7 @@ export class VideoBridgeAdapter {
     tabIds?: string[];
     tabId?: string;
     queueReady?: boolean;
+    onlyReady?: boolean;
   }): Promise<{ ok: boolean; queuedCount?: number; snapshot?: VideoSessionSnapshot; error?: string }> {
     const res = await this.postLocalAction<{
       queuedCount?: number;

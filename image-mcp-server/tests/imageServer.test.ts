@@ -5,8 +5,14 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { measureImageRgbaBufferMetrics, runImageCodeAudit } from '../src/auditEngine.js';
+import { ImageStudioWebSocketBridge } from '../src/bridge.js';
 import { buildRgbaToImageArgs } from '../src/ffmpegBuilder.js';
-import { computeInspectionCropRect } from '../src/renderPipeline.js';
+import {
+  computeInspectionCropRect,
+  computePreviewOutputDimensions,
+  ImageRenderPipeline,
+  readJpegDimensions,
+} from '../src/renderPipeline.js';
 import { startImageHttpServer } from '../src/httpServer.js';
 import {
   appendImageCatalogEntry,
@@ -15,7 +21,12 @@ import {
   importCatalogBackupBundle,
   loadImageCatalog,
 } from '../src/imageCatalog.js';
-import { resolveImageOutputDirs } from '../src/outputPaths.js';
+import {
+  noteImageMcpToolEnd,
+  noteImageMcpToolStart,
+  resolveImageOutputDirs,
+  scheduleWindowsShotsReady,
+} from '../src/outputPaths.js';
 import {
   createDefaultImageSettings,
   ImageSessionStore,
@@ -172,4 +183,138 @@ test('Isolated image HTTP server handles /image prefix OAuth metadata & health o
 test('resolveImageOutputDirs isolates image outputs away from SVG/Video folders', () => {
   const winDirs = resolveImageOutputDirs({ platform: 'win32', hasDDrive: true });
   assert.equal(winDirs.rootDir, 'D:\\VectorMotion-Images');
+});
+
+test('computePreviewOutputDimensions and readJpegDimensions report exact aspect-accurate sizes (16:9, 3:2, 2:3, 1:1)', () => {
+  assert.deepEqual(computePreviewOutputDimensions(3840, 2160, 1280), { width: 1280, height: 720 });
+  assert.deepEqual(computePreviewOutputDimensions(3840, 2560, 1280), { width: 1280, height: 854 });
+  assert.deepEqual(computePreviewOutputDimensions(854, 1280, 1280), { width: 854, height: 1280 });
+  assert.deepEqual(computePreviewOutputDimensions(3840, 3840, 1280), { width: 1280, height: 1280 });
+
+  // Verify minimal valid JPEG SOF0 header parsing (1280x720)
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-img-jpeg-'));
+  try {
+    const jpegPath = path.join(tmpDir, 'sample.jpg');
+    const buf = Buffer.from([
+      0xff, 0xd8, // SOI
+      0xff, 0xc0, // SOF0
+      0x00, 0x11, // length = 17
+      0x08,       // precision
+      0x02, 0xd0, // height = 720
+      0x05, 0x00, // width = 1280
+      0x03,       // components
+      0x01, 0x11, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01,
+      0xff, 0xd9, // EOI
+    ]);
+    fs.writeFileSync(jpegPath, buf);
+    assert.deepEqual(readJpegDimensions(jpegPath), { width: 1280, height: 720 });
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('ImageRenderPipeline serializes concurrent renderPreviewAndAudit calls in FIFO order without dropping shots', async () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-img-fifo-'));
+  try {
+    const store = new ImageSessionStore({ outputRoot: tmpRoot, persist: false });
+    const bridge = new ImageStudioWebSocketBridge(store, 0);
+    const tab1 = store.getTab().tabId;
+    store.setScene({
+      title: 'Tab One',
+      engine: '2d-canvas',
+      code: 'export function createScene(){ return { engine: "2d-canvas", renderFrame(){} }; }',
+    }, tab1);
+    const tab2 = store.createTab({ title: 'Tab Two', activate: false }).tabId;
+    store.setScene({
+      title: 'Tab Two',
+      engine: '2d-canvas',
+      code: 'export function createScene(){ return { engine: "2d-canvas", renderFrame(){} }; }',
+    }, tab2);
+
+    const events: string[] = [];
+    let activeCount = 0;
+    let maxConcurrent = 0;
+
+    const pipeline = new ImageRenderPipeline(store, bridge, 4130, {
+      draftExecutorOverride: async ({ tabId, shots }) => {
+        activeCount++;
+        maxConcurrent = Math.max(maxConcurrent, activeCount);
+        events.push(`start:${tabId}:${shots?.length ?? 0}`);
+        await new Promise((r) => setTimeout(r, tabId === tab1 ? 35 : 10));
+        events.push(`end:${tabId}`);
+        activeCount--;
+        return {
+          ok: true,
+          tier: 'draft',
+          tabId,
+          jobId: `job_${tabId}`,
+          files: (shots ?? [{ mode: 'full' }]).map((s, i) => ({
+            name: `${tabId}_${i}.jpg`,
+            path: `/tmp/${tabId}_${i}.jpg`,
+            mode: s.mode ?? 'full',
+            fileSizeKb: 42,
+            width: 1280,
+            height: 720,
+          })),
+        };
+      },
+    });
+
+    const [r1, r2, r3] = await Promise.all([
+      pipeline.renderPreviewAndAudit({ tabId: tab1, shots: [{ mode: 'full' }, { mode: 'zoom', cx: 0.5, cy: 0.5, zoom: 3 }] }),
+      pipeline.renderPreviewAndAudit({ tabId: tab2, shots: [{ mode: 'full' }] }),
+      pipeline.renderPreviewAndAudit({ tabId: tab1, clearFolder: false }),
+    ]);
+
+    assert.equal(maxConcurrent, 1, 'Concurrent inspections must execute strictly sequentially');
+    assert.deepEqual(events, [
+      `start:${tab1}:2`,
+      `end:${tab1}`,
+      `start:${tab2}:1`,
+      `end:${tab2}`,
+      `start:${tab1}:0`,
+      `end:${tab1}`,
+    ]);
+    assert.equal(r1.ok, true);
+    assert.equal(r1.files?.length, 2, 'Zoom shot on first tab must not be dropped');
+    assert.equal(r2.ok, true);
+    assert.equal(r3.ok, true);
+    assert.equal(pipeline.hasPendingInspections(), false);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('Quiet shots alert only fires after new shots and never after pure status/list tool calls', async () => {
+  let alertCount = 0;
+  let lastTotal = 0;
+
+  // Pure status/list call with no shots scheduled must not fire anything
+  noteImageMcpToolStart();
+  noteImageMcpToolEnd();
+  await new Promise((r) => setTimeout(r, 60));
+  assert.equal(alertCount, 0);
+
+  // Two shot batches back-to-back followed by another tool call -> consolidates into ONE single alert
+  noteImageMcpToolStart();
+  scheduleWindowsShotsReady('Test', 2, 'shot', 45, (total) => {
+    alertCount++;
+    lastTotal = total;
+    return true;
+  });
+  noteImageMcpToolEnd();
+
+  await new Promise((r) => setTimeout(r, 20));
+  noteImageMcpToolStart();
+  scheduleWindowsShotsReady('Test', 3, 'shot', 45, (total) => {
+    alertCount++;
+    lastTotal = total;
+    return true;
+  });
+  noteImageMcpToolEnd();
+
+  assert.equal(alertCount, 0, 'Must wait for quiet window before firing');
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(alertCount, 1, 'Must fire exactly once for the whole burst');
+  assert.equal(lastTotal, 5);
 });

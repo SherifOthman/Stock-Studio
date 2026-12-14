@@ -143,6 +143,7 @@ export const ImageRenderRunnerPage: React.FC = () => {
           height: cfg.height,
           backgroundMode: bgMode,
           bloom: instance.bloom,
+          dof: instance.dof,
           grade: instance.grade,
           postProcessing: instance.postProcessing,
           backdrop: instance.backdrop,

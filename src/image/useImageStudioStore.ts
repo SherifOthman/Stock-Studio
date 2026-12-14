@@ -81,8 +81,6 @@ let bridgeSubscribed = false;
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
 let runtimeDisposerFn: (() => void) | null = null;
 let hydrateStarted = false;
-let shotsAlertDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-let shotsBatchTotal = 0;
 
 function persistWorkspaceSnapshot(state: ImageStudioStoreState): void {
   void saveImageWorkspaceLocal({
@@ -138,6 +136,7 @@ export interface ImageStudioStoreState {
   viewMode: ImagePreviewViewMode;
   showCheckerboard: boolean;
   rightPanelTab: ImageInspectorTab;
+  mcpDrawerOpen: boolean;
   showRightPanel: boolean;
   catalogOpen: boolean;
   catalogEntries: ImageCatalogEntry[];
@@ -172,6 +171,8 @@ export interface ImageStudioStoreState {
   setViewMode: (mode: ImagePreviewViewMode) => void;
   toggleCheckerboard: () => void;
   setRightPanelTab: (tab: ImageInspectorTab) => void;
+  setMcpDrawerOpen: (open: boolean) => void;
+  toggleMcpDrawer: () => void;
   toggleRightPanel: () => void;
   setCatalogOpen: (open: boolean) => void;
   setExportDialogOpen: (open: boolean) => void;
@@ -219,6 +220,7 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
   viewMode: 'live',
   showCheckerboard: true,
   rightPanelTab: 'stage',
+  mcpDrawerOpen: false,
   showRightPanel: true,
   catalogOpen: false,
   catalogEntries: [],
@@ -281,22 +283,22 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
       });
     });
     defaultImageBridgeAdapter.subscribeShotsReady((banner) => {
-      shotsBatchTotal += banner.count;
-      set({ shotsBanner: { count: shotsBatchTotal, folderPath: banner.folderPath } });
-      if (shotsAlertDebounceTimer) clearTimeout(shotsAlertDebounceTimer);
-      shotsAlertDebounceTimer = setTimeout(() => {
-        shotsAlertDebounceTimer = null;
-        const total = shotsBatchTotal;
-        shotsBatchTotal = 0;
-        if (isStudioAlertsEnabled()) {
-          notifyStudioEvent({
-            kind: 'shots',
-            title: 'VectorMotion Image — Shots Ready',
-            body: `${total} inspection image(s) ready in drafts/.`,
-            tag: 'vm-image-shots',
-          });
-        }
-      }, 2500);
+      set((s) => ({
+        shotsBanner: {
+          count: (s.shotsBanner?.count ?? 0) + banner.count,
+          folderPath: banner.folderPath || s.shotsBanner?.folderPath || '',
+        },
+      }));
+    });
+    defaultImageBridgeAdapter.subscribeShotsAlertReady(({ count, unitLabel }) => {
+      if (count > 0 && isStudioAlertsEnabled()) {
+        notifyStudioEvent({
+          kind: 'shots',
+          title: 'VectorMotion Image — Shots Ready',
+          body: `AI finished preparing ${count} inspection ${unitLabel}${count === 1 ? '' : 's'} and is waiting for you.`,
+          tag: 'vm-image-shots',
+        });
+      }
     });
 
     void defaultImageBridgeAdapter.connect({ retry: true }).catch(() => {});
@@ -421,7 +423,14 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
 
   setViewMode: (viewMode) => set({ viewMode }),
   toggleCheckerboard: () => set((s) => ({ showCheckerboard: !s.showCheckerboard })),
-  setRightPanelTab: (rightPanelTab) => set({ rightPanelTab, showRightPanel: true }),
+  setRightPanelTab: (rightPanelTab) =>
+    set({
+      rightPanelTab: rightPanelTab === 'mcp' ? 'stage' : rightPanelTab,
+      mcpDrawerOpen: rightPanelTab === 'mcp' ? true : get().mcpDrawerOpen,
+      showRightPanel: true,
+    }),
+  setMcpDrawerOpen: (mcpDrawerOpen) => set({ mcpDrawerOpen }),
+  toggleMcpDrawer: () => set((s) => ({ mcpDrawerOpen: !s.mcpDrawerOpen })),
   toggleRightPanel: () => set((s) => ({ showRightPanel: !s.showRightPanel })),
   setCatalogOpen: (catalogOpen) => {
     set({ catalogOpen });
@@ -519,11 +528,20 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
   },
 
   enqueueReadyTabs: async () => {
+    const readyCount = get().tabs.filter((t) => t.status === 'ready' && t.hasScene).length;
+    if (readyCount === 0) {
+      get().showToast('No tabs marked READY to export.');
+      return;
+    }
     set({ exportSubmitting: true });
     try {
-      const res = await defaultImageBridgeAdapter.exportAllReady(get().customExportsDir ?? undefined);
+      const res = await defaultImageBridgeAdapter.exportAllReady(get().customExportsDir ?? undefined, true);
       set({ exportDialogOpen: false });
-      get().showToast(`Queued ${res.queuedCount} ready image(s) for high-res export.`);
+      get().showToast(
+        res.queuedCount > 0
+          ? `Queued ${res.queuedCount} ready image${res.queuedCount === 1 ? '' : 's'} for high-res export.`
+          : 'No ready images found to export.'
+      );
     } catch (err) {
       get().showToast(`Batch export failed: ${err instanceof Error ? err.message : String(err)}`);
     } finally {

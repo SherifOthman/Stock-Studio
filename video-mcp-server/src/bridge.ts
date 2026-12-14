@@ -125,6 +125,15 @@ export class VideoStudioWebSocketBridge {
     });
   }
 
+  broadcastInspectionAlertReady(count: number, unitLabel: 'shot' | 'file' = 'file'): void {
+    this.broadcast({
+      kind: 'video_inspection_alert_ready',
+      count,
+      unitLabel,
+      timestamp: Date.now(),
+    });
+  }
+
   private ensureHeartbeat(): void {
     if (this.heartbeatTimer) return;
     this.heartbeatTimer = setInterval(() => {

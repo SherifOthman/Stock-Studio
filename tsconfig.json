@@ -24,5 +24,12 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "exclude": ["dist", "mcp-server", "scripts"]
+  "exclude": [
+    "dist",
+    "mcp-server",
+    "video-mcp-server",
+    "image-mcp-server",
+    "unified-mcp-server",
+    "scripts"
+  ]
 }

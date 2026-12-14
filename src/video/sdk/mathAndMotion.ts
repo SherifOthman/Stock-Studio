@@ -187,10 +187,22 @@ export const easing = {
     const x = clamp01(t);
     return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
   },
+  easeInBack: (t: number, overshoot = 1.45): number => {
+    const x = clamp01(t);
+    const c3 = overshoot + 1;
+    return c3 * x * x * x - overshoot * x * x;
+  },
   easeOutBack: (t: number, overshoot = 1.45): number => {
     const x = clamp01(t);
     const c3 = overshoot + 1;
     return 1 + c3 * Math.pow(x - 1, 3) + overshoot * Math.pow(x - 1, 2);
+  },
+  easeInOutBack: (t: number, overshoot = 1.45): number => {
+    const x = clamp01(t);
+    const c2 = overshoot * 1.525;
+    return x < 0.5
+      ? (Math.pow(2 * x, 2) * ((c2 + 1) * 2 * x - c2)) / 2
+      : (Math.pow(2 * x - 2, 2) * ((c2 + 1) * (x * 2 - 2) + c2) + 2) / 2;
   },
 };
 

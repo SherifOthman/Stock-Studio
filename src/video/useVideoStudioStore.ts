@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { triggerBlobDownload } from '../adapters/renderAdapter';
+import { isStudioAlertsEnabled, notifyStudioEvent } from '../utils/studioNotifications';
 import type {
   VideoAuditSummary,
   VideoBridgeConnectionStatus,
@@ -176,6 +177,7 @@ export interface VideoStudioStoreState {
   showSafeArea: boolean;
   showRightPanel: boolean;
   rightPanelTab: VideoInspectorTab;
+  mcpDrawerOpen: boolean;
   exportDialogOpen: boolean;
   exportDialogMode: 'setup' | 'monitor';
   runtimeError: string | null;
@@ -221,6 +223,8 @@ export interface VideoStudioStoreState {
   toggleSafeArea: () => void;
   toggleRightPanel: () => void;
   setRightPanelTab: (tab: VideoInspectorTab) => void;
+  setMcpDrawerOpen: (open: boolean) => void;
+  toggleMcpDrawer: () => void;
   setExportDialogOpen: (open: boolean) => void;
   openExportDialog: (mode?: 'setup' | 'monitor') => void;
   setExportDialogMode: (mode: 'setup' | 'monitor') => void;
@@ -232,7 +236,7 @@ export interface VideoStudioStoreState {
   exportCatalogBackup: () => Promise<void>;
   importCatalogBackup: (file: File) => Promise<void>;
   startRender: (tier: 'draft' | 'final', tabId?: string) => Promise<void>;
-  enqueueReadyTabs: () => Promise<void>;
+  enqueueReadyTabs: (onlyReady?: boolean) => Promise<void>;
   pauseRender: () => Promise<void>;
   resumeRender: () => Promise<void>;
   cancelRender: (opts?: { jobId?: string; tier?: 'draft' | 'final' }) => Promise<void>;
@@ -276,6 +280,7 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
   showSafeArea: false,
   showRightPanel: true,
   rightPanelTab: 'stage',
+  mcpDrawerOpen: false,
   exportDialogOpen: false,
   exportDialogMode: 'setup',
   runtimeError: null,
@@ -385,6 +390,16 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
       });
       defaultVideoBridgeAdapter.subscribeInspectionReady((banner) => {
         set({ inspectionBanner: banner });
+      });
+      defaultVideoBridgeAdapter.subscribeInspectionAlertReady(({ count, unitLabel }) => {
+        if (count > 0 && isStudioAlertsEnabled()) {
+          notifyStudioEvent({
+            kind: 'shots',
+            title: 'VectorMotion Video — Shots Ready',
+            body: `AI finished preparing ${count} inspection ${unitLabel}${count === 1 ? '' : 's'} and is waiting for you.`,
+            tag: 'vm-video-shots',
+          });
+        }
       });
     }
     defaultVideoBridgeAdapter.startAutoConnect();
@@ -708,7 +723,16 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
 
   toggleRightPanel: () => set((state) => ({ showRightPanel: !state.showRightPanel })),
 
-  setRightPanelTab: (rightPanelTab) => set({ rightPanelTab, showRightPanel: true }),
+  setRightPanelTab: (rightPanelTab) =>
+    set({
+      rightPanelTab: rightPanelTab === 'mcp' ? 'stage' : rightPanelTab,
+      mcpDrawerOpen: rightPanelTab === 'mcp' ? true : get().mcpDrawerOpen,
+      showRightPanel: true,
+    }),
+
+  setMcpDrawerOpen: (mcpDrawerOpen) => set({ mcpDrawerOpen }),
+
+  toggleMcpDrawer: () => set((state) => ({ mcpDrawerOpen: !state.mcpDrawerOpen })),
 
   setExportDialogOpen: (exportDialogOpen) => set({ exportDialogOpen }),
 
@@ -892,15 +916,27 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
     }
   },
 
-  enqueueReadyTabs: async () => {
+  enqueueReadyTabs: async (onlyReady = true) => {
+    if (onlyReady) {
+      const readyCount = get().tabs.filter((t) => t.status === 'ready' && t.hasScene).length;
+      if (readyCount === 0) {
+        get().showToast('No tabs marked READY for export');
+        return;
+      }
+    }
     set({ exportSubmitting: true });
     try {
-      const res = await defaultVideoBridgeAdapter.enqueueExports({ queueReady: true });
+      const res = await defaultVideoBridgeAdapter.enqueueExports({
+        queueReady: true,
+        onlyReady,
+      });
       if (res.snapshot) {
         get().applyServerSnapshot(res.snapshot);
       }
       if (!res.ok) {
-        get().showToast(res.error || 'No scenes ready to enqueue');
+        get().showToast(
+          res.error || (onlyReady ? 'No READY tabs to enqueue' : 'No scenes ready to enqueue')
+        );
       } else {
         get().showToast(`Queued ${res.queuedCount ?? 1} video(s) for sequential export`);
       }

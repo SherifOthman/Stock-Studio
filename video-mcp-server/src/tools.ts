@@ -3,7 +3,8 @@ import { z } from 'zod';
 import type { VideoStudioWebSocketBridge } from './bridge.js';
 import { checkVideoBinaries, MAX_GEMINI_VISUAL_ITEMS } from './ffmpegBuilder.js';
 import {
-  cancelPendingWindowsShotsAlert,
+  noteVideoMcpToolEnd,
+  noteVideoMcpToolStart,
   openVideoOutputFolderInOS,
 } from './outputPaths.js';
 import { VideoRenderPipeline } from './renderPipeline.js';
@@ -20,40 +21,26 @@ import {
 /**
  * Concise Video MCP Instructions: strict technical guardrails + workflow facts, full creative freedom.
  */
-export const VIDEO_MCP_INSTRUCTIONS = `You operate VectorMotion Video Studio MCP (\`vectormotion-video\`, Port 4120) — a programmatic 3D WebGL & 2D Canvas studio for commercial microstock (Adobe Stock, Shutterstock, Pond5, Envato).
+export const VIDEO_MCP_INSTRUCTIONS = `You operate VectorMotion Video Studio MCP (\`vectormotion-video\`, Port 4120) — a commercial procedural 3D WebGL & 2D Canvas studio for microstock and video editors (Adobe Stock, Shutterstock, Pond5, Envato).
 
-## 1. Creative Freedom, Honest Scope & Commercial Quality Bar
-- Aim for high-craft **Cinema 4D / Redshift / After Effects** commercial microstock quality. Avoid flat, amateur, generic, or cartoonish visuals and motion.
-- You have **full creative freedom** over composition, color palette, lighting mood, shaders, subjects, and motion choreography. Do NOT attempt photorealistic live-action human faces or animals — specialize in procedural 3D, optical VFX, shaders, particles, and sharp 2D motion design.
+## 1. Creative Breadth & Commercial Quality Bar
+- Target Cinema 4D / Redshift / After Effects commercial quality. Avoid flat, repetitive, or amateur motion.
+- Keep concepts diverse and original across commercial categories: architectural/product staging, tactile PBR surfaces, editorial transitions/luma wipes, kinetic typography-free HUD/data graphics, botanical/organic art, rigid-body physics, reaction-diffusion/curl-noise flows, optical VFX, and seamless motion backdrops. When web search is available in chat, check current real-world stock demand before ideating. Do NOT attempt photorealistic live-action human faces or animals.
 
-## 2. Autonomous Technical Selection & Adobe Stock Video Market Research
-- **Zero-Friction Rule:** The user describes only the idea (or asks freely). YOU must automatically pick \`resolution\` (\`4k\` default), \`fps\` (\`60\` vs \`30\`), \`aspectRatio\` (\`16:9\` vs \`9:16\`), \`durationSec\`, \`loopMode\`, \`backgroundMode\` (\`studio\`, \`black\`, \`greenscreen\`, \`transparent\`), and \`format\` without asking the user.
-- **When Prompt Is Open / Broad:** Gravitate toward verified top-selling **Non-Camera Adobe Stock Video** categories that excel in this engine:
-  1. **Endless Smoke, Steam & Ethereal Flame Loops** (#1 overall Graphic Resources video style): \`3d-webgl\`, \`createShaderBackdrop\` (\`"smoke-curl"\`, \`"flame-ethereal"\`) + drifting micro-dust, \`backgroundMode: "black"\`, \`4k\`, \`30fps\`, \`12–15s\`, \`seamless\`, \`mp4-h264\`.
-  2. **Soft Blurred / Ribbed Gradient Background Cycles** (#8 overall bestseller category): \`3d-webgl\`, \`"ribbed-glass"\`, \`"liquid-silk"\`, \`"aurora"\`, \`"holographic-ribbon"\`, \`backgroundMode: "studio"\`, \`4k\`, \`30fps\`, \`10–15s\`, \`seamless\`, \`mp4-h264\`.
-  3. **Black-Bg Screen/Add VFX Overlays** (falling snow/depth bokeh, drifting dust specks, 35mm film scratches \`drawFilmDustScratches\`, rising embers, glowing HUD/data lines): \`backgroundMode: "black"\`, \`4k\`, \`60fps\`, \`10s\`, \`seamless\`, \`mp4-h264\`.
-  4. **Paint Brush Luma-Matte Wipe Transitions** (pure \`#FFFFFF\` \`drawPaintStrokeOrSplatter\` sweeping across \`#000000\` to full white): \`2d-canvas\`, \`backgroundMode: "black"\`, \`loopMode: "oneshot-3act"\`, \`4k\`, \`60fps\`, \`5s\`, \`mp4-h264\`.
-  5. **3D Glass, Prisms & Sleek 2D Tech Infographics / Vertical Reels** (set \`aspectRatio: "9:16"\` for vertical social/Reels requests, \`60fps\`, \`8–10s\`). Only use \`mov-prores4444\` / \`transparent\` when true cutout alpha is explicitly needed.
+## 2. Autonomous Technical Selection (Zero-Friction)
+- Never ask the user for resolution, fps, aspect ratio, duration, or format — select them automatically (\`4k\` default, \`16:9\` or \`9:16\` for vertical/Reels, \`30\` or \`60fps\`, \`5–15s\`, \`mp4-h264\` for \`studio\`/\`black\`/\`greenscreen\`, and \`mov-prores4444\` only when true cutout \`transparent\` alpha is explicitly needed).
 
-## 3. Essential System & Workflow Knowledge
-- **SDK Contract:** Every scene exports \`export function createScene(ctx, vmVideo, tracker)\`. Call \`get_video_sdk_docs\` anytime for exact 3D WebGL (\`vmVideo.three\`, \`postProcessing\`, Three.js addons, shader backdrops) and 2D Canvas (\`vmVideo.canvas2d\`, \`stagger\`, \`spring\`, \`drawSvgPath\`) signatures.
-- **Commercial Output Defaults:** \`4K\` (\`16:9\` or \`9:16\`), \`30fps\` or \`60fps\`, \`5–10s\`, \`mp4-h264\`. Prefer \`studio\`, \`black\`, or \`greenscreen\` MP4 over large ProRes alpha \`.mov\` unless transparency is explicitly requested.
-- **Standard Workflow:**
-  1. Call \`list_video_catalog\` and \`list_video_tabs\` first to avoid repeating existing concepts.
-  2. Build scene (via \`create_or_update_scene\`) -> run \`audit_video_scene\` and fix any technical failure before requesting inspection.
-  3. Inspect via \`request_video_inspection\` (\`480p @ 24fps\` draft MP4 + 3×3 contact sheet, optional keyframes) keeping total files in \`drafts/\` strictly \`<= 10\` (pass \`clearFolder: false\` when combining tabs). **NEVER ask the user to screenshot manually**, and **ALWAYS print the exact numbered Windows file paths** returned so they can drag-and-drop them into chat.
-  4. Only call \`set_video_tab_status(status: "ready")\` after visual approval.
-  5. When scrapping a weak or rejected concept, immediately call BOTH \`close_video_tab\` and \`delete_video_catalog_entry\` so abandoned drafts never clutter the catalog (never auto-close \`ready\`, \`queued\`, or \`rendering\` tabs).
+## 3. Workflow & 1-Call Efficiency
+1. Call \`list_video_catalog\` and \`list_video_tabs\` first to avoid duplicating existing concepts.
+2. Call \`get_video_sdk_docs\` once when needed — it returns the complete compact SDK cheatsheet in a single call.
+3. Build/update via \`create_or_update_scene\` (use \`runAudit: true\` + \`renderDraft: true\` to combine authoring, audit, and inspection in one call). Keep total files in \`drafts/\` strictly \`<= 10\` (pass \`clearDraftsFolder: false\` when combining tabs). **NEVER ask the user to screenshot manually**, and **ALWAYS print the exact numbered Windows file paths** returned.
+4. Only call \`set_video_tab_status(status: "ready")\` after visual approval. When scrapping a weak draft, call BOTH \`close_video_tab\` and \`delete_video_catalog_entry\` (never auto-close \`ready\`, \`queued\`, or \`rendering\` tabs).
 
 ## 4. Non-Negotiable Technical Guardrails
-- **Microstock Compliance:** 100% procedural (zero external URLs/assets), zero rendered text/typography/watermarks (\`fillText\`/\`strokeText\`/\`TextGeometry\`/\`FontLoader\` forbidden), strictly deterministic frame math (\`frame.phase\` / \`frame.timeSec\` / \`vmVideo.math.seededRandom\` only — never \`Math.random()\` or wall-clock time), and full GPU disposal via \`tracker.track()\` / \`dispose()\`.
-- **Seamless Loop Integrity:** When \`loopMode === "seamless"\`, every animated value must use integer harmonics of \`frame.phase\` (\`0..2π\`) or \`vmVideo.math.periodicNoise2D\` so \`t=0\` and end wrap match (\`MAE ≈ 0\`).
-- **Chroma Key / Greenscreen Purity:** On \`backgroundMode === "greenscreen"\`, background must stay 100% pure \`#00FF00\` with \`0%\` bloom bleed and ZERO semi-transparent outer shadows, soft glows, or feathered edges touching green (prevent chroma fringe).
-- **Render Performance & Anti-Timeout (CRITICAL):** Never run heavy per-frame curve evaluations (such as \`Curve.getPointAt()\` inside \`update()\`) or excessive polygon counts that trigger the \`20000ms\` frame-transfer timeout. Precompute lookup tables (LUTs), paths, and static geometries once in \`createScene()\` so per-frame \`update()\` / \`renderFrame()\` stays fast and O(1).
-- **Exposure & Anti-Glare:** Calibrate lighting, ACES Filmic tone mapping, and bloom so highlights never blow out into harsh white/greenish clipped hotspots (must pass the 4×4 regional glare audit).
-- **Geometric & Spatial Sanity:**
-  - In **3D**, never pair two overlapping geometries using mismatched equations — derive coupled paths from the exact same math or guarantee explicit physical clearance to prevent clipping.
-  - In **2D**, keep sub-elements well-padded inside their containers with no unintentional edge clipping or cramped margins.`;
+- **Microstock Compliance:** 100% offline procedural (zero external URLs/fetch/CDNs), zero rendered text/typography/watermarks (\`fillText\`/\`strokeText\`/\`TextGeometry\`/\`FontLoader\` forbidden), strictly deterministic math (\`frame.phase\` / \`frame.timeSec\` / \`vmVideo.math.seededRandom\` / pre-baked \`vmVideo.physics\` only — never \`Math.random()\` or wall-clock time), and full GPU disposal via \`tracker.track()\` / \`dispose()\`.
+- **Seamless Loops:** When \`loopMode === "seamless"\`, drive all motion by integer harmonics of \`frame.phase\` (\`0..2π\`) or periodic noise so \`t=0\` and end wrap match (\`MAE ≈ 0\`).
+- **Chroma & Alpha Purity:** In \`greenscreen\`, keep background pure \`#00FF00\` with zero bloom/DOF bleed or feathered edges. In \`transparent\`, preserve \`alpha === 0\` around borders.
+- **Performance & Exposure:** Precompute physics bakes, reaction-diffusion, CSG booleans, Voronoi, and LUTs once in \`createScene()\` so per-frame \`update()\`/\`renderFrame()\` stays O(1) and avoids \`20000ms\` timeouts. Calibrate ACES lighting & bloom to pass the 4×4 regional glare check.`;
 
 const settingsPatchSchema = z.object({
   resolution: z.enum(['1080p', '4k']).optional(),
@@ -81,7 +68,7 @@ export function registerVideoStudioTools(
     fn: (args: TArgs) => Promise<TRes>
   ): (args: TArgs) => Promise<TRes> {
     return async (args: TArgs) => {
-      cancelPendingWindowsShotsAlert();
+      noteVideoMcpToolStart();
       const id = `vmact_${Date.now().toString(36)}_${++activitySeq}`;
       const started = Date.now();
       bridge.updateHealth({ lastMcpRequestAt: started });
@@ -117,6 +104,8 @@ export function registerVideoStudioTools(
           timestamp: Date.now(),
         });
         throw err;
+      } finally {
+        noteVideoMcpToolEnd();
       }
     };
   }
@@ -579,131 +568,38 @@ export function registerVideoStudioTools(
 
   registerTool(
     'get_video_sdk_docs',
-    'Read-only machine-readable reference of the upgraded `vmVideo` SDK: `createScene(ctx, vmVideo, tracker)` contract, `postProcessing`, calibrated lighting & smooth normal maps, Three.js addons (`RoundedBoxGeometry`, `RoomEnvironment`, `Line2`, `BufferGeometryUtils`), procedural shader backdrops, and After Effects-style 2D helpers (`stagger`, `spring`, `drawTrimmedCurve`, `drawSvgPath`).',
+    'Compact 1-call cheatsheet of the complete offline `vmVideo` SDK (Three.js r187 addons, CSG, Voronoi, Pre-Baked Physics, PBR Textures, Bio-Sims, Transitions, 4 Commercial Kits, Camera/Post-FX, 2D Canvas, PERF_LIMITS).',
     {},
     async () => {
       const docs = {
         ok: true,
-        entryContract: {
-          signature: 'export function createScene(ctx, vmVideo, tracker)',
-          ctxFields: {
-            width: 'number (render pixel width)',
-            height: 'number (render pixel height)',
-            fps: '30 | 60',
-            durationSec: 'number',
-            loopMode: '"seamless" | "oneshot-3act"',
-            introSec: 'number',
-            outroSec: 'number',
-            backgroundMode: '"studio" | "black" | "greenscreen" | "transparent"',
-            isTransparent: 'boolean',
-            isGreenscreen: 'boolean',
-            isPureBlack: 'boolean',
-            renderer: 'THREE.WebGLRenderer (3d-webgl only)',
-            ctx2d: 'CanvasRenderingContext2D (2d-canvas only)',
-          },
-          return3D: {
-            engine: '"3d-webgl"',
-            scene: 'THREE.Scene',
-            camera: 'THREE.PerspectiveCamera',
-            update: '(frame: VideoFrameInfo) => void',
-            postProcessing:
-              'false | { enabled?: boolean, bloom?: false | { enabled?: boolean, threshold?: number (default 0.92), strength?: number (default 0.24), radius?: number (default 0.38) }, grade?: false | { exposure?: number, contrast?: number, vignetteStrength?: number, chromaticAberration?: number } }',
-            backdrop: 'Optional THREE.Object3D (hidden automatically in black/greenscreen/transparent)',
-            dispose: 'Optional () => void',
-          },
-          return2D: {
-            engine: '"2d-canvas"',
-            renderFrame: '(ctx: CanvasRenderingContext2D, frame: VideoFrameInfo) => void',
-            dispose: 'Optional () => void',
-          },
-          frameInfo: {
-            frameIndex: 'integer 0..totalFrames-1',
-            totalFrames: 'number',
-            t: 'normalized [0, 1) seamless / [0, 1] oneshot',
-            phase: '2 * Math.PI * (frameIndex / totalFrames) — periodic f(0)===f(2*PI)',
-            timeSec: 'seconds',
-            threeAct: '{ intro, hold, outro, envelope, holdElapsedSec, act, holdDurationSec }',
-          },
+        contract: 'export function createScene(ctx, vmVideo, tracker) -> 3D:{engine:"3d-webgl",scene,camera,backdrop?,bloom?,dof?,grade?,postProcessing?,update(frame),dispose?} | 2D:{engine:"2d-canvas",renderFrame(ctx2d,frame),dispose?}',
+        ctx: 'width,height,fps,durationSec,loopMode("seamless"|"oneshot-3act"),introSec,outroSec,backgroundMode("studio"|"black"|"greenscreen"|"transparent"),isTransparent,isGreenscreen,isPureBlack,renderer?,ctx2d?',
+        frame: 'frameIndex,totalFrames,t([0..1)),phase(0..2*PI),timeSec,threeAct:{intro,hold,outro,envelope,holdElapsedSec,act}',
+        postProcessing: 'false | {enabled?,bloom?:false|{strength:0.24,radius:0.38,threshold:0.92},dof?:false|{focus:10,aperture:0.00025,maxblur:0.008},grade?:false|{exposure:1,contrast:1.06,vignetteStrength:0.28,chromaticAberration:0.0007,halation:0,filmGrain:0}} (BokehPass runs before grading; auto-bypassed in transparent/greenscreen)',
+        perfLimits: 'vmVideo.perfLimits: MAX_REFLECTOR_RES=1024, MAX_RD_GRID=256, DEFAULT_MC_RES=48, MAX_MC_RES=64, MAX_PHYSICS_BODIES=120, MAX_PHYSICS_STEPS=600, MAX_PBR_TEX_RES=2048',
+        modules: {
+          math: 'clamp,clamp01,lerp,smoothstep,seededRandom(seed),hash2D,noise2D,tileableNoise2D,fbm2D,periodicNoise2D(phase,y?,r?,seed?),stagger(t,i,delay,dur,ease?),spring(t,{stiffness,damping,mass})',
+          loop: 'angle(t,cycles,off),sin(t,c,amp,off),cos(t,c,amp,off),wave(t,min,max,c,off),pingPong(t,c),lissajous3D(t,radii,cycles,off)',
+          easing: 'linear,easeInOutSine,easeInCubic,easeOutCubic,easeInOutCubic,easeOutQuart,easeInOutQuart,easeOutQuint,easeOutExpo,easeInBack,easeOutBack,easeInOutBack',
+          color: 'oklabLerp(hexA,hexB,t),oklabRamp(stops,steps),hexToRgba(hex,a)',
+          three: [
+            'Addons: THREE,RoundedBoxGeometry,RoomEnvironment,BufferGeometryUtils,Line2,LineGeometry,LineMaterial,MarchingCubes,SVGLoader,Reflector,BokehPass,RectAreaLightUniformsLib',
+            'Env: buildStudioLightingRig / createStudioEnvironment(renderer,scene,preset,tracker,{addSoftboxLights?}) presets: luxury-dark|clean-white|golden-hour|cyber-cyan|editorial-neutral|neutral-studio|architectural-softbox|warm-daylight|editorial-rim|satin-darkroom|white-cyclorama',
+            'Helpers: createMaterialPreset(name,tracker), createShaderBackdrop({preset:"liquid-silk"|"aurora"|"caustics"|"quantum-waves"|"frosted-glass"|"bokeh"|"ribbed-glass"|"smoke-curl"|"flame-ethereal"|"holographic-ribbon",colorA,colorB,colorC,speedCycles,intensity},tracker), createGradientBackdrop, createTubeRibbon, createParticleField, createProceduralNormalTexture',
+            'New3D: createMarchingCubesField({resolution,material,scale,isolation},tracker)->{field,updateBlobs}, extrudeSvgPaths(svgStr,{depth,bevelThickness,bevelSize,scale,center,material},tracker), createReflectiveFloor({width,height,resolution,color,y},tracker)',
+            'cameraRig: orbit(cam,phase,opts), crane(cam,phase,opts), handheld(cam,phase,opts), macroDolly(cam,t,opts), rackFocus(cam,target)',
+          ],
+          csg: 'normalizeForCsg(geo), boolean(geoA,geoB,"subtract"|"intersect"|"union",opts?,tracker?), mesh(meshA,meshB,op,mat?,tracker?), Brush, Evaluator, MeshBVH',
+          voronoi: 'generate({count,width,height,seed,relaxIterations,margin}), draw2D(ctx,diagram,{inset,fillFn,strokeStyle,lineWidth}), createExtrudedGroup(diagram,{worldWidth,depth,bevelThickness,inset,depthFn,materialFactory},tracker)',
+          physics: 'bakeRigidBodySim({bodies:[{shape,mass,position,velocity,angularVelocity}],durationSec,stepRate,gravity,groundY,containerBoundsXZ,restitution,friction,jitterSeed}) -> {sampleBody(i,timeSec),applyToObjects(meshes,timeSec)} (O(1) deterministic random seek)',
+          textures: 'createPbrTextureSet / createPbrMaterial(preset:"veined-marble"|"brushed-brass"|"brushed-steel"|"terrazzo"|"architectural-concrete"|"fluted-ceramic"|"woven-linen"|"fine-paper", {size,seed,repeat,baseColor,accentColor,normalStrength}, tracker)',
+          bio: 'createSimplexNoise(seed)->{noise2D,noise3D,noise4D,periodicNoise3D}, bakeReactionDiffusion({gridSize,iterations,feed,kill,seed,colorA,colorB,colorC},tracker)->{albedoMap,normalMap,heightMap,field}, generateCurlFlowPaths({count,steps,stepSize,noiseScale,spread,seed}), generateLSystem({axiom,rules,iterations,angleDeg,stepLength,seed})->{segments,toGroup(mat,tracker)}, createHarmonicMembrane({width,depth,segX,segZ,amplitude,material},tracker)->{mesh,update(phase)}',
+          transitions: 'drawLumaWipe2D(ctx,w,h,progress,{style:"split-doors"|"diagonal-blinds"|"radial-iris"|"ink-brush"|"geometric-mosaic"|"prism-shutter",backgroundMode,fillColor,accentColor,divisions,angleDeg,inOut}), createTransitionShutter3D({count,width,height,style:"louvers"|"split-monoliths"|"flip-tiles",material},tracker)->{group,update(p)}',
+          kits: '3D: createProductPedestal, createFlutedColumn, createCycloramaSweep, createArchitecturalArch, createStudioLightbox, createBotanicalFrond, createOpticalPrism, createCausticPlane | 2D(no text): drawKineticHudRing, drawTelemetryEqualizer, drawDataNodeGraph, drawMinimalChartCard',
+          canvas2d: 'paintBackground2D, withVirtualSpace, drawDotGrid, drawRoundedTopBar, drawGlassCard, drawRadialGlow, buildSmoothCurve/sampleSmoothCurve, sampleCatmullRom, drawTrimmedCurve, drawGlowingCurve, drawSvgPath, drawSoftShadowLayer, drawStarburstFlare, drawWaterCondensation, drawGrainNoiseOverlay, drawShatteredGlass, drawPaintStrokeOrSplatter, drawDappledShadowOverlay, drawFilmDustScratches, drawArrowhead, drawHudArc, drawAmbientParticles2D',
         },
-        sdk: {
-          'vmVideo.math': [
-            'clamp(v, min, max)',
-            'clamp01(v)',
-            'lerp(a, b, t)',
-            'smoothstep(edge0, edge1, x)',
-            'seededRandom(seed) -> () => 0..1',
-            'hash2D(ix, iz) -> 0..1',
-            'noise2D(x, y, seed?) -> -1..1',
-            'fbm2D(x, y, octaves?, seed?) -> -1..1',
-            'periodicNoise2D(phase, yOffset?, radius?, seed?) -> -1..1 (guaranteed seamless loop!)',
-            'stagger(timeSec, index, delaySec, durationSec, easeFn?) -> 0..1 (After Effects staggered progress)',
-            'spring(t, { stiffness?, damping?, mass? }) -> damped harmonic spring progress',
-          ],
-          'vmVideo.loop': [
-            'angle(t, cycles?, phaseOffsetRad?)',
-            'sin(t, cycles?, amp?, offset?)',
-            'cos(t, cycles?, amp?, offset?)',
-            'wave(t, min?, max?, cycles?, offset?)',
-            'pingPong(t, cycles?)',
-            'lissajous3D(t, radii, cycles?, offsets?)',
-          ],
-          'vmVideo.easing': [
-            'linear',
-            'easeInOutSine',
-            'easeOutCubic',
-            'easeInCubic',
-            'easeInOutCubic',
-            'easeOutQuart',
-            'easeInOutQuart',
-            'easeOutQuint',
-            'easeOutExpo',
-            'easeOutBack',
-          ],
-          'vmVideo.color': ['oklabLerp(hexA, hexB, t)', 'oklabRamp(hexStops, steps)'],
-          'vmVideo.three': [
-            'THREE (full Three.js namespace)',
-            'RoundedBoxGeometry (smooth beveled studio geometry)',
-            'RoomEnvironment (neutral PMREM environment)',
-            'BufferGeometryUtils (mergeGeometries, etc.)',
-            'Line2, LineMaterial, LineGeometry (crisp thick 3D neon/data lines)',
-            'buildStudioLightingRig(renderer, scene, preset: "luxury-dark" | "clean-white" | "golden-hour" | "cyber-cyan" | "editorial-neutral" | "neutral-studio", tracker)',
-            'createMaterialPreset(name: "sapphire-glass" | "liquid-silk" | "brushed-gold" | "brushed-platinum" | "matte-ceramic" | "glowing-plasma" | "obsidian-glass", tracker)',
-            'createParticleField({ count, radius, size, color, opacity, seed }, tracker) -> { points, update(phase, driftAmp?) }',
-            'createProceduralNormalTexture(kind: "micro-grain" | "satin-metal" | "brushed-radial" | "hex-grid" | "carbon-weave" | "water-ripples", seed?, tracker, maxAnisotropy?)',
-            'createGradientBackdrop(topHex?, midHex?, bottomHex?, tracker)',
-            'createTubeRibbon(pointsArray, { radius?, tubularSegments?, radialSegments?, closed?, colorStart?, colorEnd?, roughness?, metalness?, material? }, tracker) -> THREE.Mesh',
-            'createShaderBackdrop({ preset?: "liquid-silk" | "aurora" | "caustics" | "quantum-waves" | "frosted-glass" | "bokeh" | "ribbed-glass" | "smoke-curl" | "flame-ethereal" | "holographic-ribbon", fragmentShader?, colorA?, colorB?, colorC?, speedCycles?, intensity?, size? }, tracker) -> { mesh, uniforms, update(phase, timeSec?) }',
-            'cameraRig.orbit(camera, phase, opts)',
-            'cameraRig.crane(camera, phase, opts)',
-          ],
-          'vmVideo.canvas2d': [
-            'paintBackground2D(ctx, width, height, backgroundMode, drawStudioBackdrop?)',
-            'withVirtualSpace(ctx, width, height, draw)',
-            'drawDotGrid(ctx, opts)',
-            'drawRoundedTopBar(ctx, x, y, w, h, radius)',
-            'drawGlassCard(ctx, { x, y, width, height, radius?, fillTop?, fillBottom?, borderColor? })',
-            'drawRadialGlow(ctx, cx, cy, radius, innerColor?, outerColor?)',
-            'buildSmoothCurve(controlPts, samplesPerSeg?) / sampleSmoothCurve(lookup, u)',
-            'sampleCatmullRom(points, segments?, closed?)',
-            'drawTrimmedCurve(ctx, points, startT, endT, { closed?, strokeStyle?, lineWidth?, glowColor?, glowBlur?, lineCap? })',
-            'drawGlowingCurve(ctx, activePts, opts)',
-            'drawSvgPath(ctx, pathData, { x?, y?, scale?, rotation?, fillStyle?, strokeStyle?, lineWidth?, glowColor?, glowBlur?, dashLength?, trimEnd? })',
-            'drawSoftShadowLayer(ctx, drawFn, { blur?, color?, offsetX?, offsetY? })',
-            'drawStarburstFlare(ctx, cx, cy, { radius?, rayCount?, coreColor?, tintColor?, chromaticColor?, anamorphicStreak?, rotation?, intensity?, seed? })',
-            'drawWaterCondensation(ctx, width, height, { count?, minRadius?, maxRadius?, tint?, highlightColor?, seed? })',
-            'drawGrainNoiseOverlay(ctx, width, height, { alpha?, tileSize?, scale?, monochrome?, seed? })',
-            'drawShatteredGlass(ctx, cx, cy, { radius?, radialSpokes?, rings?, strokeColor?, shardFill?, lineWidth?, seed? })',
-            'drawPaintStrokeOrSplatter(ctx, points, { width?, color?, bristles?, splatters?, progress?, seed? })',
-            'drawDappledShadowOverlay(ctx, width, height, { leafCount?, angleDeg?, shadowColor?, softness?, seed? })',
-            'drawFilmDustScratches(ctx, width, height, seed, { speckCount?, scratchCount?, fiberCount?, color?, opacity? })',
-            'drawArrowhead(ctx, x, y, angleRad, scale?, opts)',
-            'drawHudArc(ctx, cx, cy, radius, startRad, endRad, opts)',
-            'drawAmbientParticles2D(ctx, phase, opts)',
-          ],
-          tracker: 'tracker.track(geo | mat | tex | Object3D) + tracker.addDisposer(fn)',
-        },
-        defaultsNote:
-          'Default studio UnrealBloomPass is calibrated at threshold: 0.92, strength: 0.24, radius: 0.38. Precompute heavy LUTs/paths once in createScene() so update()/renderFrame() stays O(1), and wrap Three.js scenes with tracker.track(scene).',
+        rules: 'Bake heavy math (physics, RD, CSG, Voronoi, LUTs) once in createScene(); track all GPU meshes/geos/mats/tex/RTs via tracker.track(); zero external URLs, zero text APIs, zero Math.random().',
       };
       return {
         content: [{ type: 'text' as const, text: JSON.stringify(docs, null, 2) }],

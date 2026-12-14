@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -25,10 +25,18 @@ import {
 } from 'lucide-react';
 import { StudioTooltip } from '../../components/ui/Primitives';
 import { Button } from '../../components/ui/shadcn/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../../components/ui/shadcn/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../components/ui/shadcn/tabs';
 import { StudioInput, StudioSwitch } from '../../components/ui/StudioControls';
+import { ENABLE_MOTION_STUDIO } from '../../core/config/features';
 import { extractDefsMarkup } from '../../core/document/svgEngine';
-import { CommandLogEntry, VectorLayerMeta } from '../../core/types';
+import { ARTBOARD_PRESETS, ArtboardPresetId, CommandLogEntry, VectorLayerMeta } from '../../core/types';
 import { RightDockTab, useStudioStore } from '../../store/useStudioStore';
 
 const THUMB_DEF_PREFIX = '__vm_th_';
@@ -459,7 +467,158 @@ const LayersInspectorTab: React.FC = () => {
 };
 
 /* ============================================================================
- * TAB 2: COMPACT PROPERTIES INSPECTOR (Metadata, BBox, Copy ID, Quick Actions)
+ * ARTBOARD SIZE SECTION (Relocated from Header for Unified Studio Chrome)
+ * ========================================================================== */
+const ArtboardSizeSection: React.FC = () => {
+  const mode = useStudioStore((s) => s.mode);
+  const artboard = useStudioStore((s) => s.document.artboard);
+  const dispatchCommand = useStudioStore((s) => s.dispatchCommand);
+  const resetViewport = useStudioStore((s) => s.resetViewport);
+
+  const [widthDraft, setWidthDraft] = useState(String(artboard.width));
+  const [heightDraft, setHeightDraft] = useState(String(artboard.height));
+  const cancelNextBlurRef = useRef(false);
+
+  useEffect(() => {
+    setWidthDraft(String(artboard.width));
+    setHeightDraft(String(artboard.height));
+  }, [artboard.width, artboard.height]);
+
+  const { presetOptions, activePresetValue } = useMemo(() => {
+    const targetCategory = ENABLE_MOTION_STUDIO && mode === 'motion' ? 'video' : 'stock';
+    const basePresets = (Object.keys(ARTBOARD_PRESETS) as ArtboardPresetId[])
+      .map((key) => ARTBOARD_PRESETS[key])
+      .filter((p) => p.category === targetCategory);
+
+    const exactMatch = basePresets.find(
+      (p) => p.width === artboard.width && p.height === artboard.height
+    );
+
+    const opts: Array<{ value: ArtboardPresetId | 'custom'; label: string }> = basePresets.map(
+      (p) => ({
+        value: p.id,
+        label: p.label,
+      })
+    );
+
+    if (!exactMatch) {
+      opts.push({
+        value: 'custom',
+        label: `Custom (${artboard.width}×${artboard.height})`,
+      });
+    }
+
+    return {
+      presetOptions: opts,
+      activePresetValue: (exactMatch ? exactMatch.id : 'custom') as ArtboardPresetId | 'custom',
+    };
+  }, [mode, artboard.width, artboard.height]);
+
+  const megapixels = (artboard.width * artboard.height) / 1_000_000;
+
+  const handleArtboardChange = async (preset: string) => {
+    if (preset === 'custom') return;
+    await dispatchCommand(
+      { type: 'set_artboard', preset: preset as ArtboardPresetId, recenterLayers: true },
+      'ui'
+    );
+    resetViewport();
+  };
+
+  const commitArtboardDimensions = async (rawW: string, rawH: string) => {
+    if (cancelNextBlurRef.current) {
+      cancelNextBlurRef.current = false;
+      return;
+    }
+    const parsedW = parseInt(rawW, 10);
+    const parsedH = parseInt(rawH, 10);
+    const nextW = Number.isFinite(parsedW)
+      ? Math.max(100, Math.min(10000, parsedW))
+      : artboard.width;
+    const nextH = Number.isFinite(parsedH)
+      ? Math.max(100, Math.min(10000, parsedH))
+      : artboard.height;
+    setWidthDraft(String(nextW));
+    setHeightDraft(String(nextH));
+    if (nextW === artboard.width && nextH === artboard.height) return;
+    await dispatchCommand({ type: 'set_artboard', width: nextW, height: nextH }, 'ui');
+    resetViewport();
+  };
+
+  return (
+    <div className="p-3 flex flex-col gap-2">
+      <div className="flex items-center justify-between text-[11px]">
+        <span className="font-medium text-[#7D89A6]">Artboard</span>
+        <span className="font-mono tabular-nums text-[10.5px] text-[#93C5FD]">
+          {megapixels.toFixed(1)} MP
+        </span>
+      </div>
+      <Select value={activePresetValue} onValueChange={(v) => void handleArtboardChange(v)}>
+        <SelectTrigger aria-label="Artboard Preset" className="w-full h-7 text-[11px]">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {presetOptions.map((opt) => (
+            <SelectItem key={opt.value} value={opt.value}>
+              {opt.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <div className="grid grid-cols-2 gap-1.5">
+        <label className="h-7 px-2 rounded-md bg-[#0A0D13] border border-[#1F2636] flex items-center justify-between gap-1.5 text-[11px]">
+          <span className="text-[#6F7C9B] font-medium">W</span>
+          <input
+            type="number"
+            min={100}
+            max={10000}
+            step={1}
+            aria-label="Artboard Width"
+            value={widthDraft}
+            onChange={(e) => setWidthDraft(e.target.value)}
+            onBlur={() => void commitArtboardDimensions(widthDraft, heightDraft)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.currentTarget.blur();
+              } else if (e.key === 'Escape') {
+                cancelNextBlurRef.current = true;
+                setWidthDraft(String(artboard.width));
+                e.currentTarget.blur();
+              }
+            }}
+            className="w-full text-right bg-transparent text-[11px] font-mono tabular-nums text-[#E6ECF8] focus:outline-none focus:text-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          />
+        </label>
+        <label className="h-7 px-2 rounded-md bg-[#0A0D13] border border-[#1F2636] flex items-center justify-between gap-1.5 text-[11px]">
+          <span className="text-[#6F7C9B] font-medium">H</span>
+          <input
+            type="number"
+            min={100}
+            max={10000}
+            step={1}
+            aria-label="Artboard Height"
+            value={heightDraft}
+            onChange={(e) => setHeightDraft(e.target.value)}
+            onBlur={() => void commitArtboardDimensions(widthDraft, heightDraft)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.currentTarget.blur();
+              } else if (e.key === 'Escape') {
+                cancelNextBlurRef.current = true;
+                setHeightDraft(String(artboard.height));
+                e.currentTarget.blur();
+              }
+            }}
+            className="w-full text-right bg-transparent text-[11px] font-mono tabular-nums text-[#E6ECF8] focus:outline-none focus:text-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+          />
+        </label>
+      </div>
+    </div>
+  );
+};
+
+/* ============================================================================
+ * TAB 2: COMPACT PROPERTIES INSPECTOR (Artboard, Metadata, BBox, Quick Actions)
  * ========================================================================== */
 const PropertiesInspectorTab: React.FC = () => {
   const layers = useStudioStore((s) => s.layers);
@@ -488,13 +647,16 @@ const PropertiesInspectorTab: React.FC = () => {
 
   if (!primary) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-2">
-        <Layers className="w-6 h-6 text-[#3E4A66]" />
-        <div className="text-xs font-medium text-[#CBD5E1]">No Layer Selected</div>
-        <p className="text-[11px] text-[#6F7C9B] max-w-[200px]">
-          Click any artwork layer on the canvas or in the Layers tab to inspect its ID and bounding
-          box.
-        </p>
+      <div className="flex-1 min-h-0 flex flex-col overflow-y-auto studio-scroll divide-y divide-[#1D2333]">
+        <ArtboardSizeSection />
+        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center gap-2">
+          <Layers className="w-6 h-6 text-[#3E4A66]" />
+          <div className="text-xs font-medium text-[#CBD5E1]">No Layer Selected</div>
+          <p className="text-[11px] text-[#6F7C9B] max-w-[200px]">
+            Click any artwork layer on the canvas or in the Layers tab to inspect its ID and bounding
+            box.
+          </p>
+        </div>
       </div>
     );
   }
@@ -539,6 +701,7 @@ const PropertiesInspectorTab: React.FC = () => {
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto studio-scroll divide-y divide-[#1D2333]">
+      <ArtboardSizeSection />
       {/* Identity: Name + Copyable ID */}
       <div className="p-3 flex flex-col gap-2.5">
         <div className="flex flex-col gap-1">

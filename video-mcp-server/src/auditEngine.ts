@@ -205,10 +205,19 @@ function formatTileRegionName(col: number, row: number): string {
 export function auditFramePurityAndFraming(params: {
   frames: PixelFrameSample[];
   backgroundMode: VideoBackgroundMode;
+  sceneCode?: string;
 }): PurityAndFramingAuditResult {
-  const { frames, backgroundMode } = params;
+  const { frames, backgroundMode, sceneCode } = params;
   const checks: VideoAuditCheckItem[] = [];
   const framingIssues: string[] = [];
+  const isTransitionMatte =
+    backgroundMode === 'black' &&
+    Boolean(
+      sceneCode &&
+        /\bvmVideo\.transitions\b|\bdrawLumaWipe2D\b|\bcreateTransitionShutter3D\b|\bdrawPaintStrokeOrSplatter\b/.test(
+          sceneCode
+        )
+    );
 
   if (frames.length === 0) {
     return {
@@ -233,6 +242,7 @@ export function auditFramePurityAndFraming(params: {
   let minPureBlackBorderRatio = 1;
   let avgLumaTotal = 0;
   let peakFrameAvgLuma = 0;
+  let maxBrightPixelRatio = 0;
   let clippedHighlightRatioMax = 0;
   let subjectBorderTouchRatioMax = 0;
   let worstTileBlowoutRatio = 0;
@@ -258,6 +268,7 @@ export function auditFramePurityAndFraming(params: {
     let borderPureBlack = 0;
     let borderSubjectTouch = 0;
     let lumaSum = 0;
+    let brightPixels = 0;
     let clippedHighlight = 0;
 
     for (let y = 0; y < height; y++) {
@@ -272,6 +283,7 @@ export function auditFramePurityAndFraming(params: {
 
         const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
         lumaSum += luma;
+        if (a > 24 && luma > 28) brightPixels++;
         const hotChannels = (r >= 250 ? 1 : 0) + (g >= 250 ? 1 : 0) + (b >= 250 ? 1 : 0);
         const isHotPixel = a > 200 && (luma > 240 || hotChannels >= 2);
         if (isHotPixel) clippedHighlight++;
@@ -331,6 +343,7 @@ export function auditFramePurityAndFraming(params: {
     const frameAvgLuma = lumaSum / totalPixels;
     avgLumaTotal += frameAvgLuma;
     peakFrameAvgLuma = Math.max(peakFrameAvgLuma, frameAvgLuma);
+    maxBrightPixelRatio = Math.max(maxBrightPixelRatio, brightPixels / totalPixels);
     clippedHighlightRatioMax = Math.max(clippedHighlightRatioMax, clippedHighlight / totalPixels);
     subjectBorderTouchRatioMax = Math.max(
       subjectBorderTouchRatioMax,
@@ -366,15 +379,17 @@ export function auditFramePurityAndFraming(params: {
         : `Greenscreen contamination detected (pure #00FF00: ${(minPureGreenBorderRatio * 100).toFixed(1)}%, bloom bleed: ${(maxGreenBleedRatio * 100).toFixed(1)}%)`,
     });
   } else if (backgroundMode === 'black') {
-    const blackPass = minPureBlackBorderRatio >= 0.75;
+    const blackPass = isTransitionMatte || minPureBlackBorderRatio >= 0.75;
     backgroundPurityOk = blackPass;
     checks.push({
       id: 'black_purity',
-      label: 'Pure Black (#000000) Floor',
+      label: isTransitionMatte ? 'Luma Matte (#000000 -> #FFFFFF)' : 'Pure Black (#000000) Floor',
       status: blackPass ? 'pass' : 'warn',
-      detail: blackPass
-        ? `Pure #000000 border: ${(minPureBlackBorderRatio * 100).toFixed(1)}% (Screen/Add ready)`
-        : `Border black purity ${(minPureBlackBorderRatio * 100).toFixed(1)}% — lower ambient glow near frame edges`,
+      detail: isTransitionMatte
+        ? `Transition luma matte detected (border black ${(minPureBlackBorderRatio * 100).toFixed(1)}%, peak luma ${peakFrameAvgLuma.toFixed(1)}/255)`
+        : blackPass
+          ? `Pure #000000 border: ${(minPureBlackBorderRatio * 100).toFixed(1)}% (Screen/Add ready)`
+          : `Border black purity ${(minPureBlackBorderRatio * 100).toFixed(1)}% — lower ambient glow near frame edges`,
     });
   } else {
     const blowoutFail = avgLuma < 3 || clippedHighlightRatioMax > 0.22;
@@ -390,11 +405,15 @@ export function auditFramePurityAndFraming(params: {
     });
   }
 
-  // Framing & Exposure check
-  if (avgLuma < 2.5 && backgroundMode !== 'transparent') {
-    framingIssues.push('Frame appears completely dark/blackout (avg luma < 2.5).');
+  // Framing & Exposure check (allow thin bright HUDs/overlays on pure black and full-white luma wipes)
+  const isDarkBlackout =
+    backgroundMode === 'black'
+      ? avgLuma < 0.35 && maxBrightPixelRatio < 0.001
+      : backgroundMode !== 'transparent' && avgLuma < 2.5;
+  if (isDarkBlackout) {
+    framingIssues.push('Frame appears completely dark/blackout.');
   }
-  if (clippedHighlightRatioMax > 0.08) {
+  if (!isTransitionMatte && clippedHighlightRatioMax > 0.08) {
     framingIssues.push(
       `Highlight blowout detected (${(clippedHighlightRatioMax * 100).toFixed(1)}% overexposed or channel-saturated pixels — lower bloom/exposure or use postProcessing.bloom).`
     );
@@ -406,29 +425,38 @@ export function auditFramePurityAndFraming(params: {
   }
 
   if (backgroundMode === 'studio' || backgroundMode === 'black') {
-    const regionalFail = worstTileBlowoutRatio > 0.40;
-    const regionalWarn =
-      !regionalFail &&
-      (worstTileBlowoutRatio > 0.22 ||
-        (backgroundMode === 'studio' && worstTileAvgLuma > 205 && worstTileBlowoutRatio > 0.12));
-    if (regionalFail || regionalWarn) {
-      framingIssues.push(
-        `Localized corner/tile glare in ${worstTileRegion || 'frame'} tile at F${worstTileFrame} (${(
-          worstTileBlowoutRatio * 100
-        ).toFixed(1)}% hot pixels, tile luma ${worstTileAvgLuma.toFixed(0)}/255).`
-      );
+    if (isTransitionMatte) {
+      checks.push({
+        id: 'regional_glare',
+        label: 'Regional 4×4 Glare Balance',
+        status: 'pass',
+        detail: 'Skipped glare cap for intentional #FFFFFF luma-matte transition wipe',
+      });
+    } else {
+      const regionalFail = worstTileBlowoutRatio > 0.40;
+      const regionalWarn =
+        !regionalFail &&
+        (worstTileBlowoutRatio > 0.22 ||
+          (backgroundMode === 'studio' && worstTileAvgLuma > 205 && worstTileBlowoutRatio > 0.12));
+      if (regionalFail || regionalWarn) {
+        framingIssues.push(
+          `Localized corner/tile glare in ${worstTileRegion || 'frame'} tile at F${worstTileFrame} (${(
+            worstTileBlowoutRatio * 100
+          ).toFixed(1)}% hot pixels, tile luma ${worstTileAvgLuma.toFixed(0)}/255).`
+        );
+      }
+      checks.push({
+        id: 'regional_glare',
+        label: 'Regional 4×4 Glare Balance',
+        status: regionalFail ? 'fail' : regionalWarn ? 'warn' : 'pass',
+        detail:
+          regionalFail || regionalWarn
+            ? `Hotspot in ${worstTileRegion || 'tile'} at F${worstTileFrame}: ${(
+                worstTileBlowoutRatio * 100
+              ).toFixed(1)}% blown out (luma ${worstTileAvgLuma.toFixed(0)}/255)`
+            : `All 4×4 tiles balanced (peak tile ${(worstTileBlowoutRatio * 100).toFixed(1)}% hot)`,
+      });
     }
-    checks.push({
-      id: 'regional_glare',
-      label: 'Regional 4×4 Glare Balance',
-      status: regionalFail ? 'fail' : regionalWarn ? 'warn' : 'pass',
-      detail:
-        regionalFail || regionalWarn
-          ? `Hotspot in ${worstTileRegion || 'tile'} at F${worstTileFrame}: ${(
-              worstTileBlowoutRatio * 100
-            ).toFixed(1)}% blown out (luma ${worstTileAvgLuma.toFixed(0)}/255)`
-          : `All 4×4 tiles balanced (peak tile ${(worstTileBlowoutRatio * 100).toFixed(1)}% hot)`,
-    });
   }
 
   checks.push({

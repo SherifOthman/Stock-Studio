@@ -27,25 +27,25 @@ const TAB_STATUS_VISUALS: Record<Exclude<TabStatus, 'none'>, TabStatusVisual> = 
   ready: {
     label: 'Ready',
     activeClass:
-      'bg-[#2B3548] border-[#94A3B8] border-t-[3px] border-t-[#10B981] shadow-[inset_0_-3px_0_0_#FFFFFF] text-[#FFFFFF]',
+      'bg-[#172334] border-[#3B82F6]/55 border-t-2 border-t-[#10B981] shadow-[inset_0_-2px_0_0_#60A5FA] text-[#FFFFFF]',
     inactiveClass:
-      'bg-[#0D1A16] border-[#1A332A] border-t-[3px] border-t-[#10B981]/85 text-[#9EE4C8] hover:text-[#ECFDF5] hover:bg-[#12241E]',
+      'bg-[#0C1D18] border-[#183E30] border-t-2 border-t-[#10B981]/80 text-[#A7F3D0] hover:text-[#FFFFFF] hover:bg-[#112921]',
     dotClass: 'bg-[#10B981]',
     iconClass: 'text-[#34D399]',
   },
   in_progress: {
     label: 'In Progress',
     activeClass:
-      'bg-[#2B3548] border-[#94A3B8] shadow-[inset_0_-3px_0_0_#FFFFFF] text-[#FFFFFF]',
+      'bg-[#172031] border-[#334155] border-t-2 border-t-[#3B82F6] shadow-[inset_0_-2px_0_0_#60A5FA] text-[#FFFFFF]',
     inactiveClass:
-      'bg-[#0F131C] border-[#1E2534] text-[#94A3B8] hover:text-[#E2E8F0] hover:bg-[#171D2B]',
+      'bg-[#0F131C] border-[#1E2534] text-[#8B97B4] hover:text-[#E6ECF8] hover:bg-[#161C29]',
     dotClass: 'bg-[#A855F7]',
     iconClass: 'text-[#C084FC]',
   },
   needs_attention: {
     label: 'Needs Attention',
     activeClass:
-      'bg-[#2B3548] border-[#94A3B8] border-t-2 border-t-[#F59E0B] shadow-[inset_0_-3px_0_0_#FFFFFF] text-[#FFFFFF]',
+      'bg-[#1F1A10] border-[#F59E0B]/55 border-t-2 border-t-[#F59E0B] shadow-[inset_0_-2px_0_0_#60A5FA] text-[#FFFFFF]',
     inactiveClass:
       'bg-[#17130B] border-[#332712] border-t-2 border-t-[#F59E0B]/80 text-[#FCD34D] hover:text-[#FEF3C7] hover:bg-[#1F190E]',
     dotClass: 'bg-[#F59E0B]',
@@ -175,7 +175,7 @@ export const DocumentTabsBar: React.FC = () => {
         ref={tabListRef}
         role="tablist"
         aria-label="Open Documents"
-        className="h-8 shrink-0 bg-[#0C0F16] border-b border-[#1F2636] px-1.5 flex items-center justify-start gap-1 overflow-x-auto studio-scroll select-none"
+        className="h-9 shrink-0 bg-[#0C0F16] border-b border-[#1F2636] px-2 flex items-end justify-start gap-1 overflow-x-auto studio-scroll select-none"
       >
         {tabs.map((tab, tabIndex) => {
           const isActive = tab.id === activeTabId;
@@ -194,13 +194,13 @@ export const DocumentTabsBar: React.FC = () => {
               ? statusVisual.activeClass
               : statusVisual.inactiveClass
             : isActive
-              ? 'bg-[#2B3548] border-[#94A3B8] shadow-[inset_0_-3px_0_0_#FFFFFF] text-[#FFFFFF]'
-              : 'bg-[#0F131C] border-[#1E2534] text-[#7D889C] hover:text-[#E2E8F0] hover:bg-[#171D2B]';
+              ? 'bg-[#172031] border-[#334155] border-t-2 border-t-[#3B82F6] shadow-[inset_0_-2px_0_0_#60A5FA] text-[#FFFFFF]'
+              : 'bg-[#0F131C] border-[#1E2534] text-[#8B97B4] hover:text-[#E6ECF8] hover:bg-[#161C29]';
 
           const iconColorClass = statusVisual
             ? statusVisual.iconClass
             : isActive
-              ? 'text-[#FFFFFF]'
+              ? 'text-[#60A5FA]'
               : hasBgActivity
                 ? 'text-[#34D399]'
                 : 'text-[#5F6C8A]';
@@ -339,9 +339,9 @@ export const DocumentTabsBar: React.FC = () => {
                 <span
                   title="Ready for Export"
                   aria-label="Ready for Export"
-                  className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-[#10B981]/20 border border-[#10B981]/60 text-[#34D399] shrink-0"
+                  className="px-1.5 py-0.5 rounded bg-[#0D2B20] border border-[#10B981]/50 text-[#34D399] text-[9px] font-mono font-semibold uppercase tracking-wide leading-none shrink-0"
                 >
-                  <Check className="w-2.5 h-2.5 stroke-[2.5]" />
+                  READY
                 </span>
               )}
 
@@ -375,7 +375,7 @@ export const DocumentTabsBar: React.FC = () => {
             type="button"
             aria-label="New blank document tab"
             onClick={() => createDocumentTab()}
-            className="h-6 w-6 rounded flex items-center justify-center text-[#8B97B4] hover:text-white hover:bg-[#171C29] transition-colors cursor-pointer shrink-0 ml-0.5"
+            className="mb-1 h-6 w-6 rounded border border-dashed border-[#242E42] hover:border-[#3B82F6]/70 flex items-center justify-center text-[#64748B] hover:text-white transition-colors cursor-pointer shrink-0 ml-0.5"
           >
             <Plus className="w-3.5 h-3.5" />
           </button>

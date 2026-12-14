@@ -19,6 +19,8 @@ export interface LiveImagePixelMetrics {
   transparentCornerAlphaZeroRatio: number;
   /** Fraction of pixels with alpha > 16 (ensures transparent PNG is not empty). */
   visibleSubjectRatio: number;
+  /** Fraction of lit pixels (alpha > 24 && luma > 28) to recognize crisp thin HUDs on pure black. */
+  brightPixelRatio: number;
   avgLuminance: number;
   avgSaturation: number;
 }
@@ -53,6 +55,7 @@ export function measureImageRgbaBufferMetrics(
   let lumSum = 0;
   let satSum = 0;
   let visibleCount = 0;
+  let brightCount = 0;
 
   const tileCols = 4;
   const tileRows = 4;
@@ -72,6 +75,7 @@ export function measureImageRgbaBufferMetrics(
 
       if (a > 16) visibleCount++;
       const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      if (a > 24 && luma > 28) brightCount++;
       lumSum += luma;
 
       const maxC = Math.max(r, g, b);
@@ -135,6 +139,7 @@ export function measureImageRgbaBufferMetrics(
     pureBlackEdgeRatio: blackHits / borderTotal,
     transparentCornerAlphaZeroRatio: alphaZeroHits / borderTotal,
     visibleSubjectRatio: visibleCount / totalPixels,
+    brightPixelRatio: brightCount / totalPixels,
     avgLuminance: lumSum / totalPixels,
     avgSaturation: satSum / totalPixels,
   };
@@ -215,9 +220,17 @@ export function runImageCodeAudit(
   });
 
   let backgroundPurityOk: boolean | null = null;
+  const isTransitionMatte =
+    settings.backgroundMode === 'black' &&
+    /\bvmVideo\.transitions\b|\bdrawLumaWipe2D\b|\bcreateTransitionShutter3D\b|\bdrawPaintStrokeOrSplatter\b/.test(code);
+
   if (liveMetrics) {
-    // 1. Visibility check
-    if (liveMetrics.visibleSubjectRatio < 0.005 || (settings.backgroundMode === 'black' && liveMetrics.avgLuminance < 1.2)) {
+    // 1. Visibility check (allow crisp thin HUDs/lines on pure black)
+    const isEmptyBlack =
+      settings.backgroundMode === 'black' &&
+      liveMetrics.avgLuminance < 0.35 &&
+      (liveMetrics.brightPixelRatio ?? 0) < 0.001;
+    if (liveMetrics.visibleSubjectRatio < 0.005 || isEmptyBlack) {
       checks.push({
         id: 'subject_visibility',
         label: 'Visible Content & Density',
@@ -248,15 +261,17 @@ export function runImageCodeAudit(
       });
       if (!ok) framingIssues.push('Outer edge pixels are not alpha === 0 in transparent mode.');
     } else if (settings.backgroundMode === 'black') {
-      const ok = liveMetrics.pureBlackEdgeRatio >= 0.85;
+      const ok = isTransitionMatte || liveMetrics.pureBlackEdgeRatio >= 0.85;
       backgroundPurityOk = ok;
       checks.push({
         id: 'background_purity',
-        label: 'Pure Black (#000000) Overlay Edge',
+        label: isTransitionMatte ? 'Luma Matte (#000000 -> #FFFFFF)' : 'Pure Black (#000000) Overlay Edge',
         status: ok ? 'pass' : 'warn',
-        detail: ok
-          ? `Pure black Screen/Add overlay borders (${(liveMetrics.pureBlackEdgeRatio * 100).toFixed(1)}% #000000).`
-          : `Edges show gray/tint leakage (${(liveMetrics.pureBlackEdgeRatio * 100).toFixed(1)}% pure black). Keep edges near #000000 so overlays blend seamlessly.`,
+        detail: isTransitionMatte
+          ? `Transition matte frame detected (border black ${(liveMetrics.pureBlackEdgeRatio * 100).toFixed(1)}%).`
+          : ok
+            ? `Pure black Screen/Add overlay borders (${(liveMetrics.pureBlackEdgeRatio * 100).toFixed(1)}% #000000).`
+            : `Edges show gray/tint leakage (${(liveMetrics.pureBlackEdgeRatio * 100).toFixed(1)}% pure black). Keep edges near #000000 so overlays blend seamlessly.`,
       });
     } else {
       backgroundPurityOk = true;
@@ -264,21 +279,30 @@ export function runImageCodeAudit(
     }
 
     // 3. Regional 4x4 Glare & Highlight Clipping Check
-    const blowoutPct = liveMetrics.clippedWhiteRatio * 100;
-    const tileBlowoutPct = liveMetrics.maxTileBlowoutRatio * 100;
-    const glareFail = blowoutPct > 12 || tileBlowoutPct > 35;
-    const glareWarn = !glareFail && (blowoutPct > 6 || tileBlowoutPct > 18);
-    checks.push({
-      id: 'glare_balance',
-      label: 'Regional 4×4 Glare Balance',
-      status: glareFail ? 'fail' : glareWarn ? 'warn' : 'pass',
-      detail: glareFail
-        ? `Clipped highlight blowout ${blowoutPct.toFixed(1)}% overall (peak ${tileBlowoutPct.toFixed(1)}% in ${liveMetrics.worstGlareTile || 'tile'}). Reduce bloom/emissive/light intensity.`
-        : glareWarn
-          ? `Mild hotspot in ${liveMetrics.worstGlareTile || 'tile'} (${tileBlowoutPct.toFixed(1)}%). Consider lowering key intensity.`
-          : `Clean dynamic range (overall blowout ${blowoutPct.toFixed(1)}%, max 4×4 tile ${tileBlowoutPct.toFixed(1)}%).`,
-    });
-    if (glareFail) framingIssues.push(`Localized glare hotspot in ${liveMetrics.worstGlareTile || 'frame'}.`);
+    if (isTransitionMatte) {
+      checks.push({
+        id: 'glare_balance',
+        label: 'Regional 4×4 Glare Balance',
+        status: 'pass',
+        detail: 'Skipped glare cap for intentional #FFFFFF luma-matte wipe frame.',
+      });
+    } else {
+      const blowoutPct = liveMetrics.clippedWhiteRatio * 100;
+      const tileBlowoutPct = liveMetrics.maxTileBlowoutRatio * 100;
+      const glareFail = blowoutPct > 12 || tileBlowoutPct > 35;
+      const glareWarn = !glareFail && (blowoutPct > 6 || tileBlowoutPct > 18);
+      checks.push({
+        id: 'glare_balance',
+        label: 'Regional 4×4 Glare Balance',
+        status: glareFail ? 'fail' : glareWarn ? 'warn' : 'pass',
+        detail: glareFail
+          ? `Clipped highlight blowout ${blowoutPct.toFixed(1)}% overall (peak ${tileBlowoutPct.toFixed(1)}% in ${liveMetrics.worstGlareTile || 'tile'}). Reduce bloom/emissive/light intensity.`
+          : glareWarn
+            ? `Mild hotspot in ${liveMetrics.worstGlareTile || 'tile'} (${tileBlowoutPct.toFixed(1)}%). Consider lowering key intensity.`
+            : `Clean dynamic range (overall blowout ${blowoutPct.toFixed(1)}%, max 4×4 tile ${tileBlowoutPct.toFixed(1)}%).`,
+      });
+      if (glareFail) framingIssues.push(`Localized glare hotspot in ${liveMetrics.worstGlareTile || 'frame'}.`);
+    }
   }
 
   const fails = checks.filter((c) => c.status === 'fail').length;

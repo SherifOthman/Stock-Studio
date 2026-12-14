@@ -426,6 +426,7 @@ export async function startImageHttpServer(options?: {
         const parsed = raw.trim() ? JSON.parse(raw) : {};
         const started = renderPipeline.enqueueReadyTabsExport({
           outputDir: typeof parsed.outputDir === 'string' && parsed.outputDir.trim() ? parsed.outputDir.trim() : undefined,
+          onlyReady: parsed.onlyReady === true,
         });
         sendJson(res, 202, { ok: true, queuedCount: started.length, jobs: started });
         return;

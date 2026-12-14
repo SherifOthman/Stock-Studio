@@ -462,21 +462,41 @@ test('Full Video MCP toolset (multi-tab, status, saved catalog, audit_video_scen
     assert.ok(!names.includes('render_video_final'));
     assert.ok(!names.includes('upsert_layer'));
 
-    // Verify get_video_sdk_docs includes Phase 2 addons & 2D helpers
+    // Verify get_video_sdk_docs returns compact 1-call cheatsheet covering all offline SDK engines
     const docsRpc = await callMcp(token, 99, 'tools/call', {
       name: 'get_video_sdk_docs',
       arguments: {},
     });
     const docsPayload = JSON.parse(docsRpc.result?.content?.[0]?.text || '{}') as {
       ok: boolean;
-      entryContract?: { return3D?: { postProcessing?: string } };
-      sdk?: { 'vmVideo.math'?: string[]; 'vmVideo.three'?: string[]; 'vmVideo.canvas2d'?: string[] };
+      postProcessing?: string;
+      perfLimits?: string;
+      modules?: {
+        math?: string;
+        three?: string[];
+        canvas2d?: string;
+        csg?: string;
+        voronoi?: string;
+        physics?: string;
+        textures?: string;
+        bio?: string;
+        transitions?: string;
+        kits?: string;
+      };
     };
     assert.equal(docsPayload.ok, true);
-    assert.ok(docsPayload.entryContract?.return3D?.postProcessing);
-    assert.ok(docsPayload.sdk?.['vmVideo.math']?.some((s) => s.includes('stagger')));
-    assert.ok(docsPayload.sdk?.['vmVideo.three']?.some((s) => s.includes('RoundedBoxGeometry')));
-    assert.ok(docsPayload.sdk?.['vmVideo.canvas2d']?.some((s) => s.includes('drawSvgPath')));
+    assert.ok(docsPayload.postProcessing?.includes('dof'));
+    assert.ok(docsPayload.perfLimits?.includes('MAX_REFLECTOR_RES'));
+    assert.ok(docsPayload.modules?.math?.includes('stagger'));
+    assert.ok(docsPayload.modules?.three?.some((s) => s.includes('RoundedBoxGeometry')));
+    assert.ok(docsPayload.modules?.three?.some((s) => s.includes('MarchingCubes')));
+    assert.ok(docsPayload.modules?.canvas2d?.includes('drawSvgPath'));
+    assert.ok(docsPayload.modules?.csg?.includes('normalizeForCsg'));
+    assert.ok(docsPayload.modules?.physics?.includes('bakeRigidBodySim'));
+    assert.ok(docsPayload.modules?.textures?.includes('createPbrMaterial'));
+    assert.ok(docsPayload.modules?.bio?.includes('bakeReactionDiffusion'));
+    assert.ok(docsPayload.modules?.transitions?.includes('drawLumaWipe2D'));
+    assert.ok(docsPayload.modules?.kits?.includes('createProductPedestal'));
 
     // 2. Multi-tab alternating workflow: create tab_2, author scene, mark ready, switch tabs, close tab_2
     const createTabRpc = await callMcp(token, 2, 'tools/call', {

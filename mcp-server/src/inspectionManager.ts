@@ -541,9 +541,45 @@ $notify.Dispose()
 
 const WINDOWS_NOTIFY_PS_ENCODED = Buffer.from(WINDOWS_NOTIFY_PS_SCRIPT, 'utf16le').toString('base64');
 
+export const SVG_SHOTS_QUIET_DELAY_MS = 10_000;
+
 let pendingShotsTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingShotsCount = 0;
 let pendingShotsTitle = 'VectorMotion SVG — Shots Ready';
+let pendingShotsUnitLabel: 'shot' | 'file' = 'shot';
+let pendingShotsDelayMs = SVG_SHOTS_QUIET_DELAY_MS;
+let pendingShotsOnReady: ((total: number, unitLabel: 'shot' | 'file') => boolean | void) | null = null;
+let activeSvgToolCalls = 0;
+
+function armSvgShotsTimer(): void {
+  if (pendingShotsTimer !== null) {
+    clearTimeout(pendingShotsTimer);
+    pendingShotsTimer = null;
+  }
+  if (pendingShotsCount <= 0 || activeSvgToolCalls > 0) return;
+
+  pendingShotsTimer = setTimeout(() => {
+    pendingShotsTimer = null;
+    if (activeSvgToolCalls > 0) return;
+    const total = pendingShotsCount;
+    const unitLabel = pendingShotsUnitLabel;
+    const title = pendingShotsTitle;
+    const onReady = pendingShotsOnReady;
+    pendingShotsCount = 0;
+    pendingShotsOnReady = null;
+    if (total <= 0) return;
+    const handledByClient = onReady ? onReady(total, unitLabel) === true : false;
+    if (!handledByClient) {
+      notifyWindowsShotsReady(
+        title,
+        `AI finished preparing ${total} inspection ${unitLabel}${total === 1 ? '' : 's'} and is waiting for you.`
+      );
+    }
+  }, pendingShotsDelayMs);
+  if (typeof pendingShotsTimer.unref === 'function') {
+    pendingShotsTimer.unref();
+  }
+}
 
 /**
  * Cancels any pending batch notification timer when the AI starts a new MCP tool call,
@@ -556,6 +592,18 @@ export function cancelPendingWindowsShotsAlert(): void {
   }
 }
 
+export function noteSvgMcpToolStart(): void {
+  activeSvgToolCalls++;
+  cancelPendingWindowsShotsAlert();
+}
+
+export function noteSvgMcpToolEnd(): void {
+  activeSvgToolCalls = Math.max(0, activeSvgToolCalls - 1);
+  if (activeSvgToolCalls === 0 && pendingShotsCount > 0) {
+    armSvgShotsTimer();
+  }
+}
+
 /**
  * Debounces shot-ready Windows alerts across multi-tab tool bursts so ONE single chime
  * and notification fire only after the AI stops calling tools (`delayMs` of quiet).
@@ -564,26 +612,20 @@ export function scheduleWindowsShotsReady(
   title: string,
   count: number,
   unitLabel: 'shot' | 'file' = 'shot',
-  delayMs = 6000
+  delayMs = SVG_SHOTS_QUIET_DELAY_MS,
+  onQuietReady?: (total: number, unitLabel: 'shot' | 'file') => boolean | void
 ): void {
   if (count <= 0) return;
   cancelPendingWindowsShotsAlert();
   pendingShotsTitle = title;
+  pendingShotsUnitLabel = unitLabel;
+  pendingShotsDelayMs = delayMs;
   pendingShotsCount += count;
-
-  pendingShotsTimer = setTimeout(() => {
-    pendingShotsTimer = null;
-    const total = pendingShotsCount;
-    pendingShotsCount = 0;
-    if (total > 0) {
-      notifyWindowsShotsReady(
-        pendingShotsTitle,
-        `AI finished preparing ${total} inspection ${unitLabel}${total === 1 ? '' : 's'} and is waiting for you.`
-      );
-    }
-  }, delayMs);
-  if (typeof pendingShotsTimer.unref === 'function') {
-    pendingShotsTimer.unref();
+  if (onQuietReady) {
+    pendingShotsOnReady = onQuietReady;
+  }
+  if (activeSvgToolCalls === 0) {
+    armSvgShotsTimer();
   }
 }
 

@@ -11,7 +11,9 @@ import {
   loadImageCatalog,
 } from './imageCatalog.js';
 import {
-  cancelPendingWindowsShotsAlert,
+  IMAGE_SHOTS_QUIET_DELAY_MS,
+  noteImageMcpToolEnd,
+  noteImageMcpToolStart,
   scheduleWindowsShotsReady,
 } from './outputPaths.js';
 import { ImageRenderPipeline, type ImageInspectionShotSpec } from './renderPipeline.js';
@@ -24,32 +26,23 @@ import {
 export const IMAGE_MCP_INSTRUCTIONS = [
   'VectorMotion Image Studio MCP Server — High-Res Commercial Stock Still Graphics Engine (Isolated Port 4130).',
   '',
-  '## 1. Creative Freedom, Honest Scope & Quality Bar',
-  '- Target top-earning Adobe Stock Non-AI visual quality (6K-10K crisp native renders). Choose your own composition, palette, lighting mood, and shader formulas freely.',
-  '- **Our Strengths:** Procedural 3D WebGL shaders & refractive glass, crisp optical flares, particle sprays, water condensation, shattered glass, organic paint textures, film grain/scratches, and minimalist editorial light shadows. Do NOT attempt photorealistic human portraits, animals, or complex anatomy.',
+  '## 1. Creative Breadth & Commercial Quality Bar',
+  '- Target top-earning commercial Non-AI still stock quality (6K–10K native renders).',
+  '- Explore the full range of commercial still graphics without falling into narrow clichés: architectural & product staging, tactile PBR materials (marble, terrazzo, concrete, ceramic, brass, linen), isolated transparent PNG cutouts & VFX elements, botanical/organic forms, Voronoi/CSG sculptures, optical prisms/caustics, editorial shadows, and high-res textures/backdrops. When web search is available in chat, check current real-world stock demand before ideating. Do NOT attempt photorealistic human portraits or animals.',
   '',
-  '## 2. Autonomous Technical Selection & Adobe Stock Market Research (NEVER Ask User for Dimensions/Format)',
-  '- **Zero-Friction Rule:** The user usually only describes the concept (or leaves the topic open). YOU must automatically select `engine`, `preset` (`width x height`), `backgroundMode`, and `format` without ever asking the user which size or file type to pick.',
-  '- **When Prompt Is Open / Broad (e.g., "create a bestseller"):** Gravitate toward verified high-demand, low-competition **Non-AI** Adobe Stock niches:',
-  '  1. **Isolated Transparent PNGs** (#1 TAS Opportunity `png`, 100/100 demand, very high downloads): refractive condensation droplets on glass (`drawWaterCondensation`), multicolor optical starburst flares (`drawStarburstFlare`), radial shattered glass (`drawShatteredGlass`), crisp bristle brush strokes (`drawPaintStrokeOrSplatter`). -> **Auto-pick `2d-canvas`, `backgroundMode: "transparent"` (enforces lossless RGBA `PNG`), `10000x3333` (`3:1-banner`) for wide flares/streaks OR `5000x5000` (`1:1-square`) / `6720x3780` (`16:9-wallpaper`) for centered cutouts.**',
-  '  2. **Ribbed Frosted Glass & Grainy Mesh Gradients** (#3 TAS Opportunity `abstract backgrounds`, top Non-AI sellers like `yun visual` & `PixPacks`): vertical fluted/reeded glass grooves refracting warm-cool grainy gradients (`createShaderBackdrop` preset `"ribbed-glass"`, `"holographic-ribbon"`, `"liquid-silk"`). -> **Auto-pick `3d-webgl`, `preset: "16:9-wallpaper"` (`6720x3780`, 25.4 MP) or `"16:9-8k"` (`8000x4500`), `backgroundMode: "studio"`, `format: "jpg"`.**',
-  '  3. **Black-Background Screen/Add VFX Overlays** (glittering stardust, fire embers, optical flares, snow bokeh, 35mm vintage scratches/dust via `drawFilmDustScratches` / `smoke-curl`): -> **Auto-pick `backgroundMode: "black"`, `format: "jpg"`, `6720x3780` or `10000x3333`.**',
-  '  4. **Editorial Organic Light/Shadow & Surface Textures** (botanical leaf window gobo shadows via `drawDappledShadowOverlay`, satin metallic brushed radial textures, paper grain via `drawGrainNoiseOverlay`): -> **Auto-pick `preset: "3:2-photo"` (`6000x4000`, 24 MP), `backgroundMode: "studio"`, `format: "jpg"`.**',
-  '  5. **Vertical Posters / Phone Wallpapers** (only when vertical artwork is requested): -> **Auto-pick `preset: "2:3-portrait"` (`4000x6000`), `backgroundMode: "studio"`, `format: "jpg"`.**',
+  '## 2. Autonomous Technical Selection (Zero-Friction)',
+  '- Never ask the user for dimensions or format — auto-select `engine`, `preset` (`16:9-wallpaper`, `3:2-photo`, `1:1-square`, `2:3-portrait`, `16:9-8k`, `3:1-banner`), `backgroundMode` (`studio` | `black` | `transparent`), and `format` (`png` for `transparent`, `jpg` for `studio`/`black`).',
   '',
-  '## 3. Essential Workflow & SDK Contract',
-  "- **SDK Contract:** Every image scene exports `export function createScene(ctx, vmVideo, tracker)` for `'2d-canvas'` or `'3d-webgl'`. Call `get_image_sdk_docs` for all upgraded shaders (`ribbed-glass`, `smoke-curl`, `flame-ethereal`, `holographic-ribbon`, etc.) and 2D FX generators (`drawStarburstFlare`, `drawWaterCondensation`, `drawGrainNoiseOverlay`, `drawShatteredGlass`, `drawPaintStrokeOrSplatter`, `drawDappledShadowOverlay`, `drawFilmDustScratches`).",
-  '- **`seedPhase` Variants:** Scenes receive `frame.phase` in `update(frame)` / `renderFrame(ctx, frame)`. Pass `phases: [0, 1.57, 3.14, 4.71]` in `request_image_inspection` to preview up to 4 clean variations in a single call.',
-  '- **Standard Workflow:**',
-  '  1. Call `list_image_catalog` and `list_image_tabs` first to avoid duplicating existing assets.',
-  '  2. Create/update scene via `create_or_update_image_scene` (with `runAudit: true`).',
-  `  3. Capture inspection shots via \`request_image_inspection\` (hard limit <= ${MAX_GEMINI_VISUAL_ITEMS} images total in \`drafts/\`; use \`clearFolder: false\` when combining tabs). Decide smartly whether to take 1 \`full\` overview (or 2–4 \`phases\` variants for simple gradients/textures) OR 1 \`full\` overview + targeted \`zoom\` / \`rect\` close-up crops (up to 10 shots) for high-detail scenes (water droplets, starburst flares, shattered glass, paint strokes, transparent edges on checkerboard, 3D surface seams). **NEVER ask the user to screenshot manually**, and **ALWAYS print the exact numbered Windows file paths** returned so they can drag-and-drop them into chat.`,
-  '  4. Only call `set_image_tab_status("ready")` after visual verification. Never expose internal tool failures; fix cleanly or scrap weak drafts with `close_image_tab` + `delete_image_catalog_entry`.',
+  '## 3. Workflow & 1-Call Efficiency',
+  '- Call `list_image_catalog` and `list_image_tabs` first to avoid duplicating past assets.',
+  '- Call `get_image_sdk_docs` once when needed — it returns the complete compact SDK cheatsheet in a single call.',
+  `- Use \`create_or_update_image_scene\` with \`runAudit: true\` and optional \`inspectionShots\` / \`inspectionPhases\` / \`clearDraftsFolder\` to upload code + run pixel audit + capture inspection JPEGs (<= ${MAX_GEMINI_VISUAL_ITEMS} total in \`drafts/\`) in ONE tool call. **NEVER ask the user to screenshot manually**, and **ALWAYS print the exact numbered Windows file paths** returned.`,
+  '- Only call `set_image_tab_status("ready")` after visual verification. Scrap weak drafts with `close_image_tab` + `delete_image_catalog_entry`.',
   '',
   '## 4. Hard Technical Guardrails',
-  '- **100% Procedural & Native:** Zero external URLs, zero `fetch`, zero rendered text/typography/watermarks (`fillText`/`strokeText`/`TextGeometry` forbidden), and strictly deterministic math (`vmVideo.math.seededRandom(seed)` / `frame.phase` ONLY — never `Math.random()` or `Date.now()`).',
-  '- **Alpha & Black Purity:** In `transparent` mode, never fill full-canvas backgrounds; keep subject elements cleanly padded away from outer edges so corners remain `alpha === 0` with zero rectangular clip lines. In `black` mode, keep borders `#000000` with zero edge bloom bleed.',
-  '- **Exposure Balance:** Pass the 4x4 regional glare check (never blow out highlights to clipped white/yellow patches).',
+  '- **100% Offline Procedural:** Zero external URLs, zero `fetch`, zero rendered text/typography/watermarks (`fillText`/`strokeText`/`TextGeometry` forbidden), strictly deterministic math (`vmVideo.math.seededRandom(seed)` / `frame.phase` ONLY — never `Math.random()` or `Date.now()`), and full GPU disposal via `tracker.track()`.',
+  '- **Alpha & Black Purity:** In `transparent` mode, never fill full-canvas backgrounds; keep subject elements cleanly padded inside outer edges so borders remain `alpha === 0`. In `black` mode, keep borders `#000000` with zero edge bloom bleed.',
+  '- **Exposure Balance:** Pass the 4×4 regional glare check (never blow out highlights into clipped patches).',
 ].join('\n');
 
 const settingsPatchSchema = z.object({
@@ -86,7 +79,7 @@ export function registerImageStudioTools(
     fn: (args: TArgs) => Promise<TRes>
   ): (args: TArgs) => Promise<TRes> {
     return async (args: TArgs) => {
-      cancelPendingWindowsShotsAlert();
+      noteImageMcpToolStart();
       const id = `imact_${Date.now().toString(36)}_${++activitySeq}`;
       const started = Date.now();
       bridge.updateHealth({ lastMcpRequestAt: started });
@@ -122,6 +115,8 @@ export function registerImageStudioTools(
           timestamp: Date.now(),
         });
         throw err;
+      } finally {
+        noteImageMcpToolEnd();
       }
     };
   }
@@ -249,54 +244,56 @@ export function registerImageStudioTools(
     }
   );
 
+  const inspectionShotSchema = z.object({
+    label: z.string().min(1).max(60).optional().describe('Descriptive filename label (e.g. "full_overview", "droplet_zoom", "alpha_edge_check").'),
+    mode: z.enum(['full', 'zoom', 'rect']).optional().describe('"full" captures entire image; "zoom" zooms around normalized (cx, cy); "rect" crops native scene pixels.'),
+    cx: z.number().min(0).max(1).optional().describe('For mode="zoom": normalized horizontal center [0..1] (default 0.5).'),
+    cy: z.number().min(0).max(1).optional().describe('For mode="zoom": normalized vertical center [0..1] (default 0.5).'),
+    zoom: z.number().min(1.25).max(10).optional().describe('For mode="zoom": magnification factor 1.25..10 (default 3).'),
+    rect: z
+      .object({
+        x: z.number(),
+        y: z.number(),
+        width: z.number().positive(),
+        height: z.number().positive(),
+      })
+      .optional()
+      .describe('For mode="rect": crop box in native scene coordinates.'),
+    phase: z.number().min(0).max(6.3).optional().describe('Optional seedPhase override for this shot.'),
+    checkerboard: z.boolean().optional().describe('Composite transparent pixels over dark checkerboard (defaults true in transparent mode).'),
+  });
+
   registerTool(
     'get_image_sdk_docs',
-    'Read-only reference of Adobe Stock pixel presets, createScene(ctx, vmVideo, tracker) contract, 3D GLSL shader presets (including ribbed-glass, smoke-curl, flame-ethereal, holographic-ribbon), and 2D FX overlay helpers (starburst flare, water condensation, grain, shattered glass, paint strokes, dappled shadow, 35mm dust).',
+    'Compact 1-call cheatsheet of Image Studio presets and the complete offline `vmVideo` SDK (Three.js r187 addons, CSG, Voronoi, Pre-Baked Physics, PBR Textures, Bio-Sims, Transitions, 4 Commercial Kits, 2D FX, PERF_LIMITS).',
     {},
     async () => {
       const docs = {
-        dimensionPresets: IMAGE_DIMENSION_PRESETS,
-        contract: {
-          signature: 'export function createScene(ctx, vmVideo, tracker)',
-          ctxFields: ['width', 'height', 'backgroundMode ("studio" | "black" | "transparent")', 'isTransparent', 'isPureBlack', 'ctx2d?', 'renderer?'],
-          return3D: '{ engine: "3d-webgl", scene, camera, backdrop?, bloom?, grade?, postProcessing?, update(frame), dispose? }',
-          return2D: '{ engine: "2d-canvas", renderFrame(ctx2d, frame), dispose? }',
-          frameFields: ['phase (0..2*PI for variations)', 'timeSec', 't'],
+        ok: true,
+        presets: IMAGE_DIMENSION_PRESETS,
+        contract: 'export function createScene(ctx, vmVideo, tracker) -> 3D:{engine:"3d-webgl",scene,camera,backdrop?,bloom?,dof?,grade?,postProcessing?,update(frame),dispose?} | 2D:{engine:"2d-canvas",renderFrame(ctx2d,frame),dispose?}',
+        ctx: 'width,height,backgroundMode("studio"|"black"|"transparent"),isTransparent,isPureBlack,renderer?,ctx2d? | frame: phase(0..2*PI),t,timeSec',
+        postProcessing: 'false | {enabled?,bloom?:false|{strength:0.24,radius:0.38,threshold:0.92},dof?:false|{focus:10,aperture:0.00025,maxblur:0.008},grade?:false|{exposure:1,contrast:1.06,vignetteStrength:0.28,chromaticAberration:0.0007,halation:0,filmGrain:0}} (BokehPass runs before grading; auto-bypassed in transparent)',
+        perfLimits: 'vmVideo.perfLimits: MAX_REFLECTOR_RES=1024, MAX_RD_GRID=256, DEFAULT_MC_RES=48, MAX_MC_RES=64, MAX_PHYSICS_BODIES=120, MAX_PHYSICS_STEPS=600, MAX_PBR_TEX_RES=2048',
+        modules: {
+          math: 'clamp,clamp01,lerp,smoothstep,seededRandom(seed),hash2D,noise2D,tileableNoise2D,fbm2D,periodicNoise2D,stagger,spring | easing: linear..easeInBack,easeOutBack,easeInOutBack | color: oklabLerp,oklabRamp,hexToRgba',
+          three: [
+            'Addons: THREE,RoundedBoxGeometry,RoomEnvironment,BufferGeometryUtils,Line2,LineGeometry,LineMaterial,MarchingCubes,SVGLoader,Reflector,BokehPass,RectAreaLightUniformsLib',
+            'Env: buildStudioLightingRig / createStudioEnvironment(renderer,scene,preset,tracker,{addSoftboxLights?}) presets: luxury-dark|clean-white|golden-hour|cyber-cyan|editorial-neutral|neutral-studio|architectural-softbox|warm-daylight|editorial-rim|satin-darkroom|white-cyclorama',
+            'Helpers: createMaterialPreset, createShaderBackdrop({preset:"ribbed-glass"|"liquid-silk"|"aurora"|"caustics"|"quantum-waves"|"frosted-glass"|"bokeh"|"smoke-curl"|"flame-ethereal"|"holographic-ribbon"}), createGradientBackdrop, createTubeRibbon, createParticleField, createProceduralNormalTexture',
+            'New3D: createMarchingCubesField({resolution,material,scale,isolation},tracker), extrudeSvgPaths(svgStr,{depth,bevelThickness,bevelSize,scale,center,material},tracker), createReflectiveFloor({width,height,resolution<=1024,color,y},tracker)',
+            'cameraRig: orbit, crane, handheld, macroDolly, rackFocus',
+          ],
+          csg: 'normalizeForCsg(geo), boolean(geoA,geoB,"subtract"|"intersect"|"union",opts?,tracker?), mesh(meshA,meshB,op,mat?,tracker?)',
+          voronoi: 'generate({count,width,height,seed,relaxIterations,margin}), draw2D(ctx,diagram,opts), createExtrudedGroup(diagram,opts,tracker)',
+          physics: 'bakeRigidBodySim({bodies,durationSec,stepRate,gravity,groundY,containerBoundsXZ,restitution,friction,jitterSeed}) -> {sampleBody(i,timeSec),applyToObjects(meshes,timeSec)}',
+          textures: 'createPbrTextureSet / createPbrMaterial(preset:"veined-marble"|"brushed-brass"|"brushed-steel"|"terrazzo"|"architectural-concrete"|"fluted-ceramic"|"woven-linen"|"fine-paper", {size,seed,repeat,baseColor,accentColor,normalStrength}, tracker)',
+          bio: 'createSimplexNoise(seed), bakeReactionDiffusion({gridSize<=256,iterations,feed,kill,seed,colorA,colorB,colorC},tracker), generateCurlFlowPaths, generateLSystem->{segments,toGroup}, createHarmonicMembrane',
+          transitions: 'drawLumaWipe2D(ctx,w,h,progress,{style,backgroundMode,fillColor,accentColor,divisions,angleDeg,inOut}), createTransitionShutter3D',
+          kits: '3D: createProductPedestal, createFlutedColumn, createCycloramaSweep, createArchitecturalArch, createStudioLightbox, createBotanicalFrond, createOpticalPrism, createCausticPlane | 2D(no text): drawKineticHudRing, drawTelemetryEqualizer, drawDataNodeGraph, drawMinimalChartCard',
+          canvas2d: 'paintBackground2D, withVirtualSpace(ctx,w,h,draw), drawStarburstFlare, drawWaterCondensation, drawGrainNoiseOverlay, drawShatteredGlass, drawPaintStrokeOrSplatter, drawDappledShadowOverlay, drawFilmDustScratches, drawGlassCard, drawRadialGlow, drawTrimmedCurve, drawGlowingCurve, drawSvgPath, drawSoftShadowLayer',
         },
-        sdkModules: {
-          'vmVideo.math': [
-            'clamp', 'clamp01', 'lerp', 'smoothstep',
-            'seededRandom(seed) -> () => number',
-            'hash2D', 'noise2D', 'tileableNoise2D', 'fbm2D', 'periodicNoise2D',
-            'loop.osc(phase, cycles, min, max)', 'loop.wave(phase, freq)',
-          ],
-          'vmVideo.color': ['oklabLerp(hexA, hexB, t)', 'hexToRgba(hex, alpha)'],
-          'vmVideo.three': [
-            'RoundedBoxGeometry', 'RoomEnvironment', 'BufferGeometryUtils', 'Line2', 'LineGeometry', 'LineMaterial',
-            'createStudioRendererAndComposer(canvas, width, height, opts)',
-            'buildStudioLightingRig(renderer, scene, preset: "luxury-dark" | "clean-white" | "golden-hour" | "cyber-cyan" | "editorial-neutral" | "neutral-studio", tracker)',
-            'createMaterialPreset(name: "sapphire-glass" | "liquid-silk" | "brushed-gold" | "brushed-platinum" | "matte-ceramic" | "glowing-plasma" | "obsidian-glass", tracker)',
-            'createProceduralNormalTexture(kind: "micro-grain" | "satin-metal" | "brushed-radial" | "hex-grid" | "carbon-weave" | "water-ripples", seed?, tracker)',
-            'createGradientBackdrop(topHex?, midHex?, bottomHex?, tracker)',
-            'createTubeRibbon(pointsArray, opts, tracker)',
-            'createShaderBackdrop({ preset?: "ribbed-glass" | "liquid-silk" | "aurora" | "caustics" | "quantum-waves" | "frosted-glass" | "bokeh" | "smoke-curl" | "flame-ethereal" | "holographic-ribbon", fragmentShader?, colorA?, colorB?, colorC?, speedCycles?, intensity? }, tracker)',
-          ],
-          'vmVideo.canvas2d': [
-            'paintBackground2D(ctx, width, height, backgroundMode, drawStudioBackdrop?)',
-            'withVirtualSpace(ctx, width, height, draw) // normalizes drawing to 1920x1080 virtual coordinate grid cleanly scaled up to 6K-10K!',
-            'drawStarburstFlare(ctx, cx, cy, { radius?, rayCount?, coreColor?, tintColor?, chromaticColor?, anamorphicStreak?, rotation?, intensity?, seed? })',
-            'drawWaterCondensation(ctx, width, height, { count?, minRadius?, maxRadius?, tint?, highlightColor?, seed? })',
-            'drawGrainNoiseOverlay(ctx, width, height, { alpha?, tileSize?, scale?, monochrome?, seed? })',
-            'drawShatteredGlass(ctx, cx, cy, { radius?, radialSpokes?, rings?, strokeColor?, shardFill?, lineWidth?, seed? })',
-            'drawPaintStrokeOrSplatter(ctx, points, { width?, color?, bristles?, splatters?, progress?, seed? })',
-            'drawDappledShadowOverlay(ctx, width, height, { leafCount?, angleDeg?, shadowColor?, softness?, seed? })',
-            'drawFilmDustScratches(ctx, width, height, seed, { speckCount?, scratchCount?, fiberCount?, color?, opacity? })',
-            'drawGlassCard', 'drawRadialGlow', 'drawTrimmedCurve', 'drawGlowingCurve', 'drawSvgPath', 'drawSoftShadowLayer',
-          ],
-          tracker: 'tracker.track(geo | mat | tex | Object3D) + tracker.addDisposer(fn)',
-        },
-        scalingTip:
-          'Always scale drawing coordinates proportionally to ctx.width/ctx.height (or use canvas2d.withVirtualSpace(ctx, ctx.width, ctx.height, ...)) so both 1280px preview captures and 6720x3780 / 10000x3333 native exports frame identically.',
+        rules: 'Scale 2D proportionally (or via withVirtualSpace) so 1280px preview matches 6K-10K export; track all WebGL geos/mats/tex/RTs via tracker.track(); zero external URLs, zero text APIs, zero Math.random().',
       };
       return { content: [{ type: 'text' as const, text: JSON.stringify(docs, null, 2) }] };
     }
@@ -304,7 +301,7 @@ export function registerImageStudioTools(
 
   registerTool(
     'create_or_update_image_scene',
-    'Upload/update programmatic 2D Canvas or 3D WebGL image scene code, optionally apply pixel preset/dimensions/format settings, push live preview to browser, and optionally run code hygiene audit.',
+    'Upload/update programmatic 2D Canvas or 3D WebGL image scene code, apply preset/dimensions/format settings, run code or live pixel audit, and optionally capture inspection shots in ONE call.',
     {
       tabId: z.string().max(32).optional(),
       sceneId: z.string().min(1).max(64).optional(),
@@ -316,8 +313,38 @@ export function registerImageStudioTools(
       tags: z.array(z.string().max(40)).max(16).optional(),
       settings: settingsPatchSchema.optional(),
       runAudit: z.boolean().optional(),
+      includePixelProbe: z.boolean().optional().describe('When true (or when inspectionShots/inspectionPhases are provided), runs live headless pixel/alpha/glare audit in the same call.'),
+      inspectionShots: z
+        .array(inspectionShotSchema)
+        .max(MAX_GEMINI_VISUAL_ITEMS)
+        .optional()
+        .describe(`Optional up to ${MAX_GEMINI_VISUAL_ITEMS} inspection shots to capture immediately in this same call (saves separate audit + inspection calls).`),
+      inspectionPhases: z
+        .array(z.number())
+        .max(4)
+        .optional()
+        .describe('Optional up to 4 seedPhase values to render full-frame inspection variations immediately in this same call.'),
+      clearDraftsFolder: z
+        .boolean()
+        .optional()
+        .describe('When capturing inspection shots in this call, clears drafts/ first unless false (default true).'),
     },
-    async ({ tabId, sceneId, title, engine, code, description, niche, tags, settings, runAudit }) => {
+    async ({
+      tabId,
+      sceneId,
+      title,
+      engine,
+      code,
+      description,
+      niche,
+      tags,
+      settings,
+      runAudit,
+      includePixelProbe,
+      inspectionShots,
+      inspectionPhases,
+      clearDraftsFolder,
+    }) => {
       const targetTabId = typeof tabId === 'string' ? tabId : undefined;
       const saved = sessionStore.setScene(
         {
@@ -333,12 +360,79 @@ export function registerImageStudioTools(
         targetTabId
       );
       const tabAfter = sessionStore.getTab(targetTabId);
+      bridge.broadcastFollowAiHint(tabAfter.tabId, saved.title);
+
+      const wantsRenderCapture =
+        Boolean(includePixelProbe) ||
+        (Array.isArray(inspectionShots) && inspectionShots.length > 0) ||
+        (Array.isArray(inspectionPhases) && inspectionPhases.length > 0);
+
+      if (wantsRenderCapture) {
+        const res = await pipeline.renderPreviewAndAudit({
+          tabId: tabAfter.tabId,
+          clearFolder: typeof clearDraftsFolder === 'boolean' ? clearDraftsFolder : undefined,
+          phases: Array.isArray(inspectionPhases) ? inspectionPhases.map(Number) : undefined,
+          shots: Array.isArray(inspectionShots)
+            ? (inspectionShots as ImageInspectionShotSpec[])
+            : undefined,
+        });
+        if (!res.ok) {
+          return {
+            isError: true,
+            content: [{
+              type: 'text' as const,
+              text: JSON.stringify({
+                ok: false,
+                tabId: tabAfter.tabId,
+                sceneId: saved.sceneId,
+                error: res.error,
+              }, null, 2),
+            }],
+          };
+        }
+        const dirs = sessionStore.getSnapshot(tabAfter.tabId).outputDirs;
+        const count = res.files?.length ?? 0;
+        if (count > 0 && (Array.isArray(inspectionShots) || Array.isArray(inspectionPhases))) {
+          bridge.broadcastShotsCaptured(tabAfter.tabId, count, dirs.draftsDir);
+          scheduleWindowsShotsReady(
+            'VectorMotion Image — Shots Ready',
+            count,
+            'shot',
+            IMAGE_SHOTS_QUIET_DELAY_MS,
+            (total, unitLabel) => {
+              if (bridge.isConnected()) {
+                bridge.broadcastShotsAlertReady(total, unitLabel);
+                return true;
+              }
+              return false;
+            }
+          );
+        }
+        return {
+          content: [{
+            type: 'text' as const,
+            text: JSON.stringify({
+              ok: true,
+              tabId: tabAfter.tabId,
+              sceneId: saved.sceneId,
+              title: saved.title,
+              engine: saved.engine,
+              settings: tabAfter.settings,
+              draftsDir: dirs.draftsDir,
+              files: res.files,
+              metrics: res.metrics,
+              audit: res.audit,
+              elapsedSec: res.elapsedSec,
+            }, null, 2),
+          }],
+        };
+      }
+
       let auditResult = null;
       if (runAudit) {
         auditResult = runImageCodeAudit(saved, tabAfter.settings);
         sessionStore.setAudit(auditResult, tabAfter.tabId);
       }
-      bridge.broadcastFollowAiHint(tabAfter.tabId, saved.title);
       return {
         content: [{
           type: 'text' as const,
@@ -438,9 +532,23 @@ export function registerImageStudioTools(
         return { isError: true, content: [{ type: 'text' as const, text: JSON.stringify({ ok: false, error: res.error }, null, 2) }] };
       }
       const dirs = sessionStore.getSnapshot(targetTab.tabId).outputDirs;
-      const count = res.files?.length ?? 1;
-      bridge.broadcastShotsCaptured(targetTab.tabId, count, dirs.draftsDir);
-      scheduleWindowsShotsReady('VectorMotion Image — Shots Ready', count, 'shot');
+      const count = res.files?.length ?? 0;
+      if (count > 0) {
+        bridge.broadcastShotsCaptured(targetTab.tabId, count, dirs.draftsDir);
+        scheduleWindowsShotsReady(
+          'VectorMotion Image — Shots Ready',
+          count,
+          'shot',
+          IMAGE_SHOTS_QUIET_DELAY_MS,
+          (total, unitLabel) => {
+            if (bridge.isConnected()) {
+              bridge.broadcastShotsAlertReady(total, unitLabel);
+              return true;
+            }
+            return false;
+          }
+        );
+      }
       return {
         content: [{
           type: 'text' as const,

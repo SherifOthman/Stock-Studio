@@ -307,9 +307,45 @@ $notify.Dispose()
 
 const WINDOWS_NOTIFY_PS_ENCODED = Buffer.from(WINDOWS_NOTIFY_PS_SCRIPT, 'utf16le').toString('base64');
 
+export const VIDEO_SHOTS_QUIET_DELAY_MS = 10_000;
+
 let pendingVideoShotsTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingVideoShotsCount = 0;
 let pendingVideoShotsTitle = 'VectorMotion Video — Shots Ready';
+let pendingVideoShotsUnitLabel: 'shot' | 'file' = 'file';
+let pendingVideoShotsDelayMs = VIDEO_SHOTS_QUIET_DELAY_MS;
+let pendingVideoShotsOnReady: ((total: number, unitLabel: 'shot' | 'file') => boolean | void) | null = null;
+let activeVideoToolCalls = 0;
+
+function armVideoShotsTimer(): void {
+  if (pendingVideoShotsTimer !== null) {
+    clearTimeout(pendingVideoShotsTimer);
+    pendingVideoShotsTimer = null;
+  }
+  if (pendingVideoShotsCount <= 0 || activeVideoToolCalls > 0) return;
+
+  pendingVideoShotsTimer = setTimeout(() => {
+    pendingVideoShotsTimer = null;
+    if (activeVideoToolCalls > 0) return;
+    const total = pendingVideoShotsCount;
+    const unitLabel = pendingVideoShotsUnitLabel;
+    const title = pendingVideoShotsTitle;
+    const onReady = pendingVideoShotsOnReady;
+    pendingVideoShotsCount = 0;
+    pendingVideoShotsOnReady = null;
+    if (total <= 0) return;
+    const handledByClient = onReady ? onReady(total, unitLabel) === true : false;
+    if (!handledByClient) {
+      notifyWindowsShotsReady(
+        title,
+        `AI finished preparing ${total} inspection ${unitLabel}${total === 1 ? '' : 's'} and is waiting for you.`
+      );
+    }
+  }, pendingVideoShotsDelayMs);
+  if (typeof pendingVideoShotsTimer.unref === 'function') {
+    pendingVideoShotsTimer.unref();
+  }
+}
 
 /**
  * Cancels any pending batch notification timer when the AI starts a new Video MCP tool call,
@@ -322,6 +358,18 @@ export function cancelPendingWindowsShotsAlert(): void {
   }
 }
 
+export function noteVideoMcpToolStart(): void {
+  activeVideoToolCalls++;
+  cancelPendingWindowsShotsAlert();
+}
+
+export function noteVideoMcpToolEnd(): void {
+  activeVideoToolCalls = Math.max(0, activeVideoToolCalls - 1);
+  if (activeVideoToolCalls === 0 && pendingVideoShotsCount > 0) {
+    armVideoShotsTimer();
+  }
+}
+
 /**
  * Debounces shot-ready Windows alerts across multi-tab tool bursts so ONE single chime
  * and notification fire only after the AI stops calling tools (`delayMs` of quiet).
@@ -330,26 +378,20 @@ export function scheduleWindowsShotsReady(
   title: string,
   count: number,
   unitLabel: 'shot' | 'file' = 'file',
-  delayMs = 6000
+  delayMs = VIDEO_SHOTS_QUIET_DELAY_MS,
+  onQuietReady?: (total: number, unitLabel: 'shot' | 'file') => boolean | void
 ): void {
   if (count <= 0) return;
   cancelPendingWindowsShotsAlert();
   pendingVideoShotsTitle = title;
+  pendingVideoShotsUnitLabel = unitLabel;
+  pendingVideoShotsDelayMs = delayMs;
   pendingVideoShotsCount += count;
-
-  pendingVideoShotsTimer = setTimeout(() => {
-    pendingVideoShotsTimer = null;
-    const total = pendingVideoShotsCount;
-    pendingVideoShotsCount = 0;
-    if (total > 0) {
-      notifyWindowsShotsReady(
-        pendingVideoShotsTitle,
-        `AI finished preparing ${total} inspection ${unitLabel}${total === 1 ? '' : 's'} and is waiting for you.`
-      );
-    }
-  }, delayMs);
-  if (typeof pendingVideoShotsTimer.unref === 'function') {
-    pendingVideoShotsTimer.unref();
+  if (onQuietReady) {
+    pendingVideoShotsOnReady = onQuietReady;
+  }
+  if (activeVideoToolCalls === 0) {
+    armVideoShotsTimer();
   }
 }
 

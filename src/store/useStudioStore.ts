@@ -5,6 +5,7 @@ import {
   StudioRenderAdapter,
 } from '../adapters/renderAdapter';
 import { defaultStorageAdapter } from '../adapters/storageAdapter';
+import { isStudioAlertsEnabled, notifyStudioEvent } from '../utils/studioNotifications';
 import { runSeamAudit } from '../core/audit/seamAudit';
 import {
   computeSpatialDiagnostics,
@@ -1707,6 +1708,19 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
               files: Array.isArray(detail.files) ? detail.files : [],
               timestamp: Date.now(),
             },
+          });
+        }
+      });
+      window.addEventListener('vm:inspection-shots-alert-ready', (ev: Event) => {
+        const custom = ev as CustomEvent<{ count?: number; unitLabel?: 'shot' | 'file' }>;
+        const count = typeof custom.detail?.count === 'number' ? custom.detail.count : 0;
+        const unitLabel = custom.detail?.unitLabel === 'file' ? 'file' : 'shot';
+        if (count > 0 && isStudioAlertsEnabled()) {
+          notifyStudioEvent({
+            kind: 'shots',
+            title: 'VectorMotion SVG — Shots Ready',
+            body: `AI finished preparing ${count} inspection ${unitLabel}${count === 1 ? '' : 's'} and is waiting for you.`,
+            tag: 'vm-svg-shots',
           });
         }
       });

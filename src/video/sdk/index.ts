@@ -1,5 +1,8 @@
 import * as THREE from 'three';
+import { bio } from './bio';
 import { canvas2d } from './canvas2dHelpers';
+import { csg } from './csg';
+import { kits } from './kits';
 import {
   buildFrameInfo,
   clamp,
@@ -20,21 +23,35 @@ import {
   tileableNoise2D,
   TWO_PI,
 } from './mathAndMotion';
+import { PERF_LIMITS } from './perfLimits';
+import { physics } from './physics';
+import { textures } from './textures';
 import { threeHelpers, ThreeResourceTracker } from './threeHelpers';
+import { transitions } from './transitions';
 import type { VideoSceneInstance, VideoSceneSetupContext } from './types';
+import { voronoi } from './voronoi';
 
 export * from './types';
+export * from './perfLimits';
 export * from './mathAndMotion';
 export * from './canvas2dHelpers';
 export * from './threeHelpers';
+export * from './csg';
+export * from './voronoi';
+export * from './physics';
+export * from './textures';
+export * from './bio';
+export * from './transitions';
+export * from './kits';
 
 /**
- * Unified `vmVideo` AI Helper SDK passed into every programmatic 2D & 3D video scene
- * (identical API in browser Live Preview and headless Playwright render runner).
+ * Unified `vmVideo` AI Helper SDK passed into every programmatic 2D & 3D video/image scene
+ * (identical API in browser Live Preview and headless Playwright render runners).
  */
 export const vmVideo = {
   THREE,
   TWO_PI,
+  perfLimits: PERF_LIMITS,
   math: {
     clamp,
     clamp01,
@@ -59,6 +76,13 @@ export const vmVideo = {
   color,
   canvas2d,
   three: threeHelpers,
+  csg,
+  voronoi,
+  physics,
+  textures,
+  bio,
+  transitions,
+  kits,
 };
 
 export type VmVideoSdk = typeof vmVideo;

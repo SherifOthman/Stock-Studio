@@ -10,7 +10,12 @@ export type StudioRigPreset =
   | 'golden-hour'
   | 'cyber-cyan'
   | 'editorial-neutral'
-  | 'neutral-studio';
+  | 'neutral-studio'
+  | 'architectural-softbox'
+  | 'warm-daylight'
+  | 'editorial-rim'
+  | 'satin-darkroom'
+  | 'white-cyclorama';
 
 export type MaterialPresetName =
   | 'sapphire-glass'
@@ -80,11 +85,25 @@ export interface VideoBloomConfig {
   threshold?: number;
 }
 
+export interface VideoDofConfig {
+  enabled?: boolean;
+  /** Focus distance from camera in world units (default 10). */
+  focus?: number;
+  /** Optical aperture size (default 0.00025). */
+  aperture?: number;
+  /** Maximum blur radius (default 0.008). */
+  maxblur?: number;
+}
+
 export interface VideoGradeConfig {
   chromaticAberration?: number;
   vignetteStrength?: number;
   exposure?: number;
   contrast?: number;
+  /** Subtle warm highlight film halation (0..0.35, default 0). */
+  halation?: number;
+  /** Deterministic fine film grain intensity (0..0.12, default 0). */
+  filmGrain?: number;
 }
 
 export type VideoPostProcessingConfig =
@@ -92,6 +111,7 @@ export type VideoPostProcessingConfig =
   | {
       enabled?: boolean;
       bloom?: false | VideoBloomConfig;
+      dof?: false | VideoDofConfig;
       grade?: false | VideoGradeConfig;
     };
 
@@ -127,8 +147,9 @@ export interface VideoScene3DInstance {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   bloom?: VideoBloomConfig;
+  dof?: VideoDofConfig;
   grade?: VideoGradeConfig;
-  /** Optional unified post-processing config (`false` disables bloom & grade composer for crisp direct tone-mapping). */
+  /** Optional unified post-processing config (`false` disables bloom/dof/grade composer for crisp direct tone-mapping). */
   postProcessing?: VideoPostProcessingConfig;
   /** Optional custom backdrop object hidden automatically in black/greenscreen/transparent modes. */
   backdrop?: THREE.Object3D | null;

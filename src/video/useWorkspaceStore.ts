@@ -14,6 +14,17 @@ function detectInitialWorkspace(): StudioWorkspaceMode {
   return 'svg';
 }
 
+function syncStudioQueryParam(mode: StudioWorkspaceMode): void {
+  if (typeof window === 'undefined' || !window.history?.replaceState) return;
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set('studio', mode);
+    window.history.replaceState(window.history.state, '', url.toString());
+  } catch {
+    // Ignore history API errors in sandboxed/test environments
+  }
+}
+
 interface WorkspaceStoreState {
   activeWorkspace: StudioWorkspaceMode;
   backupDialogOpen: boolean;
@@ -24,6 +35,9 @@ interface WorkspaceStoreState {
 export const useWorkspaceStore = create<WorkspaceStoreState>((set) => ({
   activeWorkspace: detectInitialWorkspace(),
   backupDialogOpen: false,
-  setActiveWorkspace: (mode) => set({ activeWorkspace: mode }),
+  setActiveWorkspace: (mode) => {
+    syncStudioQueryParam(mode);
+    set({ activeWorkspace: mode });
+  },
   setBackupDialogOpen: (open) => set({ backupDialogOpen: open }),
 }));

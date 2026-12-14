@@ -238,6 +238,71 @@ export function computeInspectionCropRect(params: {
   return { x, y, width: cropW, height: cropH };
 }
 
+/**
+ * Matches FFmpeg's `scale='min(maxW,iw)':-2:flags=lanczos` output dimensions exactly.
+ */
+export function computePreviewOutputDimensions(
+  sourceWidth: number,
+  sourceHeight: number,
+  previewMaxWidth = 1280
+): { width: number; height: number } {
+  const sw = Math.max(2, Math.round(sourceWidth));
+  const sh = Math.max(2, Math.round(sourceHeight));
+  if (sw <= previewMaxWidth) {
+    return {
+      width: sw,
+      height: Math.max(2, Math.round(sh / 2) * 2),
+    };
+  }
+  const scale = previewMaxWidth / sw;
+  const outW = previewMaxWidth;
+  const outH = Math.max(2, Math.round((sh * scale) / 2) * 2);
+  return { width: outW, height: outH };
+}
+
+/**
+ * Reads exact pixel width & height directly from a saved JPEG file's SOF header.
+ * Zero external dependencies; returns null if unreadable or non-JPEG.
+ */
+export function readJpegDimensions(filePath: string): { width: number; height: number } | null {
+  try {
+    const buf = fs.readFileSync(filePath);
+    if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+    let offset = 2;
+    while (offset + 4 < buf.length) {
+      if (buf[offset] !== 0xff) {
+        offset++;
+        continue;
+      }
+      while (offset < buf.length && buf[offset] === 0xff) offset++;
+      if (offset >= buf.length) break;
+      const marker = buf[offset++];
+      // Standalone markers without length
+      if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+        continue;
+      }
+      if (offset + 2 > buf.length) break;
+      const segLen = buf.readUInt16BE(offset);
+      if (segLen < 2 || offset + segLen > buf.length) break;
+      // SOF0..SOF3, SOF5..SOF7, SOF9..SOF11, SOF13..SOF15
+      const isSof =
+        (marker >= 0xc0 && marker <= 0xc3) ||
+        (marker >= 0xc5 && marker <= 0xc7) ||
+        (marker >= 0xc9 && marker <= 0xcb) ||
+        (marker >= 0xcd && marker <= 0xcf);
+      if (isSof && segLen >= 7 && offset + 7 <= buf.length) {
+        const height = buf.readUInt16BE(offset + 3);
+        const width = buf.readUInt16BE(offset + 5);
+        if (width > 0 && height > 0) return { width, height };
+      }
+      offset += segLen;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function computeDraftDimensions(width: number, height: number, maxDim = 1280): { width: number; height: number } {
   const longest = Math.max(width, height);
   if (longest <= maxDim) {
@@ -249,12 +314,24 @@ function computeDraftDimensions(width: number, height: number, maxDim = 1280): {
   return { width: w, height: h };
 }
 
+export type DraftRenderExecutor = (params: {
+  tabId: string;
+  scene: ImageSceneRecord;
+  settings: ImageSettings;
+  clearFolder?: boolean;
+  phases?: number[];
+  shots?: ImageInspectionShotSpec[];
+}) => Promise<ImageRenderResult>;
+
 export class ImageRenderPipeline {
   private sessionStore: ImageSessionStore;
   private bridge: ImageStudioWebSocketBridge;
   private httpPort: number;
   private activeDraftHandle: ActiveRenderHandle | null = null;
   private activeFinalHandle: ActiveRenderHandle | null = null;
+  private inspectionQueueTail: Promise<void> = Promise.resolve();
+  private pendingInspectionCount = 0;
+  private draftExecutorOverride?: DraftRenderExecutor;
   private finalQueue: InternalQueuedExportJob[] = [];
   private isProcessingQueue = false;
   readonly wakeLock = new ImageWakeLockManager();
@@ -262,11 +339,17 @@ export class ImageRenderPipeline {
   constructor(
     sessionStore: ImageSessionStore,
     bridge: ImageStudioWebSocketBridge,
-    httpPort = Number(process.env.IMAGE_MCP_HTTP_PORT || 4130)
+    httpPort = Number(process.env.IMAGE_MCP_HTTP_PORT || 4130),
+    options?: { draftExecutorOverride?: DraftRenderExecutor }
   ) {
     this.sessionStore = sessionStore;
     this.bridge = bridge;
     this.httpPort = httpPort;
+    this.draftExecutorOverride = options?.draftExecutorOverride;
+  }
+
+  hasPendingInspections(): boolean {
+    return this.pendingInspectionCount > 0;
   }
 
   private getRunnerUrl(): string {
@@ -345,26 +428,44 @@ export class ImageRenderPipeline {
     phases?: number[];
     shots?: ImageInspectionShotSpec[];
   }): Promise<ImageRenderResult> {
-    const tab = this.sessionStore.getTab(options?.tabId);
-    if (!tab.scene) {
-      return {
-        ok: false,
-        tier: 'draft',
-        tabId: tab.tabId,
-        jobId: '',
-        error: 'No scene loaded in the active Image Studio tab.',
-      };
-    }
-    if (this.activeDraftHandle) {
-      this.activeDraftHandle.cancelled = true;
-      await this.activeDraftHandle.cancel();
-      this.activeDraftHandle = null;
-    }
-    return this.executeSingleRender('draft', tab.tabId, tab.scene, tab.settings, undefined, {
-      clearFolder: options?.clearFolder,
-      phases: options?.phases,
-      shots: options?.shots,
+    this.pendingInspectionCount++;
+    const previous = this.inspectionQueueTail;
+    let releaseQueue!: () => void;
+    this.inspectionQueueTail = new Promise<void>((resolve) => {
+      releaseQueue = resolve;
     });
+
+    await previous;
+    try {
+      const tab = this.sessionStore.getTab(options?.tabId);
+      if (!tab.scene) {
+        return {
+          ok: false,
+          tier: 'draft',
+          tabId: tab.tabId,
+          jobId: '',
+          error: 'No scene loaded in the active Image Studio tab.',
+        };
+      }
+      if (this.draftExecutorOverride) {
+        return await this.draftExecutorOverride({
+          tabId: tab.tabId,
+          scene: tab.scene,
+          settings: tab.settings,
+          clearFolder: options?.clearFolder,
+          phases: options?.phases,
+          shots: options?.shots,
+        });
+      }
+      return await this.executeSingleRender('draft', tab.tabId, tab.scene, tab.settings, undefined, {
+        clearFolder: options?.clearFolder,
+        phases: options?.phases,
+        shots: options?.shots,
+      });
+    } finally {
+      this.pendingInspectionCount = Math.max(0, this.pendingInspectionCount - 1);
+      releaseQueue();
+    }
   }
 
   enqueueFinalExport(options?: {
@@ -425,9 +526,9 @@ export class ImageRenderPipeline {
     return { jobId, tabId: freshTab.tabId, queuePosition: pos, promise };
   }
 
-  enqueueReadyTabsExport(options?: { outputDir?: string }): Array<{ jobId: string; tabId: string; title: string }> {
+  enqueueReadyTabsExport(options?: { outputDir?: string; onlyReady?: boolean }): Array<{ jobId: string; tabId: string; title: string }> {
     const readyTabs = this.sessionStore.listTabs().filter((t) => t.status === 'ready' && t.hasScene);
-    const targets = readyTabs.length > 0 ? readyTabs : [this.sessionStore.getTab()];
+    const targets = readyTabs.length > 0 ? readyTabs : options?.onlyReady ? [] : [this.sessionStore.getTab()];
     const started: Array<{ jobId: string; tabId: string; title: string }> = [];
     for (const t of targets) {
       if (!t || !('tabId' in t)) continue;
@@ -732,15 +833,16 @@ export class ImageRenderPipeline {
           }
 
           keepNames.add(fileName);
-          const outW = cropRect ? Math.min(1280, Math.round(cropRect.width)) : Math.min(1280, draftDims.width);
-          const outH = cropRect ? Math.min(1280, Math.round(cropRect.height)) : Math.min(1280, draftDims.height);
+          const srcW = cropRect ? Math.max(16, Math.min(draftDims.width, Math.round(cropRect.width))) : draftDims.width;
+          const srcH = cropRect ? Math.max(16, Math.min(draftDims.height, Math.round(cropRect.height))) : draftDims.height;
+          const measuredDims = readJpegDimensions(outPath) ?? computePreviewOutputDimensions(srcW, srcH, 1280);
           files.push({
             name: fileName,
             path: outPath,
             mode: shotMode,
             fileSizeKb: getFileSizeKb(outPath),
-            width: outW,
-            height: outH,
+            width: measuredDims.width,
+            height: measuredDims.height,
           });
         }
 

@@ -8,6 +8,7 @@ import { useStudioStore } from '../../src/store/useStudioStore';
 import { DocumentTabsBar } from '../../src/features/tabs/DocumentTabsBar';
 import { StudioHeader } from '../../src/features/header/StudioHeader';
 import { ShortcutsPopover } from '../../src/features/header/ShortcutsModal';
+import { RightInspector } from '../../src/features/inspector/RightInspector';
 
 // Tell React 19 we are inside an act() test environment
 (globalThis as unknown as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
@@ -176,10 +177,21 @@ test('StudioHeader: renders compact icon-only brand, omits Undo/Redo buttons, to
     });
     assert.equal(useStudioStore.getState().exportOpen, true);
 
-    // Width / Height inputs clamp extreme values safely (e.g., 40 -> 100)
-    const widthInput = container.querySelector('input[aria-label="Artboard Width"]') as HTMLInputElement;
-    const heightInput = container.querySelector('input[aria-label="Artboard Height"]') as HTMLInputElement;
-    assert.ok(widthInput && heightInput, 'Artboard width/height inputs must exist');
+    // Unified header chrome: Catalog + Import SVG present, Artboard W/H moved out of header
+    assert.ok(headerText.includes('Catalog'), 'SVG Studio header must label project browser as Catalog');
+    assert.ok(headerText.includes('Import SVG'), 'SVG Studio header must expose crisp Import SVG button');
+    assert.equal(container.querySelector('input[aria-label="Artboard Width"]'), null);
+  } finally {
+    unmount();
+  }
+
+  // Relocated Artboard Width / Height inputs in RightInspector (Props tab) clamp extreme values safely (40 -> 100)
+  useStudioStore.setState({ rightDockTab: 'properties' });
+  const inspector = mount(React.createElement(RightInspector));
+  try {
+    const widthInput = inspector.container.querySelector('input[aria-label="Artboard Width"]') as HTMLInputElement;
+    const heightInput = inspector.container.querySelector('input[aria-label="Artboard Height"]') as HTMLInputElement;
+    assert.ok(widthInput && heightInput, 'Artboard width/height inputs must exist in RightInspector Props tab');
     const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')!.set!;
     act(() => {
       widthInput.focus();
@@ -192,7 +204,7 @@ test('StudioHeader: renders compact icon-only brand, omits Undo/Redo buttons, to
     });
     assert.equal(useStudioStore.getState().document.artboard.width, 100);
   } finally {
-    unmount();
+    inspector.unmount();
   }
 });
 

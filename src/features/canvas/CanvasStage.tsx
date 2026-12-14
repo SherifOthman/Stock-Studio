@@ -854,7 +854,7 @@ export const CanvasStage: React.FC = () => {
           </div>
           <div className="text-sm font-semibold text-white">Drop .svg file to import</div>
           <div className="text-xs text-[#8B97B4]">
-            Opens as a new editable Studio tab and auto-saves to your Gallery
+            Opens as a new editable Studio tab and auto-saves to your Catalog
           </div>
         </div>
       )}
@@ -919,6 +919,36 @@ export const CanvasStage: React.FC = () => {
           </button>
         </div>
       )}
+
+      {/* Compact Bottom-Left Artboard Dimensions Readout (matches Video & Image Studio) */}
+      {(() => {
+        const w = Math.max(1, Math.round(document.artboard.width));
+        const h = Math.max(1, Math.round(document.artboard.height));
+        const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+        const d = gcd(w, h);
+        const rw = Math.round(w / d);
+        const rh = Math.round(h / d);
+        const ratioLabel = rw <= 32 && rh <= 32 ? `${rw}:${rh}` : `${(w / h).toFixed(2)}:1`;
+        return (
+          <StudioTooltip content="Artboard Dimensions — edit in Right Inspector (Props)" side="top">
+            <button
+              type="button"
+              onClick={() => {
+                const st = useStudioStore.getState();
+                if (!st.showRightDock) st.toggleRightDock();
+                st.setRightDockTab('properties');
+              }}
+              className="absolute bottom-3.5 left-3.5 z-30 h-8 px-2.5 rounded-lg bg-[#11151C]/95 border border-[#232B3D] hover:border-[#3B82F6]/55 shadow-[0_10px_28px_rgba(0,0,0,0.55)] backdrop-blur-xs flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-[#C5CFE4] hover:text-white transition-colors cursor-pointer"
+            >
+              <span>
+                {w}×{h}
+              </span>
+              <span className="text-[#4C5875]">·</span>
+              <span className="text-[#93C5FD]">{ratioLabel}</span>
+            </button>
+          </StudioTooltip>
+        );
+      })()}
 
       {/* Minimal Bottom-Right Floating Bar (strictly Canvas View & Screenshot Capture) */}
       <div className="absolute bottom-3.5 right-3.5 z-30 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#11151C]/95 border border-[#232B3D] shadow-[0_10px_28px_rgba(0,0,0,0.55)] backdrop-blur-xs">

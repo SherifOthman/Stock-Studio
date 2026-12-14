@@ -1,6 +1,13 @@
-import React from 'react';
-import { CheckCircle2, Clock, Image as ImageIcon, Loader2, Plus, X } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Clock, Image as ImageIcon, Loader2, Plus, X } from 'lucide-react';
+import type { ImageTabSummary } from './types';
 import { useImageStudioStore } from './useImageStudioStore';
+
+function getTabSortPriority(tab: ImageTabSummary): number {
+  if (tab.status === 'ready') return 0;
+  if (tab.status === 'rendering' || tab.status === 'queued') return 1;
+  return 2;
+}
 
 export const ImageTabsBar: React.FC = () => {
   const tabs = useImageStudioStore((s) => s.tabs);
@@ -12,6 +19,17 @@ export const ImageTabsBar: React.FC = () => {
   const closeTab = useImageStudioStore((s) => s.closeTab);
   const setTabStatus = useImageStudioStore((s) => s.setTabStatus);
 
+  // Auto-sort: ready -> rendering/queued -> in_progress (stable order within each group)
+  const orderedTabs = useMemo(() => {
+    return tabs
+      .map((tab, index) => ({ tab, index }))
+      .sort((a, b) => {
+        const diff = getTabSortPriority(a.tab) - getTabSortPriority(b.tab);
+        return diff !== 0 ? diff : a.index - b.index;
+      })
+      .map((entry) => entry.tab);
+  }, [tabs]);
+
   return (
     <div
       role="tablist"
@@ -21,86 +39,115 @@ export const ImageTabsBar: React.FC = () => {
           e.currentTarget.scrollLeft += e.deltaY;
         }
       }}
-      className="h-8 shrink-0 bg-[#0D1017] border-b border-[#1B2232] px-2.5 flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden select-none"
+      className="h-9 shrink-0 bg-[#0C0F16] border-b border-[#1F2636] px-2 flex items-end gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden select-none"
     >
-      {tabs.map((tab) => {
+      {orderedTabs.map((tab) => {
         const isActive = tab.tabId === activeTabId;
-        const tabToneClass =
-          tab.status === 'ready'
-            ? isActive
-              ? 'bg-[#123828] border-[#34D399]/80 text-[#ECFDF5]'
-              : 'bg-[#0C241B] border-[#1E5B42] text-[#A7F3D0] hover:border-[#34D399]/60 hover:text-white'
+        const isReady = tab.status === 'ready';
+        const isBusy = tab.status === 'rendering' || tab.status === 'queued';
+
+        const tabToneClass = isActive
+          ? isReady
+            ? 'bg-[#172628] border-[#2DD4BF]/55 border-t-2 border-t-[#10B981] text-white shadow-[inset_0_-2px_0_0_#22D3EE]'
+            : 'bg-[#172031] border-[#334155] border-t-2 border-t-[#06B6D4] text-white shadow-[inset_0_-2px_0_0_#22D3EE]'
+          : isReady
+            ? 'bg-[#0C1D18] border-[#183E30] border-t-2 border-t-[#10B981]/80 text-[#A7F3D0] hover:bg-[#112921] hover:text-white'
             : tab.status === 'rendering'
-              ? 'bg-[#12263F] border-[#06B6D4]/75 text-[#E0F2FE]'
+              ? 'bg-[#0E2230] border-[#06B6D4]/55 text-[#CFFAFE]'
               : tab.status === 'queued'
-                ? 'bg-[#2B210E] border-[#FBBF24]/60 text-[#FEF3C7]'
-                : isActive
-                  ? 'bg-[#172033] border-[#06B6D4]/55 text-white'
-                  : 'bg-[#0B0E14] border-[#1D2436] text-[#8B97B4] hover:border-[#2B3752] hover:text-[#E6ECF8]';
+                ? 'bg-[#241C0E] border-[#FBBF24]/50 text-[#FEF3C7]'
+                : 'bg-[#0F131C] border-[#1E2534] text-[#8B97B4] hover:bg-[#161C29] hover:text-[#E6ECF8]';
 
         return (
           <div
             key={tab.tabId}
             role="tab"
             aria-selected={isActive}
+            data-tab-status={tab.status}
             onClick={() => void switchTab(tab.tabId)}
-            className={`group h-6 max-w-[230px] px-2 rounded-md border flex items-center gap-1.5 text-[11px] cursor-pointer transition-colors shrink-0 ${tabToneClass}`}
+            className={`group h-7 max-w-[248px] min-w-[120px] px-2.5 rounded-t-md border border-b-0 flex items-center gap-1.5 text-[11px] cursor-pointer transition-colors shrink-0 ${tabToneClass}`}
           >
             {tab.status === 'rendering' ? (
               <Loader2 className="w-3 h-3 text-[#22D3EE] animate-spin shrink-0" />
             ) : tab.status === 'queued' ? (
               <Clock className="w-3 h-3 text-[#FBBF24] shrink-0" />
-            ) : tab.status === 'ready' ? (
-              <CheckCircle2 className="w-3 h-3 text-[#34D399] shrink-0" />
+            ) : isReady ? (
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-1.5 rounded-full bg-[#10B981] shrink-0"
+              />
             ) : (
-              <ImageIcon className="w-3 h-3 text-[#64748B] shrink-0" />
+              <ImageIcon
+                className={`w-3 h-3 shrink-0 ${isActive ? 'text-[#22D3EE]' : 'text-[#64748B]'}`}
+              />
             )}
 
-            <span className="truncate font-medium">
+            <span className={`truncate flex-1 min-w-0 ${isActive ? 'font-semibold' : 'font-medium'}`}>
               {tab.title.replace(/[_]+/g, ' ').trim()}
             </span>
 
             {!isActive && activeMcpTool && aiActiveTabId === tab.tabId && (
-              <span className="w-1.5 h-1.5 rounded-full bg-[#22D3EE] animate-pulse shrink-0" />
+              <span
+                title="AI is currently working in this background tab"
+                className="w-1.5 h-1.5 rounded-full bg-[#22D3EE] animate-pulse shrink-0"
+              />
             )}
 
             {tab.engine && (
-              <span className="text-[9.5px] font-mono uppercase text-[#67E8F9] shrink-0">
+              <span className="text-[9.5px] font-mono uppercase text-[#67E8F9]/85 shrink-0">
                 {tab.engine === '3d-webgl' ? '3D' : '2D'}
               </span>
             )}
 
-            {tab.finalOutputPath && tab.status !== 'rendering' && tab.status !== 'queued' && (
-              <span className="text-[9px] font-mono uppercase bg-[#0F2920] text-[#34D399] px-1 rounded shrink-0">
-                Exported
-              </span>
-            )}
-
-            {tab.hasScene && tab.status !== 'rendering' && tab.status !== 'queued' && (
+            {isReady && (
               <button
                 type="button"
-                title={tab.status === 'ready' ? 'Mark In Progress' : 'Mark Ready for Export'}
+                title="Ready for Export (click to mark In Progress)"
                 onClick={(e) => {
                   e.stopPropagation();
-                  void setTabStatus(tab.tabId, tab.status === 'ready' ? 'in_progress' : 'ready');
+                  void setTabStatus(tab.tabId, 'in_progress');
                 }}
-                className="opacity-0 group-hover:opacity-100 text-[9px] px-1 rounded bg-[#1E293B] text-[#CBD5E1] hover:text-white cursor-pointer"
+                className="px-1.5 py-0.5 rounded bg-[#0D2B20] border border-[#10B981]/50 text-[#34D399] hover:bg-[#123D2D] text-[9px] font-mono font-semibold uppercase tracking-wide leading-none cursor-pointer shrink-0"
               >
-                {tab.status === 'ready' ? 'Draft' : 'Ready'}
+                READY
               </button>
             )}
 
-            {tabs.length > 1 && tab.status !== 'rendering' && tab.status !== 'queued' && (
+            {!isReady && tab.hasScene && !isBusy && (
               <button
                 type="button"
+                title="Mark Ready for Export"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void setTabStatus(tab.tabId, 'ready');
+                }}
+                className="opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded bg-[#141D2D] border border-[#24324A] text-[#94A3B8] hover:text-[#34D399] hover:border-[#10B981]/50 text-[9px] font-mono uppercase leading-none cursor-pointer transition-opacity shrink-0"
+              >
+                Ready
+              </button>
+            )}
+
+            {tab.finalOutputPath && !isBusy && !isReady && (
+              <span
+                title="Already exported"
+                className="text-[9px] font-mono uppercase bg-[#0F2920] text-[#34D399] px-1 py-0.5 rounded leading-none shrink-0"
+              >
+                Done
+              </span>
+            )}
+
+            {tabs.length > 1 && !isBusy && (
+              <button
+                type="button"
+                aria-label={`Close ${tab.title}`}
                 title="Close tab"
                 onClick={(e) => {
                   e.stopPropagation();
                   void closeTab(tab.tabId);
                 }}
-                className="opacity-60 group-hover:opacity-100 hover:text-[#FCA5A5] cursor-pointer"
+                className="w-4 h-4 rounded flex items-center justify-center text-[#64748B] opacity-60 group-hover:opacity-100 hover:text-white hover:bg-[#243047] cursor-pointer shrink-0"
               >
-                <X className="w-3 h-3" />
+                <X className="w-2.5 h-2.5" />
               </button>
             )}
           </div>
@@ -110,8 +157,9 @@ export const ImageTabsBar: React.FC = () => {
       <button
         type="button"
         title="New Image Tab"
+        aria-label="New Image Tab"
         onClick={() => void createTab()}
-        className="w-6 h-6 rounded-md border border-dashed border-[#243049] text-[#64748B] hover:text-white hover:border-[#38BDF8] flex items-center justify-center shrink-0 cursor-pointer"
+        className="mb-1 h-6 w-6 rounded border border-dashed border-[#243049] text-[#64748B] hover:text-white hover:border-[#22D3EE]/70 flex items-center justify-center shrink-0 cursor-pointer transition-colors"
       >
         <Plus className="w-3.5 h-3.5" />
       </button>

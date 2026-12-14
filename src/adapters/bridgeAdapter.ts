@@ -13,6 +13,7 @@ export interface BridgeIncomingMessage {
     | 'kit_updated'
     | 'bridge_status'
     | 'inspection_shots_ready'
+    | 'inspection_shots_alert_ready'
     | 'ai:tab_activity';
   payload?: unknown;
   wsConnected?: boolean;
@@ -20,6 +21,7 @@ export interface BridgeIncomingMessage {
   tunnelUrl?: string | null;
   lastMcpRequestAt?: number | null;
   count?: number;
+  unitLabel?: 'shot' | 'file';
   folderPath?: string;
   files?: string[];
   tabId?: string;
@@ -226,6 +228,18 @@ export class StudioBridgeAdapter {
                   count: typeof msg.count === 'number' ? msg.count : 0,
                   folderPath: typeof msg.folderPath === 'string' ? msg.folderPath : 'inspection-shots/',
                   files: Array.isArray(msg.files) ? msg.files.map(String) : [],
+                },
+              })
+            );
+            return;
+          }
+
+          if (msg.kind === 'inspection_shots_alert_ready') {
+            window.dispatchEvent(
+              new CustomEvent('vm:inspection-shots-alert-ready', {
+                detail: {
+                  count: typeof msg.count === 'number' ? msg.count : 0,
+                  unitLabel: msg.unitLabel === 'file' ? 'file' : 'shot',
                 },
               })
             );

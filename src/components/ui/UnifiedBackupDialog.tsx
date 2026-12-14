@@ -76,7 +76,7 @@ export const UnifiedBackupDialog: React.FC = () => {
       setDiskStatus(res);
       if (res.ok) {
         setNotice(
-          `Saved to D:\\VectorMotion-Backups\\latest${res.driveSynced ? ' + Google Drive' : ''} (SVG ${res.svgCount ?? 0} · Video ${res.videoCount ?? 0} · Image ${res.imageCount ?? 0}).`
+          `Synced to ${res.latestDir || 'backup folder'}${res.driveSynced ? ' + Google Drive' : ''} (SVG ${res.svgCount ?? 0} · Video ${res.videoCount ?? 0} · Image ${res.imageCount ?? 0}).`
         );
       } else {
         setNotice(`Sync failed: ${res.error || 'Dev server unreachable'}`);
@@ -216,7 +216,7 @@ export const UnifiedBackupDialog: React.FC = () => {
           {/* 3-Studio Counters */}
           <div className="grid grid-cols-3 gap-2.5">
             <div className="rounded-lg border border-[#1E293B] bg-[#0B0E15] p-3 text-center">
-              <div className="text-[10.5px] text-[#94A3B8]">SVG Gallery</div>
+              <div className="text-[10.5px] text-[#94A3B8]">SVG Catalog</div>
               <div className="text-lg font-mono font-semibold text-[#60A5FA]">{svgCount}</div>
             </div>
             <div className="rounded-lg border border-[#1E293B] bg-[#0B0E15] p-3 text-center">
@@ -229,10 +229,10 @@ export const UnifiedBackupDialog: React.FC = () => {
             </div>
           </div>
 
-          {/* 1-File Export & Import Actions */}
+          {/* Manual Backup & Restore Actions */}
           <div className="rounded-lg border border-[#1D2538] bg-[#0B0E15] p-3 flex flex-col gap-2.5">
             <div className="text-[11.5px] font-semibold text-[#E2E8F0]">
-              Single-File / Folder Backup (SVG + Video + Image Together)
+              Manual Backup
             </div>
 
             <input
@@ -258,7 +258,7 @@ export const UnifiedBackupDialog: React.FC = () => {
                 className="h-9 gap-1.5 text-[11.5px] font-semibold bg-[#2563EB] hover:bg-[#3B82F6] text-white"
               >
                 {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                Export 1 File (.json)
+                Export Backup (.json)
               </Button>
 
               <Button
@@ -268,7 +268,7 @@ export const UnifiedBackupDialog: React.FC = () => {
                 className="h-9 gap-1.5 text-[11.5px]"
               >
                 <Upload className="w-3.5 h-3.5 text-[#38BDF8]" />
-                Import 1 File (.json)
+                Import Backup (.json)
               </Button>
 
               <Button
@@ -288,7 +288,7 @@ export const UnifiedBackupDialog: React.FC = () => {
                 className="h-8 gap-1.5 text-[11px]"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-[#34D399]" />
-                Restore Latest from D:
+                Restore Latest Backup
               </Button>
             </div>
           </div>
@@ -314,7 +314,7 @@ export const UnifiedBackupDialog: React.FC = () => {
             <div className="flex items-center gap-2 pt-0.5">
               <Button size="sm" variant="secondary" disabled={busy} onClick={() => void handleSyncToDisk()} className="h-7 gap-1.5 text-[11px]">
                 <RefreshCw className={`w-3 h-3 ${busy ? 'animate-spin' : ''}`} />
-                Sync Now to D:
+                Sync Now
               </Button>
               <Button size="sm" variant="outline" onClick={() => void openUnifiedBackupFolder()} className="h-7 gap-1.5 text-[11px]">
                 <FolderOpen className="w-3 h-3 text-[#34D399]" />
