@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React, { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
+import { defaultImageBridgeAdapter } from '../../src/image/imageBridgeAdapter';
 import App from '../../src/App';
 import { defaultBridgeAdapter } from '../../src/adapters/bridgeAdapter';
 import { useStudioStore } from '../../src/store/useStudioStore';
@@ -161,6 +162,7 @@ test('Workspace Isolation: defaults to SVG Studio, keeps Gallery strictly SVG-on
     );
   } finally {
     useStudioStore.setState({ initialize: origInit });
+    defaultImageBridgeAdapter.disconnect();
     defaultBridgeAdapter.disconnect();
     useVideoStudioStore.getState().deactivateBridge();
     useWorkspaceStore.setState({ activeWorkspace: 'svg' });

@@ -1623,7 +1623,7 @@ export async function startVideoHttpServer(): Promise<void> {
   });
 
   await new Promise<void>((resolve) => {
-    httpServer.listen(cfg.VIDEO_MCP_HTTP_PORT, () => {
+    httpServer.listen(cfg.VIDEO_MCP_HTTP_PORT, '127.0.0.1', () => {
       console.error(
         `[vectormotion-video] HTTP + WebSocket Bridge listening on http://127.0.0.1:${cfg.VIDEO_MCP_HTTP_PORT}`
       );

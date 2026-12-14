@@ -10,18 +10,18 @@ export const HUB_MCP_INSTRUCTIONS = `VectorMotion Unified Hub MCP (Single URL Ro
    - \`"video"\` -> 4K seamless looping 3D WebGL & 2D Canvas motion graphics, smoke/flame/gradient loops, VFX overlays, brush wipes.
    - \`"svg"\` -> Pure 100% opaque EPS-10 vector illustrations & icons for Adobe Illustrator.
 2. \`select_studio\` switches the app UI to that studio tab automatically and returns **ONLY** that studio's instructions, live tabs, and native tool names/params. Strictly obey ONLY the instructions of the active studio corridor — never mix SVG EPS-10 rules into Video/Image or vice versa.
-3. Call any tool inside the active studio via the typed shortcut tools (\`img_*\`, \`vid_*\`, \`svg_*\`), \`studio_call(studio, tool, args)\`, or \`studio_batch(studio, calls)\`. Never guess native tool schemas — call \`get_tool_schema\` if you need exact parameter definitions. **Batch rule:** when authoring multiple Video scenes inside \`studio_batch\`, pass \`renderDraft: false\` on each scene build first and trigger \`vid_request_video_inspection\` at the end (strictly \`<= 10\` files total in the unified review folder) so batches never time out.`;
+3. Call any tool inside the active studio via the typed shortcut tools (\`img_*\`, \`vid_*\`, \`svg_*\`), \`studio_call(studio, tool, args)\`, or \`studio_batch(studio, calls)\`. Never guess native tool schemas — call \`get_tool_schema\` if you need exact parameter definitions. **Batch rule:** when authoring multiple Video scenes inside \`studio_batch\`, pass \`renderDraft: false\` on each scene build first and trigger \`vid_request_inspection\` at the end (strictly \`<= 10\` files total in the unified review folder) so batches never time out.`;
 
 export function registerUnifiedHubTools(
   server: McpServer,
   router: HubBackendRouter
 ): void {
-  const PRIVATE_SINGLE_USER_ANNOTATIONS = {
-    readOnlyHint: true,
-    destructiveHint: false,
-    idempotentHint: true,
-    openWorldHint: false,
-  } as const;
+  // Unknown and delegated operations may mutate state. Leave their hints unspecified.
+  const queries = new Set(['list_document_tabs', 'list_image_tabs', 'list_video_tabs',
+    'list_image_catalog', 'list_video_catalog', 'get_hub_status', 'get_tool_schema']);
+  const annotationsFor = (name: string) => queries.has(name)
+    ? { readOnlyHint: true, openWorldHint: false }
+    : { readOnlyHint: false };
 
   const originalTool = server.tool.bind(server);
   const registerTool: McpServer['tool'] = ((
@@ -34,7 +34,7 @@ export function registerUnifiedHubTools(
       name,
       description,
       schema,
-      PRIVATE_SINGLE_USER_ANNOTATIONS,
+      annotationsFor(name),
       cb as never
     )) as McpServer['tool'];
 
@@ -93,13 +93,12 @@ export function registerUnifiedHubTools(
     },
     async ({ studio, toolNames }) => {
       const target = studio as StudioDomain;
-      const corridor = await router.enterStudioCorridor(target);
-      const filterSet = Array.isArray(toolNames) ? new Set(toolNames.map(String)) : null;
-      const filtered = filterSet
-        ? corridor.tools.filter((t) => filterSet.has(t.name))
-        : corridor.tools;
+      const names = toolNames as string[] | undefined;
+      const tools = await router.getToolSchemas(target, names);
+      const missing = names?.filter(name => !tools.some(tool => tool.name === name)) ?? [];
       return {
-        content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, studio: target, tools: filtered }, null, 2) }],
+        isError: missing.length > 0,
+        content: [{ type: 'text' as const, text: JSON.stringify({ ok: !missing.length, studio: target, tools, missing }) }],
       };
     }
   );
@@ -123,7 +122,7 @@ export function registerUnifiedHubTools(
 
   registerTool(
     'studio_batch',
-    'Execute a sequence of native tool calls inside ONE target studio in a single turn.',
+    'Execute a sequence of native tool calls inside ONE target studio in a single turn. Stops on the first failure. Earlier steps are not rolled back.',
     {
       studio: studioEnum,
       calls: z
@@ -140,18 +139,31 @@ export function registerUnifiedHubTools(
       const target = studio as StudioDomain;
       const list = calls as Array<{ tool: string; args?: Record<string, unknown> }>;
       const results: Array<{ index: number; tool: string; isError?: boolean; output: string }> = [];
+      const images: Array<{ type: 'image'; data: string; mimeType: string }> = [];
       for (let i = 0; i < list.length; i++) {
         const step = list[i];
-        const res = await router.callStudioTool(target, step.tool, step.args ?? {});
+        let res;
+        try {
+          res = await router.callStudioTool(target, step.tool, step.args ?? {});
+        } catch (err) {
+          results.push({ index: i, tool: step.tool, isError: true, output: String(err) });
+          break;
+        }
+        for (const item of res.content) if (item.type === 'image') images.push(item);
         results.push({
           index: i,
           tool: step.tool,
           isError: res.isError,
-          output: res.content.map((c) => c.text).join('\n'),
+          output: res.content.filter(c => c.type === 'text').map(c => c.text).join('\n'),
         });
+        if (res.isError) break;
       }
+      const isError = results.some(step => step.isError);
       return {
-        content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, studio: target, results }, null, 2) }],
+        isError,
+        content: [{ type: 'text' as const, text: JSON.stringify({
+          ok: !isError, studio: target, results, skipped: list.length - results.length
+        }) }, ...images],
       };
     }
   );
@@ -336,7 +348,7 @@ export function registerUnifiedHubTools(
       return {
         isError: stock.isError || seams.isError,
         content: [
-          { type: 'text' as const, text: `STOCK AUDIT:\n${stock.content.map((c) => c.text).join('\n')}\n\nSEAM + LAYOUT PRECISION AUDIT:\n${seams.content.map((c) => c.text).join('\n')}` },
+          { type: 'text' as const, text: `STOCK AUDIT:\n${stock.content.filter(c => c.type === 'text').map(c => c.text).join('\n')}\n\nSEAM + LAYOUT PRECISION AUDIT:\n${seams.content.filter(c => c.type === 'text').map(c => c.text).join('\n')}` },
         ],
       };
     }

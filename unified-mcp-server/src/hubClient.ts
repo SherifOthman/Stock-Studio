@@ -129,6 +129,14 @@ export class HubBackendRouter {
     }
   }
 
+  async getToolSchemas(studio: StudioDomain, names?: string[]) {
+    return this.withStudioClient(studio, async (client) => {
+      const { tools } = await client.listTools();
+      return tools.filter(tool => !names || names.includes(tool.name))
+        .map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
+    });
+  }
+
   async enterStudioCorridor(studio: StudioDomain): Promise<{
     ok: boolean;
     studio: StudioDomain;
@@ -181,25 +189,27 @@ export class HubBackendRouter {
     studio: StudioDomain,
     toolName: string,
     args: Record<string, unknown>
-  ): Promise<{ isError?: boolean; content: Array<{ type: 'text'; text: string }> }> {
+  ): Promise<{ isError?: boolean; content: Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }> }> {
     this.activeStudio = studio;
     void this.notifyUiSwitch(studio);
     return this.withStudioClient(studio, async (client) => {
       const result = await client.callTool({ name: toolName, arguments: args });
-      const textItems: Array<{ type: 'text'; text: string }> = [];
+      const items: Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }> = [];
       if (Array.isArray(result.content)) {
         for (const item of result.content) {
           if (item && typeof item === 'object' && item.type === 'text' && 'text' in item) {
-            textItems.push({ type: 'text', text: String(item.text) });
+            items.push({ type: 'text', text: String(item.text) });
+          } else if (item.type === 'image' && typeof item.data === 'string' && typeof item.mimeType === 'string') {
+            items.push({ type: 'image', data: item.data, mimeType: item.mimeType });
           }
         }
       }
-      if (textItems.length === 0) {
-        textItems.push({ type: 'text', text: JSON.stringify(result) });
+      if (items.length === 0) {
+        items.push({ type: 'text', text: JSON.stringify(result) });
       }
       return {
         isError: Boolean(result.isError),
-        content: textItems,
+        content: items,
       };
     });
   }

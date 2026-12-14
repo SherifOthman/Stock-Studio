@@ -59,6 +59,11 @@ test('Unified Hub routes select_studio("image") & studio_call through single por
     assert.ok(corridor.tools.some((t) => t.name === 'request_image_inspection'));
     assert.equal(corridor.tools.some((t) => t.name === 'upsert_layer'), false, 'SVG tools must never leak into Image corridor');
 
+    const schemas = await hubServer.router.getToolSchemas('image', ['create_or_update_image_scene']);
+    assert.equal(schemas.length, 1);
+    assert.ok(schemas[0].inputSchema.required?.includes('code'));
+    assert.ok(schemas[0].inputSchema.properties?.engine);
+
     const callRes = await hubServer.router.callStudioTool('image', 'create_image_tab', { title: 'Hub Test Tab' });
     assert.equal(callRes.isError, false);
     assert.equal(imgStore.listTabs().length, 2);

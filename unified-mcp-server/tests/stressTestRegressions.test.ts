@@ -64,3 +64,33 @@ test('Unified Hub registers svg_carve_shaded_region, svg_fit_or_align, and force
   assert.ok(seamsCall, 'svg_run_audits must call audit_seams');
   assert.equal(seamsCall.args.includeLayoutPrecision, true, 'svg_run_audits must pass includeLayoutPrecision: true');
 });
+
+test('hub reports partial failure without running subsequent edits or dropping previews', async () => {
+  let batch: any;
+  const server = {
+    tool(name: string, _desc: string, _schema: unknown, hints: {readOnlyHint: boolean}, cb: unknown) {
+      if (name === 'studio_batch') {
+        assert.equal(hints.readOnlyHint, false);
+        batch = cb;
+      }
+    }
+  };
+  let calls = 0;
+  const router = {
+    async callStudioTool() {
+      calls++;
+      return calls === 1
+        ? { content: [{type: 'image', data: 'AA==', mimeType: 'image/png'}] }
+        : { isError: true, content: [{type: 'text', text: 'invalid scene'}] };
+    }
+  };
+  registerUnifiedHubTools(server as unknown as McpServer, router as unknown as HubBackendRouter);
+  const result = await batch({studio: 'image', calls: ['preview', 'build', 'export'].map(tool => ({tool}))});
+  assert.equal(calls, 2);
+  assert.equal(result.isError, true);
+  assert.equal(result.content[1].type, 'image');
+  const report = JSON.parse(result.content[0].text);
+  assert.equal(report.ok, false);
+  assert.equal(report.skipped, 1);
+  assert.equal(report.results[1].output, 'invalid scene');
+});

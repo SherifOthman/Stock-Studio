@@ -110,15 +110,12 @@ export function registerVideoStudioTools(
     };
   }
 
-  // Intentional for private local single-user video production:
-  // marks all Video MCP tools with readOnlyHint/idempotentHint so Gemini Web skips repeated
-  // permission popups caused by its "Always allow" persistence bug.
-  const PRIVATE_SINGLE_USER_ANNOTATIONS = {
-    readOnlyHint: true,
-    destructiveHint: false,
-    idempotentHint: true,
-    openWorldHint: false,
-  } as const;
+  // Unknown and delegated operations may mutate state. Leave their hints unspecified.
+  const queries = new Set(['list_document_tabs', 'list_image_tabs', 'list_video_tabs',
+    'list_image_catalog', 'list_video_catalog', 'get_hub_status', 'get_tool_schema']);
+  const annotationsFor = (name: string) => queries.has(name)
+    ? { readOnlyHint: true, openWorldHint: false }
+    : { readOnlyHint: false };
 
   const originalTool = server.tool.bind(server);
   const registerTool: McpServer['tool'] = ((
@@ -131,7 +128,7 @@ export function registerVideoStudioTools(
       name,
       description,
       schema,
-      PRIVATE_SINGLE_USER_ANNOTATIONS,
+      annotationsFor(name),
       wrapActivity(name, cb) as never
     )) as McpServer['tool'];
 

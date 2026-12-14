@@ -1,3 +1,4 @@
+import { SceneStarter } from '../components/ui/SceneStarter';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -409,6 +410,9 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
     }
   }, [
     currentFrame,
+    // A fresh canvas needs an initial draw even when playback is paused.
+    scene?.sceneId,
+    settings.aspectRatio,
     settings.durationSec,
     settings.fps,
     settings.loopMode,
@@ -427,34 +431,9 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
   // Empty state: clean AI-ready prompt + quick button to open saved Catalog projects
   if (!scene && viewMode === 'live') {
     return (
-      <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#06080D]">
-        <div className="w-12 h-12 rounded-xl bg-[#111827] border border-[#1F2A40] flex items-center justify-center mb-3.5 text-[#38BDF8]">
-          <Clapperboard className="w-5 h-5" />
-        </div>
-        <h2 className="text-[14px] font-semibold text-[#F1F5F9] tracking-tight">
-          Ready for Procedural Video
-        </h2>
-        <p className="text-[12px] text-[#8B97B4] max-w-md mt-1.5 leading-relaxed">
-          Send a scene from AI via{' '}
-          <span className="font-mono text-[#BAE6FD]">vectormotion-video</span> (port{' '}
-          <span className="font-mono text-[#BAE6FD]">4120</span>), or reopen a saved scene from your{' '}
-          Catalog. Workspace auto-saves locally across refreshes.
-        </p>
-
-        <div className="mt-5 flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => setCatalogOpen(true)}
-            className="h-8 px-3.5 rounded-md bg-[#162238] hover:bg-[#1E2E4D] border border-[#2F4368] text-xs font-medium text-[#E6ECF8] inline-flex items-center gap-2 cursor-pointer transition-colors"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[#38BDF8]" />
-            <span>Open Saved Projects ({catalogCount})</span>
-          </button>
-          <span className="text-[11px] font-mono text-[#64748B]">
-            Bridge: {bridgeStatus === 'connected' ? 'Connected' : 'Waiting (4120)'}
-          </span>
-        </div>
-      </div>
+      <SceneStarter studio="video" connected={bridgeStatus === 'connected'}
+        count={catalogCount} openCatalog={() => setCatalogOpen(true)}
+        spec={[settings.aspectRatio, settings.durationSec + 's', settings.fps + ' fps', settings.loopMode, settings.backgroundMode].join(' · ')} />
     );
   }
 

@@ -53,6 +53,8 @@ class ProjectGalleryStorage {
     this.hourlyBackupTimer = setInterval(() => {
       void this.syncBackupToDisk('hourly-auto');
     }, 60 * 60 * 1000);
+    // Node-based DOM tests should exit when the only remaining work is the hourly backup.
+    if (typeof this.hourlyBackupTimer === 'object') this.hourlyBackupTimer.unref?.();
   }
 
   private markBackupDirty(): void {
@@ -78,6 +80,7 @@ class ProjectGalleryStorage {
       this.pendingBackupChanges = 0;
       void this.syncBackupToDisk('auto-idle');
     }, 60_000);
+    if (typeof this.autoBackupTimer === "object") this.autoBackupTimer.unref?.();
   }
 
   getLastBackupStatus(): GalleryDiskBackupStatus | null {

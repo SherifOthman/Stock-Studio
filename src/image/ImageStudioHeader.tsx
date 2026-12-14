@@ -134,7 +134,7 @@ export const ImageStudioHeader: React.FC = () => {
           : `${bridgeDetail || 'Image MCP offline'} · ws://localhost:4130 (click to reconnect)`;
 
   return (
-    <header className="h-11 shrink-0 bg-[#10141C] border-b border-[#1F2636] px-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 select-none relative z-30">
+    <header className="studio-header">
       {/* Left: Brand Icon + Saved Image Catalog */}
       <div className="flex items-center gap-1.5 min-w-0 justify-self-start">
         <StudioTooltip content="VectorMotion Image Studio" side="bottom">
@@ -173,7 +173,7 @@ export const ImageStudioHeader: React.FC = () => {
       </div>
 
       {/* Center: Studio Mode Switcher */}
-      <div className="justify-self-center">
+      <div className="studio-switcher">
         <WorkspaceModeSwitch />
       </div>
 

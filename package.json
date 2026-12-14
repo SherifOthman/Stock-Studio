@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/unit/*.test.ts tests/integration/*.test.ts tests/integration/*.test.tsx && npm --prefix mcp-server test"
+    "test": "tsx --test --test-concurrency=2 tests/unit/*.test.ts tests/integration/*.test.ts tests/integration/*.test.tsx && npm --prefix mcp-server test"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.2.1",

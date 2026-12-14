@@ -131,7 +131,7 @@ export function buildRgbaToImageArgs(options: {
   pngMaxCompress?: boolean;
 }): string[] {
   const args = [
-    '-y',
+    '-y', '-filter_threads', '2',
     '-f', 'rawvideo',
     '-pix_fmt', 'rgba',
     '-s', `${options.width}x${options.height}`,
@@ -140,7 +140,7 @@ export function buildRgbaToImageArgs(options: {
 
   if (options.format === 'png') {
     args.push(
-      '-frames:v', '1',
+      '-frames:v', '1', '-threads:v', '2',
       '-vcodec', 'png',
       '-pix_fmt', 'rgba',
       '-compression_level', options.pngMaxCompress ? '9' : '6',
@@ -163,7 +163,7 @@ export function buildRgbaToImageArgs(options: {
     filters.push(`scale='min(${maxW},iw)':-2:flags=lanczos`);
     args.push(
       '-vf', filters.join(','),
-      '-frames:v', '1',
+      '-frames:v', '1', '-threads:v', '2',
       '-vcodec', 'mjpeg',
       '-pix_fmt', 'yuvj444p',
       '-q:v', '4',
@@ -177,7 +177,7 @@ export function buildRgbaToImageArgs(options: {
     args.push('-vf', options.filterVf);
   }
   args.push(
-    '-frames:v', '1',
+    '-frames:v', '1', '-threads:v', '2',
     '-vcodec', 'mjpeg',
     '-pix_fmt', 'yuvj444p',
     '-q:v', String(options.jpegQuality ?? 1),
@@ -216,7 +216,7 @@ export async function encodeRgbaToImageFile(
     proc.once('error', (err) => reject(err));
     proc.once('close', (code) => {
       if (code === 0) resolve();
-      else reject(new Error(`FFmpeg image encode failed (${code}): ${stderr.slice(-280)}`));
+      else reject(new Error(`FFmpeg image encode failed (${code}): ${stderr.slice(-2400)}`));
     });
     const chunkSize = 8 * 1024 * 1024;
     let offset = 0;

@@ -1,3 +1,4 @@
+import { SceneStarter } from '../components/ui/SceneStarter';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -96,6 +97,7 @@ export const ImageLiveStage: React.FC = () => {
   const runtimeError = useImageStudioStore((s) => s.runtimeError);
   const setRuntimeError = useImageStudioStore((s) => s.setRuntimeError);
   const setCatalogOpen = useImageStudioStore((s) => s.setCatalogOpen);
+  const bridgeStatus = useImageStudioStore((s) => s.bridgeStatus);
   const catalogCount = useImageStudioStore((s) => s.catalogCount);
   const saveSceneThumbnail = useImageStudioStore((s) => s.saveSceneThumbnail);
   const registerRuntimeDisposer = useImageStudioStore((s) => s.registerRuntimeDisposer);
@@ -633,23 +635,9 @@ export const ImageLiveStage: React.FC = () => {
         }`}
       >
         {!scene ? (
-          <div className="max-w-md text-center flex flex-col items-center gap-3 p-6 rounded-xl bg-[#0E131D]/95 border border-[#1B2335] shadow-xl">
-            <div className="w-11 h-11 rounded-xl bg-[#083344]/60 border border-[#06B6D4]/30 flex items-center justify-center">
-              <ImageIcon className="w-5 h-5 text-[#22D3EE]" />
-            </div>
-            <h3 className="text-[14px] font-semibold text-[#F1F5F9]">VectorMotion Image Studio</h3>
-            <p className="text-[12px] text-[#8B97B4] leading-relaxed">
-              Native 6K–10K Non-AI commercial stock graphics, ribbed frosted gradients, transparent optical flares, and seamless textures. Ask your connected AI model or open your saved catalog.
-            </p>
-            <button
-              type="button"
-              onClick={() => setCatalogOpen(true)}
-              className="mt-1 px-3 py-1.5 rounded-lg bg-[#161E2E] hover:bg-[#1E293B] border border-[#28354D] text-[12px] text-[#E2E8F0] inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-[#22D3EE]" />
-              Browse Catalog ({catalogCount})
-            </button>
-          </div>
+          <SceneStarter studio="image" connected={bridgeStatus === 'connected'}
+            count={catalogCount} openCatalog={() => setCatalogOpen(true)}
+            spec={[settings.width + '×' + settings.height, settings.format.toUpperCase(), settings.backgroundMode].join(' · ')} />
         ) : (
           /* CSS-transform zoom/pan wrapper: never alters canvas or WebGL buffer size */
           <div

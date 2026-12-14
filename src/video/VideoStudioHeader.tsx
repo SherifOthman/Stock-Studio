@@ -136,7 +136,7 @@ export const VideoStudioHeader: React.FC = () => {
   const hasShots = Boolean(artifacts.draftMp4Path || artifacts.contactSheetPath);
 
   return (
-    <header className="h-11 shrink-0 bg-[#10141C] border-b border-[#1F2636] px-2.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 select-none relative z-30">
+    <header className="studio-header">
       {/* Left: Brand Icon + Saved Projects / Catalog */}
       <div className="flex items-center gap-1.5 min-w-0 justify-self-start">
         <StudioTooltip content="VectorMotion Video Studio" side="bottom">
@@ -174,7 +174,7 @@ export const VideoStudioHeader: React.FC = () => {
       </div>
 
       {/* Center: Studio Mode Switcher */}
-      <div className="justify-self-center">
+      <div className="studio-switcher">
         <WorkspaceModeSwitch />
       </div>
 

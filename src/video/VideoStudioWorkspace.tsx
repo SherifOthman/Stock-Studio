@@ -440,6 +440,7 @@ export const VideoStudioWorkspace: React.FC = () => {
               data-testid="video-artboard-frame"
               style={{ border: '1px solid rgba(255, 255, 255, 0.18)' }}
               className={`isolate relative max-h-full rounded-[4px] bg-[#06080D] shadow-[0_18px_52px_rgba(0,0,0,0.68)] overflow-hidden ${
+                !scene && viewMode === 'live' ? 'w-full h-full border-none' :
                 settings.aspectRatio === '9:16'
                   ? 'h-full aspect-[9/16]'
                   : 'w-full max-w-[1160px] aspect-video'
@@ -747,7 +748,7 @@ export const VideoStudioWorkspace: React.FC = () => {
         {showRightPanel && (
           <aside
             aria-label="Video Studio Inspector"
-            className="w-[280px] shrink-0 border-l border-[#1E2536] bg-[#10141C] flex flex-col overflow-hidden select-none"
+            className="max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:shadow-2xl w-[280px] shrink-0 border-l border-[#1E2536] bg-[#10141C] flex flex-col overflow-hidden select-none"
           >
             <div className="h-9 shrink-0 px-3 border-b border-[#1D2333] bg-[#0C0F16] flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#E2E8F0]">

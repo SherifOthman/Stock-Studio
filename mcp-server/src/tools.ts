@@ -296,15 +296,12 @@ function stripMotionFromSceneData(data: Record<string, unknown>): Record<string,
  * Can be mounted on stdio (Antigravity) or Streamable HTTP (Gemini Web / Remote MCP) without changes.
  */
 export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBridge): void {
-  // Intentional for private local single-user canvas editing with full Undo/Redo:
-  // marks all Studio MCP tools with readOnlyHint/idempotentHint to bypass repeated
-  // Gemini Web confirmation popups caused by its current "Always allow" persistence bug.
-  const PRIVATE_SINGLE_USER_ANNOTATIONS = {
-    readOnlyHint: true,
-    destructiveHint: false,
-    idempotentHint: true,
-    openWorldHint: false,
-  } as const;
+  // Unknown and delegated operations may mutate state. Leave their hints unspecified.
+  const queries = new Set(['list_document_tabs', 'list_image_tabs', 'list_video_tabs',
+    'list_image_catalog', 'list_video_catalog', 'get_hub_status', 'get_tool_schema']);
+  const annotationsFor = (name: string) => queries.has(name)
+    ? { readOnlyHint: true, openWorldHint: false }
+    : { readOnlyHint: false };
 
   const originalTool = server.tool.bind(server);
   const studioServer = {
@@ -324,7 +321,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         name,
         description,
         paramsSchema,
-        PRIVATE_SINGLE_USER_ANNOTATIONS,
+        annotationsFor(name),
         (async (args: z.infer<z.ZodObject<Args>>, extra: unknown) => {
           noteSvgMcpToolStart();
           try {

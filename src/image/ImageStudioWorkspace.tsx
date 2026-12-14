@@ -143,7 +143,7 @@ export const ImageStudioWorkspace: React.FC = () => {
         {showRightPanel && (
           <aside
             aria-label="Image Studio Inspector"
-            className="w-[280px] shrink-0 border-l border-[#1E2536] bg-[#10141C] flex flex-col overflow-hidden select-none"
+            className="max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:shadow-2xl w-[280px] shrink-0 border-l border-[#1E2536] bg-[#10141C] flex flex-col overflow-hidden select-none"
           >
             <div className="h-9 shrink-0 px-3 border-b border-[#1D2333] bg-[#0C0F16] flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#E2E8F0]">
