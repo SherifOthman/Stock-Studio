@@ -1,6 +1,8 @@
 param(
   [ValidateSet('', 'hub', 'svg', 'video', 'image', 'both', 'all')]
-  [string]$Mode = ''
+  [string]$Mode = '',
+  [ValidateSet('stable','performance')][string]$RenderMode = 'stable',
+  [ValidateRange(1024,65535)][int]$UiPort = 3000
 )
 
 $ProgressPreference = 'SilentlyContinue'
@@ -8,6 +10,10 @@ $ErrorActionPreference = 'Stop'
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $RepoRoot
+$env:VM_RENDER_MODE = $RenderMode
+$env:VM_UI_URL = "http://127.0.0.1:$UiPort"
+$env:VIDEO_STUDIO_UI_URL = $env:VM_UI_URL
+$env:IMAGE_STUDIO_UI_URL = $env:VM_UI_URL
 
 # 1. Default straight to Unified Hub (1 URL -> All 3 Studios: SVG + Video + Image)
 if (-not $Mode) {
@@ -117,42 +123,20 @@ if (-not $UseTailscale -and -not $UseNgrok) {
   }
 }
 
-# One-Click Clean Restart: stop lingering tunnels and listeners on active ports
-$ActivePorts = @(3000)
+# Refuse collisions. Never terminate an unrelated listener or tunnel.
+$ActivePorts = @($UiPort)
 if ($RunHub)   { $ActivePorts += 4100 }
 if ($RunSvg)   { $ActivePorts += 4110 }
 if ($RunVideo) { $ActivePorts += 4120 }
 if ($RunImage) { $ActivePorts += 4130 }
 
-$CleanedAny = $false
-foreach ($procName in @('ngrok', 'cloudflared')) {
-  $lingering = Get-Process -Name $procName -ErrorAction SilentlyContinue
-  if ($lingering) {
-    $CleanedAny = $true
-    $lingering | Stop-Process -Force -ErrorAction SilentlyContinue
-  }
-}
-
-foreach ($port in $ActivePorts) {
-  $listeners = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
-  if ($listeners) {
-    $pids = $listeners | Select-Object -ExpandProperty OwningProcess -Unique
-    foreach ($ownerPid in $pids) {
-      if ($ownerPid -and $ownerPid -gt 0 -and $ownerPid -ne $PID) {
-        $CleanedAny = $true
-        Stop-Process -Id $ownerPid -Force -ErrorAction SilentlyContinue
-      }
-    }
-  }
-}
-
-if ($CleanedAny) {
-  Write-Host '[INFO] Cleaned up previous VectorMotion Studio / tunnel processes. Waiting 1s for ports to release...' -ForegroundColor Yellow
-  Start-Sleep -Seconds 1
-}
-
 $LogDir = Join-Path $RepoRoot '.tmp'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
+foreach ($port in $ActivePorts) {
+  if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {
+    throw "Port $port is in use. Close the previous studio or choose another UI port."
+  }
+}
 $ViteOut     = Join-Path $LogDir 'vite.out.log'
 $ViteErr     = Join-Path $LogDir 'vite.err.log'
 $SvgMcpOut   = Join-Path $LogDir 'mcp.out.log'
@@ -196,7 +180,7 @@ try {
   $TunnelLabel = if ($UseTailscale) { "Permanent Tailscale Funnel ($TailscaleDomain)" } elseif ($UseNgrok) { "Permanent ngrok ($NgrokDomain)" } else { 'Cloudflare Quick Tunnel' }
   Write-Host "Starting VectorMotion Studio [$ModeLabel] with $TunnelLabel..." -ForegroundColor Cyan
 
-  $ViteProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm run dev' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $ViteOut -RedirectStandardError $ViteErr -PassThru
+  $ViteProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "npm run dev -- --host 127.0.0.1 --port $UiPort --strictPort" -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $ViteOut -RedirectStandardError $ViteErr -PassThru
   $ChildProcs += $ViteProc
 
   $SvgMcpProc = $null
@@ -294,12 +278,6 @@ while (`$true) {
     foreach (`$cid in @($WatchPidsLiteral)) {
       if (`$cid) { & taskkill /PID `$cid /T /F *> `$null }
     }
-    Get-Process -Name ngrok, cloudflared -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-    foreach (`$p in @($WatchPortsLiteral)) {
-      Get-NetTCPConnection -LocalPort `$p -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
-        if (`$_.OwningProcess -gt 0) { Stop-Process -Id `$_.OwningProcess -Force -ErrorAction SilentlyContinue }
-      }
-    }
     break
   }
 }
@@ -371,7 +349,7 @@ while (`$true) {
 
     if (-not $viteOk) {
       try {
-        $r1 = Invoke-WebRequest -Uri 'http://127.0.0.1:3000/' -UseBasicParsing -TimeoutSec 2
+        $r1 = Invoke-WebRequest -Uri $env:VM_UI_URL -UseBasicParsing -TimeoutSec 2
         if ($r1.StatusCode -eq 200) { $viteOk = $true }
       } catch {}
     }
@@ -465,7 +443,7 @@ while (`$true) {
     Start-Sleep -Milliseconds 300
   }
 
-  $StudioLaunchUrl = if ($Mode -eq 'video') { 'http://localhost:3000/?studio=video' } elseif ($Mode -eq 'image') { 'http://localhost:3000/?studio=image' } else { 'http://localhost:3000/' }
+  $StudioLaunchUrl = if ($Mode -eq 'video') { "http://localhost:$UiPort/?studio=video" } elseif ($Mode -eq 'image') { "http://localhost:$UiPort/?studio=image" } else { "http://localhost:$UiPort/" }
   if ($viteOk) {
     $StudioBrowserProfile = Join-Path $env:LOCALAPPDATA 'VectorMotion\StudioBrowserProfile'
     New-Item -ItemType Directory -Force -Path $StudioBrowserProfile | Out-Null
@@ -477,12 +455,10 @@ while (`$true) {
     ) | Where-Object { Test-Path $_ } | Select-Object -First 1
 
     if ($BrowserExe) {
-      # Launch in an isolated App window with its own GPU process + WebGL resilience flags so Gemini/ChatGPT tabs never crash or close
+      # Separate browser profile. The graphics driver is shared by all processes.
       $BrowserArgs = @(
         "--user-data-dir=$StudioBrowserProfile",
         "--app=$StudioLaunchUrl",
-        '--ignore-gpu-blocklist',
-        '--disable-domain-blocking-for-3d-apis',
         '--no-first-run',
         '--no-default-browser-check'
       )

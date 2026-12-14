@@ -86,6 +86,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
   const runtimeRef = useRef<ActiveRuntime | null>(null);
   const capturedThumbKeyRef = useRef<string | null>(null);
   const [contextLost, setContextLost] = useState(false);
+  const lastRecovery = useRef(0);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [clickBadge, setClickBadge] = useState<'play' | 'pause' | null>(null);
   const [resumeDuringExport, setResumeDuringExport] = useState(false);
@@ -255,6 +256,11 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
           setContextLost(true);
         };
         handleContextRestored = () => {
+          if (Date.now() - lastRecovery.current < 60_000) {
+            setRuntimeError('Repeated graphics reset. Stop heavy renders and retry after checking device health.');
+            return;
+          }
+          lastRecovery.current = Date.now();
           setContextLost(false);
           setReloadNonce((n) => n + 1);
         };
@@ -623,7 +629,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
           </pre>
           {/WebGL/i.test(runtimeError) && (
             <p className="mt-1.5 text-[10.5px] text-[#FDA4AF]">
-              Chrome temporarily blocked WebGL in this window (after a GPU reset/crash or Graphics Acceleration setting change). Close &amp; reopen Chrome completely (all windows). To help prevent future blocks, enable &quot;Override software rendering list&quot; at chrome://flags/#ignore-gpu-blocklist and verify Graphics Acceleration is ON in chrome://settings/system.
+              Graphics unavailable. Stop other renders, then retry. If the display flashed, check graphics diagnostics before continuing.
             </p>
           )}
         </div>

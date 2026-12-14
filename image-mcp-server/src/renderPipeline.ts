@@ -1,3 +1,4 @@
+import { browserOptions, withRenderSlot, mode } from '../../shared/renderHost.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -192,20 +193,7 @@ function compositeAlphaOverCheckerboard(rgba: Uint8Array, width: number, height:
 
 async function launchHeadlessBrowser(engine: '2d-canvas' | '3d-webgl'): Promise<Browser> {
   const executablePath = resolveChromiumExecutable();
-  // Pure 2D canvas scenes run cleanly in Skia software mode without taxing D3D11/Intel Iris Xe VRAM
-  const args =
-    engine === '2d-canvas'
-      ? ['--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage']
-      : [
-          '--no-sandbox',
-          '--disable-dev-shm-usage',
-          '--enable-webgl',
-          '--ignore-gpu-blocklist',
-          '--disable-gpu-vsync',
-          '--use-gl=angle',
-          '--use-angle=d3d11',
-        ];
-  return chromium.launch({ headless: true, executablePath, args });
+  return chromium.launch({ ...browserOptions(engine), executablePath });
 }
 
 export function computeInspectionCropRect(params: {
@@ -354,7 +342,7 @@ export class ImageRenderPipeline {
   }
 
   private getRunnerUrl(): string {
-    const base = (process.env.IMAGE_STUDIO_UI_URL || 'http://127.0.0.1:3000').replace(/\/+$/, '');
+    const base = (process.env.IMAGE_STUDIO_UI_URL || process.env.VM_UI_URL || 'http://127.0.0.1:3000').replace(/\/+$/, '');
     return `${base}/?renderImageRunner=1`;
   }
 
@@ -644,9 +632,10 @@ export class ImageRenderPipeline {
     let browser: Browser | null = null;
     let page: Page | null = null;
     try {
-      browser = await launchHeadlessBrowser(params.scene.engine);
+      browser = await withRenderSlot('image', params.scene.engine, () => launchHeadlessBrowser(params.scene.engine));
       const context = await browser.newContext({ viewport: { width: params.width, height: params.height }, deviceScaleFactor: 1 });
       page = await context.newPage();
+      page.on('crash', () => console.error('[render] Chromium page crashed', new Date().toISOString()));
 
       await page.goto(this.getRunnerUrl(), { waitUntil: 'networkidle', timeout: 30_000 });
       await page.evaluate(async (cfg) => {
@@ -654,7 +643,7 @@ export class ImageRenderPipeline {
           __vmImageRenderAndStream: (cfg: Record<string, unknown>) => Promise<void>;
         };
         if (typeof win.__vmImageRenderAndStream !== 'function') {
-          throw new Error('Image render runner page not ready on http://127.0.0.1:3000/?renderImageRunner=1');
+          throw new Error('Image runner unavailable. Verify VM_UI_URL and restart the studio.');
         }
         await win.__vmImageRenderAndStream(cfg);
       }, {

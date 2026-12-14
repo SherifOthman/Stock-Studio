@@ -1,3 +1,4 @@
+import { browserOptions, withRenderSlot, mode } from '../../shared/renderHost.mjs';
 import crypto from 'node:crypto';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
@@ -227,23 +228,6 @@ async function encodeRgbaBufferToJpg(
 }
 
 async function launchHeadlessBrowser(engine: '2d-canvas' | '3d-webgl' = '3d-webgl'): Promise<Browser> {
-  const perfFlags = [
-    '--disable-background-timer-throttling',
-    '--disable-renderer-backgrounding',
-    '--disable-backgrounding-occluded-windows',
-    '--disable-ipc-flooding-protection',
-  ];
-  const args =
-    engine === '2d-canvas'
-      ? [
-          ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
-          '--disable-gpu',
-          ...perfFlags,
-        ]
-      : process.platform === 'win32'
-        ? ['--enable-webgl', '--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=d3d11', '--disable-gpu-vsync', '--disable-gpu-sandbox', ...perfFlags]
-        : ['--enable-webgl', '--ignore-gpu-blocklist', '--no-sandbox', ...perfFlags];
-
   const channels: Array<'chrome' | 'msedge' | undefined> =
     process.platform === 'win32' ? ['chrome', 'msedge', undefined] : ['chrome', undefined];
 
@@ -251,9 +235,8 @@ async function launchHeadlessBrowser(engine: '2d-canvas' | '3d-webgl' = '3d-webg
   for (const channel of channels) {
     try {
       return await chromium.launch({
-        headless: true,
+        ...browserOptions(engine),
         ...(channel ? { channel } : {}),
-        args,
       });
     } catch (err) {
       lastErr = err;
@@ -368,8 +351,8 @@ export class VideoRenderPipeline {
   }
 
   private getRunnerUrl(): string {
-    const base = (process.env.VIDEO_STUDIO_UI_URL || 'http://127.0.0.1:3000').replace(/\/+$/, '');
-    return `${base}/?renderRunner=1`;
+    const base = (process.env.VIDEO_STUDIO_UI_URL || process.env.VM_UI_URL || 'http://127.0.0.1:3000').replace(/\/+$/, '');
+    return `${base}/?renderRunner=1&mode=${mode}`;
   }
 
   private buildArtifactUrl(bucket: 'drafts' | 'exports', fileName: string): string {
@@ -1128,12 +1111,13 @@ export class VideoRenderPipeline {
         });
       });
 
-      browser = await launchHeadlessBrowser(scene.engine);
+      browser = await withRenderSlot('video', scene.engine, () => launchHeadlessBrowser(scene.engine), () => handle.cancelled);
       const context = await browser.newContext({
         viewport: { width, height },
         deviceScaleFactor: 1,
       });
       page = await context.newPage();
+      page.on('crash', () => console.error('[render] Chromium page crashed', new Date().toISOString()));
 
       await page.goto(this.getRunnerUrl(), { waitUntil: 'domcontentloaded', timeout: 25_000 });
       await page.waitForFunction(
@@ -1529,12 +1513,13 @@ export class VideoRenderPipeline {
 
     let browser: Browser | null = null;
     try {
-      browser = await launchHeadlessBrowser(scene.engine);
+      browser = await withRenderSlot('video', scene.engine, () => launchHeadlessBrowser(scene.engine));
       const context = await browser.newContext({
         viewport: { width: AUDIT_WIDTH, height: AUDIT_HEIGHT },
         deviceScaleFactor: 1,
       });
       const page = await context.newPage();
+      page.on('crash', () => console.error('[render] Chromium page crashed', new Date().toISOString()));
       await page.goto(this.getRunnerUrl(), { waitUntil: 'domcontentloaded', timeout: 12_000 });
       await page.waitForFunction(
         () => Boolean((window as unknown as VmRunnerWindow).__vmRunnerReady),
@@ -1871,12 +1856,13 @@ export class VideoRenderPipeline {
         const stillH = settings.aspectRatio === '9:16' ? INSPECTION_STILL_WIDTH : INSPECTION_STILL_HEIGHT;
         let browser: Browser | null = null;
         try {
-          browser = await launchHeadlessBrowser(scene.engine);
+          browser = await withRenderSlot('video', scene.engine, () => launchHeadlessBrowser(scene.engine));
           const context = await browser.newContext({
             viewport: { width: stillW, height: stillH },
             deviceScaleFactor: 1,
           });
           const page = await context.newPage();
+      page.on('crash', () => console.error('[render] Chromium page crashed', new Date().toISOString()));
           await page.goto(this.getRunnerUrl(), { waitUntil: 'domcontentloaded', timeout: 15_000 });
           await page.waitForFunction(
             () => Boolean((window as unknown as VmRunnerWindow).__vmRunnerReady),

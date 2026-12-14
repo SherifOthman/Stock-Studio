@@ -37,6 +37,9 @@ if (!fs.existsSync(tscJs)) {
 execFileSync(process.execPath, [tscJs, '--noEmit'], { cwd: serverDir, stdio: 'inherit' });
 execFileSync(process.execPath, [tscJs], { cwd: serverDir, stdio: 'inherit' });
 
+const pipelinePath = path.join(distDir, 'src', 'renderPipeline.js');
+fs.writeFileSync(pipelinePath, fs.readFileSync(pipelinePath, 'utf8').replace('../../shared/renderHost.mjs', '../../../shared/renderHost.mjs'));
+
 const compiledIndex = path.join(distDir, 'src', 'index.js');
 if (!fs.existsSync(compiledIndex)) {
   throw new Error(`Expected compiled entrypoint at ${compiledIndex}, but it was not generated.`);

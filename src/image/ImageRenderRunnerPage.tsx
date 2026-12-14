@@ -93,85 +93,90 @@ export const ImageRenderRunnerPage: React.FC = () => {
 
       let rgba: Uint8Array;
 
-      if (cfg.engine === '2d-canvas') {
-        const ctx2d = canvas.getContext('2d', { alpha: true, willReadFrequently: true });
-        if (!ctx2d) throw new Error('Unable to acquire 2D canvas context.');
-        const instance = compiled.factory.createScene({ ...baseCtx, ctx2d }, vmVideo, tracker);
-        if (instance.engine !== '2d-canvas') throw new Error('Scene returned 3d-webgl while configured for 2d-canvas.');
-        ctx2d.clearRect(0, 0, cfg.width, cfg.height);
-        instance.renderFrame(ctx2d, frame);
-        const imgData = ctx2d.getImageData(0, 0, cfg.width, cfg.height);
-        rgba = new Uint8Array(imgData.data.buffer, imgData.data.byteOffset, imgData.data.byteLength);
-        instance.dispose?.();
-        tracker.disposeAll();
-      } else {
-        const renderer = new THREE.WebGLRenderer({
-          canvas,
-          antialias: cfg.width <= 1920,
-          alpha: true,
-          preserveDrawingBuffer: true,
-          powerPreference: 'high-performance',
-        });
-        renderer.setPixelRatio(1);
-        renderer.setSize(cfg.width, cfg.height, false);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.0;
+      const cleanup: Array<() => void> = [() => tracker.disposeAll()];
+      try {
+        if (cfg.engine === '2d-canvas') {
+          const ctx2d = canvas.getContext('2d', { alpha: true, willReadFrequently: true });
+          if (!ctx2d) throw new Error('Unable to acquire 2D canvas context.');
+          const instance = compiled.factory.createScene({ ...baseCtx, ctx2d }, vmVideo, tracker);
+          cleanup.push(() => instance.dispose?.());
+          if (instance.engine !== '2d-canvas') throw new Error('Scene returned 3d-webgl while configured for 2d-canvas.');
+          ctx2d.clearRect(0, 0, cfg.width, cfg.height);
+          instance.renderFrame(ctx2d, frame);
+          const imgData = ctx2d.getImageData(0, 0, cfg.width, cfg.height);
+          rgba = new Uint8Array(imgData.data.buffer, imgData.data.byteOffset, imgData.data.byteLength);
+        } else {
+          const renderer = new THREE.WebGLRenderer({
+            canvas,
+            antialias: cfg.width <= 1920,
+            alpha: true,
+            preserveDrawingBuffer: true,
+            powerPreference: 'high-performance',
+          });
+          cleanup.unshift(() => renderer.dispose());
+          renderer.setPixelRatio(1);
+          renderer.setSize(cfg.width, cfg.height, false);
+          renderer.outputColorSpace = THREE.SRGBColorSpace;
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.0;
 
-        const instance = compiled.factory.createScene({ ...baseCtx, renderer }, vmVideo, tracker);
-        if (instance.engine !== '3d-webgl') {
-          renderer.dispose();
-          throw new Error('Scene returned 2d-canvas while configured for 3d-webgl.');
+          const instance = compiled.factory.createScene({ ...baseCtx, renderer }, vmVideo, tracker);
+          cleanup.push(() => instance.dispose?.());
+          if (instance.engine !== '3d-webgl') {
+
+            throw new Error('Scene returned 2d-canvas while configured for 3d-webgl.');
+          }
+
+          if (instance.backdrop && bgMode !== 'studio') {
+            instance.backdrop.visible = false;
+          }
+          if (bgMode === 'transparent') {
+            renderer.setClearColor(0x000000, 0);
+            instance.scene.background = null;
+          } else if (bgMode === 'black') {
+            renderer.setClearColor(0x000000, 1);
+            instance.scene.background = new THREE.Color(0x000000);
+          }
+
+          const pipeline = createStudioPostPipeline({
+            renderer,
+            scene: instance.scene,
+            camera: instance.camera,
+            width: cfg.width,
+            height: cfg.height,
+            backgroundMode: bgMode,
+            ao: instance.ao,
+            bloom: instance.bloom,
+            dof: instance.dof,
+            grade: instance.grade,
+            postProcessing: instance.postProcessing,
+            backdrop: instance.backdrop,
+          });
+
+          cleanup.push(() => pipeline.dispose());
+          instance.update(frame);
+          pipeline.render();
+
+          const gl = renderer.getContext();
+          rgba = new Uint8Array(cfg.width * cfg.height * 4);
+          gl.readPixels(0, 0, cfg.width, cfg.height, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+          if (gl.isContextLost()) throw Error('WebGL context lost on image readback');
+          flipRgbaVerticalInPlace(rgba, cfg.width, cfg.height);
+
+
+
         }
 
-        if (instance.backdrop && bgMode !== 'studio') {
-          instance.backdrop.visible = false;
+      } finally {
+        for (const dispose of cleanup.reverse()) {
+          try { dispose(); } catch (err) { console.warn('Image resource cleanup', err); }
         }
-        if (bgMode === 'transparent') {
-          renderer.setClearColor(0x000000, 0);
-          instance.scene.background = null;
-        } else if (bgMode === 'black') {
-          renderer.setClearColor(0x000000, 1);
-          instance.scene.background = new THREE.Color(0x000000);
-        }
-
-        const pipeline = createStudioPostPipeline({
-          renderer,
-          scene: instance.scene,
-          camera: instance.camera,
-          width: cfg.width,
-          height: cfg.height,
-          backgroundMode: bgMode,
-          ao: instance.ao,
-          bloom: instance.bloom,
-          dof: instance.dof,
-          grade: instance.grade,
-          postProcessing: instance.postProcessing,
-          backdrop: instance.backdrop,
-        });
-
-        instance.update(frame);
-        pipeline.render();
-
-        const gl = renderer.getContext();
-        rgba = new Uint8Array(cfg.width * cfg.height * 4);
-        gl.readPixels(0, 0, cfg.width, cfg.height, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
-        flipRgbaVerticalInPlace(rgba, cfg.width, cfg.height);
-
-        pipeline.dispose();
-        instance.dispose?.();
-        tracker.disposeAll();
-        renderer.forceContextLoss();
-        renderer.dispose();
       }
-
       await new Promise<void>((resolve, reject) => {
         const ws = new WebSocket(cfg.wsUrl);
         ws.binaryType = 'arraybuffer';
         ws.onopen = () => {
-          const payload = new Uint8Array(rgba.byteLength);
-          payload.set(rgba);
-          ws.send(payload);
+          ws.send(rgba.buffer instanceof ArrayBuffer ? new Uint8Array(rgba.buffer, rgba.byteOffset, rgba.byteLength) : rgba.slice());
           setTimeout(() => {
             try { ws.close(); } catch { /* ignore */ }
             resolve();

@@ -274,7 +274,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
           // ignore
         }
 
-        if (typeof WebGL2RenderingContext !== 'undefined' && rawGl instanceof WebGL2RenderingContext) {
+        if (new URLSearchParams(location.search).get('mode') === 'performance' && typeof WebGL2RenderingContext !== 'undefined' && rawGl instanceof WebGL2RenderingContext) {
           const b0 = rawGl.createBuffer();
           const b1 = rawGl.createBuffer();
           if (b0 && b1) {
@@ -442,6 +442,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
 
               const writeSlot = i & 1;
               gl2.bindBuffer(gl2.PIXEL_PACK_BUFFER, pboRing[writeSlot]);
+              if (gl2.isContextLost()) throw Error('WebGL context lost during video export');
               gl2.readPixels(0, 0, config.width, config.height, gl2.RGBA, gl2.UNSIGNED_BYTE, 0);
               gl2.bindBuffer(gl2.PIXEL_PACK_BUFFER, null);
 
@@ -474,6 +475,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
               gl2.bindBuffer(gl2.PIXEL_PACK_BUFFER, pboRing[pendingSlot]);
               gl2.getBufferSubData(gl2.PIXEL_PACK_BUFFER, 0, st.readbackBuf);
               gl2.bindBuffer(gl2.PIXEL_PACK_BUFFER, null);
+              if (gl2.isContextLost()) throw Error('WebGL context lost on readback');
               await sendBinaryAndAwaitAck(st.readbackBuf);
               framesSent++;
               if (config.width > 1920) {
@@ -496,6 +498,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
               });
               st.instance.update(frame);
               st.pipeline.render();
+              if (gl.isContextLost()) throw Error('WebGL context lost during video export');
               gl.readPixels(
                 0,
                 0,
@@ -505,6 +508,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
                 gl.UNSIGNED_BYTE,
                 st.readbackBuf
               );
+              if (gl.isContextLost()) throw Error('WebGL context lost on readback');
               await sendBinaryAndAwaitAck(st.readbackBuf);
               framesSent++;
               if (config.width > 1920) {
@@ -564,7 +568,8 @@ export const VideoRenderRunnerPage: React.FC = () => {
             st.pipeline.render();
             const gl = st.renderer.getContext();
             gl.finish();
-            gl.readPixels(0, 0, config.width, config.height, gl.RGBA, gl.UNSIGNED_BYTE, st.readbackBuf);
+            if (gl.isContextLost()) throw Error('WebGL context lost during video export');
+              gl.readPixels(0, 0, config.width, config.height, gl.RGBA, gl.UNSIGNED_BYTE, st.readbackBuf);
             topDownBytes = flipRowsTopDown(st.readbackBuf, config.width, config.height);
           } else {
             return { ok: false, samples: [], error: 'Unsupported render runner state' };
