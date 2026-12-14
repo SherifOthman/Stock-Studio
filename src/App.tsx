@@ -1,6 +1,7 @@
 import { FolderOpen, Images, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { defaultBridgeAdapter } from './adapters/bridgeAdapter';
+import { openUnifiedReviewFolder } from './utils/unifiedBackup';
 import { StudioTooltipProvider } from './components/ui/Primitives';
 import { UnifiedBackupDialog } from './components/ui/UnifiedBackupDialog';
 import { ENABLE_MOTION_STUDIO } from './core/config/features';
@@ -315,7 +316,10 @@ export default function App() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => void openInspectionFolder()}
+                  onClick={() => {
+                    void openInspectionFolder();
+                    void openUnifiedReviewFolder();
+                  }}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#2563EB] hover:bg-[#3B82F6] text-white font-medium text-[11px] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <FolderOpen className="w-3.5 h-3.5" />

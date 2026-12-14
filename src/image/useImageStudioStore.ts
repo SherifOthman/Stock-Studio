@@ -107,14 +107,40 @@ function sanitizeLocalSettings(patch: Partial<ImageSettings>, base: ImageSetting
     width = p.width;
     height = p.height;
   } else {
-    width = Math.max(1280, Math.min(12000, Math.round(width)));
-    height = Math.max(1280, Math.min(12000, Math.round(height)));
+    width = Math.max(2000, Math.min(10000, Math.round(width)));
+    height = Math.max(2000, Math.min(10000, Math.round(height)));
+    const px = width * height;
+    if (px < 6_000_000) {
+      const up = Math.sqrt(6_000_000 / Math.max(1, px));
+      width = Math.min(10000, Math.ceil(width * up));
+      height = Math.min(10000, Math.ceil(height * up));
+    } else if (px > 50_000_000) {
+      const down = Math.sqrt(50_000_000 / px);
+      width = Math.max(2000, Math.floor(width * down));
+      height = Math.max(2000, Math.floor(height * down));
+    }
   }
   const backgroundMode = patch.backgroundMode ?? base.backgroundMode;
   let format = patch.format ?? base.format;
   if (backgroundMode === 'transparent') format = 'png';
   const seedPhase = patch.seedPhase !== undefined ? Math.max(0, Math.min(Math.PI * 2, patch.seedPhase)) : base.seedPhase;
   return { preset: nextPreset, width, height, backgroundMode, format, seedPhase };
+}
+
+function publishImageExportSummary(queue: ImageExportQueueItem[]): void {
+  const active = queue.filter((q) => q.status === 'rendering' || q.status === 'queued');
+  if (active.length === 0) {
+    useWorkspaceStore.getState().setImageExportSummary(null);
+    return;
+  }
+  const rendering = active.find((q) => q.status === 'rendering') ?? active[0];
+  useWorkspaceStore.getState().setImageExportSummary({
+    activeCount: active.length,
+    queuedCount: active.filter((q) => q.status === 'queued').length,
+    pct: rendering.status === 'rendering' ? 50 : 0,
+    title: rendering.title,
+    paused: false,
+  });
 }
 
 export interface ImageStudioStoreState {
@@ -128,6 +154,7 @@ export interface ImageStudioStoreState {
   artifacts: ImageRenderArtifactPaths;
   audit: ImageAuditSummary;
   exportQueue: ImageExportQueueItem[];
+  dismissedCompletedJobIds: string[];
   wakeLockActive: boolean;
   keepAwakeEnabled: boolean;
   catalogCount: number;
@@ -189,6 +216,7 @@ export interface ImageStudioStoreState {
   startRender: (tier: 'draft' | 'final', options?: { overrideDir?: string }) => Promise<void>;
   enqueueReadyTabs: () => Promise<void>;
   cancelRender: (jobId?: string) => Promise<void>;
+  clearCompletedExports: () => void;
   toggleKeepAwake: (enabled: boolean) => Promise<void>;
   chooseExportsFolder: () => Promise<void>;
   runAudit: () => Promise<void>;
@@ -212,6 +240,7 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
   artifacts: {},
   audit: DEFAULT_AUDIT,
   exportQueue: [],
+  dismissedCompletedJobIds: [],
   wakeLockActive: false,
   keepAwakeEnabled: true,
   catalogCount: 0,
@@ -313,6 +342,8 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
 
   applyServerSnapshot: (snapshot, options) => {
     const forceFocus = options?.forceFocus === true;
+    const nextQueue = snapshot.exportQueue ?? [];
+    publishImageExportSummary(nextQueue);
     set((prev) => {
       const nextMap = { ...prev.scenesByTabId };
       nextMap[snapshot.tabId] = { scene: snapshot.scene, settings: snapshot.settings };
@@ -331,7 +362,7 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
         renderJob: snapshot.renderJob,
         artifacts: snapshot.artifacts,
         audit: snapshot.audit,
-        exportQueue: snapshot.exportQueue ?? [],
+        exportQueue: nextQueue,
         wakeLockActive: snapshot.wakeLockActive,
         catalogCount: snapshot.catalogCount,
         outputDirs: snapshot.outputDirs,
@@ -620,6 +651,17 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
 
   cancelRender: async (jobId) => {
     await defaultImageBridgeAdapter.cancelRender(jobId).catch(() => {});
+  },
+
+  clearCompletedExports: () => {
+    set((s) => {
+      const finishedIds = s.exportQueue
+        .filter((q) => q.status === 'complete' || q.status === 'error' || q.status === 'cancelled')
+        .map((q) => q.jobId);
+      return {
+        dismissedCompletedJobIds: Array.from(new Set([...s.dismissedCompletedJobIds, ...finishedIds])),
+      };
+    });
   },
 
   toggleKeepAwake: async (enabled) => {

@@ -446,8 +446,8 @@ export const VideoRenderRunnerPage: React.FC = () => {
               gl2.bindBuffer(gl2.PIXEL_PACK_BUFFER, null);
 
               if (config.width > 1920) {
-                // Brief WDDM scheduler yield at 4K prevents Windows TDR black-flash GPU resets on integrated GPUs
-                await new Promise<void>((r) => window.setTimeout(r, 4));
+                // Brief WDDM scheduler yield at 4K prevents Windows TDR / Chrome GPU-process resets on integrated GPUs
+                await new Promise<void>((r) => window.setTimeout(r, 8));
               }
 
               if (pendingSlot !== null) {
@@ -477,7 +477,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
               await sendBinaryAndAwaitAck(st.readbackBuf);
               framesSent++;
               if (config.width > 1920) {
-                await new Promise<void>((r) => window.setTimeout(r, 4));
+                await new Promise<void>((r) => window.setTimeout(r, 8));
               }
             }
           } else {
@@ -508,7 +508,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
               await sendBinaryAndAwaitAck(st.readbackBuf);
               framesSent++;
               if (config.width > 1920) {
-                await new Promise<void>((r) => window.setTimeout(r, 4));
+                await new Promise<void>((r) => window.setTimeout(r, 8));
               }
             }
           }

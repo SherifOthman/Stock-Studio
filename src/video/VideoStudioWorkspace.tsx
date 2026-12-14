@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  Camera,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
@@ -14,6 +15,7 @@ import {
   Grid2x2,
   Images,
   Loader2,
+  Lock,
   Pause,
   Play,
   RotateCcw,
@@ -26,6 +28,13 @@ import {
 } from 'lucide-react';
 import { Button } from '../components/ui/shadcn/button';
 import {
+  copyCanvasPngWithFallback,
+  detectLockedBackgroundMode,
+  sanitizeShotSlug,
+  saveCanvasToReviewFolder,
+} from '../utils/stageCaptureAndBgLock';
+import { openUnifiedReviewFolder } from '../utils/unifiedBackup';
+import {
   getResolutionDimensions,
   type VideoAspectRatio,
   type VideoBackgroundMode,
@@ -34,6 +43,7 @@ import {
   type VideoPreviewViewMode,
 } from './types';
 import { useVideoStudioStore } from './useVideoStudioStore';
+import { useWorkspaceStore } from './useWorkspaceStore';
 import { VideoCatalogModal } from './VideoCatalogModal';
 import { VideoExportDialog } from './VideoExportDialog';
 import { VideoLiveStage, type VideoTransparentBackdrop } from './VideoLiveStage';
@@ -140,11 +150,63 @@ export const VideoStudioWorkspace: React.FC = () => {
   const resumeRender = useVideoStudioStore((s) => s.resumeRender);
   const cancelRender = useVideoStudioStore((s) => s.cancelRender);
   const runAudit = useVideoStudioStore((s) => s.runAudit);
+  const showToast = useVideoStudioStore((s) => s.showToast);
+  const videoExportSummary = useWorkspaceStore((s) => s.videoExportSummary);
+  const imageExportSummary = useWorkspaceStore((s) => s.imageExportSummary);
+  const isAnyExportRendering = Boolean(
+    (videoExportSummary && !videoExportSummary.paused) ||
+      (imageExportSummary && !imageExportSummary.paused)
+  );
+  const bgLock = useMemo(
+    () => detectLockedBackgroundMode(scene?.code),
+    [scene?.code]
+  );
 
   const [transparentBackdrop, setTransparentBackdrop] = useState<VideoTransparentBackdrop>('dark');
   const [screenTest, setScreenTest] = useState(false);
   const [auditExpanded, setAuditExpanded] = useState(false);
   const [timeTick, setTimeTick] = useState(() => Date.now());
+  const [capturingFrame, setCapturingFrame] = useState(false);
+
+  const handleCopyCurrentFrame = async () => {
+    const canvas = document.querySelector('[data-testid="video-live-canvas"]') as HTMLCanvasElement | null;
+    if (!canvas || !scene) {
+      showToast('Switch to Live stage with a loaded scene to copy a frame');
+      return;
+    }
+    setCapturingFrame(true);
+    try {
+      const slug = sanitizeShotSlug(scene.title, 'video_frame');
+      const res = await copyCanvasPngWithFallback(canvas, `video_${slug}_f${currentFrame}.png`);
+      showToast(
+        res.status === 'clipboard'
+          ? `Copied frame F${currentFrame} PNG to clipboard`
+          : 'Saved frame shot to Review Folder'
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Frame copy failed');
+    } finally {
+      setCapturingFrame(false);
+    }
+  };
+
+  const handleSaveFrameShot = async () => {
+    const canvas = document.querySelector('[data-testid="video-live-canvas"]') as HTMLCanvasElement | null;
+    if (!canvas || !scene) {
+      showToast('Switch to Live stage with a loaded scene to save a shot');
+      return;
+    }
+    setCapturingFrame(true);
+    try {
+      const slug = sanitizeShotSlug(scene.title, 'video_shot');
+      const res = await saveCanvasToReviewFolder(canvas, `video_${slug}_f${currentFrame}.png`);
+      showToast(res.saved ? `Saved shot to Review Folder (${res.filename})` : 'Shot capture failed');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Shot save failed');
+    } finally {
+      setCapturingFrame(false);
+    }
+  };
 
   useEffect(() => {
     activateBridge();
@@ -186,9 +248,9 @@ export const VideoStudioWorkspace: React.FC = () => {
       ? Math.min(100, Math.round((renderJob.frame / renderJob.totalFrames) * 100))
       : 0;
 
-  // Deterministic live playback clock paced to exact FPS * playbackRate (stopped when no scene is loaded)
+  // Deterministic live playback clock paced to exact FPS * playbackRate (stopped when exporting to free GPU)
   useEffect(() => {
-    if (!playing || viewMode !== 'live' || !scene) return;
+    if (!playing || viewMode !== 'live' || !scene || isAnyExportRendering) return;
     let rafId = 0;
     let lastTick = performance.now();
     const frameIntervalMs = 1000 / Math.max(1, settings.fps);
@@ -232,7 +294,7 @@ export const VideoStudioWorkspace: React.FC = () => {
 
     rafId = scheduleFrame(tick);
     return () => cancelScheduledFrame(rafId);
-  }, [playing, playbackRate, scene, settings.fps, viewMode]);
+  }, [playing, playbackRate, scene, settings.fps, viewMode, isAnyExportRendering]);
 
   // Transport keyboard shortcuts: Space = Play/Pause, R = Replay, Left/Right = Frame, Shift+Left/Right = 1s
   useEffect(() => {
@@ -561,6 +623,33 @@ export const VideoStudioWorkspace: React.FC = () => {
                   </button>
                 )}
 
+                {viewMode === 'live' && scene && (
+                  <div className="inline-flex items-center gap-1">
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      disabled={capturingFrame}
+                      onClick={() => void handleCopyCurrentFrame()}
+                      title={`Copy frame F${currentFrame} PNG to clipboard for AI review`}
+                      className="h-6 px-2 gap-1"
+                    >
+                      <Camera className="w-3 h-3 text-[#38BDF8]" />
+                      <span className="hidden xl:inline">Copy Frame</span>
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      disabled={capturingFrame}
+                      onClick={() => void handleSaveFrameShot()}
+                      title="Save current frame directly into Unified Review Folder (Max 10)"
+                      className="h-6 px-2 gap-1"
+                    >
+                      <Images className="w-3 h-3 text-[#34D399]" />
+                      <span className="hidden xl:inline">Save Shot</span>
+                    </Button>
+                  </div>
+                )}
+
                 {settings.loopMode === 'oneshot-3act' && (
                   <span className="hidden lg:inline font-mono tabular-nums text-[#7D8CA8]">
                     Intro {settings.introSec.toFixed(1)}s · Hold {actMetrics.holdSec.toFixed(1)}s ·
@@ -626,7 +715,7 @@ export const VideoStudioWorkspace: React.FC = () => {
               </span>
               <button
                 type="button"
-                onClick={() => void openOutputFolder('drafts')}
+                onClick={() => void openUnifiedReviewFolder()}
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#2563EB] hover:bg-[#3B82F6] text-white font-medium text-[11px] transition-colors cursor-pointer whitespace-nowrap"
               >
                 <FolderOpen className="w-3.5 h-3.5" />
@@ -693,21 +782,35 @@ export const VideoStudioWorkspace: React.FC = () => {
 
             <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-3.5 space-y-3.5">
                 <div>
-                  <label className="block text-[10.5px] text-[#8B97B4] mb-1.5">
-                    Background Mode
+                  <label className="flex items-center justify-between text-[10.5px] text-[#8B97B4] mb-1.5">
+                    <span>Background Mode</span>
+                    {bgLock.lockedMode && (
+                      <span
+                        title={bgLock.reason ?? undefined}
+                        className="inline-flex items-center gap-1 text-[10px] text-[#FBBF24]"
+                      >
+                        <Lock className="w-2.5 h-2.5" />
+                        <span>Locked</span>
+                      </span>
+                    )}
                   </label>
                   <div className="grid grid-cols-2 gap-1.5">
                     {BACKGROUND_GRID_OPTIONS.map((bg) => {
                       const active = settings.backgroundMode === bg.id;
+                      const lockedOut = Boolean(bgLock.lockedMode && bgLock.lockedMode !== bg.id);
                       return (
                         <button
                           key={bg.id}
                           type="button"
+                          disabled={lockedOut}
+                          title={lockedOut ? bgLock.reason ?? 'Locked by scene compositing mode' : bg.label}
                           onClick={() => updateSettings({ backgroundMode: bg.id })}
-                          className={`h-7 px-2 rounded border text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-[#162238] border-[#38BDF8]/70 text-white'
-                              : 'bg-[#0B0E14] border-[#1F2636] text-[#94A3B8] hover:border-[#2E3A54] hover:text-[#E6ECF8]'
+                          className={`h-7 px-2 rounded border text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors ${
+                            lockedOut
+                              ? 'bg-[#090C11] border-[#171C28] text-[#475569] opacity-45 cursor-not-allowed'
+                              : active
+                                ? 'bg-[#162238] border-[#38BDF8]/70 text-white cursor-pointer'
+                                : 'bg-[#0B0E14] border-[#1F2636] text-[#94A3B8] hover:border-[#2E3A54] hover:text-[#E6ECF8] cursor-pointer'
                           }`}
                         >
                           <span
@@ -720,6 +823,9 @@ export const VideoStudioWorkspace: React.FC = () => {
                       );
                     })}
                   </div>
+                  {bgLock.reason && (
+                    <p className="mt-1 text-[10px] text-[#94A3B8] leading-snug">{bgLock.reason}</p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -774,7 +880,7 @@ export const VideoStudioWorkspace: React.FC = () => {
                   <input
                     type="range"
                     aria-label="Duration Seconds"
-                    min={2}
+                    min={5}
                     max={20}
                     step={1}
                     value={settings.durationSec}

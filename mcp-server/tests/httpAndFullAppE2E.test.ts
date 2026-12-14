@@ -13,6 +13,7 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { WebSocket } from 'ws';
 import { StudioWebSocketBridge } from '../src/bridge.js';
 import { loadMcpServerEnv } from '../src/envLoader.js';
+import { getInspectionShotsDir } from '../src/inspectionManager.js';
 import {
   configureHttpServerTimeouts,
   HTTP_HEADERS_TIMEOUT_MS,
@@ -111,7 +112,7 @@ if (typeof globalThis.DOMPoint === 'undefined') {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const INSPECTION_DIR = path.join(REPO_ROOT, 'inspection-shots');
+const INSPECTION_DIR = getInspectionShotsDir();
 const TINY_PNG_DATA_URL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 

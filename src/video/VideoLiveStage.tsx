@@ -25,6 +25,7 @@ import {
   releaseStageWebglScene,
 } from './sdk/stageWebglPool';
 import { useVideoStudioStore } from './useVideoStudioStore';
+import { useWorkspaceStore } from './useWorkspaceStore';
 
 const PREVIEW_LONG = 1280;
 const PREVIEW_SHORT = 720;
@@ -68,6 +69,12 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
   const bridgeStatus = useVideoStudioStore((s) => s.bridgeStatus);
   const saveSceneThumbnail = useVideoStudioStore((s) => s.saveSceneThumbnail);
   const registerRuntimeDisposer = useVideoStudioStore((s) => s.registerRuntimeDisposer);
+  const videoExportSummary = useWorkspaceStore((s) => s.videoExportSummary);
+  const imageExportSummary = useWorkspaceStore((s) => s.imageExportSummary);
+  const isAnyExportRendering = Boolean(
+    (videoExportSummary && !videoExportSummary.paused) ||
+      (imageExportSummary && !imageExportSummary.paused)
+  );
 
   const previewWidth = settings.aspectRatio === '9:16' ? PREVIEW_SHORT : PREVIEW_LONG;
   const previewHeight = settings.aspectRatio === '9:16' ? PREVIEW_LONG : PREVIEW_SHORT;
@@ -80,7 +87,27 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
   const [contextLost, setContextLost] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [clickBadge, setClickBadge] = useState<'play' | 'pause' | null>(null);
+  const [resumeDuringExport, setResumeDuringExport] = useState(false);
+  const [pageHidden, setPageHidden] = useState(() =>
+    typeof document !== 'undefined' ? document.hidden : false
+  );
   const badgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!isAnyExportRendering && resumeDuringExport) {
+      setResumeDuringExport(false);
+    }
+  }, [isAnyExportRendering, resumeDuringExport]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onVis = () => setPageHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  const gpuPausedForExport = isAnyExportRendering && !resumeDuringExport;
+  const stageRenderSuspended = gpuPausedForExport || pageHidden;
 
   const handleStageClickToggle = () => {
     if (!scene) return;
@@ -211,7 +238,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
         const acquired = acquireStageWebglRenderer('video-live', host, {
           width: previewWidth,
           height: previewHeight,
-          preserveDrawingBuffer: false,
+          preserveDrawingBuffer: true,
           className: 'w-full h-full block object-contain cursor-pointer',
           title: 'Click stage to Play / Pause (Space)',
           testId: 'video-live-canvas',
@@ -331,10 +358,10 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
     setRuntimeError,
   ]);
 
-  // Render exact deterministic frame whenever currentFrame changes
+  // Render exact deterministic frame whenever currentFrame changes (unless suspended for 4K/6K GPU relief)
   useEffect(() => {
     const rt = runtimeRef.current;
-    if (!rt || viewMode !== 'live' || contextLost) return;
+    if (!rt || viewMode !== 'live' || contextLost || stageRenderSuspended) return;
 
     const totalFrames = Math.max(1, Math.round(settings.durationSec * settings.fps));
     const frame = buildFrameInfo({
@@ -392,6 +419,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
     scene?.engine,
     viewMode,
     contextLost,
+    stageRenderSuspended,
     reloadNonce,
     setRuntimeError,
   ]);
@@ -520,6 +548,28 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
               </p>
             </div>
           )}
+        </div>
+      )}
+
+      {/* GPU Relief Overlay when a final 4K/6K export is actively encoding */}
+      {gpuPausedForExport && viewMode === 'live' && !contextLost && (
+        <div className="absolute inset-0 z-[15] bg-[#060911]/82 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center">
+          <div className="px-4 py-3 rounded-xl bg-[#0F141E]/95 border border-[#F59E0B]/45 shadow-xl max-w-xs space-y-2">
+            <div className="text-[12px] font-semibold text-[#FDE68A]">
+              Preview paused during 4K/6K export
+            </div>
+            <p className="text-[10.5px] text-[#94A3B8] leading-snug">
+              GPU resources are reserved for maximum export speed &amp; stability.
+            </p>
+            <button
+              type="button"
+              onClick={() => setResumeDuringExport(true)}
+              className="mt-1 h-6 px-3 rounded bg-[#1E293B] hover:bg-[#334155] border border-[#475569] text-[11px] font-medium text-white inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Play className="w-3 h-3 text-[#34D399]" />
+              <span>Resume Preview</span>
+            </button>
+          </div>
         </div>
       )}
 

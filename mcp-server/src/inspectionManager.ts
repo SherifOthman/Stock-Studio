@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -9,7 +10,64 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 // Works cleanly from both mcp-server/src/ (tsx) and mcp-server/dist/ (compiled js)
 const REPO_ROOT = resolveRepoRoot(__dirname);
-const DEFAULT_INSPECTION_DIR = path.join(REPO_ROOT, 'inspection-shots');
+const DEFAULT_INSPECTION_DIR = path.join(REPO_ROOT, 'review-shots');
+const MAX_UNIFIED_REVIEW_FILES = 10;
+
+function readConfiguredReviewDir(): string | null {
+  const envDir = (process.env.VM_REVIEW_DIR ?? '').trim();
+  if (envDir) return path.resolve(envDir);
+  try {
+    const cfgBase =
+      process.platform === 'win32'
+        ? path.join(process.env.LOCALAPPDATA?.trim() || path.join(os.homedir(), 'AppData', 'Local'), 'VectorMotion')
+        : path.join(os.homedir(), '.vectormotion');
+    const cfgPath = path.join(cfgBase, 'review-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { reviewDir?: string };
+      if (typeof parsed.reviewDir === 'string' && parsed.reviewDir.trim()) {
+        return path.resolve(parsed.reviewDir.trim());
+      }
+    }
+  } catch {
+    // Ignore malformed config file
+  }
+  return null;
+}
+
+export function getInspectionShotsDir(overrideDir?: string): string {
+  if (overrideDir && overrideDir.trim()) {
+    return path.resolve(overrideDir);
+  }
+  return readConfiguredReviewDir() || DEFAULT_INSPECTION_DIR;
+}
+
+function enforceUnifiedReviewMaxFiles(dir: string, maxFiles = MAX_UNIFIED_REVIEW_FILES, keepNames?: Set<string>): void {
+  try {
+    const candidates = fs
+      .readdirSync(dir)
+      .filter((name) => /\.(?:jpg|jpeg|png|webp|mp4)$/i.test(name) && !name.startsWith('_tmp_'))
+      .map((name) => {
+        const full = path.join(dir, name);
+        return { name, full, mtimeMs: fs.statSync(full).mtimeMs };
+      });
+    if (candidates.length <= maxFiles) return;
+    candidates.sort((a, b) => a.mtimeMs - b.mtimeMs);
+    let remaining = candidates.length;
+    for (const item of candidates) {
+      if (remaining <= maxFiles) break;
+      if (keepNames?.has(item.name)) continue;
+      assertPathConfined(dir, item.full);
+      try {
+        fs.unlinkSync(item.full);
+        remaining--;
+      } catch {
+        // ignore locked files
+      }
+    }
+  } catch {
+    // non-fatal
+  }
+}
 
 export interface InspectionShotImageInput {
   label: string;
@@ -27,13 +85,6 @@ export interface SaveInspectionShotsResult {
   files: string[];
 }
 
-export function getInspectionShotsDir(overrideDir?: string): string {
-  return path.resolve(overrideDir || DEFAULT_INSPECTION_DIR);
-}
-
-/**
- * Strictly sanitizes a shot label into a safe filename slug (no path separators or dots).
- */
 export function sanitizeShotSlug(label: string): string {
   const cleaned = label
     .trim()
@@ -126,6 +177,8 @@ export function saveInspectionShotsToDisk(
     files.push(filename);
   }
 
+  enforceUnifiedReviewMaxFiles(targetDir, MAX_UNIFIED_REVIEW_FILES, new Set(files));
+
   return {
     folderPath: targetDir,
     files,
@@ -193,6 +246,8 @@ export function saveTabOverviewShotsToDisk(
     fs.writeFileSync(fullPath, bytes);
     files.push(filename);
   }
+
+  enforceUnifiedReviewMaxFiles(baseDir, MAX_UNIFIED_REVIEW_FILES, new Set(files));
 
   return {
     folderPath: baseDir,

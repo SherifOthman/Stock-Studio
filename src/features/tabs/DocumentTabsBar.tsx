@@ -27,16 +27,16 @@ const TAB_STATUS_VISUALS: Record<Exclude<TabStatus, 'none'>, TabStatusVisual> = 
   ready: {
     label: 'Ready',
     activeClass:
-      'bg-[#172334] border-[#3B82F6]/55 border-t-2 border-t-[#10B981] shadow-[inset_0_-2px_0_0_#60A5FA] text-[#FFFFFF]',
+      'bg-[#1B253B] border-[#3B82F6]/65 border-t-2 border-t-[#3B82F6] shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.22)] text-[#FFFFFF]',
     inactiveClass:
-      'bg-[#0C1D18] border-[#183E30] border-t-2 border-t-[#10B981]/80 text-[#A7F3D0] hover:text-[#FFFFFF] hover:bg-[#112921]',
+      'bg-[#0D231B] border-[#184835] border-t-2 border-t-[#10B981]/80 text-[#A7F3D0] hover:text-[#FFFFFF] hover:bg-[#112D23]',
     dotClass: 'bg-[#10B981]',
     iconClass: 'text-[#34D399]',
   },
   in_progress: {
     label: 'In Progress',
     activeClass:
-      'bg-[#172031] border-[#334155] border-t-2 border-t-[#3B82F6] shadow-[inset_0_-2px_0_0_#60A5FA] text-[#FFFFFF]',
+      'bg-[#1B253B] border-[#3B4C6E] border-t-2 border-t-[#3B82F6] shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.22)] text-[#FFFFFF]',
     inactiveClass:
       'bg-[#0F131C] border-[#1E2534] text-[#8B97B4] hover:text-[#E6ECF8] hover:bg-[#161C29]',
     dotClass: 'bg-[#A855F7]',
@@ -194,7 +194,7 @@ export const DocumentTabsBar: React.FC = () => {
               ? statusVisual.activeClass
               : statusVisual.inactiveClass
             : isActive
-              ? 'bg-[#172031] border-[#334155] border-t-2 border-t-[#3B82F6] shadow-[inset_0_-2px_0_0_#60A5FA] text-[#FFFFFF]'
+              ? 'bg-[#1B253B] border-[#3B4C6E] border-t-2 border-t-[#3B82F6] shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.22)] text-[#FFFFFF]'
               : 'bg-[#0F131C] border-[#1E2534] text-[#8B97B4] hover:text-[#E6ECF8] hover:bg-[#161C29]';
 
           const iconColorClass = statusVisual

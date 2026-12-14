@@ -11,10 +11,10 @@ import {
   Images,
   Loader2,
   PanelRight,
-  Pause,
   Plug,
   PlugZap,
 } from 'lucide-react';
+import { CrossStudioProgressPill } from '../components/ui/CrossStudioProgressPill';
 import { StudioTooltip } from '../components/ui/Primitives';
 import { Button } from '../components/ui/shadcn/button';
 import { StudioDivider } from '../components/ui/StudioControls';
@@ -24,6 +24,7 @@ import {
   requestDesktopNotificationPermission,
   setStudioAlertsEnabled,
 } from '../utils/studioNotifications';
+import { openUnifiedReviewFolder } from '../utils/unifiedBackup';
 import { useVideoStudioStore } from './useVideoStudioStore';
 import { useWorkspaceStore } from './useWorkspaceStore';
 import { WorkspaceModeSwitch } from './WorkspaceModeSwitch';
@@ -34,7 +35,6 @@ export const VideoStudioHeader: React.FC = () => {
   const bridgeHealth = useVideoStudioStore((s) => s.bridgeHealth);
   const activeMcpTool = useVideoStudioStore((s) => s.activeMcpTool);
   const renderJob = useVideoStudioStore((s) => s.renderJob);
-  const exportQueue = useVideoStudioStore((s) => s.exportQueue);
   const exportSubmitting = useVideoStudioStore((s) => s.exportSubmitting);
   const tabs = useVideoStudioStore((s) => s.tabs);
   const artifacts = useVideoStudioStore((s) => s.artifacts);
@@ -104,17 +104,6 @@ export const VideoStudioHeader: React.FC = () => {
   const isWsConnected = bridgeHealth.wsConnected || bridgeStatus === 'connected';
   const isTunnelActive = isWsConnected && bridgeHealth.tunnelActive;
   const readyTabsCount = tabs.filter((t) => t.status === 'ready' && t.hasScene).length;
-  const activeQueueJobs = exportQueue.filter(
-    (q) => q.status === 'rendering' || q.status === 'queued'
-  );
-  const completedInBatch = exportQueue.filter((q) => q.status === 'complete').length;
-  const totalInBatch = completedInBatch + activeQueueJobs.length;
-  const currentBatchIndex = Math.min(totalInBatch, completedInBatch + 1);
-  const activeExport = activeQueueJobs.find((q) => q.status === 'rendering');
-  const activeExportPct =
-    activeExport && activeExport.totalFrames > 0
-      ? Math.min(100, Math.round((activeExport.frame / activeExport.totalFrames) * 100))
-      : 0;
   const hasMcpActivity = Boolean(activeMcpTool);
 
   const bridgeState: 'live' | 'local-only' | 'connecting' | 'offline' =
@@ -226,39 +215,6 @@ export const VideoStudioHeader: React.FC = () => {
           </button>
         </StudioTooltip>
 
-        {(activeExport || activeQueueJobs.length > 0 || renderJob.status === 'drafting') && (
-          <StudioTooltip content="View Active Exports & Queue Progress" side="bottom">
-            <button
-              type="button"
-              onClick={() => openExportDialog('monitor')}
-              className="h-7 px-2 rounded-md border border-[#38BDF8]/55 bg-[#102036] hover:bg-[#152B47] text-[11px] font-mono tabular-nums text-[#7DD3FC] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-            >
-              {activeExport?.paused ? (
-                <Pause className="w-3 h-3 text-[#FBBF24] shrink-0" />
-              ) : (
-                <Loader2 className="w-3 h-3 text-[#38BDF8] animate-spin shrink-0" />
-              )}
-              <span>
-                {activeExport
-                  ? totalInBatch > 1
-                    ? activeExport.paused
-                      ? `Paused ${currentBatchIndex}/${totalInBatch}`
-                      : activeExport.frame > 0
-                        ? `${currentBatchIndex}/${totalInBatch} · ${activeExportPct}%`
-                        : `${currentBatchIndex}/${totalInBatch}...`
-                    : activeExport.paused
-                      ? `Paused ${activeExportPct}%`
-                      : activeExport.frame > 0
-                        ? `${activeExportPct}%`
-                        : 'Starting...'
-                  : activeQueueJobs.length > 0
-                    ? `Queue (${activeQueueJobs.length})`
-                    : 'Draft...'}
-              </span>
-            </button>
-          </StudioTooltip>
-        )}
-
         <StudioTooltip
           content={
             isFollowAiOn
@@ -323,13 +279,19 @@ export const VideoStudioHeader: React.FC = () => {
           <span>Export</span>
         </Button>
 
+        <CrossStudioProgressPill
+          currentStudio="video"
+          onOpenCurrentQueue={() => openExportDialog('monitor')}
+          draftingLabel={renderJob.status === 'drafting' ? 'Draft...' : null}
+        />
+
         <div className="flex items-center gap-0.5 shrink-0 bg-[#0B0E15] border border-[#1E2536] rounded-md p-0.5">
-          <StudioTooltip content="Open Video Inspection Shots Folder" side="bottom">
+          <StudioTooltip content="Open Unified Review Folder (Max 10 inspection shots)" side="bottom">
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => void openOutputFolder('drafts')}
-              aria-label="Open Inspection Shots Folder"
+              onClick={() => void openUnifiedReviewFolder()}
+              aria-label="Open Review Folder"
               className="h-6 w-6 text-[#8B97B4] hover:text-[#38BDF8] relative"
             >
               <Images className="w-3.5 h-3.5 text-[#38BDF8]" />

@@ -467,7 +467,29 @@ while (`$true) {
 
   $StudioLaunchUrl = if ($Mode -eq 'video') { 'http://localhost:3000/?studio=video' } elseif ($Mode -eq 'image') { 'http://localhost:3000/?studio=image' } else { 'http://localhost:3000/' }
   if ($viteOk) {
-    Start-Process $StudioLaunchUrl
+    $StudioBrowserProfile = Join-Path $env:LOCALAPPDATA 'VectorMotion\StudioBrowserProfile'
+    New-Item -ItemType Directory -Force -Path $StudioBrowserProfile | Out-Null
+    $BrowserExe = @(
+      "${env:ProgramFiles}\Google\Chrome\Application\chrome.exe",
+      "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+      "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe",
+      "${env:ProgramFiles}\Microsoft\Edge\Application\msedge.exe"
+    ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+
+    if ($BrowserExe) {
+      # Launch in an isolated App window with its own GPU process + WebGL resilience flags so Gemini/ChatGPT tabs never crash or close
+      $BrowserArgs = @(
+        "--user-data-dir=$StudioBrowserProfile",
+        "--app=$StudioLaunchUrl",
+        '--ignore-gpu-blocklist',
+        '--disable-domain-blocking-for-3d-apis',
+        '--no-first-run',
+        '--no-default-browser-check'
+      )
+      Start-Process -FilePath $BrowserExe -ArgumentList $BrowserArgs | Out-Null
+    } else {
+      Start-Process $StudioLaunchUrl
+    }
   } else {
     Write-Host '[WARN] Vite did not respond on http://localhost:3000/ within timeout.' -ForegroundColor Yellow
   }

@@ -43,7 +43,12 @@ import {
   setStudioAlertsEnabled,
 } from '../../utils/studioNotifications';
 import { exportCleanSvg, sanitizeExportBaseName } from '../../core/export/exportCleanSvg';
-import { openSvgExportsFolder, saveSvgExportDirect } from '../../utils/unifiedBackup';
+import { CrossStudioProgressPill } from '../../components/ui/CrossStudioProgressPill';
+import {
+  openSvgExportsFolder,
+  openUnifiedReviewFolder,
+  saveSvgExportDirect,
+} from '../../utils/unifiedBackup';
 import { ShortcutsPopover } from './ShortcutsModal';
 
 export const StudioHeader: React.FC = () => {
@@ -76,7 +81,6 @@ export const StudioHeader: React.FC = () => {
   const markTabExported = useStudioStore((s) => s.markTabExported);
   const followAiLive = useStudioStore((s) => s.followAiLive);
   const inspectionBanner = useStudioStore((s) => s.inspectionBanner);
-  const openInspectionFolder = useStudioStore((s) => s.openInspectionFolder);
   const aiLastActivity = useStudioStore((s) => s.aiLastActivity);
   const setFollowAiLive = useStudioStore((s) => s.setFollowAiLive);
   const jumpToAiActiveTab = useStudioStore((s) => s.jumpToAiActiveTab);
@@ -459,13 +463,15 @@ export const StudioHeader: React.FC = () => {
           <span>Export</span>
         </Button>
 
+        <CrossStudioProgressPill currentStudio="svg" />
+
         <div className="flex items-center gap-0.5 shrink-0 bg-[#0B0E15] border border-[#1E2536] rounded-md p-0.5">
-          <StudioTooltip content="Open SVG Inspection Shots Folder" side="bottom">
+          <StudioTooltip content="Open Unified Review Folder (Max 10 inspection shots)" side="bottom">
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => void openInspectionFolder()}
-              aria-label="Open Inspection Shots Folder"
+              onClick={() => void openUnifiedReviewFolder()}
+              aria-label="Open Review Folder"
               className="h-6 w-6 text-[#8B97B4] hover:text-[#60A5FA] relative"
             >
               <Images className="w-3.5 h-3.5 text-[#60A5FA]" />

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -8,12 +8,15 @@ import {
   FolderOpen,
   Images,
   Loader2,
+  Lock,
   ShieldCheck,
   SlidersHorizontal,
   X,
   XCircle,
 } from 'lucide-react';
 import { Button } from '../components/ui/shadcn/button';
+import { detectLockedBackgroundMode } from '../utils/stageCaptureAndBgLock';
+import { openUnifiedReviewFolder } from '../utils/unifiedBackup';
 import {
   Select,
   SelectContent,
@@ -42,7 +45,7 @@ const BACKGROUND_OPTIONS: Array<{
   { id: 'black', label: 'Black', swatchStyle: { background: '#000000' } },
   {
     id: 'transparent',
-    label: 'Alpha PNG',
+    label: 'Alpha',
     swatchStyle: {
       backgroundImage:
         'linear-gradient(45deg, #475569 25%, transparent 25%), linear-gradient(-45deg, #475569 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #475569 75%), linear-gradient(-45deg, transparent 75%, #475569 75%)',
@@ -79,6 +82,10 @@ export const ImageStudioWorkspace: React.FC = () => {
 
   const [auditExpanded, setAuditExpanded] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const bgLock = useMemo(
+    () => detectLockedBackgroundMode(scene?.code),
+    [scene?.code]
+  );
 
   useEffect(() => {
     initBridge();
@@ -171,21 +178,35 @@ export const ImageStudioWorkspace: React.FC = () => {
 
             <div className="flex-1 min-h-0 overflow-y-auto studio-scroll p-3.5 space-y-3.5">
               <div>
-                <label className="block text-[10.5px] text-[#8B97B4] mb-1.5">
-                  Background Mode
+                <label className="flex items-center justify-between text-[10.5px] text-[#8B97B4] mb-1.5">
+                  <span>Background Mode</span>
+                  {bgLock.lockedMode && (
+                    <span
+                      title={bgLock.reason ?? undefined}
+                      className="inline-flex items-center gap-1 text-[10px] text-[#FBBF24]"
+                    >
+                      <Lock className="w-2.5 h-2.5" />
+                      <span>Locked</span>
+                    </span>
+                  )}
                 </label>
                 <div className="grid grid-cols-3 gap-1.5">
                   {BACKGROUND_OPTIONS.map((bg) => {
                     const active = settings.backgroundMode === bg.id;
+                    const lockedOut = Boolean(bgLock.lockedMode && bgLock.lockedMode !== bg.id);
                     return (
                       <button
                         key={bg.id}
                         type="button"
+                        disabled={lockedOut}
+                        title={lockedOut ? bgLock.reason ?? 'Locked by scene compositing mode' : bg.label}
                         onClick={() => updateSettings({ backgroundMode: bg.id })}
-                        className={`h-7 px-2 rounded border text-[10.5px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#112A36] border-[#22D3EE]/70 text-white'
-                            : 'bg-[#0B0E14] border-[#1F2636] text-[#94A3B8] hover:border-[#2E3A54] hover:text-[#E6ECF8]'
+                        className={`h-7 px-2 rounded border text-[10.5px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
+                          lockedOut
+                            ? 'bg-[#090C11] border-[#171C28] text-[#475569] opacity-45 cursor-not-allowed'
+                            : active
+                              ? 'bg-[#112A36] border-[#22D3EE]/70 text-white cursor-pointer'
+                              : 'bg-[#0B0E14] border-[#1F2636] text-[#94A3B8] hover:border-[#2E3A54] hover:text-[#E6ECF8] cursor-pointer'
                         }`}
                       >
                         <span
@@ -198,6 +219,9 @@ export const ImageStudioWorkspace: React.FC = () => {
                     );
                   })}
                 </div>
+                {bgLock.reason && (
+                  <p className="mt-1 text-[10px] text-[#94A3B8] leading-snug">{bgLock.reason}</p>
+                )}
               </div>
 
               <div>
@@ -238,8 +262,8 @@ export const ImageStudioWorkspace: React.FC = () => {
                     <label className="block text-[10px] text-[#8B97B4] mb-1">Width (px)</label>
                     <input
                       type="number"
-                      min={1280}
-                      max={12000}
+                      min={2000}
+                      max={10000}
                       value={settings.width}
                       onChange={(e) =>
                         updateSettings({ preset: 'custom', width: Number(e.target.value) })
@@ -251,8 +275,8 @@ export const ImageStudioWorkspace: React.FC = () => {
                     <label className="block text-[10px] text-[#8B97B4] mb-1">Height (px)</label>
                     <input
                       type="number"
-                      min={1280}
-                      max={12000}
+                      min={2000}
+                      max={10000}
                       value={settings.height}
                       onChange={(e) =>
                         updateSettings({ preset: 'custom', height: Number(e.target.value) })
@@ -444,7 +468,7 @@ export const ImageStudioWorkspace: React.FC = () => {
           </span>
           <Button
             size="sm"
-            onClick={() => void openOutputFolder('drafts')}
+            onClick={() => void openUnifiedReviewFolder()}
             className="h-6 px-2.5 text-[11px] bg-[#0891B2] hover:bg-[#06B6D4] text-white"
           >
             <FolderOpen className="w-3.5 h-3.5 mr-1" /> Open Folder

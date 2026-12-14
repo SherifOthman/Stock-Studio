@@ -14,6 +14,7 @@ import {
   Plug,
   PlugZap,
 } from 'lucide-react';
+import { CrossStudioProgressPill } from '../components/ui/CrossStudioProgressPill';
 import { StudioTooltip } from '../components/ui/Primitives';
 import { Button } from '../components/ui/shadcn/button';
 import { StudioDivider } from '../components/ui/StudioControls';
@@ -23,6 +24,7 @@ import {
   requestDesktopNotificationPermission,
   setStudioAlertsEnabled,
 } from '../utils/studioNotifications';
+import { openUnifiedReviewFolder } from '../utils/unifiedBackup';
 import { useWorkspaceStore } from '../video/useWorkspaceStore';
 import { WorkspaceModeSwitch } from '../video/WorkspaceModeSwitch';
 import { useImageStudioStore } from './useImageStudioStore';
@@ -33,7 +35,6 @@ export const ImageStudioHeader: React.FC = () => {
   const bridgeHealth = useImageStudioStore((s) => s.bridgeHealth);
   const activeMcpTool = useImageStudioStore((s) => s.activeMcpTool);
   const renderJob = useImageStudioStore((s) => s.renderJob);
-  const exportQueue = useImageStudioStore((s) => s.exportQueue);
   const exportSubmitting = useImageStudioStore((s) => s.exportSubmitting);
   const tabs = useImageStudioStore((s) => s.tabs);
   const artifacts = useImageStudioStore((s) => s.artifacts);
@@ -102,13 +103,6 @@ export const ImageStudioHeader: React.FC = () => {
   const isWsConnected = bridgeHealth.wsConnected || bridgeStatus === 'connected';
   const isTunnelActive = isWsConnected && bridgeHealth.tunnelActive;
   const readyTabsCount = tabs.filter((t) => t.status === 'ready' && t.hasScene).length;
-  const activeQueueJobs = exportQueue.filter(
-    (q) => q.status === 'rendering' || q.status === 'queued'
-  );
-  const completedInBatch = exportQueue.filter((q) => q.status === 'complete').length;
-  const totalInBatch = completedInBatch + activeQueueJobs.length;
-  const currentBatchIndex = Math.min(totalInBatch, completedInBatch + 1);
-  const activeRenderingJob = activeQueueJobs.find((q) => q.status === 'rendering');
   const hasMcpActivity = Boolean(activeMcpTool);
   const hasShots = Boolean(artifacts.previewImagePath || artifacts.previewImageUrl);
 
@@ -216,27 +210,6 @@ export const ImageStudioHeader: React.FC = () => {
           </button>
         </StudioTooltip>
 
-        {(activeRenderingJob || activeQueueJobs.length > 0 || renderJob.status === 'drafting') && (
-          <StudioTooltip content="Monitor Active High-Res Image Export Queue" side="bottom">
-            <button
-              type="button"
-              onClick={() => openExportDialog('monitor')}
-              className="h-7 px-2 rounded-md border border-[#22D3EE]/55 bg-[#0C2636] hover:bg-[#10344A] text-[11px] font-mono tabular-nums text-[#67E8F9] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
-            >
-              <Loader2 className="w-3 h-3 text-[#22D3EE] animate-spin shrink-0" />
-              <span>
-                {activeRenderingJob
-                  ? totalInBatch > 1
-                    ? `Export ${currentBatchIndex}/${totalInBatch}`
-                    : 'Exporting...'
-                  : activeQueueJobs.length > 0
-                    ? `Queue (${activeQueueJobs.length})`
-                    : 'Preview...'}
-              </span>
-            </button>
-          </StudioTooltip>
-        )}
-
         <StudioTooltip
           content={
             isFollowAiOn
@@ -301,13 +274,19 @@ export const ImageStudioHeader: React.FC = () => {
           <span>Export</span>
         </Button>
 
+        <CrossStudioProgressPill
+          currentStudio="image"
+          onOpenCurrentQueue={() => openExportDialog('monitor')}
+          draftingLabel={renderJob.status === 'drafting' ? 'Preview...' : null}
+        />
+
         <div className="flex items-center gap-0.5 shrink-0 bg-[#0B0E15] border border-[#1E2536] rounded-md p-0.5">
-          <StudioTooltip content="Open Image Inspection Shots Folder" side="bottom">
+          <StudioTooltip content="Open Unified Review Folder (Max 10 inspection shots)" side="bottom">
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => void openOutputFolder('drafts')}
-              aria-label="Open Inspection Shots Folder"
+              onClick={() => void openUnifiedReviewFolder()}
+              aria-label="Open Review Folder"
               className="h-6 w-6 text-[#8B97B4] hover:text-[#22D3EE] relative"
             >
               <Images className="w-3.5 h-3.5 text-[#22D3EE]" />

@@ -6,7 +6,12 @@ import path from 'node:path';
 import test from 'node:test';
 import { measureImageRgbaBufferMetrics, runImageCodeAudit } from '../src/auditEngine.js';
 import { ImageStudioWebSocketBridge } from '../src/bridge.js';
-import { buildRgbaToImageArgs } from '../src/ffmpegBuilder.js';
+import {
+  buildRgbaToImageArgs,
+  checkImageBinaries,
+  encodeFinalStockImageWithSafetyFloor,
+  IMAGE_MIN_JPG_BYTES,
+} from '../src/ffmpegBuilder.js';
 import {
   computeInspectionCropRect,
   computePreviewOutputDimensions,
@@ -318,4 +323,44 @@ test('Quiet shots alert only fires after new shots and never after pure status/l
   await new Promise((r) => setTimeout(r, 80));
   assert.equal(alertCount, 1, 'Must fire exactly once for the whole burst');
   assert.equal(lastTotal, 5);
+});
+
+test('Commercial Image safety guardrails: custom dimensions clamp into [2000..10000] & [6MP..50MP], and smooth studio JPG clears >= 600 KB Magnific floor', async () => {
+  const tooSmall = resolveImageDimensions({ preset: 'custom', width: 1280, height: 1280 });
+  assert.ok(Math.min(tooSmall.width, tooSmall.height) >= 2000);
+  assert.ok(tooSmall.width * tooSmall.height >= 6_000_000, 'Must reach 6 MP for 123RF + Magnific');
+
+  const tooBig = resolveImageDimensions({ preset: 'custom', width: 12000, height: 12000 });
+  assert.ok(Math.max(tooBig.width, tooBig.height) <= 10000);
+  assert.ok(tooBig.width * tooBig.height <= 50_000_000, 'Must stay <= 50 MP for Vecteezy');
+
+  const bins = await checkImageBinaries();
+  if (!bins.ffmpegPath) return;
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-img-floor-'));
+  try {
+    const w = 6720;
+    const h = 3780;
+    const rgba = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        rgba[i] = Math.round((x / w) * 180);
+        rgba[i + 1] = Math.round((y / h) * 140);
+        rgba[i + 2] = 220;
+        rgba[i + 3] = 255;
+      }
+    }
+    const outPath = path.join(tmpDir, 'smooth_6k_studio.jpg');
+    const res = await encodeFinalStockImageWithSafetyFloor(bins.ffmpegPath, rgba, {
+      width: w,
+      height: h,
+      format: 'jpg',
+      backgroundMode: 'studio',
+      outPath,
+    });
+    assert.ok(res.sizeBytes >= IMAGE_MIN_JPG_BYTES, `Expected >= ${IMAGE_MIN_JPG_BYTES} bytes, got ${res.sizeBytes}`);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

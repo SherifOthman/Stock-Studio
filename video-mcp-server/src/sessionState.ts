@@ -242,7 +242,7 @@ export function normalizeVideoSettings(
     ...patch,
   };
 
-  next.durationSec = Math.max(2, Math.min(30, Number(next.durationSec) || current.durationSec));
+  next.durationSec = Math.max(5, Math.min(30, Number(next.durationSec) || current.durationSec));
   next.introSec = Math.max(0, Math.min(next.durationSec * 0.75, Number(next.introSec) || 0));
   next.outroSec = Math.max(
     0,

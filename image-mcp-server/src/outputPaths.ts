@@ -17,12 +17,31 @@ export interface ImageOutputDirs {
   exportsDir: string;
 }
 
+function resolveUnifiedReviewDir(fallbackDefault: string): string {
+  const envDir = (process.env.VM_REVIEW_DIR ?? '').trim();
+  if (envDir) return path.resolve(envDir);
+  try {
+    const cfgBase =
+      process.platform === 'win32'
+        ? path.join(process.env.LOCALAPPDATA?.trim() || path.join(os.homedir(), 'AppData', 'Local'), 'VectorMotion')
+        : path.join(os.homedir(), '.vectormotion');
+    const cfgPath = path.join(cfgBase, 'review-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { reviewDir?: string };
+      if (typeof parsed.reviewDir === 'string' && parsed.reviewDir.trim()) {
+        return path.resolve(parsed.reviewDir.trim());
+      }
+    }
+  } catch {
+    // Ignore malformed config file
+  }
+  return path.resolve(fallbackDefault);
+}
+
 /**
  * Resolves the configurable Image Studio output directories.
- * Priority:
- * 1. Explicit override / `process.env.IMAGE_OUTPUT_DIR`
- * 2. `D:\VectorMotion-Images` on Windows when `D:\` exists
- * 3. `<repoRoot>/image-outputs` fallback
+ * Uses the unified `<REPO_ROOT>/review-shots` (or configured `review-config.json`) for drafts
+ * and `D:\Stock Content\_INBOX\VectorMotion\Images` for commercial exports.
  */
 export function resolveImageOutputDirs(options?: {
   overrideRoot?: string;
@@ -45,13 +64,14 @@ export function resolveImageOutputDirs(options?: {
     options?.hasDDrive !== undefined
       ? options.hasDDrive
       : platform === 'win32' && fs.existsSync('D:\\');
+  const unifiedReviewDir = resolveUnifiedReviewDir(path.join(REPO_ROOT, 'review-shots'));
 
   if (platform === 'win32') {
     const localAppData = process.env.LOCALAPPDATA?.trim() || path.win32.join(os.homedir(), 'AppData', 'Local');
     const appDataBase = path.win32.join(localAppData, 'VectorMotion');
     return {
       rootDir: path.win32.join(appDataBase, 'image'),
-      draftsDir: path.win32.join(appDataBase, 'drafts', 'image'),
+      draftsDir: unifiedReviewDir,
       exportsDir: hasDDrive
         ? path.win32.join('D:\\', 'Stock Content', '_INBOX', 'VectorMotion', 'Images')
         : path.win32.join(appDataBase, 'exports', 'images'),
@@ -61,7 +81,7 @@ export function resolveImageOutputDirs(options?: {
   const fallbackRoot = path.resolve(REPO_ROOT, 'image-outputs');
   return {
     rootDir: fallbackRoot,
-    draftsDir: path.join(fallbackRoot, 'drafts'),
+    draftsDir: unifiedReviewDir,
     exportsDir: path.join(fallbackRoot, 'exports'),
   };
 }

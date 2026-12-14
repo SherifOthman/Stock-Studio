@@ -58,8 +58,8 @@ const settingsPatchSchema = z.object({
     ])
     .optional()
     .describe('Smart Adobe Stock dimension preset.'),
-  width: z.number().int().min(1280).max(12000).optional(),
-  height: z.number().int().min(1280).max(12000).optional(),
+  width: z.number().int().min(2000).max(10000).optional(),
+  height: z.number().int().min(2000).max(10000).optional(),
   backgroundMode: z.enum(['studio', 'black', 'transparent']).optional(),
   format: z.enum(['jpg', 'png']).optional(),
   seedPhase: z.number().min(0).max(6.3).optional(),

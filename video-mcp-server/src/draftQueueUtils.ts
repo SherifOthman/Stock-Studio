@@ -118,13 +118,9 @@ export function formatTimestampTag(): string {
 }
 
 export function isManagedDraftFilename(name: string): boolean {
-  return (
-    (name.startsWith('draft_') && name.endsWith('.mp4')) ||
-    (name.startsWith('sheet_') && name.endsWith('.jpg')) ||
-    (/^(?:[a-z0-9-]+_)?\d{2}_/.test(name) &&
-      (name.endsWith('.mp4') || name.endsWith('.jpg') || name.endsWith('.png'))) ||
-    (name.startsWith('_tmp_seam_') && name.endsWith('.jpg'))
-  );
+  const lower = name.toLowerCase();
+  if (lower.startsWith('_tmp_')) return true;
+  return /\.(?:jpg|jpeg|png|webp|mp4)$/i.test(lower);
 }
 
 export function cleanStaleDraftFiles(draftsDir: string): void {

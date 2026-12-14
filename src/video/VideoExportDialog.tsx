@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import {
   ArrowLeft,
+  CheckCircle2,
   Clock,
   Download,
   Film,
@@ -13,6 +14,7 @@ import {
   Play,
   Plus,
   Square,
+  Trash2,
   X,
 } from 'lucide-react';
 import { Button } from '../components/ui/shadcn/button';
@@ -50,6 +52,7 @@ export const VideoExportDialog: React.FC = () => {
   const customExportsDir = useVideoStudioStore((s) => s.customExportsDir);
   const renderJob = useVideoStudioStore((s) => s.renderJob);
   const exportQueue = useVideoStudioStore((s) => s.exportQueue);
+  const dismissedCompletedJobIds = useVideoStudioStore((s) => s.dismissedCompletedJobIds);
   const exportSubmitting = useVideoStudioStore((s) => s.exportSubmitting);
   const keepAwakeEnabled = useVideoStudioStore((s) => s.keepAwakeEnabled);
 
@@ -59,6 +62,7 @@ export const VideoExportDialog: React.FC = () => {
   const pauseRender = useVideoStudioStore((s) => s.pauseRender);
   const resumeRender = useVideoStudioStore((s) => s.resumeRender);
   const cancelRender = useVideoStudioStore((s) => s.cancelRender);
+  const clearCompletedExports = useVideoStudioStore((s) => s.clearCompletedExports);
   const toggleKeepAwake = useVideoStudioStore((s) => s.toggleKeepAwake);
   const chooseDefaultExportsFolder = useVideoStudioStore((s) => s.chooseDefaultExportsFolder);
   const openOutputFolder = useVideoStudioStore((s) => s.openOutputFolder);
@@ -66,22 +70,27 @@ export const VideoExportDialog: React.FC = () => {
   const activeJobs = exportQueue.filter(
     (q) => q.status === 'rendering' || q.status === 'queued'
   );
-  const completedInBatch = exportQueue.filter((q) => q.status === 'complete').length;
-  const totalInBatch = completedInBatch + activeJobs.length;
-  const currentBatchIndex = Math.min(totalInBatch, completedInBatch + 1);
+  const dismissedSet = new Set(dismissedCompletedJobIds);
+  const finishedJobs = exportQueue.filter(
+    (q) =>
+      (q.status === 'complete' || q.status === 'error' || q.status === 'cancelled') &&
+      !dismissedSet.has(q.jobId)
+  );
+  const activeBatchCount = activeJobs.length;
   const activeExportJob = activeJobs.find((q) => q.status === 'rendering');
   const queuedJobs = activeJobs.filter((q) => q.status === 'queued');
-  const isMonitorMode = activeJobs.length > 0 && exportDialogMode === 'monitor';
+  const isMonitorMode =
+    (activeJobs.length > 0 || finishedJobs.length > 0) && exportDialogMode === 'monitor';
 
   const exportableTabsCount = tabs.filter(
     (t) => t.hasScene && (t.status === 'ready' || t.status === 'in_progress')
   ).length;
 
   useEffect(() => {
-    if (activeJobs.length === 0 && exportDialogMode === 'monitor') {
+    if (activeJobs.length === 0 && finishedJobs.length === 0 && exportDialogMode === 'monitor') {
       setExportDialogMode('setup');
     }
-  }, [activeJobs.length, exportDialogMode, setExportDialogMode]);
+  }, [activeJobs.length, finishedJobs.length, exportDialogMode, setExportDialogMode]);
 
   useEffect(() => {
     if (!open) return;
@@ -138,8 +147,8 @@ export const VideoExportDialog: React.FC = () => {
         {/* Header */}
         <div className="px-4 py-3 border-b border-[#1D2434] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2">
-            {isMonitorMode ? (
-              currentJob?.paused ? (
+            {isMonitorMode && currentJob ? (
+              currentJob.paused ? (
                 <Pause className="w-4 h-4 text-[#FBBF24]" />
               ) : (
                 <Loader2 className="w-4 h-4 text-[#38BDF8] animate-spin" />
@@ -149,9 +158,11 @@ export const VideoExportDialog: React.FC = () => {
             )}
             <h2 className="text-[13px] font-semibold text-[#F8FAFC]">
               {isMonitorMode
-                ? totalInBatch > 1
-                  ? `Exporting ${currentBatchIndex} of ${totalInBatch}`
-                  : 'Exporting Video'
+                ? activeBatchCount > 1
+                  ? `Exporting 1 of ${activeBatchCount}`
+                  : activeBatchCount === 1
+                    ? 'Exporting Video'
+                    : 'Recent Exports'
                 : 'Export Video'}
             </h2>
           </div>
@@ -165,11 +176,12 @@ export const VideoExportDialog: React.FC = () => {
           </button>
         </div>
 
-        {isMonitorMode && currentJob ? (
+        {isMonitorMode && (currentJob || finishedJobs.length > 0) ? (
           /* ================= LIVE EXPORT MONITOR MODE ================= */
           <>
             <div className="p-4 space-y-3.5 text-xs overflow-y-auto studio-scroll flex-1 min-h-0">
               {/* Currently Rendering Hero Card */}
+              {currentJob && (
               <div className="p-3 rounded-lg bg-[#0B0E14] border border-[#24324A] space-y-3">
                 <div className="flex items-center gap-3">
                   <div className="w-16 h-9 rounded bg-[#06080D] border border-[#1C2334] overflow-hidden shrink-0 flex items-center justify-center">
@@ -246,6 +258,7 @@ export const VideoExportDialog: React.FC = () => {
                   </Button>
                 </div>
               </div>
+              )}
 
               {/* Up Next Queue */}
               {queuedJobs.length > 0 && (
@@ -261,7 +274,7 @@ export const VideoExportDialog: React.FC = () => {
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="text-[10px] font-mono text-[#64748B] shrink-0">
-                            #{currentBatchIndex + idx + 1}
+                            #{idx + 2}
                           </span>
                           <Clock className="w-3 h-3 text-[#FBBF24] shrink-0" />
                           <span className="text-[#CBD5E1] truncate">
@@ -271,11 +284,56 @@ export const VideoExportDialog: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => void cancelRender({ jobId: item.jobId })}
-                          title="Remove from queue"
+                          title="Cancel queued export"
                           className="p-0.5 rounded text-[#64748B] hover:text-[#FCA5A5] hover:bg-[#1B2436] cursor-pointer shrink-0"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Completed / Finished History with Clear Completed */}
+              {finishedJobs.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between px-0.5">
+                    <span className="text-[10.5px] font-medium text-[#8B97B4]">
+                      Finished ({finishedJobs.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={clearCompletedExports}
+                      className="inline-flex items-center gap-1 text-[10.5px] text-[#94A3B8] hover:text-white cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      <span>Clear Completed</span>
+                    </button>
+                  </div>
+                  <div className="space-y-1 max-h-28 overflow-y-auto studio-scroll">
+                    {finishedJobs.map((item) => (
+                      <div
+                        key={item.jobId}
+                        className="px-2.5 py-1.5 rounded-md bg-[#0B0E14] border border-[#192232] flex items-center justify-between gap-2 text-[11px]"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <CheckCircle2
+                            className={`w-3 h-3 shrink-0 ${
+                              item.status === 'complete'
+                                ? 'text-[#34D399]'
+                                : item.status === 'cancelled'
+                                  ? 'text-[#64748B]'
+                                  : 'text-[#F87171]'
+                            }`}
+                          />
+                          <span className="text-[#94A3B8] truncate">
+                            {formatReadableTitle(item.title)}
+                          </span>
+                        </div>
+                        <span className="text-[10px] font-mono uppercase text-[#64748B] shrink-0">
+                          {item.status}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -331,7 +389,7 @@ export const VideoExportDialog: React.FC = () => {
                   <span className="inline-flex items-center gap-1.5">
                     <ArrowLeft className="w-3.5 h-3.5" />
                     <span>
-                      View Active Export ({currentBatchIndex}/{totalInBatch})
+                      View Active Export ({activeBatchCount})
                     </span>
                   </span>
                   <span className="font-mono">{currentPct}%</span>

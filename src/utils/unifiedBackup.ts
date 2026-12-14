@@ -54,6 +54,73 @@ export async function openUnifiedBackupFolder(): Promise<void> {
   await fetch('/api/unified-backup/open', { method: 'POST' }).catch(() => {});
 }
 
+export interface UnifiedReviewConfig {
+  ok: boolean;
+  reviewDir: string;
+  defaultReviewDir?: string;
+  maxFiles: number;
+  fileCount: number;
+}
+
+export async function fetchReviewFolderConfig(): Promise<UnifiedReviewConfig | null> {
+  if (typeof fetch === 'undefined') return null;
+  try {
+    const res = await fetch('/api/unified-backup/review-config');
+    if (!res.ok) return null;
+    return (await res.json()) as UnifiedReviewConfig;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveReviewFolderConfig(params: {
+  reviewDir?: string;
+  reset?: boolean;
+}): Promise<UnifiedReviewConfig | null> {
+  if (typeof fetch === 'undefined') return null;
+  try {
+    const res = await fetch('/api/unified-backup/review-config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as UnifiedReviewConfig;
+  } catch {
+    return null;
+  }
+}
+
+export async function openUnifiedReviewFolder(): Promise<void> {
+  if (typeof fetch === 'undefined') return;
+  await fetch('/api/unified-backup/open-review', { method: 'POST' }).catch(() => {});
+}
+
+export async function saveUnifiedReviewShot(
+  blob: Blob,
+  filename: string
+): Promise<{ saved: boolean; filename: string; filePath?: string }> {
+  const isNodeTest = typeof process !== 'undefined' && Boolean(process.env?.NODE_TEST_CONTEXT);
+  if (typeof fetch !== 'undefined' && typeof window !== 'undefined' && !isNodeTest) {
+    try {
+      const contentBase64 = uint8ToBase64(new Uint8Array(await blob.arrayBuffer()));
+      const res = await fetch('/api/unified-backup/save-review-shot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename, contentBase64 }),
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { filename?: string; filePath?: string };
+        return { saved: true, filename: json.filename || filename, filePath: json.filePath };
+      }
+    } catch {
+      // ignore
+    }
+  }
+  const fallback = await triggerBlobDownload(blob, filename);
+  return fallback;
+}
+
 export async function openSvgExportsFolder(): Promise<void> {
   if (typeof fetch === 'undefined') return;
   await fetch('/api/svg-export/open', { method: 'POST' }).catch(() => {});

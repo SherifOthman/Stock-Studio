@@ -36,14 +36,26 @@ function loadInitialFollowAiGlobal(): boolean {
   }
 }
 
+export interface CrossStudioExportSummary {
+  activeCount: number;
+  queuedCount: number;
+  pct: number;
+  title: string;
+  paused: boolean;
+}
+
 interface WorkspaceStoreState {
   activeWorkspace: StudioWorkspaceMode;
   backupDialogOpen: boolean;
   followAiGlobal: boolean;
   followAiRevision: number;
+  videoExportSummary: CrossStudioExportSummary | null;
+  imageExportSummary: CrossStudioExportSummary | null;
   setActiveWorkspace: (mode: StudioWorkspaceMode) => void;
   setBackupDialogOpen: (open: boolean) => void;
   setFollowAiGlobal: (enabled: boolean) => void;
+  setVideoExportSummary: (summary: CrossStudioExportSummary | null) => void;
+  setImageExportSummary: (summary: CrossStudioExportSummary | null) => void;
 }
 
 export const useWorkspaceStore = create<WorkspaceStoreState>((set) => ({
@@ -51,6 +63,8 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set) => ({
   backupDialogOpen: false,
   followAiGlobal: loadInitialFollowAiGlobal(),
   followAiRevision: 0,
+  videoExportSummary: null,
+  imageExportSummary: null,
   setActiveWorkspace: (mode) => {
     syncStudioQueryParam(mode);
     set({ activeWorkspace: mode });
@@ -64,4 +78,6 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set) => ({
     }
     set((s) => ({ followAiGlobal: enabled, followAiRevision: s.followAiRevision + 1 }));
   },
+  setVideoExportSummary: (videoExportSummary) => set({ videoExportSummary }),
+  setImageExportSummary: (imageExportSummary) => set({ imageExportSummary }),
 }));

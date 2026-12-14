@@ -3,10 +3,11 @@ import { Clock, Film, Loader2, Plus, X } from 'lucide-react';
 import type { VideoTabSummary } from './types';
 import { useVideoStudioStore } from './useVideoStudioStore';
 
-function getTabSortPriority(tab: VideoTabSummary): number {
-  if (tab.status === 'ready') return 0;
-  if (tab.status === 'rendering' || tab.status === 'queued') return 1;
-  return 2;
+function getTabSortPriority(tab: VideoTabSummary, isRenderingOrQueued: boolean): number {
+  if (tab.status === 'rendering' || isRenderingOrQueued) return 0;
+  if (tab.status === 'queued') return 1;
+  if (tab.status === 'ready') return 2;
+  return 3;
 }
 
 export const VideoTabsBar: React.FC = () => {
@@ -19,17 +20,25 @@ export const VideoTabsBar: React.FC = () => {
   const switchTab = useVideoStudioStore((s) => s.switchTab);
   const closeTab = useVideoStudioStore((s) => s.closeTab);
   const setTabStatus = useVideoStudioStore((s) => s.setTabStatus);
+  const cancelRender = useVideoStudioStore((s) => s.cancelRender);
 
-  // Auto-sort: ready -> rendering/queued -> in_progress (stable order within each group)
+  // Auto-sort: rendering/queued -> ready -> in_progress (stable order within each group)
   const orderedTabs = useMemo(() => {
+    const busyTabIds = new Set(
+      exportQueue
+        .filter((q) => q.status === 'rendering' || q.status === 'queued')
+        .map((q) => q.tabId)
+    );
     return tabs
       .map((tab, index) => ({ tab, index }))
       .sort((a, b) => {
-        const diff = getTabSortPriority(a.tab) - getTabSortPriority(b.tab);
+        const diff =
+          getTabSortPriority(a.tab, busyTabIds.has(a.tab.tabId)) -
+          getTabSortPriority(b.tab, busyTabIds.has(b.tab.tabId));
         return diff !== 0 ? diff : a.index - b.index;
       })
       .map((entry) => entry.tab);
-  }, [tabs]);
+  }, [tabs, exportQueue]);
 
   return (
     <div
@@ -44,40 +53,42 @@ export const VideoTabsBar: React.FC = () => {
     >
       {orderedTabs.map((tab) => {
         const isActive = tab.tabId === activeTabId;
-        const isReady = tab.status === 'ready';
-        const isBusy = tab.status === 'rendering' || tab.status === 'queued';
         const activeJob = exportQueue.find(
           (q) => q.tabId === tab.tabId && (q.status === 'rendering' || q.status === 'queued')
         );
+        const isRendering = tab.status === 'rendering' || activeJob?.status === 'rendering';
+        const isQueued = !isRendering && (tab.status === 'queued' || activeJob?.status === 'queued');
+        const isBusy = isRendering || isQueued;
+        const isReady = !isBusy && tab.status === 'ready';
         const pct =
           activeJob && activeJob.totalFrames > 0
             ? Math.min(100, Math.round((activeJob.frame / activeJob.totalFrames) * 100))
             : 0;
 
-        const tabToneClass = isActive
-          ? isReady
-            ? 'bg-[#172628] border-[#38BDF8]/55 border-t-2 border-t-[#10B981] text-white shadow-[inset_0_-2px_0_0_#38BDF8]'
-            : 'bg-[#172031] border-[#334155] border-t-2 border-t-[#38BDF8] text-white shadow-[inset_0_-2px_0_0_#38BDF8]'
-          : isReady
-            ? 'bg-[#0C1D18] border-[#183E30] border-t-2 border-t-[#10B981]/80 text-[#A7F3D0] hover:bg-[#112921] hover:text-white'
-            : tab.status === 'rendering'
-              ? 'bg-[#0F233A] border-[#38BDF8]/60 text-[#E0F2FE]'
-              : tab.status === 'queued'
-                ? 'bg-[#241C0E] border-[#FBBF24]/50 text-[#FEF3C7]'
-                : 'bg-[#0F131C] border-[#1E2534] text-[#8B97B4] hover:bg-[#161C29] hover:text-[#E6ECF8]';
+        const tabToneClass = isBusy
+          ? isActive
+            ? 'bg-[#281C0B] border-[#F59E0B]/80 border-t-2 border-t-[#FBBF24] text-white'
+            : 'bg-[#281C0B] border-[#F59E0B]/60 border-t-2 border-t-[#F59E0B]/70 text-[#FDE68A] hover:bg-[#33230E]'
+          : isActive
+            ? isReady
+              ? 'bg-[#1B253B] border-[#38BDF8]/65 border-t-2 border-t-[#38BDF8] text-white shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.22)]'
+              : 'bg-[#1B253B] border-[#3B4C6E] border-t-2 border-t-[#38BDF8] text-white shadow-[inset_0_-1px_0_0_rgba(255,255,255,0.22)]'
+            : isReady
+              ? 'bg-[#0D231B] border-[#184835] border-t-2 border-t-[#10B981]/80 text-[#A7F3D0] hover:bg-[#112D23] hover:text-white'
+              : 'bg-[#0F131C] border-[#1E2534] text-[#8B97B4] hover:bg-[#161C29] hover:text-[#E6ECF8]';
 
         return (
           <div
             key={tab.tabId}
             role="tab"
             aria-selected={isActive}
-            data-tab-status={tab.status}
+            data-tab-status={isRendering ? 'rendering' : isQueued ? 'queued' : tab.status}
             onClick={() => void switchTab(tab.tabId)}
-            className={`group h-7 max-w-[248px] min-w-[120px] px-2.5 rounded-t-md border border-b-0 flex items-center gap-1.5 text-[11px] cursor-pointer transition-colors shrink-0 ${tabToneClass}`}
+            className={`group relative overflow-hidden h-7 max-w-[248px] min-w-[120px] px-2.5 rounded-t-md border border-b-0 flex items-center gap-1.5 text-[11px] cursor-pointer transition-colors shrink-0 ${tabToneClass}`}
           >
-            {tab.status === 'rendering' ? (
-              <Loader2 className="w-3 h-3 text-[#38BDF8] animate-spin shrink-0" />
-            ) : tab.status === 'queued' ? (
+            {isRendering ? (
+              <Loader2 className="w-3 h-3 text-[#FBBF24] animate-spin shrink-0" />
+            ) : isQueued ? (
               <Clock className="w-3 h-3 text-[#FBBF24] shrink-0" />
             ) : isReady ? (
               <span
@@ -101,16 +112,31 @@ export const VideoTabsBar: React.FC = () => {
               />
             )}
 
-            {tab.engine && (
+            {tab.engine && !isBusy && (
               <span className="text-[9.5px] font-mono uppercase text-[#7DD3FC]/85 shrink-0">
                 {tab.engine === '3d-webgl' ? '3D' : '2D'}
               </span>
             )}
 
-            {tab.status === 'rendering' && activeJob && (
-              <span className="text-[9.5px] font-mono tabular-nums text-[#7DD3FC] shrink-0">
-                {pct}%
+            {isBusy && (
+              <span className="text-[9.5px] font-mono tabular-nums text-[#FCD34D] shrink-0">
+                {isRendering ? `${pct}%` : 'Queued'}
               </span>
+            )}
+
+            {isBusy && activeJob && (
+              <button
+                type="button"
+                aria-label={`Cancel export ${tab.title}`}
+                title="Cancel export"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void cancelRender({ jobId: activeJob.jobId, tier: 'final' });
+                }}
+                className="w-4 h-4 rounded flex items-center justify-center text-[#FBBF24] hover:text-white hover:bg-[#92400E]/60 cursor-pointer shrink-0"
+              >
+                <X className="w-2.5 h-2.5" />
+              </button>
             )}
 
             {isReady && (
@@ -163,6 +189,14 @@ export const VideoTabsBar: React.FC = () => {
               >
                 <X className="w-2.5 h-2.5" />
               </button>
+            )}
+
+            {isBusy && (
+              <span
+                aria-hidden="true"
+                className="absolute bottom-0 left-0 h-[2px] bg-[#F59E0B] transition-all duration-300"
+                style={{ width: `${Math.max(isRendering ? 8 : 4, pct)}%` }}
+              />
             )}
           </div>
         );

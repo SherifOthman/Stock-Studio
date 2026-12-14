@@ -193,26 +193,35 @@ export function createVoronoiExtrudedGroup(
   const group = new THREE.Group();
   for (const cell of diagram.cells) {
     if (cell.polygon.length < 3) continue;
-    const shape = new THREE.Shape();
+    const pts: THREE.Vector2[] = [];
+    let maxExtent = 0;
     for (let i = 0; i < cell.polygon.length; i++) {
       const [px, py] = cell.polygon[i];
       const localX = (px - cell.cx) * (1 - inset) * scale;
       const localY = -(py - cell.cy) * (1 - inset) * scale;
-      if (i === 0) shape.moveTo(localX, localY);
-      else shape.lineTo(localX, localY);
+      maxExtent = Math.max(maxExtent, Math.hypot(localX, localY));
+      pts.push(new THREE.Vector2(localX, localY));
     }
-    shape.closePath();
+    // Three.js ExtrudeGeometry expects counter-clockwise outer contours for outward-facing +Z normals
+    if (THREE.ShapeUtils.isClockWise(pts)) {
+      pts.reverse();
+    }
+    const shape = new THREE.Shape(pts);
 
     const cellDepth = Math.max(0.02, opts.depthFn ? opts.depthFn(cell) : baseDepth);
+    const safeBevelSize = Math.min(bevelSize, Math.max(0.002, maxExtent * 0.18));
+    const safeBevelThickness = Math.min(bevelThickness, cellDepth * 0.35);
     const geo = new THREE.ExtrudeGeometry(shape, {
       depth: cellDepth,
-      bevelEnabled: bevelThickness > 0 && bevelSize > 0,
-      bevelThickness,
-      bevelSize,
+      bevelEnabled: safeBevelThickness > 0.001 && safeBevelSize > 0.001,
+      bevelThickness: safeBevelThickness,
+      bevelSize: safeBevelSize,
       bevelSegments: 2,
       curveSegments: 1,
     });
     geo.translate(0, 0, -cellDepth * 0.5);
+    geo.computeVertexNormals();
+    geo.computeBoundingBox();
     if (tracker) tracker.track(geo);
 
     const mat = opts.materialFactory ? opts.materialFactory(cell) : defaultMat!;

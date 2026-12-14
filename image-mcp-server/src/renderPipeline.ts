@@ -11,6 +11,7 @@ import {
 import type { ImageStudioWebSocketBridge } from './bridge.js';
 import {
   checkImageBinaries,
+  encodeFinalStockImageWithSafetyFloor,
   encodeRgbaStillForAudit,
   encodeRgbaToImageFile,
   MAX_GEMINI_VISUAL_ITEMS,
@@ -115,7 +116,7 @@ function slugifyTitle(raw: string): string {
 
 function isManagedDraftFilename(name: string): boolean {
   const lower = name.toLowerCase();
-  return lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png');
+  return lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png') || lower.endsWith('.mp4') || lower.endsWith('.webp');
 }
 
 function clearManagedDraftFiles(draftsDir: string): void {
@@ -818,7 +819,7 @@ export class ImageRenderPipeline {
           if (idx === 0) {
             firstPreviewPath = outPath;
             firstPreviewUrl = this.buildArtifactUrl('drafts', fileName);
-            const tmpThumb = path.join(dirs.draftsDir, `_tmp_thumb_${crypto.randomBytes(3).toString('hex')}.jpg`);
+            const tmpThumb = path.join(dirs.rootDir, `_tmp_thumb_${crypto.randomBytes(3).toString('hex')}.jpg`);
             await encodeRgbaToImageFile(bins.ffmpegPath, previewBytes, {
               width: draftDims.width,
               height: draftDims.height,
@@ -895,10 +896,11 @@ export class ImageRenderPipeline {
       const outName = `${slug}_${settings.width}x${settings.height}.${ext}`;
       const outPath = path.join(outDir, outName);
 
-      await encodeRgbaToImageFile(bins.ffmpegPath, rgba, {
+      await encodeFinalStockImageWithSafetyFloor(bins.ffmpegPath, rgba, {
         width: settings.width,
         height: settings.height,
         format: ext,
+        backgroundMode: settings.backgroundMode,
         outPath,
       });
 
@@ -907,7 +909,7 @@ export class ImageRenderPipeline {
         settings.backgroundMode === 'transparent'
           ? compositeAlphaOverCheckerboard(rgba, settings.width, settings.height, 48)
           : rgba;
-      const tmpThumb = path.join(dirs.draftsDir, `_tmp_thumb_${crypto.randomBytes(3).toString('hex')}.jpg`);
+      const tmpThumb = path.join(dirs.rootDir, `_tmp_thumb_${crypto.randomBytes(3).toString('hex')}.jpg`);
       await encodeRgbaStillForAudit(bins.ffmpegPath, previewBytes, settings.width, settings.height, tmpThumb);
       let thumbFile: string | undefined;
       if (fs.existsSync(tmpThumb)) {

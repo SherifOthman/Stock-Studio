@@ -4,6 +4,8 @@ import { vmVideo } from '../../src/video/sdk';
 import { useImageStudioStore } from '../../src/image/useImageStudioStore';
 import { useVideoStudioStore } from '../../src/video/useVideoStudioStore';
 import { defaultVideoBridgeAdapter } from '../../src/video/videoBridgeAdapter';
+import { useWorkspaceStore } from '../../src/video/useWorkspaceStore';
+import { detectLockedBackgroundMode } from '../../src/utils/stageCaptureAndBgLock';
 
 test('bakeRigidBodySim handles scalar gravity, scalar containerBoundsXZ, shape.type/size/string, and optional fields safely', () => {
   const baked = vmVideo.physics.bakeRigidBodySim({
@@ -204,6 +206,68 @@ test('Image Studio MCP drawer defaults closed and Video Studio cancelRender pres
     useVideoStudioStore.setState({
       activeTabId: prevState.activeTabId,
       settings: prevState.settings,
+    });
+  }
+});
+
+test('detectLockedBackgroundMode, cross-studio export summaries, and clearCompletedExports work cleanly', () => {
+  // 1. Explicit lock declaration & additive pure-black auto-lock vs flexible multi-mode scenes
+  const blackLocked = detectLockedBackgroundMode('return { engine: "3d-webgl", lockedBackgroundMode: "black" };');
+  assert.equal(blackLocked.lockedMode, 'black');
+  assert.ok(blackLocked.reason?.includes('Screen/Add'));
+
+  const greenLocked = detectLockedBackgroundMode('const cfg = { supportedBackgroundModes: ["greenscreen"] };');
+  assert.equal(greenLocked.lockedMode, 'greenscreen');
+
+  const additiveBlackOnly = detectLockedBackgroundMode(`
+    const mat = new THREE.PointsMaterial({ blending: THREE.AdditiveBlending });
+    renderer.setClearColor(0x000000, 1);
+  `);
+  assert.equal(additiveBlackOnly.lockedMode, 'black');
+
+  const flexibleScene = detectLockedBackgroundMode(`
+    if (ctx.isTransparent) renderer.setClearColor(0x000000, 0);
+    const mat = new THREE.PointsMaterial({ blending: THREE.AdditiveBlending });
+  `);
+  assert.equal(flexibleScene.lockedMode, null);
+
+  // 2. Cross-studio export summaries & clearCompletedExports dismiss finished items without inflating batch counts
+  const prevVideo = useVideoStudioStore.getState();
+  const prevImage = useImageStudioStore.getState();
+  const prevWs = useWorkspaceStore.getState();
+  try {
+    useVideoStudioStore.setState({
+      dismissedCompletedJobIds: [],
+      exportQueue: [
+        { jobId: 'v1', tabId: 't1', title: 'Done One', resolution: '4k', aspectRatio: '16:9', fps: 60, backgroundMode: 'studio', format: 'mp4-h264', outputDir: 'D:\\Exports', createdAt: '2026-01-01T00:00:00Z', status: 'complete', paused: false, frame: 300, totalFrames: 300, elapsedSec: 12, etaSec: null },
+        { jobId: 'v2', tabId: 't2', title: 'Rendering Two', resolution: '4k', aspectRatio: '16:9', fps: 60, backgroundMode: 'studio', format: 'mp4-h264', outputDir: 'D:\\Exports', createdAt: '2026-01-01T00:00:01Z', status: 'rendering', paused: false, frame: 150, totalFrames: 300, elapsedSec: 6, etaSec: 6 },
+        { jobId: 'v3', tabId: 't3', title: 'Queued Three', resolution: '4k', aspectRatio: '16:9', fps: 60, backgroundMode: 'studio', format: 'mp4-h264', outputDir: 'D:\\Exports', createdAt: '2026-01-01T00:00:02Z', status: 'queued', paused: false, frame: 0, totalFrames: 300, elapsedSec: 0, etaSec: null },
+      ],
+    });
+    useVideoStudioStore.getState().clearCompletedExports();
+    assert.deepEqual(useVideoStudioStore.getState().dismissedCompletedJobIds, ['v1']);
+
+    useImageStudioStore.setState({
+      dismissedCompletedJobIds: [],
+      exportQueue: [
+        { jobId: 'i1', tabId: 'it1', title: 'Img Done', status: 'complete', width: 6720, height: 3780, format: 'jpg', backgroundMode: 'studio', elapsedSec: 4 },
+        { jobId: 'i2', tabId: 'it2', title: 'Img Active', status: 'rendering', width: 6720, height: 3780, format: 'png', backgroundMode: 'transparent', elapsedSec: 2 },
+      ],
+    });
+    useImageStudioStore.getState().clearCompletedExports();
+    assert.deepEqual(useImageStudioStore.getState().dismissedCompletedJobIds, ['i1']);
+  } finally {
+    useVideoStudioStore.setState({
+      exportQueue: prevVideo.exportQueue,
+      dismissedCompletedJobIds: prevVideo.dismissedCompletedJobIds,
+    });
+    useImageStudioStore.setState({
+      exportQueue: prevImage.exportQueue,
+      dismissedCompletedJobIds: prevImage.dismissedCompletedJobIds,
+    });
+    useWorkspaceStore.setState({
+      videoExportSummary: prevWs.videoExportSummary,
+      imageExportSummary: prevWs.imageExportSummary,
     });
   }
 });

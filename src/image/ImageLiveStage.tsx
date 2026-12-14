@@ -2,17 +2,24 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   BookOpen,
+  Camera,
   CheckCircle2,
   Image as ImageIcon,
   Images,
   Maximize2,
   Minus,
+  Play,
   Plus,
   RefreshCw,
   RotateCcw,
   Sparkles,
 } from 'lucide-react';
 import * as THREE from 'three';
+import {
+  copyCanvasPngWithFallback,
+  sanitizeShotSlug,
+  saveCanvasToReviewFolder,
+} from '../utils/stageCaptureAndBgLock';
 import {
   buildFrameInfo,
   compileVideoSceneCode,
@@ -27,6 +34,7 @@ import {
   invalidateStageWebglRenderer,
   releaseStageWebglScene,
 } from '../video/sdk/stageWebglPool';
+import { useWorkspaceStore } from '../video/useWorkspaceStore';
 import { useImageStudioStore } from './useImageStudioStore';
 
 const PREVIEW_MAX = 1280;
@@ -93,6 +101,13 @@ export const ImageLiveStage: React.FC = () => {
   const registerRuntimeDisposer = useImageStudioStore((s) => s.registerRuntimeDisposer);
   const updateSettings = useImageStudioStore((s) => s.updateSettings);
   const startRender = useImageStudioStore((s) => s.startRender);
+  const showToast = useImageStudioStore((s) => s.showToast);
+  const videoExportSummary = useWorkspaceStore((s) => s.videoExportSummary);
+  const imageExportSummary = useWorkspaceStore((s) => s.imageExportSummary);
+  const isAnyExportRendering = Boolean(
+    (videoExportSummary && !videoExportSummary.paused) ||
+      (imageExportSummary && !imageExportSummary.paused)
+  );
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const stageHostRef = useRef<HTMLDivElement | null>(null);
@@ -102,6 +117,67 @@ export const ImageLiveStage: React.FC = () => {
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>({ w: 900, h: 560 });
   const [reloadNonce, setReloadNonce] = useState(0);
   const [showSafeArea, setShowSafeArea] = useState(false);
+  const [resumeDuringExport, setResumeDuringExport] = useState(false);
+  const [capturingShot, setCapturingShot] = useState(false);
+  const [pageHidden, setPageHidden] = useState(() =>
+    typeof document !== 'undefined' ? document.hidden : false
+  );
+
+  useEffect(() => {
+    if (!isAnyExportRendering && resumeDuringExport) {
+      setResumeDuringExport(false);
+    }
+  }, [isAnyExportRendering, resumeDuringExport]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onVis = () => setPageHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  const gpuPausedForExport = isAnyExportRendering && !resumeDuringExport;
+  const stageRenderSuspended = gpuPausedForExport || pageHidden;
+
+  const handleCopyPreviewShot = async () => {
+    const canvas = stageHostRef.current?.querySelector('canvas') as HTMLCanvasElement | null;
+    if (!canvas || !scene) {
+      showToast('Open Live Stage with a rendered image to copy preview');
+      return;
+    }
+    setCapturingShot(true);
+    try {
+      const slug = sanitizeShotSlug(scene.title, 'image_preview');
+      const res = await copyCanvasPngWithFallback(canvas, `image_${slug}.png`);
+      showToast(
+        res.status === 'clipboard'
+          ? 'Copied preview PNG to clipboard'
+          : 'Saved preview shot to Review Folder'
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Preview copy failed');
+    } finally {
+      setCapturingShot(false);
+    }
+  };
+
+  const handleSavePreviewShot = async () => {
+    const canvas = stageHostRef.current?.querySelector('canvas') as HTMLCanvasElement | null;
+    if (!canvas || !scene) {
+      await startRender('draft');
+      return;
+    }
+    setCapturingShot(true);
+    try {
+      const slug = sanitizeShotSlug(scene.title, 'image_shot');
+      const res = await saveCanvasToReviewFolder(canvas, `image_${slug}.png`);
+      showToast(res.saved ? `Saved shot to Review Folder (${res.filename})` : 'Shot capture failed');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Save shot failed');
+    } finally {
+      setCapturingShot(false);
+    }
+  };
 
   // Preview-only backdrop states (zero effect on native export)
   const [transparentBackdrop, setTransparentBackdrop] = useState<TransparentBackdropMode>('dark');
@@ -277,6 +353,7 @@ export const ImageLiveStage: React.FC = () => {
         canvas.width = previewW;
         canvas.height = previewH;
         canvas.className = 'w-full h-full block';
+        canvas.setAttribute('data-testid', 'image-live-canvas');
         host.replaceChildren(canvas);
 
         const ctx2d = canvas.getContext('2d', { alpha: true });
@@ -301,6 +378,7 @@ export const ImageLiveStage: React.FC = () => {
           height: previewH,
           preserveDrawingBuffer: true,
           className: 'w-full h-full block',
+          testId: 'image-live-canvas',
         });
 
         const handleContextLost = (e: Event) => {
@@ -379,10 +457,10 @@ export const ImageLiveStage: React.FC = () => {
     setRuntimeError,
   ]);
 
-  // Render active seedPhase immediately
+  // Render active seedPhase immediately (suspended while GPU is busy exporting)
   useEffect(() => {
     const rt = runtimeRef.current;
-    if (!rt || !scene || viewMode !== 'live') return;
+    if (!rt || !scene || viewMode !== 'live' || stageRenderSuspended) return;
     const frame = buildFrameInfo({
       frameIndex: 0,
       totalFrames: 300,
@@ -434,6 +512,7 @@ export const ImageLiveStage: React.FC = () => {
     settings.backgroundMode,
     previewW,
     previewH,
+    stageRenderSuspended,
     saveSceneThumbnail,
     setRuntimeError,
   ]);
@@ -508,13 +587,23 @@ export const ImageLiveStage: React.FC = () => {
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            disabled={!scene}
-            onClick={() => void startRender('draft')}
-            title="Capture AI inspection preview shot"
+            disabled={!scene || viewMode !== 'live' || capturingShot}
+            onClick={() => void handleCopyPreviewShot()}
+            title="Copy live image preview PNG to clipboard for AI review"
             className="h-6 px-2 rounded border border-[#1F2636] bg-[#0E121B] hover:border-[#22D3EE]/50 text-[11px] font-medium text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40"
           >
-            <Images className="w-3 h-3 text-[#22D3EE]" />
-            <span className="hidden md:inline">Capture</span>
+            <Camera className="w-3 h-3 text-[#22D3EE]" />
+            <span className="hidden md:inline">Copy Preview</span>
+          </button>
+          <button
+            type="button"
+            disabled={!scene || capturingShot}
+            onClick={() => void handleSavePreviewShot()}
+            title="Save preview shot directly to Unified Review Folder (Max 10)"
+            className="h-6 px-2 rounded border border-[#1F2636] bg-[#0E121B] hover:border-[#34D399]/50 text-[11px] font-medium text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40"
+          >
+            <Images className="w-3 h-3 text-[#34D399]" />
+            <span className="hidden md:inline">Save Shot</span>
           </button>
           <button
             type="button"
@@ -601,6 +690,27 @@ export const ImageLiveStage: React.FC = () => {
                     isScreenTestActive ? 'mix-blend-screen' : ''
                   }`}
                 />
+              )}
+
+              {gpuPausedForExport && viewMode === 'live' && (
+                <div className="absolute inset-0 z-[15] bg-[#060911]/82 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center">
+                  <div className="px-4 py-3 rounded-xl bg-[#0F141E]/95 border border-[#F59E0B]/45 shadow-xl max-w-xs space-y-2">
+                    <div className="text-[12px] font-semibold text-[#FDE68A]">
+                      Preview paused during 4K/6K export
+                    </div>
+                    <p className="text-[10.5px] text-[#94A3B8] leading-snug">
+                      GPU resources are reserved for maximum export speed &amp; stability.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setResumeDuringExport(true)}
+                      className="mt-1 h-6 px-3 rounded bg-[#1E293B] hover:bg-[#334155] border border-[#475569] text-[11px] font-medium text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Play className="w-3 h-3 text-[#34D399]" />
+                      <span>Resume Preview</span>
+                    </button>
+                  </div>
+                </div>
               )}
 
               {showSafeArea && (

@@ -1943,12 +1943,12 @@ export class VideoRenderPipeline {
             const f0Buf = byFrame.get(0);
             const fEndBuf = byFrame.get(targetTotalFrames - 1);
             if (f0Buf && fEndBuf) {
-              const tmpLeft = path.join(dirs.draftsDir, '_tmp_seam_left.jpg');
-              const tmpRight = path.join(dirs.draftsDir, '_tmp_seam_right.jpg');
+              const tmpLeft = path.join(dirs.rootDir, '_tmp_seam_left.jpg');
+              const tmpRight = path.join(dirs.rootDir, '_tmp_seam_right.jpg');
               const seamName = `${namePrefix}${padIdx(nextIndex)}_seam_F0_vs_Fend.jpg`;
               const seamPath = path.join(dirs.draftsDir, seamName);
-              assertPathInsideDir(dirs.draftsDir, tmpLeft);
-              assertPathInsideDir(dirs.draftsDir, tmpRight);
+              assertPathInsideDir(dirs.rootDir, tmpLeft);
+              assertPathInsideDir(dirs.rootDir, tmpRight);
               assertPathInsideDir(dirs.draftsDir, seamPath);
               try {
                 await encodeRgbaBufferToJpg(ffmpegBin, f0Buf, stillW, stillH, tmpLeft);

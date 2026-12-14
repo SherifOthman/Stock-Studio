@@ -174,14 +174,29 @@ export interface ImageWorkspaceSnapshot {
   outputDirs: { rootDir: string; draftsDir: string; exportsDir: string };
 }
 
+const MIN_CUSTOM_IMAGE_SIDE = 2000;
+const MAX_CUSTOM_IMAGE_SIDE = 10000;
+const MIN_CUSTOM_IMAGE_PIXELS = 6_000_000;
+const MAX_CUSTOM_IMAGE_PIXELS = 50_000_000;
+
 export function resolveImageDimensions(settings: Partial<ImageSettings>): { width: number; height: number; preset: ImageDimensionPreset } {
   const preset = settings.preset ?? '16:9-wallpaper';
   if (preset !== 'custom' && IMAGE_DIMENSION_PRESETS[preset]) {
     const p = IMAGE_DIMENSION_PRESETS[preset];
     return { width: p.width, height: p.height, preset };
   }
-  const w = Math.max(1280, Math.min(12000, Math.round(Number(settings.width) || 6720)));
-  const h = Math.max(1280, Math.min(12000, Math.round(Number(settings.height) || 3780)));
+  let w = Math.max(MIN_CUSTOM_IMAGE_SIDE, Math.min(MAX_CUSTOM_IMAGE_SIDE, Math.round(Number(settings.width) || 6720)));
+  let h = Math.max(MIN_CUSTOM_IMAGE_SIDE, Math.min(MAX_CUSTOM_IMAGE_SIDE, Math.round(Number(settings.height) || 3780)));
+  const px = w * h;
+  if (px < MIN_CUSTOM_IMAGE_PIXELS) {
+    const up = Math.sqrt(MIN_CUSTOM_IMAGE_PIXELS / Math.max(1, px));
+    w = Math.min(MAX_CUSTOM_IMAGE_SIDE, Math.ceil(w * up));
+    h = Math.min(MAX_CUSTOM_IMAGE_SIDE, Math.ceil(h * up));
+  } else if (px > MAX_CUSTOM_IMAGE_PIXELS) {
+    const down = Math.sqrt(MAX_CUSTOM_IMAGE_PIXELS / px);
+    w = Math.max(MIN_CUSTOM_IMAGE_SIDE, Math.floor(w * down));
+    h = Math.max(MIN_CUSTOM_IMAGE_SIDE, Math.floor(h * down));
+  }
   return { width: w, height: h, preset: 'custom' };
 }
 

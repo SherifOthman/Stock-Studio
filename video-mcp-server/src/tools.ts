@@ -33,7 +33,7 @@ export const VIDEO_MCP_INSTRUCTIONS = `You operate VectorMotion Video Studio MCP
 ## 3. Workflow & 1-Call Efficiency
 1. Call \`list_video_catalog\` and \`list_video_tabs\` first to avoid duplicating existing concepts.
 2. Call \`get_video_sdk_docs\` once when needed — it returns the complete compact SDK cheatsheet in a single call.
-3. Build/update via \`create_or_update_scene\` (use \`runAudit: true\` + \`renderDraft: true\` to combine authoring, audit, and inspection in one call). Keep total files in \`drafts/\` strictly \`<= 10\` (pass \`clearDraftsFolder: false\` when combining tabs). **NEVER ask the user to screenshot manually**, and **ALWAYS print the exact numbered Windows file paths** returned.
+3. Build/update via \`create_or_update_scene\` (use \`runAudit: true\` + \`renderDraft: true\` to combine authoring, audit, and inspection in one call for single-scene edits). **Batch rule:** when creating or updating **multiple scenes** via \`studio_batch\` or back-to-back calls, pass \`renderDraft: false\` on each build first, then run \`request_video_inspection\` in a final step (keeping total files in the unified review folder strictly \`<= 10\`) to avoid timeouts. **NEVER ask the user to screenshot manually**, and **ALWAYS print the exact numbered Windows file paths** returned.
 4. Only call \`set_video_tab_status(status: "ready")\` after visual approval. When scrapping a weak draft, call BOTH \`close_video_tab\` and \`delete_video_catalog_entry\` (never auto-close \`ready\`, \`queued\`, or \`rendering\` tabs).
 
 ## 4. Non-Negotiable Technical Guardrails
@@ -46,7 +46,7 @@ const settingsPatchSchema = z.object({
   resolution: z.enum(['1080p', '4k']).optional(),
   aspectRatio: z.enum(['16:9', '9:16']).optional(),
   fps: z.union([z.literal(30), z.literal(60)]).optional(),
-  durationSec: z.number().min(2).max(30).optional(),
+  durationSec: z.number().min(5).max(30).optional(),
   loopMode: z.enum(['seamless', 'oneshot-3act']).optional(),
   introSec: z.number().min(0).max(15).optional(),
   outroSec: z.number().min(0).max(12).optional(),
@@ -375,7 +375,7 @@ export function registerVideoStudioTools(
       resolution: z.enum(['1080p', '4k']).default('1080p'),
       aspectRatio: z.enum(['16:9', '9:16']).default('16:9'),
       fps: z.union([z.literal(30), z.literal(60)]).default(30),
-      durationSec: z.number().min(2).max(30).default(10),
+      durationSec: z.number().min(5).max(30).default(10),
       loopMode: z.enum(['seamless', 'oneshot-3act']).default('seamless'),
       exportFilename: z.string().min(1).max(200),
       code: z.string().min(10).max(250_000).optional(),
@@ -743,7 +743,7 @@ export function registerVideoStudioTools(
       resolution: z.enum(['1080p', '4k']).optional(),
       aspectRatio: z.enum(['16:9', '9:16']).optional(),
       fps: z.union([z.literal(30), z.literal(60)]).optional(),
-      durationSec: z.number().min(2).max(30).optional(),
+      durationSec: z.number().min(5).max(30).optional(),
       loopMode: z.enum(['seamless', 'oneshot-3act']).optional(),
       introSec: z.number().min(0).max(15).optional(),
       outroSec: z.number().min(0).max(12).optional(),

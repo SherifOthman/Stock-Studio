@@ -18,7 +18,7 @@ import { VideoSessionStore } from '../src/sessionState.js';
 test('outputPaths: defaults to AppData Video + D:\\Stock Content\\_INBOX\\VectorMotion\\Video on Windows with D: drive, respects override, and enforces path confinement', () => {
   const winWithD = resolveVideoOutputDirs({ platform: 'win32', hasDDrive: true, overrideRoot: '' });
   assert.ok(winWithD.rootDir.endsWith(path.win32.join('VectorMotion', 'video')));
-  assert.ok(winWithD.draftsDir.endsWith(path.win32.join('VectorMotion', 'drafts', 'video')));
+  assert.ok(winWithD.draftsDir.endsWith('review-shots'), `Expected unified review-shots dir, got ${winWithD.draftsDir}`);
   assert.equal(winWithD.exportsDir, path.win32.join('D:\\', 'Stock Content', '_INBOX', 'VectorMotion', 'Video'));
 
   const customDir = path.join(os.tmpdir(), 'vm-video-custom-test');
@@ -38,6 +38,9 @@ test('VideoSessionStore: enforces transparent -> mov-prores4444 pairing and clam
   const studio = store.updateSettings({ backgroundMode: 'studio', durationSec: 99 });
   assert.equal(studio.format, 'mp4-h264');
   assert.equal(studio.durationSec, 30);
+
+  const tooShort = store.updateSettings({ durationSec: 2 });
+  assert.equal(tooShort.durationSec, 5, 'Minimum duration must clamp to 5s for Adobe/Shutterstock/Vecteezy/Dreamstime');
 
   const scene = store.setScene({
     title: 'Luxury Glass Rings',

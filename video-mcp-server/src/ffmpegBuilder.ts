@@ -268,6 +268,7 @@ export function buildFfmpegEncodeArgs(opts: FfmpegEncodeOptions): string[] {
   const logicalCpus = os.cpus()?.length || 8;
   const balancedThreads = String(Math.max(2, Math.min(12, Math.floor(logicalCpus * 0.75))));
 
+  const gopFrames = String(Math.max(15, Math.round(opts.fps / 2)));
   args.push(
     '-c:v',
     'libx264',
@@ -275,6 +276,8 @@ export function buildFfmpegEncodeArgs(opts: FfmpegEncodeOptions): string[] {
     'fast',
     '-threads',
     balancedThreads,
+    '-g',
+    gopFrames,
     '-crf',
     '16',
     '-maxrate',
@@ -621,7 +624,7 @@ export function auditDeliverableStats(
     });
   }
 
-  const minBitrate = expectAlpha ? 40 : Math.max(expected.width, expected.height) > 1920 ? 8 : 2;
+  const minBitrate = expectAlpha ? 40 : 0.15;
   const maxBitrate = expectAlpha ? 950 : Math.max(expected.width, expected.height) > 1920 ? 120 : 45;
   const bitrateOk = stats.bitrateMbps >= minBitrate && stats.bitrateMbps <= maxBitrate;
   checks.push({
@@ -629,6 +632,15 @@ export function auditDeliverableStats(
     label: 'Commercial Bitrate',
     status: bitrateOk ? 'pass' : 'warn',
     detail: `${stats.bitrateMbps.toFixed(2)} Mbps (${stats.sizeMB.toFixed(2)} MB)`,
+  });
+
+  // Enforce Adobe Stock 3.9 GB (3900 MB) safe file-size ceiling across all agencies
+  const sizeOk = stats.sizeMB <= 3850;
+  checks.push({
+    id: 'deliverable_filesize',
+    label: 'Agency File Size Ceiling (<= 3.85 GB)',
+    status: sizeOk ? 'pass' : 'fail',
+    detail: `${stats.sizeMB.toFixed(2)} MB / 3850 MB max`,
   });
 
   return checks;

@@ -10,7 +10,7 @@ export const HUB_MCP_INSTRUCTIONS = `VectorMotion Unified Hub MCP (Single URL Ro
    - \`"video"\` -> 4K seamless looping 3D WebGL & 2D Canvas motion graphics, smoke/flame/gradient loops, VFX overlays, brush wipes.
    - \`"svg"\` -> Pure 100% opaque EPS-10 vector illustrations & icons for Adobe Illustrator.
 2. \`select_studio\` switches the app UI to that studio tab automatically and returns **ONLY** that studio's instructions, live tabs, and native tool names/params. Strictly obey ONLY the instructions of the active studio corridor — never mix SVG EPS-10 rules into Video/Image or vice versa.
-3. Call any tool inside the active studio via the typed shortcut tools (\`img_*\`, \`vid_*\`, \`svg_*\`), \`studio_call(studio, tool, args)\`, or \`studio_batch(studio, calls)\`. Never guess native tool schemas — call \`get_tool_schema\` if you need exact parameter definitions.`;
+3. Call any tool inside the active studio via the typed shortcut tools (\`img_*\`, \`vid_*\`, \`svg_*\`), \`studio_call(studio, tool, args)\`, or \`studio_batch(studio, calls)\`. Never guess native tool schemas — call \`get_tool_schema\` if you need exact parameter definitions. **Batch rule:** when authoring multiple Video scenes inside \`studio_batch\`, pass \`renderDraft: false\` on each scene build first and trigger \`vid_request_video_inspection\` at the end (strictly \`<= 10\` files total in the unified review folder) so batches never time out.`;
 
 export function registerUnifiedHubTools(
   server: McpServer,

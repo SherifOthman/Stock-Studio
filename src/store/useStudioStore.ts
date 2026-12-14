@@ -1731,10 +1731,38 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
     }
 
     try {
-      const [projects, assets] = await Promise.all([
+      let [projects, assets] = await Promise.all([
         projectGallery.listProjects(),
         defaultStorageAdapter.listAssets(),
       ]);
+
+      // Auto-hydrate SVG gallery from unified disk backup when opening in a fresh isolated browser profile
+      if (
+        projects.length === 0 &&
+        typeof window !== 'undefined' &&
+        typeof fetch === 'function' &&
+        window.location?.protocol?.startsWith('http') &&
+        !String(typeof navigator !== 'undefined' ? navigator.userAgent : '').includes('jsdom')
+      ) {
+        try {
+          const restoreRes = await fetch('/api/unified-backup/restore', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fromDisk: true }),
+          });
+          if (restoreRes.ok) {
+            const restored = (await restoreRes.json()) as { svgProjects?: unknown[] };
+            if (Array.isArray(restored.svgProjects) && restored.svgProjects.length > 0) {
+              await projectGallery.importBackupPayload(
+                JSON.stringify({ version: 1, projects: restored.svgProjects })
+              );
+              projects = await projectGallery.listProjects();
+            }
+          }
+        } catch {
+          // Ignore when backend disk restore is unavailable (e.g. standalone offline build)
+        }
+      }
 
       if (projects.length > 0) {
         const projectMap = new Map(projects.map((p) => [p.id, p]));

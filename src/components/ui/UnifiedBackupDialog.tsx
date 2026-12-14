@@ -18,10 +18,14 @@ import { useStudioStore } from '../../store/useStudioStore';
 import { useVideoStudioStore } from '../../video/useVideoStudioStore';
 import { useWorkspaceStore } from '../../video/useWorkspaceStore';
 import {
+  fetchReviewFolderConfig,
   fetchUnifiedBackupStatus,
   openUnifiedBackupFolder,
+  openUnifiedReviewFolder,
+  saveReviewFolderConfig,
   syncAllStudiosBackup,
   type UnifiedBackupStatus,
+  type UnifiedReviewConfig,
 } from '../../utils/unifiedBackup';
 import { Button } from './shadcn/button';
 
@@ -33,6 +37,8 @@ export const UnifiedBackupDialog: React.FC = () => {
   const imageCount = useImageStudioStore((s) => s.catalogCount);
 
   const [diskStatus, setDiskStatus] = useState<UnifiedBackupStatus | null>(null);
+  const [reviewConfig, setReviewConfig] = useState<UnifiedReviewConfig | null>(null);
+  const [reviewDirDraft, setReviewDirDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -43,6 +49,12 @@ export const UnifiedBackupDialog: React.FC = () => {
     if (!open) return;
     setNotice(null);
     void fetchUnifiedBackupStatus().then(setDiskStatus);
+    void fetchReviewFolderConfig().then((cfg) => {
+      if (cfg) {
+        setReviewConfig(cfg);
+        setReviewDirDraft(cfg.reviewDir);
+      }
+    });
   }, [open]);
 
   useEffect(() => {
@@ -319,6 +331,72 @@ export const UnifiedBackupDialog: React.FC = () => {
               <Button size="sm" variant="outline" onClick={() => void openUnifiedBackupFolder()} className="h-7 gap-1.5 text-[11px]">
                 <FolderOpen className="w-3 h-3 text-[#34D399]" />
                 Open Folder
+              </Button>
+            </div>
+          </div>
+
+          {/* Unified Review Folder (Max 10 Files Across SVG + Video + Image) */}
+          <div className="rounded-lg border border-[#1E3A5F]/60 bg-[#0A1322] p-3 flex flex-col gap-2 text-[11px] text-[#CBD5E1]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-[#7DD3FC] inline-flex items-center gap-1.5">
+                <FolderOpen className="w-3.5 h-3.5 text-[#38BDF8]" /> Unified Review Folder (Max 10 Files)
+              </span>
+              {reviewConfig && (
+                <span className="text-[10px] font-mono text-[#94A3B8]">
+                  {reviewConfig.fileCount}/{reviewConfig.maxFiles} files
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                value={reviewDirDraft}
+                onChange={(e) => setReviewDirDraft(e.target.value)}
+                placeholder="D:\Projects\Stock Stuido\review-shots"
+                className="flex-1 min-w-0 h-7 px-2.5 rounded bg-[#070B12] border border-[#1D2B44] font-mono text-[10.5px] text-[#E2E8F0] focus:outline-none focus:border-[#38BDF8]"
+              />
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={busy || !reviewDirDraft.trim()}
+                onClick={() => {
+                  void saveReviewFolderConfig({ reviewDir: reviewDirDraft.trim() }).then((cfg) => {
+                    if (cfg) {
+                      setReviewConfig(cfg);
+                      setReviewDirDraft(cfg.reviewDir);
+                      setNotice(`Review Folder updated to ${cfg.reviewDir}`);
+                    }
+                  });
+                }}
+                className="h-7 text-[11px]"
+              >
+                Save
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  void saveReviewFolderConfig({ reset: true }).then((cfg) => {
+                    if (cfg) {
+                      setReviewConfig(cfg);
+                      setReviewDirDraft(cfg.reviewDir);
+                      setNotice('Review Folder reset to workspace default (review-shots)');
+                    }
+                  });
+                }}
+                className="h-7 text-[11px]"
+              >
+                Default
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void openUnifiedReviewFolder()}
+                className="h-7 gap-1 text-[11px]"
+              >
+                <FolderOpen className="w-3 h-3 text-[#38BDF8]" />
+                Open
               </Button>
             </div>
           </div>

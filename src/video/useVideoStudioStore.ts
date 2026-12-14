@@ -103,7 +103,7 @@ function normalizeClientSettings(
   patch: Partial<VideoSettings>
 ): VideoSettings {
   const next: VideoSettings = { ...current, ...patch };
-  next.durationSec = Math.max(2, Math.min(30, Number(next.durationSec) || current.durationSec));
+  next.durationSec = Math.max(5, Math.min(30, Number(next.durationSec) || current.durationSec));
   next.introSec = Math.max(0, Math.min(next.durationSec * 0.75, Number(next.introSec) || 0));
   next.outroSec = Math.max(
     0,
@@ -151,6 +151,26 @@ async function syncBrowserScreenWakeLock(shouldKeepAwake: boolean): Promise<void
   }
 }
 
+function publishVideoExportSummary(queue: VideoRenderQueueItem[]): void {
+  const active = queue.filter((q) => q.status === 'rendering' || q.status === 'queued');
+  if (active.length === 0) {
+    useWorkspaceStore.getState().setVideoExportSummary(null);
+    return;
+  }
+  const rendering = active.find((q) => q.status === 'rendering') ?? active[0];
+  const pct =
+    rendering.totalFrames > 0
+      ? Math.min(100, Math.round((rendering.frame / rendering.totalFrames) * 100))
+      : 0;
+  useWorkspaceStore.getState().setVideoExportSummary({
+    activeCount: active.length,
+    queuedCount: active.filter((q) => q.status === 'queued').length,
+    pct,
+    title: rendering.title,
+    paused: Boolean(rendering.paused),
+  });
+}
+
 export interface VideoStudioStoreState {
   activeTabId: string;
   aiActiveTabId: string | null;
@@ -166,6 +186,7 @@ export interface VideoStudioStoreState {
   artifacts: VideoRenderArtifactPaths;
   audit: VideoAuditSummary;
   exportQueue: VideoRenderQueueItem[];
+  dismissedCompletedJobIds: string[];
   exportSubmitting: boolean;
   keepAwakeEnabled: boolean;
   wakeLockActive: boolean;
@@ -241,6 +262,7 @@ export interface VideoStudioStoreState {
   pauseRender: () => Promise<void>;
   resumeRender: () => Promise<void>;
   cancelRender: (opts?: { jobId?: string; tier?: 'draft' | 'final' }) => Promise<void>;
+  clearCompletedExports: () => void;
   toggleKeepAwake: (enabled: boolean) => Promise<void>;
   chooseDefaultExportsFolder: () => Promise<void>;
   runAudit: () => Promise<void>;
@@ -269,6 +291,7 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
   artifacts: { ...DEFAULT_ARTIFACTS },
   audit: { ...DEFAULT_AUDIT },
   exportQueue: [],
+  dismissedCompletedJobIds: [],
   exportSubmitting: false,
   keepAwakeEnabled: true,
   wakeLockActive: false,
@@ -430,6 +453,7 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
     };
 
     const nextQueue = snapshot.exportQueue ?? prev.exportQueue;
+    publishVideoExportSummary(nextQueue);
     const nextKeepAwake = snapshot.keepAwakeEnabled ?? prev.keepAwakeEnabled;
     const hasActiveQueueJob = nextQueue.some((q) => q.status === 'rendering');
     void syncBrowserScreenWakeLock(nextKeepAwake && hasActiveQueueJob);
@@ -944,7 +968,7 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
       get().showToast('Load a scene first before rendering');
       return;
     }
-    set({ exportSubmitting: true });
+    set({ exportSubmitting: true, playing: false });
     try {
       if (targetTabId === get().activeTabId && get().scene) {
         defaultVideoBridgeAdapter.syncSettings(get().settings, targetTabId);
@@ -987,7 +1011,7 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
         return;
       }
     }
-    set({ exportSubmitting: true });
+    set({ exportSubmitting: true, playing: false });
     try {
       const res = await defaultVideoBridgeAdapter.enqueueExports({
         queueReady: true,
@@ -1022,14 +1046,16 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
 
   cancelRender: async (opts) => {
     const currentTabId = get().activeTabId;
-    const res = await defaultVideoBridgeAdapter.cancelRender({
-      ...opts,
-      tabId: currentTabId,
-    });
+    const res = await defaultVideoBridgeAdapter.cancelRender(
+      opts?.jobId
+        ? { jobId: opts.jobId, tier: opts.tier ?? 'final' }
+        : { ...opts, tabId: currentTabId }
+    );
     if (res.snapshot) {
       const snap = res.snapshot;
+      const nextQueue = snap.exportQueue ?? get().exportQueue;
+      publishVideoExportSummary(nextQueue);
       set((state) => {
-        const nextQueue = snap.exportQueue ?? state.exportQueue;
         const currentTabQueueJob = nextQueue.find(
           (q) => q.tabId === state.activeTabId && (q.status === 'rendering' || q.status === 'queued')
         );
@@ -1062,6 +1088,16 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
     } else {
       get().showToast('Cancelled render cleanly');
     }
+  },
+
+  clearCompletedExports: () => {
+    set((state) => {
+      const finishedIds = state.exportQueue
+        .filter((q) => q.status === 'complete' || q.status === 'error' || q.status === 'cancelled')
+        .map((q) => q.jobId);
+      const merged = Array.from(new Set([...state.dismissedCompletedJobIds, ...finishedIds]));
+      return { dismissedCompletedJobIds: merged };
+    });
   },
 
   toggleKeepAwake: async (enabled) => {

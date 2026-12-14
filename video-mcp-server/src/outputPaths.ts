@@ -17,11 +17,33 @@ export interface VideoOutputDirs {
   exportsDir: string;
 }
 
+function resolveUnifiedReviewDir(fallbackDefault: string): string {
+  const envDir = (process.env.VM_REVIEW_DIR ?? '').trim();
+  if (envDir) return path.resolve(envDir);
+  try {
+    const cfgBase =
+      process.platform === 'win32'
+        ? path.join(process.env.LOCALAPPDATA?.trim() || path.join(os.homedir(), 'AppData', 'Local'), 'VectorMotion')
+        : path.join(os.homedir(), '.vectormotion');
+    const cfgPath = path.join(cfgBase, 'review-config.json');
+    if (fs.existsSync(cfgPath)) {
+      const parsed = JSON.parse(fs.readFileSync(cfgPath, 'utf8')) as { reviewDir?: string };
+      if (typeof parsed.reviewDir === 'string' && parsed.reviewDir.trim()) {
+        return path.resolve(parsed.reviewDir.trim());
+      }
+    }
+  } catch {
+    // Ignore malformed config file
+  }
+  return path.resolve(fallbackDefault);
+}
+
 /**
  * Resolves the configurable Video Studio output directories.
  * Priority:
  * 1. Explicit override / `process.env.VIDEO_OUTPUT_DIR`
- * 2. `D:\VectorMotion-Videos` on Windows when `D:\` exists (keeps heavy 4K/ProRes files off the repo drive)
+ * 2. Unified `<REPO_ROOT>/review-shots` (or configured `review-config.json`) for inspection drafts (`<= 10` files)
+ *    + `D:\Stock Content\_INBOX\VectorMotion\Video` for Final exports
  * 3. `<repoRoot>/video-outputs` fallback
  */
 export function resolveVideoOutputDirs(options?: {
@@ -45,13 +67,14 @@ export function resolveVideoOutputDirs(options?: {
     options?.hasDDrive !== undefined
       ? options.hasDDrive
       : platform === 'win32' && fs.existsSync('D:\\');
+  const unifiedReviewDir = resolveUnifiedReviewDir(path.join(REPO_ROOT, 'review-shots'));
 
   if (platform === 'win32') {
     const localAppData = process.env.LOCALAPPDATA?.trim() || path.win32.join(os.homedir(), 'AppData', 'Local');
     const appDataBase = path.win32.join(localAppData, 'VectorMotion');
     return {
       rootDir: path.win32.join(appDataBase, 'video'),
-      draftsDir: path.win32.join(appDataBase, 'drafts', 'video'),
+      draftsDir: unifiedReviewDir,
       exportsDir: hasDDrive
         ? path.win32.join('D:\\', 'Stock Content', '_INBOX', 'VectorMotion', 'Video')
         : path.win32.join(appDataBase, 'exports', 'video'),
@@ -61,7 +84,7 @@ export function resolveVideoOutputDirs(options?: {
   const fallbackRoot = path.resolve(REPO_ROOT, 'video-outputs');
   return {
     rootDir: fallbackRoot,
-    draftsDir: path.join(fallbackRoot, 'drafts'),
+    draftsDir: unifiedReviewDir,
     exportsDir: path.join(fallbackRoot, 'exports'),
   };
 }

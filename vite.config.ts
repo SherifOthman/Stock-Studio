@@ -285,6 +285,50 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
   const videoRootDir = resolveAppDataStudioDir('video', __dirname);
   const imageRootDir = resolveAppDataStudioDir('image', __dirname);
   const svgExportsDir = resolveSvgExportsInboxDir(__dirname);
+  const defaultReviewDir = path.join(__dirname, 'review-shots');
+  const reviewConfigFile =
+    process.platform === 'win32'
+      ? path.join(process.env.LOCALAPPDATA?.trim() || path.join(os.homedir(), 'AppData', 'Local'), 'VectorMotion', 'review-config.json')
+      : path.join(os.homedir(), '.vectormotion', 'review-config.json');
+
+  const resolveUnifiedReviewDir = (): string => {
+    const envDir = (process.env.VM_REVIEW_DIR ?? '').trim();
+    if (envDir) return path.resolve(envDir);
+    try {
+      if (fs.existsSync(reviewConfigFile)) {
+        const parsed = JSON.parse(fs.readFileSync(reviewConfigFile, 'utf8')) as { reviewDir?: string };
+        if (typeof parsed.reviewDir === 'string' && parsed.reviewDir.trim()) {
+          return path.resolve(parsed.reviewDir.trim());
+        }
+      }
+    } catch { /* ignore */ }
+    return defaultReviewDir;
+  };
+
+  const countReviewMediaFiles = (dir: string): number => {
+    if (!fs.existsSync(dir)) return 0;
+    try {
+      return fs.readdirSync(dir).filter((n) => /\.(?:jpg|jpeg|png|webp|mp4)$/i.test(n) && !n.startsWith('_tmp_')).length;
+    } catch {
+      return 0;
+    }
+  };
+
+  const enforceUnifiedReviewCap = (dir: string, keepName?: string) => {
+    try {
+      const files = fs.readdirSync(dir)
+        .filter((n) => /\.(?:jpg|jpeg|png|webp|mp4)$/i.test(n) && !n.startsWith('_tmp_'))
+        .map((n) => ({ n, full: path.join(dir, n), mtimeMs: fs.statSync(path.join(dir, n)).mtimeMs }));
+      if (files.length <= 10) return;
+      files.sort((a, b) => a.mtimeMs - b.mtimeMs);
+      let rem = files.length;
+      for (const f of files) {
+        if (rem <= 10) break;
+        if (keepName && f.n === keepName) continue;
+        try { fs.unlinkSync(f.full); rem--; } catch { /* ignore */ }
+      }
+    } catch { /* ignore */ }
+  };
 
   const resolveReadableLatestFile = (): string | null => {
     if (fs.existsSync(fullUnifiedFile)) return fullUnifiedFile;
@@ -709,6 +753,77 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
               const child = spawn(cmd, [latestDir], { detached: true, stdio: 'ignore', shell: false });
               child.unref();
               sendJson(res, 200, { ok: true, latestDir });
+              return;
+            }
+
+            if (req.method === 'GET' && pathname === '/api/unified-backup/review-config') {
+              const reviewDir = resolveUnifiedReviewDir();
+              sendJson(res, 200, {
+                ok: true,
+                reviewDir,
+                defaultReviewDir,
+                maxFiles: 10,
+                fileCount: countReviewMediaFiles(reviewDir),
+              });
+              return;
+            }
+
+            if (req.method === 'POST' && pathname === '/api/unified-backup/review-config') {
+              const raw = await readRequestBody(req);
+              const body = JSON.parse(raw || '{}') as { reviewDir?: string; reset?: boolean };
+              fs.mkdirSync(path.dirname(reviewConfigFile), { recursive: true });
+              if (body.reset) {
+                try { if (fs.existsSync(reviewConfigFile)) fs.unlinkSync(reviewConfigFile); } catch { /* ignore */ }
+              } else if (typeof body.reviewDir === 'string' && body.reviewDir.trim()) {
+                const target = path.resolve(body.reviewDir.trim());
+                fs.mkdirSync(target, { recursive: true });
+                writeTextAtomically(reviewConfigFile, JSON.stringify({ reviewDir: target }, null, 2));
+              }
+              const reviewDir = resolveUnifiedReviewDir();
+              sendJson(res, 200, {
+                ok: true,
+                reviewDir,
+                defaultReviewDir,
+                maxFiles: 10,
+                fileCount: countReviewMediaFiles(reviewDir),
+              });
+              return;
+            }
+
+            if (req.method === 'POST' && pathname === '/api/unified-backup/open-review') {
+              const reviewDir = resolveUnifiedReviewDir();
+              fs.mkdirSync(reviewDir, { recursive: true });
+              const cmd = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+              const child = spawn(cmd, [reviewDir], { detached: true, stdio: 'ignore', shell: false });
+              child.unref();
+              sendJson(res, 200, { ok: true, reviewDir });
+              return;
+            }
+
+            if (req.method === 'POST' && pathname === '/api/unified-backup/save-review-shot') {
+              const raw = await readRequestBody(req);
+              const body = JSON.parse(raw || '{}') as { filename?: string; contentBase64?: string };
+              const cleanName = path.basename(String(body.filename || 'review_shot.png')).replace(/[^a-zA-Z0-9._-]+/g, '_');
+              if (!cleanName || typeof body.contentBase64 !== 'string' || !body.contentBase64.trim()) {
+                sendJson(res, 400, { ok: false, error: 'Invalid review shot payload' });
+                return;
+              }
+              const reviewDir = resolveUnifiedReviewDir();
+              fs.mkdirSync(reviewDir, { recursive: true });
+              const fullPath = path.resolve(reviewDir, cleanName);
+              if (!fullPath.startsWith(path.resolve(reviewDir) + path.sep)) {
+                sendJson(res, 400, { ok: false, error: 'Invalid filename' });
+                return;
+              }
+              fs.writeFileSync(fullPath, Buffer.from(body.contentBase64, 'base64'));
+              enforceUnifiedReviewCap(reviewDir, cleanName);
+              sendJson(res, 200, {
+                ok: true,
+                reviewDir,
+                filename: cleanName,
+                filePath: fullPath,
+                fileCount: countReviewMediaFiles(reviewDir),
+              });
               return;
             }
 

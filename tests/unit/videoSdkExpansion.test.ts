@@ -54,6 +54,10 @@ test('Voronoi generator is deterministic across runs and extrudes valid 3D cell 
   const tracker = new vmVideo.three.ThreeResourceTracker();
   const group = vmVideo.voronoi.createExtrudedGroup(d1, { worldWidth: 6, depth: 0.2 }, tracker);
   assert.equal(group.children.length, 18);
+  const firstMesh = group.children[0] as import('three').Mesh;
+  assert.ok(firstMesh.geometry.boundingBox && !firstMesh.geometry.boundingBox.isEmpty(), 'Voronoi extruded geometry must have valid non-empty bounds facing XY/+Z');
+  const normAttr = firstMesh.geometry.getAttribute('normal');
+  assert.ok(normAttr && normAttr.count > 0, 'Voronoi geometry must compute vertex normals');
   tracker.disposeAll();
 });
 

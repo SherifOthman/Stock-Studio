@@ -271,10 +271,18 @@ export function createStudioPostPipeline(params: {
   const bloomEnabled =
     effectiveBloom !== false && (effectiveBloom?.enabled ?? true);
   let bloomPass: UnrealBloomPass | null = null;
+  const resolveBloomSize = (w: number, h: number) => {
+    const scale = w > 1920 ? 1920 / w : 1;
+    return {
+      bw: Math.max(2, Math.round(w * scale)),
+      bh: Math.max(2, Math.round(h * scale)),
+    };
+  };
   if (bloomEnabled) {
     const cfgBloom = typeof effectiveBloom === 'object' ? effectiveBloom : {};
+    const { bw, bh } = resolveBloomSize(width, height);
     bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(width, height),
+      new THREE.Vector2(bw, bh),
       cfgBloom.strength ?? 0.24,
       cfgBloom.radius ?? 0.38,
       cfgBloom.threshold ?? 0.92
@@ -328,7 +336,10 @@ export function createStudioPostPipeline(params: {
         const aoDims = resolveAoTargetSize(w, h, aoMaxRes);
         gtaoPass.setSize(aoDims.w, aoDims.h);
       }
-      bloomPass?.setSize(w, h);
+      if (bloomPass) {
+        const { bw, bh } = resolveBloomSize(w, h);
+        bloomPass.setSize(bw, bh);
+      }
       bokehPass?.setSize(w, h);
       if (gradePass) {
         gradePass.uniforms.uResolution.value.set(w, h);
