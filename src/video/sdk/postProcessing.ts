@@ -104,10 +104,52 @@ const CINEMATIC_GRADE_SHADER = {
 };
 
 export interface StudioPostPipeline {
+  ready?: Promise<void>;
   render: () => void;
   setSize: (width: number, height: number) => void;
   setFocus?: (focusDistance: number) => void;
   dispose: () => void;
+}
+
+function waitForSmaaPassTexturesReady(smaaPass: SMAAPass | null): Promise<void> {
+  if (!smaaPass) return Promise.resolve();
+  const internal = smaaPass as unknown as {
+    _areaTexture?: THREE.Texture;
+    _searchTexture?: THREE.Texture;
+  };
+  const textures = [internal._areaTexture, internal._searchTexture].filter(
+    (tex): tex is THREE.Texture => Boolean(tex)
+  );
+  if (textures.length === 0) return Promise.resolve();
+
+  const waitOne = (tex: THREE.Texture) =>
+    new Promise<void>((resolve) => {
+      const img = tex.image as HTMLImageElement | undefined;
+      if (!img) {
+        resolve();
+        return;
+      }
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        tex.needsUpdate = true;
+        resolve();
+      };
+      if (img.complete && img.naturalWidth > 0) {
+        if (typeof img.decode === 'function') {
+          void img.decode().then(finish, finish);
+        } else {
+          finish();
+        }
+        return;
+      }
+      img.addEventListener('load', finish, { once: true });
+      img.addEventListener('error', finish, { once: true });
+      setTimeout(finish, 500);
+    });
+
+  return Promise.all(textures.map(waitOne)).then(() => undefined);
 }
 
 function resolveAoTargetSize(width: number, height: number, maxRes: number): { w: number; h: number } {
@@ -206,6 +248,7 @@ export function createStudioPostPipeline(params: {
     }
 
     return {
+      ready: Promise.resolve(),
       render() {
         renderer.clear(true, true, true);
         renderer.render(scene, camera);
@@ -235,7 +278,7 @@ export function createStudioPostPipeline(params: {
   // fall back to lightweight SMAAPass when MSAA is disabled (e.g. >4K or GTAOPass active).
   const isWebGL2 = renderer.capabilities?.isWebGL2 ?? true;
   const maxSamples = Math.min(4, renderer.capabilities?.maxSamples || 4);
-  const msaaSamples = isWebGL2 && !aoEnabled && width <= 4096 ? maxSamples : 0;
+  const msaaSamples = isWebGL2 && !aoEnabled && Math.max(width, height) <= 4096 ? maxSamples : 0;
   const rt = new THREE.WebGLRenderTarget(width, height, {
     type: THREE.HalfFloatType,
     format: THREE.RGBAFormat,
@@ -278,6 +321,7 @@ export function createStudioPostPipeline(params: {
     smaaPass.setSize(width, height);
     composer.addPass(smaaPass);
   }
+  const readyPromise = waitForSmaaPassTexturesReady(smaaPass);
 
   const bloomEnabled =
     effectiveBloom !== false && (effectiveBloom?.enabled ?? true);
@@ -331,6 +375,7 @@ export function createStudioPostPipeline(params: {
   }
 
   return {
+    ready: readyPromise,
     render() {
       composer.render();
     },

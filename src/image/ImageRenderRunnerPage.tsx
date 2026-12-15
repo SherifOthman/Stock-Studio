@@ -154,6 +154,7 @@ export const ImageRenderRunnerPage: React.FC = () => {
           });
 
           cleanup.push(() => pipeline.dispose());
+          await pipeline.ready;
           instance.update(frame);
           pipeline.render();
 

@@ -259,6 +259,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
           postProcessing: instance.postProcessing,
           backdrop: instance.backdrop,
         });
+        await pipeline.ready;
 
         const rawGl = renderer.getContext();
         let gl2: WebGL2RenderingContext | null = null;

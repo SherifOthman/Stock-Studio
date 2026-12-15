@@ -818,8 +818,25 @@ export class ImageRenderPipeline {
                 }))
               : [{ label: 'full_overview', mode: 'full' as const, phase: settings.seedPhase }];
 
-        const needsZoomDetail = requestedShots.some((s) => (s.mode ?? 'full') !== 'full');
-        const captureMaxDim = needsZoomDetail ? Math.min(3840, Math.max(settings.width, settings.height)) : 1280;
+        const maxZoomFactor = requestedShots.reduce((acc, s) => {
+          const mode = s.mode ?? 'full';
+          if (mode === 'zoom') {
+            return Math.max(acc, Math.max(1.25, Math.min(10, Number(s.zoom ?? 3))));
+          }
+          if (mode === 'rect' && s.rect) {
+            return Math.max(
+              acc,
+              settings.width / Math.max(16, s.rect.width),
+              settings.height / Math.max(16, s.rect.height)
+            );
+          }
+          return acc;
+        }, 1);
+        const nativeLongEdge = Math.max(settings.width, settings.height);
+        const captureMaxDim =
+          maxZoomFactor > 1
+            ? Math.min(nativeLongEdge, Math.max(3840, Math.round(1280 * maxZoomFactor)))
+            : 1280;
         const draftDims = computeDraftDimensions(settings.width, settings.height, captureMaxDim);
 
         const files: ImageInspectionFileInfo[] = [];

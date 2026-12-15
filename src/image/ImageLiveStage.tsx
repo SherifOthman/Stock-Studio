@@ -444,6 +444,7 @@ export const ImageLiveStage: React.FC<{
           backdrop: instance.backdrop,
         });
 
+        let pipelineDisposed = false;
         runtimeRef.current = {
           engine: '3d-webgl',
           instance,
@@ -451,6 +452,7 @@ export const ImageLiveStage: React.FC<{
           renderer,
           pipeline,
           dispose: () => {
+            pipelineDisposed = true;
             canvas.removeEventListener('webglcontextlost', handleContextLost);
             canvas.removeEventListener('webglcontextrestored', handleContextRestored);
             pipeline.dispose();
@@ -459,6 +461,11 @@ export const ImageLiveStage: React.FC<{
             releaseStageWebglScene(renderer);
           },
         };
+        void pipeline.ready?.then(() => {
+          if (!pipelineDisposed && runtimeRef.current?.pipeline === pipeline && !stageRenderSuspended) {
+            pipeline.render();
+          }
+        });
       }
       registerRuntimeDisposer(disposePrevious);
     } catch (err) {

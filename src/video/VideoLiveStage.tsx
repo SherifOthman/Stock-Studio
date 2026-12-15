@@ -277,6 +277,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
           backdrop: instance.backdrop,
         });
 
+        let pipelineDisposed = false;
         const boundCanvas = canvas;
         runtimeRef.current = {
           engine: '3d-webgl',
@@ -285,6 +286,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
           renderer,
           pipeline,
           dispose: () => {
+            pipelineDisposed = true;
             if (handleContextLost) {
               boundCanvas.removeEventListener('webglcontextlost', handleContextLost);
             }
@@ -305,6 +307,12 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
             releaseStageWebglScene(renderer);
           },
         };
+        const activePipeline = pipeline;
+        void activePipeline.ready?.then(() => {
+          if (!pipelineDisposed && runtimeRef.current?.pipeline === activePipeline && !stageRenderSuspended) {
+            activePipeline.render();
+          }
+        });
       }
 
       setRuntimeError(null);

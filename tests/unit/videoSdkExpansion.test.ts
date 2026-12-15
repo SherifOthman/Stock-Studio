@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { PERF_LIMITS, vmVideo } from '../../src/video/sdk';
+import { createStudioPostPipeline, PERF_LIMITS, vmVideo } from '../../src/video/sdk';
 
 test('PERF_LIMITS centralizes safe memory and performance caps and is exposed on vmVideo', () => {
   assert.equal(vmVideo.perfLimits, PERF_LIMITS);
@@ -209,4 +209,47 @@ test('Commercial kits, 3D transitions, and Three.js addons construct and track c
   assert.equal(shutter.panels.length, 8);
 
   tracker.disposeAll();
+});
+
+test('createStudioPostPipeline unifies postProcessing.ts export, uses WebGL2 MSAA up to 4K, and provides ready promise', async () => {
+  assert.equal(createStudioPostPipeline, vmVideo.three.createStudioPostPipeline);
+
+  const rendererStub = {
+    capabilities: { isWebGL2: true, maxSamples: 4 },
+    toneMapping: THREE.NoToneMapping,
+    toneMappingExposure: 1,
+    outputColorSpace: THREE.SRGBColorSpace,
+    setClearColor() {},
+    clear() {},
+    render() {},
+    setSize() {},
+    getPixelRatio() {
+      return 1;
+    },
+    getDrawingBufferSize(target: THREE.Vector2) {
+      return target.set(3840, 2160);
+    },
+  } as unknown as THREE.WebGLRenderer;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
+
+  const transparentPipe = createStudioPostPipeline({
+    renderer: rendererStub,
+    scene,
+    camera,
+    width: 3840,
+    height: 2160,
+    backgroundMode: 'transparent',
+  });
+  assert.ok(transparentPipe.ready instanceof Promise);
+  await transparentPipe.ready;
+  transparentPipe.dispose();
+
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const threeHelpersSrc = fs.readFileSync(path.resolve('src/video/sdk/threeHelpers.ts'), 'utf8');
+  assert.equal(threeHelpersSrc.includes('FXAAShader'), false, 'Legacy FXAA pipeline must not shadow postProcessing.ts');
+  const postSrc = fs.readFileSync(path.resolve('src/video/sdk/postProcessing.ts'), 'utf8');
+  assert.ok(postSrc.includes('Math.max(width, height) <= 4096'), 'MSAA should cover up to 4096 on both axes');
 });

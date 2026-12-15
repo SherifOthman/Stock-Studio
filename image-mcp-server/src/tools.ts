@@ -298,7 +298,7 @@ export function registerImageStudioTools(
           kits: '3D: createProductPedestal, createFlutedColumn, createCycloramaSweep, createArchitecturalArch, createStudioLightbox, createBotanicalFrond, createOpticalPrism, createCausticPlane | 2D(no text): drawKineticHudRing, drawTelemetryEqualizer, drawDataNodeGraph, drawMinimalChartCard',
           canvas2d: 'paintBackground2D, withVirtualSpace(ctx,w,h,draw), drawStarburstFlare, drawWaterCondensation, drawGrainNoiseOverlay, drawShatteredGlass, drawPaintStrokeOrSplatter, drawDappledShadowOverlay, drawFilmDustScratches, drawGlassCard, drawRadialGlow, drawTrimmedCurve, drawGlowingCurve, drawSvgPath, drawSoftShadowLayer',
         },
-        rules: 'Scale 2D proportionally (or via withVirtualSpace) so 1280px preview matches 6K-10K export; track all WebGL geos/mats/tex/RTs via tracker.track(); zero external URLs (W3C SVG/XML xmlns namespaces allowed for extrudeSvgPaths), zero text APIs, zero Math.random().',
+        rules: 'Scale 2D proportionally (or via withVirtualSpace) and never rasterize onto small fixed offscreen canvases (e.g. 512x512) upscaled to 5K-10K; draw vector paths or scale offscreen canvases to target (width, height). Track all WebGL geos/mats/tex/RTs via tracker.track(); zero external URLs (W3C SVG/XML xmlns namespaces allowed for extrudeSvgPaths), zero text APIs, zero Math.random().',
       };
       return { content: [{ type: 'text' as const, text: JSON.stringify(docs, null, 2) }] };
     }

@@ -35,6 +35,7 @@ export * from './types';
 export * from './perfLimits';
 export * from './mathAndMotion';
 export * from './canvas2dHelpers';
+export * from './postProcessing';
 export * from './threeHelpers';
 export * from './csg';
 export * from './voronoi';
