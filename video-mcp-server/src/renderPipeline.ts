@@ -50,7 +50,6 @@ import {
   assertPathInsideDir,
   ensureVideoOutputDirs,
   openVideoOutputFolderInOS,
-  scheduleWindowsShotsReady,
 } from './outputPaths.js';
 import type {
   VideoAuditState,
@@ -2262,19 +2261,6 @@ export class VideoRenderPipeline {
         folderPath: dirs.draftsDir,
         files: files.map((f) => f.filename),
       });
-      scheduleWindowsShotsReady(
-        'VectorMotion Video — Shots Ready',
-        files.length,
-        'file',
-        10_000,
-        (total, unitLabel) => {
-          if (this.bridge.isConnected()) {
-            this.bridge.broadcastInspectionAlertReady(total, unitLabel);
-            return true;
-          }
-          return false;
-        }
-      );
     }
 
     const totalSizeKb = Math.round(files.reduce((sum, f) => sum + f.fileSizeKb, 0) * 10) / 10;

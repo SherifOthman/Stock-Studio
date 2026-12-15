@@ -5,13 +5,7 @@ const DEFAULT_DOC_TITLE = 'VectorMotion Studio';
 let visibilityListenerBound = false;
 
 export function isStudioAlertsEnabled(): boolean {
-  if (typeof window === 'undefined') return true;
-  try {
-    const raw = window.localStorage.getItem(ALERTS_STORAGE_KEY);
-    return raw !== 'false';
-  } catch {
-    return true;
-  }
+  return false;
 }
 
 export function setStudioAlertsEnabled(enabled: boolean): boolean {
@@ -104,45 +98,12 @@ export function playStudioChime(kind: StudioNotificationKind): void {
   }
 }
 
-export function notifyStudioEvent(opts: {
+export function notifyStudioEvent(_opts: {
   kind: StudioNotificationKind;
   title: string;
   body: string;
   tag?: string;
   onFocusClick?: () => void;
 }): void {
-  if (!isStudioAlertsEnabled()) return;
-
-  playStudioChime(opts.kind);
-
-  const isHidden = typeof document !== 'undefined' && document.hidden;
-  if (isHidden && typeof document !== 'undefined') {
-    bindTitleRestoreListener();
-    document.title = `🔔 ${opts.title}`;
-  }
-
-  if (
-    typeof Notification !== 'undefined' &&
-    Notification.permission === 'granted' &&
-    isHidden
-  ) {
-    try {
-      const n = new Notification(opts.title, {
-        body: opts.body,
-        tag: opts.tag,
-        silent: true, // We already played our crisp Web Audio chime
-      });
-      n.onclick = () => {
-        try {
-          window.focus();
-          opts.onFocusClick?.();
-          n.close();
-        } catch {
-          // ignore
-        }
-      };
-    } catch {
-      // Ignore Notification constructor errors in restricted browsers/headless runners
-    }
-  }
+  // Desktop & audio AI notifications moved to the standalone Gemini browser extension.
 }

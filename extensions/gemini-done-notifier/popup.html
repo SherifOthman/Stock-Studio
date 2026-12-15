@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Gemini Response Notifier</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0f1419;
+        --card: #161e26;
+        --border: #253240;
+        --text: #e6edf3;
+        --muted: #8b9bb0;
+        --accent: #38bdf8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 14px;
+        width: 290px;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 13px;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .badge {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #0ea5e9, #6366f1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 15px;
+        color: #fff;
+        flex-shrink: 0;
+      }
+      .title {
+        font-size: 13.5px;
+        font-weight: 600;
+        line-height: 1.25;
+      }
+      .sub {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px 11px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        cursor: pointer;
+      }
+      .row span {
+        font-size: 12.5px;
+      }
+      .row small {
+        display: block;
+        font-size: 10.5px;
+        color: var(--muted);
+      }
+      input[type='checkbox'] {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--accent);
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .btn {
+        margin-top: 12px;
+        width: 100%;
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid #1d4ed8;
+        background: #0284c7;
+        color: #fff;
+        font-weight: 600;
+        font-size: 12.5px;
+        cursor: pointer;
+      }
+      .btn:hover {
+        background: #0369a1;
+      }
+      .status {
+        margin-top: 8px;
+        font-size: 11px;
+        color: var(--muted);
+        text-align: center;
+        min-height: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="badge">G</div>
+      <div>
+        <div class="title">Gemini Response Notifier</div>
+        <div class="sub">Works standalone on gemini.google.com</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label class="row">
+        <div>
+          <span>Sound Chime</span>
+          <small>Play audio alert when response completes</small>
+        </div>
+        <input id="soundEnabled" type="checkbox" />
+      </label>
+
+      <label class="row">
+        <div>
+          <span>Desktop Notification</span>
+          <small>Show Windows toast &amp; focus tab on click</small>
+        </div>
+        <input id="desktopNotifEnabled" type="checkbox" />
+      </label>
+
+      <label class="row">
+        <div>
+          <span>Only in Background</span>
+          <small>Skip alert if Gemini tab is active &amp; focused</small>
+        </div>
+        <input id="onlyWhenBackground" type="checkbox" />
+      </label>
+    </div>
+
+    <button id="testBtn" class="btn" type="button">Test Sound &amp; Notification</button>
+    <div id="status" class="status"></div>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

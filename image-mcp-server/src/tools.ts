@@ -11,10 +11,8 @@ import {
   loadImageCatalog,
 } from './imageCatalog.js';
 import {
-  IMAGE_SHOTS_QUIET_DELAY_MS,
   noteImageMcpToolEnd,
   noteImageMcpToolStart,
-  scheduleWindowsShotsReady,
 } from './outputPaths.js';
 import { ImageRenderPipeline, type ImageInspectionShotSpec } from './renderPipeline.js';
 import {
@@ -400,19 +398,6 @@ export function registerImageStudioTools(
         const count = res.files?.length ?? 0;
         if (count > 0 && (Array.isArray(inspectionShots) || Array.isArray(inspectionPhases))) {
           bridge.broadcastShotsCaptured(tabAfter.tabId, count, dirs.draftsDir);
-          scheduleWindowsShotsReady(
-            'VectorMotion Image — Shots Ready',
-            count,
-            'shot',
-            IMAGE_SHOTS_QUIET_DELAY_MS,
-            (total, unitLabel) => {
-              if (bridge.isConnected()) {
-                bridge.broadcastShotsAlertReady(total, unitLabel);
-                return true;
-              }
-              return false;
-            }
-          );
         }
         return {
           content: [{
@@ -544,19 +529,6 @@ export function registerImageStudioTools(
       const count = res.files?.length ?? 0;
       if (count > 0) {
         bridge.broadcastShotsCaptured(targetTab.tabId, count, dirs.draftsDir);
-        scheduleWindowsShotsReady(
-          'VectorMotion Image — Shots Ready',
-          count,
-          'shot',
-          IMAGE_SHOTS_QUIET_DELAY_MS,
-          (total, unitLabel) => {
-            if (bridge.isConnected()) {
-              bridge.broadcastShotsAlertReady(total, unitLabel);
-              return true;
-            }
-            return false;
-          }
-        );
       }
       return {
         content: [{
