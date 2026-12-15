@@ -1,3 +1,4 @@
+import { FocusButton } from '../components/ui/FocusButton';
 import { backgroundOptions } from '../utils/stageCaptureAndBgLock';
 import { InspectorPanel } from '../components/ui/InspectorPanel';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -606,6 +607,7 @@ export const VideoStudioWorkspace: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
+                <FocusButton />
                 {settings.backgroundMode === 'transparent' && previewKey && alphaKey === previewKey && (
                   <div
                     role="group"

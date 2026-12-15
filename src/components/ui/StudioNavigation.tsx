@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState, useMemo } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Aperture, AudioLines, Box, Expand, FolderOpen, Image, Minimize, PenTool, Search, Star, X } from 'lucide-react';
+import { Aperture, AudioLines, Box, FolderOpen, Image, PenTool, Search, Star, X } from 'lucide-react';
 import { useWorkspaceStore } from '../../video/useWorkspaceStore';
 import { useStudioStore } from '../../store/useStudioStore';
 import { useImageStudioStore } from '../../image/useImageStudioStore';
@@ -20,13 +20,14 @@ const loadFavorites = ():string[] => {
   } catch { return []; }
 };
 
-function Library() {
-  const studio = useWorkspaceStore(s => s.activeWorkspace);
-  function manage() {
+function openGallery(studio: Domain) {
     if (studio === 'svg') useStudioStore.getState().setGalleryOpen(true);
     else if (studio === 'image') useImageStudioStore.getState().setCatalogOpen(true);
     else useVideoStudioStore.getState().setCatalogOpen(true);
   }
+
+function Library() {
+  const studio = useWorkspaceStore(s => s.activeWorkspace);
   const svg = useStudioStore(s=>s.galleryProjects);
   const images = useImageStudioStore(s=>s.catalogEntries);
   const videos = useVideoStudioStore(s=>s.catalogEntries);
@@ -69,7 +70,7 @@ function Library() {
     <div className="vm-scopes">{(['recent','favorites','svg','image','video'] as const).map(v=>
       <button key={v} aria-pressed={scope===v} onClick={()=>setScope(v)}>{v==='svg'?'SVG':v}</button>)}</div>
     {error&&<p role="alert" className="text-amber-300">{error}</p>}
-    <Dialog.Close className="vm-action" onClick={manage}>
+    <Dialog.Close className="vm-action" onClick={() => openGallery(studio)}>
       Manage {studio === 'svg' ? 'vector' : studio} projects
     </Dialog.Close>
     <div className="vm-projects">
@@ -132,25 +133,19 @@ function Connections(){
 
 export function StudioNavigation(){
   const [panel,setPanel]=useState<'projects'|'connections'|null>(null);
-  const [focus,setFocus]=useState(false);
+  const studio = useWorkspaceStore(s => s.activeWorkspace);
   useEffect(()=>{
     const close=()=>setPanel(null);
-    const key=(e:KeyboardEvent)=>{
-      if(e.key==='Escape'&&!document.querySelector('[role="dialog"]'))setFocus(false);
-    };
-    document.addEventListener('keydown',key);
     document.addEventListener('vm-library-close',close);
-    return ()=>{document.removeEventListener('keydown',key);document.removeEventListener('vm-library-close',close)};
+    return ()=>{document.removeEventListener('vm-library-close',close)};
   },[]);
-  useEffect(()=>{
-    document.body.classList.toggle('vm-focus',focus);
-    return ()=>document.body.classList.remove('vm-focus');
-  },[focus]);
   return <>
     <span className="vm-wordmark">VectorMotion</span>
-    <button className="vm-control" title="Project library" aria-label="Project library" onClick={()=>setPanel('projects')}><FolderOpen size={16}/><span>Projects</span></button>
+    <button className="vm-control" title="Current studio projects. Shift-click for all studios" aria-label="Project library" onClick={event=>{
+      if (event.shiftKey) setPanel('projects');
+      else openGallery(studio);
+    }}><FolderOpen size={16}/><span>Projects</span></button>
     <button className="vm-control" aria-label="AI connections" title="AI connections" onClick={()=>setPanel('connections')}><Aperture size={16}/><span>AI</span></button>
-    <button className="vm-control vm-focus-btn" aria-label={focus?'Exit focus':'Focus canvas'} title={focus?'Exit focus (Esc)':'Focus canvas'} onClick={()=>setFocus(!focus)}>{focus?<Minimize size={16}/>:<Expand size={16}/>}</button>
     <Dialog.Root open={panel!==null} onOpenChange={open=>{if(!open)setPanel(null)}}>
       <Dialog.Portal><Dialog.Overlay className="fixed inset-0 bg-black/50 z-[145]"/>
         <Dialog.Content className="vm-panel">

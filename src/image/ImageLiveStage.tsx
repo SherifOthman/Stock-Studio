@@ -1,3 +1,4 @@
+import { FocusButton } from '../components/ui/FocusButton';
 import { previewHasAlpha } from '../utils/stageCaptureAndBgLock';
 import { SceneStarter } from '../components/ui/SceneStarter';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -870,6 +871,7 @@ export const ImageLiveStage: React.FC<{
 
         {/* Right: Fit / 100% / Zoom Controls */}
         <div className="flex items-center gap-1 shrink-0">
+          <FocusButton />
           <button
             type="button"
             disabled={!scene}

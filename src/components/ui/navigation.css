@@ -31,9 +31,9 @@
 .studio-header button:has(> .lucide-download) {height:32px; padding-inline:16px;background:#63caff;color:#051826;font-weight:700;border-radius:7px}
 .studio-header button:has(> .lucide-download):hover {background:#a4e2ff}
 .vm-focus #root aside,.vm-focus [role=tablist][aria-label^="Open "] {display:none!important}
-.vm-focus .studio-header {display:flex!important;position:fixed;right:12px;top:6px;background:none;padding:0;height:34px;border:0}
-.vm-focus .studio-header > :not(:first-child),.vm-focus .studio-header > div:first-child > :not(.vm-focus-btn) {display:none!important}
-.vm-focus-btn {background:#19283b}
+.vm-focus .studio-header { display:none!important }
+.vm-control.vm-focus-btn { background:#19283b; width:28px; height:26px; padding:0; flex-shrink:0 }
+.vm-focus-btn[aria-pressed=true] { box-shadow:inset 0 0 0 1px #5099d5 }
 @media(max-width:1450px){.vm-wordmark{display:none}.vm-control span{display:none}.studio-header{padding-inline:9px}}
 @media(max-width:1024px){.studio-header{height:auto;padding-block:6px;grid-template-columns:minmax(0,1fr) auto}.studio-switcher{grid-area:1 / 1 / 2 / -1}}
 @media(max-width:900px){.studio-header{display:flex;flex-wrap:wrap;justify-content:space-between}.studio-switcher{order:-1;width:100%;display:flex;justify-content:center}.studio-header>div:last-child{flex-wrap:wrap;max-width:100%}.studio-header>div:first-child{flex-wrap:wrap}}
