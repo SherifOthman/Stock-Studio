@@ -4,6 +4,7 @@ const DB_NAME = 'VectorMotionStudioDB';
 const DB_VERSION = 1;
 const STORE_PROJECTS = 'projects';
 const STORE_ASSETS = 'assets';
+const blankKey = (id: string) => 'vm_blank_tab_v1:' + id;
 const OPEN_TABS_KEY = 'vm_studio_open_tab_ids_v1';
 const ACTIVE_TAB_KEY = 'vm_studio_active_tab_id_v1';
 
@@ -191,6 +192,7 @@ class ProjectGalleryStorage {
     this.memCache.set(normalized.id, normalized);
     try {
       await this.runTx('readwrite', (s) => s.put(normalized));
+      this.forgetBlankTab(normalized.id);
     } catch {
       // Keep in-memory copy when IndexedDB quota or private mode denies writes
     }
@@ -238,6 +240,28 @@ class ProjectGalleryStorage {
     this.markBackupDirty();
   }
 
+  rememberBlankTab(doc: StudioDocument): void {
+    try {
+      window.sessionStorage.setItem(blankKey(doc.id), JSON.stringify(doc));
+    } catch { /* Session storage may be unavailable. */ }
+  }
+
+  restoreBlankTab(id: string): StudioDocument | null {
+    try {
+      const doc = JSON.parse(window.sessionStorage.getItem(blankKey(id)) ?? 'null');
+      return doc?.id === id && typeof doc.svgString === 'string' && typeof doc.name === 'string'
+        ? doc : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private forgetBlankTab(id: string): void {
+    try {
+      window.sessionStorage.removeItem(blankKey(id));
+    } catch { /* Storage is optional. */ }
+  }
+
   loadOpenTabSession(): { tabIds: string[] | null; activeTabId: string | null } {
     if (typeof window === 'undefined') return { tabIds: null, activeTabId: null };
     try {
@@ -258,6 +282,10 @@ class ProjectGalleryStorage {
   saveOpenTabSession(tabIds: string[], activeTabId: string): void {
     if (typeof window === 'undefined') return;
     try {
+      const open = new Set(tabIds);
+      for (const id of this.loadOpenTabSession().tabIds ?? []) {
+        if (!open.has(id)) this.forgetBlankTab(id);
+      }
       window.localStorage.setItem(OPEN_TABS_KEY, JSON.stringify(tabIds));
       window.localStorage.setItem(ACTIVE_TAB_KEY, activeTabId);
     } catch {

@@ -1681,9 +1681,13 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
   commandLog: [],
 
   initialize: async () => {
-    defaultBridgeAdapter.setCommandHandler((rawCmd) =>
-      get().dispatchCommand(rawCmd, 'bridge')
-    );
+    // Restore replaces the tab array. Hold incoming commands until that write completes.
+    let finishRestore!: () => void;
+    const restoredTabs = new Promise<void>((resolve) => { finishRestore = resolve; });
+    defaultBridgeAdapter.setCommandHandler(async (rawCmd) => {
+      await restoredTabs;
+      return get().dispatchCommand(rawCmd, 'bridge');
+    });
     defaultBridgeAdapter.subscribe((status, detail) => {
       set({
         bridgeStatus: status,
@@ -1764,9 +1768,14 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
         }
       }
 
-      if (projects.length > 0) {
-        const projectMap = new Map(projects.map((p) => [p.id, p]));
-        const session = projectGallery.loadOpenTabSession();
+      const projectMap = new Map(projects.map((p) => [p.id, p]));
+      const session = projectGallery.loadOpenTabSession();
+      for (const id of session.tabIds ?? []) {
+        if (projectMap.has(id)) continue;
+        const blank = projectGallery.restoreBlankTab(id);
+        if (blank) projectMap.set(id, blank);
+      }
+      if (projectMap.size > 0) {
 
         let restoredDocs: StudioDocument[] = [];
         if (session.tabIds !== null) {
@@ -1834,6 +1843,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       }
     } catch {
       set({ libraryLoaded: true });
+    } finally {
+      finishRestore();
     }
   },
 
@@ -2747,7 +2758,8 @@ export const useStudioStore = create<StudioStoreState>((set, get) => ({
       status: 'none',
     };
 
-    // NOTE: Brand-new blank tabs are intentionally NOT persisted to Gallery until artwork is drawn.
+    // Keep blank tabs across reloads without publishing them to the gallery.
+    projectGallery.rememberBlankTab(newDoc);
     const nextTabs = [...syncedTabs, newTab];
 
     if (!activateInUi) {
