@@ -1,3 +1,4 @@
+import { eligibleForBatch, invalidateReview, settingsChanged } from '../utils/mediaReview';
 import { create } from 'zustand';
 import { triggerBlobDownload } from '../adapters/renderAdapter';
 import { isStudioAlertsEnabled, notifyStudioEvent } from '../utils/studioNotifications';
@@ -678,10 +679,13 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
 
   updateSettings: (patch) => {
     const next = normalizeClientSettings(get().settings, patch);
+    if (!settingsChanged(get().settings, next)) return;
     const totalFrames = Math.max(1, Math.round(next.durationSec * next.fps));
     const tabId = get().activeTabId;
     set((state) => ({
       settings: next,
+      audit: { ...DEFAULT_AUDIT },
+      tabs: state.tabs.map(t => t.tabId === tabId ? invalidateReview(t) : t),
       scenesByTabId: {
         ...state.scenesByTabId,
         [tabId]: { scene: state.scene, settings: next },
@@ -1005,7 +1009,7 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
 
   enqueueReadyTabs: async (onlyReady = true) => {
     if (onlyReady) {
-      const readyCount = get().tabs.filter((t) => t.status === 'ready' && t.hasScene).length;
+      const readyCount = get().tabs.filter(eligibleForBatch).length;
       if (readyCount === 0) {
         get().showToast('No tabs marked READY for export');
         return;

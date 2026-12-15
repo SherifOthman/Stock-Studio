@@ -297,7 +297,7 @@ export default function App() {
       <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#0B0D12] text-[#E6ECF8]">
         <StudioHeader />
 
-        <div className="flex-1 min-h-0 flex overflow-hidden">
+        <div className="relative flex-1 min-h-0 flex overflow-hidden">
           <div className="flex-1 min-w-0 flex flex-col overflow-hidden relative">
             <DocumentTabsBar />
             <CanvasStage />

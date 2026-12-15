@@ -1,3 +1,5 @@
+import { eligibleForBatch } from '../utils/mediaReview';
+import { ExportCheck } from '../components/ui/StudioUtilities';
 import React, { useEffect } from 'react';
 import {
   ArrowLeft,
@@ -46,6 +48,8 @@ export const VideoExportDialog: React.FC = () => {
   const tabs = useVideoStudioStore((s) => s.tabs);
   const activeTabId = useVideoStudioStore((s) => s.activeTabId);
   const scenesByTabId = useVideoStudioStore((s) => s.scenesByTabId);
+  const auditStatus = useVideoStudioStore(s=>s.audit.status);
+  const connected = useVideoStudioStore(s=>s.bridgeStatus === 'connected');
   const settings = useVideoStudioStore((s) => s.settings);
   const thumbnailsById = useVideoStudioStore((s) => s.thumbnailsById);
   const outputDirs = useVideoStudioStore((s) => s.outputDirs);
@@ -83,7 +87,7 @@ export const VideoExportDialog: React.FC = () => {
     (activeJobs.length > 0 || finishedJobs.length > 0) && exportDialogMode === 'monitor';
 
   const exportableTabsCount = tabs.filter(
-    (t) => t.hasScene && (t.status === 'ready' || t.status === 'in_progress')
+    eligibleForBatch
   ).length;
 
   useEffect(() => {
@@ -460,6 +464,7 @@ export const VideoExportDialog: React.FC = () => {
 
               {/* Save Destination + Keep Awake */}
               <div className="p-2.5 rounded-lg bg-[#0B0E14] border border-[#1E2638] space-y-2">
+                <ExportCheck width={dims.width} height={dims.height} frames={Math.round(settings.durationSec*settings.fps)} status={auditStatus} connected={connected} />
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-[10px] text-[#8B97B4]">Save Folder</div>
@@ -519,7 +524,7 @@ export const VideoExportDialog: React.FC = () => {
                   disabled={exportSubmitting}
                   onClick={() => {
                     setExportDialogMode('monitor');
-                    void enqueueReadyTabs(false);
+                    void enqueueReadyTabs(true);
                   }}
                 >
                   {exportSubmitting ? (
@@ -527,7 +532,7 @@ export const VideoExportDialog: React.FC = () => {
                   ) : (
                     <Layers className="w-3.5 h-3.5 text-[#34D399]" />
                   )}
-                  <span>Export All ({exportableTabsCount})</span>
+                  <span>Export approved ({exportableTabsCount})</span>
                 </Button>
               ) : (
                 <div />
@@ -536,7 +541,7 @@ export const VideoExportDialog: React.FC = () => {
               <Button
                 variant="default"
                 size="sm"
-                disabled={!scene || exportSubmitting}
+                disabled={!scene || !connected || exportSubmitting}
                 onClick={() => {
                   setExportDialogMode('monitor');
                   void startRender('final');

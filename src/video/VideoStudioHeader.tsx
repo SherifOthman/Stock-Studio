@@ -1,3 +1,6 @@
+import { eligibleForBatch } from '../utils/mediaReview';
+import { StudioUtilities } from '../components/ui/StudioUtilities';
+import { StudioNavigation } from '../components/ui/StudioNavigation';
 import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -103,7 +106,7 @@ export const VideoStudioHeader: React.FC = () => {
 
   const isWsConnected = bridgeHealth.wsConnected || bridgeStatus === 'connected';
   const isTunnelActive = isWsConnected && bridgeHealth.tunnelActive;
-  const readyTabsCount = tabs.filter((t) => t.status === 'ready' && t.hasScene).length;
+  const readyTabsCount = tabs.filter(eligibleForBatch).length;
   const hasMcpActivity = Boolean(activeMcpTool);
 
   const bridgeState: 'live' | 'local-only' | 'connecting' | 'offline' =
@@ -156,6 +159,7 @@ export const VideoStudioHeader: React.FC = () => {
             </svg>
           </div>
         </StudioTooltip>
+        <StudioNavigation />
 
         <StudioTooltip content="Browse Saved Projects & Exported Video Catalog" side="bottom">
           <Button
@@ -286,6 +290,7 @@ export const VideoStudioHeader: React.FC = () => {
         />
 
         <div className="flex items-center gap-0.5 shrink-0 bg-[#0B0E15] border border-[#1E2536] rounded-md p-0.5">
+          <StudioUtilities>
           <StudioTooltip content="Open Unified Review Folder (Max 10 inspection shots)" side="bottom">
             <Button
               variant="ghost"
@@ -353,6 +358,7 @@ export const VideoStudioHeader: React.FC = () => {
             </Button>
           </StudioTooltip>
 
+          </StudioUtilities>
           <StudioTooltip
             content={showRightPanel ? 'Hide Inspector' : 'Show Inspector'}
             side="bottom"

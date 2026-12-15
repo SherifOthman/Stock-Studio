@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./components/ui/navigation.css";
 
 @layer components {
   .studio-header {

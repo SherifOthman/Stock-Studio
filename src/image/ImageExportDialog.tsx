@@ -1,3 +1,5 @@
+import { eligibleForBatch } from '../utils/mediaReview';
+import { ExportCheck } from '../components/ui/StudioUtilities';
 import React, { useEffect } from 'react';
 import {
   ArrowLeft,
@@ -33,6 +35,8 @@ export const ImageExportDialog: React.FC = () => {
   const setExportDialogMode = useImageStudioStore((s) => s.setExportDialogMode);
   const scene = useImageStudioStore((s) => s.scene);
   const tabs = useImageStudioStore((s) => s.tabs);
+  const auditStatus = useImageStudioStore(s=>s.audit.status);
+  const connected = useImageStudioStore(s=>s.bridgeStatus === 'connected');
   const settings = useImageStudioStore((s) => s.settings);
   const thumbnailsById = useImageStudioStore((s) => s.thumbnailsById);
   const outputDirs = useImageStudioStore((s) => s.outputDirs);
@@ -61,7 +65,7 @@ export const ImageExportDialog: React.FC = () => {
   const isMonitorMode =
     (activeJobs.length > 0 || finishedJobs.length > 0) && exportDialogMode === 'monitor';
   const exportableTabsCount = tabs.filter(
-    (t) => t.hasScene && (t.status === 'ready' || t.status === 'in_progress')
+    eligibleForBatch
   ).length;
 
   useEffect(() => {
@@ -95,7 +99,7 @@ export const ImageExportDialog: React.FC = () => {
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-md bg-[#11151E] border border-[#252E44] rounded-xl shadow-[0_24px_80px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden"
+        className="w-full max-w-lg max-h-[92vh] bg-[#11151E] border border-[#252E44] rounded-xl shadow-[0_24px_80px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-4 py-3 border-b border-[#1E2638] flex items-center justify-between gap-2">
@@ -291,6 +295,7 @@ export const ImageExportDialog: React.FC = () => {
                 </div>
               </div>
 
+                <ExportCheck width={settings.width} height={settings.height} status={auditStatus} connected={connected} />
               <div className="rounded-lg border border-[#1D2538] bg-[#0B0E15] p-2.5 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-[10px] uppercase tracking-wide text-[#64748B]">Save Folder</div>
@@ -328,14 +333,14 @@ export const ImageExportDialog: React.FC = () => {
                     className="h-9 gap-1.5 text-[11.5px]"
                   >
                     <Layers className="w-3.5 h-3.5 text-[#34D399]" />
-                    Export All ({exportableTabsCount})
+                    Export approved ({exportableTabsCount})
                   </Button>
                 ) : (
                   <div />
                 )}
 
                 <Button
-                  disabled={!scene || exportSubmitting}
+                  disabled={!scene || !connected || exportSubmitting}
                   onClick={() => void startRender('final')}
                   className="h-9 px-4 gap-1.5 text-[12px] font-semibold bg-[#0891B2] hover:bg-[#06B6D4] text-white"
                 >

@@ -1,3 +1,5 @@
+import { StudioUtilities } from '../../components/ui/StudioUtilities';
+import { StudioNavigation } from '../../components/ui/StudioNavigation';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -252,6 +254,7 @@ export const StudioHeader: React.FC = () => {
             </svg>
           </div>
         </StudioTooltip>
+        <StudioNavigation />
 
         <StudioTooltip content="Open Auto-Saved SVG Project Catalog" side="bottom">
           <Button
@@ -466,6 +469,7 @@ export const StudioHeader: React.FC = () => {
         <CrossStudioProgressPill currentStudio="svg" />
 
         <div className="flex items-center gap-0.5 shrink-0 bg-[#0B0E15] border border-[#1E2536] rounded-md p-0.5">
+          <StudioUtilities>
           <StudioTooltip content="Open Unified Review Folder (Max 10 inspection shots)" side="bottom">
             <Button
               variant="ghost"
@@ -537,6 +541,7 @@ export const StudioHeader: React.FC = () => {
             </Button>
           </StudioTooltip>
 
+          </StudioUtilities>
           <StudioTooltip
             content={showRightDock ? 'Hide Inspector' : 'Show Inspector'}
             shortcut="Tab"

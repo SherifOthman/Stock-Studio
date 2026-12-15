@@ -1,3 +1,4 @@
+import { eligibleForBatch, invalidateReview, settingsChanged } from '../utils/mediaReview';
 import { create } from 'zustand';
 import { triggerBlobDownload } from '../adapters/renderAdapter';
 import {
@@ -445,14 +446,15 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
   updateSettings: (patch) => {
     const { activeTabId, settings, bridgeStatus } = get();
     const next = sanitizeLocalSettings(patch, settings);
+    if (!settingsChanged(settings, next)) return;
     set((s) => {
       const nextTabs = s.tabs.map((t) =>
         t.tabId === activeTabId
-          ? { ...t, width: next.width, height: next.height, backgroundMode: next.backgroundMode, format: next.format }
+          ? { ...invalidateReview(t), width: next.width, height: next.height, backgroundMode: next.backgroundMode, format: next.format }
           : t
       );
       const nextMap = { ...s.scenesByTabId, [activeTabId]: { scene: s.scene, settings: next } };
-      return { settings: next, tabs: nextTabs, scenesByTabId: nextMap };
+      return { settings: next, audit: { ...DEFAULT_AUDIT }, tabs: nextTabs, scenesByTabId: nextMap };
     });
     if (bridgeStatus === 'connected') {
       void defaultImageBridgeAdapter.updateSettings(next, activeTabId).catch(() => {});
@@ -628,7 +630,7 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
   },
 
   enqueueReadyTabs: async () => {
-    const readyCount = get().tabs.filter((t) => t.status === 'ready' && t.hasScene).length;
+    const readyCount = get().tabs.filter(eligibleForBatch).length;
     if (readyCount === 0) {
       get().showToast('No tabs marked READY to export.');
       return;

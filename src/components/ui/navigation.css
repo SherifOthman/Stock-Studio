@@ -1,0 +1,54 @@
+﻿.studio-header {
+  height: 56px; padding: 0 16px; background: #101620;
+  border-bottom: 1px solid #273243; grid-template-columns:auto 1fr auto;
+}
+.vm-wordmark {font-size:15px; font-weight:700; letter-spacing:-.55px; color:#f1f5ff; margin-right:10px}
+.vm-control,.vm-action,.vm-scopes button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  padding:0 9px; height:32px; border-radius:7px; font-size:12px;
+  font-weight:600; color:#c4d3e8; cursor:pointer;
+}
+.vm-control:hover,.vm-scopes button:hover,.vm-row:hover {background:#1b2739;color:white}
+.vm-control:focus-visible,.vm-panel button:focus-visible {outline:2px solid #7dd3fc}
+.vm-control svg {color:#84caff}
+.vm-panel {position:fixed; z-index:150; inset:0 auto 0 0; display:flex; flex-direction:column;
+  width:min(410px,100vw); background:#101722; color:#eaf1fc; border-right:1px solid #33445d;
+  box-shadow:12px 0 50px #0006; padding:22px; gap:16px;}
+.vm-search {display:flex; align-items:center; gap:10px; padding:11px 14px; border:1px solid #334155;
+  background:#090e16; border-radius:9px; color:#96b4d7}
+.vm-search:focus-within {border-color:#38bdf8}
+.vm-search input {outline:none; font-size:14px; width:100%; color:white}
+.vm-scopes {display:flex; flex-wrap:wrap; gap:2px}
+.vm-scopes button {text-transform:capitalize}
+.vm-scopes button[aria-pressed=true],.vm-action {background:#193b56;color:#9bdeff}
+.vm-projects {overflow:auto; flex:1; min-height:0}
+.vm-row {display:flex; gap:12px; padding:12px 8px; align-items:center; border-bottom:1px solid #273041; font-size:13px}
+.vm-row small {color:#9aaec8; font-size:11px}
+.vm-thumb {display:grid; place-items:center; flex-shrink:0; width:60px; height:44px; background:#202d41; border-radius:6px; color:#96caff;overflow:hidden}
+.vm-thumb img {width:100%; height:100%;object-fit:contain}
+.studio-switcher [role=tab] {height:32px;font-size:12px}
+.studio-switcher [aria-selected=true] {background:#253b56;box-shadow:inset 0 0 0 1px #426589;color:#e0f2fe}
+.studio-header button:has(> .lucide-download) {height:32px; padding-inline:16px;background:#63caff;color:#051826;font-weight:700;border-radius:7px}
+.studio-header button:has(> .lucide-download):hover {background:#a4e2ff}
+.vm-focus #root aside,.vm-focus [role=tablist][aria-label^="Open "] {display:none!important}
+.vm-focus .studio-header {display:flex!important;position:fixed;right:12px;top:6px;background:none;padding:0;height:34px;border:0}
+.vm-focus .studio-header > :not(:first-child),.vm-focus .studio-header > div:first-child > :not(.vm-focus-btn) {display:none!important}
+.vm-focus-btn {background:#19283b}
+@media(max-width:1450px){.vm-wordmark{display:none}.vm-control span{display:none}.studio-header{padding-inline:9px}}
+@media(max-width:1250px){.studio-header{height:auto;padding-block:6px;grid-template-columns:minmax(0,1fr) auto}.studio-switcher{grid-area:1 / 1 / 2 / -1}}
+@media(max-width:900px){.studio-header{display:flex;flex-wrap:wrap;justify-content:space-between}.studio-switcher{order:-1;width:100%;display:flex;justify-content:center}.studio-header>div:last-child{flex-wrap:wrap;max-width:100%}.studio-header>div:first-child{flex-wrap:wrap}}
+@media(max-width:767px){#root aside{position:absolute;right:0;top:0;bottom:0;z-index:20;box-shadow:-16px 0 40px #0005}.studio-header{z-index:32}}
+
+
+.vm-utilities { position:fixed; inset:70px 14px auto auto; margin:0; padding:6px; width:226px;
+  color:#e4ecfa; background:#131e2e; border:1px solid #33445e; border-radius:12px;
+  box-shadow:0 18px 50px #0007; }
+.vm-utilities:popover-open {display:grid;gap:2px}
+.vm-utilities button[aria-label] {width:100%; height:36px; padding:0 10px; justify-content:flex-start;gap:12px}
+.vm-utilities button[aria-label]::after {content:attr(aria-label); color:#d0daed; font-size:12px}
+@media(max-width:1250px){.vm-utilities{top:94px}}
+@media(min-width:980px){.vm-control span{display:inline}}
+@media(min-width:768px) and (max-width:980px){#root aside{position:static;width:245px}}
+
+.studio-header .vm-utilities button {cursor:pointer}
+.vm-panel button {cursor:pointer}

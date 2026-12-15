@@ -138,28 +138,29 @@ export const ImageTabsBar: React.FC = () => {
             {isReady && (
               <button
                 type="button"
-                title="Ready for Export (click to mark In Progress)"
+                title="Click to return to draft"
                 onClick={(e) => {
                   e.stopPropagation();
                   void setTabStatus(tab.tabId, 'in_progress');
                 }}
                 className="px-1.5 py-0.5 rounded bg-[#0D2B20] border border-[#10B981]/50 text-[#34D399] hover:bg-[#123D2D] text-[9px] font-mono font-semibold uppercase tracking-wide leading-none cursor-pointer shrink-0"
               >
-                READY
+                {tab.auditStatus === 'pass' ? 'Checked' : tab.auditStatus === 'fail' ? 'Failed' : 'Needs review'}
               </button>
             )}
 
             {!isReady && tab.hasScene && !isBusy && (
               <button
                 type="button"
-                title="Mark Ready for Export"
+                title={tab.auditStatus === 'pass' ? 'Approve after visual review' : 'Run and pass the audit first'}
+                disabled={tab.auditStatus !== 'pass'}
                 onClick={(e) => {
                   e.stopPropagation();
                   void setTabStatus(tab.tabId, 'ready');
                 }}
                 className="opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded bg-[#141D2D] border border-[#24324A] text-[#94A3B8] hover:text-[#34D399] hover:border-[#10B981]/50 text-[9px] font-mono uppercase leading-none cursor-pointer transition-opacity shrink-0"
               >
-                Ready
+                {tab.auditStatus === 'pass' ? 'Approve' : 'Draft'}
               </button>
             )}
 
