@@ -400,6 +400,15 @@ export async function startImageHttpServer(options?: {
         return;
       }
 
+      if (req.method === 'POST' && pathname === '/render/retry') {
+        if (!isLocalhostRequest(req)) { sendJson(res, 403, { error: 'Local requests only' }); return; }
+        if (req.headers.origin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        const {jobId} = JSON.parse(await readRawBody(req, 4096));
+        const ok = typeof jobId === 'string' && renderPipeline.retryExport(jobId);
+        sendJson(res, ok ? 200 : 409, {ok});
+        return;
+      }
+
       if (req.method === 'POST' && pathname === '/render/start') {
         if (!isLocalhostRequest(req)) { sendJson(res, 403, { error: 'Forbidden' }); return; }
         const raw = await readRawBody(req, 64 * 1024);
@@ -810,6 +819,8 @@ export async function startImageHttpServer(options?: {
   await new Promise<void>((resolve) => {
     httpServer.listen(cfg.IMAGE_MCP_HTTP_PORT, host, () => resolve());
   });
+
+  if (!options?.sessionStore) renderPipeline.enableRecovery();
 
   const closeServer = async () => {
     clearInterval(cleanupTimer);

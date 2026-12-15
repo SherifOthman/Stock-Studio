@@ -635,6 +635,15 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
         return;
       }
 
+      if (req.method === 'POST' && pathname === '/render/retry') {
+        if (!isLocalhostRequest(req)) { sendJson(res, 403, { error: 'Local requests only' }); return; }
+        if (req.headers.origin) res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
+        const {jobId} = JSON.parse(await readRawBody(req, 4096));
+        const ok = typeof jobId === 'string' && renderPipeline.retryExport(jobId);
+        sendJson(res, ok ? 200 : 409, {ok});
+        return;
+      }
+
       if (req.method === 'POST' && pathname === '/render/start') {
         if (!isLocalhostRequest(req)) {
           sendJson(res, 403, { error: 'Forbidden: render triggers are localhost-only.' });
@@ -1632,7 +1641,10 @@ export async function startVideoHttpServer(): Promise<void> {
     });
   });
 
+  renderPipeline.enableRecovery();
+
   const shutdown = async () => {
+    renderPipeline.preserveForShutdown();
     renderPipeline.getWakeLock().forceReleaseAll();
     await renderPipeline.cancelActiveRender().catch(() => {});
     stopCleanup();

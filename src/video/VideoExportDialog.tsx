@@ -1,3 +1,4 @@
+import { useRenderService } from '../components/ui/useRenderService';
 import { X } from 'lucide-react';
 import { ExportCenter, BatchSelection } from '../components/ui/ExportCenter';
 import { ExportResult } from '../components/ui/ExportResult';
@@ -50,6 +51,7 @@ export const VideoExportDialog: React.FC = () => {
   const auditStatus = useVideoStudioStore(s=>s.audit.status);
   const connected = useVideoStudioStore(s=>s.bridgeStatus === 'connected');
   const settings = useVideoStudioStore((s) => s.settings);
+  const canExport = useRenderService('video', open, connected, activeTabId, scene?.code, settings);
   const thumbnailsById = useVideoStudioStore((s) => s.thumbnailsById);
   const outputDirs = useVideoStudioStore((s) => s.outputDirs);
   const customExportsDir = useVideoStudioStore((s) => s.customExportsDir);
@@ -257,7 +259,7 @@ export const VideoExportDialog: React.FC = () => {
                   </div>
                   <div className="space-y-1 max-h-28 overflow-y-auto studio-scroll">
                     {finishedJobs.map((item) => (
-                      <ExportResult key={item.jobId} job={item} title={formatReadableTitle(item.title)} />
+                      <ExportResult studio="video" key={item.jobId} job={item} title={formatReadableTitle(item.title)} />
                     ))}
                   </div>
                 </div>
@@ -358,7 +360,7 @@ export const VideoExportDialog: React.FC = () => {
 
               {/* Save Destination + Keep Awake */}
               <div className="p-2.5 rounded-lg bg-[#0B0E14] border border-[#1E2638] space-y-2">
-                <ExportCheck width={dims.width} height={dims.height} frames={Math.round(settings.durationSec*settings.fps)} status={auditStatus} connected={connected} />
+                <ExportCheck width={dims.width} height={dims.height} frames={Math.round(settings.durationSec*settings.fps)} status={auditStatus} connected={canExport} />
                 {activeTab?.hasScene && <BatchSelection selected={activeTab.status === 'ready'}
                   disabled={!connected || exportSubmitting || (activeTab.status !== 'ready' && activeTab.auditStatus !== 'pass') || ['queued','rendering'].includes(activeTab.status)}
                   change={checked => void setTabStatus(activeTabId, checked ? 'ready' : 'in_progress')} />}
@@ -437,7 +439,7 @@ export const VideoExportDialog: React.FC = () => {
               <Button
                 variant="default"
                 size="sm"
-                disabled={!scene || !connected || exportSubmitting}
+                disabled={!scene || !canExport || exportSubmitting}
                 onClick={() => {
                   void startRender('final');
                 }}

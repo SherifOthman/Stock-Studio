@@ -1,13 +1,16 @@
+import { retryExport } from './useRenderService';
 import { useState } from 'react';
 import { CheckCircle2, CircleAlert, CircleSlash, Copy } from 'lucide-react';
 
 interface Result {
+  jobId: string;
   status: string;
   error?: string;
   outputPath?: string | null;
 }
 
-export function ExportResult({ job, title }: { job: Result; title: string }) {
+export function ExportResult({ job, title, studio }: { job: Result; title: string; studio: 'image' | 'video' }) {
+  const [retry, setRetry] = useState('Retry');
   const [copyLabel, setCopyLabel] = useState('');
   const complete = job.status === 'complete';
   const failed = job.status === 'error';
@@ -20,6 +23,13 @@ export function ExportResult({ job, title }: { job: Result; title: string }) {
       <div className="flex items-center gap-2">
         <Icon size={14} className={tone + ' shrink-0'} />
         <span title={title} className="min-w-0 flex-1 truncate text-slate-200">{title}</span>
+        {failed && <button type="button" className="text-sky-300" disabled={retry === 'Starting...'}
+          title="Restart from the saved scene and settings"
+          onClick={async () => {
+            setRetry('Starting...');
+            try { await retryExport(studio, job.jobId); setRetry('Retry'); }
+            catch { setRetry('Retry failed. Try again'); }
+          }}>{retry}</button>}
         <span className={tone + ' capitalize'}>{job.status}</span>
       </div>
       {detail && (

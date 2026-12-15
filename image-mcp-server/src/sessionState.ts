@@ -481,7 +481,7 @@ export class ImageSessionStore {
     }
     let idx = this.tabs.length + 1;
     let candidateId = `tab-${idx}`;
-    while (this.tabs.some((t) => t.tabId === candidateId)) {
+    while (this.reservedForExport(candidateId) || this.tabs.some((t) => t.tabId === candidateId)) {
       idx += 1;
       candidateId = `tab-${idx}`;
     }
@@ -513,9 +513,21 @@ export class ImageSessionStore {
     return target;
   }
 
+  // A background render keeps its original tab ID until its last write.
+  private reservedForExport(id: string): boolean {
+    return this.exportQueue.some(job => job.tabId === id &&
+      (job.status === 'rendering' || job.status === 'queued'));
+  }
+
   closeTab(tabId: string): { closedTabId: string; activeTabId: string; remainingTabs: number } {
     if (this.tabs.length <= 1) {
       const only = this.tabs[0];
+      if (only.tabId !== tabId) throw new Error('Unknown image tab: ' + tabId);
+      if (this.reservedForExport(tabId)) {
+        let n = 1;
+        while (this.reservedForExport('tab-' + n)) n++;
+        only.tabId = 'tab-' + n;
+      }
       only.title = 'Untitled Image 1';
       only.status = 'in_progress';
       only.scene = null;

@@ -28,6 +28,9 @@ export function ExportCenter({kind, mode, setMode, close, pending, history, chil
             <ListOrdered size={15}/> Queue {pending ? '('+pending+')' : '& history'}
           </button>
         </div>
+        {mode==='monitor' && pending > 0 && <p className="px-5 py-2 text-xs text-slate-400">
+          You can close this window or the project tab. Keep the local render service running.
+        </p>}
         {mode==='monitor' && !pending && !history
           ? <p className="text-center text-sm text-slate-400 py-12">No exports yet. Choose settings to start.</p>
           : children}

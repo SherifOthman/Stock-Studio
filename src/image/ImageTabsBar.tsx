@@ -21,7 +21,6 @@ export const ImageTabsBar: React.FC = () => {
   const createTab = useImageStudioStore((s) => s.createTab);
   const switchTab = useImageStudioStore((s) => s.switchTab);
   const closeTab = useImageStudioStore((s) => s.closeTab);
-  const cancelRender = useImageStudioStore((s) => s.cancelRender);
 
   // Auto-sort: rendering/queued -> ready -> in_progress (stable order within each group)
   const orderedTabs = useMemo(() => {
@@ -132,21 +131,6 @@ export const ImageTabsBar: React.FC = () => {
               </span>
             )}
 
-            {isBusy && activeJob && (
-              <button
-                type="button"
-                aria-label={`Cancel export ${tab.title}`}
-                title="Cancel export"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void cancelRender(activeJob.jobId);
-                }}
-                className="w-4 h-4 rounded flex items-center justify-center text-[#FBBF24] hover:text-white hover:bg-[#92400E]/60 cursor-pointer shrink-0"
-              >
-                <X className="w-2.5 h-2.5" />
-              </button>
-            )}
-
             {tab.finalOutputPath && !isBusy && !isReady && (
               <span
                 title="Already exported"
@@ -156,11 +140,11 @@ export const ImageTabsBar: React.FC = () => {
               </span>
             )}
 
-            {tabs.length > 1 && !isBusy && (
+            {(tabs.length > 1 || tab.hasScene || isBusy) && (
               <button
                 type="button"
-                aria-label={`Close ${tab.title}`}
-                title="Close tab"
+                aria-label={isBusy ? 'Close tab and keep exporting ' + tab.title : 'Close ' + tab.title}
+                title={isBusy ? 'Close tab and keep exporting in the background' : 'Close tab'}
                 onClick={(e) => {
                   e.stopPropagation();
                   void closeTab(tab.tabId);

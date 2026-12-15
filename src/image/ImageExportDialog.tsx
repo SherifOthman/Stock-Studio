@@ -1,3 +1,4 @@
+import { useRenderService } from '../components/ui/useRenderService';
 import { ExportCenter, BatchSelection } from '../components/ui/ExportCenter';
 import { ExportResult } from '../components/ui/ExportResult';
 import { eligibleForBatch } from '../utils/mediaReview';
@@ -38,6 +39,7 @@ export const ImageExportDialog: React.FC<{ opaque?: boolean }> = ({ opaque }) =>
   const auditStatus = useImageStudioStore(s=>s.audit.status);
   const connected = useImageStudioStore(s=>s.bridgeStatus === 'connected');
   const settings = useImageStudioStore((s) => s.settings);
+  const canExport = useRenderService('image', open, connected, activeTabId, scene?.code, settings);
   const thumbnailsById = useImageStudioStore((s) => s.thumbnailsById);
   const outputDirs = useImageStudioStore((s) => s.outputDirs);
   const customExportsDir = useImageStudioStore((s) => s.customExportsDir);
@@ -126,7 +128,7 @@ export const ImageExportDialog: React.FC<{ opaque?: boolean }> = ({ opaque }) =>
                   </div>
                   <div className="space-y-1 max-h-32 overflow-y-auto studio-scroll">
                     {finishedJobs.map((job) => (
-                      <ExportResult key={job.jobId} job={job} title={formatReadableTitle(job.title)} />
+                      <ExportResult studio="image" key={job.jobId} job={job} title={formatReadableTitle(job.title)} />
                     ))}
                   </div>
                 </div>
@@ -210,7 +212,7 @@ export const ImageExportDialog: React.FC<{ opaque?: boolean }> = ({ opaque }) =>
               </div>
 
                 {opaque && <p className="text-xs text-amber-300">The preview appears opaque. PNG alone does not remove the background.</p>}
-                <ExportCheck width={settings.width} height={settings.height} status={auditStatus} connected={connected} />
+                <ExportCheck width={settings.width} height={settings.height} status={auditStatus} connected={canExport} />
                 {activeTab?.hasScene && <BatchSelection selected={activeTab.status === 'ready'}
                   disabled={!connected || exportSubmitting || (activeTab.status !== 'ready' && activeTab.auditStatus !== 'pass') || ['queued','rendering'].includes(activeTab.status)}
                   change={checked => void setTabStatus(activeTabId, checked ? 'ready' : 'in_progress')} />}
@@ -258,7 +260,7 @@ export const ImageExportDialog: React.FC<{ opaque?: boolean }> = ({ opaque }) =>
                 )}
 
                 <Button
-                  disabled={!scene || !connected || exportSubmitting}
+                  disabled={!scene || !canExport || exportSubmitting}
                   onClick={() => void startRender('final')}
                   className="h-9 px-4 gap-1.5 text-[12px] font-semibold bg-[#0891B2] hover:bg-[#06B6D4] text-white"
                 >

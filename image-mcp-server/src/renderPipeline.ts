@@ -1,3 +1,4 @@
+import { exportJournal } from '../../shared/exportJournal.mjs';
 import { stageExport } from '../../shared/exportFile.mjs';
 import { browserOptions, withRenderSlot, mode } from '../../shared/renderHost.mjs';
 import crypto from 'node:crypto';
@@ -351,7 +352,30 @@ export class ImageRenderPipeline {
     return `http://127.0.0.1:${this.httpPort}/artifacts/${bucket}/${encodeURIComponent(fileName)}?v=${Date.now()}`;
   }
 
+  private journal?: ReturnType<typeof exportJournal<InternalQueuedExportJob>>;
+
+  enableRecovery(): void {
+    if (this.journal) return;
+    this.journal = exportJournal<InternalQueuedExportJob>(resolveImageOutputDirs({overrideRoot:this.sessionStore.overrideOutputRoot}).rootDir, 'image');
+    const interrupted = this.journal.read();
+    if (!interrupted.length) return;
+    this.finalQueue.push(...interrupted);
+    this.syncQueueSnapshot();
+  }
+
+  retryExport(jobId: string): boolean {
+    const job = this.finalQueue.find(q => q.item.jobId === jobId && q.item.status === 'error');
+    if (!job) return false;
+    // The project may have changed or closed. Retry its immutable snapshot independently.
+    job.item = { ...job.item, jobId: 'retry_' + crypto.randomBytes(8).toString('hex'), tabId: 'retry_' + crypto.randomBytes(8).toString('hex'),
+      status: 'queued', elapsedSec: 0, error: undefined, };
+    this.syncQueueSnapshot();
+    void this.processQueueLoop();
+    return true;
+  }
+
   private syncQueueSnapshot(): void {
+    this.journal?.save(this.finalQueue);
     this.sessionStore.setExportQueue(this.finalQueue.map((q) => ({ ...q.item })));
     this.sessionStore.setWakeLockActive(this.wakeLock.isActive());
     this.bridge.broadcastStateSync();
@@ -364,8 +388,10 @@ export class ImageRenderPipeline {
         const job = this.finalQueue[targetIdx];
         if (job.item.status === 'queued') {
           job.item.status = 'cancelled';
-          this.sessionStore.setTabStatus('ready', job.item.tabId);
-          this.sessionStore.updateRenderJob({ status: 'cancelled', message: 'Removed from export queue.' }, job.item.tabId);
+          if (this.sessionStore.listTabs().some(tab => tab.tabId === job.item.tabId)) {
+            this.sessionStore.setTabStatus('ready', job.item.tabId);
+            this.sessionStore.updateRenderJob({ status: 'cancelled', message: 'Removed from export queue.' }, job.item.tabId);
+          }
           for (const resFn of job.resolveWaiters) {
             resFn({ ok: false, cancelled: true, tier: 'final', tabId: job.item.tabId, jobId: job.item.jobId, error: 'Cancelled.' });
           }
@@ -391,7 +417,9 @@ export class ImageRenderPipeline {
       for (const job of this.finalQueue) {
         if (job.item.status === 'queued') {
           job.item.status = 'cancelled';
-          this.sessionStore.setTabStatus('ready', job.item.tabId);
+          if (this.sessionStore.listTabs().some(tab => tab.tabId === job.item.tabId)) {
+            this.sessionStore.setTabStatus('ready', job.item.tabId);
+          }
           for (const resFn of job.resolveWaiters) {
             resFn({ ok: false, cancelled: true, tier: 'final', tabId: job.item.tabId, jobId: job.item.jobId, error: 'Queue cancelled.' });
           }

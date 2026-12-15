@@ -481,11 +481,11 @@ export class VideoSessionStore {
       .toLowerCase()
       .replace(/[^a-z0-9_-]+/g, '_')
       .slice(0, 32);
-    if (!nextId || this.tabs.some((t) => t.tabId === nextId)) {
+    if (!nextId || this.reservedForExport(nextId) || this.tabs.some((t) => t.tabId === nextId)) {
       do {
         this.tabCounter += 1;
         nextId = `tab_${this.tabCounter}`;
-      } while (this.tabs.some((t) => t.tabId === nextId));
+      } while (this.reservedForExport(nextId) || this.tabs.some((t) => t.tabId === nextId));
     }
 
     const tab = createBlankTab(
@@ -510,13 +510,21 @@ export class VideoSessionStore {
     return cloneTab(target);
   }
 
+  // A background render keeps its original tab ID until its last write.
+  private reservedForExport(id: string): boolean {
+    return this.exportQueue.some(job => job.tabId === id &&
+      (job.status === 'rendering' || job.status === 'queued'));
+  }
+
   closeTab(tabId: string): { closedTabId: string; activeTabId: string; remainingTabs: number } {
     const idx = this.tabs.findIndex((t) => t.tabId === tabId);
     if (idx === -1) {
       throw new Error(`Unknown video tabId "${tabId}".`);
     }
     if (this.tabs.length === 1) {
-      const replacement = createBlankTab('tab_1', 'Video 1');
+      let n = 1;
+      while (this.reservedForExport('tab_' + n)) n++;
+      const replacement = createBlankTab('tab_' + n, 'Video 1');
       this.tabs = [replacement];
       this.activeTabId = replacement.tabId;
       this.persistToDisk();
