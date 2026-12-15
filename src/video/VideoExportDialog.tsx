@@ -1,9 +1,9 @@
+import { ExportResult } from '../components/ui/ExportResult';
 import { eligibleForBatch } from '../utils/mediaReview';
 import { ExportCheck } from '../components/ui/StudioUtilities';
 import React, { useEffect } from 'react';
 import {
   ArrowLeft,
-  CheckCircle2,
   Clock,
   Download,
   Film,
@@ -317,28 +317,7 @@ export const VideoExportDialog: React.FC = () => {
                   </div>
                   <div className="space-y-1 max-h-28 overflow-y-auto studio-scroll">
                     {finishedJobs.map((item) => (
-                      <div
-                        key={item.jobId}
-                        className="px-2.5 py-1.5 rounded-md bg-[#0B0E14] border border-[#192232] flex items-center justify-between gap-2 text-[11px]"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <CheckCircle2
-                            className={`w-3 h-3 shrink-0 ${
-                              item.status === 'complete'
-                                ? 'text-[#34D399]'
-                                : item.status === 'cancelled'
-                                  ? 'text-[#64748B]'
-                                  : 'text-[#F87171]'
-                            }`}
-                          />
-                          <span className="text-[#94A3B8] truncate">
-                            {formatReadableTitle(item.title)}
-                          </span>
-                        </div>
-                        <span className="text-[10px] font-mono uppercase text-[#64748B] shrink-0">
-                          {item.status}
-                        </span>
-                      </div>
+                      <ExportResult key={item.jobId} job={item} title={formatReadableTitle(item.title)} />
                     ))}
                   </div>
                 </div>
