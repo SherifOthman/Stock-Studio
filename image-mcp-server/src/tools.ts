@@ -24,6 +24,7 @@ import {
 } from './sessionState.js';
 
 export const IMAGE_MCP_INSTRUCTIONS = [
+  'Declare supportedBackgroundModes as a literal array on the returned scene using only modes the code actually implements (studio, black, transparent). For fixed backgrounds declare lockedBackgroundMode and set matching settings. Opaque black overlays use Screen blending, not alpha. Verify real transparency before delivery.',
   'VectorMotion Image Studio MCP Server — High-Res Commercial Stock Still Graphics Engine (Isolated Port 4130).',
   '',
   '## 1. Creative Breadth & Commercial Quality Bar',

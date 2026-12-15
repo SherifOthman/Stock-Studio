@@ -704,7 +704,7 @@ export class VideoRenderPipeline {
           nextJob.item.outputPath = result.outputPath ?? null;
           nextJob.item.outputUrl = result.outputUrl ?? null;
           try {
-            this.sessionStore.closeTab(nextJob.item.tabId);
+            this.sessionStore.setTabStatus('in_progress', nextJob.item.tabId);
           } catch {
             // Tab was already closed manually
           }

@@ -568,7 +568,7 @@ export class ImageRenderPipeline {
           nextJob.item.elapsedSec = result.elapsedSec ?? nextJob.item.elapsedSec;
           nextJob.item.outputPath = result.outputPath ?? null;
           nextJob.item.outputUrl = result.outputUrl ?? null;
-          try { this.sessionStore.closeTab(nextJob.item.tabId); } catch { /* ignore */ }
+          try { this.sessionStore.setTabStatus('in_progress', nextJob.item.tabId); } catch { /* ignore */ }
         } else if (result.cancelled) {
           nextJob.item.status = 'cancelled';
           try { this.sessionStore.setTabStatus('ready', nextJob.item.tabId); } catch { /* ignore */ }

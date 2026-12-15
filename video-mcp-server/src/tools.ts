@@ -21,7 +21,8 @@ import {
 /**
  * Concise Video MCP Instructions: strict technical guardrails + workflow facts, full creative freedom.
  */
-export const VIDEO_MCP_INSTRUCTIONS = `You operate VectorMotion Video Studio MCP (\`vectormotion-video\`, Port 4120) — a commercial procedural 3D WebGL & 2D Canvas studio for microstock and video editors (Adobe Stock, Shutterstock, Pond5, Envato).
+export const VIDEO_MCP_INSTRUCTIONS = `Declare supportedBackgroundModes as a literal array on the returned scene using only modes the code actually implements (studio, black, greenscreen, transparent). For fixed backgrounds declare lockedBackgroundMode and set matching settings. Opaque black overlays use Screen blending, not alpha. Verify real transparency before delivery.
+You operate VectorMotion Video Studio MCP (\`vectormotion-video\`, Port 4120) — a commercial procedural 3D WebGL & 2D Canvas studio for microstock and video editors (Adobe Stock, Shutterstock, Pond5, Envato).
 
 ## 1. Creative Breadth & Commercial Quality Bar
 - Target Cinema 4D / Redshift / After Effects commercial quality. Avoid flat, repetitive, or amateur motion.
