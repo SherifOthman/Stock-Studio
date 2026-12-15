@@ -143,7 +143,7 @@ export class HubBackendRouter {
     label: string;
     bridgeConnected: boolean;
     instructions: string;
-    tools: Array<{ name: string; description: string; params: string[] }>;
+    tools: Array<{ name: string; description: string; params: string[]; required: string[] }>;
     initialStateText?: string;
   }> {
     this.activeStudio = studio;
@@ -151,7 +151,13 @@ export class HubBackendRouter {
     const bridgeConnected = await this.waitForBridgeConnected(studio, 2500, 150);
 
     return this.withStudioClient(studio, async (client) => {
-      const instructions = client.getInstructions() || '';
+      const instructions = [
+        "Use typed shortcuts when they cover all parameters. Otherwise use studio_call with the native name or studio_batch for related steps. Do not pass shortcut names to studio_call.",
+        "Use get_tool_schema with toolNames to get full native types. Copy the exact tab id returned by create, verify against list if missing, and retry without duplicating tabs.",
+        "Check get_render_health before heavy tasks and get_quality_report before visual review. Technical pass is not visual approval.",
+        studio === 'svg' ? "Keep independent shapes in separate semantic layers. Sibling paths may be interpreted as shading on the first path." : "",
+        client.getInstructions() || ''
+      ].filter(Boolean).join('\n');
       const listed = await client.listTools();
       const tools = (listed.tools ?? []).map((t) => {
         const props =
@@ -162,6 +168,7 @@ export class HubBackendRouter {
           name: t.name,
           description: (t.description || '').slice(0, 520),
           params: props,
+          required: t.inputSchema.required ?? [],
         };
       });
 

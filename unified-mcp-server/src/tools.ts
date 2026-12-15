@@ -367,10 +367,13 @@ export function registerUnifiedHubTools(
       insetForTargetStroke: z.boolean().optional(),
       clipToTarget: z.boolean().optional(),
       tagConstraints: z.boolean().optional(),
-      targetLayerIdOut: z.string().optional(),
+      outputLayerId: z.string().optional(),
+      targetLayerIdOut: z.string().optional().describe('Legacy alias for outputLayerId'),
       parentId: z.string().optional(),
     },
-    async (args) => router.callStudioTool('svg', 'fit_or_align_to_target', args)
+    async ({targetLayerIdOut, ...args}) => router.callStudioTool('svg', 'fit_or_align_to_target', {
+      ...args, outputLayerId: args.outputLayerId ?? targetLayerIdOut,
+    })
   );
 
   registerTool(
