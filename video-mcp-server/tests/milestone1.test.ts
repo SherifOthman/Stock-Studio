@@ -176,3 +176,51 @@ test('Video MCP HTTP server: isolated port 4120 defaults, OAuth 2.1 + PKCE flow,
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('Auto-Yield / Fast-Lane Preemption grants immediate inspection slot between export frames and resumes cleanly', async () => {
+  const { acquireYieldableRenderSlot, acquireRenderSlot } = await import('../../shared/renderHost.mjs');
+  const testPort = 44141;
+  const controller = await acquireYieldableRenderSlot('video', '3d-webgl', () => false, testPort);
+  let fastLaneRan = false;
+  let resumeCompleted = false;
+
+  try {
+    const healthBefore = await fetch(`http://127.0.0.1:${testPort}/health`).then((r) => r.json()) as {
+      yieldable?: boolean;
+      fastLaneAvailable?: boolean;
+      fastLaneActive?: boolean;
+    };
+    assert.equal(healthBefore.yieldable, true);
+    assert.equal(healthBefore.fastLaneAvailable, true);
+    assert.equal(healthBefore.fastLaneActive, false);
+
+    // Simulate a Fast-Lane image inspection arriving while 4K export is active
+    const fastLanePromise = (async () => {
+      const releaseFastLane = await acquireRenderSlot('image', '3d-webgl', () => false, testPort, { priority: 'fast-lane' });
+      try {
+        fastLaneRan = true;
+        const healthDuring = await fetch(`http://127.0.0.1:${testPort}/health`).then((r) => r.json()) as {
+          fastLaneActive?: boolean;
+        };
+        assert.equal(healthDuring.fastLaneActive, true);
+      } finally {
+        releaseFastLane();
+      }
+    })();
+
+    // Yield between frames once Fast-Lane request arrives
+    for (let i = 0; i < 40 && !controller.hasFastLanePending(); i++) {
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    assert.equal(controller.hasFastLanePending(), true);
+    await controller.yieldIfFastLanePending();
+    await fastLanePromise;
+    resumeCompleted = true;
+
+    assert.equal(fastLaneRan, true);
+    assert.equal(resumeCompleted, true);
+    assert.equal(controller.hasFastLanePending(), false);
+  } finally {
+    controller.release();
+  }
+});

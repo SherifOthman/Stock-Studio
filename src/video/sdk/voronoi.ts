@@ -58,8 +58,8 @@ export function generateVoronoiCells(opts: {
   margin?: number;
 } = {}): VoronoiDiagramData {
   const count = Math.max(4, Math.min(800, Math.round(opts.count ?? 48)));
-  const width = Math.max(10, opts.width ?? 1920);
-  const height = Math.max(10, opts.height ?? 1080);
+  const width = Math.max(1, opts.width ?? 1920);
+  const height = Math.max(1, opts.height ?? 1080);
   const margin = Math.max(0, Math.min(Math.min(width, height) * 0.3, opts.margin ?? 0));
   const relaxIterations = Math.max(0, Math.min(6, Math.round(opts.relaxIterations ?? 2)));
   const rand = seededRandom(opts.seed ?? 4201);
@@ -199,17 +199,41 @@ export function createVoronoiExtrudedGroup(
       const [px, py] = cell.polygon[i];
       const localX = (px - cell.cx) * (1 - inset) * scale;
       const localY = -(py - cell.cy) * (1 - inset) * scale;
+      if (
+        pts.length > 0 &&
+        Math.hypot(localX - pts[pts.length - 1].x, localY - pts[pts.length - 1].y) < 1e-6
+      ) {
+        continue;
+      }
       maxExtent = Math.max(maxExtent, Math.hypot(localX, localY));
       pts.push(new THREE.Vector2(localX, localY));
     }
+    if (
+      pts.length > 2 &&
+      Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y) < 1e-6
+    ) {
+      pts.pop();
+    }
+    if (pts.length < 3 || Math.abs(THREE.ShapeUtils.area(pts)) < 1e-8) continue;
+
     // Three.js ExtrudeGeometry expects counter-clockwise outer contours for outward-facing +Z normals
     if (THREE.ShapeUtils.isClockWise(pts)) {
       pts.reverse();
     }
     const shape = new THREE.Shape(pts);
 
+    let minEdgeLen = Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      minEdgeLen = Math.min(minEdgeLen, Math.hypot(b.x - a.x, b.y - a.y));
+    }
+
     const cellDepth = Math.max(0.02, opts.depthFn ? opts.depthFn(cell) : baseDepth);
-    const safeBevelSize = Math.min(bevelSize, Math.max(0.002, maxExtent * 0.18));
+    const safeBevelSize = Math.min(
+      bevelSize,
+      Math.max(0.001, Math.min(maxExtent * 0.18, minEdgeLen * 0.25))
+    );
     const safeBevelThickness = Math.min(bevelThickness, cellDepth * 0.35);
     const geo = new THREE.ExtrudeGeometry(shape, {
       depth: cellDepth,

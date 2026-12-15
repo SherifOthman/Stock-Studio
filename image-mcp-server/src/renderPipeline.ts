@@ -655,6 +655,7 @@ export class ImageRenderPipeline {
     backgroundMode: ImageSettings['backgroundMode'];
     phase: number;
     handle: ActiveRenderHandle;
+    priority?: 'normal' | 'fast-lane';
   }): Promise<Uint8Array> {
     const expectedBytes = params.width * params.height * 4;
     const wss = new WebSocketServer({ host: '127.0.0.1', port: 0, maxPayload: expectedBytes });
@@ -703,7 +704,13 @@ export class ImageRenderPipeline {
       await browser?.close().catch(() => {});
     };
     try {
-      browser = await withRenderSlot('image', params.scene.engine, () => launchHeadlessBrowser(params.scene.engine), () => params.handle.cancelled);
+      browser = await withRenderSlot(
+        'image',
+        params.scene.engine,
+        () => launchHeadlessBrowser(params.scene.engine),
+        () => params.handle.cancelled,
+        { priority: params.priority ?? 'normal' }
+      );
       const context = await browser.newContext({ viewport: { width: params.width, height: params.height }, deviceScaleFactor: 1 });
       page = await context.newPage();
       page.on('crash', () => console.error('[render] Chromium page crashed', new Date().toISOString()));
@@ -838,6 +845,7 @@ export class ImageRenderPipeline {
               backgroundMode: settings.backgroundMode,
               phase,
               handle,
+              priority: 'fast-lane',
             });
             cachedRawByPhase.set(phaseKey, rgba);
             if (!lastMetrics) {

@@ -42,6 +42,10 @@ export interface CrossStudioExportSummary {
   pct: number;
   title: string;
   paused: boolean;
+  message?: string;
+  frame?: number;
+  totalFrames?: number;
+  etaSec?: number | null;
 }
 
 interface WorkspaceStoreState {

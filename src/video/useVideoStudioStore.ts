@@ -152,6 +152,26 @@ async function syncBrowserScreenWakeLock(shouldKeepAwake: boolean): Promise<void
   }
 }
 
+function mergeMonotonicExportQueue(
+  prevQueue: VideoRenderQueueItem[],
+  incomingQueue: VideoRenderQueueItem[]
+): VideoRenderQueueItem[] {
+  const prevById = new Map(prevQueue.map((q) => [q.jobId, q]));
+  return incomingQueue.map((item) => {
+    if (item.status !== 'rendering') return item;
+    const prev = prevById.get(item.jobId);
+    if (prev && prev.status === 'rendering' && prev.frame > item.frame) {
+      return {
+        ...item,
+        frame: prev.frame,
+        elapsedSec: Math.max(item.elapsedSec, prev.elapsedSec),
+        etaSec: prev.etaSec ?? item.etaSec,
+      };
+    }
+    return item;
+  });
+}
+
 function publishVideoExportSummary(queue: VideoRenderQueueItem[]): void {
   const active = queue.filter((q) => q.status === 'rendering' || q.status === 'queued');
   if (active.length === 0) {
@@ -159,9 +179,10 @@ function publishVideoExportSummary(queue: VideoRenderQueueItem[]): void {
     return;
   }
   const rendering = active.find((q) => q.status === 'rendering') ?? active[0];
+  const clampedFrame = Math.max(0, Math.min(rendering.totalFrames || 0, rendering.frame || 0));
   const pct =
     rendering.totalFrames > 0
-      ? Math.min(100, Math.round((rendering.frame / rendering.totalFrames) * 100))
+      ? Math.min(100, Math.round((clampedFrame / rendering.totalFrames) * 100))
       : 0;
   useWorkspaceStore.getState().setVideoExportSummary({
     activeCount: active.length,
@@ -169,6 +190,10 @@ function publishVideoExportSummary(queue: VideoRenderQueueItem[]): void {
     pct,
     title: rendering.title,
     paused: Boolean(rendering.paused),
+    message: rendering.message,
+    frame: clampedFrame,
+    totalFrames: rendering.totalFrames,
+    etaSec: rendering.etaSec ?? null,
   });
 }
 
@@ -453,7 +478,9 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
       settings: snapshot.settings,
     };
 
-    const nextQueue = snapshot.exportQueue ?? prev.exportQueue;
+    const nextQueue = snapshot.exportQueue
+      ? mergeMonotonicExportQueue(prev.exportQueue, snapshot.exportQueue)
+      : prev.exportQueue;
     publishVideoExportSummary(nextQueue);
     const nextKeepAwake = snapshot.keepAwakeEnabled ?? prev.keepAwakeEnabled;
     const hasActiveQueueJob = nextQueue.some((q) => q.status === 'rendering');
@@ -1059,7 +1086,9 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
     );
     if (res.snapshot) {
       const snap = res.snapshot;
-      const nextQueue = snap.exportQueue ?? get().exportQueue;
+      const nextQueue = snap.exportQueue
+        ? mergeMonotonicExportQueue(get().exportQueue, snap.exportQueue)
+        : get().exportQueue;
       publishVideoExportSummary(nextQueue);
       set((state) => {
         const currentTabQueueJob = nextQueue.find(

@@ -14,7 +14,6 @@ import {
   Plug,
   PlugZap,
 } from 'lucide-react';
-import { CrossStudioProgressPill } from '../components/ui/CrossStudioProgressPill';
 import { StudioTooltip } from '../components/ui/Primitives';
 import { Button } from '../components/ui/shadcn/button';
 import { StudioDivider } from '../components/ui/StudioControls';
@@ -34,8 +33,10 @@ export const ImageStudioHeader: React.FC = () => {
   const bridgeDetail = useImageStudioStore((s) => s.bridgeDetail);
   const bridgeHealth = useImageStudioStore((s) => s.bridgeHealth);
   const activeMcpTool = useImageStudioStore((s) => s.activeMcpTool);
-  const renderJob = useImageStudioStore((s) => s.renderJob);
   const artifacts = useImageStudioStore((s) => s.artifacts);
+  const videoExportSummary = useWorkspaceStore((s) => s.videoExportSummary);
+  const imageExportSummary = useWorkspaceStore((s) => s.imageExportSummary);
+  const hasAnyExport = Boolean(videoExportSummary || imageExportSummary);
   const scene = useImageStudioStore((s) => s.scene);
   const followAiLive = useImageStudioStore((s) => s.followAiLive);
   const toggleFollowAiLive = useImageStudioStore((s) => s.toggleFollowAiLive);
@@ -226,17 +227,14 @@ export const ImageStudioHeader: React.FC = () => {
           variant="default"
           size="xs"
           onClick={() => openExportDialog(scene ? 'setup' : 'monitor')}
-          className="px-2.5 whitespace-nowrap shrink-0 bg-[#0891B2] hover:bg-[#06B6D4] text-white"
+          className="relative px-2.5 whitespace-nowrap shrink-0 bg-[#0891B2] hover:bg-[#06B6D4] text-white"
         >
           <Download className="w-3.5 h-3.5" />
           <span>Export</span>
+          {hasAnyExport && !showRightPanel && (
+            <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#FBBF24] animate-pulse" />
+          )}
         </Button>
-
-        <CrossStudioProgressPill
-          currentStudio="image"
-          onOpenCurrentQueue={() => openExportDialog('monitor')}
-          draftingLabel={renderJob.status === 'drafting' ? 'Preview...' : null}
-        />
 
         <div className="flex items-center gap-0.5 shrink-0 bg-[#0B0E15] border border-[#1E2536] rounded-md p-0.5">
           <StudioUtilities>

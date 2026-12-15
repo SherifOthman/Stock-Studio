@@ -53,7 +53,11 @@ export function workerFiles(directory, studio) {
         throw Error('Render worker stopped. Check worker.log and retry.');
       }
       const progress = read(id,'progress');
-      if (progress && previous !== JSON.stringify(progress)) {
+      if (
+        progress &&
+        Number(progress.frame ?? 0) >= Number(item.frame ?? 0) &&
+        previous !== JSON.stringify(progress)
+      ) {
         previous = JSON.stringify(progress);
         Object.assign(item,progress);
         update(progress);

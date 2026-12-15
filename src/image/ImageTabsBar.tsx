@@ -154,14 +154,6 @@ export const ImageTabsBar: React.FC = () => {
                 <X className="w-2.5 h-2.5" />
               </button>
             )}
-
-            {isBusy && (
-              <span
-                aria-hidden="true"
-                className="absolute bottom-0 left-0 h-[2px] bg-[#F59E0B] transition-all duration-300"
-                style={{ width: isRendering ? '55%' : '12%' }}
-              />
-            )}
           </div>
         );
       })}

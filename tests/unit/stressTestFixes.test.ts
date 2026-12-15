@@ -256,6 +256,45 @@ test('detectLockedBackgroundMode, cross-studio export summaries, and clearComple
     });
     useImageStudioStore.getState().clearCompletedExports();
     assert.deepEqual(useImageStudioStore.getState().dismissedCompletedJobIds, ['i1']);
+
+    // Verify image summary reports 0 (no fake 50% progress) and video queue refuses backward frame regressions
+    useImageStudioStore.getState().applyServerSnapshot({
+      tabId: 'it2',
+      tabs: prevImage.tabs,
+      scene: null,
+      settings: prevImage.settings,
+      renderJob: { status: 'rendering', tier: 'final', message: 'Exporting' },
+      artifacts: prevImage.artifacts,
+      audit: prevImage.audit,
+      exportQueue: [
+        { jobId: 'i2', tabId: 'it2', title: 'Img Active', status: 'rendering', width: 6720, height: 3780, format: 'png', backgroundMode: 'transparent', elapsedSec: 2 },
+      ],
+      wakeLockActive: true,
+      catalogCount: 0,
+      outputDirs: prevImage.outputDirs,
+    } as never);
+    assert.equal(useWorkspaceStore.getState().imageExportSummary?.pct, 0);
+
+    useVideoStudioStore.setState({
+      exportQueue: [
+        { jobId: 'v-mono', tabId: 't2', title: 'Monotonic Test', resolution: '4k', aspectRatio: '16:9', fps: 60, backgroundMode: 'black', format: 'mp4-h264', outputDir: 'D:\\Exports', createdAt: '2026-01-01T00:00:01Z', status: 'rendering', paused: false, frame: 240, totalFrames: 600, elapsedSec: 12, etaSec: 18 },
+      ],
+    });
+    useVideoStudioStore.getState().applyServerSnapshot({
+      activeTabId: 't2',
+      tabs: prevVideo.tabs,
+      scene: null,
+      settings: prevVideo.settings,
+      renderJob: prevVideo.renderJob,
+      artifacts: prevVideo.artifacts,
+      audit: prevVideo.audit,
+      outputDirs: prevVideo.outputDirs,
+      exportQueue: [
+        { jobId: 'v-mono', tabId: 't2', title: 'Monotonic Test', resolution: '4k', aspectRatio: '16:9', fps: 60, backgroundMode: 'black', format: 'mp4-h264', outputDir: 'D:\\Exports', createdAt: '2026-01-01T00:00:01Z', status: 'rendering', paused: false, frame: 60, totalFrames: 600, elapsedSec: 3, etaSec: 27 },
+      ],
+    } as never);
+    assert.equal(useVideoStudioStore.getState().exportQueue[0]?.frame, 240);
+    assert.equal(useWorkspaceStore.getState().videoExportSummary?.pct, 40);
   } finally {
     useVideoStudioStore.setState({
       exportQueue: prevVideo.exportQueue,

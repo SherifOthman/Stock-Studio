@@ -364,3 +364,52 @@ test('Commercial Image safety guardrails: custom dimensions clamp into [2000..10
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('Creating a new image tab or closing an exported tab resets exportStatus="idle" and finalOutputPath=null', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'vm-img-tabreset-'));
+  try {
+    const store = new ImageSessionStore({ outputRoot: tmpRoot, persist: false });
+    const tab2 = store.createTab({ title: 'Exported Second Tab' });
+    store.setScene({
+      title: 'Exported Second Tab',
+      engine: '2d-canvas',
+      code: 'export function createScene(){ return { engine: "2d-canvas", renderFrame(){} }; }',
+    }, tab2.tabId);
+    store.updateRenderJob({ status: 'complete', tier: 'final', message: 'Export complete' }, tab2.tabId);
+    store.setArtifacts({ finalOutputPath: 'D:\\Exports\\done.jpg', finalOutputUrl: 'http://localhost/done.jpg' }, tab2.tabId);
+
+    // Replacing the scene on the same tab must also clear prior export completion markers
+    store.setScene({
+      title: 'Updated Scene',
+      engine: '2d-canvas',
+      code: 'export function createScene(){ return { engine: "2d-canvas", renderFrame(){} }; }',
+    }, tab2.tabId);
+    let summary = store.listTabs().find((t) => t.tabId === tab2.tabId);
+    assert.equal(summary?.exportStatus, 'idle');
+    assert.equal(summary?.finalOutputPath, null);
+
+    // Mark complete again, add to exportQueue history, close tab2, and create a fresh tab
+    store.updateRenderJob({ status: 'complete', tier: 'final', message: 'Export complete' }, tab2.tabId);
+    store.setArtifacts({ finalOutputPath: 'D:\\Exports\\done2.jpg' }, tab2.tabId);
+    store.setExportQueue([{
+      jobId: 'img_job_old',
+      tabId: tab2.tabId,
+      title: 'Old Completed',
+      status: 'complete',
+      width: 6720,
+      height: 3780,
+      format: 'jpg',
+      backgroundMode: 'studio',
+      elapsedSec: 2,
+    }]);
+    store.closeTab(tab2.tabId);
+
+    const freshTab = store.createTab({ title: 'Fresh Replacement Tab' });
+    assert.notEqual(freshTab.tabId, tab2.tabId, 'Closed exported tabId must not be reused');
+    const freshSummary = store.listTabs().find((t) => t.tabId === freshTab.tabId);
+    assert.equal(freshSummary?.exportStatus, 'idle');
+    assert.equal(freshSummary?.finalOutputPath, null);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});

@@ -51,13 +51,36 @@ test('Voronoi generator is deterministic across runs and extrudes valid 3D cell 
   assert.ok(Math.abs(d1.cells[0].cx - d2.cells[0].cx) < 1e-9);
   assert.ok(Math.abs(d1.cells[0].cy - d2.cells[0].cy) < 1e-9);
 
+  // Preserve small custom aspect ratios accurately
+  const dSmall = vmVideo.voronoi.generate({ count: 12, width: 16, height: 9, seed: 7 });
+  assert.equal(dSmall.width, 16);
+  assert.equal(dSmall.height, 9);
+
   const tracker = new vmVideo.three.ThreeResourceTracker();
   const group = vmVideo.voronoi.createExtrudedGroup(d1, { worldWidth: 6, depth: 0.2 }, tracker);
   assert.equal(group.children.length, 18);
+
+  const groupBox = new THREE.Box3().setFromObject(group);
+  assert.ok(!groupBox.isEmpty(), 'Voronoi group Box3 must be non-empty');
+  const center = new THREE.Vector3();
+  const size = new THREE.Vector3();
+  groupBox.getCenter(center);
+  groupBox.getSize(size);
+  assert.ok(Math.abs(center.x) < 0.08 && Math.abs(center.y) < 0.08 && Math.abs(center.z) < 1e-5, 'Voronoi group must center around (0,0,0)');
+  assert.ok(size.x > 5.5 && size.y > 5.5 && size.z > 0.2, 'Voronoi group must span expected XY/+Z volume');
+
   const firstMesh = group.children[0] as import('three').Mesh;
   assert.ok(firstMesh.geometry.boundingBox && !firstMesh.geometry.boundingBox.isEmpty(), 'Voronoi extruded geometry must have valid non-empty bounds facing XY/+Z');
   const normAttr = firstMesh.geometry.getAttribute('normal');
   assert.ok(normAttr && normAttr.count > 0, 'Voronoi geometry must compute vertex normals');
+  let maxZ = -Infinity;
+  let minZ = Infinity;
+  for (let i = 0; i < normAttr.count; i++) {
+    const nz = normAttr.getZ(i);
+    if (nz > maxZ) maxZ = nz;
+    if (nz < minZ) minZ = nz;
+  }
+  assert.ok(maxZ > 0.9 && minZ < -0.9, 'Voronoi extruded shards must have outward +Z front caps and -Z back caps');
   tracker.disposeAll();
 });
 

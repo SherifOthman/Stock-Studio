@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { clamp } from './mathAndMotion';
 import type {
@@ -230,8 +231,11 @@ export function createStudioPostPipeline(params: {
     renderer.setClearColor(0x020612, 1);
   }
 
-  // Disable MSAA on HalfFloat RT when resolution > 1920 OR when GTAOPass runs (keeps WebGL2 blits fast & artifact-free)
-  const msaaSamples = width > 1920 || aoEnabled ? 0 : 4;
+  // Enable WebGL2 hardware MSAA (4x) on HalfFloat RT up to 4K when GTAOPass is off;
+  // fall back to lightweight SMAAPass when MSAA is disabled (e.g. >4K or GTAOPass active).
+  const isWebGL2 = renderer.capabilities?.isWebGL2 ?? true;
+  const maxSamples = Math.min(4, renderer.capabilities?.maxSamples || 4);
+  const msaaSamples = isWebGL2 && !aoEnabled && width <= 4096 ? maxSamples : 0;
   const rt = new THREE.WebGLRenderTarget(width, height, {
     type: THREE.HalfFloatType,
     format: THREE.RGBAFormat,
@@ -266,6 +270,13 @@ export function createStudioPostPipeline(params: {
       samples: 12,
     });
     composer.addPass(gtaoPass);
+  }
+
+  let smaaPass: SMAAPass | null = null;
+  if (msaaSamples === 0 && typeof Image !== 'undefined') {
+    smaaPass = new SMAAPass();
+    smaaPass.setSize(width, height);
+    composer.addPass(smaaPass);
   }
 
   const bloomEnabled =
@@ -336,6 +347,7 @@ export function createStudioPostPipeline(params: {
         const aoDims = resolveAoTargetSize(w, h, aoMaxRes);
         gtaoPass.setSize(aoDims.w, aoDims.h);
       }
+      smaaPass?.setSize(w, h);
       if (bloomPass) {
         const { bw, bh } = resolveBloomSize(w, h);
         bloomPass.setSize(bw, bh);
@@ -359,6 +371,7 @@ export function createStudioPostPipeline(params: {
           extra.gtaoMaterial?.dispose?.();
           extra.blendMaterial?.dispose?.();
         }
+        smaaPass?.dispose();
         bloomPass?.dispose();
         bokehPass?.dispose();
         gradePass?.dispose?.();

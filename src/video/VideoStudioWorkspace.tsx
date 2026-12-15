@@ -2,6 +2,7 @@ import { ShotsFolder } from '../components/ui/ShotsFolder';
 import { FocusButton } from '../components/ui/FocusButton';
 import { backgroundOptions } from '../utils/stageCaptureAndBgLock';
 import { InspectorPanel } from '../components/ui/InspectorPanel';
+import { CrossStudioExportDock } from '../components/ui/CrossStudioProgressPill';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
@@ -1142,6 +1143,7 @@ export const VideoStudioWorkspace: React.FC = () => {
                 ))
               )}
             </div>
+            <CrossStudioExportDock />
           </div>
         )}
       </div>

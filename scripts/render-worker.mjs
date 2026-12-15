@@ -53,8 +53,8 @@ async function run(job) {
     timer = setInterval(() => {
       try {
         control();
-        const {frame,totalFrames,etaSec,elapsedSec,paused} = job.item;
-        const progress = {frame,totalFrames,etaSec,elapsedSec,paused};
+        const {frame,totalFrames,etaSec,elapsedSec,paused,message} = job.item;
+        const progress = {frame,totalFrames,etaSec,elapsedSec,paused,message};
         if (JSON.stringify(progress) !== previous) {
           atomic(files.file(id,'progress'),progress);
           previous = JSON.stringify(progress);

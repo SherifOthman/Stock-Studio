@@ -68,6 +68,10 @@ test('Unified Hub routes select_studio("image") & studio_call through single por
     assert.equal(callRes.isError, false);
     assert.equal(imgStore.listTabs().length, 2);
 
+    const { renderHealth } = await import('../src/studioGuidance.js');
+    const healthInfo = await renderHealth();
+    assert.equal((healthInfo as { fastLaneAvailable?: boolean }).fastLaneAvailable, true);
+
     const router2 = new HubBackendRouter({ hubKey: 'wrong-key', ports: { image: imgPort } });
     await assert.rejects(() => router2.enterStudioCorridor('image'));
   } finally {

@@ -44,7 +44,6 @@ import {
   setStudioAlertsEnabled,
 } from '../../utils/studioNotifications';
 import { exportCleanSvg, sanitizeExportBaseName } from '../../core/export/exportCleanSvg';
-import { CrossStudioProgressPill } from '../../components/ui/CrossStudioProgressPill';
 import {
   openSvgExportsFolder,
   openUnifiedReviewFolder,
@@ -446,8 +445,6 @@ export const StudioHeader: React.FC = () => {
           <Download className="w-3.5 h-3.5" />
           <span>Export</span>
         </Button>
-
-        <CrossStudioProgressPill currentStudio="svg" />
 
         <div className="flex items-center gap-0.5 shrink-0 bg-[#0B0E15] border border-[#1E2536] rounded-md p-0.5">
           <StudioUtilities>

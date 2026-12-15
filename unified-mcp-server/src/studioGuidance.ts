@@ -35,11 +35,11 @@ export async function renderHealth() {
   try {
     const res = await fetch('http://127.0.0.1:4141/health',{signal:AbortSignal.timeout(1000)});
     const value = await res.json() as {service?:string};
-    if (value.service !== 'vectormotion-render') return {state:'unknown'};
-    return {...value,state:'busy'};
+    if (value.service !== 'vectormotion-render') return {state:'unknown', fastLaneAvailable: true};
+    return {...value, state:'busy', fastLaneAvailable: true};
   } catch (e) {
     const code = (e as {cause?:{code?:string}}).cause?.code;
-    return {state:code === 'ECONNREFUSED' ? 'idle' : 'unknown'};
+    return {state:code === 'ECONNREFUSED' ? 'idle' : 'unknown', fastLaneAvailable: true};
   }
 }
 

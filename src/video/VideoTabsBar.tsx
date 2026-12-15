@@ -159,11 +159,11 @@ export const VideoTabsBar: React.FC = () => {
               </button>
             )}
 
-            {isBusy && (
+            {isRendering && pct > 0 && (
               <span
                 aria-hidden="true"
                 className="absolute bottom-0 left-0 h-[2px] bg-[#F59E0B] transition-all duration-300"
-                style={{ width: `${Math.max(isRendering ? 8 : 4, pct)}%` }}
+                style={{ width: `${pct}%` }}
               />
             )}
           </div>

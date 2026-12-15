@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { CrossStudioExportDock } from './CrossStudioProgressPill';
 
 const key = 'vm.inspector.width';
 const clamp = (width: number) => Math.min(440, Math.max(280, width));
@@ -44,7 +45,8 @@ export function InspectorPanel({ label, children }: { label: string; children: R
         }}
         onLostPointerCapture={() => commit(width)}
       />
-      {children}
+      <div className="flex-1 min-h-0 flex flex-col overflow-hidden">{children}</div>
+      <CrossStudioExportDock />
     </aside>
   );
 }

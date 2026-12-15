@@ -30,9 +30,9 @@ import { useVideoStudioStore } from './useVideoStudioStore';
 function formatEta(sec: number | null): string {
   if (sec === null || !Number.isFinite(sec)) return 'estimating...';
   const s = Math.max(0, Math.round(sec));
-  if (s < 60) return `~${s}s left`;
+  if (s < 60) return `${s}s left`;
   const m = Math.floor(s / 60);
-  return `~${m}m ${s % 60}s left`;
+  return `${m}m ${s % 60}s left`;
 }
 
 function formatReadableTitle(raw: string): string {
@@ -144,10 +144,14 @@ export const VideoExportDialog: React.FC = () => {
                     <div className="mt-0.5 flex items-center justify-between gap-2 font-mono text-[10.5px]">
                       <span className={currentJob.paused ? 'text-[#FBBF24]' : 'text-[#7DD3FC]'}>
                         {currentJob.paused
-                          ? `Paused at ${currentPct}%`
+                          ? currentJob.message?.includes('quick preview')
+                            ? 'Paused for quick preview...'
+                            : `Paused at ${currentPct}%`
                           : currentJob.frame === 0
                             ? 'Starting encoder...'
-                            : `${currentPct}% · F${currentJob.frame}/${currentJob.totalFrames}`}
+                            : currentJob.frame >= currentJob.totalFrames
+                              ? 'Finalizing file...'
+                              : `${currentPct}% · F${currentJob.frame}/${currentJob.totalFrames}`}
                       </span>
                       <span className="text-[#94A3B8]">
                         {currentJob.paused ? '' : formatEta(currentJob.etaSec)}
@@ -163,10 +167,12 @@ export const VideoExportDialog: React.FC = () => {
                       currentJob.paused
                         ? 'bg-[#FBBF24]'
                         : currentJob.frame === 0
-                          ? 'bg-[#38BDF8] animate-pulse'
+                          ? 'bg-[#38BDF8]/50'
                           : 'bg-gradient-to-r from-[#0284C7] to-[#38BDF8]'
                     }`}
-                    style={{ width: `${Math.max(currentJob.frame === 0 ? 8 : 2, currentPct)}%` }}
+                    style={{
+                      width: `${currentJob.frame === 0 ? 0 : Math.max(1, currentPct)}%`,
+                    }}
                   />
                 </div>
 

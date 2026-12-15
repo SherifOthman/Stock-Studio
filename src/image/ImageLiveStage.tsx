@@ -41,8 +41,18 @@ import {
 import { useWorkspaceStore } from '../video/useWorkspaceStore';
 import { useImageStudioStore } from './useImageStudioStore';
 
-const PREVIEW_MAX = 1280;
+const PREVIEW_MAX = 1920;
 const STAGE_PADDING = 36;
+
+function formatExportResolutionTag(width: number, height: number): string {
+  const longest = Math.max(width, height);
+  if (longest >= 9600) return '10K';
+  if (longest >= 7680) return '8K';
+  if (longest >= 5760) return '6K';
+  if (longest >= 3840) return '4K';
+  if (longest >= 2560) return '2.5K';
+  return `${width}×${height}`;
+}
 
 type TransparentBackdropMode = 'dark' | 'light' | 'sample';
 
@@ -590,6 +600,15 @@ export const ImageLiveStage: React.FC<{
           </span>
           <span className="text-[#334155]">·</span>
           {settings.backgroundMode !== 'transparent' && <span className="uppercase">{settings.format}</span>}
+          <span
+            title={`Live Stage renders capped at ≤${PREVIEW_MAX}px for fast interactive preview; Final Export renders natively at full ${settings.width}×${settings.height} resolution.`}
+            className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-800/80 border border-slate-700/80 text-[#94A3B8] text-[10px]"
+            data-testid="image-stage-resolution-badge"
+          >
+            {Math.max(settings.width, settings.height) > PREVIEW_MAX
+              ? `Preview ≤1080p · Export ${formatExportResolutionTag(settings.width, settings.height)}`
+              : `Native Preview · Export ${formatExportResolutionTag(settings.width, settings.height)}`}
+          </span>
           {settings.backgroundMode === 'transparent' && (
             opaque ? <span className="text-amber-300">Opaque PNG</span> :
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#083344] text-[#67E8F9] text-[10px]">

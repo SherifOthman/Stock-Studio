@@ -225,7 +225,7 @@ export const VideoRenderRunnerPage: React.FC = () => {
 
         const renderer = new THREE.WebGLRenderer({
           canvas: freshCanvas,
-          antialias: cfg.width <= 1920,
+          antialias: true,
           alpha: true,
           premultipliedAlpha: false,
           powerPreference: 'high-performance',

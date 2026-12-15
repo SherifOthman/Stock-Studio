@@ -130,6 +130,7 @@ export interface VideoRenderQueueItem {
   format: VideoOutputFormat;
   status: 'queued' | 'rendering' | 'complete' | 'cancelled' | 'error';
   paused?: boolean;
+  message?: string;
   frame: number;
   totalFrames: number;
   elapsedSec: number;

@@ -291,6 +291,7 @@ const MAX_OPEN_TABS = 12;
 export class ImageSessionStore {
   private tabs: ImageTabState[] = [];
   private activeTabId = 'tab-1';
+  private nextTabNum = 2;
   private exportQueue: ImageExportQueueItem[] = [];
   private wakeLockActive = false;
   private version = 1;
@@ -319,6 +320,14 @@ export class ImageSessionStore {
         },
       ];
       this.activeTabId = 'tab-1';
+      this.nextTabNum = 2;
+    } else {
+      let maxNum = 1;
+      for (const tab of this.tabs) {
+        const m = /^tab-(\d+)$/.exec(tab.tabId);
+        if (m) maxNum = Math.max(maxNum, Number(m[1]));
+      }
+      this.nextTabNum = maxNum + 1;
     }
   }
 
@@ -479,12 +488,17 @@ export class ImageSessionStore {
     if (this.tabs.length >= MAX_OPEN_TABS) {
       throw new Error(`Maximum open image tabs (${MAX_OPEN_TABS}) reached.`);
     }
-    let idx = this.tabs.length + 1;
+    let idx = Math.max(this.nextTabNum, this.tabs.length + 1);
     let candidateId = `tab-${idx}`;
-    while (this.reservedForExport(candidateId) || this.tabs.some((t) => t.tabId === candidateId)) {
+    while (
+      this.reservedForExport(candidateId) ||
+      this.tabs.some((t) => t.tabId === candidateId) ||
+      this.exportQueue.some((q) => q.tabId === candidateId)
+    ) {
       idx += 1;
       candidateId = `tab-${idx}`;
     }
+    this.nextTabNum = idx + 1;
     const title = options?.title?.trim() || `Untitled Image ${idx}`;
     const newTab: ImageTabState = {
       tabId: candidateId,
@@ -523,10 +537,16 @@ export class ImageSessionStore {
     if (this.tabs.length <= 1) {
       const only = this.tabs[0];
       if (only.tabId !== tabId) throw new Error('Unknown image tab: ' + tabId);
-      if (this.reservedForExport(tabId)) {
-        let n = 1;
-        while (this.reservedForExport('tab-' + n)) n++;
+      if (this.reservedForExport(tabId) || this.exportQueue.some((q) => q.tabId === tabId)) {
+        let n = Math.max(this.nextTabNum, 1);
+        while (
+          this.reservedForExport('tab-' + n) ||
+          this.exportQueue.some((q) => q.tabId === 'tab-' + n)
+        ) {
+          n++;
+        }
         only.tabId = 'tab-' + n;
+        this.nextTabNum = n + 1;
       }
       only.title = 'Untitled Image 1';
       only.status = 'in_progress';
@@ -591,7 +611,8 @@ export class ImageSessionStore {
       tab.settings = sanitizeImageSettings(input.settings, tab.settings);
     }
     tab.audit = createUnrunAudit();
-    tab.artifacts = { ...tab.artifacts, finalOutputPath: null, finalOutputUrl: null };
+    tab.renderJob = createIdleRenderJob();
+    tab.artifacts = createEmptyArtifacts();
     tab.updatedAt = nextScene.updatedAt;
 
     appendImageCatalogEntry(

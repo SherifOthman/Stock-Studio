@@ -1,6 +1,12 @@
 import { exportJournal } from '../../shared/exportJournal.mjs';
 import { stageExport } from '../../shared/exportFile.mjs';
-import { browserOptions, withRenderSlot, mode } from '../../shared/renderHost.mjs';
+import {
+  acquireYieldableRenderSlot,
+  browserOptions,
+  mode,
+  withRenderSlot,
+  type YieldableRenderSlot,
+} from '../../shared/renderHost.mjs';
 import crypto from 'node:crypto';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
@@ -709,7 +715,7 @@ export class VideoRenderPipeline {
       const result = await journal.monitor<VideoRenderResult>(job.item, progress => {
         if (this.activeFinalHandle) this.activeFinalHandle.paused = Boolean(progress.paused);
         try { this.sessionStore.updateRenderJob({frame: progress.frame, elapsedSec: progress.elapsedSec,
-          etaSec: progress.etaSec, paused: progress.paused, status:'rendering'},tabId); } catch { /* closed */ }
+          etaSec: progress.etaSec, paused: progress.paused, message: progress.message, status:'rendering'},tabId); } catch { /* closed */ }
         this.syncQueueSnapshot();
       });
       if (result.ok && result.outputPath) {
@@ -891,6 +897,7 @@ export class VideoRenderPipeline {
         if (typeof patch.elapsedSec === 'number') queueJobRef.item.elapsedSec = patch.elapsedSec;
         if (patch.etaSec !== undefined) queueJobRef.item.etaSec = patch.etaSec;
         if (patch.paused !== undefined) queueJobRef.item.paused = patch.paused;
+        if (patch.message !== undefined) queueJobRef.item.message = patch.message;
       }
     };
 
@@ -913,6 +920,7 @@ export class VideoRenderPipeline {
     }
 
     const startedAt = Date.now();
+    let firstFrameAt: number | null = null;
     let pausedAtMs: number | null = null;
     let totalPausedMs = 0;
     let browser: Browser | null = null;
@@ -920,9 +928,63 @@ export class VideoRenderPipeline {
     let ffmpegProc: ChildProcess | null = null;
     let ingestWss: WebSocketServer | null = null;
     let activeSocket: WebSocket | null = null;
+    let yieldableSlot: YieldableRenderSlot | null = null;
+    let unsubFastLane: (() => void) | null = null;
+    let wakePauseWaiters: (() => void) | null = null;
+    let ackQueue: Promise<void> = Promise.resolve();
     let framesWritten = 0;
     let lastBroadcastAt = 0;
     let ffmpegStderr = '';
+
+    const notifyPauseGate = () => {
+      if (wakePauseWaiters) {
+        const fn = wakePauseWaiters;
+        wakePauseWaiters = null;
+        fn();
+      }
+    };
+
+    const awaitInterFrameGate = async (): Promise<void> => {
+      while (!handle.cancelled && (handle.paused || yieldableSlot?.hasFastLanePending())) {
+        if (yieldableSlot?.hasFastLanePending()) {
+          const wasManuallyPaused = handle.paused;
+          const yieldStart = Date.now();
+          if (activeSocket && activeSocket.readyState === WebSocket.OPEN) {
+            try { activeSocket.send('pause'); } catch { /* ignore */ }
+          }
+          updateTabJob({ paused: true, message: 'Paused for quick preview...' });
+          this.syncQueueSnapshot();
+
+          await yieldableSlot.yieldIfFastLanePending();
+
+          if (!wasManuallyPaused) {
+            totalPausedMs += Math.max(0, Date.now() - yieldStart);
+          }
+          if (handle.cancelled) break;
+
+          if (wasManuallyPaused || handle.paused) {
+            updateTabJob({ paused: true, message: 'Export paused — click Resume to continue' });
+            this.syncQueueSnapshot();
+          } else {
+            updateTabJob({
+              paused: false,
+              message: `Rendering Final ${settings.resolution.toUpperCase()} (${width}×${height} @ ${fps}fps)...`,
+            });
+            this.syncQueueSnapshot();
+            if (activeSocket && activeSocket.readyState === WebSocket.OPEN) {
+              try { activeSocket.send('resume'); } catch { /* ignore */ }
+            }
+          }
+          continue;
+        }
+
+        if (handle.paused) {
+          await new Promise<void>((resolve) => {
+            wakePauseWaiters = resolve;
+          });
+        }
+      }
+    };
 
     const handle: ActiveRenderHandle = {
       jobId,
@@ -966,10 +1028,17 @@ export class VideoRenderPipeline {
             .evaluate(() => (window as unknown as VmRunnerWindow).__vmRenderSetPaused?.(false))
             .catch(() => {});
         }
-        updateTabJob({ paused: false, message: 'Resuming export...' });
+        updateTabJob({
+          paused: false,
+          message: isDraft
+            ? `Rendering Fast Draft (${width}×${height} @ ${fps}fps)...`
+            : `Rendering Final ${settings.resolution.toUpperCase()} (${width}×${height} @ ${fps}fps)...`,
+        });
         this.syncQueueSnapshot();
+        notifyPauseGate();
       },
       cancel: async () => {
+        notifyPauseGate();
         if (activeSocket && activeSocket.readyState === WebSocket.OPEN) {
           try {
             activeSocket.send('abort');
@@ -1001,6 +1070,7 @@ export class VideoRenderPipeline {
           }
           browser = null;
         }
+        yieldableSlot?.release();
       },
     };
 
@@ -1089,11 +1159,20 @@ export class VideoRenderPipeline {
         const reportFrameProgress = () => {
           framesWritten++;
           const now = Date.now();
+          if (firstFrameAt === null) {
+            firstFrameAt = now;
+          }
           const pausedDelta = totalPausedMs + (pausedAtMs !== null ? now - pausedAtMs : 0);
           const elapsedSec = Math.max(0.05, (now - startedAt - pausedDelta) / 1000);
-          const rate = framesWritten / elapsedSec;
+          const encodeElapsedSec = Math.max(0.05, (now - firstFrameAt - pausedDelta) / 1000);
+          const rate = framesWritten / encodeElapsedSec;
           const remaining = Math.max(0, totalFrames - framesWritten);
-          const etaSec = remaining > 0 ? remaining / Math.max(0.1, rate) : 0;
+          const etaSec =
+            remaining === 0
+              ? 0
+              : framesWritten < 5
+                ? null
+                : Number((remaining / Math.max(0.1, rate)).toFixed(1));
 
           if (now - lastBroadcastAt >= 250 || framesWritten === totalFrames) {
             lastBroadcastAt = now;
@@ -1101,7 +1180,7 @@ export class VideoRenderPipeline {
               frame: framesWritten,
               totalFrames,
               elapsedSec: Number(elapsedSec.toFixed(1)),
-              etaSec: Number(etaSec.toFixed(1)),
+              etaSec,
             });
             this.syncQueueSnapshot();
           }
@@ -1156,26 +1235,35 @@ export class VideoRenderPipeline {
               reject(new Error('Unexpected video frame while encoder is busy or finished.'));
               return;
             }
+            const scheduleAck = (isLastFrame: boolean) => {
+              ackQueue = ackQueue.then(async () => {
+                if (!isLastFrame) {
+                  await awaitInterFrameGate();
+                }
+                if (ws.readyState === WebSocket.OPEN) {
+                  ws.send(handle.cancelled ? 'abort' : 'ok');
+                }
+              });
+            };
+
             const ok = stdin.write(buf);
             if (ok) {
               reportFrameProgress();
-              if (ws.readyState === WebSocket.OPEN) {
-                ws.send(handle.cancelled ? 'abort' : 'ok');
-              }
+              scheduleAck(framesWritten >= totalFrames);
               maybeFinishStream();
             } else if (!waitingForDrain) {
-              // Stable waits for drain. Performance can overlap one more frame.
+              // Stable waits for drain; also pause overlap whenever Fast-Lane or manual pause is pending.
               waitingForDrain = true;
-              heldAck = mode === 'stable';
+              heldAck = mode === 'stable' || handle.paused || Boolean(yieldableSlot?.hasFastLanePending());
               reportFrameProgress();
-              if (!heldAck && ws.readyState === WebSocket.OPEN) {
-                ws.send(handle.cancelled ? 'abort' : 'ok');
+              if (!heldAck) {
+                scheduleAck(framesWritten >= totalFrames);
               }
               stdin.once('drain', () => {
                 waitingForDrain = false;
-                if (heldAck && ws.readyState === WebSocket.OPEN) {
+                if (heldAck) {
                   heldAck = false;
-                  ws.send(handle.cancelled ? 'abort' : 'ok');
+                  scheduleAck(framesWritten >= totalFrames);
                 }
                 maybeFinishStream();
               });
@@ -1195,7 +1283,31 @@ export class VideoRenderPipeline {
       // Observe pipe/stream errors immediately, even while Chromium starts.
       const encoding = Promise.all([streamDonePromise, ffmpegExitPromise]);
       void encoding.catch(() => {});
-      browser = await withRenderSlot('video', scene.engine, () => launchHeadlessBrowser(scene.engine), () => handle.cancelled);
+      if (isDraft) {
+        browser = await withRenderSlot(
+          'video',
+          scene.engine,
+          () => launchHeadlessBrowser(scene.engine),
+          () => handle.cancelled,
+          { priority: 'fast-lane' }
+        );
+      } else {
+        yieldableSlot = await acquireYieldableRenderSlot('video', scene.engine, () => handle.cancelled);
+        unsubFastLane = yieldableSlot.onFastLanePending(notifyPauseGate);
+        if (yieldableSlot.hasFastLanePending()) {
+          const initialYieldStart = Date.now();
+          updateTabJob({ paused: true, message: 'Paused for quick preview...' });
+          this.syncQueueSnapshot();
+          await yieldableSlot.yieldIfFastLanePending();
+          totalPausedMs += Math.max(0, Date.now() - initialYieldStart);
+          updateTabJob({
+            paused: false,
+            message: `Rendering Final ${settings.resolution.toUpperCase()} (${width}×${height} @ ${fps}fps)...`,
+          });
+          this.syncQueueSnapshot();
+        }
+        browser = await launchHeadlessBrowser(scene.engine);
+      }
       const context = await browser.newContext({
         viewport: { width, height },
         deviceScaleFactor: 1,
@@ -1499,6 +1611,10 @@ export class VideoRenderPipeline {
           // ignore
         }
       }
+      unsubFastLane?.();
+      unsubFastLane = null;
+      yieldableSlot?.release();
+      yieldableSlot = null;
       if (isDraft) this.activeDraftHandle = null;
       else this.activeFinalHandle = null;
     }
@@ -1596,7 +1712,13 @@ export class VideoRenderPipeline {
 
     let browser: Browser | null = null;
     try {
-      browser = await withRenderSlot('video', scene.engine, () => launchHeadlessBrowser(scene.engine));
+      browser = await withRenderSlot(
+        'video',
+        scene.engine,
+        () => launchHeadlessBrowser(scene.engine),
+        undefined,
+        { priority: 'fast-lane' }
+      );
       const context = await browser.newContext({
         viewport: { width: AUDIT_WIDTH, height: AUDIT_HEIGHT },
         deviceScaleFactor: 1,
@@ -1939,7 +2061,13 @@ export class VideoRenderPipeline {
         const stillH = settings.aspectRatio === '9:16' ? INSPECTION_STILL_WIDTH : INSPECTION_STILL_HEIGHT;
         let browser: Browser | null = null;
         try {
-          browser = await withRenderSlot('video', scene.engine, () => launchHeadlessBrowser(scene.engine));
+          browser = await withRenderSlot(
+            'video',
+            scene.engine,
+            () => launchHeadlessBrowser(scene.engine),
+            undefined,
+            { priority: 'fast-lane' }
+          );
           const context = await browser.newContext({
             viewport: { width: stillW, height: stillH },
             deviceScaleFactor: 1,

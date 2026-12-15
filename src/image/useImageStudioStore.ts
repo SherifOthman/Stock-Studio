@@ -138,7 +138,7 @@ function publishImageExportSummary(queue: ImageExportQueueItem[]): void {
   useWorkspaceStore.getState().setImageExportSummary({
     activeCount: active.length,
     queuedCount: active.filter((q) => q.status === 'queued').length,
-    pct: rendering.status === 'rendering' ? 50 : 0,
+    pct: 0,
     title: rendering.title,
     paused: false,
   });

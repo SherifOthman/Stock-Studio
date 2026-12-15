@@ -58,8 +58,8 @@ export function registerUnifiedHubTools(
     : {studio, examples:engine ? {[String(engine)]:examples[engine as keyof typeof examples]} : examples,
        tips:'Precompute geometry in createScene. Use frame.phase for periodic motion. Track owned resources. No external imports.'}));
 
-  registerTool('get_render_health','Local runner occupancy and backend connections. Idle does not guarantee GPU availability.',{},async () =>
-    json({runner:await renderHealth(),studios:await router.checkAllHealth(),mode:process.env.VM_RENDER_MODE === 'performance'?'performance':'stable'}));
+  registerTool('get_render_health','Local runner occupancy, backend connections, and fastLaneAvailable status (fast-lane previews & audits safely auto-yield active 4K exports).',{},async () =>
+    json({runner:await renderHealth(),studios:await router.checkAllHealth(),mode:process.env.VM_RENDER_MODE === 'performance'?'performance':'stable',fastLaneAvailable:true}));
 
   registerTool('get_quality_report','Run technical checks on one tab. Image and video checks use a render slot. Always review an actual preview separately.', {
     studio:studioEnum, tabId:z.string().min(1)

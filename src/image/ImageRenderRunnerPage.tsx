@@ -108,7 +108,7 @@ export const ImageRenderRunnerPage: React.FC = () => {
         } else {
           const renderer = new THREE.WebGLRenderer({
             canvas,
-            antialias: cfg.width <= 1920,
+            antialias: true,
             alpha: true,
             preserveDrawingBuffer: true,
             powerPreference: 'high-performance',
