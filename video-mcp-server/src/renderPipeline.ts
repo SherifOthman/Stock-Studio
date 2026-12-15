@@ -399,6 +399,7 @@ export class VideoRenderPipeline {
     if (!interrupted.length) return;
     this.finalQueue.push(...interrupted);
     this.syncQueueSnapshot();
+    void this.pumpFinalQueue();
   }
 
   retryExport(jobId: string): boolean {
@@ -688,6 +689,40 @@ export class VideoRenderPipeline {
     });
   }
 
+  // Called only in the detached process, with no editor or MCP transport attached.
+  runWorkerJob(job: QueuedFinalJobInternal): Promise<VideoRenderResult> {
+    return this.executeRender('final',job.item.tabId,job.scene,job.settings,job.item.jobId,undefined,job);
+  }
+
+  private async followWorker(job: QueuedFinalJobInternal): Promise<VideoRenderResult> {
+    const journal = this.journal!;
+    const id = job.item.jobId;
+    const tabId = job.item.tabId;
+    this.activeFinalHandle = {
+      jobId: id, cancelled: false,
+      cancel: async () => journal.worker.command(id,'cancel'),
+      paused:false,
+      pause: () => journal.worker.command(id,'pause'),
+      resume: () => journal.worker.command(id,'resume'),
+    };
+    try {
+      const result = await journal.monitor<VideoRenderResult>(job.item, progress => {
+        if (this.activeFinalHandle) this.activeFinalHandle.paused = Boolean(progress.paused);
+        try { this.sessionStore.updateRenderJob({frame: progress.frame, elapsedSec: progress.elapsedSec,
+          etaSec: progress.etaSec, paused: progress.paused, status:'rendering'},tabId); } catch { /* closed */ }
+        this.syncQueueSnapshot();
+      });
+      if (result.ok && result.outputPath) {
+        this.exportedPathByFilename.set(path.basename(result.outputPath),result.outputPath);
+        try {
+          this.sessionStore.updateArtifacts({ finalOutputPath: result.outputPath,
+            finalOutputUrl: result.outputUrl ?? null, renderedAt:new Date().toISOString() }, tabId);
+        } catch { /* tab closed */ }
+      }
+      return result;
+    } finally { this.activeFinalHandle = null; }
+  }
+
   private async pumpFinalQueue(): Promise<void> {
     if (this.isProcessingQueue) return;
     this.isProcessingQueue = true;
@@ -708,15 +743,7 @@ export class VideoRenderPipeline {
 
         let result: VideoRenderResult;
         try {
-          result = await this.executeRender(
-            'final',
-            nextJob.item.tabId,
-            nextJob.scene,
-            nextJob.settings,
-            nextJob.item.jobId,
-            undefined,
-            nextJob
-          );
+          result = this.journal ? await this.followWorker(nextJob) : await this.runWorkerJob(nextJob);
         } catch (err) {
           result = {
             ok: false,
@@ -729,6 +756,15 @@ export class VideoRenderPipeline {
           this.wakeLock.release(nextJob.item.jobId);
         }
 
+        if (this.journal) {
+          try {
+            this.sessionStore.updateRenderJob({
+              status: result.ok ? 'complete' : result.cancelled ? 'cancelled' : 'error',
+              tier:'final', jobId:nextJob.item.jobId, error:result.error, elapsedSec:result.elapsedSec ?? 0,
+              message:result.ok ? 'Export complete' : result.error || 'Cancelled',
+            }, nextJob.item.tabId);
+          } catch { /* tab closed */ }
+        }
         if (result.ok) {
           nextJob.item.status = 'complete';
           nextJob.item.frame = nextJob.item.totalFrames;

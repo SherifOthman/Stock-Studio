@@ -1,3 +1,4 @@
+import { ShotsFolder } from '../components/ui/ShotsFolder';
 import { FocusButton } from '../components/ui/FocusButton';
 import { backgroundOptions } from '../utils/stageCaptureAndBgLock';
 import { InspectorPanel } from '../components/ui/InspectorPanel';
@@ -32,10 +33,10 @@ import {
 } from 'lucide-react';
 import { Button } from '../components/ui/shadcn/button';
 import {
-  copyCanvasPngWithFallback,
+  copyVideoStageFrameWithFallback,
   detectLockedBackgroundMode,
   sanitizeShotSlug,
-  saveCanvasToReviewFolder,
+  saveVideoStageShot,
 } from '../utils/stageCaptureAndBgLock';
 import { openUnifiedReviewFolder } from '../utils/unifiedBackup';
 import {
@@ -77,6 +78,67 @@ function formatTimeAgo(ts: number, now: number): string {
   return `${min}m ago`;
 }
 
+const VideoTimelineScrubber: React.FC<{
+  totalFrames: number;
+  fps: number;
+  durationSec: number;
+  loopMode: VideoLoopMode;
+  introPct: number;
+  holdPct: number;
+  outroPct: number;
+  introSec: number;
+  holdSec: number;
+  outroSec: number;
+}> = ({
+  totalFrames,
+  fps,
+  durationSec,
+  loopMode,
+  introPct,
+  holdPct,
+  outroPct,
+  introSec,
+  holdSec,
+  outroSec,
+}) => {
+  const currentFrame = useVideoStudioStore((s) => s.currentFrame);
+  const setCurrentFrame = useVideoStudioStore((s) => s.setCurrentFrame);
+  return (
+    <div className="relative flex items-center gap-3">
+      <div className="flex-1 relative h-5 flex items-center">
+        {loopMode === 'oneshot-3act' && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1.5 rounded-full overflow-hidden flex opacity-80">
+            <div style={{ width: `${introPct}%` }} className="bg-[#38BDF8]" title={`Intro (${introSec.toFixed(1)}s)`} />
+            <div style={{ width: `${holdPct}%` }} className="bg-[#34D399]" title={`Alive Hold (${holdSec.toFixed(1)}s)`} />
+            <div style={{ width: `${outroPct}%` }} className="bg-[#F59E0B]" title={`Outro (${outroSec.toFixed(1)}s)`} />
+          </div>
+        )}
+        <input
+          type="range"
+          aria-label="Video Frame Scrubber"
+          min={0}
+          max={Math.max(0, totalFrames - 1)}
+          value={currentFrame}
+          onChange={(e) => setCurrentFrame(Number(e.target.value))}
+          className="w-full accent-[#38BDF8] h-1.5 bg-[#1B2334] rounded-lg cursor-pointer mt-2"
+        />
+      </div>
+      <span className="font-mono tabular-nums text-[11px] text-[#CBD5E1] w-[134px] text-right shrink-0">
+        {formatTimecode(currentFrame, fps)} / {durationSec.toFixed(1)}s
+      </span>
+    </div>
+  );
+};
+
+const VideoFrameCounter: React.FC<{ totalFrames: number }> = ({ totalFrames }) => {
+  const currentFrame = useVideoStudioStore((s) => s.currentFrame);
+  return (
+    <span className="ml-2 font-mono tabular-nums text-[#8B97B4]">
+      F{currentFrame} / {totalFrames - 1}
+    </span>
+  );
+};
+
 const BACKGROUND_GRID_OPTIONS: Array<{
   id: VideoBackgroundMode;
   label: string;
@@ -115,14 +177,12 @@ export const VideoStudioWorkspace: React.FC = () => {
   const releaseRuntimeResources = useVideoStudioStore((s) => s.releaseRuntimeResources);
   const scene = useVideoStudioStore((s) => s.scene);
   const settings = useVideoStudioStore((s) => s.settings);
-  const renderJob = useVideoStudioStore((s) => s.renderJob);
-  const artifacts = useVideoStudioStore((s) => s.artifacts);
+
   const audit = useVideoStudioStore((s) => s.audit);
   const playing = useVideoStudioStore((s) => s.playing);
   const playbackRate = useVideoStudioStore((s) => s.playbackRate);
-  const currentFrame = useVideoStudioStore((s) => s.currentFrame);
   const viewMode = useVideoStudioStore((s) => s.viewMode);
-  const showSafeArea = useVideoStudioStore((s) => s.showSafeArea);
+
   const showRightPanel = useVideoStudioStore((s) => s.showRightPanel);
   const mcpDrawerOpen = useVideoStudioStore((s) => s.mcpDrawerOpen);
   const setMcpDrawerOpen = useVideoStudioStore((s) => s.setMcpDrawerOpen);
@@ -144,15 +204,11 @@ export const VideoStudioWorkspace: React.FC = () => {
   const setCurrentFrame = useVideoStudioStore((s) => s.setCurrentFrame);
   const stepFrame = useVideoStudioStore((s) => s.stepFrame);
   const stepSeconds = useVideoStudioStore((s) => s.stepSeconds);
-  const setViewMode = useVideoStudioStore((s) => s.setViewMode);
-  const toggleSafeArea = useVideoStudioStore((s) => s.toggleSafeArea);
+
   const clearMcpActivityLog = useVideoStudioStore((s) => s.clearMcpActivityLog);
   const dismissInspectionBanner = useVideoStudioStore((s) => s.dismissInspectionBanner);
   const dismissExportCompleteBanner = useVideoStudioStore((s) => s.dismissExportCompleteBanner);
   const openOutputFolder = useVideoStudioStore((s) => s.openOutputFolder);
-  const pauseRender = useVideoStudioStore((s) => s.pauseRender);
-  const resumeRender = useVideoStudioStore((s) => s.resumeRender);
-  const cancelRender = useVideoStudioStore((s) => s.cancelRender);
   const runAudit = useVideoStudioStore((s) => s.runAudit);
   const showToast = useVideoStudioStore((s) => s.showToast);
   const videoExportSummary = useWorkspaceStore((s) => s.videoExportSummary);
@@ -161,6 +217,9 @@ export const VideoStudioWorkspace: React.FC = () => {
     (videoExportSummary && !videoExportSummary.paused) ||
       (imageExportSummary && !imageExportSummary.paused)
   );
+  const [allowHeavyPreview, setAllowHeavyPreview] = useState(false);
+  const previewBlocked = isAnyExportRendering && scene?.engine === '3d-webgl' && !allowHeavyPreview;
+  useEffect(() => { if (!isAnyExportRendering) setAllowHeavyPreview(false); }, [isAnyExportRendering]);
   const bgLock = useMemo(
     () => detectLockedBackgroundMode(scene?.code),
     [scene?.code]
@@ -177,17 +236,18 @@ export const VideoStudioWorkspace: React.FC = () => {
 
   const handleCopyCurrentFrame = async () => {
     const canvas = document.querySelector('[data-testid="video-live-canvas"]') as HTMLCanvasElement | null;
-    if (!canvas || !scene) {
+    if (!scene) {
       showToast('Switch to Live stage with a loaded scene to copy a frame');
       return;
     }
+    const frameIndex = useVideoStudioStore.getState().currentFrame;
     setCapturingFrame(true);
     try {
       const slug = sanitizeShotSlug(scene.title, 'video_frame');
-      const res = await copyCanvasPngWithFallback(canvas, `video_${slug}_f${currentFrame}.png`);
+      const res = await copyVideoStageFrameWithFallback(canvas, `video_${slug}_f${frameIndex}.png`);
       showToast(
         res.status === 'clipboard'
-          ? `Copied frame F${currentFrame} PNG to clipboard`
+          ? `Copied frame F${frameIndex} PNG to clipboard`
           : 'Saved frame shot to Review Folder'
       );
     } catch (err) {
@@ -199,14 +259,15 @@ export const VideoStudioWorkspace: React.FC = () => {
 
   const handleSaveFrameShot = async () => {
     const canvas = document.querySelector('[data-testid="video-live-canvas"]') as HTMLCanvasElement | null;
-    if (!canvas || !scene) {
+    if (!scene) {
       showToast('Switch to Live stage with a loaded scene to save a shot');
       return;
     }
+    const frameIndex = useVideoStudioStore.getState().currentFrame;
     setCapturingFrame(true);
     try {
       const slug = sanitizeShotSlug(scene.title, 'video_shot');
-      const res = await saveCanvasToReviewFolder(canvas, `video_${slug}_f${currentFrame}.png`);
+      const res = await saveVideoStageShot(canvas, `video_${slug}_f${frameIndex}.png`);
       showToast(res.saved ? `Saved shot to Review Folder (${res.filename})` : 'Shot capture failed');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Shot save failed');
@@ -249,59 +310,7 @@ export const VideoStudioWorkspace: React.FC = () => {
 
   const totalFrames = Math.max(1, Math.round(settings.durationSec * settings.fps));
   const dims = getResolutionDimensions(settings.resolution, settings.aspectRatio ?? '16:9');
-  const isRendering = renderJob.status === 'drafting' || renderJob.status === 'rendering';
-  const renderPercent =
-    renderJob.totalFrames > 0
-      ? Math.min(100, Math.round((renderJob.frame / renderJob.totalFrames) * 100))
-      : 0;
-
-  // Deterministic live playback clock paced to exact FPS * playbackRate (stopped when exporting to free GPU)
-  useEffect(() => {
-    if (!playing || viewMode !== 'live' || !scene || isAnyExportRendering) return;
-    let rafId = 0;
-    let lastTick = performance.now();
-    const frameIntervalMs = 1000 / Math.max(1, settings.fps);
-
-    const scheduleFrame = (cb: (ts: number) => void): number =>
-      typeof window.requestAnimationFrame === 'function'
-        ? window.requestAnimationFrame(cb)
-        : window.setTimeout(() => cb(performance.now()), Math.max(16, Math.round(frameIntervalMs)));
-    const cancelScheduledFrame = (id: number) => {
-      if (typeof window.cancelAnimationFrame === 'function') {
-        window.cancelAnimationFrame(id);
-      } else {
-        window.clearTimeout(id);
-      }
-    };
-
-    const tick = (now: number) => {
-      const rate = useVideoStudioStore.getState().playbackRate;
-      const effectiveIntervalMs = frameIntervalMs / Math.max(0.25, rate);
-      const dt = now - lastTick;
-      if (dt >= effectiveIntervalMs) {
-        const steps = Math.max(1, Math.floor(dt / effectiveIntervalMs));
-        lastTick = now - (dt % effectiveIntervalMs);
-        const state = useVideoStudioStore.getState();
-        const total = Math.max(1, Math.round(state.settings.durationSec * state.settings.fps));
-        const nextFrame = state.currentFrame + steps;
-        if (nextFrame >= total) {
-          if (state.settings.loopMode === 'seamless') {
-            state.setCurrentFrame(nextFrame % total);
-          } else {
-            state.setCurrentFrame(total - 1);
-            state.setPlaying(false);
-            return;
-          }
-        } else {
-          state.setCurrentFrame(nextFrame);
-        }
-      }
-      rafId = scheduleFrame(tick);
-    };
-
-    rafId = scheduleFrame(tick);
-    return () => cancelScheduledFrame(rafId);
-  }, [playing, playbackRate, scene, settings.fps, viewMode, isAnyExportRendering]);
+  // Playback rendering rAF clock runs directly inside VideoLiveStage for zero-lag 60fps.
 
   // Transport keyboard shortcuts: Space = Play/Pause, R = Replay, Left/Right = Frame, Shift+Left/Right = 1s
   useEffect(() => {
@@ -319,13 +328,13 @@ export const VideoStudioWorkspace: React.FC = () => {
       ) {
         return;
       }
-      const hasDraft = Boolean(artifacts.draftMp4Url);
+
       if (e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (!scene) return;
         e.preventDefault();
         togglePlaying();
       } else if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        if (!scene && !(viewMode === 'draft' && hasDraft)) return;
+        if (!scene) return;
         e.preventDefault();
         replayPlayback();
       } else if (e.key === 'ArrowLeft' && viewMode === 'live' && scene) {
@@ -341,7 +350,7 @@ export const VideoStudioWorkspace: React.FC = () => {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
-    artifacts.draftMp4Url,
+
     catalogOpen,
     exportDialogOpen,
     replayPlayback,
@@ -365,11 +374,6 @@ export const VideoStudioWorkspace: React.FC = () => {
     return { introPct, holdPct, outroPct, holdSec };
   }, [settings.durationSec, settings.introSec, settings.outroSec, settings.loopMode]);
 
-  const viewTabs: Array<{ id: VideoPreviewViewMode; label: string; icon: React.ReactNode }> = [
-    { id: 'live', label: 'Live', icon: <Clapperboard className="w-3.5 h-3.5" /> },
-    { id: 'draft', label: 'Draft', icon: <Film className="w-3.5 h-3.5" /> },
-    { id: 'contact-sheet', label: 'Sheet', icon: <Grid2x2 className="w-3.5 h-3.5" /> },
-  ];
 
   const isWsConnected = bridgeHealth.wsConnected || bridgeStatus === 'connected';
 
@@ -388,35 +392,6 @@ export const VideoStudioWorkspace: React.FC = () => {
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden relative bg-[#080A0F]">
           {/* Stage Top Bar */}
           <div className="vm-stage-bar h-9 shrink-0 px-4 border-b border-[#181E2B] bg-[#0C0F16] flex items-center justify-between gap-3">
-            <div
-              role="tablist"
-              aria-label="Video Stage View Mode"
-              className="inline-flex items-center gap-0.5 p-0.5 rounded bg-[#07090E] border border-[#1E2536] shrink-0"
-            >
-              {viewTabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={viewMode === tab.id}
-                  onClick={() => setViewMode(tab.id)}
-                  className={`h-6 px-2.5 rounded text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    viewMode === tab.id
-                      ? 'bg-[#1A2336] text-white'
-                      : 'text-[#8B97B4] hover:text-[#E6ECF8]'
-                  }`}
-                >
-                  {tab.icon}
-                  <span>{tab.label}</span>
-                  {tab.id === 'draft' && artifacts.draftMp4Url && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
-                  )}
-                  {tab.id === 'contact-sheet' && artifacts.contactSheetUrl && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" />
-                  )}
-                </button>
-              ))}
-            </div>
 
             <div className="vm-stage-meta hidden sm:flex items-center gap-2 min-w-0 truncate text-[11px] text-[#8B97B4]">
               <span title={scene?.title.replace(/_+/g, ' ')} className="font-medium text-[#E6ECF8] truncate max-w-[220px]">
@@ -435,18 +410,7 @@ export const VideoStudioWorkspace: React.FC = () => {
                   onClick={() => setRefreshPreview(value => value + 1)}
                   className="vm-control"><RefreshCw size={14} /></button>
               )}
-            <button
-              type="button"
-              onClick={toggleSafeArea}
-              aria-pressed={showSafeArea}
-              className={`h-6 px-2 rounded border text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-                showSafeArea
-                  ? 'bg-[#16233A] border-[#3B82F6]/60 text-[#93C5FD]'
-                  : 'bg-[#0E121B] border-[#1F2636] text-[#8B97B4] hover:text-[#E6ECF8]'
-              }`}
-            >
-              Safe Guides
-            </button>
+              <FocusButton />
             </div>
           </div>
 
@@ -463,6 +427,8 @@ export const VideoStudioWorkspace: React.FC = () => {
               }`}
             >
               <VideoLiveStage
+                previewBlocked={previewBlocked}
+                onResumePreview={() => setAllowHeavyPreview(true)}
                 refreshPreview={refreshPreview}
                 onAlpha={setAlphaKey} previewKey={previewKey}
                 transparentBackdrop={transparentBackdrop}
@@ -485,41 +451,18 @@ export const VideoStudioWorkspace: React.FC = () => {
                 );
               })}
             </div>
-            <div className="relative flex items-center gap-3">
-              <div className="flex-1 relative h-5 flex items-center">
-                {settings.loopMode === 'oneshot-3act' && (
-                  <div className="pointer-events-none absolute inset-x-0 top-0 h-1.5 rounded-full overflow-hidden flex opacity-80">
-                    <div
-                      style={{ width: `${actMetrics.introPct}%` }}
-                      className="bg-[#38BDF8]"
-                      title={`Intro (${settings.introSec.toFixed(1)}s)`}
-                    />
-                    <div
-                      style={{ width: `${actMetrics.holdPct}%` }}
-                      className="bg-[#34D399]"
-                      title={`Alive Hold (${actMetrics.holdSec.toFixed(1)}s)`}
-                    />
-                    <div
-                      style={{ width: `${actMetrics.outroPct}%` }}
-                      className="bg-[#F59E0B]"
-                      title={`Outro (${settings.outroSec.toFixed(1)}s)`}
-                    />
-                  </div>
-                )}
-                <input
-                  type="range"
-                  aria-label="Video Frame Scrubber"
-                  min={0}
-                  max={Math.max(0, totalFrames - 1)}
-                  value={currentFrame}
-                  onChange={(e) => setCurrentFrame(Number(e.target.value))}
-                  className="w-full accent-[#38BDF8] h-1.5 bg-[#1B2334] rounded-lg cursor-pointer mt-2"
-                />
-              </div>
-              <span className="font-mono tabular-nums text-[11px] text-[#CBD5E1] w-[134px] text-right shrink-0">
-                {formatTimecode(currentFrame, settings.fps)} / {settings.durationSec.toFixed(1)}s
-              </span>
-            </div>
+            <VideoTimelineScrubber
+              totalFrames={totalFrames}
+              fps={settings.fps}
+              durationSec={settings.durationSec}
+              loopMode={settings.loopMode}
+              introPct={actMetrics.introPct}
+              holdPct={actMetrics.holdPct}
+              outroPct={actMetrics.outroPct}
+              introSec={settings.introSec}
+              holdSec={actMetrics.holdSec}
+              outroSec={settings.outroSec}
+            />
 
             <div className="flex items-center justify-between text-[11px]">
               <div className="flex items-center gap-1">
@@ -561,7 +504,7 @@ export const VideoStudioWorkspace: React.FC = () => {
                   variant="secondary"
                   size="xs"
                   onClick={replayPlayback}
-                  disabled={!scene && !(viewMode === 'draft' && artifacts.draftMp4Url)}
+                  disabled={!scene}
                   aria-label="Replay Video"
                   title="Replay from start (R)"
                   className="px-2"
@@ -601,13 +544,11 @@ export const VideoStudioWorkspace: React.FC = () => {
                 >
                   {playbackRate}×
                 </button>
-                <span className="ml-2 font-mono tabular-nums text-[#8B97B4]">
-                  F{currentFrame} / {totalFrames - 1}
-                </span>
+                <VideoFrameCounter totalFrames={totalFrames} />
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <FocusButton />
+
                 {settings.backgroundMode === 'transparent' && previewKey && alphaKey === previewKey && (
                   <div
                     role="group"
@@ -655,32 +596,35 @@ export const VideoStudioWorkspace: React.FC = () => {
                   </button>
                 )}
 
-                {viewMode === 'live' && scene && (
-                  <div className="inline-flex items-center gap-1">
-                    <Button
-                      variant="secondary"
-                      size="xs"
-                      disabled={capturingFrame}
-                      onClick={() => void handleCopyCurrentFrame()}
-                      title={`Copy frame F${currentFrame} PNG to clipboard for AI review`}
-                      className="h-6 px-2 gap-1"
-                    >
-                      <Camera className="w-3 h-3 text-[#38BDF8]" />
-                      <span className="hidden xl:inline">Copy Frame</span>
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      size="xs"
-                      disabled={capturingFrame}
-                      onClick={() => void handleSaveFrameShot()}
-                      title="Save current frame directly into Unified Review Folder (Max 10)"
-                      className="h-6 px-2 gap-1"
-                    >
-                      <Images className="w-3 h-3 text-[#34D399]" />
-                      <span className="hidden xl:inline">Save Shot</span>
-                    </Button>
-                  </div>
-                )}
+                <div className="inline-flex items-center gap-1">
+                  {viewMode === 'live' && scene && (
+                    <>
+                      <Button
+                        variant="secondary"
+                        size="xs"
+                        disabled={capturingFrame}
+                        onClick={() => void handleCopyCurrentFrame()}
+                        title="Copy current frame PNG to clipboard for AI review"
+                        className="h-6 px-2 gap-1"
+                      >
+                        <Camera className="w-3 h-3 text-[#38BDF8]" />
+                        <span>Copy frame</span>
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="xs"
+                        disabled={capturingFrame}
+                        onClick={() => void handleSaveFrameShot()}
+                        title="Save current frame directly into Unified Review Folder (Max 10)"
+                        className="h-6 px-2 gap-1"
+                      >
+                        <Images className="w-3 h-3 text-[#34D399]" />
+                        <span>Save shot</span>
+                      </Button>
+                    </>
+                  )}
+                  <ShotsFolder />
+                </div>
 
                 {settings.loopMode === 'oneshot-3act' && (
                   <span className="hidden lg:inline font-mono tabular-nums text-[#7D8CA8]">
@@ -980,78 +924,6 @@ export const VideoStudioWorkspace: React.FC = () => {
                   </div>
                 )}
 
-                {isRendering && (
-                  <div className="p-2.5 rounded bg-[#0B0E14] border border-[#24324A] space-y-2">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="inline-flex items-center gap-1.5 text-[#E6ECF8] font-medium">
-                        {renderJob.paused ? (
-                          <Pause className="w-3.5 h-3.5 text-[#FBBF24]" />
-                        ) : (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#38BDF8]" />
-                        )}
-                        <span>
-                          {renderJob.paused
-                            ? 'Paused'
-                            : renderJob.tier === 'draft'
-                              ? 'Drafting...'
-                              : 'Exporting...'}
-                        </span>
-                      </span>
-                      <span className="font-mono tabular-nums text-[#7DD3FC]">{renderPercent}%</span>
-                    </div>
-                    <div className="w-full h-1.5 bg-[#1B2334] rounded-full overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-200 ${
-                          renderJob.paused ? 'bg-[#FBBF24]' : 'bg-[#38BDF8]'
-                        }`}
-                        style={{ width: `${renderPercent}%` }}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-[10px] font-mono text-[#7D8CA8]">
-                      <span>
-                        F{renderJob.frame} / {renderJob.totalFrames}
-                        {!renderJob.paused && renderJob.etaSec !== null
-                          ? ` · ${formatEtaCompact(renderJob.etaSec)}`
-                          : ''}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        {renderJob.tier === 'final' && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void (renderJob.paused ? resumeRender() : pauseRender())
-                            }
-                            className="text-[#7DD3FC] hover:text-white inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            {renderJob.paused ? (
-                              <>
-                                <Play className="w-2.5 h-2.5" />
-                                <span>Resume</span>
-                              </>
-                            ) : (
-                              <>
-                                <Pause className="w-2.5 h-2.5" />
-                                <span>Pause</span>
-                              </>
-                            )}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void cancelRender(
-                              renderJob.jobId ? { jobId: renderJob.jobId } : undefined
-                            )
-                          }
-                          className="text-[#FCA5A5] hover:text-white inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <Square className="w-2.5 h-2.5" />
-                          <span>Cancel</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
 
                 {/* Compact 1-Line Expandable Commercial Audit */}
                 <div className="pt-2.5 border-t border-[#1D2434]">
@@ -1119,7 +991,7 @@ export const VideoStudioWorkspace: React.FC = () => {
 
                           <button
                             type="button"
-                            disabled={!scene || isRendering}
+                            disabled={!scene || isAnyExportRendering}
                             onClick={() => void runAudit()}
                             className="px-1.5 py-0.5 rounded text-[10px] font-medium text-[#7DD3FC] hover:bg-[#13253D] cursor-pointer disabled:opacity-40 shrink-0"
                           >

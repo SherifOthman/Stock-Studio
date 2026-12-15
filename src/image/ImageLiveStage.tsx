@@ -1,3 +1,4 @@
+import { ShotsFolder } from '../components/ui/ShotsFolder';
 import { FocusButton } from '../components/ui/FocusButton';
 import { previewHasAlpha } from '../utils/stageCaptureAndBgLock';
 import { SceneStarter } from '../components/ui/SceneStarter';
@@ -123,7 +124,7 @@ export const ImageLiveStage: React.FC<{
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>({ w: 900, h: 560 });
   const lastRecovery = useRef(0);
   const [reloadNonce, setReloadNonce] = useState(0);
-  const [showSafeArea, setShowSafeArea] = useState(false);
+
   const [resumeDuringExport, setResumeDuringExport] = useState(false);
   const [capturingShot, setCapturingShot] = useState(false);
   const [pageHidden, setPageHidden] = useState(() =>
@@ -602,39 +603,19 @@ export const ImageLiveStage: React.FC<{
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            disabled={!scene || viewMode !== 'live' || capturingShot}
-            onClick={() => void handleCopyPreviewShot()}
-            title="Copy live image preview PNG to clipboard for AI review"
-            className="h-6 px-2 rounded border border-[#1F2636] bg-[#0E121B] hover:border-[#22D3EE]/50 text-[11px] font-medium text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40"
-          >
-            <Camera className="w-3 h-3 text-[#22D3EE]" />
-            <span className="hidden md:inline">Copy Preview</span>
-          </button>
-          <button
-            type="button"
-            disabled={!scene || capturingShot}
-            onClick={() => void handleSavePreviewShot()}
-            title="Save preview shot directly to Unified Review Folder (Max 10)"
-            className="h-6 px-2 rounded border border-[#1F2636] bg-[#0E121B] hover:border-[#34D399]/50 text-[11px] font-medium text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40"
-          >
-            <Images className="w-3 h-3 text-[#34D399]" />
-            <span className="hidden md:inline">Save Shot</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowSafeArea((v) => !v)}
-            aria-pressed={showSafeArea}
-            className={`h-6 px-2 rounded text-[11px] font-medium border transition-colors cursor-pointer ${
-              showSafeArea
-                ? 'bg-[#112A36] border-[#22D3EE]/60 text-[#67E8F9]'
-                : 'bg-[#0E121B] border-[#1F2636] text-[#8B97B4] hover:text-white'
-            }`}
-          >
-            Safe Guides
-          </button>
+        <div className="flex items-center gap-1 shrink-0">
+          {scene && viewMode === 'live' && (
+            <button
+              type="button"
+              onClick={() => setReloadNonce((n) => n + 1)}
+              title="Reload / refresh image preview"
+              aria-label="Reload preview"
+              className="vm-control"
+            >
+              <RefreshCw size={14} />
+            </button>
+          )}
+          <FocusButton />
         </div>
       </div>
 
@@ -717,15 +698,7 @@ export const ImageLiveStage: React.FC<{
                 </div>
               )}
 
-              {showSafeArea && (
-                <div className="pointer-events-none absolute inset-0 z-10">
-                  <div className="absolute inset-[5%] border border-dashed border-[#38BDF8]/50" />
-                  <div className="absolute left-1/3 top-0 bottom-0 w-px bg-white/15" />
-                  <div className="absolute left-2/3 top-0 bottom-0 w-px bg-white/15" />
-                  <div className="absolute top-1/3 left-0 right-0 h-px bg-white/15" />
-                  <div className="absolute top-2/3 left-0 right-0 h-px bg-white/15" />
-                </div>
-              )}
+
 
               {runtimeError && viewMode === 'live' && (
                 <div className="absolute inset-x-3 bottom-3 z-20 rounded-md bg-[#241216]/95 border border-[#7F1D1D] px-3.5 py-2.5 text-left shadow-lg">
@@ -869,9 +842,35 @@ export const ImageLiveStage: React.FC<{
           )}
         </div>
 
-        {/* Right: Fit / 100% / Zoom Controls */}
+        {/* Right: Capture + Shots + Fit / 100% / Zoom Controls */}
         <div className="flex items-center gap-1 shrink-0">
-          <FocusButton />
+          <div className="inline-flex items-center gap-1 pr-2 mr-1 border-r border-[#1E2638]">
+            {scene && viewMode === 'live' && (
+              <>
+                <button
+                  type="button"
+                  disabled={capturingShot}
+                  onClick={() => void handleCopyPreviewShot()}
+                  title="Copy live image preview PNG to clipboard for AI review"
+                  className="h-6 px-2 rounded border border-[#1F2636] bg-[#0E121B] hover:border-[#22D3EE]/50 text-[11px] font-medium text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40"
+                >
+                  <Camera className="w-3 h-3 text-[#22D3EE]" />
+                  <span>Copy preview</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={capturingShot}
+                  onClick={() => void handleSavePreviewShot()}
+                  title="Save preview shot directly to Unified Review Folder (Max 10)"
+                  className="h-6 px-2 rounded border border-[#1F2636] bg-[#0E121B] hover:border-[#34D399]/50 text-[11px] font-medium text-[#CBD5E1] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40"
+                >
+                  <Images className="w-3 h-3 text-[#34D399]" />
+                  <span>Save shot</span>
+                </button>
+              </>
+            )}
+            <ShotsFolder />
+          </div>
           <button
             type="button"
             disabled={!scene}

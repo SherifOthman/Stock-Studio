@@ -1646,7 +1646,7 @@ export async function startVideoHttpServer(): Promise<void> {
   const shutdown = async () => {
     renderPipeline.preserveForShutdown();
     renderPipeline.getWakeLock().forceReleaseAll();
-    await renderPipeline.cancelActiveRender().catch(() => {});
+    await renderPipeline.cancelActiveRender({tier:'draft'}).catch(() => {});
     stopCleanup();
     stopTunnelMonitor();
     bridge.close();

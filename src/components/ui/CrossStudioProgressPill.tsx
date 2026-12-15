@@ -19,7 +19,7 @@ function formatSummaryLabel(
 ): string {
   const prefix = studioPrefix ? `${studioPrefix} ` : '';
   const state = summary.paused ? 'Paused' : showPercentage ? summary.pct + '%' : 'Exporting';
-  return prefix + state + (summary.activeCount > 1 ? ' ? ' + summary.activeCount + ' left' : '');
+  return prefix + state + (summary.activeCount > 1 ? ' · ' + summary.activeCount + ' left' : '');
 }
 
 export const CrossStudioProgressPill: React.FC<CrossStudioProgressPillProps> = ({

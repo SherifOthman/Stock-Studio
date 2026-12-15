@@ -1,3 +1,4 @@
+import { ShotsFolder } from '../../components/ui/ShotsFolder';
 import { FocusButton } from '../../components/ui/FocusButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -954,6 +955,7 @@ export const CanvasStage: React.FC = () => {
       {/* Minimal Bottom-Right Floating Bar (strictly Canvas View & Screenshot Capture) */}
       <div className="absolute bottom-3.5 right-3.5 z-30 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-[#11151C]/95 border border-[#232B3D] shadow-[0_10px_28px_rgba(0,0,0,0.55)] backdrop-blur-xs">
         <div className="flex items-center gap-0.5">
+          <ShotsFolder />
           <FocusButton />
           <StudioTooltip content="Zoom Out" side="top">
             <button

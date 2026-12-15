@@ -2,15 +2,15 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-import { resolveRepoRoot } from './repoRoot.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-// Works cleanly from both mcp-server/src/ (tsx) and mcp-server/dist/ (compiled js)
-const REPO_ROOT = resolveRepoRoot(__dirname);
-const DEFAULT_INSPECTION_DIR = path.join(REPO_ROOT, 'review-shots');
+const DEFAULT_INSPECTION_DIR =
+  process.platform === 'win32'
+    ? path.win32.join(
+        process.env.LOCALAPPDATA?.trim() || path.win32.join(os.homedir(), 'AppData', 'Local'),
+        'VectorMotion',
+        'review-shots'
+      )
+    : path.join(os.homedir(), '.vectormotion', 'review-shots');
 const MAX_UNIFIED_REVIEW_FILES = 10;
 
 function readConfiguredReviewDir(): string | null {

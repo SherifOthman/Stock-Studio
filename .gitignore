@@ -13,6 +13,8 @@ workspace/my-kit/
 .mcp-tokens.json
 .video-mcp-tokens.json
 video-outputs/
+review-shots/
+inspection-shots/
 .tmp/
 
 .*-mcp-tokens.json

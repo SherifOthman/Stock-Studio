@@ -285,7 +285,10 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
   const videoRootDir = resolveAppDataStudioDir('video', __dirname);
   const imageRootDir = resolveAppDataStudioDir('image', __dirname);
   const svgExportsDir = resolveSvgExportsInboxDir(__dirname);
-  const defaultReviewDir = path.join(__dirname, 'review-shots');
+  const defaultReviewDir =
+    process.platform === 'win32'
+      ? path.win32.join(process.env.LOCALAPPDATA?.trim() || path.win32.join(os.homedir(), 'AppData', 'Local'), 'VectorMotion', 'review-shots')
+      : path.join(os.homedir(), '.vectormotion', 'review-shots');
   const reviewConfigFile =
     process.platform === 'win32'
       ? path.join(process.env.LOCALAPPDATA?.trim() || path.join(os.homedir(), 'AppData', 'Local'), 'VectorMotion', 'review-config.json')

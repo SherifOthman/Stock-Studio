@@ -55,8 +55,8 @@ test('Workspace Isolation: defaults to SVG Studio, keeps Gallery strictly SVG-on
       (b.textContent || '').trim()
     );
     assert.ok(
-      svgHeaderButtons.some((t) => t.includes('Catalog')),
-      'SVG Studio must render the unified Catalog button'
+      svgHeaderButtons.some((t) => t.includes('Projects')),
+      'SVG Studio must render the unified Projects button'
     );
     assert.ok(
       svgHeaderButtons.some((t) => t.includes('Import SVG')),

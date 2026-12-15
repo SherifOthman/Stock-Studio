@@ -168,3 +168,49 @@ export async function saveCanvasToReviewFolder(
   const blob = await canvasToPngBlob(canvas);
   return saveUnifiedReviewShot(blob, filename);
 }
+
+let activeVideoCaptureFn: (() => Promise<Blob | null>) | null = null;
+
+export function registerVideoStageCapture(fn: (() => Promise<Blob | null>) | null): void {
+  activeVideoCaptureFn = fn;
+}
+
+export async function copyVideoStageFrameWithFallback(
+  fallbackCanvas: HTMLCanvasElement | null,
+  fallbackFilename: string
+): Promise<{ status: 'clipboard' | 'saved-review'; filePath?: string }> {
+  const blob =
+    (activeVideoCaptureFn ? await activeVideoCaptureFn() : null) ??
+    (fallbackCanvas ? await canvasToPngBlob(fallbackCanvas) : null);
+  if (!blob) {
+    throw new Error('Could not capture current video frame');
+  }
+  if (
+    typeof navigator !== 'undefined' &&
+    navigator.clipboard &&
+    typeof navigator.clipboard.write === 'function' &&
+    typeof ClipboardItem !== 'undefined'
+  ) {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      return { status: 'clipboard' };
+    } catch {
+      // Clipboard blocked or unfocused; fall back cleanly to unified review-shots
+    }
+  }
+  const saved = await saveUnifiedReviewShot(blob, fallbackFilename);
+  return { status: 'saved-review', filePath: saved.filePath };
+}
+
+export async function saveVideoStageShot(
+  fallbackCanvas: HTMLCanvasElement | null,
+  filename: string
+): Promise<{ saved: boolean; filename: string; filePath?: string }> {
+  const blob =
+    (activeVideoCaptureFn ? await activeVideoCaptureFn() : null) ??
+    (fallbackCanvas ? await canvasToPngBlob(fallbackCanvas) : null);
+  if (!blob) {
+    throw new Error('Could not capture current video frame');
+  }
+  return saveUnifiedReviewShot(blob, filename);
+}

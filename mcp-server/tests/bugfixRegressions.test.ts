@@ -5,7 +5,6 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -13,12 +12,10 @@ import { WebSocket } from 'ws';
 import { StudioWebSocketBridge } from '../src/bridge.js';
 import { clipSvgLayerToArtboard } from '../src/geometryEngine.js';
 import { createMcpHttpApp } from '../src/httpServer.js';
+import { getInspectionShotsDir } from '../src/inspectionManager.js';
 import { registerStudioTools } from '../src/tools.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const REPO_ROOT = path.resolve(__dirname, '..', '..');
-const INSPECTION_DIR = path.join(REPO_ROOT, 'inspection-shots');
+const INSPECTION_DIR = getInspectionShotsDir();
 const TINY_PNG_DATA_URL =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 

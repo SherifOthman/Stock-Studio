@@ -179,8 +179,8 @@ test('StudioHeader: renders compact icon-only brand, omits Undo/Redo buttons, to
     });
     assert.equal(useStudioStore.getState().exportOpen, true);
 
-    // Unified header chrome: Catalog + Import SVG present, Artboard W/H moved out of header
-    assert.ok(headerText.includes('Catalog'), 'SVG Studio header must label project browser as Catalog');
+    // Unified header chrome: Projects + Import SVG present, Artboard W/H moved out of header
+    assert.ok(headerText.includes('Projects'), 'SVG Studio header must label project browser as Projects');
     assert.ok(headerText.includes('Import SVG'), 'SVG Studio header must expose crisp Import SVG button');
     assert.equal(container.querySelector('input[aria-label="Artboard Width"]'), null);
   } finally {

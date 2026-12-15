@@ -1,6 +1,10 @@
-import { previewHasAlpha } from '../utils/stageCaptureAndBgLock';
+import {
+  canvasToPngBlob,
+  previewHasAlpha,
+  registerVideoStageCapture,
+} from '../utils/stageCaptureAndBgLock';
 import { SceneStarter } from '../components/ui/SceneStarter';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -27,7 +31,6 @@ import {
   releaseStageWebglScene,
 } from './sdk/stageWebglPool';
 import { useVideoStudioStore } from './useVideoStudioStore';
-import { useWorkspaceStore } from './useWorkspaceStore';
 
 const PREVIEW_LONG = 1280;
 const PREVIEW_SHORT = 720;
@@ -48,6 +51,8 @@ export interface VideoLiveStageProps {
   transparentBackdrop?: VideoTransparentBackdrop;
   screenTest?: boolean;
   refreshPreview?: number;
+  previewBlocked?: boolean;
+  onResumePreview?: () => void;
   previewKey?: string;
   onAlpha?: (key: string) => void;
 }
@@ -55,18 +60,15 @@ export interface VideoLiveStageProps {
 export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
   transparentBackdrop = 'dark',
   screenTest = false,
+  previewBlocked = false, onResumePreview,
   refreshPreview = 0, previewKey, onAlpha,
 }) => {
   const scene = useVideoStudioStore((s) => s.scene);
   const settings = useVideoStudioStore((s) => s.settings);
-  const artifacts = useVideoStudioStore((s) => s.artifacts);
-  const currentFrame = useVideoStudioStore((s) => s.currentFrame);
   const playing = useVideoStudioStore((s) => s.playing);
   const playbackRate = useVideoStudioStore((s) => s.playbackRate);
   const viewMode = useVideoStudioStore((s) => s.viewMode);
-  const setViewMode = useVideoStudioStore((s) => s.setViewMode);
-  const showSafeArea = useVideoStudioStore((s) => s.showSafeArea);
-  const replayNonce = useVideoStudioStore((s) => s.replayNonce);
+
   const runtimeError = useVideoStudioStore((s) => s.runtimeError);
   const setRuntimeError = useVideoStudioStore((s) => s.setRuntimeError);
   const togglePlaying = useVideoStudioStore((s) => s.togglePlaying);
@@ -75,37 +77,25 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
   const bridgeStatus = useVideoStudioStore((s) => s.bridgeStatus);
   const saveSceneThumbnail = useVideoStudioStore((s) => s.saveSceneThumbnail);
   const registerRuntimeDisposer = useVideoStudioStore((s) => s.registerRuntimeDisposer);
-  const videoExportSummary = useWorkspaceStore((s) => s.videoExportSummary);
-  const imageExportSummary = useWorkspaceStore((s) => s.imageExportSummary);
-  const isAnyExportRendering = Boolean(
-    (videoExportSummary && !videoExportSummary.paused) ||
-      (imageExportSummary && !imageExportSummary.paused)
-  );
-
   const previewWidth = settings.aspectRatio === '9:16' ? PREVIEW_SHORT : PREVIEW_LONG;
   const previewHeight = settings.aspectRatio === '9:16' ? PREVIEW_LONG : PREVIEW_SHORT;
 
   const stageHostRef = useRef<HTMLDivElement | null>(null);
   const sampledKey = useRef('');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const draftVideoRef = useRef<HTMLVideoElement | null>(null);
+
   const runtimeRef = useRef<ActiveRuntime | null>(null);
   const capturedThumbKeyRef = useRef<string | null>(null);
+  const internalTickRef = useRef(false);
   const [contextLost, setContextLost] = useState(false);
   const lastRecovery = useRef(0);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [clickBadge, setClickBadge] = useState<'play' | 'pause' | null>(null);
-  const [resumeDuringExport, setResumeDuringExport] = useState(false);
+
   const [pageHidden, setPageHidden] = useState(() =>
     typeof document !== 'undefined' ? document.hidden : false
   );
   const badgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (!isAnyExportRendering && resumeDuringExport) {
-      setResumeDuringExport(false);
-    }
-  }, [isAnyExportRendering, resumeDuringExport]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -114,7 +104,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
-  const gpuPausedForExport = isAnyExportRendering && !resumeDuringExport;
+  const gpuPausedForExport = previewBlocked;
   const stageRenderSuspended = gpuPausedForExport || pageHidden;
 
   const handleStageClickToggle = () => {
@@ -126,19 +116,6 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
     badgeTimerRef.current = setTimeout(() => setClickBadge(null), 450);
   };
 
-  useEffect(() => {
-    if (viewMode === 'draft' && draftVideoRef.current) {
-      draftVideoRef.current.playbackRate = playbackRate;
-    }
-  }, [playbackRate, viewMode]);
-
-  useEffect(() => {
-    if (viewMode === 'draft' && replayNonce > 0 && draftVideoRef.current) {
-      draftVideoRef.current.currentTime = 0;
-      draftVideoRef.current.playbackRate = playbackRate;
-      void draftVideoRef.current.play().catch(() => {});
-    }
-  }, [playbackRate, replayNonce, viewMode]);
 
   // Build / hot-reload deterministic 2D or 3D runtime on a fresh <canvas> with strict WebGL cleanup
   useEffect(() => {
@@ -246,7 +223,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
         const acquired = acquireStageWebglRenderer('video-live', host, {
           width: previewWidth,
           height: previewHeight,
-          preserveDrawingBuffer: true,
+          preserveDrawingBuffer: false,
           className: 'w-full h-full block object-contain cursor-pointer',
           title: 'Click stage to Play / Pause (Space)',
           testId: 'video-live-canvas',
@@ -372,86 +349,191 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
     setRuntimeError,
   ]);
 
-  // Render exact deterministic frame whenever currentFrame changes (unless suspended for 4K/6K GPU relief)
-  useEffect(() => {
-    const rt = runtimeRef.current;
-    if (!rt || viewMode !== 'live' || contextLost || stageRenderSuspended) return;
+  const renderAtFrame = useCallback(
+    (frameIdx: number) => {
+      const rt = runtimeRef.current;
+      if (!rt || viewMode !== 'live' || contextLost || stageRenderSuspended) return;
 
-    const totalFrames = Math.max(1, Math.round(settings.durationSec * settings.fps));
-    const frame = buildFrameInfo({
-      frameIndex: currentFrame,
-      totalFrames,
-      fps: settings.fps,
-      durationSec: settings.durationSec,
-      loopMode: settings.loopMode,
-      introSec: settings.introSec,
-      outroSec: settings.outroSec,
+      const totalFrames = Math.max(1, Math.round(settings.durationSec * settings.fps));
+      const frame = buildFrameInfo({
+        frameIndex: frameIdx,
+        totalFrames,
+        fps: settings.fps,
+        durationSec: settings.durationSec,
+        loopMode: settings.loopMode,
+        introSec: settings.introSec,
+        outroSec: settings.outroSec,
+      });
+
+      try {
+        if (rt.engine === '2d-canvas' && rt.instance.engine === '2d-canvas' && rt.ctx2d) {
+          rt.instance.renderFrame(rt.ctx2d, frame);
+        } else if (rt.engine === '3d-webgl' && rt.instance.engine === '3d-webgl' && rt.pipeline) {
+          rt.instance.update(frame);
+          rt.pipeline.render();
+        }
+
+        // Probe alpha strictly once per scene version (never on scrub/playback frames)
+        if (settings.backgroundMode === 'transparent' && previewKey && canvasRef.current && onAlpha) {
+          if (sampledKey.current !== previewKey) {
+            sampledKey.current = previewKey;
+            onAlpha(previewHasAlpha(canvasRef.current) === true ? previewKey : '');
+          }
+        } else {
+          sampledKey.current = '';
+        }
+
+        // Auto-capture lightweight 320x180 JPEG thumbnail once per scene version
+        const thumbKey = scene ? `${scene.sceneId}::${scene.updatedAt}::${settings.backgroundMode}` : '';
+        if (scene && thumbKey && capturedThumbKeyRef.current !== thumbKey && canvasRef.current) {
+          capturedThumbKeyRef.current = thumbKey;
+          try {
+            const thumbCanvas = document.createElement('canvas');
+            thumbCanvas.width = 320;
+            thumbCanvas.height = 180;
+            const tctx = thumbCanvas.getContext('2d');
+            if (tctx) {
+              tctx.fillStyle = settings.backgroundMode === 'transparent' ? '#1E293B' : '#06080D';
+              tctx.fillRect(0, 0, 320, 180);
+              tctx.drawImage(canvasRef.current, 0, 0, 320, 180);
+              const dataUrl = thumbCanvas.toDataURL('image/jpeg', 0.72);
+              if (dataUrl.startsWith('data:image/jpeg')) {
+                void saveSceneThumbnail(scene.sceneId, dataUrl);
+              }
+            }
+          } catch {
+            // Non-fatal in mock/test DOMs without canvas.toDataURL
+          }
+        }
+      } catch (err) {
+        setRuntimeError(`Frame ${frameIdx} error: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    },
+    [
+      scene,
+      settings.durationSec,
+      settings.fps,
+      settings.loopMode,
+      settings.introSec,
+      settings.outroSec,
+      settings.backgroundMode,
+      viewMode,
+      contextLost,
+      stageRenderSuspended,
+      onAlpha,
+      previewKey,
+      saveSceneThumbnail,
+      setRuntimeError,
+    ]
+  );
+
+  // Render immediately on scene/settings mount and subscribe to paused seeks/steps without React frame churn
+  useEffect(() => {
+    if (!scene || viewMode !== 'live' || contextLost || stageRenderSuspended) {
+      registerVideoStageCapture(null);
+      return;
+    }
+
+    renderAtFrame(useVideoStudioStore.getState().currentFrame);
+
+    registerVideoStageCapture(async () => {
+      const canvas = canvasRef.current;
+      if (!canvas) return null;
+      renderAtFrame(useVideoStudioStore.getState().currentFrame);
+      return canvasToPngBlob(canvas);
     });
 
-    try {
-      if (rt.engine === '2d-canvas' && rt.instance.engine === '2d-canvas' && rt.ctx2d) {
-        rt.instance.renderFrame(rt.ctx2d, frame);
-      } else if (rt.engine === '3d-webgl' && rt.instance.engine === '3d-webgl' && rt.pipeline) {
-        rt.instance.update(frame);
-        rt.pipeline.render();
+    const unsub = useVideoStudioStore.subscribe((state, prev) => {
+      if (state.currentFrame !== prev.currentFrame && !internalTickRef.current) {
+        renderAtFrame(state.currentFrame);
       }
+    });
 
-      // Probe once per scene, then only on paused seeks, never per playback frame.
-      if (settings.backgroundMode === 'transparent' && previewKey && canvasRef.current && onAlpha) {
-        if (sampledKey.current !== previewKey || !useVideoStudioStore.getState().playing) {
-          sampledKey.current = previewKey;
-          onAlpha(previewHasAlpha(canvasRef.current) === true ? previewKey : '');
-        }
-      } else sampledKey.current = '';
-
-      // Auto-capture lightweight 320x180 JPEG thumbnail once per scene version right after drawing frame
-      const thumbKey = scene ? `${scene.sceneId}::${scene.updatedAt}::${settings.backgroundMode}` : '';
-      if (scene && thumbKey && capturedThumbKeyRef.current !== thumbKey && canvasRef.current) {
-        capturedThumbKeyRef.current = thumbKey;
-        try {
-          const thumbCanvas = document.createElement('canvas');
-          thumbCanvas.width = 320;
-          thumbCanvas.height = 180;
-          const tctx = thumbCanvas.getContext('2d');
-          if (tctx) {
-            tctx.fillStyle = settings.backgroundMode === 'transparent' ? '#1E293B' : '#06080D';
-            tctx.fillRect(0, 0, 320, 180);
-            tctx.drawImage(canvasRef.current, 0, 0, 320, 180);
-            const dataUrl = thumbCanvas.toDataURL('image/jpeg', 0.72);
-            if (dataUrl.startsWith('data:image/jpeg')) {
-              void saveSceneThumbnail(scene.sceneId, dataUrl);
-            }
-          }
-        } catch {
-          // Non-fatal in mock/test DOMs without canvas.toDataURL
-        }
-      }
-    } catch (err) {
-      setRuntimeError(`Frame ${currentFrame} error: ${err instanceof Error ? err.message : String(err)}`);
-    }
+    return () => {
+      unsub();
+      registerVideoStageCapture(null);
+    };
   }, [
-    currentFrame,
-    // A fresh canvas needs an initial draw even when playback is paused.
-    scene?.sceneId,
-    settings.aspectRatio,
-    settings.durationSec,
-    settings.fps,
-    settings.loopMode,
-    settings.introSec,
-    settings.outroSec,
-    settings.backgroundMode,
-    scene?.code,
-    scene?.engine,
+    scene,
     viewMode,
     contextLost,
     stageRenderSuspended,
-    onAlpha, previewKey,
     previewWidth,
     previewHeight,
-    registerRuntimeDisposer,
     refreshPreview,
     reloadNonce,
-    setRuntimeError,
+    renderAtFrame,
+  ]);
+
+  // Silky-smooth 60fps direct rAF playback loop (draws before browser paint with zero React stage re-render)
+  useEffect(() => {
+    if (!playing || !scene || viewMode !== 'live' || contextLost || stageRenderSuspended) {
+      return;
+    }
+
+    let rafId = 0;
+    let lastTick = performance.now();
+    const frameIntervalMs = 1000 / Math.max(1, settings.fps);
+
+    const scheduleFrame = (cb: (ts: number) => void): number =>
+      typeof window.requestAnimationFrame === 'function'
+        ? window.requestAnimationFrame(cb)
+        : window.setTimeout(() => cb(performance.now()), Math.max(16, Math.round(frameIntervalMs)));
+    const cancelScheduledFrame = (id: number) => {
+      if (typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(id);
+      } else {
+        window.clearTimeout(id);
+      }
+    };
+
+    const tick = (now: number) => {
+      const rate = playbackRate || 1;
+      const effectiveIntervalMs = frameIntervalMs / Math.max(0.25, rate);
+      const dt = Math.min(250, Math.max(0, now - lastTick));
+      if (dt >= effectiveIntervalMs) {
+        const steps = Math.max(1, Math.floor(dt / effectiveIntervalMs));
+        lastTick = now - (dt % effectiveIntervalMs);
+        const state = useVideoStudioStore.getState();
+        const total = Math.max(1, Math.round(state.settings.durationSec * state.settings.fps));
+        const rawNext = state.currentFrame + steps;
+        let nextFrame = rawNext;
+        let stopPlayback = false;
+        if (rawNext >= total) {
+          if (state.settings.loopMode === 'seamless') {
+            nextFrame = rawNext % total;
+          } else {
+            nextFrame = total - 1;
+            stopPlayback = true;
+          }
+        }
+        renderAtFrame(nextFrame);
+        internalTickRef.current = true;
+        try {
+          if (stopPlayback) {
+            useVideoStudioStore.setState({ currentFrame: nextFrame, playing: false });
+          } else {
+            useVideoStudioStore.setState({ currentFrame: nextFrame });
+          }
+        } finally {
+          internalTickRef.current = false;
+        }
+        if (stopPlayback) return;
+      }
+      rafId = scheduleFrame(tick);
+    };
+
+    rafId = scheduleFrame(tick);
+    return () => cancelScheduledFrame(rafId);
+  }, [
+    playing,
+    playbackRate,
+    scene,
+    settings.fps,
+    viewMode,
+    contextLost,
+    stageRenderSuspended,
+    renderAtFrame,
   ]);
 
   // Empty state: clean AI-ready prompt + quick button to open saved Catalog projects
@@ -509,66 +591,20 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
         </div>
       )}
 
-      {/* Draft MP4 Player */}
-      {viewMode === 'draft' && (
-        <div className="w-full h-full flex items-center justify-center bg-[#04060A]">
-          {artifacts.draftMp4Url ? (
-            <video
-              ref={draftVideoRef}
-              key={artifacts.draftMp4Url}
-              src={artifacts.draftMp4Url}
-              controls
-              autoPlay
-              loop={settings.loopMode === 'seamless'}
-              className="w-full h-full object-contain"
-            />
-          ) : (
-            <div className="text-center px-6">
-              <Film className="w-6 h-6 text-[#64748B] mx-auto mb-2" />
-              <div className="text-[12px] font-medium text-[#CBD5E1]">No Draft MP4 Rendered Yet</div>
-              <p className="text-[11px] text-[#64748B] mt-1">
-                Click <span className="text-[#93C5FD]">Render Draft</span> in the right panel to generate a fast 360p MP4 + 3×3 Contact Sheet.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* 3x3 Contact Sheet Viewer */}
-      {viewMode === 'contact-sheet' && (
-        <div className="w-full h-full flex items-center justify-center bg-[#04060A] p-2">
-          {artifacts.contactSheetUrl ? (
-            <img
-              key={artifacts.contactSheetUrl}
-              src={artifacts.contactSheetUrl}
-              alt="3x3 Video Contact Sheet"
-              className="max-w-full max-h-full object-contain rounded border border-[#1E2638]"
-            />
-          ) : (
-            <div className="text-center px-6">
-              <Grid2x2 className="w-6 h-6 text-[#64748B] mx-auto mb-2" />
-              <div className="text-[12px] font-medium text-[#CBD5E1]">No Contact Sheet Generated Yet</div>
-              <p className="text-[11px] text-[#64748B] mt-1">
-                Draft Preview automatically builds a timestamped 3×3 Contact Sheet JPG in your drafts folder.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
 
       {/* GPU Relief Overlay when a final 4K/6K export is actively encoding */}
       {gpuPausedForExport && viewMode === 'live' && !contextLost && (
         <div className="absolute inset-0 z-[15] bg-[#060911]/82 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center">
           <div className="px-4 py-3 rounded-xl bg-[#0F141E]/95 border border-[#F59E0B]/45 shadow-xl max-w-xs space-y-2">
             <div className="text-[12px] font-semibold text-[#FDE68A]">
-              Preview paused during 4K/6K export
+              3D preview paused during export
             </div>
             <p className="text-[10.5px] text-[#94A3B8] leading-snug">
               GPU resources are reserved for maximum export speed &amp; stability.
             </p>
             <button
               type="button"
-              onClick={() => setResumeDuringExport(true)}
+              onClick={onResumePreview}
               className="mt-1 h-6 px-3 rounded bg-[#1E293B] hover:bg-[#334155] border border-[#475569] text-[11px] font-medium text-white inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Play className="w-3 h-3 text-[#34D399]" />
@@ -578,13 +614,6 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
         </div>
       )}
 
-      {/* Broadcast Safe-Area Guides (90% Action / 80% Title) */}
-      {showSafeArea && viewMode === 'live' && (
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute inset-[5%] border border-dashed border-[#38BDF8]/40" />
-          <div className="absolute inset-[10%] border border-dashed border-[#FBBF24]/35" />
-        </div>
-      )}
 
       {/* WebGL Context Lost Recovery Banner */}
       {contextLost && viewMode === 'live' && (
@@ -621,16 +650,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
               </span>
             </span>
             <div className="flex items-center gap-1.5 shrink-0">
-              {/WebGL/i.test(runtimeError) && artifacts.draftMp4Url && (
-                <button
-                  type="button"
-                  onClick={() => setViewMode('draft')}
-                  className="h-6 px-2 rounded bg-[#162238] hover:bg-[#1E2E4D] border border-[#38BDF8]/50 text-[10.5px] font-medium text-[#7DD3FC] inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <Film className="w-3 h-3" />
-                  <span>Open Draft</span>
-                </button>
-              )}
+
               <button
                 type="button"
                 onClick={() => {

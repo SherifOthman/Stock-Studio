@@ -361,6 +361,7 @@ export class ImageRenderPipeline {
     if (!interrupted.length) return;
     this.finalQueue.push(...interrupted);
     this.syncQueueSnapshot();
+    void this.processQueueLoop();
   }
 
   retryExport(jobId: string): boolean {
@@ -556,6 +557,35 @@ export class ImageRenderPipeline {
     return started;
   }
 
+  // Called only in the detached process, with no editor or MCP transport attached.
+  runWorkerJob(job: InternalQueuedExportJob): Promise<ImageRenderResult> {
+    return this.executeSingleRender('final',job.item.tabId,job.scene,job.settings,job.item.jobId,undefined,job);
+  }
+
+  private async followWorker(job: InternalQueuedExportJob): Promise<ImageRenderResult> {
+    const journal = this.journal!;
+    const id = job.item.jobId;
+    const tabId = job.item.tabId;
+    this.activeFinalHandle = {
+      jobId: id, cancelled: false,
+      cancel: async () => journal.worker.command(id,'cancel'),
+    };
+    try {
+      const result = await journal.monitor<ImageRenderResult>(job.item, progress => {
+        
+        this.syncQueueSnapshot();
+      });
+      if (result.ok && result.outputPath) {
+        
+        try {
+          this.sessionStore.setArtifacts({ finalOutputPath: result.outputPath,
+            finalOutputUrl: result.outputUrl ?? null, renderedAt:new Date().toISOString() }, tabId);
+        } catch { /* tab closed */ }
+      }
+      return result;
+    } finally { this.activeFinalHandle = null; }
+  }
+
   private async processQueueLoop(): Promise<void> {
     if (this.isProcessingQueue) return;
     this.isProcessingQueue = true;
@@ -570,15 +600,7 @@ export class ImageRenderPipeline {
 
         let result: ImageRenderResult;
         try {
-          result = await this.executeSingleRender(
-            'final',
-            nextJob.item.tabId,
-            nextJob.scene,
-            nextJob.settings,
-            nextJob.item.jobId,
-            undefined,
-            nextJob
-          );
+          result = this.journal ? await this.followWorker(nextJob) : await this.runWorkerJob(nextJob);
         } catch (err) {
           result = {
             ok: false,
@@ -591,6 +613,15 @@ export class ImageRenderPipeline {
           this.wakeLock.release(nextJob.item.jobId);
         }
 
+        if (this.journal) {
+          try {
+            this.sessionStore.updateRenderJob({
+              status: result.ok ? 'complete' : result.cancelled ? 'cancelled' : 'error',
+              tier:'final', jobId:nextJob.item.jobId, error:result.error, elapsedSec:result.elapsedSec ?? 0,
+              message:result.ok ? 'Export complete' : result.error || 'Cancelled',
+            }, nextJob.item.tabId);
+          } catch { /* tab closed */ }
+        }
         if (result.ok) {
           nextJob.item.status = 'complete';
           nextJob.item.elapsedSec = result.elapsedSec ?? nextJob.item.elapsedSec;

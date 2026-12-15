@@ -64,7 +64,15 @@ export function resolveImageOutputDirs(options?: {
     options?.hasDDrive !== undefined
       ? options.hasDDrive
       : platform === 'win32' && fs.existsSync('D:\\');
-  const unifiedReviewDir = resolveUnifiedReviewDir(path.join(REPO_ROOT, 'review-shots'));
+  const defaultReviewDir =
+    platform === 'win32'
+      ? path.win32.join(
+          process.env.LOCALAPPDATA?.trim() || path.win32.join(os.homedir(), 'AppData', 'Local'),
+          'VectorMotion',
+          'review-shots'
+        )
+      : path.join(os.homedir(), '.vectormotion', 'review-shots');
+  const unifiedReviewDir = resolveUnifiedReviewDir(defaultReviewDir);
 
   if (platform === 'win32') {
     const localAppData = process.env.LOCALAPPDATA?.trim() || path.win32.join(os.homedir(), 'AppData', 'Local');
