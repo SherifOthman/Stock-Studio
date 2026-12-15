@@ -1,3 +1,4 @@
+import { stageExport } from '../../shared/exportFile.mjs';
 import { browserOptions, withRenderSlot, mode } from '../../shared/renderHost.mjs';
 import crypto from 'node:crypto';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
@@ -251,7 +252,7 @@ async function launchHeadlessBrowser(engine: '2d-canvas' | '3d-webgl' = '3d-webg
 }
 
 function killProcessCleanly(child: ChildProcess | null): void {
-  if (!child || child.killed) return;
+  if (!child || child.exitCode !== null || child.signalCode !== null || child.killed) return;
   try {
     child.stdin?.destroy();
   } catch {
@@ -264,7 +265,7 @@ function killProcessCleanly(child: ChildProcess | null): void {
   }
   const timer = setTimeout(() => {
     try {
-      if (!child.killed) {
+      if (child.exitCode === null && child.signalCode === null) {
         child.kill('SIGKILL');
       }
     } catch {
@@ -803,6 +804,7 @@ export class VideoRenderPipeline {
       : `${slug}_${settings.resolution}_${fps}fps_${settings.backgroundMode}_${ts}.${ext}`;
     const outPath = path.join(targetDir, fileName);
     assertPathInsideDir(targetDir, outPath);
+    const staged = stageExport(outPath);
 
     const jobId =
       preassignedJobId ??
@@ -975,7 +977,7 @@ export class VideoRenderPipeline {
         fps,
         backgroundMode: settings.backgroundMode,
         format: settings.format,
-        outPath,
+        outPath: staged.path,
       });
 
       ffmpegProc = spawn(ffmpegBin, ffmpegArgs, {
@@ -1003,6 +1005,7 @@ export class VideoRenderPipeline {
       });
 
       const streamDonePromise = new Promise<void>((resolve, reject) => {
+        ffmpegProc!.stdin?.on('error', reject);
         let receivedDone = false;
         let waitingForDrain = false;
         let heldAck = false;
@@ -1036,7 +1039,11 @@ export class VideoRenderPipeline {
         };
 
         ingestWss!.on('connection', (ws) => {
+          if (activeSocket) { ws.terminate(); return; }
           activeSocket = ws;
+          ws.once('close', () => {
+            if (!receivedDone) reject(new Error('Video stream closed before the final frame.'));
+          });
           ws.on('message', (data, isBinary) => {
             if (handle.cancelled) {
               try {
@@ -1076,6 +1083,10 @@ export class VideoRenderPipeline {
               return;
             }
 
+            if (heldAck || receivedDone || framesWritten >= totalFrames) {
+              reject(new Error('Unexpected video frame while encoder is busy or finished.'));
+              return;
+            }
             const ok = stdin.write(buf);
             if (ok) {
               reportFrameProgress();
@@ -1084,10 +1095,11 @@ export class VideoRenderPipeline {
               }
               maybeFinishStream();
             } else if (!waitingForDrain) {
-              // Pipeline 1 extra frame in flight so GPU renders next frame while FFmpeg consumes stdin!
+              // Stable waits for drain. Performance can overlap one more frame.
               waitingForDrain = true;
+              heldAck = mode === 'stable';
               reportFrameProgress();
-              if (ws.readyState === WebSocket.OPEN) {
+              if (!heldAck && ws.readyState === WebSocket.OPEN) {
                 ws.send(handle.cancelled ? 'abort' : 'ok');
               }
               stdin.once('drain', () => {
@@ -1111,6 +1123,9 @@ export class VideoRenderPipeline {
         });
       });
 
+      // Observe pipe/stream errors immediately, even while Chromium starts.
+      const encoding = Promise.all([streamDonePromise, ffmpegExitPromise]);
+      void encoding.catch(() => {});
       browser = await withRenderSlot('video', scene.engine, () => launchHeadlessBrowser(scene.engine), () => handle.cancelled);
       const context = await browser.newContext({
         viewport: { width, height },
@@ -1152,7 +1167,7 @@ export class VideoRenderPipeline {
         throw new Error(initRes.error || 'Failed to initialize scene in headless renderer.');
       }
 
-      const streamRes = await page.evaluate(
+      const stream = page.evaluate(
         async (cfg) => {
           const w = window as unknown as VmRunnerWindow;
           if (!w.__vmRenderStreamAll) {
@@ -1167,16 +1182,18 @@ export class VideoRenderPipeline {
         }
       );
 
-      if (handle.cancelled) {
-        throw new Error('Render cancelled');
+      // A failed runner may never send "done". An encoder error may leave it waiting for ACK.
+      const [streamRes, [, ffmpegCode]] = await Promise.all([
+        stream.then((result) => {
+          if (handle.cancelled) throw new Error('Render cancelled');
+          if (!result.ok) throw new Error(result.error || 'Headless frame streaming failed.');
+          return result;
+        }),
+        encoding,
+      ]);
+      if (streamRes.framesSent !== totalFrames || framesWritten !== totalFrames) {
+        throw new Error(`Incomplete video: expected ${totalFrames} frames, received ${framesWritten}.`);
       }
-
-      if (!streamRes.ok) {
-        throw new Error(streamRes.error || 'Headless frame streaming failed.');
-      }
-
-      await streamDonePromise;
-      const ffmpegCode = await ffmpegExitPromise;
       if (ffmpegCode !== 0) {
         throw new Error(
           `FFmpeg exited with code ${ffmpegCode}: ${ffmpegStderr.trim().slice(-400)}`
@@ -1191,7 +1208,9 @@ export class VideoRenderPipeline {
 
       const elapsedSec = Number(((Date.now() - startedAt - totalPausedMs) / 1000).toFixed(2));
 
+      if (handle.cancelled) throw new Error('Render cancelled');
       if (isDraft) {
+        staged.publish();
         const sheetName = draftOpts?.contactSheetFileName || `02_contact_sheet_3x3.jpg`;
         const sheetPath = path.join(dirs.draftsDir, sheetName);
         assertPathInsideDir(dirs.draftsDir, sheetPath);
@@ -1281,7 +1300,7 @@ export class VideoRenderPipeline {
       let updatedAudit: VideoAuditState | undefined;
       if (ffprobeBin) {
         try {
-          probeStats = await probeVideoFile(ffprobeBin, outPath);
+          probeStats = await probeVideoFile(ffprobeBin, staged.path);
           const deliverableChecks = auditDeliverableStats(probeStats, {
             width,
             height,
@@ -1301,6 +1320,8 @@ export class VideoRenderPipeline {
         }
       }
 
+      if (handle.cancelled) throw new Error('Render cancelled');
+      staged.publish();
       this.exportedPathByFilename.set(fileName, outPath);
 
       let catalogEntry: VideoCatalogEntry | undefined;
@@ -1370,14 +1391,6 @@ export class VideoRenderPipeline {
       const wasCancelled = handle.cancelled;
       const errMsg = err instanceof Error ? err.message : String(err);
 
-      if (fs.existsSync(outPath)) {
-        try {
-          fs.unlinkSync(outPath);
-        } catch {
-          // ignore
-        }
-      }
-
       if (wasCancelled) {
         updateTabJob({
           status: 'cancelled',
@@ -1402,6 +1415,7 @@ export class VideoRenderPipeline {
       return { ok: false, tier, tabId, jobId, error: errMsg };
     } finally {
       killProcessCleanly(ffmpegProc);
+      await staged.discard();
       if (ingestWss) {
         try {
           ingestWss.close();

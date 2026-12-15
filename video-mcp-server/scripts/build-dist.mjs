@@ -42,7 +42,7 @@ execFileSync(process.execPath, [tscJs], { cwd: serverDir, stdio: 'inherit' });
 
 // Resolve the shared render coordinator from the compiled directory.
 const pipelinePath = path.join(distDir, 'src', 'renderPipeline.js');
-fs.writeFileSync(pipelinePath, fs.readFileSync(pipelinePath, 'utf8').replace('../../shared/renderHost.mjs', '../../../shared/renderHost.mjs'));
+fs.writeFileSync(pipelinePath, fs.readFileSync(pipelinePath, 'utf8').replaceAll('from \'../../shared/', 'from \'../../../shared/'));
 
 // 3. Verify compiled entrypoint exists
 const compiledIndex = path.join(distDir, 'src', 'index.js');

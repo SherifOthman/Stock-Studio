@@ -1,3 +1,4 @@
+import { stageExport } from '../../shared/exportFile.mjs';
 import { browserOptions, withRenderSlot, mode } from '../../shared/renderHost.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -596,14 +597,14 @@ export class ImageRenderPipeline {
     phase: number;
     handle: ActiveRenderHandle;
   }): Promise<Uint8Array> {
-    const wss = new WebSocketServer({ host: '127.0.0.1', port: 0, maxPayload: 384 * 1024 * 1024 });
+    const expectedBytes = params.width * params.height * 4;
+    const wss = new WebSocketServer({ host: '127.0.0.1', port: 0, maxPayload: expectedBytes });
     await new Promise<void>((resolve, reject) => {
       wss.once('listening', () => resolve());
       wss.once('error', reject);
     });
     const addr = wss.address();
     const wsPort = typeof addr === 'object' && addr ? addr.port : 0;
-    const expectedBytes = params.width * params.height * 4;
 
     let capturedBuffer: Uint8Array | null = null;
     let activeSocket: WebSocket | null = null;
@@ -614,7 +615,13 @@ export class ImageRenderPipeline {
       frameDoneReject = reject;
     });
 
+    // Socket errors may arrive before Playwright finishes evaluating the scene.
+    void frameDonePromise.catch(() => {});
     wss.on('connection', (ws) => {
+      if (activeSocket) { ws.terminate(); return; }
+      ws.once('close', () => {
+        if (!capturedBuffer) frameDoneReject(new Error('Image stream closed before receiving pixels.'));
+      });
       activeSocket = ws;
       ws.on('message', (data, isBinary) => {
         if (!isBinary) return;
@@ -631,6 +638,11 @@ export class ImageRenderPipeline {
 
     let browser: Browser | null = null;
     let page: Page | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    params.handle.cancel = async () => {
+      frameDoneReject(new Error('Image render cancelled.'));
+      await browser?.close().catch(() => {});
+    };
     try {
       browser = await withRenderSlot('image', params.scene.engine, () => launchHeadlessBrowser(params.scene.engine), () => params.handle.cancelled);
       const context = await browser.newContext({ viewport: { width: params.width, height: params.height }, deviceScaleFactor: 1 });
@@ -639,7 +651,7 @@ export class ImageRenderPipeline {
 
       await page.goto(this.getRunnerUrl(), { waitUntil: 'domcontentloaded', timeout: 30_000 });
       await page.waitForFunction(() => '__vmImageRenderAndStream' in window, null, {timeout:30_000});
-      await page.evaluate(async (cfg) => {
+      const render = page.evaluate(async (cfg) => {
         const win = window as unknown as {
           __vmImageRenderAndStream: (cfg: Record<string, unknown>) => Promise<void>;
         };
@@ -658,15 +670,17 @@ export class ImageRenderPipeline {
       });
 
       await Promise.race([
-        frameDonePromise,
-        new Promise<never>((_, rej) =>
-          setTimeout(() => rej(new Error(`Image frame capture timed out (${params.width}x${params.height})`)), 45_000)
-        ),
+        Promise.all([render, frameDonePromise]),
+        new Promise<never>((_, rej) => {
+          timer = setTimeout(() => rej(new Error(`Image frame capture timed out (${params.width}x${params.height})`)), 120_000);
+        }),
       ]);
 
       if (!capturedBuffer) throw new Error('No pixel buffer received from headless runner.');
       return capturedBuffer;
     } finally {
+      clearTimeout(timer);
+      params.handle.cancel = async () => {};
       const sock = activeSocket as WebSocket | null;
       if (sock) { try { sock.close(); } catch { /* ignore */ } }
       try { wss.close(); } catch { /* ignore */ }
@@ -750,7 +764,7 @@ export class ImageRenderPipeline {
         let firstPreviewUrl = '';
 
         for (let idx = 0; idx < requestedShots.length; idx++) {
-          if (handle.cancelled) break;
+          if (handle.cancelled) throw new Error('Inspection cancelled');
           const shot = requestedShots[idx];
           const shotMode = shot.mode ?? 'full';
           const phase = typeof shot.phase === 'number' && Number.isFinite(shot.phase) ? shot.phase : settings.seedPhase;
@@ -876,6 +890,7 @@ export class ImageRenderPipeline {
         handle,
       });
 
+      if (handle.cancelled) throw new Error('Image export cancelled');
       const metrics = measureImageRgbaBufferMetrics(rgba, settings.width, settings.height);
       const audit = runImageCodeAudit(scene, settings, metrics);
       try { this.sessionStore.setAudit(audit, tabId); } catch { /* ignore */ }
@@ -886,13 +901,20 @@ export class ImageRenderPipeline {
       const outName = `${slug}_${settings.width}x${settings.height}.${ext}`;
       const outPath = path.join(outDir, outName);
 
-      await encodeFinalStockImageWithSafetyFloor(bins.ffmpegPath, rgba, {
-        width: settings.width,
-        height: settings.height,
-        format: ext,
-        backgroundMode: settings.backgroundMode,
-        outPath,
-      });
+      const staged = stageExport(outPath);
+      try {
+        await encodeFinalStockImageWithSafetyFloor(bins.ffmpegPath, rgba, {
+          width: settings.width,
+          height: settings.height,
+          format: ext,
+          backgroundMode: settings.backgroundMode,
+          outPath: staged.path,
+        });
+        if (handle.cancelled) throw new Error('Image export cancelled');
+        staged.publish();
+      } finally {
+        await staged.discard();
+      }
 
       // Also save catalog thumbnail
       const previewBytes =
@@ -950,6 +972,10 @@ export class ImageRenderPipeline {
       };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
+      if (handle.cancelled) {
+        updateTabJob({ status: 'cancelled', tier, jobId, message: 'Render cancelled.' });
+        return { ok: false, cancelled: true, tier, tabId, jobId, error: 'Render cancelled.' };
+      }
       updateTabJob({ status: 'error', tier, jobId, error: msg, message: msg });
       return { ok: false, tier, tabId, jobId, error: msg };
     } finally {

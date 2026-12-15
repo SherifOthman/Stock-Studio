@@ -38,7 +38,7 @@ execFileSync(process.execPath, [tscJs, '--noEmit'], { cwd: serverDir, stdio: 'in
 execFileSync(process.execPath, [tscJs], { cwd: serverDir, stdio: 'inherit' });
 
 const pipelinePath = path.join(distDir, 'src', 'renderPipeline.js');
-fs.writeFileSync(pipelinePath, fs.readFileSync(pipelinePath, 'utf8').replace('../../shared/renderHost.mjs', '../../../shared/renderHost.mjs'));
+fs.writeFileSync(pipelinePath, fs.readFileSync(pipelinePath, 'utf8').replaceAll('from \'../../shared/', 'from \'../../../shared/'));
 
 const compiledIndex = path.join(distDir, 'src', 'index.js');
 if (!fs.existsSync(compiledIndex)) {
