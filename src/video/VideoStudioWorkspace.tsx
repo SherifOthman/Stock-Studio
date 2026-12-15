@@ -26,6 +26,7 @@ import {
   Square,
   X,
   XCircle,
+  RefreshCw,
 } from 'lucide-react';
 import { Button } from '../components/ui/shadcn/button';
 import {
@@ -164,6 +165,7 @@ export const VideoStudioWorkspace: React.FC = () => {
   );
 
   const [transparentBackdrop, setTransparentBackdrop] = useState<VideoTransparentBackdrop>('dark');
+  const [refreshPreview, setRefreshPreview] = useState(0);
   const [screenTest, setScreenTest] = useState(false);
   const [auditExpanded, setAuditExpanded] = useState(false);
   const [timeTick, setTimeTick] = useState(() => Date.now());
@@ -300,11 +302,13 @@ export const VideoStudioWorkspace: React.FC = () => {
   // Transport keyboard shortcuts: Space = Play/Pause, R = Replay, Left/Right = Frame, Shift+Left/Right = 1s
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (catalogOpen || exportDialogOpen) return;
+      if (e.defaultPrevented || catalogOpen || exportDialogOpen) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
-        (target.tagName === 'INPUT' ||
+        (target.closest('[role="dialog"], [role="separator"]') ||
+          (e.code === 'Space' && target.closest('button, [role="tab"]')) ||
+          target.tagName === 'INPUT' ||
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
           target.isContentEditable)
@@ -379,7 +383,7 @@ export const VideoStudioWorkspace: React.FC = () => {
         {/* Main Stage + Scrubber Transport */}
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden relative bg-[#080A0F]">
           {/* Stage Top Bar */}
-          <div className="h-9 shrink-0 px-4 border-b border-[#181E2B] bg-[#0C0F16] flex items-center justify-between gap-3">
+          <div className="vm-stage-bar h-9 shrink-0 px-4 border-b border-[#181E2B] bg-[#0C0F16] flex items-center justify-between gap-3">
             <div
               role="tablist"
               aria-label="Video Stage View Mode"
@@ -410,9 +414,9 @@ export const VideoStudioWorkspace: React.FC = () => {
               ))}
             </div>
 
-            <div className="hidden sm:flex items-center gap-2 min-w-0 truncate text-[11px] text-[#8B97B4]">
-              <span className="font-medium text-[#E6ECF8] truncate max-w-[220px]">
-                {scene ? scene.title : 'No Scene Loaded'}
+            <div className="vm-stage-meta hidden sm:flex items-center gap-2 min-w-0 truncate text-[11px] text-[#8B97B4]">
+              <span title={scene?.title.replace(/_+/g, ' ')} className="font-medium text-[#E6ECF8] truncate max-w-[220px]">
+                {scene ? scene.title.replace(/_+/g, ' ') : 'No Scene Loaded'}
               </span>
               <span aria-hidden="true" className="text-[#475569]">·</span>
               <span className="font-mono tabular-nums text-[#94A3B8] whitespace-nowrap">
@@ -421,6 +425,12 @@ export const VideoStudioWorkspace: React.FC = () => {
               </span>
             </div>
 
+            <div className="flex items-center gap-1">
+              {scene && viewMode === 'live' && (
+                <button type="button" title="Refresh preview at current frame" aria-label="Refresh preview"
+                  onClick={() => setRefreshPreview(value => value + 1)}
+                  className="vm-control"><RefreshCw size={14} /></button>
+              )}
             <button
               type="button"
               onClick={toggleSafeArea}
@@ -433,6 +443,7 @@ export const VideoStudioWorkspace: React.FC = () => {
             >
               Safe Guides
             </button>
+            </div>
           </div>
 
           {/* Centered Unobstructed 16:9 / 9:16 Isolated Artboard Stage */}
@@ -448,6 +459,7 @@ export const VideoStudioWorkspace: React.FC = () => {
               }`}
             >
               <VideoLiveStage
+                refreshPreview={refreshPreview}
                 transparentBackdrop={transparentBackdrop}
                 screenTest={screenTest}
               />

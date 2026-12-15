@@ -39,7 +39,7 @@ export const WorkspaceModeSwitch: React.FC = () => {
         }`}
       >
         <PenTool className="w-3.5 h-3.5 shrink-0" />
-        <span>SVG Studio</span>
+        <span>Vector</span>
       </button>
       <button
         type="button"
@@ -53,7 +53,7 @@ export const WorkspaceModeSwitch: React.FC = () => {
         }`}
       >
         <Clapperboard className="w-3.5 h-3.5 shrink-0" />
-        <span>Video Studio</span>
+        <span>Video</span>
       </button>
       <button
         type="button"
@@ -67,7 +67,7 @@ export const WorkspaceModeSwitch: React.FC = () => {
         }`}
       >
         <ImageIcon className="w-3.5 h-3.5 shrink-0" />
-        <span>Image Studio</span>
+        <span>Image</span>
       </button>
     </div>
   );

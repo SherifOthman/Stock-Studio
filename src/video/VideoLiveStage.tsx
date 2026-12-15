@@ -46,11 +46,13 @@ export type VideoTransparentBackdrop = 'dark' | 'light' | 'sample';
 export interface VideoLiveStageProps {
   transparentBackdrop?: VideoTransparentBackdrop;
   screenTest?: boolean;
+  refreshPreview?: number;
 }
 
 export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
   transparentBackdrop = 'dark',
   screenTest = false,
+  refreshPreview = 0,
 }) => {
   const scene = useVideoStudioStore((s) => s.scene);
   const settings = useVideoStudioStore((s) => s.settings);
@@ -359,6 +361,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
     settings.outroSec,
     viewMode,
     reloadNonce,
+    refreshPreview,
     previewWidth,
     previewHeight,
     registerRuntimeDisposer,
@@ -430,6 +433,10 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
     viewMode,
     contextLost,
     stageRenderSuspended,
+    previewWidth,
+    previewHeight,
+    registerRuntimeDisposer,
+    refreshPreview,
     reloadNonce,
     setRuntimeError,
   ]);
@@ -572,7 +579,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
           <AlertTriangle className="w-6 h-6 text-[#FBBF24] mb-2" />
           <div className="text-[13px] font-semibold text-white">WebGL Context Lost</div>
           <p className="text-[11px] text-[#94A3B8] mt-1 max-w-sm">
-            The integrated GPU reset the WebGL context. Click below to cleanly rebuild the preview stage.
+            The preview lost its graphics connection. Restore it to retry the current frame.
           </p>
           <button
             type="button"

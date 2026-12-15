@@ -1,3 +1,4 @@
+import { TabStrip } from '../../components/ui/TabStrip';
 import { revealActiveTab } from '../../components/ui/revealActiveTab';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeftToLine, Check, FileCode2, Pencil, Plus, X } from 'lucide-react';
@@ -172,6 +173,8 @@ export const DocumentTabsBar: React.FC = () => {
 
   return (
     <>
+      <TabStrip active={activeTabId} select={id => switchDocumentTab(id, { userInitiated: true })}
+        tabs={tabs.map(tab => ({ id: tab.id, name: tab.id === activeTabId ? activeDocument.name : tab.document.name }))}>
       <div
         ref={tabListRef}
         role="tablist"
@@ -329,7 +332,7 @@ export const DocumentTabsBar: React.FC = () => {
                   }
                   className={`flex-1 min-w-0 truncate text-left ${isActive ? 'font-semibold text-white' : 'font-medium'}`}
                 >
-                  {docName}
+                  {docName.replace(/_+/g, ' ')}
                 </span>
               )}
 
@@ -384,6 +387,7 @@ export const DocumentTabsBar: React.FC = () => {
         </StudioTooltip>
       </div>
 
+      </TabStrip>
       {tabMenu && activeMenuTab && (
         <div
           ref={tabMenuRef}

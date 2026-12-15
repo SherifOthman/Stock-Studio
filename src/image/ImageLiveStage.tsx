@@ -545,7 +545,7 @@ export const ImageLiveStage: React.FC = () => {
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-[#080B10] relative overflow-hidden">
       {/* Compact Top Stage Switch Bar */}
-      <div className="h-9 px-3 border-b border-[#181E2C] bg-[#0B0E15] flex items-center justify-between gap-2 shrink-0">
+      <div className="vm-stage-bar h-9 px-3 border-b border-[#181E2C] bg-[#0B0E15] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-0.5 bg-[#07090E] border border-[#1E2536] rounded p-0.5 shrink-0">
           <button
             type="button"
@@ -554,7 +554,7 @@ export const ImageLiveStage: React.FC = () => {
               viewMode === 'live' ? 'bg-[#162834] text-[#E0F2FE]' : 'text-[#8B97B4] hover:text-white'
             }`}
           >
-            Live Stage
+            Live
           </button>
           <button
             type="button"
@@ -564,13 +564,13 @@ export const ImageLiveStage: React.FC = () => {
               viewMode === 'preview' ? 'bg-[#162834] text-[#E0F2FE]' : 'text-[#8B97B4] hover:text-white'
             }`}
           >
-            AI Inspection Shot
+            Inspection
           </button>
         </div>
 
-        <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-[#94A3B8] min-w-0">
+        <div className="vm-stage-meta hidden sm:flex items-center gap-2 text-[11px] font-mono text-[#94A3B8] min-w-0">
           {scene && (
-            <span className="truncate max-w-[240px] text-[#E2E8F0] font-sans font-medium">
+            <span title={scene.title.replace(/_+/g, ' ')} className="truncate max-w-[240px] text-[#E2E8F0] font-sans font-medium">
               {scene.title.replace(/[_]+/g, ' ')}
             </span>
           )}
@@ -579,7 +579,7 @@ export const ImageLiveStage: React.FC = () => {
             {settings.width}×{settings.height} · {aspectLabel}
           </span>
           <span className="text-[#334155]">·</span>
-          <span className="uppercase">{settings.format}</span>
+          {settings.backgroundMode !== 'transparent' && <span className="uppercase">{settings.format}</span>}
           {settings.backgroundMode === 'transparent' && (
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#083344] text-[#67E8F9] text-[10px]">
               <CheckCircle2 className="w-3 h-3" /> Alpha PNG
@@ -768,7 +768,7 @@ export const ImageLiveStage: React.FC = () => {
       </div>
 
       {/* Unified Compact Stage Bottom Bar: Dimensions + Variation Phase | Preview Backdrop Switcher | Zoom Controls */}
-      <div className="h-10 shrink-0 border-t border-[#181E2C] bg-[#0B0E15] px-3 flex items-center justify-between gap-3 select-none">
+      <div className="vm-image-controls h-10 shrink-0 border-t border-[#181E2C] bg-[#0B0E15] px-3 flex items-center justify-between gap-3 select-none">
         {/* Left: Native Dimensions + Aspect Ratio + Variation Phase */}
         <div className="flex items-center gap-2.5 min-w-0">
           <span

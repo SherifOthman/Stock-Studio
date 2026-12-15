@@ -1,3 +1,4 @@
+import { TabStrip } from '../components/ui/TabStrip';
 import { revealActiveTab } from '../components/ui/revealActiveTab';
 import React, { useMemo } from 'react';
 import { Clock, Film, Loader2, Plus, X } from 'lucide-react';
@@ -42,6 +43,8 @@ export const VideoTabsBar: React.FC = () => {
   }, [tabs, exportQueue]);
 
   return (
+    <TabStrip active={activeTabId} select={switchTab}
+      tabs={orderedTabs.map(tab => ({ id: tab.tabId, name: tab.title }))}>
     <div
       role="tablist"
       aria-label="Open Video Tabs"
@@ -82,6 +85,14 @@ export const VideoTabsBar: React.FC = () => {
           <div
             key={tab.tabId}
             role="tab"
+            title={tab.title.replace(/_+/g, ' ')}
+            tabIndex={0}
+            onKeyDown={e => {
+              if (e.target !== e.currentTarget || !['Enter', ' '].includes(e.key)) return;
+              e.preventDefault();
+              e.stopPropagation();
+              void switchTab(tab.tabId);
+            }}
             ref={isActive ? revealActiveTab : undefined}
             aria-selected={isActive}
             data-tab-status={isRendering ? 'rendering' : isQueued ? 'queued' : tab.status}
@@ -164,7 +175,7 @@ export const VideoTabsBar: React.FC = () => {
                   e.stopPropagation();
                   void setTabStatus(tab.tabId, 'ready');
                 }}
-                className="opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded bg-[#141D2D] border border-[#24324A] text-[#94A3B8] hover:text-[#34D399] hover:border-[#10B981]/50 text-[9px] font-mono uppercase leading-none cursor-pointer transition-opacity shrink-0"
+                className="vm-approval px-1.5 py-0.5 rounded bg-[#141D2D] border border-[#24324A] text-[#94A3B8] hover:text-[#34D399] hover:border-[#10B981]/50 text-[9px] font-mono uppercase leading-none cursor-pointer transition-opacity shrink-0"
               >
                 {tab.auditStatus === 'pass' ? 'Approve' : 'Draft'}
               </button>
@@ -215,5 +226,6 @@ export const VideoTabsBar: React.FC = () => {
         <Plus className="w-3.5 h-3.5" />
       </button>
     </div>
+    </TabStrip>
   );
 };
