@@ -617,7 +617,9 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
         outputDir: options?.overrideDir ?? customExportsDir ?? undefined,
       });
       if (tier === 'final') {
-        set({ exportDialogOpen: false });
+        const result = res as {ok?: boolean; error?: string};
+        if (result.ok === false) throw new Error(result.error || 'Export failed to start');
+        set({ exportDialogMode: 'monitor' });
         get().showToast('Queued high-res image export.');
       } else {
         get().showToast((res as { ok?: boolean }).ok ? 'Preview captured & audited.' : 'Preview capture failed.');
@@ -638,7 +640,7 @@ export const useImageStudioStore = create<ImageStudioStoreState>((set, get) => (
     set({ exportSubmitting: true });
     try {
       const res = await defaultImageBridgeAdapter.exportAllReady(get().customExportsDir ?? undefined, true);
-      set({ exportDialogOpen: false });
+      if (res.queuedCount > 0) set({ exportDialogMode: 'monitor' });
       get().showToast(
         res.queuedCount > 0
           ? `Queued ${res.queuedCount} ready image${res.queuedCount === 1 ? '' : 's'} for high-res export.`

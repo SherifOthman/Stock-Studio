@@ -21,7 +21,6 @@ export const ImageTabsBar: React.FC = () => {
   const createTab = useImageStudioStore((s) => s.createTab);
   const switchTab = useImageStudioStore((s) => s.switchTab);
   const closeTab = useImageStudioStore((s) => s.closeTab);
-  const setTabStatus = useImageStudioStore((s) => s.setTabStatus);
   const cancelRender = useImageStudioStore((s) => s.cancelRender);
 
   // Auto-sort: rendering/queued -> ready -> in_progress (stable order within each group)
@@ -145,35 +144,6 @@ export const ImageTabsBar: React.FC = () => {
                 className="w-4 h-4 rounded flex items-center justify-center text-[#FBBF24] hover:text-white hover:bg-[#92400E]/60 cursor-pointer shrink-0"
               >
                 <X className="w-2.5 h-2.5" />
-              </button>
-            )}
-
-            {isReady && (
-              <button
-                type="button"
-                title="Click to return to draft"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void setTabStatus(tab.tabId, 'in_progress');
-                }}
-                className="px-1.5 py-0.5 rounded bg-[#0D2B20] border border-[#10B981]/50 text-[#34D399] hover:bg-[#123D2D] text-[9px] font-mono font-semibold uppercase tracking-wide leading-none cursor-pointer shrink-0"
-              >
-                {tab.auditStatus === 'pass' ? 'Checked' : tab.auditStatus === 'fail' ? 'Failed' : 'Needs review'}
-              </button>
-            )}
-
-            {!isReady && tab.hasScene && !isBusy && (
-              <button
-                type="button"
-                title={tab.auditStatus === 'pass' ? 'Approve after visual review' : 'Run and pass the audit first'}
-                disabled={tab.auditStatus !== 'pass'}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  void setTabStatus(tab.tabId, 'ready');
-                }}
-                className="vm-approval px-1.5 py-0.5 rounded bg-[#141D2D] border border-[#24324A] text-[#94A3B8] hover:text-[#34D399] hover:border-[#10B981]/50 text-[9px] font-mono uppercase leading-none cursor-pointer transition-opacity shrink-0"
-              >
-                {tab.auditStatus === 'pass' ? 'Approve' : 'Draft'}
               </button>
             )}
 

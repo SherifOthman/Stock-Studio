@@ -1,4 +1,3 @@
-import { eligibleForBatch } from '../utils/mediaReview';
 import { StudioUtilities } from '../components/ui/StudioUtilities';
 import { StudioNavigation } from '../components/ui/StudioNavigation';
 import React, { useEffect, useState } from 'react';
@@ -6,8 +5,6 @@ import {
   AlertTriangle,
   Bell,
   BellOff,
-  BookOpen,
-  CheckCircle2,
   Download,
   FolderOpen,
   HardDriveDownload,
@@ -38,18 +35,12 @@ export const VideoStudioHeader: React.FC = () => {
   const bridgeHealth = useVideoStudioStore((s) => s.bridgeHealth);
   const activeMcpTool = useVideoStudioStore((s) => s.activeMcpTool);
   const renderJob = useVideoStudioStore((s) => s.renderJob);
-  const exportSubmitting = useVideoStudioStore((s) => s.exportSubmitting);
-  const tabs = useVideoStudioStore((s) => s.tabs);
   const artifacts = useVideoStudioStore((s) => s.artifacts);
   const scene = useVideoStudioStore((s) => s.scene);
-  const catalogOpen = useVideoStudioStore((s) => s.catalogOpen);
-  const catalogCount = useVideoStudioStore((s) => s.catalogCount);
   const followAiLive = useVideoStudioStore((s) => s.followAiLive);
   const toggleFollowAiLive = useVideoStudioStore((s) => s.toggleFollowAiLive);
   const toggleBridgeConnection = useVideoStudioStore((s) => s.toggleBridgeConnection);
-  const setCatalogOpen = useVideoStudioStore((s) => s.setCatalogOpen);
   const openExportDialog = useVideoStudioStore((s) => s.openExportDialog);
-  const enqueueReadyTabs = useVideoStudioStore((s) => s.enqueueReadyTabs);
   const toggleMcpDrawer = useVideoStudioStore((s) => s.toggleMcpDrawer);
   const openOutputFolder = useVideoStudioStore((s) => s.openOutputFolder);
   const showRightPanel = useVideoStudioStore((s) => s.showRightPanel);
@@ -106,7 +97,6 @@ export const VideoStudioHeader: React.FC = () => {
 
   const isWsConnected = bridgeHealth.wsConnected || bridgeStatus === 'connected';
   const isTunnelActive = isWsConnected && bridgeHealth.tunnelActive;
-  const readyTabsCount = tabs.filter(eligibleForBatch).length;
   const hasMcpActivity = Boolean(activeMcpTool);
 
   const bridgeState: 'live' | 'local-only' | 'connecting' | 'offline' =
@@ -161,20 +151,6 @@ export const VideoStudioHeader: React.FC = () => {
         </StudioTooltip>
         <StudioNavigation />
 
-        <StudioTooltip content="Browse Saved Projects & Exported Video Catalog" side="bottom">
-          <Button
-            variant={catalogOpen ? 'default' : 'secondary'}
-            size="xs"
-            onClick={() => setCatalogOpen(true)}
-            className="px-2 shrink-0"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[#38BDF8]" />
-            <span className="hidden sm:inline">Catalog</span>
-            <span className="text-[11px] font-mono tabular-nums text-[#7DD3FC]">
-              {catalogCount}
-            </span>
-          </Button>
-        </StudioTooltip>
       </div>
 
       {/* Center: Studio Mode Switcher */}
@@ -251,32 +227,10 @@ export const VideoStudioHeader: React.FC = () => {
 
         <StudioDivider orientation="vertical" className="h-4" />
 
-        {readyTabsCount > 0 && (
-          <StudioTooltip
-            content={`Batch-export all ${readyTabsCount} READY tab${readyTabsCount === 1 ? '' : 's'} sequentially`}
-            side="bottom"
-          >
-            <Button
-              variant="secondary"
-              size="xs"
-              disabled={exportSubmitting}
-              onClick={() => void enqueueReadyTabs()}
-              className="px-2 whitespace-nowrap shrink-0 border-[#10B981]/50 bg-[#0D261D] hover:bg-[#123629] text-[#6EE7B7] hover:text-white"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" />
-              <span>Ready</span>
-              <span className="font-mono tabular-nums text-[10.5px] text-[#A7F3D0]">
-                {readyTabsCount}
-              </span>
-            </Button>
-          </StudioTooltip>
-        )}
-
         <Button
           variant="default"
           size="xs"
-          disabled={!scene}
-          onClick={() => openExportDialog('setup')}
+          onClick={() => openExportDialog(scene ? 'setup' : 'monitor')}
           className="px-2.5 whitespace-nowrap shrink-0 bg-[#0284C7] hover:bg-[#0EA5E9] text-white"
         >
           <Download className="w-3.5 h-3.5" />

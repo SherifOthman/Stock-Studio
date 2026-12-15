@@ -1,3 +1,4 @@
+import { backgroundOptions } from '../utils/stageCaptureAndBgLock';
 import { InspectorPanel } from '../components/ui/InspectorPanel';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -83,6 +84,10 @@ export const ImageStudioWorkspace: React.FC = () => {
 
   const [auditExpanded, setAuditExpanded] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [opaqueKey, setOpaqueKey] = useState('');
+  const previewKey = scene ? [scene.sceneId, scene.updatedAt, settings.seedPhase, settings.width, settings.height].join('/') : '';
+  const opaque = Boolean(previewKey && previewKey === opaqueKey);
+  const fixedBackground = opaque && !/backgroundMode|isTransparent|isPureBlack|supportedBackgroundModes|lockedBackgroundMode/.test(scene?.code ?? '');
   const bgLock = useMemo(
     () => detectLockedBackgroundMode(scene?.code),
     [scene?.code]
@@ -137,7 +142,7 @@ export const ImageStudioWorkspace: React.FC = () => {
 
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
         <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-          <ImageLiveStage />
+          <ImageLiveStage previewKey={previewKey} onOpaque={setOpaqueKey} opaque={opaque} />
         </div>
 
         {/* Decluttered Right Inspector: Stage always primary, collapsible 1-line Audit, MCP in secondary drawer */}
@@ -188,8 +193,10 @@ export const ImageStudioWorkspace: React.FC = () => {
                     </span>
                   )}
                 </label>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {BACKGROUND_OPTIONS.map((bg) => {
+                {fixedBackground && !bgLock.lockedMode ? (
+                  <p className="text-xs text-slate-300">Background built into artwork</p>
+                ) : <div className="flex gap-1.5 [&>button]:flex-1">
+                  {backgroundOptions(BACKGROUND_OPTIONS, scene?.code, bgLock.lockedMode).filter(bg => !opaque || bg.id !== 'transparent' || bgLock.lockedMode === 'transparent').map((bg) => {
                     const active = settings.backgroundMode === bg.id;
                     const lockedOut = Boolean(bgLock.lockedMode && bgLock.lockedMode !== bg.id);
                     return (
@@ -216,7 +223,8 @@ export const ImageStudioWorkspace: React.FC = () => {
                       </button>
                     );
                   })}
-                </div>
+                </div>}
+                {opaque && <p className="mt-2 text-[11px] text-amber-300">No transparency detected in this preview. The scene draws its own background.</p>}
                 {bgLock.reason && (
                   <p className="mt-1 text-[10px] text-[#94A3B8] leading-snug">{bgLock.reason}</p>
                 )}
@@ -508,7 +516,7 @@ export const ImageStudioWorkspace: React.FC = () => {
       )}
 
       <ImageCatalogModal />
-      <ImageExportDialog />
+      <ImageExportDialog opaque={opaque && settings.backgroundMode === 'transparent'} />
     </div>
   );
 };

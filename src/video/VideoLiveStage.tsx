@@ -1,3 +1,4 @@
+import { previewHasAlpha } from '../utils/stageCaptureAndBgLock';
 import { SceneStarter } from '../components/ui/SceneStarter';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -47,12 +48,14 @@ export interface VideoLiveStageProps {
   transparentBackdrop?: VideoTransparentBackdrop;
   screenTest?: boolean;
   refreshPreview?: number;
+  previewKey?: string;
+  onAlpha?: (key: string) => void;
 }
 
 export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
   transparentBackdrop = 'dark',
   screenTest = false,
-  refreshPreview = 0,
+  refreshPreview = 0, previewKey, onAlpha,
 }) => {
   const scene = useVideoStudioStore((s) => s.scene);
   const settings = useVideoStudioStore((s) => s.settings);
@@ -83,6 +86,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
   const previewHeight = settings.aspectRatio === '9:16' ? PREVIEW_LONG : PREVIEW_SHORT;
 
   const stageHostRef = useRef<HTMLDivElement | null>(null);
+  const sampledKey = useRef('');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const draftVideoRef = useRef<HTMLVideoElement | null>(null);
   const runtimeRef = useRef<ActiveRuntime | null>(null);
@@ -392,6 +396,14 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
         rt.pipeline.render();
       }
 
+      // Probe once per scene, then only on paused seeks, never per playback frame.
+      if (settings.backgroundMode === 'transparent' && previewKey && canvasRef.current && onAlpha) {
+        if (sampledKey.current !== previewKey || !useVideoStudioStore.getState().playing) {
+          sampledKey.current = previewKey;
+          onAlpha(previewHasAlpha(canvasRef.current) === true ? previewKey : '');
+        }
+      } else sampledKey.current = '';
+
       // Auto-capture lightweight 320x180 JPEG thumbnail once per scene version right after drawing frame
       const thumbKey = scene ? `${scene.sceneId}::${scene.updatedAt}::${settings.backgroundMode}` : '';
       if (scene && thumbKey && capturedThumbKeyRef.current !== thumbKey && canvasRef.current) {
@@ -433,6 +445,7 @@ export const VideoLiveStage: React.FC<VideoLiveStageProps> = ({
     viewMode,
     contextLost,
     stageRenderSuspended,
+    onAlpha, previewKey,
     previewWidth,
     previewHeight,
     registerRuntimeDisposer,

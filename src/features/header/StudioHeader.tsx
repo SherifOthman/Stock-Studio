@@ -1,3 +1,4 @@
+import { CheckCircle2 } from 'lucide-react';
 import { StudioUtilities } from '../../components/ui/StudioUtilities';
 import { StudioNavigation } from '../../components/ui/StudioNavigation';
 import React, { useEffect, useRef, useState } from 'react';
@@ -5,8 +6,6 @@ import {
   AlertTriangle,
   Bell,
   BellOff,
-  BookOpen,
-  CheckCircle2,
   Code2,
   Download,
   Eraser,
@@ -72,9 +71,6 @@ export const StudioHeader: React.FC = () => {
   const flushLiveReveal = useStudioStore((s) => s.flushLiveReveal);
   const setRawSvgOpen = useStudioStore((s) => s.setRawSvgOpen);
   const setExportOpen = useStudioStore((s) => s.setExportOpen);
-  const galleryOpen = useStudioStore((s) => s.galleryOpen);
-  const setGalleryOpen = useStudioStore((s) => s.setGalleryOpen);
-  const galleryProjectCount = useStudioStore((s) => s.galleryProjects.length);
   const shortcutsOpen = useStudioStore((s) => s.shortcutsOpen);
   const setShortcutsOpen = useStudioStore((s) => s.setShortcutsOpen);
   const tabs = useStudioStore((s) => s.tabs);
@@ -256,21 +252,6 @@ export const StudioHeader: React.FC = () => {
         </StudioTooltip>
         <StudioNavigation />
 
-        <StudioTooltip content="Open Auto-Saved SVG Project Catalog" side="bottom">
-          <Button
-            variant={galleryOpen ? 'default' : 'secondary'}
-            size="xs"
-            onClick={() => setGalleryOpen(true)}
-            className="px-2 shrink-0"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[#60A5FA]" />
-            <span className="hidden sm:inline">Catalog</span>
-            <span className="text-[11px] font-mono tabular-nums text-[#93C5FD]">
-              {galleryProjectCount}
-            </span>
-          </Button>
-        </StudioTooltip>
-
         <StudioTooltip content="Import .svg file(s) as new editable Studio tab" side="bottom">
           <Button
             variant="ghost"
@@ -448,7 +429,7 @@ export const StudioHeader: React.FC = () => {
               className="px-2 whitespace-nowrap shrink-0 border-[#10B981]/50 bg-[#0D261D] hover:bg-[#123629] text-[#6EE7B7] hover:text-white"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" />
-              <span>Ready</span>
+              <span>Export batch</span>
               <span className="font-mono tabular-nums text-[10.5px] text-[#A7F3D0]">
                 {readyTabsCount}
               </span>

@@ -996,6 +996,7 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
           res.error || 'Could not start render (ensure Video MCP is running on port 4120)'
         );
       } else {
+        if (tier === 'final') set({exportDialogMode: 'monitor'});
         get().showToast(
           tier === 'draft'
             ? 'Draft Preview + 3×3 Contact Sheet started...'
@@ -1029,6 +1030,7 @@ export const useVideoStudioStore = create<VideoStudioStoreState>((set, get) => (
           res.error || (onlyReady ? 'No READY tabs to enqueue' : 'No scenes ready to enqueue')
         );
       } else {
+        set({exportDialogMode: 'monitor'});
         get().showToast(`Queued ${res.queuedCount ?? 1} video(s) for sequential export`);
       }
     } finally {

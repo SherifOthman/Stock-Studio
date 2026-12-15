@@ -21,6 +21,12 @@ const loadFavorites = ():string[] => {
 };
 
 function Library() {
+  const studio = useWorkspaceStore(s => s.activeWorkspace);
+  function manage() {
+    if (studio === 'svg') useStudioStore.getState().setGalleryOpen(true);
+    else if (studio === 'image') useImageStudioStore.getState().setCatalogOpen(true);
+    else useVideoStudioStore.getState().setCatalogOpen(true);
+  }
   const svg = useStudioStore(s=>s.galleryProjects);
   const images = useImageStudioStore(s=>s.catalogEntries);
   const videos = useVideoStudioStore(s=>s.catalogEntries);
@@ -63,6 +69,9 @@ function Library() {
     <div className="vm-scopes">{(['recent','favorites','svg','image','video'] as const).map(v=>
       <button key={v} aria-pressed={scope===v} onClick={()=>setScope(v)}>{v==='svg'?'SVG':v}</button>)}</div>
     {error&&<p role="alert" className="text-amber-300">{error}</p>}
+    <Dialog.Close className="vm-action" onClick={manage}>
+      Manage {studio === 'svg' ? 'vector' : studio} projects
+    </Dialog.Close>
     <div className="vm-projects">
       {!list.length&&<p className="p-4 text-slate-400">No matching projects</p>}
       {list.map(p=>{

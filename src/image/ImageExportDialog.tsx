@@ -1,9 +1,9 @@
+import { ExportCenter, BatchSelection } from '../components/ui/ExportCenter';
 import { ExportResult } from '../components/ui/ExportResult';
 import { eligibleForBatch } from '../utils/mediaReview';
 import { ExportCheck } from '../components/ui/StudioUtilities';
-import React, { useEffect } from 'react';
+import React from 'react';
 import {
-  ArrowLeft,
   Clock,
   Download,
   FolderCog,
@@ -14,7 +14,6 @@ import {
   Moon,
   Square,
   Trash2,
-  X,
 } from 'lucide-react';
 import { Button } from '../components/ui/shadcn/button';
 import {
@@ -28,11 +27,12 @@ function formatReadableTitle(raw: string): string {
   return raw.replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-export const ImageExportDialog: React.FC = () => {
+export const ImageExportDialog: React.FC<{ opaque?: boolean }> = ({ opaque }) => {
   const open = useImageStudioStore((s) => s.exportDialogOpen);
   const exportDialogMode = useImageStudioStore((s) => s.exportDialogMode);
   const setOpen = useImageStudioStore((s) => s.setExportDialogOpen);
   const setExportDialogMode = useImageStudioStore((s) => s.setExportDialogMode);
+  const activeTabId = useImageStudioStore(s => s.activeTabId);
   const scene = useImageStudioStore((s) => s.scene);
   const tabs = useImageStudioStore((s) => s.tabs);
   const auditStatus = useImageStudioStore(s=>s.audit.status);
@@ -62,74 +62,21 @@ export const ImageExportDialog: React.FC = () => {
       (q.status === 'complete' || q.status === 'error' || q.status === 'cancelled') &&
       !dismissedSet.has(q.jobId)
   );
-  const isMonitorMode =
-    (activeJobs.length > 0 || finishedJobs.length > 0) && exportDialogMode === 'monitor';
+  const isMonitorMode = exportDialogMode === 'monitor';
+  const setTabStatus = useImageStudioStore(s => s.setTabStatus);
+  const activeTab = tabs.find(tab => tab.tabId === activeTabId);
   const exportableTabsCount = tabs.filter(
     eligibleForBatch
   ).length;
-
-  useEffect(() => {
-    if (activeJobs.length === 0 && finishedJobs.length === 0 && exportDialogMode === 'monitor') {
-      setExportDialogMode('setup');
-    }
-  }, [activeJobs.length, finishedJobs.length, exportDialogMode, setExportDialogMode]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        setOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, setOpen]);
 
   if (!open) return null;
 
   const activeSaveFolder = customExportsDir || outputDirs.exportsDir;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Export Commercial Image"
-      className="fixed inset-0 z-[100] bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-4 select-none"
-      onClick={() => setOpen(false)}
-    >
-      <div
-        className="w-full max-w-lg max-h-[92vh] bg-[#11151E] border border-[#252E44] rounded-xl shadow-[0_24px_80px_rgba(0,0,0,0.75)] flex flex-col overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="px-4 py-3 border-b border-[#1E2638] flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            {isMonitorMode && scene && (
-              <button
-                type="button"
-                onClick={() => setExportDialogMode('setup')}
-                className="p-1 rounded hover:bg-[#1E2638] text-[#94A3B8] hover:text-white cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-              </button>
-            )}
-            <ImageIcon className="w-4 h-4 text-[#22D3EE]" />
-            <h2 className="text-[13px] font-semibold text-[#F1F5F9]">
-              {isMonitorMode
-                ? activeJobs.length > 0
-                  ? activeJobs.length > 1
-                    ? `Exporting 1 of ${activeJobs.length}`
-                    : 'Exporting Image'
-                  : 'Recent Exports'
-                : 'Export High-Res Image'}
-            </h2>
-          </div>
-          <Button size="icon" variant="ghost" onClick={() => setOpen(false)} className="w-7 h-7">
-            <X className="w-4 h-4" />
-          </Button>
-        </div>
-
-        <div className="p-4 flex flex-col gap-4 max-h-[75vh] overflow-y-auto">
+    <ExportCenter kind="Image" mode={exportDialogMode} setMode={setExportDialogMode}
+      close={() => setOpen(false)} pending={activeJobs.length} history={finishedJobs.length}>
+        <div className="p-4 flex flex-col gap-4 min-h-0 overflow-y-auto">
           {isMonitorMode ? (
             <div className="flex flex-col gap-3">
               {activeJobs.map((job) => (
@@ -187,18 +134,6 @@ export const ImageExportDialog: React.FC = () => {
             </div>
           ) : (
             <>
-              {activeJobs.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setExportDialogMode('monitor')}
-                  className="w-full px-2.5 py-1.5 rounded-md bg-[#0C2636] border border-[#22D3EE]/40 text-[11px] text-[#67E8F9] hover:text-white flex items-center justify-between cursor-pointer transition-colors"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>View Active Export ({activeJobs.length})</span>
-                  </span>
-                </button>
-              )}
               {scene && (
                 <div className="flex items-center gap-3 rounded-lg border border-[#1D2538] bg-[#0B0E15] p-2.5">
                   <div className="w-16 h-9 rounded bg-[#141925] overflow-hidden flex items-center justify-center shrink-0">
@@ -214,7 +149,7 @@ export const ImageExportDialog: React.FC = () => {
                     </div>
                     <div className="text-[10.5px] font-mono text-[#67E8F9]">
                       {settings.width}×{settings.height} • {settings.format.toUpperCase()} •{' '}
-                      {settings.backgroundMode}
+                      {opaque ? 'opaque preview' : settings.backgroundMode}
                     </div>
                   </div>
                 </div>
@@ -251,15 +186,15 @@ export const ImageExportDialog: React.FC = () => {
 
               <div>
                 <div className="text-[11px] font-medium text-[#94A3B8] mb-1.5">File Format</div>
-                <div className="grid grid-cols-2 gap-2">
+                {settings.backgroundMode === 'transparent' ? (
+                  <div className="text-xs text-slate-200">PNG (lossless)</div>
+                ) : <div className="grid grid-cols-2 gap-2">
                   {(['jpg', 'png'] as ImageOutputFormat[]).map((fmt) => {
-                    const lockedPng = settings.backgroundMode === 'transparent' && fmt === 'jpg';
                     const active = settings.format === fmt;
                     return (
                       <button
                         key={fmt}
                         type="button"
-                        disabled={lockedPng}
                         onClick={() => updateSettings({ format: fmt })}
                         className={`h-8 rounded-lg border text-[11.5px] font-semibold cursor-pointer disabled:opacity-35 ${
                           active
@@ -271,10 +206,14 @@ export const ImageExportDialog: React.FC = () => {
                       </button>
                     );
                   })}
-                </div>
+                </div>}
               </div>
 
+                {opaque && <p className="text-xs text-amber-300">The preview appears opaque. PNG alone does not remove the background.</p>}
                 <ExportCheck width={settings.width} height={settings.height} status={auditStatus} connected={connected} />
+                {activeTab?.hasScene && <BatchSelection selected={activeTab.status === 'ready'}
+                  disabled={!connected || exportSubmitting || (activeTab.status !== 'ready' && activeTab.auditStatus !== 'pass') || ['queued','rendering'].includes(activeTab.status)}
+                  change={checked => void setTabStatus(activeTabId, checked ? 'ready' : 'in_progress')} />}
               <div className="rounded-lg border border-[#1D2538] bg-[#0B0E15] p-2.5 flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="text-[10px] uppercase tracking-wide text-[#64748B]">Save Folder</div>
@@ -304,15 +243,15 @@ export const ImageExportDialog: React.FC = () => {
               </label>
 
               <div className="flex items-center justify-between gap-2 pt-1">
-                {exportableTabsCount > 1 ? (
+                {exportableTabsCount > (activeTab && eligibleForBatch(activeTab) ? 1 : 0) ? (
                   <Button
                     variant="outline"
-                    disabled={exportSubmitting}
+                    disabled={!connected || exportSubmitting}
                     onClick={() => void enqueueReadyTabs()}
                     className="h-9 gap-1.5 text-[11.5px]"
                   >
                     <Layers className="w-3.5 h-3.5 text-[#34D399]" />
-                    Export approved ({exportableTabsCount})
+                    Export batch ({exportableTabsCount})
                   </Button>
                 ) : (
                   <div />
@@ -330,7 +269,6 @@ export const ImageExportDialog: React.FC = () => {
             </>
           )}
         </div>
-      </div>
-    </div>
+    </ExportCenter>
   );
 };

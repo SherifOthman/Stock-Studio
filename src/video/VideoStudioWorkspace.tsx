@@ -1,3 +1,4 @@
+import { backgroundOptions } from '../utils/stageCaptureAndBgLock';
 import { InspectorPanel } from '../components/ui/InspectorPanel';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -164,6 +165,8 @@ export const VideoStudioWorkspace: React.FC = () => {
     [scene?.code]
   );
 
+  const [alphaKey, setAlphaKey] = useState('');
+  const previewKey = scene ? [scene.sceneId, scene.updatedAt, settings.aspectRatio].join('/') : '';
   const [transparentBackdrop, setTransparentBackdrop] = useState<VideoTransparentBackdrop>('dark');
   const [refreshPreview, setRefreshPreview] = useState(0);
   const [screenTest, setScreenTest] = useState(false);
@@ -460,6 +463,7 @@ export const VideoStudioWorkspace: React.FC = () => {
             >
               <VideoLiveStage
                 refreshPreview={refreshPreview}
+                onAlpha={setAlphaKey} previewKey={previewKey}
                 transparentBackdrop={transparentBackdrop}
                 screenTest={screenTest}
               />
@@ -602,7 +606,7 @@ export const VideoStudioWorkspace: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                {settings.backgroundMode === 'transparent' && (
+                {settings.backgroundMode === 'transparent' && previewKey && alphaKey === previewKey && (
                   <div
                     role="group"
                     aria-label="Preview Backdrop"
@@ -818,7 +822,7 @@ export const VideoStudioWorkspace: React.FC = () => {
                     )}
                   </label>
                   <div className="grid grid-cols-2 gap-1.5">
-                    {BACKGROUND_GRID_OPTIONS.map((bg) => {
+                    {backgroundOptions(BACKGROUND_GRID_OPTIONS, scene?.code, bgLock.lockedMode).map((bg) => {
                       const active = settings.backgroundMode === bg.id;
                       const lockedOut = Boolean(bgLock.lockedMode && bgLock.lockedMode !== bg.id);
                       return (

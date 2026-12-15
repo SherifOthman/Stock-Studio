@@ -261,15 +261,15 @@ export const ExportDialog: React.FC = () => {
         if (!busy) setOpen(next);
       }}
     >
-      <DialogContent className="max-w-lg p-0">
+      <DialogContent className="w-[min(550px,96vw)] max-w-[550px] max-h-[92dvh] overflow-y-auto studio-scroll p-0">
         <DialogHeader>
-          <DialogTitle>Export Artwork</DialogTitle>
+          <DialogTitle>Export artwork</DialogTitle>
           <DialogDescription className="font-mono tabular-nums text-[11px]">
             {doc.name} · {doc.artboard.width}×{doc.artboard.height}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="p-5 flex flex-col gap-4">
+        <div className="p-4 flex flex-col gap-3">
           <Tabs
             value={tab}
             onValueChange={(v) => {

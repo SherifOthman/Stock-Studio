@@ -1,5 +1,5 @@
 ﻿.studio-header {
-  height: 54px; padding: 0 16px; background: #101620;
+  height: 44px; padding: 0 12px; background: #101620;
   border-bottom: 1px solid #273243; grid-template-columns:auto 1fr auto;
 }
 .vm-wordmark {font-size:15px; font-weight:700; letter-spacing:-.55px; color:#f1f5ff; margin-right:10px}
@@ -80,7 +80,7 @@
 .studio-header [role=tab] { padding-inline:11px }
 .studio-header { row-gap:4px }
 @media(min-width:1025px) {
-  .studio-header { height:auto; min-height:54px; padding-block:6px; display:flex; flex-wrap:wrap; justify-content:space-between }
+  .studio-header { height:auto; min-height:44px; padding-block:4px; display:flex; flex-wrap:wrap; justify-content:space-between }
   .studio-header > div:first-child { min-width:max-content }
 }
 @media(max-width:1130px) {
@@ -89,15 +89,15 @@
 }
 .vm-tabstrip { display:flex; min-width:0; flex:none; background:#0c0f16 }
 .vm-tabstrip [role=tablist] { min-width:0; flex:1; align-items:center; gap:3px; padding-inline:6px }
-.vm-tabstrip [role=tab] { height:30px; border-radius:6px; font-size:11.5px }
+.vm-tabstrip [role=tab] { height:26px; border-radius:5px; font-size:11.5px }
 .vm-tabstrip [role=tab]:focus-visible { outline:2px solid #7dd3fc }
 .vm-tabstrip [role=tab][aria-selected=true] { background:#1d3046; color:#e5f1ff; border-color:#365576 }
-.vm-approval:disabled { display:none }
+
 .vm-tab-search { display:flex; gap:6px; align-items:center; padding:0 13px; border-left:1px solid #273243; color:#adc4de; font-size:12px; cursor:pointer }
 .vm-tab-search:hover,.vm-tab-picker [aria-current=true] { color:#b8e7ff; background:#172a3e }
 .vm-tab-picker { position:fixed; z-index:155; top:12vh; left:50%; transform:translateX(-50%); display:flex; flex-direction:column; gap:12px; padding:16px; width:min(540px,94vw); max-height:76vh; border:1px solid #364961; border-radius:14px; background:#101722; color:#eaf1fc; box-shadow:0 22px 80px #0009 }
 .vm-focus .vm-tabstrip { display:none }
-.vm-stage-bar { container-type:inline-size; height:40px; white-space:nowrap; overflow-x:auto; scrollbar-width:none }
+.vm-stage-bar { container-type:inline-size; height:34px; white-space:nowrap; overflow-x:auto; scrollbar-width:none }
 .vm-stage-meta { overflow:hidden }
 .vm-stage-meta > :not(.truncate) { flex-shrink:0 }
 .vm-stage-bar > :not(.vm-stage-meta),.vm-image-controls > * { flex-shrink:0 }
@@ -109,3 +109,44 @@
 @container (max-width:585px) { .vm-stage-meta { display:none } }
 .vm-inspector label { color:#abbad0; font-size:11.5px }
 .vm-inspector button:focus-visible,.vm-stage-bar button:focus-visible { outline:2px solid #7dd3fc; outline-offset:-2px }
+
+/* Dense chrome leaves the stage and the inspector in charge of the layout. */
+.studio-header .vm-control,.studio-header [role=tab],.studio-header button:has(> .lucide-download) { height:28px; font-size:11.5px }
+.studio-header .vm-control { padding-inline:6px }
+.studio-header .vm-wordmark { font-size:14px; margin-right:6px }
+.vm-tabstrip [role=tablist] { height:32px }
+.vm-tabstrip [role=tab] { max-width:218px }
+.vm-tabstrip [role=tab] button[aria-label^="Close"] { opacity:.75 }
+.vm-stage-bar .vm-control { height:26px }
+.vm-utilities { top:48px }
+@media(max-width:1024px) { .vm-utilities { top:86px } }
+@media(min-width:960px) and (max-width:1024px) {
+  .studio-header { display:flex; flex-wrap:wrap; min-height:44px; padding-block:4px; justify-content:space-between }
+}
+:where(#root, [role=dialog], .vm-utilities), :where(#root, [role=dialog], .vm-utilities) * {
+  scrollbar-color:#42546d transparent; scrollbar-width:thin;
+}
+@supports selector(::-webkit-scrollbar) {
+  :where(#root, [role=dialog], .vm-utilities) * { scrollbar-color:auto; scrollbar-width:auto }
+  :is(#root,[role=dialog],.vm-utilities) *::-webkit-scrollbar { width:7px; height:7px }
+  :is(#root,[role=dialog],.vm-utilities) *::-webkit-scrollbar-thumb { border-radius:10px; background:#37475f; border:1px solid transparent; background-clip:padding-box }
+  :is(#root,[role=dialog],.vm-utilities) *::-webkit-scrollbar-thumb:hover { background:#607797 }
+  :is(#root,[role=dialog],.vm-utilities) *::-webkit-scrollbar-track,
+  :is(#root,[role=dialog],.vm-utilities) *::-webkit-scrollbar-corner { background:transparent }
+}
+.vm-export { position:fixed; z-index:161; top:50%; left:50%; transform:translate(-50%,-50%);
+  display:flex; flex-direction:column; width:min(550px,96vw); max-height:92dvh; overflow:hidden;
+  background:#101722; border:1px solid #334259; border-radius:14px; color:#eaf1fc; box-shadow:0 22px 90px #000b }
+.vm-export-nav { display:flex; margin:0 16px 4px; padding:3px; border:1px solid #243249; background:#090e16; border-radius:9px }
+.vm-export-nav button { flex:1; display:flex; align-items:center; justify-content:center; gap:8px;
+  height:31px; font-size:12px; font-weight:600; color:#9fb3cb; cursor:pointer; border-radius:6px }
+.vm-export-nav button[aria-pressed=true] { background:#22334c; color:#e4f3ff; box-shadow:0 1px 3px #0005 }
+.vm-export button:focus-visible { outline:2px solid #7dd3fc; outline-offset:-2px }
+.vm-export > :not(.overflow-y-auto) { flex-shrink:0 }
+.vm-export .overflow-y-auto .overflow-y-auto { max-height:none; overflow:visible }
+.vm-export button:not(:disabled) { cursor:pointer }
+.vm-export > .overflow-y-auto { overscroll-behavior:contain }
+.vm-export .text-\[10\.5px\] { font-size:11.5px }
+.vm-export .text-\[11px\] { font-size:12px }
+.vm-export :is(.justify-between,.vm-export-nav) { flex-wrap:wrap }
+.vm-export .truncate { min-width:0 }

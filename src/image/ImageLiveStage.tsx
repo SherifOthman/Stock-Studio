@@ -1,3 +1,4 @@
+import { previewHasAlpha } from '../utils/stageCaptureAndBgLock';
 import { SceneStarter } from '../components/ui/SceneStarter';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -88,7 +89,9 @@ function formatAspectRatioLabel(width: number, height: number): string {
   return `${Math.round(width / d)}:${Math.round(height / d)}`;
 }
 
-export const ImageLiveStage: React.FC = () => {
+export const ImageLiveStage: React.FC<{
+  previewKey: string; opaque: boolean; onOpaque: (key: string) => void;
+}> = ({previewKey, opaque, onOpaque}) => {
   const scene = useImageStudioStore((s) => s.scene);
   const settings = useImageStudioStore((s) => s.settings);
   const artifacts = useImageStudioStore((s) => s.artifacts);
@@ -491,6 +494,10 @@ export const ImageLiveStage: React.FC = () => {
         rt.pipeline.render();
       }
 
+      if (settings.backgroundMode === 'transparent') {
+        const canvas = stageHostRef.current?.querySelector('canvas');
+        if (canvas) onOpaque(previewHasAlpha(canvas) === false ? previewKey : '');
+      }
       const key = `${scene.sceneId}:${scene.updatedAt}:${settings.backgroundMode}`;
       if (thumbKeyRef.current !== key) {
         thumbKeyRef.current = key;
@@ -521,6 +528,7 @@ export const ImageLiveStage: React.FC = () => {
     previewW,
     previewH,
     stageRenderSuspended,
+    previewKey, onOpaque, reloadNonce,
     saveSceneThumbnail,
     setRuntimeError,
   ]);
@@ -581,6 +589,7 @@ export const ImageLiveStage: React.FC = () => {
           <span className="text-[#334155]">·</span>
           {settings.backgroundMode !== 'transparent' && <span className="uppercase">{settings.format}</span>}
           {settings.backgroundMode === 'transparent' && (
+            opaque ? <span className="text-amber-300">Opaque PNG</span> :
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#083344] text-[#67E8F9] text-[10px]">
               <CheckCircle2 className="w-3 h-3" /> Alpha PNG
             </span>
@@ -811,7 +820,7 @@ export const ImageLiveStage: React.FC = () => {
 
         {/* Center: Preview-Only Backdrop Switcher (Alpha modes OR Screen Test for Pure Black overlays) */}
         <div className="flex items-center gap-1.5 shrink-0">
-          {settings.backgroundMode === 'transparent' && (
+          {settings.backgroundMode === 'transparent' && !opaque && (
             <div
               role="group"
               aria-label="Preview Backdrop"

@@ -1,4 +1,3 @@
-import { eligibleForBatch } from '../utils/mediaReview';
 import { StudioUtilities } from '../components/ui/StudioUtilities';
 import { StudioNavigation } from '../components/ui/StudioNavigation';
 import React, { useEffect, useState } from 'react';
@@ -6,8 +5,6 @@ import {
   AlertTriangle,
   Bell,
   BellOff,
-  BookOpen,
-  CheckCircle2,
   Download,
   FolderOpen,
   HardDriveDownload,
@@ -38,18 +35,12 @@ export const ImageStudioHeader: React.FC = () => {
   const bridgeHealth = useImageStudioStore((s) => s.bridgeHealth);
   const activeMcpTool = useImageStudioStore((s) => s.activeMcpTool);
   const renderJob = useImageStudioStore((s) => s.renderJob);
-  const exportSubmitting = useImageStudioStore((s) => s.exportSubmitting);
-  const tabs = useImageStudioStore((s) => s.tabs);
   const artifacts = useImageStudioStore((s) => s.artifacts);
   const scene = useImageStudioStore((s) => s.scene);
-  const catalogOpen = useImageStudioStore((s) => s.catalogOpen);
-  const catalogCount = useImageStudioStore((s) => s.catalogCount);
   const followAiLive = useImageStudioStore((s) => s.followAiLive);
   const toggleFollowAiLive = useImageStudioStore((s) => s.toggleFollowAiLive);
   const toggleBridgeConnection = useImageStudioStore((s) => s.toggleBridgeConnection);
-  const setCatalogOpen = useImageStudioStore((s) => s.setCatalogOpen);
   const openExportDialog = useImageStudioStore((s) => s.openExportDialog);
-  const enqueueReadyTabs = useImageStudioStore((s) => s.enqueueReadyTabs);
   const openOutputFolder = useImageStudioStore((s) => s.openOutputFolder);
   const showRightPanel = useImageStudioStore((s) => s.showRightPanel);
   const toggleRightPanel = useImageStudioStore((s) => s.toggleRightPanel);
@@ -105,7 +96,6 @@ export const ImageStudioHeader: React.FC = () => {
 
   const isWsConnected = bridgeHealth.wsConnected || bridgeStatus === 'connected';
   const isTunnelActive = isWsConnected && bridgeHealth.tunnelActive;
-  const readyTabsCount = tabs.filter(eligibleForBatch).length;
   const hasMcpActivity = Boolean(activeMcpTool);
   const hasShots = Boolean(artifacts.previewImagePath || artifacts.previewImageUrl);
 
@@ -160,20 +150,6 @@ export const ImageStudioHeader: React.FC = () => {
         </StudioTooltip>
         <StudioNavigation />
 
-        <StudioTooltip content="Browse Saved Image Catalog & Backups" side="bottom">
-          <Button
-            variant={catalogOpen ? 'default' : 'secondary'}
-            size="xs"
-            onClick={() => setCatalogOpen(!catalogOpen)}
-            className="px-2 shrink-0"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[#22D3EE]" />
-            <span className="hidden sm:inline">Catalog</span>
-            <span className="text-[11px] font-mono tabular-nums text-[#67E8F9]">
-              {catalogCount}
-            </span>
-          </Button>
-        </StudioTooltip>
       </div>
 
       {/* Center: Studio Mode Switcher */}
@@ -246,32 +222,10 @@ export const ImageStudioHeader: React.FC = () => {
 
         <StudioDivider orientation="vertical" className="h-4" />
 
-        {readyTabsCount > 0 && (
-          <StudioTooltip
-            content={`Batch-export all ${readyTabsCount} READY image tab${readyTabsCount === 1 ? '' : 's'} sequentially`}
-            side="bottom"
-          >
-            <Button
-              variant="secondary"
-              size="xs"
-              disabled={exportSubmitting}
-              onClick={() => void enqueueReadyTabs()}
-              className="px-2 whitespace-nowrap shrink-0 border-[#10B981]/50 bg-[#0D261D] hover:bg-[#123629] text-[#6EE7B7] hover:text-white"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" />
-              <span>Ready</span>
-              <span className="font-mono tabular-nums text-[10.5px] text-[#A7F3D0]">
-                {readyTabsCount}
-              </span>
-            </Button>
-          </StudioTooltip>
-        )}
-
         <Button
           variant="default"
           size="xs"
-          disabled={!scene}
-          onClick={() => openExportDialog('setup')}
+          onClick={() => openExportDialog(scene ? 'setup' : 'monitor')}
           className="px-2.5 whitespace-nowrap shrink-0 bg-[#0891B2] hover:bg-[#06B6D4] text-white"
         >
           <Download className="w-3.5 h-3.5" />

@@ -1,9 +1,10 @@
+import { X } from 'lucide-react';
+import { ExportCenter, BatchSelection } from '../components/ui/ExportCenter';
 import { ExportResult } from '../components/ui/ExportResult';
 import { eligibleForBatch } from '../utils/mediaReview';
 import { ExportCheck } from '../components/ui/StudioUtilities';
-import React, { useEffect } from 'react';
+import React from 'react';
 import {
-  ArrowLeft,
   Clock,
   Download,
   Film,
@@ -14,10 +15,8 @@ import {
   Moon,
   Pause,
   Play,
-  Plus,
   Square,
   Trash2,
-  X,
 } from 'lucide-react';
 import { Button } from '../components/ui/shadcn/button';
 import {
@@ -80,33 +79,14 @@ export const VideoExportDialog: React.FC = () => {
       (q.status === 'complete' || q.status === 'error' || q.status === 'cancelled') &&
       !dismissedSet.has(q.jobId)
   );
-  const activeBatchCount = activeJobs.length;
   const activeExportJob = activeJobs.find((q) => q.status === 'rendering');
   const queuedJobs = activeJobs.filter((q) => q.status === 'queued');
-  const isMonitorMode =
-    (activeJobs.length > 0 || finishedJobs.length > 0) && exportDialogMode === 'monitor';
-
+  const isMonitorMode = exportDialogMode === 'monitor';
+  const setTabStatus = useVideoStudioStore(s => s.setTabStatus);
+  const activeTab = tabs.find(tab => tab.tabId === activeTabId);
   const exportableTabsCount = tabs.filter(
     eligibleForBatch
   ).length;
-
-  useEffect(() => {
-    if (activeJobs.length === 0 && finishedJobs.length === 0 && exportDialogMode === 'monitor') {
-      setExportDialogMode('setup');
-    }
-  }, [activeJobs.length, finishedJobs.length, exportDialogMode, setExportDialogMode]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        setOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, setOpen]);
 
   if (!open) return null;
 
@@ -125,7 +105,7 @@ export const VideoExportDialog: React.FC = () => {
           ? 'Black'
           : 'Studio';
 
-  const currentJob = activeExportJob ?? queuedJobs[0];
+  const currentJob = activeExportJob;
   const currentTabSceneId = currentJob
     ? scenesByTabId[currentJob.tabId]?.scene?.sceneId
     : undefined;
@@ -138,49 +118,9 @@ export const VideoExportDialog: React.FC = () => {
       : 0;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={isMonitorMode ? 'Active Export Progress' : 'Export Video'}
-      className="fixed inset-0 z-[140] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 select-none"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) setOpen(false);
-      }}
-    >
-      <div className="w-full max-w-[440px] max-h-[88vh] rounded-xl bg-[#10141C] border border-[#232C40] shadow-[0_24px_80px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="px-4 py-3 border-b border-[#1D2434] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2">
-            {isMonitorMode && currentJob ? (
-              currentJob.paused ? (
-                <Pause className="w-4 h-4 text-[#FBBF24]" />
-              ) : (
-                <Loader2 className="w-4 h-4 text-[#38BDF8] animate-spin" />
-              )
-            ) : (
-              <Film className="w-4 h-4 text-[#38BDF8]" />
-            )}
-            <h2 className="text-[13px] font-semibold text-[#F8FAFC]">
-              {isMonitorMode
-                ? activeBatchCount > 1
-                  ? `Exporting 1 of ${activeBatchCount}`
-                  : activeBatchCount === 1
-                    ? 'Exporting Video'
-                    : 'Recent Exports'
-                : 'Export Video'}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Close Export Dialog"
-            className="p-1 rounded text-[#8B97B4] hover:text-white hover:bg-[#1A2132] transition-colors cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {isMonitorMode && (currentJob || finishedJobs.length > 0) ? (
+    <ExportCenter kind="Video" mode={exportDialogMode} setMode={setExportDialogMode}
+      close={() => setOpen(false)} pending={activeJobs.length} history={finishedJobs.length}>
+        {isMonitorMode ? (
           /* ================= LIVE EXPORT MONITOR MODE ================= */
           <>
             <div className="p-4 space-y-3.5 text-xs overflow-y-auto studio-scroll flex-1 min-h-0">
@@ -268,7 +208,7 @@ export const VideoExportDialog: React.FC = () => {
               {queuedJobs.length > 0 && (
                 <div className="space-y-1.5">
                   <div className="text-[10.5px] font-medium text-[#8B97B4] px-0.5">
-                    Up Next ({queuedJobs.length})
+                    {currentJob ? 'Up next' : 'Waiting'} ({queuedJobs.length})
                   </div>
                   <div className="space-y-1.5 max-h-36 overflow-y-auto studio-scroll">
                     {queuedJobs.map((item, idx) => (
@@ -278,7 +218,7 @@ export const VideoExportDialog: React.FC = () => {
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="text-[10px] font-mono text-[#64748B] shrink-0">
-                            #{idx + 2}
+                            #{idx + (currentJob ? 2 : 1)}
                           </span>
                           <Clock className="w-3 h-3 text-[#FBBF24] shrink-0" />
                           <span className="text-[#CBD5E1] truncate">
@@ -328,15 +268,6 @@ export const VideoExportDialog: React.FC = () => {
             <div className="px-4 py-3 border-t border-[#1D2434] bg-[#0C1017] flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-1.5">
                 <Button
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => setExportDialogMode('setup')}
-                  className="text-[#94A3B8] hover:text-white"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add Video</span>
-                </Button>
-                <Button
                   variant="secondary"
                   size="xs"
                   onClick={() => void openOutputFolder('exports')}
@@ -363,22 +294,6 @@ export const VideoExportDialog: React.FC = () => {
           /* ================= EXPORT SETUP MODE (Idle or explicitly adding another) ================= */
           <>
             <div className="p-4 space-y-3.5 text-xs overflow-y-auto studio-scroll flex-1 min-h-0">
-              {activeJobs.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setExportDialogMode('monitor')}
-                  className="w-full px-2.5 py-1.5 rounded-md bg-[#112238] border border-[#38BDF8]/40 text-[11px] text-[#7DD3FC] hover:text-white flex items-center justify-between cursor-pointer transition-colors"
-                >
-                  <span className="inline-flex items-center gap-1.5">
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>
-                      View Active Export ({activeBatchCount})
-                    </span>
-                  </span>
-                  <span className="font-mono">{currentPct}%</span>
-                </button>
-              )}
-
               {/* Scene Preview Card */}
               <div className="p-2.5 rounded-lg bg-[#0B0E14] border border-[#1E2638] flex items-center gap-3">
                 <div className="w-16 h-9 rounded bg-[#06080D] border border-[#1C2334] overflow-hidden shrink-0 flex items-center justify-center">
@@ -444,6 +359,9 @@ export const VideoExportDialog: React.FC = () => {
               {/* Save Destination + Keep Awake */}
               <div className="p-2.5 rounded-lg bg-[#0B0E14] border border-[#1E2638] space-y-2">
                 <ExportCheck width={dims.width} height={dims.height} frames={Math.round(settings.durationSec*settings.fps)} status={auditStatus} connected={connected} />
+                {activeTab?.hasScene && <BatchSelection selected={activeTab.status === 'ready'}
+                  disabled={!connected || exportSubmitting || (activeTab.status !== 'ready' && activeTab.auditStatus !== 'pass') || ['queued','rendering'].includes(activeTab.status)}
+                  change={checked => void setTabStatus(activeTabId, checked ? 'ready' : 'in_progress')} />}
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="text-[10px] text-[#8B97B4]">Save Folder</div>
@@ -496,13 +414,12 @@ export const VideoExportDialog: React.FC = () => {
 
             {/* Setup Action Footer */}
             <div className="px-4 py-3 border-t border-[#1D2434] bg-[#0C1017] flex items-center justify-between gap-2 shrink-0">
-              {exportableTabsCount > 1 ? (
+              {exportableTabsCount > (activeTab && eligibleForBatch(activeTab) ? 1 : 0) ? (
                 <Button
                   variant="secondary"
                   size="xs"
-                  disabled={exportSubmitting}
+                  disabled={!connected || exportSubmitting}
                   onClick={() => {
-                    setExportDialogMode('monitor');
                     void enqueueReadyTabs(true);
                   }}
                 >
@@ -511,7 +428,7 @@ export const VideoExportDialog: React.FC = () => {
                   ) : (
                     <Layers className="w-3.5 h-3.5 text-[#34D399]" />
                   )}
-                  <span>Export approved ({exportableTabsCount})</span>
+                  <span>Export batch ({exportableTabsCount})</span>
                 </Button>
               ) : (
                 <div />
@@ -522,7 +439,6 @@ export const VideoExportDialog: React.FC = () => {
                 size="sm"
                 disabled={!scene || !connected || exportSubmitting}
                 onClick={() => {
-                  setExportDialogMode('monitor');
                   void startRender('final');
                 }}
               >
@@ -542,7 +458,6 @@ export const VideoExportDialog: React.FC = () => {
             </div>
           </>
         )}
-      </div>
-    </div>
+    </ExportCenter>
   );
 };

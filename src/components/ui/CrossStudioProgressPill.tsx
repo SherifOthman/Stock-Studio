@@ -18,18 +18,8 @@ function formatSummaryLabel(
   showPercentage: boolean
 ): string {
   const prefix = studioPrefix ? `${studioPrefix} ` : '';
-  const pctSuffix = showPercentage ? `${summary.pct}%` : 'Exporting...';
-  if (summary.paused) {
-    return summary.activeCount > 1
-      ? `${prefix}Paused 1/${summary.activeCount}`
-      : `${prefix}Paused ${summary.pct}%`;
-  }
-  if (summary.activeCount > 1) {
-    return showPercentage
-      ? `${prefix}1/${summary.activeCount} · ${summary.pct}%`
-      : `${prefix}1/${summary.activeCount}`;
-  }
-  return `${prefix}${pctSuffix}`;
+  const state = summary.paused ? 'Paused' : showPercentage ? summary.pct + '%' : 'Exporting';
+  return prefix + state + (summary.activeCount > 1 ? ' ? ' + summary.activeCount + ' left' : '');
 }
 
 export const CrossStudioProgressPill: React.FC<CrossStudioProgressPillProps> = ({
@@ -116,11 +106,11 @@ export const CrossStudioProgressPill: React.FC<CrossStudioProgressPillProps> = (
                 <Loader2 className="w-3 h-3 text-[#FBBF24] animate-spin shrink-0" />
               )}
               <span>{label}</span>
-              <span
+              {item.showPct && <span
                 aria-hidden="true"
                 className="absolute bottom-0 left-0 h-[2px] bg-[#F59E0B] transition-all duration-300"
                 style={{ width: `${Math.max(8, item.summary.pct)}%` }}
-              />
+              />}
             </button>
           </StudioTooltip>
         );
