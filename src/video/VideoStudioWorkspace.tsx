@@ -1,3 +1,4 @@
+import { InspectorPanel } from '../components/ui/InspectorPanel';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
@@ -454,7 +455,19 @@ export const VideoStudioWorkspace: React.FC = () => {
           </div>
 
           {/* Bottom Timeline & Deterministic Playback Transport */}
-          <div className="h-[72px] shrink-0 border-t border-[#1A2030] bg-[#0D1119] px-4 flex flex-col justify-center gap-1.5">
+          <div className="vm-timeline min-h-[94px] py-2 shrink-0 border-t border-[#1A2030] bg-[#0D1119] px-4 flex flex-col justify-center gap-1.5">
+            <div className="vm-ruler">
+              {[0, 1, 2, 3, 4].map((mark) => {
+                const frame = Math.round((totalFrames - 1) * mark / 4);
+                return (
+                  <button key={mark} type="button" disabled={!scene}
+                    aria-label={`Jump to frame ${frame}`}
+                    onClick={() => setCurrentFrame(frame)}>
+                    {(frame / Math.max(1, settings.fps)).toFixed(2)}s
+                  </button>
+                );
+              })}
+            </div>
             <div className="relative flex items-center gap-3">
               <div className="flex-1 relative h-5 flex items-center">
                 {settings.loopMode === 'oneshot-3act' && (
@@ -746,10 +759,7 @@ export const VideoStudioWorkspace: React.FC = () => {
 
         {/* Decluttered Right Inspector: Stage always primary, collapsible 1-line Audit, MCP in secondary drawer */}
         {showRightPanel && (
-          <aside
-            aria-label="Video Studio Inspector"
-            className="max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-20 max-md:shadow-2xl w-[280px] shrink-0 border-l border-[#1E2536] bg-[#10141C] flex flex-col overflow-hidden select-none"
-          >
+          <InspectorPanel label="Video Studio Inspector">
             <div className="h-9 shrink-0 px-3 border-b border-[#1D2333] bg-[#0C0F16] flex items-center justify-between">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#E2E8F0]">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-[#38BDF8]" />
@@ -1138,7 +1148,7 @@ export const VideoStudioWorkspace: React.FC = () => {
                   })()}
                 </div>
             </div>
-          </aside>
+          </InspectorPanel>
         )}
 
         {/* Secondary Video MCP Activity Drawer (Opens on demand only; never auto-opens) */}

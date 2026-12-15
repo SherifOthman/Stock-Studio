@@ -1,3 +1,4 @@
+import { revealActiveTab } from '../../components/ui/revealActiveTab';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeftToLine, Check, FileCode2, Pencil, Plus, X } from 'lucide-react';
 import { StudioTooltip } from '../../components/ui/Primitives';
@@ -210,6 +211,7 @@ export const DocumentTabsBar: React.FC = () => {
               key={tab.id}
               role="tab"
               tabIndex={isActive ? 0 : -1}
+              ref={isActive ? revealActiveTab : undefined}
               aria-selected={isActive}
               data-tab-status={tabStatus}
               draggable={!isEditing && tabs.length > 1}

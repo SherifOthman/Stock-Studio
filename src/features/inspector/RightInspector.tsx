@@ -1,3 +1,4 @@
+import { InspectorPanel } from '../../components/ui/InspectorPanel';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
@@ -1260,7 +1261,7 @@ export const RightInspector: React.FC = () => {
     (auditReport.status === 'WARN' || seamAuditReport.mediumCount > 0 || seamAuditReport.lowCount > 0);
 
   return (
-    <aside className="w-[300px] shrink-0 bg-[#10141C] border-l border-[#1F2636] flex flex-col h-full overflow-hidden select-none">
+    <InspectorPanel label="Vector Studio Inspector">
       <Tabs
         value={rightDockTab}
         onValueChange={(v) => setRightDockTab(v as RightDockTab)}
@@ -1306,6 +1307,6 @@ export const RightInspector: React.FC = () => {
           <AuditInspectorTab />
         </TabsContent>
       </Tabs>
-    </aside>
+    </InspectorPanel>
   );
 };

@@ -1,3 +1,4 @@
+import { revealActiveTab } from '../components/ui/revealActiveTab';
 import React, { useMemo } from 'react';
 import { Clock, Image as ImageIcon, Loader2, Plus, X } from 'lucide-react';
 import type { ImageTabSummary } from './types';
@@ -77,6 +78,7 @@ export const ImageTabsBar: React.FC = () => {
           <div
             key={tab.tabId}
             role="tab"
+            ref={isActive ? revealActiveTab : undefined}
             aria-selected={isActive}
             data-tab-status={isRendering ? 'rendering' : isQueued ? 'queued' : tab.status}
             onClick={() => void switchTab(tab.tabId)}

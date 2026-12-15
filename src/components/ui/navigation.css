@@ -52,3 +52,25 @@
 
 .studio-header .vm-utilities button {cursor:pointer}
 .vm-panel button {cursor:pointer}
+
+[role=tablist][aria-label^="Open "] { scrollbar-width:thin; scrollbar-color:#384762 transparent }
+[role=tablist][aria-label^="Open "] [role=tab] { scroll-margin-inline:8px; flex-shrink:0 }
+[role=tablist][aria-label^="Open "] [aria-selected=true] { box-shadow:inset 0 2px #38bdf8 }
+.vm-resize { position:absolute; inset:0 auto 0 0; width:6px; z-index:5; cursor:ew-resize; touch-action:none }
+.vm-resize:is(:hover,:focus-visible,:active) { border-left:2px solid #38bdf8; background:#38bdf820 }
+@media(max-width:980px) {
+  .vm-resize { display:none }
+  #root aside.vm-inspector { width:245px!important }
+}
+@media(max-width:767px) {
+  #root aside.vm-inspector { width:min(320px,92vw)!important }
+}
+.vm-timeline { container-type:inline-size }
+.vm-ruler { display:flex; justify-content:space-between; margin-right:146px; color:#9bacc6; font:10px/16px 'JetBrains Mono',monospace }
+.vm-ruler button { cursor:pointer; padding-bottom:3px; border-bottom:1px solid #39455e }
+.vm-ruler button:enabled:is(:hover,:focus-visible) { color:#7dd3fc; border-color:currentColor }
+.vm-ruler button:disabled { cursor:default }
+.vm-timeline > div:nth-child(3) { overflow-x:auto; scrollbar-width:thin; gap:10px }
+.vm-timeline > div:nth-child(3) > * { flex-shrink:0 }
+@container (max-width:460px) { .vm-ruler button:nth-child(even) { display:none } }
+@container (max-width:310px) { .vm-ruler { display:none } }

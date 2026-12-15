@@ -1,3 +1,4 @@
+import { revealActiveTab } from '../components/ui/revealActiveTab';
 import React, { useMemo } from 'react';
 import { Clock, Film, Loader2, Plus, X } from 'lucide-react';
 import type { VideoTabSummary } from './types';
@@ -81,6 +82,7 @@ export const VideoTabsBar: React.FC = () => {
           <div
             key={tab.tabId}
             role="tab"
+            ref={isActive ? revealActiveTab : undefined}
             aria-selected={isActive}
             data-tab-status={isRendering ? 'rendering' : isQueued ? 'queued' : tab.status}
             onClick={() => void switchTab(tab.tabId)}
