@@ -103,4 +103,3 @@ async function proof() {
   if(!result.ok)process.exitCode=1;
 }
 proof().catch(e=>{console.error(e);process.exitCode=1});
-
