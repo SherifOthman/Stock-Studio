@@ -261,12 +261,13 @@ export function buildFfmpegEncodeArgs(opts: FfmpegEncodeOptions): string[] {
   }
 
   const is4k = Math.max(opts.width, opts.height) > 1920;
-  const level = is4k ? '5.1' : '4.2';
+  const level = is4k ? (opts.fps > 30 ? '5.2' : '5.1') : '4.2';
   const maxrate = is4k ? '55M' : '22M';
   const bufsize = is4k ? '110M' : '44M';
-  // Use ~75% of logical cores (capped at 12) so 4K encoding stays fast without starving Windows/Chrome UI.
+  // Reserve CPU and limit lookahead memory on integrated graphics systems.
   const logicalCpus = os.cpus()?.length || 8;
-  const balancedThreads = String(Math.max(2, Math.min(12, Math.floor(logicalCpus * 0.75))));
+  const stable = process.env.VM_RENDER_MODE !== 'performance';
+  const balancedThreads = String(Math.max(1, Math.min(stable ? 4 : 12, Math.floor(logicalCpus * 0.75))));
 
   const gopFrames = String(Math.max(15, Math.round(opts.fps / 2)));
   args.push(
@@ -276,6 +277,7 @@ export function buildFfmpegEncodeArgs(opts: FfmpegEncodeOptions): string[] {
     'fast',
     '-threads',
     balancedThreads,
+    ...(stable ? ['-x264-params', 'rc-lookahead=12'] : []),
     '-g',
     gopFrames,
     '-crf',

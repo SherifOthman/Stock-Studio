@@ -286,7 +286,7 @@ export class VideoSessionStore {
   private wakeLockActive = false;
   private customExportsDir: string | null = null;
   private persistEnabled: boolean;
-  private overrideRoot?: string;
+  readonly overrideRoot?: string;
 
   constructor(options?: VideoSessionStoreOptions) {
     this.persistEnabled = Boolean(options?.persist);
@@ -571,7 +571,12 @@ export class VideoSessionStore {
 
   updateSettings(patch: Partial<VideoSettings>, tabId?: string): VideoSettings {
     const tab = this.resolveTab(tabId);
-    tab.settings = normalizeVideoSettings(tab.settings, patch);
+    const next = normalizeVideoSettings(tab.settings, patch);
+    if (Object.keys(next).some(key => next[key as keyof VideoSettings] !== tab.settings[key as keyof VideoSettings])) {
+      tab.audit = createEmptyAudit('Settings changed. Run the audit again.');
+      if (tab.status === 'ready') tab.status = 'in_progress';
+    }
+    tab.settings = next;
     tab.updatedAt = new Date().toISOString();
     this.persistToDisk();
     return { ...tab.settings };

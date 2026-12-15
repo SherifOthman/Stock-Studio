@@ -294,7 +294,7 @@ export class ImageSessionStore {
   private exportQueue: ImageExportQueueItem[] = [];
   private wakeLockActive = false;
   private version = 1;
-  private overrideOutputRoot?: string;
+  readonly overrideOutputRoot?: string;
   private persistEnabled: boolean;
   private persistTimer: ReturnType<typeof setTimeout> | null = null;
   private listeners = new Set<(snapshot: ImageWorkspaceSnapshot) => void>();
@@ -610,6 +610,10 @@ export class ImageSessionStore {
   updateSettings(patch: Partial<ImageSettings>, tabId?: string): ImageSettings {
     const tab = this.getTab(tabId);
     const next = sanitizeImageSettings(patch, tab.settings);
+    if (Object.keys(next).some(key => next[key as keyof ImageSettings] !== tab.settings[key as keyof ImageSettings])) {
+      tab.audit = createUnrunAudit();
+      if (tab.status === 'ready') tab.status = 'in_progress';
+    }
     tab.settings = next;
     tab.updatedAt = new Date().toISOString();
     this.emit();

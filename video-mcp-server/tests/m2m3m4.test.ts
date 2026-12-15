@@ -107,7 +107,7 @@ test('FFmpeg encoder args enforce unified stdin, -vf vflip for 3D only, bandwidt
     outPath: 'final_4k.mp4',
   });
   assert.ok(final4k.includes('bt709'));
-  assert.ok(final4k.includes('5.1'), '4K H.264 must use level 5.1');
+  assert.ok(final4k.includes('5.2'), '4K60 H.264 needs level 5.2');
   assert.ok(final4k.includes('vflip'));
 
   const finalProRes = buildFfmpegEncodeArgs({

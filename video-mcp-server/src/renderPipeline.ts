@@ -1321,7 +1321,7 @@ export class VideoRenderPipeline {
           exportFilename: fileName,
           status: 'exported',
           code: scene.code,
-        });
+        }, this.sessionStore.overrideRoot);
         catalogEntry = saved.entry;
       } catch {
         // Non-fatal
@@ -1629,7 +1629,7 @@ export class VideoRenderPipeline {
             tmpThumbPath
           );
           if (fs.existsSync(tmpThumbPath)) {
-            saveCatalogThumbnailBuffer(scene.sceneId, fs.readFileSync(tmpThumbPath));
+            saveCatalogThumbnailBuffer(scene.sceneId, fs.readFileSync(tmpThumbPath), this.sessionStore.overrideRoot);
             try {
               fs.unlinkSync(tmpThumbPath);
             } catch {

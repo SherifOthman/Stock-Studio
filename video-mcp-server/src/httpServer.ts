@@ -723,7 +723,7 @@ export function createVideoMcpHttpApp(options?: VideoMcpHttpAppOptions): {
             .filter((t) =>
               t.hasScene &&
               (body.onlyReady
-                ? t.status === 'ready'
+                ? t.status === 'ready' && t.auditStatus === 'pass'
                 : t.status === 'ready' || t.status === 'in_progress')
             )
             .map((t) => t.tabId);

@@ -516,7 +516,7 @@ export class ImageRenderPipeline {
   }
 
   enqueueReadyTabsExport(options?: { outputDir?: string; onlyReady?: boolean }): Array<{ jobId: string; tabId: string; title: string }> {
-    const readyTabs = this.sessionStore.listTabs().filter((t) => t.status === 'ready' && t.hasScene);
+    const readyTabs = this.sessionStore.listTabs().filter((t) => t.status === 'ready' && t.hasScene && (!options?.onlyReady || t.auditStatus === 'pass'));
     const targets = readyTabs.length > 0 ? readyTabs : options?.onlyReady ? [] : [this.sessionStore.getTab()];
     const started: Array<{ jobId: string; tabId: string; title: string }> = [];
     for (const t of targets) {
@@ -632,12 +632,13 @@ export class ImageRenderPipeline {
     let browser: Browser | null = null;
     let page: Page | null = null;
     try {
-      browser = await withRenderSlot('image', params.scene.engine, () => launchHeadlessBrowser(params.scene.engine));
+      browser = await withRenderSlot('image', params.scene.engine, () => launchHeadlessBrowser(params.scene.engine), () => params.handle.cancelled);
       const context = await browser.newContext({ viewport: { width: params.width, height: params.height }, deviceScaleFactor: 1 });
       page = await context.newPage();
       page.on('crash', () => console.error('[render] Chromium page crashed', new Date().toISOString()));
 
-      await page.goto(this.getRunnerUrl(), { waitUntil: 'networkidle', timeout: 30_000 });
+      await page.goto(this.getRunnerUrl(), { waitUntil: 'domcontentloaded', timeout: 30_000 });
+      await page.waitForFunction(() => '__vmImageRenderAndStream' in window, null, {timeout:30_000});
       await page.evaluate(async (cfg) => {
         const win = window as unknown as {
           __vmImageRenderAndStream: (cfg: Record<string, unknown>) => Promise<void>;
@@ -686,7 +687,7 @@ export class ImageRenderPipeline {
     const startMs = Date.now();
     const isDraft = tier === 'draft';
     const jobId = preassignedJobId || `img_${tier}_${crypto.randomBytes(4).toString('hex')}`;
-    const dirs = ensureImageOutputDirs(resolveImageOutputDirs());
+    const dirs = ensureImageOutputDirs(resolveImageOutputDirs({overrideRoot:this.sessionStore.overrideOutputRoot}));
     const bins = await checkImageBinaries();
     if (!bins.ffmpegFound || !bins.ffmpegPath) {
       return {
@@ -817,7 +818,7 @@ export class ImageRenderPipeline {
               previewMaxWidth: 640,
             });
             if (fs.existsSync(tmpThumb)) {
-              saveCatalogThumbnailBuffer(scene.sceneId, fs.readFileSync(tmpThumb));
+              saveCatalogThumbnailBuffer(scene.sceneId, fs.readFileSync(tmpThumb), this.sessionStore.overrideOutputRoot);
               try { fs.unlinkSync(tmpThumb); } catch { /* ignore */ }
             }
           }
@@ -902,7 +903,7 @@ export class ImageRenderPipeline {
       await encodeRgbaStillForAudit(bins.ffmpegPath, previewBytes, settings.width, settings.height, tmpThumb);
       let thumbFile: string | undefined;
       if (fs.existsSync(tmpThumb)) {
-        thumbFile = saveCatalogThumbnailBuffer(scene.sceneId, fs.readFileSync(tmpThumb)) ?? undefined;
+        thumbFile = saveCatalogThumbnailBuffer(scene.sceneId, fs.readFileSync(tmpThumb), this.sessionStore.overrideOutputRoot) ?? undefined;
         try { fs.unlinkSync(tmpThumb); } catch { /* ignore */ }
       }
 
@@ -923,7 +924,7 @@ export class ImageRenderPipeline {
         thumbnailFilename: thumbFile,
         status: 'exported',
         code: scene.code,
-      });
+      }, this.sessionStore.overrideOutputRoot);
 
       const elapsedSec = Math.round(((Date.now() - startMs) / 1000) * 10) / 10;
       const outUrl =
