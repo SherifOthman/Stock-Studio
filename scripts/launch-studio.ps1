@@ -123,20 +123,114 @@ if (-not $UseTailscale -and -not $UseNgrok) {
   }
 }
 
-# Refuse collisions. Never terminate an unrelated listener or tunnel.
+# Auto-clean any previous studio instance, AI-started background service, or listener on our ports
 $ActivePorts = @($UiPort)
 if ($RunHub)   { $ActivePorts += 4100 }
 if ($RunSvg)   { $ActivePorts += 4110 }
 if ($RunVideo) { $ActivePorts += 4120 }
 if ($RunImage) { $ActivePorts += 4130 }
 
-$LogDir = Join-Path $RepoRoot '.tmp'
-New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
-foreach ($port in $ActivePorts) {
-  if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {
-    throw "Port $port is in use. Close the previous studio or choose another UI port."
+$ProtectedPids = New-Object 'System.Collections.Generic.HashSet[int]'
+[void]$ProtectedPids.Add([int]$PID)
+try {
+  $allWmi = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue
+  $parentMap = @{}
+  foreach ($wp in $allWmi) { $parentMap[[int]$wp.ProcessId] = [int]$wp.ParentProcessId }
+  $cursor = [int]$PID
+  for ($depth = 0; $depth -lt 16 -and $parentMap.ContainsKey($cursor); $depth++) {
+    $parentPid = $parentMap[$cursor]
+    if ($parentPid -le 4 -or -not $ProtectedPids.Add($parentPid)) { break }
+    $cursor = $parentPid
+  }
+} catch {}
+
+function Stop-PidTree {
+  param([int]$TargetPid, [string]$Reason = '')
+  if ($TargetPid -le 4 -or $ProtectedPids.Contains($TargetPid)) { return }
+  $proc = Get-Process -Id $TargetPid -ErrorAction SilentlyContinue
+  if (-not $proc) { return }
+  if ($Reason) {
+    Write-Host "[CLEANUP] Stopping $($proc.ProcessName) (PID $TargetPid) - $Reason" -ForegroundColor Yellow
+  }
+  try {
+    & taskkill /PID $TargetPid /T /F *> $null
+  } catch {
+    try { Stop-Process -Id $TargetPid -Force -ErrorAction SilentlyContinue } catch {}
   }
 }
+
+function Clear-StudioPortsAndBackground {
+  param([int[]]$Ports, [string]$RootPath, [string]$ConfiguredNgrokDomain)
+
+  # 1. Stop any prior launcher instances, repo HTTP servers, or tunnels bound to our ports
+  $hasRoot = -not [string]::IsNullOrWhiteSpace($RootPath)
+  $escapedRoot = if ($hasRoot) { [regex]::Escape($RootPath) } else { '' }
+  $escapedForwardRoot = if ($hasRoot) { [regex]::Escape(($RootPath -replace '\\', '/')) } else { '' }
+  $portRegex = '(:|\s|=)(' + (($Ports | ForEach-Object { [regex]::Escape("$_") }) -join '|') + ')(\b|/|$)'
+  $procs = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue
+  if ($procs) {
+    foreach ($p in $procs) {
+      $cid = [int]$p.ProcessId
+      if ($cid -le 4 -or $ProtectedPids.Contains($cid)) { continue }
+      $cmd = [string]$p.CommandLine
+      if (-not $cmd) { continue }
+
+      $isPreviousLauncher = ($p.Name -match 'powershell' -and $cmd -match '(-File|-f)\s+["'']?[^"'']*launch-studio\.ps1')
+      $isRepoHttpOrVite = (
+        $hasRoot -and
+        ($cmd -match $escapedRoot -or $cmd -match $escapedForwardRoot) -and
+        ($cmd -match '(start:http|httpServer\.|vite\b|npm(\.cmd)?\s+run\s+dev\b|--http\b)')
+      )
+      $isStudioTunnel = (
+        ($p.Name -match 'cloudflared|ngrok') -and
+        (
+          ($cmd -match $portRegex) -or
+          ($ConfiguredNgrokDomain -and $cmd -match [regex]::Escape($ConfiguredNgrokDomain))
+        )
+      )
+
+      if ($isPreviousLauncher -or $isRepoHttpOrVite -or $isStudioTunnel) {
+        Stop-PidTree -TargetPid $cid -Reason 'previous studio background service'
+      }
+    }
+  }
+
+  # 2. Stop anything still listening on any required studio port (e.g. an AI-launched background server)
+  foreach ($port in $Ports) {
+    $listeners = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
+    if ($listeners) {
+      $ownerPids = $listeners | Select-Object -ExpandProperty OwningProcess -Unique
+      foreach ($opid in $ownerPids) {
+        Stop-PidTree -TargetPid ([int]$opid) -Reason "holding port $port"
+      }
+    }
+  }
+
+  # 3. Wait cleanly until all target ports are released by the OS (up to 5s)
+  for ($attempt = 0; $attempt -lt 25; $attempt++) {
+    $stillBusy = $false
+    foreach ($port in $Ports) {
+      if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {
+        $stillBusy = $true
+        break
+      }
+    }
+    if (-not $stillBusy) { break }
+    Start-Sleep -Milliseconds 200
+  }
+
+  foreach ($port in $Ports) {
+    $leftover = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($leftover) {
+      throw "Port $port is still in use by PID $($leftover.OwningProcess) even after cleanup."
+    }
+  }
+}
+
+Clear-StudioPortsAndBackground -Ports $ActivePorts -RootPath $RepoRoot -ConfiguredNgrokDomain $NgrokDomain
+
+$LogDir = Join-Path $RepoRoot '.tmp'
+New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $ViteOut     = Join-Path $LogDir 'vite.out.log'
 $ViteErr     = Join-Path $LogDir 'vite.err.log'
 $SvgMcpOut   = Join-Path $LogDir 'mcp.out.log'
@@ -296,6 +390,22 @@ while (`$true) {
   $ngrokRetried = $false
 
   for ($i = 0; $i -lt 90; $i++) {
+    if ($ViteProc -and $ViteProc.HasExited) {
+      Write-Host "[ERROR] Vite UI Server (port $UiPort) crashed on startup!" -ForegroundColor Red
+      if (Test-Path $ViteErr) { Write-Host '--- vite.err.log ---' -ForegroundColor Yellow; Get-Content $ViteErr -Raw | Write-Host }
+      if (Test-Path $ViteOut) { Write-Host '--- vite.out.log ---' -ForegroundColor Yellow; Get-Content $ViteOut -Raw | Write-Host }
+      Read-Host 'Press Enter to exit'
+      exit 1
+    }
+
+    if ($RunHub -and $HubMcpProc -and $HubMcpProc.HasExited) {
+      Write-Host '[ERROR] Unified Studio Hub (port 4100) crashed on startup!' -ForegroundColor Red
+      if (Test-Path $HubMcpErr) { Write-Host '--- hub-mcp.err.log ---' -ForegroundColor Yellow; Get-Content $HubMcpErr -Raw | Write-Host }
+      if (Test-Path $HubMcpOut) { Write-Host '--- hub-mcp.out.log ---' -ForegroundColor Yellow; Get-Content $HubMcpOut -Raw | Write-Host }
+      Read-Host 'Press Enter to exit'
+      exit 1
+    }
+
     if ($RunSvg -and $SvgMcpProc -and $SvgMcpProc.HasExited) {
       Write-Host '[ERROR] SVG MCP HTTP Server (port 4110) crashed on startup!' -ForegroundColor Red
       if (Test-Path $SvgMcpErr) { Write-Host '--- mcp.err.log ---' -ForegroundColor Yellow; Get-Content $SvgMcpErr -Raw | Write-Host }
@@ -577,6 +687,11 @@ while (`$true) {
       $ChildProcs += $ImgMcpProc
     }
   }
+} catch {
+  Write-Host ''
+  Write-Host "[ERROR] $($_.Exception.Message)" -ForegroundColor Red
+  Read-Host 'Press Enter to exit'
+  exit 1
 } finally {
   Write-Host ''
   Write-Host "Shutting down VectorMotion Studio [$ModeLabel] and $TunnelLabel..." -ForegroundColor Yellow
