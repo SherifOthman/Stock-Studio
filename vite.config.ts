@@ -31,6 +31,112 @@ function sendJson(res: ServerResponse, status: number, payload: unknown): void {
   res.end(JSON.stringify(payload));
 }
 
+const WINDOWS_FOCUS_EXPLORER_PS_SCRIPT = `
+$target = [System.IO.Path]::GetFullPath($env:VM_TARGET_FOLDER).TrimEnd('\\')
+$targetLower = $target.ToLowerInvariant()
+
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class WinFocusHelper {
+    [DllImport("user32.dll")]
+    public static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
+    [DllImport("user32.dll")]
+    public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")]
+    public static extern bool BringWindowToTop(IntPtr hWnd);
+}
+"@
+
+$shell = New-Object -ComObject Shell.Application
+foreach ($w in @($shell.Windows())) {
+    try {
+        $locUrl = [string]$w.LocationURL
+        if (-not $locUrl) { continue }
+        $uri = [System.Uri]$locUrl
+        if (-not $uri.IsFile) { continue }
+        $openPath = [System.IO.Path]::GetFullPath($uri.LocalPath).TrimEnd('\\').ToLowerInvariant()
+        if ($openPath -eq $targetLower) {
+            $hwnd = [IntPtr]::new([int64]$w.HWND)
+            if ($hwnd -ne [IntPtr]::Zero) {
+                [void][WinFocusHelper]::ShowWindowAsync($hwnd, 9)
+                [void][WinFocusHelper]::BringWindowToTop($hwnd)
+                [void][WinFocusHelper]::SetForegroundWindow($hwnd)
+                Write-Output 'FOCUSED'
+                exit 0
+            }
+        }
+    } catch { }
+}
+Write-Output 'NOT_FOUND'
+exit 1
+`.trim();
+
+const WINDOWS_FOCUS_EXPLORER_ENCODED = Buffer.from(WINDOWS_FOCUS_EXPLORER_PS_SCRIPT, 'utf16le').toString('base64');
+const inFlightFolderOpens = new Map<string, Promise<boolean>>();
+
+async function tryFocusWindowsExplorer(folderPath: string): Promise<boolean> {
+  if (process.platform !== 'win32') return false;
+  return new Promise<boolean>((resolve) => {
+    try {
+      const child = spawn(
+        'powershell.exe',
+        ['-NoProfile', '-STA', '-WindowStyle', 'Hidden', '-EncodedCommand', WINDOWS_FOCUS_EXPLORER_ENCODED],
+        {
+          stdio: ['ignore', 'pipe', 'ignore'],
+          shell: false,
+          windowsHide: true,
+          env: { ...process.env, VM_TARGET_FOLDER: folderPath },
+        }
+      );
+      let stdout = '';
+      child.stdout?.on('data', (chunk: Buffer | string) => {
+        stdout += chunk.toString();
+      });
+      const timer = setTimeout(() => {
+        try { child.kill(); } catch { /* ignore */ }
+        resolve(false);
+      }, 2200);
+      child.once('error', () => { clearTimeout(timer); resolve(false); });
+      child.once('close', (code) => {
+        clearTimeout(timer);
+        resolve(code === 0 && stdout.includes('FOCUSED'));
+      });
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+async function openFolderReuseExplorer(folderPath: string): Promise<{ reusedExistingWindow: boolean }> {
+  const normalized = path.resolve(folderPath);
+  const key = `${process.platform}::${normalized.toLowerCase()}`;
+  const existing = inFlightFolderOpens.get(key);
+  if (existing) {
+    const reused = await existing;
+    return { reusedExistingWindow: reused };
+  }
+
+  const run = (async (): Promise<boolean> => {
+    fs.mkdirSync(normalized, { recursive: true });
+    if (process.platform === 'win32') {
+      const reused = await tryFocusWindowsExplorer(normalized);
+      if (reused) return true;
+    }
+    const cmd = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
+    const child = spawn(cmd, [normalized], { detached: true, stdio: 'ignore', shell: false });
+    child.on('error', () => {});
+    child.unref();
+    return false;
+  })().finally(() => {
+    inFlightFolderOpens.delete(key);
+  });
+
+  inFlightFolderOpens.set(key, run);
+  const reusedExistingWindow = await run;
+  return { reusedExistingWindow };
+}
+
 function vectorMotionKitApiPlugin(): Plugin {
   const kitDir = path.resolve(__dirname, 'workspace', 'my-kit');
 
@@ -675,11 +781,8 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
               return;
             }
             if (req.method === 'POST' && pathname === '/api/svg-export/open') {
-              fs.mkdirSync(svgExportsDir, { recursive: true });
-              const cmd = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
-              const child = spawn(cmd, [svgExportsDir], { detached: true, stdio: 'ignore', shell: false });
-              child.unref();
-              sendJson(res, 200, { ok: true, dir: svgExportsDir });
+              const { reusedExistingWindow } = await openFolderReuseExplorer(svgExportsDir);
+              sendJson(res, 200, { ok: true, dir: svgExportsDir, reusedExistingWindow });
               return;
             }
             sendJson(res, 404, { ok: false, error: 'Unknown svg-export endpoint' });
@@ -795,11 +898,8 @@ function vectorMotionGalleryBackupPlugin(): Plugin {
 
             if (req.method === 'POST' && pathname === '/api/unified-backup/open-review') {
               const reviewDir = resolveUnifiedReviewDir();
-              fs.mkdirSync(reviewDir, { recursive: true });
-              const cmd = process.platform === 'win32' ? 'explorer.exe' : process.platform === 'darwin' ? 'open' : 'xdg-open';
-              const child = spawn(cmd, [reviewDir], { detached: true, stdio: 'ignore', shell: false });
-              child.unref();
-              sendJson(res, 200, { ok: true, reviewDir });
+              const { reusedExistingWindow } = await openFolderReuseExplorer(reviewDir);
+              sendJson(res, 200, { ok: true, reviewDir, reusedExistingWindow });
               return;
             }
 
