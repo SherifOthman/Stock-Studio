@@ -195,12 +195,22 @@ function Clear-StudioPortsAndBackground {
     }
   }
 
-  # 2. Stop anything still listening on any required studio port (e.g. an AI-launched background server)
+  # 2. Stop anything still listening or bound on any required studio port (e.g. an AI-launched server or stray bound socket)
   foreach ($port in $Ports) {
-    $listeners = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
-    if ($listeners) {
-      $ownerPids = $listeners | Select-Object -ExpandProperty OwningProcess -Unique
+    $holders = Get-NetTCPConnection -LocalPort $port -State Listen, Bound -ErrorAction SilentlyContinue
+    if ($holders) {
+      $ownerPids = $holders | Select-Object -ExpandProperty OwningProcess -Unique | Where-Object { $_ -gt 4 }
       foreach ($opid in $ownerPids) {
+        $holderProc = Get-Process -Id ([int]$opid) -ErrorAction SilentlyContinue
+        if ($holderProc -and $holderProc.ProcessName -eq 'tailscaled') {
+          Write-Host "[CLEANUP] Windows assigned ephemeral port $port to tailscaled (PID $opid); restarting Tailscale service..." -ForegroundColor Yellow
+          try {
+            Restart-Service -Name 'Tailscale' -Force -ErrorAction Stop
+            continue
+          } catch {
+            Write-Host "[WARN] Could not restart Tailscale service without Administrator rights." -ForegroundColor Yellow
+          }
+        }
         Stop-PidTree -TargetPid ([int]$opid) -Reason "holding port $port"
       }
     }
@@ -210,7 +220,7 @@ function Clear-StudioPortsAndBackground {
   for ($attempt = 0; $attempt -lt 25; $attempt++) {
     $stillBusy = $false
     foreach ($port in $Ports) {
-      if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {
+      if (Get-NetTCPConnection -LocalPort $port -State Listen, Bound -ErrorAction SilentlyContinue) {
         $stillBusy = $true
         break
       }
@@ -220,9 +230,14 @@ function Clear-StudioPortsAndBackground {
   }
 
   foreach ($port in $Ports) {
-    $leftover = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+    $leftover = Get-NetTCPConnection -LocalPort $port -State Listen, Bound -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($leftover) {
-      throw "Port $port is still in use by PID $($leftover.OwningProcess) even after cleanup."
+      $leftProc = Get-Process -Id ([int]$leftover.OwningProcess) -ErrorAction SilentlyContinue
+      $procLabel = if ($leftProc) { "$($leftProc.ProcessName) (PID $($leftover.OwningProcess))" } else { "PID $($leftover.OwningProcess)" }
+      if ($leftProc -and $leftProc.ProcessName -eq 'tailscaled') {
+        throw "Port $port is held ($($leftover.State)) by $procLabel as an ephemeral Windows outbound port. Run PowerShell as Administrator once and execute:`n  netsh int ipv4 set dynamicport tcp start=49152 num=16384`n  netsh int ipv6 set dynamicport tcp start=49152 num=16384`n  Restart-Service Tailscale"
+      }
+      throw "Port $port is still in use ($($leftover.State)) by $procLabel even after cleanup."
     }
   }
 }
