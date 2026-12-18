@@ -413,3 +413,34 @@ test('Creating a new image tab or closing an exported tab resets exportStatus="i
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   }
 });
+
+test('Audit engine warns when 2D scene stretches a small fixed offscreen canvas full-frame', () => {
+  const settings: ImageSettings = {
+    preset: '3:2-photo',
+    width: 6000,
+    height: 4000,
+    backgroundMode: 'studio',
+    format: 'jpg',
+    seedPhase: 0,
+  };
+  const badScene: ImageSceneRecord = {
+    sceneId: 'scn_upscale',
+    title: 'Upscaled Tile',
+    engine: '2d-canvas',
+    code: `
+      export function createScene(ctx, vmVideo, tracker) {
+        const bgTile = document.createElement('canvas');
+        bgTile.width = 512;
+        bgTile.height = 512;
+        return {
+          engine: '2d-canvas',
+          renderFrame(c) { c.drawImage(bgTile, 0, 0, ctx.width, ctx.height); }
+        };
+      }
+    `,
+    updatedAt: new Date().toISOString(),
+  };
+  const res = runImageCodeAudit(badScene, settings);
+  const check = res.checks.find((c) => c.id === 'native_resolution_purity');
+  assert.equal(check?.status, 'warn');
+});

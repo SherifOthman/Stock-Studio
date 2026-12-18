@@ -222,6 +222,28 @@ export function runImageCodeAudit(
         : `Non-deterministic APIs found (${nondetHits.join(', ')}). Replace with vmVideo.math.seededRandom(seed).`,
   });
 
+  if (scene.engine === '2d-canvas') {
+    const fixedSmallCanvasMatches = [...code.matchAll(/\.width\s*=\s*(\d{2,4})\s*;\s*[^;\n]{0,80}\.height\s*=\s*(\d{2,4})/g)]
+      .filter((m) => {
+        const w = Number(m[1]);
+        const h = Number(m[2]);
+        return w > 0 && h > 0 && Math.max(w, h) <= 1024;
+      });
+    const usesFullStretchDraw = /\bdrawImage\s*\([^)]*,\s*0\s*,\s*0\s*,\s*(?:width|W|ctx\.width)\s*,\s*(?:height|H|ctx\.height)/.test(code);
+    const hasUpscaleRisk = fixedSmallCanvasMatches.length > 0 && usesFullStretchDraw;
+    checks.push({
+      id: 'native_resolution_purity',
+      label: 'Native Resolution Purity (Zero Upscale)',
+      status: hasUpscaleRisk ? 'warn' : 'pass',
+      detail: hasUpscaleRisk
+        ? `Small fixed offscreen canvas (${fixedSmallCanvasMatches[0][1]}×${fixedSmallCanvasMatches[0][2]}) appears stretched to full ${settings.width}×${settings.height} via drawImage — this causes softness/blur on 5K–10K exports. Draw natively at target (width, height) or tile seamlessly.`
+        : `No small offscreen canvas full-frame upscale detected for ${settings.width}×${settings.height}.`,
+    });
+    if (hasUpscaleRisk) {
+      framingIssues.push(`Offscreen canvas ${fixedSmallCanvasMatches[0][1]}×${fixedSmallCanvasMatches[0][2]} stretched to full export size.`);
+    }
+  }
+
   let backgroundPurityOk: boolean | null = null;
   const isTransitionMatte =
     settings.backgroundMode === 'black' &&

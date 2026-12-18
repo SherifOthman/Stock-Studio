@@ -20,7 +20,7 @@ const CINEMATIC_GRADE_SHADER = {
   uniforms: {
     tDiffuse: { value: null },
     uResolution: { value: new THREE.Vector2(1920, 1080) },
-    uChromaticAberration: { value: 0.0008 },
+    uChromaticAberration: { value: 0.0 },
     uVignetteStrength: { value: 0.28 },
     uExposure: { value: 1.0 },
     uContrast: { value: 1.06 },
@@ -362,7 +362,7 @@ export function createStudioPostPipeline(params: {
     gradePass = new ShaderPass(CINEMATIC_GRADE_SHADER);
     gradePass.uniforms.uResolution.value.set(width, height);
     gradePass.uniforms.uChromaticAberration.value =
-      backgroundMode === 'black' ? 0 : (cfgGrade.chromaticAberration ?? 0.0007);
+      backgroundMode === 'black' ? 0 : (cfgGrade.chromaticAberration ?? 0);
     gradePass.uniforms.uVignetteStrength.value =
       backgroundMode === 'black' ? 0 : (cfgGrade.vignetteStrength ?? 0.28);
     gradePass.uniforms.uExposure.value = cfgGrade.exposure ?? 1.0;
