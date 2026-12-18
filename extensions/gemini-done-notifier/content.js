@@ -14,6 +14,8 @@
 
   let isCurrentlyGenerating = false;
   let generatingStartedAt = 0;
+  let sawModelResponseActivity = false;
+  let baselineSignature = '';
   let manualStopAt = 0;
   let settleTimer = null;
   let lastNotifiedSignature = '';
@@ -92,18 +94,31 @@
     }
   }
 
-  function isGeneratingNow() {
+  function isStopResponseVisible() {
     return Boolean(
       document.querySelector(
         [
-          'input-area-v2 gem-icon-button.stop',
-          'input-area-v2 button[aria-label="Stop response"]',
-          'input-area-v2 mat-icon[data-mat-icon-name="stop"]',
+          'input-area-v2 [data-test-id="send-button-container"] gem-icon-button.stop',
+          'input-area-v2 [data-test-id="send-button-container"] button[aria-label="Stop response"]',
+          'input-area-v2 [data-test-id="send-button-container"] mat-icon[data-mat-icon-name="stop"]',
+        ].join(', ')
+      )
+    );
+  }
+
+  function hasModelResponseActivity() {
+    return Boolean(
+      document.querySelector(
+        [
           'model-response [aria-busy="true"]',
           'model-response thinking-dots-animation',
         ].join(', ')
       )
     );
+  }
+
+  function isGeneratingNow() {
+    return isStopResponseVisible() || hasModelResponseActivity();
   }
 
   function getLatestResponseInfo() {
@@ -148,7 +163,8 @@
 
     const info = getLatestResponseInfo();
     if (!info.hasResponse) return;
-    if (info.turnSignature === lastNotifiedSignature) return;
+    if (!sawModelResponseActivity && info.turnSignature === baselineSignature) return;
+    if (!sawModelResponseActivity && info.turnSignature === lastNotifiedSignature) return;
 
     const isBackground = document.hidden || !document.hasFocus();
     if (settings.onlyWhenBackground && !isBackground) return;
@@ -177,10 +193,14 @@
 
     if (active) {
       clearSettleTimer();
+      if (hasModelResponseActivity()) {
+        sawModelResponseActivity = true;
+      }
       if (!isCurrentlyGenerating) {
         isCurrentlyGenerating = true;
         generatingStartedAt = Date.now();
-        lastNotifiedSignature = '';
+        sawModelResponseActivity = hasModelResponseActivity();
+        baselineSignature = getLatestResponseInfo().turnSignature;
       }
       return;
     }
@@ -198,10 +218,11 @@
       if (elapsed >= MIN_STREAM_MS) {
         notifyCompleted();
       }
+      sawModelResponseActivity = false;
     }, SETTLE_DELAY_MS);
   }
 
-  // Track user interaction so WebAudio stays unlocked & ignore manual Stop button clicks
+  // Track user interaction so WebAudio stays unlocked & ignore manual Stop response button clicks
   window.addEventListener(
     'pointerdown',
     (ev) => {
@@ -209,7 +230,7 @@
       const target = ev.target instanceof Element ? ev.target : null;
       if (
         target?.closest(
-          'gem-icon-button.stop, button[aria-label="Stop response"], mat-icon[data-mat-icon-name="stop"]'
+          '[data-test-id="send-button-container"] gem-icon-button.stop, [data-test-id="send-button-container"] button[aria-label="Stop response"]'
         )
       ) {
         manualStopAt = Date.now();
