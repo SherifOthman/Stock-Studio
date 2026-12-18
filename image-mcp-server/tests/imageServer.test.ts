@@ -444,3 +444,24 @@ test('Audit engine warns when 2D scene stretches a small fixed offscreen canvas 
   const check = res.checks.find((c) => c.id === 'native_resolution_purity');
   assert.equal(check?.status, 'warn');
 });
+
+test('Audit engine flags fake DSLR photo-bait wording on opaque JPG exports', () => {
+  const settings: ImageSettings = {
+    preset: '3:2-photo',
+    width: 6000,
+    height: 4000,
+    backgroundMode: 'studio',
+    format: 'jpg',
+    seedPhase: 0,
+  };
+  const scene: ImageSceneRecord = {
+    sceneId: 'scn_photobait',
+    title: 'Warm Italian Terrazzo Stone Surface Texture',
+    engine: '3d-webgl',
+    code: 'export function createScene(ctx, vmVideo, tracker){ tracker.addDisposer(()=>{}); return { engine: "3d-webgl", scene: {}, camera: {}, update(){} }; }',
+    updatedAt: new Date().toISOString(),
+  };
+  const res = runImageCodeAudit(scene, settings);
+  const check = res.checks.find((c) => c.id === 'photo_bait_check');
+  assert.equal(check?.status, 'warn');
+});

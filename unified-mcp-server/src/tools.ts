@@ -9,7 +9,7 @@ For new work, inspect open tabs, create a separate blank tab and pass its tabId 
 
 ## Corridor Rule (ZERO Confusion, Strict Separation):
 1. **ALWAYS call \`select_studio(studio)\` FIRST** based on the user's intent (or whenever switching from one medium to another):
-   - \`"image"\` -> High-res 6K–10K static stock graphics, ribbed frosted gradients, Transparent PNG optical flares/droplets/shards/paint, black-bg overlays.
+   - \`"image"\` -> High-res 5K–10K procedural **Illustrations / Graphic Resources** (never fake DSLR photos): isolated Transparent PNG cutouts/overlays, crisp 3D architectural geometry, fluted/ribbed glass & curved neon optical streaks. Avoid soft marble/terrazzo/film-burn shaders; always inspect a zoomed (\`mode: "zoom"\`) crop before approval.
    - \`"video"\` -> 4K seamless looping 3D WebGL & 2D Canvas motion graphics, smoke/flame/gradient loops, VFX overlays, brush wipes.
    - \`"svg"\` -> Pure 100% opaque EPS-10 vector illustrations & icons for Adobe Illustrator.
 2. \`select_studio\` switches the app UI to that studio tab automatically and returns **ONLY** that studio's instructions, live tabs, and native tool names/params. Strictly obey ONLY the instructions of the active studio corridor — never mix SVG EPS-10 rules into Video/Image or vice versa.

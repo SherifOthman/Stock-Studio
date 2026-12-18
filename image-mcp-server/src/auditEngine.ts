@@ -244,6 +244,21 @@ export function runImageCodeAudit(
     }
   }
 
+  // Warn if opaque JPG titles resemble DSLR natural-material photos (high Adobe/Shutterstock rejection risk)
+  if (settings.format === 'jpg' && settings.backgroundMode !== 'transparent') {
+    const titleSample = `${scene.title} ${scene.description ?? ''}`;
+    const photoBaitRegex = /\b(35mm|dslr|photograph|calacatta|marble\s+slab|terrazzo|travertine|plaster\s+wall|real\s+stone)\b/i;
+    const match = titleSample.match(photoBaitRegex);
+    if (match) {
+      checks.push({
+        id: 'photo_bait_check',
+        label: 'Illustration Positioning (No Fake-Photo Bait)',
+        status: 'warn',
+        detail: `Title/description contains photographic term "${match[0]}". VectorMotion exports must be positioned and submitted as Illustrations/Graphic Resources (avoid faking camera photos on Adobe Stock / Shutterstock).`,
+      });
+    }
+  }
+
   let backgroundPurityOk: boolean | null = null;
   const isTransitionMatte =
     settings.backgroundMode === 'black' &&
