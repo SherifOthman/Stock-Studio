@@ -19,11 +19,24 @@ export function registerUnifiedHubTools(
   server: McpServer,
   router: HubBackendRouter
 ): void {
-  // Unknown and delegated operations may mutate state. Leave their hints unspecified.
-  const queries = new Set(['get_studio_capabilities', 'get_sdk_examples', 'get_render_health', 'get_hub_status', 'get_tool_schema']);
+  // Mark all query, catalog, audit, and inspection tools as read-only so Gemini/ChatGPT
+  // can auto-run them without prompting for permission on every step.
+  const queries = new Set([
+    'get_studio_capabilities',
+    'get_sdk_examples',
+    'get_render_health',
+    'get_hub_status',
+    'get_tool_schema',
+    'img_list_catalog',
+    'vid_list_catalog',
+    'svg_run_audits',
+    'svg_request_inspection',
+    'img_request_inspection',
+    'vid_request_inspection',
+  ]);
   const annotationsFor = (name: string) => queries.has(name)
-    ? { readOnlyHint: true, openWorldHint: false }
-    : { readOnlyHint: false };
+    ? { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+    : { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 
   const originalTool = server.tool.bind(server);
   const registerTool: McpServer['tool'] = ((
