@@ -153,9 +153,13 @@ function Stop-PidTree {
     Write-Host "[CLEANUP] Stopping $($proc.ProcessName) (PID $TargetPid) - $Reason" -ForegroundColor Yellow
   }
   try {
-    & taskkill /PID $TargetPid /T /F *> $null
-  } catch {
-    try { Stop-Process -Id $TargetPid -Force -ErrorAction SilentlyContinue } catch {}
+    Stop-Process -Id $TargetPid -Force -ErrorAction SilentlyContinue
+  } catch {}
+  Start-Sleep -Milliseconds 150
+  if (Get-Process -Id $TargetPid -ErrorAction SilentlyContinue) {
+    try {
+      & taskkill /PID $TargetPid /T /F *> $null
+    } catch {}
   }
 }
 
@@ -242,7 +246,14 @@ function Clear-StudioPortsAndBackground {
   }
 }
 
-Clear-StudioPortsAndBackground -Ports $ActivePorts -RootPath $RepoRoot -ConfiguredNgrokDomain $NgrokDomain
+try {
+  Clear-StudioPortsAndBackground -Ports $ActivePorts -RootPath $RepoRoot -ConfiguredNgrokDomain $NgrokDomain
+} catch {
+  Write-Host ''
+  Write-Host "[ERROR] $($_.Exception.Message)" -ForegroundColor Red
+  Read-Host 'Press Enter to exit'
+  exit 1
+}
 
 $LogDir = Join-Path $RepoRoot '.tmp'
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
