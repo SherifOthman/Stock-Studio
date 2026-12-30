@@ -39,7 +39,7 @@ import {
 } from './vectorToolsEngine.js';
 import { runCarveShadedRegion } from './shadingAndLightingEngine.js';
 import { ColorCompositingError, ShadowEffectSpec } from './colorCompositingEngine.js';
-import { bakeReceiverWithEffects, samplePathDToPolygon } from './lightingEngine.js';
+import { bakeReceiversAtomically, samplePathDToPolygon } from './lightingEngine.js';
 import { runGenerateSurfaceDetail } from './detailGeneratorsEngine.js';
 import {
   getInspectionShotsDir,
@@ -3004,6 +3004,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           maxGradientDefs: z.number().int().min(1).optional(),
           maxAnchors: z.number().int().min(4).optional(),
           maxEstimatedSvgBytes: z.number().int().min(1024).optional(),
+          maxSampleEvaluations: z.number().int().min(16).optional(),
           minRowHeightPx: z.number().min(0.1).max(18).optional(),
           maxRowHeightPx: z.number().min(0.5).max(120).optional(),
           coarseTolRgb: z.number().min(0.25).max(20).optional(),
@@ -3182,23 +3183,24 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
               }
             }
 
-            // Phase 1: Validate & bake ALL receivers strictly in memory (zero partial canvas mutations!)
-            const bakedResults = [];
+            // Phase 1: Fetch, validate & bake ALL receivers strictly in memory under server-owned hard ceilings
+            const receiverInputs = [];
             for (const rid of receiverIds) {
               const receiverLayer = await fetchCanvasLayer(rid, targetTabId);
-              const baked = bakeReceiverWithEffects({
+              receiverInputs.push({
                 receiverLayerId: rid,
                 currentInnerSvg: receiverLayer.innerSvg,
                 currentReferencedDefsSvg: receiverLayer.referencedDefsSvg,
-                updateShadows: incomingShadows,
-                replaceShadows: args.replaceShadows,
-                removeEffectIds: args.removeEffectIds,
-                clearEffects: args.clearEffects,
-                artboard: artboardBounds,
-                budget: args.budget,
               });
-              bakedResults.push(baked);
             }
+            const bakedResults = bakeReceiversAtomically(receiverInputs, {
+              updateShadows: incomingShadows,
+              replaceShadows: args.replaceShadows,
+              removeEffectIds: args.removeEffectIds,
+              clearEffects: args.clearEffects,
+              artboard: artboardBounds,
+              budget: args.budget,
+            });
 
             // Phase 2: Commit atomically only when apply === true
             if (shouldApply) {
@@ -3238,6 +3240,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
                 totalPathCount: bakedResults.reduce((s, b) => s + b.pathCount, 0),
                 totalGradientCount: bakedResults.reduce((s, b) => s + b.gradientCount, 0),
                 totalAnchorCount: bakedResults.reduce((s, b) => s + b.anchorCount, 0),
+                totalSampleEvaluations: bakedResults.reduce((s, b) => s + b.sampleEvaluations, 0),
                 receivers: bakedResults.map((b) => ({
                   receiverLayerId: b.receiverLayerId,
                   mode: b.mode,
@@ -6728,6 +6731,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           maxGradientDefs: z.number().int().min(1).optional(),
           maxAnchors: z.number().int().min(4).optional(),
           maxEstimatedSvgBytes: z.number().int().min(1024).optional(),
+          maxSampleEvaluations: z.number().int().min(16).optional(),
           minRowHeightPx: z.number().min(0.1).max(18).optional(),
           maxRowHeightPx: z.number().min(0.5).max(120).optional(),
           coarseTolRgb: z.number().min(0.25).max(20).optional(),
@@ -6775,23 +6779,24 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
 
           const artboard = await resolveTabArtboardSize(targetTabId);
 
-          // Phase 1: Validate & bake ALL receivers strictly in memory (zero partial canvas mutations!)
-          const bakedResults = [];
+          // Phase 1: Fetch, validate & bake ALL receivers strictly in memory under server-owned hard ceilings
+          const receiverInputs = [];
           for (const rid of receiverIds) {
             const layer = await fetchCanvasLayer(rid, targetTabId);
-            const baked = bakeReceiverWithEffects({
+            receiverInputs.push({
               receiverLayerId: rid,
               currentInnerSvg: layer.innerSvg,
               currentReferencedDefsSvg: layer.referencedDefsSvg,
-              updateLights: incomingLights,
-              replaceLights: args.replaceLights,
-              removeEffectIds: args.removeEffectIds,
-              clearEffects: args.clearEffects,
-              artboard,
-              budget: args.budget,
             });
-            bakedResults.push(baked);
           }
+          const bakedResults = bakeReceiversAtomically(receiverInputs, {
+            updateLights: incomingLights,
+            replaceLights: args.replaceLights,
+            removeEffectIds: args.removeEffectIds,
+            clearEffects: args.clearEffects,
+            artboard,
+            budget: args.budget,
+          });
 
           // Phase 2: Commit atomically only when apply === true
           if (shouldApply) {
@@ -6829,6 +6834,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
               totalPathCount: bakedResults.reduce((s, b) => s + b.pathCount, 0),
               totalGradientCount: bakedResults.reduce((s, b) => s + b.gradientCount, 0),
               totalAnchorCount: bakedResults.reduce((s, b) => s + b.anchorCount, 0),
+              totalSampleEvaluations: bakedResults.reduce((s, b) => s + b.sampleEvaluations, 0),
               receivers: bakedResults.map((b) => ({
                 receiverLayerId: b.receiverLayerId,
                 mode: b.mode,

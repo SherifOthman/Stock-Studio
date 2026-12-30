@@ -6,7 +6,11 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { STUDIO_MCP_INSTRUCTIONS } from '../src/instructions.js';
 import { registerStudioTools } from '../src/tools.js';
-import { bakeReceiverWithEffects, extractPreservedEffectState } from '../src/lightingEngine.js';
+import {
+  bakeReceiversAtomically,
+  bakeReceiverWithEffects,
+  extractPreservedEffectState,
+} from '../src/lightingEngine.js';
 import { ColorCompositingError } from '../src/colorCompositingEngine.js';
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>');
@@ -305,6 +309,28 @@ test('bakeReceiverWithEffects rejects budget exceeded strictly and preserves hol
           { id: 'warm', kind: 'radial', cx: 410, cy: 290, rx: 170, ry: 165, color: '#FFC477', strength: 0.85 },
         ],
         budget: { maxPaths: 3 },
+      }),
+    (err: unknown) => err instanceof ColorCompositingError && err.code === 'BUDGET_EXCEEDED'
+  );
+});
+
+test('bakeReceiversAtomically enforces call-wide server-owned hard ceiling across multiple receivers', () => {
+  // Each receiver individually fits well under per-receiver maxPaths=800 (~299 paths each),
+  // but 8 identical narrow-light receivers (~2392 total paths) MUST exceed SERVER_HARD_LIGHTING_BUDGET.maxTotalPaths=2000
+  const receivers = Array.from({ length: 8 }, (_, i) => ({
+    receiverLayerId: `Panel_${i}`,
+    currentInnerSvg: '<rect x="0" y="0" width="1200" height="720" fill="#172B4B" />',
+  }));
+  assert.throws(
+    () =>
+      bakeReceiversAtomically(receivers, {
+        updateLights: [
+          { id: 'narrow', kind: 'radial', cx: 463, cy: 287, rx: 6, ry: 7, color: '#FFF3D0', strength: 0.97 },
+          { id: 'broad', kind: 'radial', cx: 755, cy: 460, rx: 145, ry: 110, color: '#5AD7F7', strength: 0.55 },
+        ],
+        // Attempt to bypass server ceiling via huge caller budget — MUST be clamped & still reject!
+        budget: { maxPaths: 999_999, maxGradientDefs: 999_999, maxAnchors: 999_999 },
+        artboard: { width: 1200, height: 720 },
       }),
     (err: unknown) => err instanceof ColorCompositingError && err.code === 'BUDGET_EXCEEDED'
   );

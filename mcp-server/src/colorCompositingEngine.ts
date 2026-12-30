@@ -197,17 +197,19 @@ export type ShadowEffectSpec =
     };
 
 export interface LightingBudgetConfig {
-  /** Hard maximum number of emitted vector paths across a single baked receiver layer (default: 800). */
+  /** Hard maximum number of emitted vector paths across a single baked receiver layer (server ceiling: 800). */
   maxPaths: number;
-  /** Hard maximum number of emitted gradient definitions across a single baked receiver layer (default: 800). */
+  /** Hard maximum number of emitted gradient definitions across a single baked receiver layer (server ceiling: 800). */
   maxGradientDefs: number;
-  /** Hard maximum total path anchor vertices (default: 24000). */
+  /** Hard maximum total path anchor vertices (server ceiling: 24000). */
   maxAnchors: number;
-  /** Hard maximum estimated emitted SVG byte size (default: 1,200,000 bytes). */
+  /** Hard maximum estimated emitted SVG byte size (server ceiling: 1,200,000 bytes). */
   maxEstimatedSvgBytes: number;
-  /** Minimum adaptive strip height in px (default: 0.25, matching localized narrow_light QA). */
+  /** Hard maximum field sample evaluations (work cap; server ceiling: 250,000). */
+  maxSampleEvaluations: number;
+  /** Minimum adaptive strip height in px (server floor: 0.25, caller may only raise). */
   minRowHeightPx: number;
-  /** Maximum adaptive strip height in px (default: 18, matching verified QA prototype). */
+  /** Maximum adaptive strip height in px (default: 18, server cap: 120). */
   maxRowHeightPx: number;
   /** Vertical color-difference tolerance outside narrow hotspot bands (default: 2.5 RGB). */
   coarseTolRgb: number;
@@ -215,16 +217,45 @@ export interface LightingBudgetConfig {
   localTolRgb: number;
   /** Horizontal linear-gradient stop pruning threshold (default: 1.0 RGB). */
   stopPruneErrRgb: number;
-  /** Uniform horizontal grid interval count before adding source-aware knots (default: 32). */
+  /** Uniform horizontal grid interval count before adding source-aware knots (default: 32, server cap: 128). */
   uniformXIntervals: number;
 }
 
-export const DEFAULT_LIGHTING_BUDGET: LightingBudgetConfig = {
+/**
+ * Finite server-owned hard ceilings. Caller-provided `budget` overrides may ONLY tighten
+ * these limits — never relax them above the server ceilings.
+ */
+export const SERVER_HARD_LIGHTING_BUDGET = {
   maxPaths: 800,
   maxGradientDefs: 800,
   maxAnchors: 24_000,
   maxEstimatedSvgBytes: 1_200_000,
+  maxSampleEvaluations: 250_000,
   minRowHeightPx: 0.25,
+  maxRowHeightPx: 120,
+  minCoarseTolRgb: 0.25,
+  maxCoarseTolRgb: 20,
+  minLocalTolRgb: 0.25,
+  maxLocalTolRgb: 10,
+  minStopPruneErrRgb: 0.2,
+  maxStopPruneErrRgb: 8,
+  minUniformXIntervals: 8,
+  maxUniformXIntervals: 128,
+  // Call-wide hard maximums across ALL receivers in a single multi-receiver call
+  maxTotalPaths: 2_000,
+  maxTotalGradientDefs: 2_000,
+  maxTotalAnchors: 60_000,
+  maxTotalEstimatedSvgBytes: 3_000_000,
+  maxTotalSampleEvaluations: 500_000,
+} as const;
+
+export const DEFAULT_LIGHTING_BUDGET: LightingBudgetConfig = {
+  maxPaths: SERVER_HARD_LIGHTING_BUDGET.maxPaths,
+  maxGradientDefs: SERVER_HARD_LIGHTING_BUDGET.maxGradientDefs,
+  maxAnchors: SERVER_HARD_LIGHTING_BUDGET.maxAnchors,
+  maxEstimatedSvgBytes: SERVER_HARD_LIGHTING_BUDGET.maxEstimatedSvgBytes,
+  maxSampleEvaluations: SERVER_HARD_LIGHTING_BUDGET.maxSampleEvaluations,
+  minRowHeightPx: SERVER_HARD_LIGHTING_BUDGET.minRowHeightPx,
   maxRowHeightPx: 18,
   coarseTolRgb: 2.5,
   localTolRgb: 0.9,
@@ -232,53 +263,75 @@ export const DEFAULT_LIGHTING_BUDGET: LightingBudgetConfig = {
   uniformXIntervals: 32,
 };
 
+/**
+ * Resolves a caller-supplied budget by strictly clamping every field so callers
+ * can only TIGHTEN server-owned hard maximums (never raise them).
+ */
 export function resolveLightingBudget(
   overrides?: Partial<LightingBudgetConfig>
 ): LightingBudgetConfig {
   if (!overrides) return { ...DEFAULT_LIGHTING_BUDGET };
+  const clampTightMax = (val: unknown, fallback: number, serverMax: number, minVal: number): number => {
+    if (typeof val !== 'number' || !Number.isFinite(val)) return fallback;
+    return Math.min(serverMax, Math.max(minVal, Math.round(val)));
+  };
   return {
-    maxPaths:
-      typeof overrides.maxPaths === 'number' && Number.isFinite(overrides.maxPaths)
-        ? Math.max(1, Math.round(overrides.maxPaths))
-        : DEFAULT_LIGHTING_BUDGET.maxPaths,
-    maxGradientDefs:
-      typeof overrides.maxGradientDefs === 'number' && Number.isFinite(overrides.maxGradientDefs)
-        ? Math.max(1, Math.round(overrides.maxGradientDefs))
-        : DEFAULT_LIGHTING_BUDGET.maxGradientDefs,
-    maxAnchors:
-      typeof overrides.maxAnchors === 'number' && Number.isFinite(overrides.maxAnchors)
-        ? Math.max(4, Math.round(overrides.maxAnchors))
-        : DEFAULT_LIGHTING_BUDGET.maxAnchors,
-    maxEstimatedSvgBytes:
-      typeof overrides.maxEstimatedSvgBytes === 'number' &&
-      Number.isFinite(overrides.maxEstimatedSvgBytes)
-        ? Math.max(1024, Math.round(overrides.maxEstimatedSvgBytes))
-        : DEFAULT_LIGHTING_BUDGET.maxEstimatedSvgBytes,
+    maxPaths: clampTightMax(
+      overrides.maxPaths,
+      DEFAULT_LIGHTING_BUDGET.maxPaths,
+      SERVER_HARD_LIGHTING_BUDGET.maxPaths,
+      1
+    ),
+    maxGradientDefs: clampTightMax(
+      overrides.maxGradientDefs,
+      DEFAULT_LIGHTING_BUDGET.maxGradientDefs,
+      SERVER_HARD_LIGHTING_BUDGET.maxGradientDefs,
+      1
+    ),
+    maxAnchors: clampTightMax(
+      overrides.maxAnchors,
+      DEFAULT_LIGHTING_BUDGET.maxAnchors,
+      SERVER_HARD_LIGHTING_BUDGET.maxAnchors,
+      4
+    ),
+    maxEstimatedSvgBytes: clampTightMax(
+      overrides.maxEstimatedSvgBytes,
+      DEFAULT_LIGHTING_BUDGET.maxEstimatedSvgBytes,
+      SERVER_HARD_LIGHTING_BUDGET.maxEstimatedSvgBytes,
+      1024
+    ),
+    maxSampleEvaluations: clampTightMax(
+      overrides.maxSampleEvaluations,
+      DEFAULT_LIGHTING_BUDGET.maxSampleEvaluations,
+      SERVER_HARD_LIGHTING_BUDGET.maxSampleEvaluations,
+      16
+    ),
     minRowHeightPx:
       typeof overrides.minRowHeightPx === 'number' && Number.isFinite(overrides.minRowHeightPx)
-        ? Math.max(0.1, Math.min(18, overrides.minRowHeightPx))
+        ? Math.max(SERVER_HARD_LIGHTING_BUDGET.minRowHeightPx, Math.min(18, overrides.minRowHeightPx))
         : DEFAULT_LIGHTING_BUDGET.minRowHeightPx,
     maxRowHeightPx:
       typeof overrides.maxRowHeightPx === 'number' && Number.isFinite(overrides.maxRowHeightPx)
-        ? Math.max(0.5, Math.min(120, overrides.maxRowHeightPx))
+        ? Math.max(0.5, Math.min(SERVER_HARD_LIGHTING_BUDGET.maxRowHeightPx, overrides.maxRowHeightPx))
         : DEFAULT_LIGHTING_BUDGET.maxRowHeightPx,
     coarseTolRgb:
       typeof overrides.coarseTolRgb === 'number' && Number.isFinite(overrides.coarseTolRgb)
-        ? Math.max(0.25, Math.min(20, overrides.coarseTolRgb))
+        ? Math.max(SERVER_HARD_LIGHTING_BUDGET.minCoarseTolRgb, Math.min(SERVER_HARD_LIGHTING_BUDGET.maxCoarseTolRgb, overrides.coarseTolRgb))
         : DEFAULT_LIGHTING_BUDGET.coarseTolRgb,
     localTolRgb:
       typeof overrides.localTolRgb === 'number' && Number.isFinite(overrides.localTolRgb)
-        ? Math.max(0.25, Math.min(10, overrides.localTolRgb))
+        ? Math.max(SERVER_HARD_LIGHTING_BUDGET.minLocalTolRgb, Math.min(SERVER_HARD_LIGHTING_BUDGET.maxLocalTolRgb, overrides.localTolRgb))
         : DEFAULT_LIGHTING_BUDGET.localTolRgb,
     stopPruneErrRgb:
       typeof overrides.stopPruneErrRgb === 'number' && Number.isFinite(overrides.stopPruneErrRgb)
-        ? Math.max(0.2, Math.min(8, overrides.stopPruneErrRgb))
+        ? Math.max(SERVER_HARD_LIGHTING_BUDGET.minStopPruneErrRgb, Math.min(SERVER_HARD_LIGHTING_BUDGET.maxStopPruneErrRgb, overrides.stopPruneErrRgb))
         : DEFAULT_LIGHTING_BUDGET.stopPruneErrRgb,
-    uniformXIntervals:
-      typeof overrides.uniformXIntervals === 'number' &&
-      Number.isFinite(overrides.uniformXIntervals)
-        ? Math.max(8, Math.min(128, Math.round(overrides.uniformXIntervals)))
-        : DEFAULT_LIGHTING_BUDGET.uniformXIntervals,
+    uniformXIntervals: clampTightMax(
+      overrides.uniformXIntervals,
+      DEFAULT_LIGHTING_BUDGET.uniformXIntervals,
+      SERVER_HARD_LIGHTING_BUDGET.maxUniformXIntervals,
+      SERVER_HARD_LIGHTING_BUDGET.minUniformXIntervals
+    ),
   };
 }
 
@@ -754,8 +807,14 @@ export function planAdaptiveHorizontalStrips(params: {
   budget: LightingBudgetConfig;
   remainingPaths: number;
   remainingGradientDefs: number;
+  remainingSampleEvaluations?: number;
+  statsOut?: { sampleEvaluations: number };
 }): AdaptiveStripPlanRow[] {
   const { bounds, field, budget } = params;
+  const maxSamples = Math.min(
+    budget.maxSampleEvaluations,
+    params.remainingSampleEvaluations ?? budget.maxSampleEvaluations
+  );
   const x0 = bounds.x0;
   const y0 = bounds.y0;
   const x1 = bounds.x1;
@@ -772,11 +831,21 @@ export function planAdaptiveHorizontalStrips(params: {
     (a, b) => a - b
   );
 
+  let sampleEvaluations = 0;
   const cache = new Map<string, RgbTuple>();
   const samp = (x: number, y: number): RgbTuple => {
     const key = `${Math.round(x * 1e4)}|${Math.round(y * 1e4)}`;
     let val = cache.get(key);
     if (!val) {
+      sampleEvaluations++;
+      if (sampleEvaluations > maxSamples) {
+        if (params.statsOut) params.statsOut.sampleEvaluations = sampleEvaluations;
+        throw new ColorCompositingError(
+          'BUDGET_EXCEEDED',
+          `Adaptive baking exceeded sample evaluation work cap (sampleEvaluations=${sampleEvaluations}, maxSampleEvaluations=${maxSamples}).`,
+          { sampleEvaluations, maxSampleEvaluations: maxSamples }
+        );
+      }
       val = field.eval(x, y);
       cache.set(key, val);
     }
@@ -852,6 +921,7 @@ export function planAdaptiveHorizontalStrips(params: {
     y = hi;
   }
 
+  if (params.statsOut) params.statsOut.sampleEvaluations = sampleEvaluations;
   return rows;
 }
 

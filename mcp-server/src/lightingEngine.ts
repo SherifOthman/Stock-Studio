@@ -25,6 +25,7 @@ import {
   parseStrictOpaqueHex,
   planAdaptiveHorizontalStrips,
   resolveLightingBudget,
+  SERVER_HARD_LIGHTING_BUDGET,
   ShadowEffectSpec,
   validateLightSpec,
   validateReceiverSvg,
@@ -60,6 +61,7 @@ export interface BakeReceiverResult {
   gradientCount: number;
   anchorCount: number;
   estimatedSvgBytes: number;
+  sampleEvaluations: number;
   lightCount: number;
   shadowCount: number;
   errorMetrics: {
@@ -417,6 +419,7 @@ export function bakeReceiverWithEffects(params: {
       gradientCount: 0,
       anchorCount: 0,
       estimatedSvgBytes: Buffer.byteLength(origInnerSvg, 'utf8'),
+      sampleEvaluations: 0,
       lightCount: 0,
       shadowCount: 0,
       errorMetrics: {
@@ -434,6 +437,7 @@ export function bakeReceiverWithEffects(params: {
 
   let emittedPathCount = 0;
   let emittedAnchorCount = 0;
+  let totalSampleEvaluations = 0;
   const defsOut: string[] = [];
   const generatedDefIds: string[] = [];
   const shapeSvgParts: string[] = [];
@@ -716,6 +720,8 @@ export function bakeReceiverWithEffects(params: {
               // Tier 3 (Source-Aware Locally Adaptive Horizontal Linear-Gradient Strips)
               const remainingPaths = Math.max(0, budget.maxPaths - emittedPathCount - 1);
               const remainingGrads = Math.max(0, budget.maxGradientDefs - generatedDefIds.length);
+              const remainingSamples = Math.max(0, budget.maxSampleEvaluations - totalSampleEvaluations);
+              const stripStats = { sampleEvaluations: 0 };
               const stripPlan = planAdaptiveHorizontalStrips({
                 bounds: {
                   x0: shapeBounds.x,
@@ -727,7 +733,10 @@ export function bakeReceiverWithEffects(params: {
                 budget,
                 remainingPaths,
                 remainingGradientDefs: remainingGrads,
+                remainingSampleEvaluations: remainingSamples,
+                statsOut: stripStats,
               });
+              totalSampleEvaluations += stripStats.sampleEvaluations;
 
               // Shared solid center-sample underlay path eliminates hairline seams without transparency
               const underlayHex = (() => {
@@ -854,9 +863,96 @@ export function bakeReceiverWithEffects(params: {
     gradientCount: generatedDefIds.length,
     anchorCount: emittedAnchorCount,
     estimatedSvgBytes,
+    sampleEvaluations: totalSampleEvaluations,
     lightCount: nextLights.length,
     shadowCount: nextShadows.length,
     errorMetrics: mergeErrorSummaries(errSummaries),
     warnings,
   };
+}
+
+/**
+ * Atomically bakes multiple receivers in memory while enforcing finite server-owned
+ * call-wide hard ceilings (`SERVER_HARD_LIGHTING_BUDGET.maxTotal*`).
+ * Caller-supplied `budget` values may only tighten caps — never raise them.
+ */
+export function bakeReceiversAtomically(
+  receivers: Array<{
+    receiverLayerId: string;
+    currentInnerSvg: string;
+    currentReferencedDefsSvg?: string;
+  }>,
+  options: {
+    updateLights?: LightEffectSpec[];
+    updateShadows?: ShadowEffectSpec[];
+    replaceLights?: boolean;
+    replaceShadows?: boolean;
+    removeEffectIds?: string[];
+    clearEffects?: boolean;
+    artboard?: { width: number; height: number };
+    budget?: Partial<LightingBudgetConfig>;
+  }
+): BakeReceiverResult[] {
+  const perReceiverBase = resolveLightingBudget(options.budget);
+  const results: BakeReceiverResult[] = [];
+  let usedPaths = 0;
+  let usedGrads = 0;
+  let usedAnchors = 0;
+  let usedBytes = 0;
+  let usedSamples = 0;
+
+  for (const r of receivers) {
+    const remPaths = SERVER_HARD_LIGHTING_BUDGET.maxTotalPaths - usedPaths;
+    const remGrads = SERVER_HARD_LIGHTING_BUDGET.maxTotalGradientDefs - usedGrads;
+    const remAnchors = SERVER_HARD_LIGHTING_BUDGET.maxTotalAnchors - usedAnchors;
+    const remBytes = SERVER_HARD_LIGHTING_BUDGET.maxTotalEstimatedSvgBytes - usedBytes;
+    const remSamples = SERVER_HARD_LIGHTING_BUDGET.maxTotalSampleEvaluations - usedSamples;
+
+    if (remPaths <= 0 || remGrads <= 0 || remAnchors <= 0 || remBytes <= 0 || remSamples <= 0) {
+      throw new ColorCompositingError(
+        'BUDGET_EXCEEDED',
+        `Multi-receiver call exceeded server-owned hard ceiling before processing "${r.receiverLayerId}" (usedPaths=${usedPaths}/${SERVER_HARD_LIGHTING_BUDGET.maxTotalPaths}, usedGrads=${usedGrads}/${SERVER_HARD_LIGHTING_BUDGET.maxTotalGradientDefs}, usedAnchors=${usedAnchors}/${SERVER_HARD_LIGHTING_BUDGET.maxTotalAnchors}, usedBytes=${usedBytes}/${SERVER_HARD_LIGHTING_BUDGET.maxTotalEstimatedSvgBytes}, usedSamples=${usedSamples}/${SERVER_HARD_LIGHTING_BUDGET.maxTotalSampleEvaluations}).`,
+        {
+          receiverLayerId: r.receiverLayerId,
+          usedPaths,
+          usedGrads,
+          usedAnchors,
+          usedBytes,
+          usedSamples,
+        }
+      );
+    }
+
+    const effectiveBudget: Partial<LightingBudgetConfig> = {
+      ...perReceiverBase,
+      maxPaths: Math.min(perReceiverBase.maxPaths, remPaths),
+      maxGradientDefs: Math.min(perReceiverBase.maxGradientDefs, remGrads),
+      maxAnchors: Math.min(perReceiverBase.maxAnchors, remAnchors),
+      maxEstimatedSvgBytes: Math.min(perReceiverBase.maxEstimatedSvgBytes, remBytes),
+      maxSampleEvaluations: Math.min(perReceiverBase.maxSampleEvaluations, remSamples),
+    };
+
+    const baked = bakeReceiverWithEffects({
+      receiverLayerId: r.receiverLayerId,
+      currentInnerSvg: r.currentInnerSvg,
+      currentReferencedDefsSvg: r.currentReferencedDefsSvg,
+      updateLights: options.updateLights,
+      updateShadows: options.updateShadows,
+      replaceLights: options.replaceLights,
+      replaceShadows: options.replaceShadows,
+      removeEffectIds: options.removeEffectIds,
+      clearEffects: options.clearEffects,
+      artboard: options.artboard,
+      budget: effectiveBudget,
+    });
+
+    usedPaths += baked.pathCount;
+    usedGrads += baked.gradientCount;
+    usedAnchors += baked.anchorCount;
+    usedBytes += baked.estimatedSvgBytes;
+    usedSamples += baked.sampleEvaluations;
+    results.push(baked);
+  }
+
+  return results;
 }

@@ -9,7 +9,9 @@ import {
   mixSrgb,
   parseStrictOpaqueHex,
   planAdaptiveHorizontalStrips,
+  resolveLightingBudget,
   rgbToHexUpper,
+  SERVER_HARD_LIGHTING_BUDGET,
   validateReceiverSvg,
 } from '../src/colorCompositingEngine.js';
 
@@ -93,6 +95,57 @@ test('planAdaptiveHorizontalStrips fails explicitly with BUDGET_EXCEEDED rather 
         budget: DEFAULT_LIGHTING_BUDGET,
         remainingPaths: 8,
         remainingGradientDefs: 8,
+      }),
+    (err: unknown) => err instanceof ColorCompositingError && err.code === 'BUDGET_EXCEEDED'
+  );
+});
+
+test('resolveLightingBudget strictly clamps caller overrides to server-owned hard ceilings', () => {
+  const attemptedRelax = resolveLightingBudget({
+    maxPaths: 999_999,
+    maxGradientDefs: 999_999,
+    maxAnchors: 999_999,
+    maxEstimatedSvgBytes: 999_999_999,
+    maxSampleEvaluations: 999_999_999,
+    minRowHeightPx: 0.001,
+    maxRowHeightPx: 999,
+    uniformXIntervals: 10_000,
+  });
+  assert.equal(attemptedRelax.maxPaths, SERVER_HARD_LIGHTING_BUDGET.maxPaths);
+  assert.equal(attemptedRelax.maxGradientDefs, SERVER_HARD_LIGHTING_BUDGET.maxGradientDefs);
+  assert.equal(attemptedRelax.maxAnchors, SERVER_HARD_LIGHTING_BUDGET.maxAnchors);
+  assert.equal(attemptedRelax.maxEstimatedSvgBytes, SERVER_HARD_LIGHTING_BUDGET.maxEstimatedSvgBytes);
+  assert.equal(attemptedRelax.maxSampleEvaluations, SERVER_HARD_LIGHTING_BUDGET.maxSampleEvaluations);
+  assert.equal(attemptedRelax.minRowHeightPx, SERVER_HARD_LIGHTING_BUDGET.minRowHeightPx);
+  assert.equal(attemptedRelax.maxRowHeightPx, SERVER_HARD_LIGHTING_BUDGET.maxRowHeightPx);
+  assert.equal(attemptedRelax.uniformXIntervals, SERVER_HARD_LIGHTING_BUDGET.maxUniformXIntervals);
+
+  // Caller tightening IS honored
+  const tightened = resolveLightingBudget({
+    maxPaths: 40,
+    maxAnchors: 200,
+    maxSampleEvaluations: 500,
+    minRowHeightPx: 2,
+  });
+  assert.equal(tightened.maxPaths, 40);
+  assert.equal(tightened.maxAnchors, 200);
+  assert.equal(tightened.maxSampleEvaluations, 500);
+  assert.equal(tightened.minRowHeightPx, 2);
+
+  // Work cap rejects runaway sampling explicitly
+  const field = compileEffectField(
+    { kind: 'solid', color: '#172B4B' },
+    [{ id: 'narrow', kind: 'radial', cx: 463, cy: 287, rx: 6, ry: 7, color: '#FFF3D0', strength: 0.97 }],
+    []
+  );
+  assert.throws(
+    () =>
+      planAdaptiveHorizontalStrips({
+        bounds: { x0: 0, y0: 0, x1: 1200, y1: 720 },
+        field,
+        budget: resolveLightingBudget({ maxSampleEvaluations: 200 }),
+        remainingPaths: 800,
+        remainingGradientDefs: 800,
       }),
     (err: unknown) => err instanceof ColorCompositingError && err.code === 'BUDGET_EXCEEDED'
   );
