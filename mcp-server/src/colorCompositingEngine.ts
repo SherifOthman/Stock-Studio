@@ -44,6 +44,7 @@ export type CompositingErrorCode =
   | 'OPEN_FILLED_PATH'
   | 'INVALID_LIGHT_SPEC'
   | 'INVALID_SHADOW_SPEC'
+  | 'UNSUPPORTED_COMPACT_EFFECT'
   | 'BUDGET_EXCEEDED';
 
 export class ColorCompositingError extends Error {
@@ -751,6 +752,11 @@ export function buildNativeRadialGradientDef(params: {
     return `<stop offset="${offsetStr}" stop-color="${hex}" />`;
   }).join('');
 
+  // A native elliptical gradient is still a single editable fill (verified by
+  // Illustrator EPS10 export/reopen). The outer stop matches the solid receiver.
+  if (Math.abs(light.rx - light.ry) > 1e-3) {
+    return `<radialGradient id="${params.id}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(${r} 0 0 ${roundCoord(cutoff * light.ry)} ${roundCoord(light.cx)} ${roundCoord(light.cy)})">${stops}</radialGradient>`;
+  }
   return `<radialGradient id="${params.id}" gradientUnits="userSpaceOnUse" cx="${roundCoord(light.cx)}" cy="${roundCoord(light.cy)}" r="${r}">${stops}</radialGradient>`;
 }
 

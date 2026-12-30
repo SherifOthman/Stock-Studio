@@ -6,10 +6,9 @@
  *     (`data-vm-effect-state` stored on the first emitted child <path> — zero extra <g>
  *     wrapper, zero hidden nodes, survives save/reopen, stripped on export_clean_svg).
  *   - Defined compositing order: base -> lights[] -> shadows[].
- *   - Native-first userSpaceOnUse <radialGradient> (zero fx/fy) for single isotropic light
+ *   - Native-first userSpaceOnUse <radialGradient> (zero fx/fy) for single radial light
  *     on a uniform solid receiver.
- *   - Source-aware locally adaptive horizontal <linearGradient> strips clipped via Paper.js
- *     inside each receiver shape individually (NEVER unary_union merging disconnected shapes!).
+ *   - One native gradient fill per original shape. Refuse overlapping effects rather than fragmenting geometry.
  *   - Hard-fails explicitly on unsupported features, unknown backgrounds, or budget breaches.
  */
 
@@ -21,9 +20,7 @@ import {
   buildNativeRadialGradientDef,
   LightEffectSpec,
   LightingBudgetConfig,
-  measureStripPlanError,
   parseStrictOpaqueHex,
-  planAdaptiveHorizontalStrips,
   resolveLightingBudget,
   SERVER_HARD_LIGHTING_BUDGET,
   ShadowEffectSpec,
@@ -32,7 +29,6 @@ import {
   validateShadowSpec,
 } from './colorCompositingEngine.js';
 import {
-  buildPathElement,
   clipPaperItemToBoundary,
   escapeXmlAttr,
   getHeadlessDomConstructors,
@@ -56,7 +52,7 @@ export interface BakeReceiverResult {
   innerSvg: string;
   defsSvg: string;
   removeDefIds: string[];
-  mode: 'unchanged' | 'native-radial' | 'adaptive-strips';
+  mode: 'unchanged' | 'native-radial';
   pathCount: number;
   gradientCount: number;
   anchorCount: number;
@@ -430,6 +426,15 @@ export function bakeReceiverWithEffects(params: {
     };
   }
 
+  // Do not bake shadows into receiver geometry. Existing baked artwork can
+  // still be restored by clearEffects above; new shadows are separate layers.
+  if (nextShadows.length > 0) {
+    throw new ColorCompositingError('UNSUPPORTED_COMPACT_EFFECT', 'Clear previous baked shadows, then create a separate project_shadow layer.');
+  }
+  if (validated.root.querySelector('[transform]')) {
+    throw new ColorCompositingError('UNSUPPORTED_COMPACT_EFFECT', 'Lighting requires receiver geometry in document coordinates. Transform-preserving lighting is not supported yet.');
+  }
+
   const budget = resolveLightingBudget(params.budget);
   const { XMLSerializer: HeadlessXMLSerializer } = getHeadlessDomConstructors();
   const serializer = HeadlessXMLSerializer ? new HeadlessXMLSerializer() : null;
@@ -440,14 +445,14 @@ export function bakeReceiverWithEffects(params: {
   let totalSampleEvaluations = 0;
   const defsOut: string[] = [];
   const generatedDefIds: string[] = [];
-  const shapeSvgParts: string[] = [];
+
   const errSummaries: Array<{
     global: ApproximationErrorSummary;
     targeted: ApproximationErrorSummary;
   }> = [];
   const warnings: string[] = [];
   let usedNativeRadial = false;
-  let usedAdaptiveStrips = false;
+
 
   const ensureBudgetSoFar = (extraPaths = 0, extraAnchors = 0) => {
     const nextP = emittedPathCount + extraPaths;
@@ -477,6 +482,7 @@ export function bakeReceiverWithEffects(params: {
 
   // Extract shapes in exact document order while preserving inherited fill/stroke/transform
   interface ExtractedShape {
+    element: Element;
     tag: string;
     markup: string;
     fill?: string;
@@ -506,6 +512,7 @@ export function bakeReceiverWithEffects(params: {
     if (SHAPE_TAGS.has(tag)) {
       const rawXml = serializer ? serializer.serializeToString(el) : '';
       shapes.push({
+        element: el,
         tag,
         markup: rawXml.replace(/\s+xmlns(?::svg)?="http:\/\/www\.w3\.org\/2000\/svg"/gi, ''),
         fill: cur.fill,
@@ -593,7 +600,6 @@ export function bakeReceiverWithEffects(params: {
               const baseField = parseBasePaintField(sh.fill, validated.defsById, shapeBounds);
               if (!baseField) {
                 // Non-filled stroke-only shape: preserve untouched
-                shapeSvgParts.push(sh.markup);
                 emittedPathCount++;
                 emittedAnchorCount += countPathAnchors(shapeD);
                 ensureBudgetSoFar();
@@ -614,48 +620,45 @@ export function bakeReceiverWithEffects(params: {
 
               if (!anyEffectOverlaps) {
                 // Preserve untouched shape & original paint
-                shapeSvgParts.push(sh.markup);
                 emittedPathCount++;
                 emittedAnchorCount += countPathAnchors(shapeD);
                 ensureBudgetSoFar();
                 continue;
               }
 
-              // Tier 2 (Native-First): uniform solid receiver + single isotropic radial light + zero shadows
-              const isSingleIsotropicNative =
-                baseField.kind === 'solid' &&
-                nextShadows.length === 0 &&
-                nextLights.length === 1 &&
-                Math.abs(nextLights[0].rx - nextLights[0].ry) <= 1e-3;
+              // At most one light per original painted shape. Preserve all geometry,
+              // grouping, strokes and IDs; never synthesize horizontal strips.
+              const activeLights = nextLights.filter((_, i) => boundsOverlap(shapeBox, compiled.effectBounds[i]));
+              const isSingleNative = baseField.kind === 'solid' && activeLights.length === 1;
 
-              if (isSingleIsotropicNative) {
+              if (isSingleNative) {
                 const gradId = nextGradId();
                 defsOut.push(
                   buildNativeRadialGradientDef({
                     id: gradId,
                     baseColor: baseField.color,
-                    light: nextLights[0],
+                    light: activeLights[0],
                   })
                 );
-                shapeSvgParts.push(
-                  buildPathElement(
-                    shapeD,
-                    {
-                      fill: `url(#${gradId})`,
-                      ...(isCompound || sh.fillRule === 'evenodd' ? { fillRule: 'evenodd' } : {}),
-                    },
-                    sh.id ? { id: sh.id } : undefined
-                  )
-                );
+                // Set the original element's fill only. Inline fill takes precedence
+                // over the presentation attribute, so remove that declaration.
+                const style = sh.element.getAttribute('style');
+                if (style) {
+                  const kept = style.split(';').filter((part) => !/^\s*fill\s*:/i.test(part)).join(';');
+                  if (kept.trim()) sh.element.setAttribute('style', kept);
+                  else sh.element.removeAttribute('style');
+                }
+                sh.element.setAttribute('fill', `url(#${gradId})`);
                 emittedPathCount++;
                 emittedAnchorCount += countPathAnchors(shapeD);
                 usedNativeRadial = true;
                 // Measure exact native-radial stop interpolation error vs analytical Gaussian
-                const nrLight = nextLights[0];
+                const nrLight = activeLights[0];
                 const nrBaseRgb = parseStrictOpaqueHex(baseField.color, 'baseColor');
                 const nrLightRgb = parseStrictOpaqueHex(nrLight.color, 'light color');
                 const nrCutoff = nrLight.cutoffSigma ?? 3;
-                const nrRadius = Math.max(1e-6, nrCutoff * nrLight.rx);
+                const nrRadiusX = Math.max(1e-6, nrCutoff * nrLight.rx);
+                const nrRadiusY = Math.max(1e-6, nrCutoff * nrLight.ry);
                 const nrStopTs = [0, 0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84, 0.95, 1];
                 const nrStops = nrStopTs.map((t) => {
                   const a = t < 1 ? nrLight.strength * Math.exp(-0.5 * (t * nrCutoff) * (t * nrCutoff)) : 0;
@@ -669,7 +672,7 @@ export function bakeReceiverWithEffects(params: {
                   };
                 });
                 const evalNr = (sx: number, sy: number): [number, number, number] => {
-                  const t = Math.max(0, Math.min(1, Math.hypot(sx - nrLight.cx, sy - nrLight.cy) / nrRadius));
+                  const t = Math.max(0, Math.min(1, Math.hypot((sx - nrLight.cx) / nrRadiusX, (sy - nrLight.cy) / nrRadiusY)));
                   for (let si = 0; si < nrStops.length - 1; si++) {
                     const sa = nrStops[si];
                     const sb = nrStops[si + 1];
@@ -712,102 +715,18 @@ export function bakeReceiverWithEffects(params: {
                     sampleCount: sorted.length,
                   };
                 };
+                totalSampleEvaluations += (nrDiffs.length + nrTgtDiffs.length) / 3;
+                if (totalSampleEvaluations > budget.maxSampleEvaluations) {
+                  throw new ColorCompositingError('BUDGET_EXCEEDED', 'Native gradient validation exceeded maxSampleEvaluations.');
+                }
                 errSummaries.push({ global: makeSum(nrDiffs), targeted: makeSum(nrTgtDiffs) });
                 ensureBudgetSoFar();
                 continue;
               }
 
-              // Tier 3 (Source-Aware Locally Adaptive Horizontal Linear-Gradient Strips)
-              const remainingPaths = Math.max(0, budget.maxPaths - emittedPathCount - 1);
-              const remainingGrads = Math.max(0, budget.maxGradientDefs - generatedDefIds.length);
-              const remainingSamples = Math.max(0, budget.maxSampleEvaluations - totalSampleEvaluations);
-              const stripStats = { sampleEvaluations: 0 };
-              const stripPlan = planAdaptiveHorizontalStrips({
-                bounds: {
-                  x0: shapeBounds.x,
-                  y0: shapeBounds.y,
-                  x1: shapeBounds.x + shapeBounds.width,
-                  y1: shapeBounds.y + shapeBounds.height,
-                },
-                field: compiled,
-                budget,
-                remainingPaths,
-                remainingGradientDefs: remainingGrads,
-                remainingSampleEvaluations: remainingSamples,
-                statsOut: stripStats,
-              });
-              totalSampleEvaluations += stripStats.sampleEvaluations;
-
-              // Shared solid center-sample underlay path eliminates hairline seams without transparency
-              const underlayHex = (() => {
-                const c = compiled.eval(
-                  (shapeBox.minX + shapeBox.maxX) * 0.5,
-                  (shapeBox.minY + shapeBox.maxY) * 0.5
-                );
-                const ch = (v: number) =>
-                  Math.max(0, Math.min(255, Math.round(v)))
-                    .toString(16)
-                    .padStart(2, '0')
-                    .toUpperCase();
-                return `#${ch(c[0])}${ch(c[1])}${ch(c[2])}`;
-              })();
-              shapeSvgParts.push(
-                buildPathElement(shapeD, {
-                  fill: underlayHex,
-                  ...(isCompound || sh.fillRule === 'evenodd' ? { fillRule: 'evenodd' } : {}),
-                })
-              );
-              emittedPathCount++;
-              emittedAnchorCount += countPathAnchors(shapeD);
-
-              for (const row of stripPlan) {
-                const rowRect = new scope.Path.Rectangle(
-                  new scope.Rectangle(
-                    shapeBox.minX - 1,
-                    row.y0,
-                    shapeBounds.width + 2,
-                    Math.max(0.05, row.y1 - row.y0)
-                  )
-                );
-                rowRect.remove();
-                try {
-                  const clipped = clipPaperItemToBoundary(scope, rowRect, workItem, {
-                    isClosedFilled: true,
-                  });
-                  if (!clipped || !clipped.d) continue;
-                  const gradId = nextGradId();
-                  const stopMarkup = row.stops
-                    .map((s) => `<stop offset="${s.offset}" stop-color="${s.color}" />`)
-                    .join('');
-                  defsOut.push(
-                    `<linearGradient id="${gradId}" gradientUnits="userSpaceOnUse" x1="${roundCoord(shapeBox.minX)}" y1="0" x2="${roundCoord(shapeBox.maxX)}" y2="0">${stopMarkup}</linearGradient>`
-                  );
-                  shapeSvgParts.push(
-                    buildPathElement(clipped.d, {
-                      fill: `url(#${gradId})`,
-                      ...(clipped.isCompound || isCompound ? { fillRule: 'evenodd' } : {}),
-                    })
-                  );
-                  emittedPathCount++;
-                  emittedAnchorCount += countPathAnchors(clipped.d);
-                  ensureBudgetSoFar();
-                } finally {
-                  rowRect.remove?.();
-                }
-              }
-
-              usedAdaptiveStrips = true;
-              errSummaries.push(
-                measureStripPlanError({
-                  rows: stripPlan,
-                  bounds: {
-                    x0: shapeBox.minX,
-                    y0: shapeBox.minY,
-                    x1: shapeBox.maxX,
-                    y1: shapeBox.maxY,
-                  },
-                  field: compiled,
-                })
+              throw new ColorCompositingError(
+                'UNSUPPORTED_COMPACT_EFFECT',
+                'Overlapping lights or an existing gradient cannot be combined into one native fill without fragmenting the original shape. Use a single light on each solid surface or author a native gradient directly.'
               );
             } finally {
               workItem.remove?.();
@@ -833,7 +752,7 @@ export function bakeReceiverWithEffects(params: {
     generatedDefIds,
   };
   const encodedState = encodeEffectState(nextState);
-  const rawJoined = shapeSvgParts.join('\n');
+  const rawJoined = Array.from(validated.root.children).filter((el) => el.tagName.toLowerCase() !== 'defs').map((el) => serializer!.serializeToString(el).replace(/\s+xmlns(?::svg)?="http:\/\/www\.w3\.org\/2000\/svg"/gi, '')).join('\n');
   const innerSvg = attachStateAttrToFirstElement(rawJoined, encodedState);
 
   const estimatedSvgBytes = Buffer.byteLength(rawJoined, 'utf8') + Buffer.byteLength(defsOut.join('\n'), 'utf8');
@@ -847,11 +766,7 @@ export function bakeReceiverWithEffects(params: {
 
   const removeDefIds = previousDefIds.filter((id) => !generatedDefIds.includes(id));
 
-  const mode: BakeReceiverResult['mode'] = usedAdaptiveStrips
-    ? 'adaptive-strips'
-    : usedNativeRadial
-      ? 'native-radial'
-      : 'unchanged';
+  const mode: BakeReceiverResult['mode'] = usedNativeRadial ? 'native-radial' : 'unchanged';
 
   return {
     receiverLayerId: params.receiverLayerId,
@@ -893,6 +808,14 @@ export function bakeReceiversAtomically(
     budget?: Partial<LightingBudgetConfig>;
   }
 ): BakeReceiverResult[] {
+  const originalCount = receivers.reduce((total, receiver) => {
+    const state = extractPreservedEffectState(receiver.currentInnerSvg);
+    const input = validateReceiverSvg(state?.origInnerSvg ?? receiver.currentInnerSvg, state?.origDefsSvg ?? receiver.currentReferencedDefsSvg ?? '');
+    return total + input.shapeCount;
+  }, 0);
+  if (originalCount > SERVER_HARD_LIGHTING_BUDGET.maxTotalPaths) {
+    throw new ColorCompositingError('BUDGET_EXCEEDED', 'Original receiver shape count exceeds server-owned call-wide maximum.');
+  }
   const perReceiverBase = resolveLightingBudget(options.budget);
   const results: BakeReceiverResult[] = [];
   let usedPaths = 0;

@@ -454,7 +454,7 @@ export function registerUnifiedHubTools(
 
   registerTool(
     'svg_apply_lighting',
-    '[SVG Studio] Canonical lighting tool. Applies radial/point/multi-light opaque EPS-10 lighting onto known receiver layer(s) using native radialGradient first or source-aware adaptive local strips. Recomputes from preserved original geometry/paint (base -> lights[] -> shadows[]). Preview with `apply: false` (default); commit atomically with `apply: true`. Hard-rejects unknown backgrounds, unsupported features, and budget breaches.',
+    '[SVG Studio] Native circular/elliptical gradient on original solid shapes, one overlapping light per shape. No added paths, strips, or raster. Preview apply:false, commit apply:true; refuses unsupported effects without mutation.',
     {
       tabId: z.string().optional(),
       receiverLayerId: z.string().min(1).max(80).optional(),
@@ -471,7 +471,7 @@ export function registerUnifiedHubTools(
 
   registerTool(
     'svg_project_shadow',
-    '[SVG Studio] Canonical shadow tool. Cast and contact AO shadows onto explicit known opaque receivers (`surfaceColor` or resolvable `receiverLayerId` / `clipToLayerId`). Pass `receiverLayerId` / `receiverLayerIds` to bake onto lit/gradient/tiled receivers cleanly (unmerged seams, preview `apply: false`, commit `apply: true`).',
+    '[SVG Studio] Independent movable shadow layer using Paper.js: cast (native linear), contact (native ellipse), both (cast plus contact boost). Pass solid receiverLayerId or matching surfaceColor and distinct targetLayerId; optional clipToLayerId. Never bake or fragment receivers.',
     {
       tabId: z.string().optional(),
       source: z.record(z.unknown()),

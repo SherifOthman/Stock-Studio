@@ -38,8 +38,8 @@ import {
   runWrapToCylinder,
 } from './vectorToolsEngine.js';
 import { runCarveShadedRegion } from './shadingAndLightingEngine.js';
-import { ColorCompositingError, ShadowEffectSpec } from './colorCompositingEngine.js';
-import { bakeReceiversAtomically, samplePathDToPolygon } from './lightingEngine.js';
+import { ColorCompositingError, validateReceiverSvg, normalizeStrictOpaqueHex } from './colorCompositingEngine.js';
+import { bakeReceiversAtomically } from './lightingEngine.js';
 import { runGenerateSurfaceDetail } from './detailGeneratorsEngine.js';
 import {
   getInspectionShotsDir,
@@ -2942,7 +2942,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 5.3 project_shadow (Canonical Shadow Tool — Explicit Known Receiver Required, ZERO Fake #E2E8F0 Fallback)
   studioServer.tool(
     'project_shadow',
-    'Canonical shadow tool for 100% OPAQUE EPS-10 cast shadows and contact AO anchored flush to a flat or sloped baseline. STRICT KNOWN-BACKGROUND CONTRACT: always requires an explicit opaque receiving surface via `surfaceColor: "#RRGGBB"` OR a resolvable `receiverLayerId` / `receiverLayerIds` / `clipToLayerId` — hard-fails with `UNSUPPORTED_UNKNOWN_BACKGROUND` instead of fabricating fake transparency over `#E2E8F0`. RECEIVER-BAKED MODE (recommended for lit, gradient, or tiled/seam receivers): pass `receiverLayerId` or `receiverLayerIds` with `shadowType: "cast" | "contact" | "both"`, `softnessPx`, and optional `contact`; recomputes atomically from preserved original receiver geometry/paint (`base -> lights[] -> shadows[]`) keeping disconnected seams separate (zero `unary_union` inflation). Preview with `apply: false` (default in receiver-baked mode); commit atomically with `apply: true`. Returns compact stats (no raw SVG dump in receiver-baked mode). LEGACY SEPARATE-LAYER MODE: pass `targetLayerId` with `surfaceColor` or `clipToLayerId` (keeps all existing compatibility params including `preserveTexture`, `textureLinesLayerId`, `baseline`, `clipPolygon`, `mode: "reflection"`).',
+    'Canonical shadow tool. Creates a separate editable 100% opaque EPS-10 shadow layer using existing Paper.js geometry. Pass a known solid receiverLayerId or surfaceColor, targetLayerId distinct from the source/receiver, and shadowType cast (directional native linear gradient), contact (one native elliptical gradient anchored at the base), or both (existing cast plus contact boost). Do NOT bake or fragment the receiving surface. For a gradient or multicolored background an independently movable opaque soft shadow cannot stay color-correct; use an explicitly authored shadow for that surface instead. Preview with apply:false.',
     {
       ...OptionalTabIdField,
       source: PathInputSchema,
@@ -2951,13 +2951,13 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .min(1)
         .max(80)
         .optional()
-        .describe('Receiver layer ID to bake cast/contact shadow directly onto using preserved original geometry/paint (`base -> lights[] -> shadows[]`).'),
+        .describe('Optional single solid receiver for validation and geometric clipping only (`base -> lights[] -> shadows[]`).'),
       receiverLayerIds: z
         .array(z.string().min(1).max(80))
         .min(1)
         .max(20)
         .optional()
-        .describe('Multiple receiver layer IDs (e.g. floor + separate unmerged seam layers) to bake atomically in one call.'),
+        .describe('Deprecated: multiple receivers are rejected.'),
       shadowId: z
         .string()
         .min(1)
@@ -2967,7 +2967,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       shadowType: z
         .enum(['cast', 'contact', 'both'])
         .optional()
-        .describe('Shadow composition in receiver-baked mode: "cast", "contact", or "both" (default "both" when receiverLayerId(s) provided).'),
+        .describe('Separate shadow style: cast (default), contact (native ellipse), both (cast plus contact boost).'),
       softnessPx: z
         .number()
         .min(0)
@@ -2985,7 +2985,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           cutoffSigma: z.number().min(0.6).max(6).optional(),
         })
         .optional()
-        .describe('Optional contact AO ellipse override in receiver-baked mode (auto-centered at source base anchor if omitted).'),
+        .describe('Optional contact ellipse settings (rx/ry are Gaussian sigma; default centered at source base).'),
       replaceShadows: z
         .boolean()
         .optional()
@@ -3097,7 +3097,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .min(1)
         .max(80)
         .optional()
-        .describe('Legacy separate shadow layer ID to upsert onto the canvas.'),
+        .describe('Separate shadow layer ID, distinct from source and receiver.'),
       targetName: z.string().min(1).max(80).optional(),
       parentId: z
         .string()
@@ -3121,149 +3121,48 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             ])
           );
 
-          // ---- PATH A: Receiver-Baked Analytical Shadow Mode (shared sRGB engine) ----
-          if (receiverIds.length > 0) {
-            const artboardBounds = await resolveTabArtboardSize(targetTabId);
-            const shouldApply = args.apply === true;
-            const shadowType = args.shadowType ?? 'both';
-            const shadowBaseId = (args.shadowId ?? (args.source.layerId ? `shd_${args.source.layerId}` : 'shd_cast')).trim();
-            const shadowColor = args.fill ?? args.style?.fill ?? '#27364F';
-            const shadowStrength = args.opacity ?? args.style?.opacity ?? 0.54;
-            const incomingShadows: ShadowEffectSpec[] = [];
-
-            if (!args.clearEffects) {
-              const { resolved, canvasLayer } = await resolvePathInput(args.source, targetTabId);
-              const projSurfaceHex = args.surfaceColor ?? '#000000';
-              const proj = runProjectShadow({
-                source: resolved,
-                mode: 'cast',
-                baselineY: args.baselineY,
-                baseline: args.baseline,
-                lightAngleDeg: args.lightAngleDeg,
-                stretch: args.stretch,
-                direction: args.direction,
-                fill: shadowColor,
-                opacity: shadowStrength,
-                surfaceColor: projSurfaceHex,
-                softFalloff: false,
-                artboard: artboardBounds,
-              });
-
-              if (shadowType === 'cast' || shadowType === 'both') {
-                const poly = proj.d ? samplePathDToPolygon(proj.d) : [];
-                if (poly.length >= 3) {
-                  incomingShadows.push({
-                    id: `${shadowBaseId}_cast`,
-                    kind: 'cast',
-                    polygon: poly,
-                    softnessPx: args.softnessPx ?? 26,
-                    color: shadowColor,
-                    strength: shadowStrength,
-                  });
-                }
-              }
-
-              if (shadowType === 'contact' || shadowType === 'both') {
-                const sb = canvasLayer?.boundingBox ?? proj.bbox;
-                const cx = args.contact?.cx ?? sb.x + sb.width * 0.5;
-                const cy = args.contact?.cy ?? args.baselineY ?? proj.baselineY;
-                const rx = args.contact?.rx ?? Math.max(12, sb.width * 0.5);
-                const ry = args.contact?.ry ?? Math.max(8, sb.width * 0.14);
-                incomingShadows.push({
-                  id: `${shadowBaseId}_contact`,
-                  kind: 'contact',
-                  cx,
-                  cy,
-                  rx,
-                  ry,
-                  color: args.contact?.color ?? '#1A263C',
-                  strength: args.contact?.strength ?? Math.min(1, shadowStrength + 0.04),
-                  cutoffSigma: args.contact?.cutoffSigma ?? 3,
-                });
-              }
-            }
-
-            // Phase 1: Fetch, validate & bake ALL receivers strictly in memory under server-owned hard ceilings
-            const receiverInputs = [];
-            for (const rid of receiverIds) {
-              const receiverLayer = await fetchCanvasLayer(rid, targetTabId);
-              receiverInputs.push({
-                receiverLayerId: rid,
-                currentInnerSvg: receiverLayer.innerSvg,
-                currentReferencedDefsSvg: receiverLayer.referencedDefsSvg,
-              });
-            }
-            const bakedResults = bakeReceiversAtomically(receiverInputs, {
-              updateShadows: incomingShadows,
-              replaceShadows: args.replaceShadows,
-              removeEffectIds: args.removeEffectIds,
-              clearEffects: args.clearEffects,
-              artboard: artboardBounds,
-              budget: args.budget,
-            });
-
-            // Phase 2: Commit atomically only when apply === true
-            if (shouldApply) {
-              const combinedDefs = bakedResults.map((b) => b.defsSvg).filter(Boolean).join('\n');
-              const removeDefIds = Array.from(new Set(bakedResults.flatMap((b) => b.removeDefIds)));
-              const patchRes = await executeForTab<{
-                prunedDefsCount?: number;
-                auditStatus?: unknown;
-              }>(
-                {
-                  type: 'batch_upsert_layers',
-                  layers: bakedResults.map((b) => ({
-                    id: b.receiverLayerId,
-                    innerSvg: b.innerSvg,
-                  })),
-                  ...(combinedDefs ? { defsSvg: combinedDefs } : {}),
-                  ...(removeDefIds.length > 0 ? { removeDefIds } : {}),
-                  pruneUnusedDefs: true,
-                },
-                targetTabId,
-                90_000
-              );
-              if (!patchRes.ok) {
-                return formatToolResult({
-                  ok: false,
-                  error: patchRes.error || 'Failed to apply receiver-baked shadow atomically.',
-                });
-              }
-            }
-
+          // Receiver references are validation/clipping only: never mutate the receiver.
+          if (receiverIds.length > 1 || args.clearEffects || args.replaceShadows || args.removeEffectIds?.length ||
+              (receiverIds.length === 1 && !args.targetLayerId)) {
             return formatToolResult({
-              ok: true,
-              data: {
-                applied: shouldApply,
-                mode: 'receiver-baked',
-                shadowType,
-                totalPathCount: bakedResults.reduce((s, b) => s + b.pathCount, 0),
-                totalGradientCount: bakedResults.reduce((s, b) => s + b.gradientCount, 0),
-                totalAnchorCount: bakedResults.reduce((s, b) => s + b.anchorCount, 0),
-                totalSampleEvaluations: bakedResults.reduce((s, b) => s + b.sampleEvaluations, 0),
-                receivers: bakedResults.map((b) => ({
-                  receiverLayerId: b.receiverLayerId,
-                  mode: b.mode,
-                  pathCount: b.pathCount,
-                  gradientCount: b.gradientCount,
-                  anchorCount: b.anchorCount,
-                  estimatedSvgBytes: b.estimatedSvgBytes,
-                  lightCount: b.lightCount,
-                  shadowCount: b.shadowCount,
-                  removedDefCount: b.removeDefIds.length,
-                  errorMetrics: b.errorMetrics,
-                  warnings: b.warnings,
-                })),
-              },
+              ok: false,
+              error: 'UNSUPPORTED_COMPACT_EFFECT: use one solid receiving surface and a separate targetLayerId. Receiver-baked shadows are disabled.',
             });
+          }
+          const receiverId = receiverIds[0];
+          if (receiverId && args.clipToLayerId && receiverId !== args.clipToLayerId) {
+            return formatToolResult({ ok: false, error: 'UNSUPPORTED_COMPACT_EFFECT: receiverLayerId must match clipToLayerId.' });
+          }
+          const effectiveClipLayerId = receiverId ?? args.clipToLayerId;
+          let verifiedSurfaceColor: string | undefined;
+          if (receiverId || (args.shadowType === 'contact' && effectiveClipLayerId)) {
+            const layer = await fetchCanvasLayer(effectiveClipLayerId!, targetTabId);
+            const validated = validateReceiverSvg(layer.innerSvg, layer.referencedDefsSvg);
+            const primary = extractPrimarySvgStyle(layer.innerSvg);
+            if (validated.shapeCount !== 1 || !primary.fill || !/^#[0-9A-Fa-f]{3}([0-9A-Fa-f]{3})?$/.test(primary.fill)) {
+              return formatToolResult({ ok: false, error: 'UNSUPPORTED_COMPACT_EFFECT: a movable opaque shadow requires one solid-color receiver, not gradients or multiple shapes.' });
+            }
+            verifiedSurfaceColor = normalizeStrictOpaqueHex(primary.fill, 'receiver fill');
+            if (args.surfaceColor && normalizeStrictOpaqueHex(args.surfaceColor, 'surfaceColor') !== verifiedSurfaceColor) {
+              return formatToolResult({ ok: false, error: 'UNSUPPORTED_COMPACT_EFFECT: surfaceColor does not match the receiver.' });
+            }
+          }
+          if (args.targetLayerId && (args.targetLayerId === args.source.layerId || args.targetLayerId === effectiveClipLayerId)) {
+            return formatToolResult({ ok: false, error: 'UNSUPPORTED_COMPACT_EFFECT: shadow target must be a separate layer, not source or floor.' });
+          }
+          if (args.shadowType === 'contact' && !args.surfaceColor && !verifiedSurfaceColor) {
+            return formatToolResult({ ok: false, error: 'UNSUPPORTED_UNKNOWN_BACKGROUND: contact shadow needs a known solid receiver or explicit matching surfaceColor.' });
+          }
+          if (args.shadowType === 'contact' && (args.mode === 'reflection' || args.preserveTexture || args.baseline)) {
+            return formatToolResult({ ok: false, error: 'UNSUPPORTED_COMPACT_EFFECT: contact shadow requires a flat solid receiver (no reflection, sloped baseline or texture bake).' });
           }
 
           // ---- PATH B: Legacy Separate Shadow Layer Mode (Explicit Known Background Enforced) ----
           const { resolved, canvasLayer } = await resolvePathInput(args.source, targetTabId);
           let clipInput: GeometryPathInput | undefined;
           let sampledClipSurfaceHex: string | undefined;
-          if (!args.clipPolygon && args.clipToLayerId) {
-            const clipRes = await resolvePathInput({ layerId: args.clipToLayerId }, targetTabId);
+          if (!args.clipPolygon && effectiveClipLayerId) {
+            const clipRes = await resolvePathInput({ layerId: effectiveClipLayerId }, targetTabId);
             clipInput = clipRes.resolved;
             if (!args.surfaceColor) {
               sampledClipSurfaceHex = sampleHexColorFromLayer(clipRes.canvasLayer);
@@ -3278,7 +3177,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             textureReferencedDefsSvg = texLayer.referencedDefsSvg;
           }
 
-          const resolvedSurfaceColor = args.surfaceColor ?? sampledClipSurfaceHex;
+          const resolvedSurfaceColor = verifiedSurfaceColor ?? args.surfaceColor ?? sampledClipSurfaceHex;
           if (!resolvedSurfaceColor) {
             return formatToolResult({
               ok: false,
@@ -3302,7 +3201,8 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             surfaceColor: resolvedSurfaceColor,
             blendMode: args.blendMode ?? 'opaque',
             softFalloff: args.softFalloff,
-            contactBoost: args.contactBoost,
+            contactBoost: args.contactBoost ?? args.shadowType === 'both',
+            ...(args.shadowType === 'contact' ? { contactOnly: args.contact ?? {} } : {}),
             gradientIdPrefix: args.targetLayerId ? `shd_${args.targetLayerId}` : undefined,
             clipPolygon: args.clipPolygon,
             clipInput,
@@ -6682,7 +6582,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
   // 9.3 apply_lighting (Canonical Lighting Tool — Shared sRGB Prototype Engine, Atomic Preview/Apply)
   studioServer.tool(
     'apply_lighting',
-    'Canonical lighting tool for 100% OPAQUE EPS-10 radial glows, multi-light compositing, narrow hotspots, and surface-aware lighting on known receiver layer(s). ALWAYS recomputes from preserved original receiver geometry/paint in deterministic order (`base -> lights[] -> shadows[]`) so repeated or updated calls never double-shade or erase shadows baked on the same receiver. Prefers 1 native `userSpaceOnUse` `<radialGradient>` (zero `fx`/`fy`) for a single isotropic light on a uniform solid receiver, and uses source-aware locally adaptive horizontal `<linearGradient>` strips otherwise (keeps disconnected shapes separate, preserves holes, ZERO `<clipPath>`, ZERO `opacity < 1`). Hard-fails explicitly on unknown/transparent backgrounds (`UNSUPPORTED_UNKNOWN_BACKGROUND`), unsupported SVG features, or budget breaches (`BUDGET_EXCEEDED`). Preview with `apply: false` (default); commit atomically with `apply: true`. Returns compact stats only (no huge SVG dump). For geometric overlay clipping use `carve_shaded_region`; for cast/contact shadows use `project_shadow`.',
+    'Canonical 100% opaque EPS-10 lighting tool. Changes ONLY the original shape fill to a native circular or elliptical radialGradient. Supports one overlapping light per solid-colored shape and atomic multiple receivers. Never splits an object into strips, adds shapes, or bakes shadow into the receiver. If overlapping lights, existing gradient, transformed receiver, or unsupported features cannot preserve editability, returns UNSUPPORTED_COMPACT_EFFECT without mutation. Preview apply:false, then apply:true. clearEffects restores original geometry and paint.',
     {
       ...OptionalTabIdField,
       receiverLayerId: z

@@ -690,7 +690,7 @@ test('Global FIFO Bridge Dispatch Queue + project_shadow explicit known-backgrou
         source: { d: 'M 100 100 L 200 100 L 200 200 L 100 200 Z' },
         mode: 'cast',
       }),
-    /UNSUPPORTED_UNKNOWN_BACKGROUND/
+    { code: "UNSUPPORTED_UNKNOWN_BACKGROUND" }
   );
   // 1b) With explicit surfaceColor, project_shadow bakes opaque (zero mix-blend-mode)
   const shadow = runProjectShadow({

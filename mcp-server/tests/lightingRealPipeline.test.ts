@@ -25,6 +25,8 @@ const {
   batchUpsertLayersSvg,
   createBlankStudioSvg,
   getLayerSvgDetails,
+  upsertLayerSvg,
+  moveLayerInTreeSvg,
 } = await import('../../src/core/document/svgEngine.ts');
 const { exportCleanSvg } = await import('../../src/core/export/exportCleanSvg.ts');
 const { runStockAudit } = await import('../../src/core/audit/stockAudit.ts');
@@ -50,6 +52,7 @@ test('Real Studio SVG engine + save/reopen + exportCleanSvg lifecycle: preview, 
   });
   doc.svgString = initial.svgString;
   const originalFloorInner = getLayerSvgDetails(doc.svgString, 'Floor')!.innerSvg;
+  const originalWallInner = getLayerSvgDetails(doc.svgString, 'BG_Wall')!.innerSvg;
 
   const bridge = {
     getActiveTabId: () => 'tab_disp',
@@ -80,6 +83,15 @@ test('Real Studio SVG engine + save/reopen + exportCleanSvg lifecycle: preview, 
           },
         };
       }
+      if (type === 'upsert_layer') {
+        doc.svgString = upsertLayerSvg(doc.svgString, { id: String(cmd.id), innerSvg: String(cmd.innerSvg), defsSvg: String(cmd.defsSvg ?? '') }).svgString;
+        doc = JSON.parse(JSON.stringify(doc));
+        return { ok: true, data: {} };
+      }
+      if (type === 'move_layer_in_tree') {
+        doc.svgString = moveLayerInTreeSvg(doc.svgString, String(cmd.sourceLayerId), String(cmd.targetLayerId), cmd.position as 'before' | 'after' | 'inside');
+        return { ok: true, data: {} };
+      }
       if (type === 'batch_upsert_layers') {
         const res = batchUpsertLayersSvg(doc.svgString, {
           layers: (cmd.layers as Array<{ id: string; innerSvg: string }>) ?? [],
@@ -108,7 +120,7 @@ test('Real Studio SVG engine + save/reopen + exportCleanSvg lifecycle: preview, 
     const prev = await client.callTool({
       name: 'apply_lighting',
       arguments: {
-        receiverLayerId: 'Floor',
+        receiverLayerId: 'BG_Wall',
         lights: [{ id: 'warm_key', cx: 260, cy: 340, rx: 180, ry: 180, color: '#FFF0C0', strength: 0.45 }],
         apply: false,
       },
@@ -120,45 +132,39 @@ test('Real Studio SVG engine + save/reopen + exportCleanSvg lifecycle: preview, 
     const applied1 = await client.callTool({
       name: 'apply_lighting',
       arguments: {
-        receiverLayerId: 'Floor',
+        receiverLayerId: 'BG_Wall',
         lights: [{ id: 'warm_key', cx: 260, cy: 340, rx: 180, ry: 180, color: '#FFF0C0', strength: 0.45 }],
         apply: true,
       },
     });
     assert.equal(applied1.isError, undefined);
-    const afterApply1 = getLayerSvgDetails(doc.svgString, 'Floor')!;
+    const afterApply1 = getLayerSvgDetails(doc.svgString, 'BG_Wall')!;
     assert.match(afterApply1.innerSvg, /data-vm-effect-state=/, 'Effect state must persist on saved/reopened layer');
 
     // 3. Reapply identical light -> byte-identical layer output & zero duplicate defs
     const applied2 = await client.callTool({
       name: 'apply_lighting',
       arguments: {
-        receiverLayerId: 'Floor',
+        receiverLayerId: 'BG_Wall',
         lights: [{ id: 'warm_key', cx: 260, cy: 340, rx: 180, ry: 180, color: '#FFF0C0', strength: 0.45 }],
         apply: true,
       },
     });
     assert.equal(applied2.isError, undefined);
-    assert.equal(getLayerSvgDetails(doc.svgString, 'Floor')!.innerSvg, afterApply1.innerSvg);
+    assert.equal(getLayerSvgDetails(doc.svgString, 'BG_Wall')!.innerSvg, afterApply1.innerSvg);
 
-    // 4. Add cast + contact shadow on same receiver -> preserves active light & passes stock audit (0 FAIL)
+    // 4. Contact shadow is a separate editable object, with the floor and light untouched.
     const sh = await client.callTool({
-      name: 'project_shadow',
-      arguments: {
-        source: { layerId: 'Column' },
-        receiverLayerId: 'Floor',
-        shadowType: 'both',
-        baselineY: 510,
-        lightAngleDeg: 30,
-        stretch: 0.45,
-        apply: true,
+      name: 'project_shadow', arguments: {
+        source: { layerId: 'Column' }, receiverLayerId: 'Floor', targetLayerId: 'Shadow', surfaceColor: '#CFDDD5',
+        shadowType: 'contact', baselineY: 510, apply: true,
       },
     });
-    assert.equal(sh.isError, undefined);
-    const shPayload = JSON.parse((sh.content as Array<{ text: string }>)[0].text);
-    assert.equal(shPayload.receivers[0].lightCount, 1);
-    assert.equal(shPayload.receivers[0].shadowCount, 2);
-    assert.ok(shPayload.totalSampleEvaluations > 0, 'Response must report work metric totalSampleEvaluations');
+    assert.equal(sh.isError, undefined, JSON.stringify(sh.content));
+    const shadow = getLayerSvgDetails(doc.svgString, 'Shadow')!;
+    assert.equal((shadow.innerSvg.match(/<path\b/g) ?? []).length, 1);
+    assert.equal(getLayerSvgDetails(doc.svgString, 'Floor')!.innerSvg, originalFloorInner);
+    assert.equal(getLayerSvgDetails(doc.svgString, 'BG_Wall')!.innerSvg, afterApply1.innerSvg);
 
     const liveAudit = runStockAudit(doc.svgString, { width: 1200, height: 720 });
     assert.equal(
@@ -182,14 +188,14 @@ test('Real Studio SVG engine + save/reopen + exportCleanSvg lifecycle: preview, 
     const cleared = await client.callTool({
       name: 'apply_lighting',
       arguments: {
-        receiverLayerId: 'Floor',
+        receiverLayerId: 'BG_Wall',
         clearEffects: true,
         apply: true,
       },
     });
     assert.equal(cleared.isError, undefined);
-    const afterClear = getLayerSvgDetails(doc.svgString, 'Floor')!;
-    assert.equal(afterClear.innerSvg, originalFloorInner, 'clearEffects must restore original unbaked geometry verbatim');
+    const afterClear = getLayerSvgDetails(doc.svgString, 'BG_Wall')!;
+    assert.equal(afterClear.innerSvg, originalWallInner, 'clearEffects must restore original unbaked geometry verbatim');
     assert.equal(/data-vm-effect-state/i.test(afterClear.innerSvg), false);
   } finally {
     await client.close();

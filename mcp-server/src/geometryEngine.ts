@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 
 import {
   ColorCompositingError,
+  buildNativeRadialGradientDef,
   mixSrgb,
   normalizeStrictOpaqueHex,
   parseStrictOpaqueHex,
@@ -1769,6 +1770,7 @@ export function runProjectShadow(params: {
   textureDarkenFactor?: number;
   /** Optional artboard bounds to geometrically clamp projected shadows strictly inside [0..width, 0..height] */
   artboard?: { width: number; height: number };
+  contactOnly?: { cx?: number; cy?: number; rx?: number; ry?: number; color?: string; strength?: number; cutoffSigma?: number };
 }): ProjectShadowResult {
   const mode = params.mode ?? 'cast';
   const lightAngleDeg = Math.max(-80, Math.min(80, params.lightAngleDeg ?? 30));
@@ -1796,6 +1798,54 @@ export function runProjectShadow(params: {
     const items = importInputToPathItems(scope, params.source);
     const sourceUnion = unitePathItems(scope, items, true);
     const srcBounds = sourceUnion.bounds;
+    if (params.contactOnly) {
+      const opt = params.contactOnly;
+      const cutoff = opt.cutoffSigma ?? 3;
+      const baselineY = params.baselineY ?? srcBounds.bottom;
+      const width = Math.max(1, srcBounds.width);
+      // Dark center at the object contact point, not a floating projection tip.
+      const cx = opt.cx ?? srcBounds.center.x;
+      const cy = opt.cy ?? baselineY;
+      const rx = opt.rx ?? width * 0.38;
+      const ry = opt.ry ?? width * 0.035;
+      const gradId = (params.gradientIdPrefix ?? 'contact_shadow').replace(/[^a-zA-Z0-9_-]/g, '_') + '_contact';
+      const defsSvg = buildNativeRadialGradientDef({
+        id: gradId, baseColor: validSurfaceHex,
+        light: { id: gradId, kind: 'radial', cx, cy, rx, ry,
+          color: opt.color ?? validFillHex, strength: opt.strength ?? params.opacity ?? 0.72, cutoffSigma: cutoff },
+      });
+      let ellipse = new scope.Path.Ellipse({ center: [cx, cy], radius: [cutoff * rx, cutoff * ry], insert: false });
+      let clipped = false;
+      try {
+        const trim = (boundary: any) => {
+          const next = ellipse.intersect(boundary, { insert: false });
+          ellipse.remove();
+          ellipse = next;
+          boundary.remove();
+          clipped = true;
+        };
+        if (params.clipPolygon && params.clipPolygon.length >= 3) {
+          trim(new scope.Path({ segments: params.clipPolygon.map(p => [p.x, p.y]), closed: true, insert: false }));
+        } else if (params.clipInput) {
+          const inputs = importInputToPathItems(scope, params.clipInput);
+          if (inputs.length) trim(unitePathItems(scope, inputs, true));
+        }
+        if (params.artboard) {
+          const b = ellipse.bounds;
+          if (b.left < 0 || b.top < 0 || b.right > params.artboard.width || b.bottom > params.artboard.height) {
+            trim(new scope.Path.Rectangle({ rectangle: new scope.Rectangle(0, 0, params.artboard.width, params.artboard.height), insert: false }));
+          }
+        }
+        const d = (ellipse.pathData || '').trim();
+        const bbox = rectToBBox(ellipse.bounds);
+        return {
+          d, svg: d ? buildPathElement(d, { fill: 'url(#' + gradId + ')', ...(ellipse.className === 'CompoundPath' ? { fillRule: 'evenodd' } : {}) }, { 'data-vm-role': 'shadow' }) : '',
+          defsSvg, bbox, baselineY, mode, softFalloff: true, blendMode: 'opaque', clipped,
+          ...(!d ? { clippedOut: true } : {}), opaqueBaked: true, surfaceColor: validSurfaceHex,
+        };
+      } finally { ellipse.remove(); sourceUnion.remove(); }
+    }
+
     let silhouette = sourceUnion.clone({ insert: false });
     let contactCore = softFalloff && contactBoost ? sourceUnion.clone({ insert: false }) : null;
     sourceUnion.remove();

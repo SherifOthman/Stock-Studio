@@ -177,7 +177,7 @@ export class HubBackendRouter {
         "Use get_tool_schema with toolNames to get full native types. Copy the exact tab id returned by create, verify against list if missing, and retry without duplicating tabs.",
         "Check get_render_health before heavy tasks and get_quality_report before visual review. Technical pass is not visual approval.",
         studio === 'svg' ? "Keep independent shapes in separate semantic layers. Sibling paths may be interpreted as shading on the first path." : "",
-        studio === 'svg' ? "Lighting/shadow routing: use `apply_lighting` (`svg_apply_lighting`) for lights/glows/multi-light baking on known receivers (preview `apply: false`, commit `apply: true`), `project_shadow` (`svg_project_shadow`) for cast/contact shadows on known opaque receivers, `carve_shaded_region` strictly for geometric boolean overlay clipping (not light physics), and `create_water_reflection` for shoreline wave reflections." : "",
+        studio === 'svg' ? "Lighting/shadow routing: use `apply_lighting` (`svg_apply_lighting`) for native gradients on original solid shapes (one overlapping light per shape, no strips) (preview `apply: false`, commit `apply: true`), `project_shadow` (`svg_project_shadow`) for independent cast/contact shadows on solid known receivers with distinct targetLayerId; never bake into the receiver, `carve_shaded_region` strictly for geometric boolean overlay clipping (not light physics), and `create_water_reflection` for shoreline wave reflections." : "",
         client.getInstructions() || ''
       ].filter(Boolean).join('\n');
       const listed = await client.listTools();

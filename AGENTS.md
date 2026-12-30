@@ -8,7 +8,7 @@ Authoritative runtime rules live in code (do not duplicate or contradict them):
 - **Illustrator CC EPS-10 exporter:** [scripts/illustrator-svg-to-eps10.jsx](scripts/illustrator-svg-to-eps10.jsx)
 
 ## Lighting, Shadow & Geometry Tool Routing
-- **`apply_lighting`** (`svg_apply_lighting` on Hub): Canonical tool for lights, radial glows, multi-light compositing, and baked opaque surface lighting over **known** receiver layers (`receiverLayerId` / `receiverLayerIds`). Preview with `apply: false` (default) before committing atomically with `apply: true`. Recomputes from preserved original receiver geometry/paint (`base -> lights[] -> shadows[]`). Hard-rejects unknown/transparent backgrounds and unsupported features rather than faking transparency.
-- **`project_shadow`** (`svg_project_shadow` on Hub): Canonical tool for directional cast shadows and elliptical contact AO shadows. Requires an explicit known opaque receiving background (`surfaceColor` or resolvable `receiverLayerId` / `clipToLayerId`). Pass `receiverLayerId` / `receiverLayerIds` to bake seamlessly onto lit/gradient/tiled receivers without merging disconnected shapes.
+- **apply_lighting**: native opaque circular/elliptical gradient on each original solid shape. One overlapping light per shape; preserve geometry, grouping and strokes. Unsupported mixed/complex effects fail without mutation.
+- **project_shadow**: separate editable Paper.js cast/contact shadow layer against a validated solid receiver or explicit matching solid surface color, never bake or fragment the receiver.
 - **`carve_shaded_region`**: Pure Paper.js geometric boolean overlay clipping (`intersect` / `subtract`) inside a closed host silhouette — **not** a light-physics or color-compositing tool. Keep using it for geometric trims, bands, and authored silhouettes.
 - **`create_water_reflection`**: Specialized shoreline wave-warped reflection generator with `fadeGradient` and `shadowZones`.

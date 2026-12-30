@@ -59,6 +59,12 @@ function createMockBridge(initialLayers: Record<string, { innerSvg: string; defs
           },
         };
       }
+      if (type === 'upsert_layer') {
+        upsertCallCount++;
+        layers.set(String(cmd.id), { innerSvg: String(cmd.innerSvg), defsSvg: String(cmd.defsSvg ?? '') });
+        return { ok: true, data: {} };
+      }
+      if (type === 'move_layer_in_tree') return { ok: true, data: {} };
       if (type === 'batch_upsert_layers') {
         upsertCallCount++;
         const incomingDefs = typeof cmd.defsSvg === 'string' ? cmd.defsSvg : '';
@@ -114,48 +120,21 @@ test('bakeReceiverWithEffects recomputes idempotently from original geometry and
   assert.equal(light1Repeat.innerSvg, light1.innerSvg);
   assert.equal(light1Repeat.defsSvg, light1.defsSvg);
 
-  // 3. Adding a shadow preserves the existing light AND recomputes from original solid #1E3658 (not from baked radial!)
-  const lightPlusShadow = bakeReceiverWithEffects({
-    receiverLayerId: 'Sky',
-    currentInnerSvg: light1.innerSvg,
+  // 3. Previously supported baked shadows must now fail without fragmenting the surface.
+  assert.throws(() => bakeReceiverWithEffects({
+    receiverLayerId: 'Sky', currentInnerSvg: light1.innerSvg,
     currentReferencedDefsSvg: light1.defsSvg,
-    updateShadows: [
-      {
-        id: 'sh1',
-        kind: 'contact',
-        cx: 600,
-        cy: 360,
-        rx: 90,
-        ry: 24,
-        color: '#1A263C',
-        strength: 0.58,
-      },
-    ],
-    artboard: { width: 1200, height: 720 },
-  });
-  assert.equal(lightPlusShadow.mode, 'adaptive-strips');
-  assert.equal(lightPlusShadow.lightCount, 1);
-  assert.equal(lightPlusShadow.shadowCount, 1);
-  const state = extractPreservedEffectState(lightPlusShadow.innerSvg);
-  assert.equal(state?.origInnerSvg, origInner, 'Preserved original receiver must never be overwritten by baked output');
-
-  // 4. Changing the light keeps the shadow intact AND matches baking both fresh from origInner
-  const changedLight = bakeReceiverWithEffects({
-    receiverLayerId: 'Sky',
-    currentInnerSvg: lightPlusShadow.innerSvg,
-    currentReferencedDefsSvg: lightPlusShadow.defsSvg,
-    updateLights: [{ id: 'key', kind: 'radial', cx: 480, cy: 320, rx: 100, ry: 100, color: '#FFE6AF', strength: 0.85 }],
-    artboard: { width: 1200, height: 720 },
-  });
-  const freshBoth = bakeReceiverWithEffects({
-    receiverLayerId: 'Sky',
-    currentInnerSvg: origInner,
-    updateLights: [{ id: 'key', kind: 'radial', cx: 480, cy: 320, rx: 100, ry: 100, color: '#FFE6AF', strength: 0.85 }],
     updateShadows: [{ id: 'sh1', kind: 'contact', cx: 600, cy: 360, rx: 90, ry: 24, color: '#1A263C', strength: 0.58 }],
-    artboard: { width: 1200, height: 720 },
+  }), /Clear previous baked shadows/);
+  const state = extractPreservedEffectState(light1.innerSvg);
+  assert.equal(state?.origInnerSvg, origInner);
+  const changedLight = bakeReceiverWithEffects({
+    receiverLayerId: 'Sky', currentInnerSvg: light1.innerSvg, currentReferencedDefsSvg: light1.defsSvg,
+    updateLights: [{ id: 'key', kind: 'radial', cx: 480, cy: 320, rx: 100, ry: 40, color: '#FFE6AF', strength: 0.85 }],
   });
-  assert.equal(changedLight.innerSvg, freshBoth.innerSvg, 'Updated light + preserved shadow must equal fresh recomputation from original geometry');
-  assert.equal(changedLight.defsSvg, freshBoth.defsSvg);
+  assert.equal(changedLight.pathCount, 1);
+  assert.match(changedLight.defsSvg, /gradientTransform="matrix/);
+  assert.match(changedLight.innerSvg, /<rect/);
 
   // 5. clearEffects restores exact unbaked original receiver SVG
   const cleared = bakeReceiverWithEffects({
@@ -179,6 +158,7 @@ test('MCP apply_lighting + project_shadow: preview is non-mutating, apply is ato
       innerSvg: '<rect x="355" y="160" width="200" height="350" fill="#E7D5B9" />',
       bbox: { x: 355, y: 160, width: 200, height: 350 },
     },
+    SolidFloor: { innerSvg: '<rect x="0" y="240" width="1200" height="480" fill="#CFDDD5" />' },
     Bad_Layer: {
       innerSvg: '<rect x="0" y="0" width="100" height="100" fill="#FFFFFF" opacity="0.4" />',
       bbox: { x: 0, y: 0, width: 100, height: 100 },
@@ -242,38 +222,53 @@ test('MCP apply_lighting + project_shadow: preview is non-mutating, apply is ato
     assert.equal(applyLight.isError, undefined);
     assert.equal(bridge.upsertCallCount, 1);
 
+    const litFloor = bridge.layers.get('Floor')!.innerSvg;
+    const rejected = await client.callTool({
+      name: 'project_shadow', arguments: { source: { layerId: 'Column' }, receiverLayerId: 'Floor', apply: true },
+    });
+    assert.equal(rejected.isError, true);
+    assert.equal(bridge.layers.get('Floor')!.innerSvg, litFloor);
+    assert.equal(bridge.upsertCallCount, 1);
+
     const applyShadow = await client.callTool({
-      name: 'project_shadow',
-      arguments: {
-        source: { layerId: 'Column' },
-        receiverLayerId: 'Floor',
-        shadowType: 'both',
-        baselineY: 510,
-        lightAngleDeg: 35,
-        stretch: 0.45,
-        apply: true,
+      name: 'project_shadow', arguments: {
+        source: { layerId: 'Column' }, receiverLayerId: 'SolidFloor', surfaceColor: '#CFDDD5', targetLayerId: 'Shadow',
+        shadowType: 'contact', baselineY: 510, apply: true,
       },
     });
-    assert.equal(applyShadow.isError, undefined);
-    const shJson = JSON.parse((applyShadow.content as Array<{ text: string }>)[0].text);
-    assert.equal(shJson.applied, true);
-    assert.equal(shJson.receivers[0].lightCount, 1, 'Shadow apply must preserve active light on Floor');
-    assert.equal(shJson.receivers[0].shadowCount, 2, 'shadowType="both" adds cast + contact');
+    assert.equal(applyShadow.isError, undefined, JSON.stringify(applyShadow.content));
+    assert.equal(bridge.layers.get('Floor')!.innerSvg, litFloor);
+    assert.equal((bridge.layers.get('Shadow')!.innerSvg.match(/<path\b/g) ?? []).length, 1);
+    assert.match(bridge.layers.get('Shadow')!.defsSvg!, /gradientTransform="matrix/);
     assert.equal(bridge.upsertCallCount, 2);
 
-    // 5. Budget breach fails explicitly without mutating canvas
+    const wrongReceiver = await client.callTool({
+      name: 'project_shadow', arguments: {
+        source: { layerId: 'Column' }, receiverLayerId: 'Floor', targetLayerId: 'WrongShadow',
+        shadowType: 'contact', apply: true,
+      },
+    });
+    assert.equal(wrongReceiver.isError, true);
+    assert.equal(bridge.layers.has('WrongShadow'), false);
+    const wrongColor = await client.callTool({
+      name: 'project_shadow', arguments: {
+        source: { layerId: 'Column' }, receiverLayerId: 'SolidFloor', surfaceColor: '#FF0000',
+        targetLayerId: 'WrongShadow', shadowType: 'contact', apply: true,
+      },
+    });
+    assert.equal(wrongColor.isError, true);
+    assert.equal(bridge.layers.has('WrongShadow'), false);
+    assert.equal(bridge.upsertCallCount, 2);
+
     const overBudget = await client.callTool({
-      name: 'apply_lighting',
-      arguments: {
-        receiverLayerId: 'Floor',
-        lights: [{ id: 'narrow', cx: 400, cy: 400, rx: 6, ry: 7, color: '#FFF3D0', strength: 0.97 }],
-        budget: { maxPaths: 5 },
-        apply: true,
+      name: 'apply_lighting', arguments: {
+        receiverLayerId: 'Floor', lights: [{ id: 'narrow', cx: 400, cy: 400, rx: 6, ry: 7, color: '#FFF3D0', strength: 0.97 }],
+        replaceLights: true, budget: { maxSampleEvaluations: 16 }, apply: true,
       },
     });
     assert.equal(overBudget.isError, true);
     assert.match((overBudget.content as Array<{ text: string }>)[0].text, /BUDGET_EXCEEDED/);
-    assert.equal(bridge.upsertCallCount, 2, 'Budget failure must not mutate canvas');
+    assert.equal(bridge.upsertCallCount, 2);
 
     // Verify canonical instructions clearly separate apply_lighting, project_shadow, and carve_shaded_region
     assert.ok(STUDIO_MCP_INSTRUCTIONS.includes('apply_lighting'));
@@ -287,51 +282,36 @@ test('MCP apply_lighting + project_shadow: preview is non-mutating, apply is ato
 
 test('bakeReceiverWithEffects rejects budget exceeded strictly and preserves holes in compound rings', () => {
   const ringInner = '<path d="M 365 360 A 235 230 0 1 0 835 360 A 235 230 0 1 0 365 360 Z M 487 360 A 113 110 0 1 1 713 360 A 113 110 0 1 1 487 360 Z" fill="#C9A87D" fill-rule="evenodd" />';
-  const baked = bakeReceiverWithEffects({
-    receiverLayerId: 'Sculpted_Ring',
-    currentInnerSvg: ringInner,
-    updateLights: [
-      { id: 'warm', kind: 'radial', cx: 410, cy: 290, rx: 170, ry: 165, color: '#FFC477', strength: 0.85 },
-      { id: 'cool', kind: 'radial', cx: 810, cy: 330, rx: 190, ry: 180, color: '#64C9F4', strength: 0.78 },
-    ],
-    artboard: { width: 1200, height: 720 },
-  });
-  assert.equal(baked.mode, 'adaptive-strips');
+  const warm = { id: 'warm', kind: 'radial' as const, cx: 410, cy: 290, rx: 170, ry: 165, color: '#FFC477', strength: 0.85 };
+  const cool = { id: 'cool', kind: 'radial' as const, cx: 810, cy: 330, rx: 190, ry: 180, color: '#64C9F4', strength: 0.78 };
+  assert.throws(() => bakeReceiverWithEffects({ receiverLayerId: 'Ring', currentInnerSvg: ringInner, updateLights: [warm, cool] }), /Overlapping lights/);
+  const baked = bakeReceiverWithEffects({ receiverLayerId: 'Ring', currentInnerSvg: ringInner, updateLights: [warm] });
+  assert.equal(baked.pathCount, 1);
   assert.match(baked.innerSvg, /fill-rule="evenodd"/);
   assert.equal(/<clipPath|opacity\s*=|mix-blend-mode/i.test(baked.innerSvg + baked.defsSvg), false);
-
-  assert.throws(
-    () =>
-      bakeReceiverWithEffects({
-        receiverLayerId: 'Sculpted_Ring',
-        currentInnerSvg: ringInner,
-        updateLights: [
-          { id: 'warm', kind: 'radial', cx: 410, cy: 290, rx: 170, ry: 165, color: '#FFC477', strength: 0.85 },
-        ],
-        budget: { maxPaths: 3 },
-      }),
-    (err: unknown) => err instanceof ColorCompositingError && err.code === 'BUDGET_EXCEEDED'
-  );
+  assert.throws(() => bakeReceiverWithEffects({ receiverLayerId: 'Ring', currentInnerSvg: ringInner, updateLights: [warm], budget: { maxSampleEvaluations: 16 } }), /BUDGET_EXCEEDED|exceeded maxSampleEvaluations/);
 });
 
 test('bakeReceiversAtomically enforces call-wide server-owned hard ceiling across multiple receivers', () => {
-  // Each receiver individually fits well under per-receiver maxPaths=800 (~299 paths each),
-  // but 8 identical narrow-light receivers (~2392 total paths) MUST exceed SERVER_HARD_LIGHTING_BUDGET.maxTotalPaths=2000
+  // Actual original shape count, not artificially generated strips, drives the cap.
+  const inner = Array.from({ length: 260 }, (_, i) => `<rect x="${i % 26 * 20}" y="${Math.floor(i / 26) * 20}" width="18" height="18" fill="#172B4B"/>`).join('');
   const receivers = Array.from({ length: 8 }, (_, i) => ({
-    receiverLayerId: `Panel_${i}`,
-    currentInnerSvg: '<rect x="0" y="0" width="1200" height="720" fill="#172B4B" />',
+    receiverLayerId: `Panel_${i}`, currentInnerSvg: inner,
   }));
-  assert.throws(
-    () =>
-      bakeReceiversAtomically(receivers, {
-        updateLights: [
-          { id: 'narrow', kind: 'radial', cx: 463, cy: 287, rx: 6, ry: 7, color: '#FFF3D0', strength: 0.97 },
-          { id: 'broad', kind: 'radial', cx: 755, cy: 460, rx: 145, ry: 110, color: '#5AD7F7', strength: 0.55 },
-        ],
-        // Attempt to bypass server ceiling via huge caller budget — MUST be clamped & still reject!
-        budget: { maxPaths: 999_999, maxGradientDefs: 999_999, maxAnchors: 999_999 },
-        artboard: { width: 1200, height: 720 },
-      }),
-    (err: unknown) => err instanceof ColorCompositingError && err.code === 'BUDGET_EXCEEDED'
-  );
+  assert.throws(() => bakeReceiversAtomically(receivers, {
+    updateLights: [{ id: 'key', kind: 'radial', cx: 250, cy: 100, rx: 300, ry: 200, color: '#FFF3D0', strength: 0.5 }],
+    budget: { maxPaths: 999_999, maxGradientDefs: 999_999, maxAnchors: 999_999 },
+  }), (err: unknown) => err instanceof ColorCompositingError && err.code === 'BUDGET_EXCEEDED');
+});
+
+test('lighting keeps original element hierarchy, stroke and ID; no extra paths', () => {
+  const original = '<g id="Group" fill="#445566"><rect id="A" x="0" y="0" width="100" height="100" style="fill:#778899;stroke:#FFFFFF;stroke-width:2"/><circle id="B" cx="150" cy="50" r="40"/></g>';
+  const result = bakeReceiverWithEffects({ receiverLayerId: 'Group', currentInnerSvg: original,
+    updateLights: [{ id: 'l', kind: 'radial', cx: 75, cy: 50, rx: 50, ry: 30, color: '#FFF0C0', strength: 0.8 }],
+  });
+  assert.equal(result.pathCount, 2);
+  assert.match(result.innerSvg, /<g[^>]+id="Group"/);
+  assert.match(result.innerSvg, /<rect[^>]+id="A"[^>]+stroke:#FFFFFF/);
+  assert.match(result.innerSvg, /<circle[^>]+id="B"/);
+  assert.equal((result.innerSvg.match(/<path\b/g) ?? []).length, 0);
 });
