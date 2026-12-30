@@ -12,6 +12,19 @@ import { startNgrokTunnelMonitor } from './healthMonitor.js';
 import { openInspectionFolderInOS } from './inspectionManager.js';
 import { resolveRepoRoot } from './repoRoot.js';
 import { registerStudioTools, STUDIO_MCP_INSTRUCTIONS } from './tools.js';
+import {
+  attachProcessExitDiagnostics,
+  attachWireByteCounter,
+  classifyErrorKind,
+  createDiagnosticId,
+  emitDiagnostic,
+  hashSessionId,
+  inspectJsonRpcRequest,
+  isDiagnosticsEnabled,
+  registerDiagnosticSecret,
+  runWithDiagnosticContext,
+  type DiagnosticContext,
+} from '../../shared/mcpDiagnostics.mjs';
 
 loadMcpServerEnv();
 
@@ -347,6 +360,9 @@ export function createMcpHttpApp(options?: McpHttpAppOptions): {
   stopCleanup: () => void;
 } {
   const cfg = options?.config ?? loadOrCreateEnvMcp();
+  registerDiagnosticSecret(cfg.OAUTH_CLIENT_SECRET);
+  registerDiagnosticSecret(cfg.OAUTH_PASSCODE);
+  if (process.env.VM_HUB_INTERNAL_KEY) registerDiagnosticSecret(process.env.VM_HUB_INTERNAL_KEY);
   const bridge = options?.bridge ?? new StudioWebSocketBridge(cfg.MCP_HTTP_PORT);
   const tokensPath = options?.tokensPath === undefined ? TOKENS_PATH : options.tokensPath;
   const authCodes = new Map<string, AuthCodeRecord>();
@@ -739,7 +755,8 @@ export function createMcpHttpApp(options?: McpHttpAppOptions): {
 
       // Protected MCP Streamable HTTP Endpoint
       if (pathname === '/mcp') {
-        if (!isTrustedLoopbackHubRequest(req)) {
+        const isHubInternal = isTrustedLoopbackHubRequest(req);
+        if (!isHubInternal) {
           const authHeader = req.headers.authorization || '';
           const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
           const tokenRecord = bearer ? tokens.get(bearer) : undefined;
@@ -756,12 +773,41 @@ export function createMcpHttpApp(options?: McpHttpAppOptions): {
 
         if (req.method === 'POST') {
           bridge.updateHealth({ lastMcpRequestAt: Date.now() });
+          const diagEnabled = isDiagnosticsEnabled();
+          const startedAt = Date.now();
+          const hdrStr = (name: string): string | undefined => {
+            const v = req.headers[name];
+            return Array.isArray(v) ? v[0] : v;
+          };
+          const requestId = (isHubInternal && hdrStr('x-vm-request-id')) || createDiagnosticId('svg');
+          const parentId = isHubInternal ? hdrStr('x-vm-parent-id') : undefined;
+          const internalReason = isHubInternal ? hdrStr('x-vm-internal-reason') : undefined;
+          const origin: 'external' | 'hub_internal' = isHubInternal ? 'hub_internal' : 'external';
+          const sessionHash = hashSessionId(hdrStr('mcp-session-id'));
           const raw = await readRawBody(req, MAX_HTTP_BODY_BYTES);
+          const reqBytes = Buffer.byteLength(raw, 'utf8');
           let parsedBody: unknown = undefined;
           if (raw) {
             try {
               parsedBody = JSON.parse(raw);
             } catch (parseErr) {
+              if (diagEnabled) {
+                emitDiagnostic({
+                  service: 'svg-mcp',
+                  kind: 'mcp_request',
+                  origin,
+                  requestId,
+                  ...(parentId ? { parentId } : {}),
+                  ...(sessionHash ? { sessionHash } : {}),
+                  status: 'error',
+                  httpStatus: 400,
+                  durationMs: Date.now() - startedAt,
+                  reqBytes,
+                  resBytes: 0,
+                  errorKind: 'parse_error',
+                  error: parseErr instanceof Error ? parseErr.message : String(parseErr),
+                });
+              }
               sendJson(res, 400, {
                 jsonrpc: '2.0',
                 error: {
@@ -790,13 +836,91 @@ export function createMcpHttpApp(options?: McpHttpAppOptions): {
             sessionIdGenerator: undefined,
           });
 
+          if (!diagEnabled) {
+            res.on('close', () => {
+              void transport.close().catch(() => {});
+              void mcpServer.close().catch(() => {});
+            });
+
+            await mcpServer.connect(transport);
+            await transport.handleRequest(req, res, parsedBody);
+            return;
+          }
+
+          const rpcMeta = inspectJsonRpcRequest(parsedBody);
+          const isDiscovery =
+            rpcMeta.rpcMethod === 'initialize' ||
+            rpcMeta.rpcMethod === 'notifications/initialized' ||
+            rpcMeta.rpcMethod === 'tools/list' ||
+            rpcMeta.rpcMethod === 'resources/list' ||
+            rpcMeta.rpcMethod === 'prompts/list' ||
+            rpcMeta.rpcMethod === 'ping';
+          const isCancelNotification = rpcMeta.rpcMethod === 'notifications/cancelled';
+          const diagCtx: DiagnosticContext = {
+            requestId,
+            ...(parentId ? { parentId } : {}),
+            origin,
+            ...(internalReason ? { internalReason } : {}),
+            rpcMethod: rpcMeta.rpcMethod,
+            toolName: rpcMeta.toolName,
+            batchSize: rpcMeta.batchSize,
+          };
+          const wireCounter = attachWireByteCounter(res);
+          let emitted = false;
+          const finishDiag = (cancelled: boolean, thrownErr?: unknown) => {
+            if (emitted) return;
+            emitted = true;
+            const errMsg = thrownErr
+              ? (thrownErr instanceof Error ? thrownErr.message : String(thrownErr))
+              : diagCtx.error;
+            let status: 'ok' | 'error' | 'timeout' | 'cancelled' | 'disconnected' = 'ok';
+            let errorKind = diagCtx.errorKind;
+            if (cancelled || isCancelNotification) {
+              status = 'cancelled';
+              errorKind = errorKind || 'cancelled';
+            } else if (thrownErr || diagCtx.isError || res.statusCode >= 400) {
+              errorKind = errorKind || classifyErrorKind(errMsg, res.statusCode >= 400 ? 'transport_error' : 'tool_error');
+              status = errorKind === 'timeout' ? 'timeout' : errorKind === 'disconnect' ? 'disconnected' : 'error';
+            }
+            emitDiagnostic({
+              service: 'svg-mcp',
+              kind: isDiscovery ? 'mcp_discovery' : (internalReason ? 'internal_call' : 'mcp_request'),
+              origin,
+              ...(internalReason ? { internalReason } : {}),
+              requestId,
+              ...(parentId ? { parentId } : {}),
+              ...(sessionHash ? { sessionHash } : {}),
+              rpcMethod: diagCtx.rpcMethod,
+              ...(rpcMeta.isBatchJsonRpc ? { isBatchJsonRpc: true, jsonRpcBatchCount: rpcMeta.jsonRpcBatchCount } : {}),
+              toolName: diagCtx.toolName,
+              batchSize: diagCtx.batchSize,
+              status,
+              httpStatus: res.statusCode,
+              durationMs: Date.now() - startedAt,
+              reqBytes,
+              resBytes: wireCounter.getBytes(),
+              ...(diagCtx.contentSummary ? { contentSummary: diagCtx.contentSummary } : {}),
+              ...(errorKind ? { errorKind } : {}),
+              ...(errMsg ? { error: errMsg } : {}),
+            });
+          };
+
+          res.on('finish', () => finishDiag(false));
           res.on('close', () => {
+            if (!res.writableEnded) finishDiag(true);
             void transport.close().catch(() => {});
             void mcpServer.close().catch(() => {});
           });
 
-          await mcpServer.connect(transport);
-          await transport.handleRequest(req, res, parsedBody);
+          await runWithDiagnosticContext(diagCtx, async () => {
+            try {
+              await mcpServer.connect(transport);
+              await transport.handleRequest(req, res, parsedBody);
+            } catch (err) {
+              finishDiag(false, err);
+              throw err;
+            }
+          });
           return;
         }
 
@@ -870,6 +994,7 @@ const isDirectExecution =
   import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
 if (isDirectExecution) {
+  attachProcessExitDiagnostics('svg-mcp');
   startHttpServer().catch((err) => {
     console.error('[vectormotion-mcp] Fatal HTTP startup error:', err);
     process.exit(1);

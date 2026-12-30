@@ -1,5 +1,14 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import {
+  classifyErrorKind,
+  createDiagnosticId,
+  emitDiagnostic,
+  getDiagnosticContext,
+  isDiagnosticsEnabled,
+  summarizeMcpContent,
+  utf8ByteLength,
+} from '../../shared/mcpDiagnostics.mjs';
 
 export type StudioDomain = 'svg' | 'video' | 'image';
 
@@ -62,12 +71,24 @@ export class HubBackendRouter {
 
   private async withStudioClient<T>(
     studio: StudioDomain,
-    fn: (client: Client) => Promise<T>
+    fn: (client: Client) => Promise<T>,
+    diagMeta?: { requestId?: string; parentId?: string; internalReason?: string }
   ): Promise<T> {
     const cfg = this.endpoints[studio];
+    const headers: Record<string, string> = { 'x-vm-hub-key': this.hubKey };
+    if (isDiagnosticsEnabled()) {
+      const ctx = getDiagnosticContext();
+      const parentId = diagMeta?.parentId ?? ctx?.requestId;
+      const reqId = diagMeta?.requestId ?? createDiagnosticId('hprx');
+      headers['x-vm-request-id'] = reqId;
+      if (parentId) headers['x-vm-parent-id'] = parentId;
+      headers['x-vm-origin'] = 'hub_internal';
+      const internalReason = diagMeta?.internalReason ?? ctx?.internalReason;
+      if (internalReason) headers['x-vm-internal-reason'] = internalReason;
+    }
     const transport = new StreamableHTTPClientTransport(new URL(cfg.mcpUrl), {
       requestInit: {
-        headers: { 'x-vm-hub-key': this.hubKey },
+        headers,
       },
     });
     const client = new Client({ name: 'vectormotion-hub-proxy', version: '1.0.0' }, { capabilities: {} });
@@ -174,11 +195,48 @@ export class HubBackendRouter {
 
       const statusTool = studio === 'svg' ? 'list_document_tabs' : studio === 'video' ? 'list_video_tabs' : 'list_image_tabs';
       let initialStateText: string | undefined;
+      const probeStart = Date.now();
       try {
         const res = await client.callTool({ name: statusTool, arguments: {} });
         const firstText = Array.isArray(res.content) ? res.content.find((c) => c.type === 'text') : undefined;
         if (firstText && 'text' in firstText) initialStateText = firstText.text;
-      } catch { /* ignore if bridge not connected yet */ }
+        if (isDiagnosticsEnabled()) {
+          emitDiagnostic({
+            service: 'hub',
+            kind: 'internal_call',
+            origin: 'internal',
+            internalReason: 'select_studio_probe',
+            parentId: getDiagnosticContext()?.requestId,
+            studio,
+            toolName: statusTool,
+            status: res.isError ? 'error' : 'ok',
+            durationMs: Date.now() - probeStart,
+            reqBytes: utf8ByteLength({ name: statusTool, arguments: {} }),
+            resBytes: utf8ByteLength(res),
+            contentSummary: summarizeMcpContent(res.content),
+          });
+        }
+      } catch (err) {
+        if (isDiagnosticsEnabled()) {
+          const msg = err instanceof Error ? err.message : String(err);
+          const errorKind = classifyErrorKind(msg, 'transport_error');
+          emitDiagnostic({
+            service: 'hub',
+            kind: 'internal_call',
+            origin: 'internal',
+            internalReason: 'select_studio_probe',
+            parentId: getDiagnosticContext()?.requestId,
+            studio,
+            toolName: statusTool,
+            status: errorKind === 'timeout' ? 'timeout' : errorKind === 'disconnect' ? 'disconnected' : 'error',
+            durationMs: Date.now() - probeStart,
+            reqBytes: utf8ByteLength({ name: statusTool, arguments: {} }),
+            errorKind,
+            error: msg,
+          });
+        }
+        /* ignore if bridge not connected yet */
+      }
 
       return {
         ok: true,
@@ -195,29 +253,86 @@ export class HubBackendRouter {
   async callStudioTool(
     studio: StudioDomain,
     toolName: string,
-    args: Record<string, unknown>
+    args: Record<string, unknown>,
+    diagMeta?: { requestId?: string; parentId?: string; internalReason?: string; skipProxyLog?: boolean }
   ): Promise<{ isError?: boolean; content: Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }> }> {
     this.activeStudio = studio;
     void this.notifyUiSwitch(studio);
-    return this.withStudioClient(studio, async (client) => {
-      const result = await client.callTool({ name: toolName, arguments: args });
-      const items: Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }> = [];
-      if (Array.isArray(result.content)) {
-        for (const item of result.content) {
-          if (item && typeof item === 'object' && item.type === 'text' && 'text' in item) {
-            items.push({ type: 'text', text: String(item.text) });
-          } else if (item.type === 'image' && typeof item.data === 'string' && typeof item.mimeType === 'string') {
-            items.push({ type: 'image', data: item.data, mimeType: item.mimeType });
+    const diagEnabled = isDiagnosticsEnabled();
+    const startedAt = Date.now();
+    const parentId = diagMeta?.parentId ?? getDiagnosticContext()?.requestId;
+    const proxyRequestId = diagMeta?.requestId ?? (diagEnabled ? createDiagnosticId('hprx') : undefined);
+    const reqBytes = diagEnabled ? utf8ByteLength({ name: toolName, arguments: args }) : 0;
+    try {
+      const outcome = await this.withStudioClient(studio, async (client) => {
+        const result = await client.callTool({ name: toolName, arguments: args });
+        const items: Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }> = [];
+        if (Array.isArray(result.content)) {
+          for (const item of result.content) {
+            if (item && typeof item === 'object' && item.type === 'text' && 'text' in item) {
+              items.push({ type: 'text', text: String(item.text) });
+            } else if (item.type === 'image' && typeof item.data === 'string' && typeof item.mimeType === 'string') {
+              items.push({ type: 'image', data: item.data, mimeType: item.mimeType });
+            }
           }
         }
+        if (items.length === 0) {
+          items.push({ type: 'text', text: JSON.stringify(result) });
+        }
+        return {
+          isError: Boolean(result.isError),
+          content: items,
+        };
+      }, { requestId: proxyRequestId, parentId, internalReason: diagMeta?.internalReason });
+
+      if (diagEnabled && !diagMeta?.skipProxyLog) {
+        const firstErrText = outcome.isError
+          ? outcome.content.find((c): c is { type: 'text'; text: string } => c.type === 'text')?.text
+          : undefined;
+        const errorKind = outcome.isError ? classifyErrorKind(firstErrText, 'tool_error') : undefined;
+        emitDiagnostic({
+          service: 'hub',
+          kind: diagMeta?.internalReason ? 'internal_call' : 'mcp_proxy',
+          origin: 'internal',
+          ...(diagMeta?.internalReason ? { internalReason: diagMeta.internalReason } : {}),
+          requestId: proxyRequestId,
+          parentId,
+          studio,
+          toolName,
+          status: outcome.isError
+            ? (errorKind === 'timeout' ? 'timeout' : errorKind === 'disconnect' ? 'disconnected' : 'error')
+            : 'ok',
+          durationMs: Date.now() - startedAt,
+          reqBytes,
+          resBytes: utf8ByteLength(outcome),
+          contentSummary: summarizeMcpContent(outcome.content),
+          ...(errorKind ? { errorKind } : {}),
+          ...(firstErrText ? { error: firstErrText } : {}),
+        });
       }
-      if (items.length === 0) {
-        items.push({ type: 'text', text: JSON.stringify(result) });
+      return outcome;
+    } catch (err) {
+      if (diagEnabled && !diagMeta?.skipProxyLog) {
+        const msg = err instanceof Error ? err.message : String(err);
+        const errorKind = classifyErrorKind(msg, 'transport_error');
+        emitDiagnostic({
+          service: 'hub',
+          kind: diagMeta?.internalReason ? 'internal_call' : 'mcp_proxy',
+          origin: 'internal',
+          ...(diagMeta?.internalReason ? { internalReason: diagMeta.internalReason } : {}),
+          requestId: proxyRequestId,
+          parentId,
+          studio,
+          toolName,
+          status: errorKind === 'timeout' ? 'timeout' : errorKind === 'disconnect' ? 'disconnected' : 'error',
+          durationMs: Date.now() - startedAt,
+          reqBytes,
+          resBytes: 0,
+          errorKind,
+          error: msg,
+        });
       }
-      return {
-        isError: Boolean(result.isError),
-        content: items,
-      };
-    });
+      throw err;
+    }
   }
 }

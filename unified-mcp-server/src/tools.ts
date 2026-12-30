@@ -2,6 +2,16 @@ import { examples, workflow, renderHealth } from './studioGuidance.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { HubBackendRouter, type StudioDomain } from './hubClient.js';
+import {
+  classifyErrorKind,
+  createDiagnosticId,
+  emitDiagnostic,
+  getDiagnosticContext,
+  isDiagnosticsEnabled,
+  summarizeMcpContent,
+  updateDiagnosticContext,
+  utf8ByteLength,
+} from '../../shared/mcpDiagnostics.mjs';
 
 export const HUB_MCP_INSTRUCTIONS = `VectorMotion Unified Hub MCP (Single URL Routing All 3 Studios: SVG · Video · Image).
 
@@ -43,14 +53,49 @@ export function registerUnifiedHubTools(
     name: string,
     description: string,
     schema: z.ZodRawShape,
-    cb: (args: Record<string, unknown>) => Promise<{ isError?: boolean; content: Array<{ type: 'text'; text: string }> }>
+    cb: (args: Record<string, unknown>) => Promise<{ isError?: boolean; content: Array<{ type: 'text'; text: string } | { type: 'image'; data: string; mimeType: string }> }>
   ) =>
     originalTool(
       name,
       description,
       schema,
       annotationsFor(name),
-      cb as never
+      (async (args: Record<string, unknown>) => {
+        if (isDiagnosticsEnabled()) {
+          updateDiagnosticContext({
+            toolName: name,
+            ...(typeof args?.studio === 'string' && (args.studio === 'svg' || args.studio === 'video' || args.studio === 'image')
+              ? { studio: args.studio }
+              : {}),
+            ...(Array.isArray(args?.calls) ? { batchSize: args.calls.length } : Array.isArray(args?.layers) ? { batchSize: args.layers.length } : {}),
+          });
+        }
+        try {
+          const result = await cb(args);
+          if (isDiagnosticsEnabled() && result) {
+            const existing = getDiagnosticContext();
+            const firstErrText = result.isError && !existing?.error
+              ? result.content?.find((c): c is { type: 'text'; text: string } => c.type === 'text')?.text
+              : undefined;
+            updateDiagnosticContext({
+              isError: Boolean(result.isError),
+              contentSummary: summarizeMcpContent(result.content),
+              ...(firstErrText ? { error: firstErrText, errorKind: classifyErrorKind(firstErrText, 'tool_error') } : {}),
+            });
+          }
+          return result;
+        } catch (err) {
+          if (isDiagnosticsEnabled()) {
+            const msg = err instanceof Error ? err.message : String(err);
+            updateDiagnosticContext({
+              isError: true,
+              error: msg,
+              errorKind: classifyErrorKind(msg, 'tool_error'),
+            });
+          }
+          throw err;
+        }
+      }) as never
     )) as McpServer['tool'];
 
   const studioEnum = z.enum(['svg', 'video', 'image']);
@@ -83,7 +128,8 @@ export function registerUnifiedHubTools(
     for (const tool of checks) {
       const result = await router.callStudioTool(target,tool,target === 'svg'
         ? {tabId,...(tool === 'audit_seams'?{includeLayoutPrecision:true}:{})}
-        : {tabId,includePixelProbe:true});
+        : {tabId,includePixelProbe:true},
+        { internalReason: 'quality_report' });
       if (result.isError) return result;
       const body = result.content.filter(c=>c.type === 'text').map(c=>c.text).join('\n');
       try { reports.push(JSON.parse(body)); } catch { reports.push(body); }
@@ -191,25 +237,96 @@ export function registerUnifiedHubTools(
       const list = calls as Array<{ tool: string; args?: Record<string, unknown> }>;
       const results: Array<{ index: number; tool: string; isError?: boolean; output: string }> = [];
       const images: Array<{ type: 'image'; data: string; mimeType: string }> = [];
+      const diagEnabled = isDiagnosticsEnabled();
+      const parentId = getDiagnosticContext()?.requestId;
       for (let i = 0; i < list.length; i++) {
         const step = list[i];
+        const stepStart = Date.now();
+        const stepReqId = diagEnabled ? createDiagnosticId('bitem') : undefined;
+        const stepReqBytes = diagEnabled ? utf8ByteLength({ name: step.tool, arguments: step.args ?? {} }) : 0;
         let res;
         try {
-          res = await router.callStudioTool(target, step.tool, step.args ?? {});
+          res = await router.callStudioTool(target, step.tool, step.args ?? {}, {
+            requestId: stepReqId,
+            parentId,
+            skipProxyLog: true,
+          });
         } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          if (diagEnabled) {
+            const errorKind = classifyErrorKind(msg, 'transport_error');
+            emitDiagnostic({
+              service: 'hub',
+              kind: 'batch_item',
+              origin: 'internal',
+              requestId: stepReqId,
+              parentId,
+              studio: target,
+              toolName: step.tool,
+              batchIndex: i,
+              batchSize: list.length,
+              status: errorKind === 'timeout' ? 'timeout' : errorKind === 'disconnect' ? 'disconnected' : 'error',
+              durationMs: Date.now() - stepStart,
+              reqBytes: stepReqBytes,
+              resBytes: 0,
+              errorKind,
+              error: msg,
+            });
+          }
           results.push({ index: i, tool: step.tool, isError: true, output: String(err) });
           break;
         }
         for (const item of res.content) if (item.type === 'image') images.push(item);
+        const output = res.content.filter(c => c.type === 'text').map(c => c.text).join('\n');
+        if (diagEnabled) {
+          const errorKind = res.isError ? classifyErrorKind(output, 'tool_error') : undefined;
+          emitDiagnostic({
+            service: 'hub',
+            kind: 'batch_item',
+            origin: 'internal',
+            requestId: stepReqId,
+            parentId,
+            studio: target,
+            toolName: step.tool,
+            batchIndex: i,
+            batchSize: list.length,
+            status: res.isError
+              ? (errorKind === 'timeout' ? 'timeout' : errorKind === 'disconnect' ? 'disconnected' : 'error')
+              : 'ok',
+            durationMs: Date.now() - stepStart,
+            reqBytes: stepReqBytes,
+            resBytes: utf8ByteLength(res),
+            contentSummary: summarizeMcpContent(res.content),
+            ...(errorKind ? { errorKind } : {}),
+            ...(res.isError ? { error: output } : {}),
+          });
+        }
         results.push({
           index: i,
           tool: step.tool,
           isError: res.isError,
-          output: res.content.filter(c => c.type === 'text').map(c => c.text).join('\n'),
+          output,
         });
         if (res.isError) break;
       }
       const isError = results.some(step => step.isError);
+      const hasSuccess = results.some(step => !step.isError);
+      if (diagEnabled) {
+        const failedStep = results.find(step => step.isError);
+        const completedCount = results.filter(step => !step.isError).length;
+        const skippedCount = list.length - results.length;
+        const errKind = failedStep ? classifyErrorKind(failedStep.output, 'tool_error') : undefined;
+        updateDiagnosticContext({
+          batchSize: list.length,
+          completedCount,
+          skippedCount,
+          ...(isError && hasSuccess ? { statusOverride: 'partial_error' } : {}),
+          ...(failedStep ? {
+            errorKind: errKind,
+            error: `studio_batch failed at step ${failedStep.index} (${failedStep.tool}); ${completedCount} ok, ${skippedCount} skipped`,
+          } : {}),
+        } as never);
+      }
       return {
         isError,
         content: [{ type: 'text' as const, text: JSON.stringify({
@@ -394,11 +511,11 @@ export function registerUnifiedHubTools(
     '[SVG Studio] Run EPS-10 stock audit + seam audit + layout precision audit (`CONTAINMENT_OVERFLOW`, `ROUNDED_CORNER_BLEED`, `FLUSH_EDGE_UNDERFLOW`) on the active SVG document.',
     { tabId: z.string().optional(), layerId: z.string().optional() },
     async (args) => {
-      const stock = await router.callStudioTool('svg', 'run_stock_audit', args);
+      const stock = await router.callStudioTool('svg', 'run_stock_audit', args, { internalReason: 'svg_run_audits' });
       const seams = await router.callStudioTool('svg', 'audit_seams', {
         ...args,
         includeLayoutPrecision: true,
-      });
+      }, { internalReason: 'svg_run_audits' });
       return {
         isError: stock.isError || seams.isError,
         content: [

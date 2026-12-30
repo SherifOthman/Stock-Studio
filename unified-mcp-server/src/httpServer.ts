@@ -9,6 +9,19 @@ import { warnIfDistStale } from './distFreshness.js';
 import { HubBackendRouter } from './hubClient.js';
 import { resolveRepoRoot } from './repoRoot.js';
 import { HUB_MCP_INSTRUCTIONS, registerUnifiedHubTools } from './tools.js';
+import {
+  attachProcessExitDiagnostics,
+  attachWireByteCounter,
+  classifyErrorKind,
+  createDiagnosticId,
+  emitDiagnostic,
+  hashSessionId,
+  inspectJsonRpcRequest,
+  isDiagnosticsEnabled,
+  registerDiagnosticSecret,
+  runWithDiagnosticContext,
+  type DiagnosticContext,
+} from '../../shared/mcpDiagnostics.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -233,6 +246,9 @@ export async function startHubHttpServer(options?: {
 }) {
   warnIfDistStale(__dirname);
   const cfg = options?.envConfig ?? loadOrCreateHubEnvMcp();
+  registerDiagnosticSecret(cfg.HUB_OAUTH_CLIENT_SECRET);
+  registerDiagnosticSecret(cfg.HUB_OAUTH_PASSCODE);
+  registerDiagnosticSecret(cfg.HUB_INTERNAL_KEY);
   if (options?.port !== undefined) cfg.HUB_MCP_HTTP_PORT = options.port;
   const host = options?.host ?? '127.0.0.1';
   const tokensPath = options?.tokensPath === undefined ? HUB_TOKENS_PATH : options.tokensPath;
@@ -407,14 +423,131 @@ export async function startHubHttpServer(options?: {
         }
 
         if (req.method === 'POST') {
+          const diagEnabled = isDiagnosticsEnabled();
+          const startedAt = Date.now();
+          const requestId = createDiagnosticId('hub');
+          const sessionHeader = req.headers['mcp-session-id'];
+          const sessionHash = hashSessionId(Array.isArray(sessionHeader) ? sessionHeader[0] : sessionHeader);
           const raw = await readRawBody(req, 20 * 1024 * 1024);
-          const parsedBody = raw ? JSON.parse(raw) : undefined;
+          const reqBytes = Buffer.byteLength(raw, 'utf8');
+          let parsedBody: unknown;
+          try {
+            parsedBody = raw ? JSON.parse(raw) : undefined;
+          } catch (parseErr) {
+            if (diagEnabled) {
+              emitDiagnostic({
+                service: 'hub',
+                kind: 'mcp_request',
+                origin: 'external',
+                requestId,
+                ...(sessionHash ? { sessionHash } : {}),
+                status: 'error',
+                httpStatus: 400,
+                durationMs: Date.now() - startedAt,
+                reqBytes,
+                resBytes: 0,
+                errorKind: 'parse_error',
+                error: parseErr instanceof Error ? parseErr.message : String(parseErr),
+              });
+            }
+            throw parseErr;
+          }
+
+          if (!diagEnabled) {
+            const mcpServer = new McpServer({ name: HUB_MCP_SERVER_NAME, version: '1.0.0' }, { instructions: HUB_MCP_INSTRUCTIONS });
+            registerUnifiedHubTools(mcpServer, router);
+            const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+            res.on('close', () => { void transport.close().catch(() => {}); void mcpServer.close().catch(() => {}); });
+            await mcpServer.connect(transport);
+            await transport.handleRequest(req, res, parsedBody);
+            return;
+          }
+
+          const rpcMeta = inspectJsonRpcRequest(parsedBody);
+          const isDiscovery =
+            rpcMeta.rpcMethod === 'initialize' ||
+            rpcMeta.rpcMethod === 'notifications/initialized' ||
+            rpcMeta.rpcMethod === 'tools/list' ||
+            rpcMeta.rpcMethod === 'resources/list' ||
+            rpcMeta.rpcMethod === 'prompts/list' ||
+            rpcMeta.rpcMethod === 'ping';
+          const isCancelNotification = rpcMeta.rpcMethod === 'notifications/cancelled';
+          const diagCtx: DiagnosticContext = {
+            requestId,
+            origin: 'external',
+            rpcMethod: rpcMeta.rpcMethod,
+            toolName: rpcMeta.toolName,
+            studio: rpcMeta.studio,
+            batchSize: rpcMeta.batchSize,
+          };
+          const wireCounter = attachWireByteCounter(res);
+          let emitted = false;
+          const finishDiag = (cancelled: boolean, thrownErr?: unknown) => {
+            if (emitted) return;
+            emitted = true;
+            const errMsg = thrownErr
+              ? (thrownErr instanceof Error ? thrownErr.message : String(thrownErr))
+              : diagCtx.error;
+            let status: 'ok' | 'error' | 'partial_error' | 'timeout' | 'cancelled' | 'disconnected' = 'ok';
+            let errorKind = diagCtx.errorKind;
+            if (cancelled || isCancelNotification) {
+              status = 'cancelled';
+              errorKind = errorKind || 'cancelled';
+            } else if (thrownErr || diagCtx.isError || res.statusCode >= 400) {
+              errorKind = errorKind || classifyErrorKind(errMsg, res.statusCode >= 400 ? 'transport_error' : 'tool_error');
+              status = errorKind === 'timeout' ? 'timeout' : errorKind === 'disconnect' ? 'disconnected' : 'error';
+            }
+            const finalCtx = diagCtx as typeof diagCtx & {
+              statusOverride?: 'ok' | 'error' | 'partial_error' | 'timeout' | 'cancelled' | 'disconnected';
+              completedCount?: number;
+              skippedCount?: number;
+              contentSummary?: { itemCount: number; textBytes: number; imageCount: number; images: Array<{ mimeType: string; bytes: number }> };
+            };
+            if (!cancelled && !thrownErr && finalCtx.statusOverride) {
+              status = finalCtx.statusOverride;
+            }
+            emitDiagnostic({
+              service: 'hub',
+              kind: isDiscovery ? 'mcp_discovery' : 'mcp_request',
+              origin: 'external',
+              requestId,
+              ...(sessionHash ? { sessionHash } : {}),
+              rpcMethod: finalCtx.rpcMethod,
+              ...(rpcMeta.isBatchJsonRpc ? { isBatchJsonRpc: true, jsonRpcBatchCount: rpcMeta.jsonRpcBatchCount } : {}),
+              toolName: finalCtx.toolName,
+              studio: finalCtx.studio,
+              batchSize: finalCtx.batchSize,
+              ...(typeof finalCtx.completedCount === 'number' ? { completedCount: finalCtx.completedCount } : {}),
+              ...(typeof finalCtx.skippedCount === 'number' ? { skippedCount: finalCtx.skippedCount } : {}),
+              status,
+              httpStatus: res.statusCode,
+              durationMs: Date.now() - startedAt,
+              reqBytes,
+              resBytes: wireCounter.getBytes(),
+              ...(finalCtx.contentSummary ? { contentSummary: finalCtx.contentSummary } : {}),
+              ...(errorKind ? { errorKind } : {}),
+              ...(errMsg ? { error: errMsg } : {}),
+            });
+          };
+
           const mcpServer = new McpServer({ name: HUB_MCP_SERVER_NAME, version: '1.0.0' }, { instructions: HUB_MCP_INSTRUCTIONS });
           registerUnifiedHubTools(mcpServer, router);
           const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-          res.on('close', () => { void transport.close().catch(() => {}); void mcpServer.close().catch(() => {}); });
-          await mcpServer.connect(transport);
-          await transport.handleRequest(req, res, parsedBody);
+          res.on('finish', () => finishDiag(false));
+          res.on('close', () => {
+            if (!res.writableEnded) finishDiag(true);
+            void transport.close().catch(() => {});
+            void mcpServer.close().catch(() => {});
+          });
+          await runWithDiagnosticContext(diagCtx, async () => {
+            try {
+              await mcpServer.connect(transport);
+              await transport.handleRequest(req, res, parsedBody);
+            } catch (err) {
+              finishDiag(false, err);
+              throw err;
+            }
+          });
           return;
         }
         res.writeHead(405, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -439,6 +572,7 @@ export async function startHubHttpServer(options?: {
 
 const isDirectEntry = Boolean(process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url);
 if (isDirectEntry) {
+  attachProcessExitDiagnostics('hub');
   startHubHttpServer()
     .then(({ config, close }) => {
       console.error(`[vectormotion-hub] Unified Gateway listening on http://127.0.0.1:${config.HUB_MCP_HTTP_PORT}/mcp`);

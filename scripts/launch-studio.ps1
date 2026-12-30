@@ -278,8 +278,119 @@ $CfImgErr    = Join-Path $LogDir 'cloudflared-image.err.log'
 $NgrokOut    = Join-Path $LogDir 'ngrok.out.log'
 $NgrokErr    = Join-Path $LogDir 'ngrok.err.log'
 
+$DiagDir = if ($env:VM_MCP_DIAG_DIR) { $env:VM_MCP_DIAG_DIR } else { Join-Path $LogDir 'diagnostics' }
+$DiagLogFile = if ($env:VM_MCP_DIAG_LOG) { $env:VM_MCP_DIAG_LOG } else { Join-Path $DiagDir 'mcp-diagnostics.jsonl' }
+$ProcLogArchiveDir = Join-Path $DiagDir 'process-logs'
+$MaxArchivedLogsPerStream = 5
+$MaxDiagFileBytes = 5 * 1024 * 1024
+$MaxDiagFiles = 5
+$RestartCounts = @{ hub = 0; svg = 0; video = 0; image = 0 }
+
+function Redact-DiagText {
+  param([string]$Text, [int]$MaxChars = 400)
+  if ([string]::IsNullOrEmpty($Text)) { return '' }
+  $out = $Text
+  $out = [regex]::Replace($out, 'data:image/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=\s_-]+', '[IMAGE_DATA_REDACTED]')
+  $out = [regex]::Replace($out, '(?is)<svg\b.*?(?:</svg>|$)', '[SVG_REDACTED]')
+  $out = [regex]::Replace($out, '(?i)\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+', '$1 [REDACTED]')
+  $out = [regex]::Replace($out, '(?i)((?:x-vm-hub-key|authorization|cookie|set-cookie|client_secret|oauth_client_secret|hub_oauth_client_secret|hub_internal_key|vm_hub_internal_key|passcode|oauth_passcode|hub_oauth_passcode|access_token|refresh_token|id_token|api[_-]?key|password|secret)\s*["'']?\s*[:=]\s*["'']?)([^"'',;\s}&]+)', '$1[REDACTED]')
+  $out = [regex]::Replace($out, '(?i)\b(vmh|vmv|vmi|vm)_[0-9a-f]{12,}\b', '$1_[REDACTED]')
+  $out = ($out -replace '[\r\n\t]+', ' ').Trim()
+  if ($out.Length -gt $MaxChars) { $out = $out.Substring(0, $MaxChars) + '...[TRUNCATED]' }
+  return $out
+}
+
+function Rotate-StudioProcessLog {
+  param([string]$FilePath, [string]$Label = '')
+  try {
+    if (-not (Test-Path $FilePath)) { return }
+    $info = Get-Item $FilePath -ErrorAction SilentlyContinue
+    if ($null -eq $info -or $info.Length -eq 0) {
+      Remove-Item $FilePath -Force -ErrorAction SilentlyContinue
+      return
+    }
+    New-Item -ItemType Directory -Force -Path $ProcLogArchiveDir | Out-Null
+    $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss-fff')
+    $suffix = if ($Label) { "_$Label" } else { '' }
+    $archiveName = "$($info.Name).$stamp$suffix.bak"
+    $archivePath = Join-Path $ProcLogArchiveDir $archiveName
+    Copy-Item -Path $FilePath -Destination $archivePath -Force -ErrorAction SilentlyContinue
+    $pattern = "$($info.Name).*.bak"
+    $existing = Get-ChildItem -Path $ProcLogArchiveDir -Filter $pattern -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending
+    if ($existing -and $existing.Count -gt $MaxArchivedLogsPerStream) {
+      $existing | Select-Object -Skip $MaxArchivedLogsPerStream | Remove-Item -Force -ErrorAction SilentlyContinue
+    }
+    Remove-Item $FilePath -Force -ErrorAction SilentlyContinue
+  } catch {}
+}
+
+function Get-RedactedLogTail {
+  param([string]$FilePath, [int]$Lines = 8)
+  try {
+    if (-not (Test-Path $FilePath)) { return '' }
+    $raw = (Get-Content -Path $FilePath -Tail $Lines -ErrorAction SilentlyContinue) -join ' '
+    return (Redact-DiagText -Text $raw -MaxChars 400)
+  } catch {
+    return ''
+  }
+}
+
+function Write-LauncherDiagnosticEvent {
+  param(
+    [string]$EventName,
+    [string]$Target,
+    [int]$TargetPid = 0,
+    [object]$ExitCode = $null,
+    [string]$Reason = '',
+    [int]$RestartCount = 0,
+    [string]$StderrTail = ''
+  )
+  try {
+    $parent = Split-Path -Parent $DiagLogFile
+    if ($parent) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
+    $rec = [ordered]@{
+      ts = (Get-Date).ToUniversalTime().ToString('o')
+      service = 'launcher'
+      kind = 'process_event'
+      event = $EventName
+      target = $Target
+      pid = $TargetPid
+      exitCode = $ExitCode
+      status = if ($EventName -match 'exit|crash|restart') { 'error' } else { 'ok' }
+      reason = (Redact-DiagText -Text $Reason)
+    }
+    if ($RestartCount -gt 0) { $rec.restartCount = $RestartCount }
+    if ($StderrTail) { $rec.stderrTail = (Redact-DiagText -Text $StderrTail) }
+    $line = ($rec | ConvertTo-Json -Compress) + "`n"
+    $lineBytes = [System.Text.Encoding]::UTF8.GetByteCount($line)
+    if (Test-Path $DiagLogFile) {
+      $len = (Get-Item $DiagLogFile -ErrorAction SilentlyContinue).Length
+      if ($len + $lineBytes -gt $MaxDiagFileBytes) {
+        $stem = [System.IO.Path]::GetFileNameWithoutExtension($DiagLogFile)
+        $ext = [System.IO.Path]::GetExtension($DiagLogFile)
+        $oldest = Join-Path $parent "$stem.$($MaxDiagFiles - 1)$ext"
+        if (Test-Path $oldest) { Remove-Item $oldest -Force -ErrorAction SilentlyContinue }
+        for ($idx = $MaxDiagFiles - 2; $idx -ge 1; $idx--) {
+          $src = Join-Path $parent "$stem.$idx$ext"
+          $dst = Join-Path $parent "$stem.$($idx + 1)$ext"
+          if (Test-Path $src) { Move-Item -Path $src -Destination $dst -Force -ErrorAction SilentlyContinue }
+        }
+        Move-Item -Path $DiagLogFile -Destination (Join-Path $parent "$stem.1$ext") -Force -ErrorAction SilentlyContinue
+      }
+    }
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::AppendAllText($DiagLogFile, $line, $utf8NoBom)
+  } catch {}
+}
+
 foreach ($f in @($ViteOut, $ViteErr, $SvgMcpOut, $SvgMcpErr, $VidMcpOut, $VidMcpErr, $ImgMcpOut, $ImgMcpErr, $HubMcpOut, $HubMcpErr, $CfHubOut, $CfHubErr, $CfSvgOut, $CfSvgErr, $CfVidOut, $CfVidErr, $CfImgOut, $CfImgErr, $NgrokOut, $NgrokErr)) {
-  if (Test-Path $f) { Remove-Item $f -Force -ErrorAction SilentlyContinue }
+  if (Test-Path $f) {
+    if ($f -match '\.err\.log$') {
+      Rotate-StudioProcessLog -FilePath $f -Label 'prev'
+    } else {
+      Remove-Item $f -Force -ErrorAction SilentlyContinue
+    }
+  }
 }
 
 $ChildProcs = @()
@@ -683,30 +794,58 @@ while (`$true) {
   while ($true) {
     Start-Sleep -Seconds 2
     if ($ViteProc.HasExited) {
-      Write-Host '[WARN] Vite exited unexpectedly. Shutting down launcher...' -ForegroundColor Yellow
+      $exitCode = try { $ViteProc.ExitCode } catch { $null }
+      $tail = Get-RedactedLogTail -FilePath $ViteErr
+      Write-LauncherDiagnosticEvent -EventName 'child_exit_shutdown' -Target 'vite' -TargetPid $ViteProc.Id -ExitCode $exitCode -Reason 'unexpected_exit' -StderrTail $tail
+      Rotate-StudioProcessLog -FilePath $ViteErr -Label 'exit'
+      Write-Host "[WARN] Vite exited unexpectedly (exitCode=$exitCode). Shutting down launcher..." -ForegroundColor Yellow
       break
     }
     if ($RunHub -and $null -ne $HubMcpProc -and $HubMcpProc.HasExited) {
-      Write-Host '[WARN] Unified Hub (port 4100) exited unexpectedly. Restarting in 2s...' -ForegroundColor Yellow
+      $exitCode = try { $HubMcpProc.ExitCode } catch { $null }
+      $RestartCounts.hub += 1
+      $tail = Get-RedactedLogTail -FilePath $HubMcpErr
+      Write-LauncherDiagnosticEvent -EventName 'child_exit_restart' -Target 'hub' -TargetPid $HubMcpProc.Id -ExitCode $exitCode -Reason 'unexpected_exit' -RestartCount $RestartCounts.hub -StderrTail $tail
+      Rotate-StudioProcessLog -FilePath $HubMcpErr -Label "restart$($RestartCounts.hub)"
+      Rotate-StudioProcessLog -FilePath $HubMcpOut -Label "restart$($RestartCounts.hub)"
+      Write-Host "[WARN] Unified Hub (port 4100) exited unexpectedly (exitCode=$exitCode, restart #$($RestartCounts.hub)). Restarting in 2s..." -ForegroundColor Yellow
       Start-Sleep -Seconds 2
       $HubMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm --prefix unified-mcp-server run start:http' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $HubMcpOut -RedirectStandardError $HubMcpErr -PassThru
       $ChildProcs += $HubMcpProc
     }
     if ($RunSvg -and $null -ne $SvgMcpProc -and $SvgMcpProc.HasExited) {
-      Write-Host '[WARN] SVG MCP (port 4110) exited unexpectedly. Restarting in 2s...' -ForegroundColor Yellow
+      $exitCode = try { $SvgMcpProc.ExitCode } catch { $null }
+      $RestartCounts.svg += 1
+      $tail = Get-RedactedLogTail -FilePath $SvgMcpErr
+      Write-LauncherDiagnosticEvent -EventName 'child_exit_restart' -Target 'svg-mcp' -TargetPid $SvgMcpProc.Id -ExitCode $exitCode -Reason 'unexpected_exit' -RestartCount $RestartCounts.svg -StderrTail $tail
+      Rotate-StudioProcessLog -FilePath $SvgMcpErr -Label "restart$($RestartCounts.svg)"
+      Rotate-StudioProcessLog -FilePath $SvgMcpOut -Label "restart$($RestartCounts.svg)"
+      Write-Host "[WARN] SVG MCP (port 4110) exited unexpectedly (exitCode=$exitCode, restart #$($RestartCounts.svg)). Restarting in 2s..." -ForegroundColor Yellow
       Start-Sleep -Seconds 2
       $SvgMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', 'npm --prefix mcp-server run start:http' -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $SvgMcpOut -RedirectStandardError $SvgMcpErr -PassThru
       $ChildProcs += $SvgMcpProc
     }
     if ($RunVideo -and $null -ne $VidMcpProc -and $VidMcpProc.HasExited) {
-      Write-Host '[WARN] Video MCP (port 4120) exited unexpectedly. Restarting in 2s...' -ForegroundColor Yellow
+      $exitCode = try { $VidMcpProc.ExitCode } catch { $null }
+      $RestartCounts.video += 1
+      $tail = Get-RedactedLogTail -FilePath $VidMcpErr
+      Write-LauncherDiagnosticEvent -EventName 'child_exit_restart' -Target 'video-mcp' -TargetPid $VidMcpProc.Id -ExitCode $exitCode -Reason 'unexpected_exit' -RestartCount $RestartCounts.video -StderrTail $tail
+      Rotate-StudioProcessLog -FilePath $VidMcpErr -Label "restart$($RestartCounts.video)"
+      Rotate-StudioProcessLog -FilePath $VidMcpOut -Label "restart$($RestartCounts.video)"
+      Write-Host "[WARN] Video MCP (port 4120) exited unexpectedly (exitCode=$exitCode, restart #$($RestartCounts.video)). Restarting in 2s..." -ForegroundColor Yellow
       Start-Sleep -Seconds 2
       $vidCmd = if ($UseTailscale) { 'set VIDEO_PUBLIC_PREFIX=/video&& npm --prefix video-mcp-server run start:http' } else { 'npm --prefix video-mcp-server run start:http' }
       $VidMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', $vidCmd -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $VidMcpOut -RedirectStandardError $VidMcpErr -PassThru
       $ChildProcs += $VidMcpProc
     }
     if ($RunImage -and $null -ne $ImgMcpProc -and $ImgMcpProc.HasExited) {
-      Write-Host '[WARN] Image MCP (port 4130) exited unexpectedly. Restarting in 2s...' -ForegroundColor Yellow
+      $exitCode = try { $ImgMcpProc.ExitCode } catch { $null }
+      $RestartCounts.image += 1
+      $tail = Get-RedactedLogTail -FilePath $ImgMcpErr
+      Write-LauncherDiagnosticEvent -EventName 'child_exit_restart' -Target 'image-mcp' -TargetPid $ImgMcpProc.Id -ExitCode $exitCode -Reason 'unexpected_exit' -RestartCount $RestartCounts.image -StderrTail $tail
+      Rotate-StudioProcessLog -FilePath $ImgMcpErr -Label "restart$($RestartCounts.image)"
+      Rotate-StudioProcessLog -FilePath $ImgMcpOut -Label "restart$($RestartCounts.image)"
+      Write-Host "[WARN] Image MCP (port 4130) exited unexpectedly (exitCode=$exitCode, restart #$($RestartCounts.image)). Restarting in 2s..." -ForegroundColor Yellow
       Start-Sleep -Seconds 2
       $imgCmd = if ($UseTailscale) { 'set IMAGE_PUBLIC_PREFIX=/image&& npm --prefix image-mcp-server run start:http' } else { 'npm --prefix image-mcp-server run start:http' }
       $ImgMcpProc = Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', $imgCmd -WorkingDirectory $RepoRoot -WindowStyle Hidden -RedirectStandardOutput $ImgMcpOut -RedirectStandardError $ImgMcpErr -PassThru

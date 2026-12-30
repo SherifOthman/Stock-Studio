@@ -55,6 +55,14 @@ import { computeFitOrAlignToTarget } from './layoutAlignEngine.js';
 import { resolveRepoRoot } from './repoRoot.js';
 
 import { STUDIO_MCP_INSTRUCTIONS } from './instructions.js';
+import {
+  classifyErrorKind,
+  getDiagnosticContext,
+  isDiagnosticsEnabled,
+  runWithDiagnosticContext,
+  summarizeMcpContent,
+  updateDiagnosticContext,
+} from '../../shared/mcpDiagnostics.mjs';
 
 export { STUDIO_MCP_INSTRUCTIONS };
 
@@ -322,8 +330,37 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         annotationsFor(name),
         (async (args: z.infer<z.ZodObject<Args>>, extra: unknown) => {
           noteSvgMcpToolStart();
+          const diagEnabled = isDiagnosticsEnabled();
+          if (diagEnabled) {
+            const rawArgs = args as Record<string, unknown> | undefined;
+            updateDiagnosticContext({
+              toolName: name,
+              ...(Array.isArray(rawArgs?.layers) ? { batchSize: rawArgs.layers.length } : {}),
+            });
+          }
           try {
-            return await cb(args, extra);
+            const result = await cb(args, extra);
+            if (diagEnabled && result) {
+              const firstErrText = result.isError
+                ? result.content?.find((c): c is { type: 'text'; text: string } => c.type === 'text')?.text
+                : undefined;
+              updateDiagnosticContext({
+                isError: Boolean(result.isError),
+                contentSummary: summarizeMcpContent(result.content),
+                ...(firstErrText ? { error: firstErrText, errorKind: classifyErrorKind(firstErrText, 'tool_error') } : {}),
+              });
+            }
+            return result;
+          } catch (err) {
+            if (diagEnabled) {
+              const msg = err instanceof Error ? err.message : String(err);
+              updateDiagnosticContext({
+                isError: true,
+                error: msg,
+                errorKind: classifyErrorKind(msg, 'tool_error'),
+              });
+            }
+            throw err;
           } finally {
             noteSvgMcpToolEnd();
           }
@@ -1208,7 +1245,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     touchedLayerIds: string[]
   ): Promise<{ ok: boolean; data?: T; error?: string }> => {
     if (!res.ok || touchedLayerIds.length === 0) return res;
-    try {
+    const runCheck = async () => {
       const docRes = await executeForTab<{
         svg?: string;
         artboard?: { width?: number; height?: number };
@@ -1236,6 +1273,22 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           };
         }
       }
+      return res;
+    };
+    try {
+      const parentCtx = isDiagnosticsEnabled() ? getDiagnosticContext() : undefined;
+      if (parentCtx) {
+        return await runWithDiagnosticContext(
+          {
+            requestId: parentCtx.requestId,
+            parentId: parentCtx.requestId,
+            origin: 'internal',
+            internalReason: 'containment_check',
+          },
+          runCheck
+        );
+      }
+      return await runCheck();
     } catch {
       // Advisory only: never fail or slow down upsert when mock bridges omit get_document_svg
     }

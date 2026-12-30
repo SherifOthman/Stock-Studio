@@ -45,6 +45,17 @@ if (!fs.existsSync(compiledIndex)) {
   throw new Error(`Expected compiled entrypoint at ${compiledIndex}, but it was not generated.`);
 }
 
+// Rewrite ../../shared/ imports inside dist/mcp-server/src/ to reach repo-root shared/
+for (const rel of ['httpServer.js', 'bridge.js', 'tools.js']) {
+  const filePath = path.join(distDir, 'mcp-server', 'src', rel);
+  if (fs.existsSync(filePath)) {
+    fs.writeFileSync(
+      filePath,
+      fs.readFileSync(filePath, 'utf8').replaceAll("from '../../shared/", "from '../../../../shared/")
+    );
+  }
+}
+
 // 4. Write thin root ESM shims so `node mcp-server/dist/index.js` stays 100% compatible with mcp_config.json
 fs.writeFileSync(
   path.join(distDir, 'index.js'),

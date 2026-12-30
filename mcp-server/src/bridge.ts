@@ -3,6 +3,13 @@ import type http from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { BridgeHealthStatusPayload } from './healthMonitor.js';
 import { openInspectionFolderInOS } from './inspectionManager.js';
+import {
+  classifyErrorKind,
+  emitDiagnostic,
+  getDiagnosticContext,
+  isDiagnosticsEnabled,
+  utf8ByteLength,
+} from '../../shared/mcpDiagnostics.mjs';
 
 export interface BridgeCommandResult<T = unknown> {
   ok: boolean;
@@ -46,6 +53,8 @@ export class StudioWebSocketBridge {
     tunnelUrl: null,
     lastMcpRequestAt: null,
   };
+  private hasConnectedOnce = false;
+  private lastDisconnectedAt: number | null = null;
 
   constructor(port = Number(process.env.STUDIO_BRIDGE_PORT || 4110)) {
     this.port = port;
@@ -170,9 +179,20 @@ export class StudioWebSocketBridge {
         if (this.pending.size > 0) return;
         if (this.activeClient === ws) {
           console.error('[studio-bridge] Heartbeat pong timeout; terminating stale browser socket.');
+          const pendingCount = this.pending.size;
           this.activeClient = null;
           this.healthState.wsConnected = false;
+          this.lastDisconnectedAt = Date.now();
           this.clearHeartbeat();
+          emitDiagnostic({
+            service: 'svg-mcp',
+            kind: 'bridge_event',
+            event: 'heartbeat_timeout',
+            status: 'timeout',
+            errorKind: 'timeout',
+            pendingCount,
+            error: 'Heartbeat pong timeout; terminating stale browser socket.',
+          });
           this.failPendingForSocket(ws, 'Studio browser heartbeat timed out.');
           try {
             ws.terminate();
@@ -205,16 +225,32 @@ export class StudioWebSocketBridge {
 
     this.wss.on('connection', (ws) => {
       const prevClient = this.activeClient;
-      if (prevClient && prevClient !== ws) {
+      const supersededPrevious = Boolean(prevClient && prevClient !== ws);
+      if (supersededPrevious && prevClient) {
         this.failPendingForSocket(
           prevClient,
           'Studio browser session was superseded by a new tab connection.'
         );
       }
+      const isReconnect = this.hasConnectedOnce && !supersededPrevious;
+      const disconnectGapMs =
+        isReconnect && this.lastDisconnectedAt !== null
+          ? Date.now() - this.lastDisconnectedAt
+          : undefined;
+      this.hasConnectedOnce = true;
+      this.lastDisconnectedAt = null;
       this.activeClient = ws;
       this.healthState.wsConnected = true;
       this.startHeartbeat(ws);
       this.broadcastHealth();
+      emitDiagnostic({
+        service: 'svg-mcp',
+        kind: 'bridge_event',
+        event: isReconnect ? 'reconnected' : 'connected',
+        status: 'ok',
+        ...(supersededPrevious ? { supersededPrevious: true } : {}),
+        ...(disconnectGapMs !== undefined ? { disconnectGapMs } : {}),
+      });
       console.error(`[studio-bridge] Browser tab connected on ws://localhost:${this.port}`);
 
       ws.on('message', (raw) => {
@@ -254,26 +290,59 @@ export class StudioWebSocketBridge {
         }
       });
 
-      ws.on('close', () => {
+      ws.on('close', (code, reasonBuf) => {
+        const pendingForSocket = Array.from(this.pending.values()).filter((p) => p.socket === ws).length;
         this.failPendingForSocket(ws, 'Studio browser tab disconnected while command was in flight.');
         if (this.activeClient === ws) {
           this.activeClient = null;
           this.healthState.wsConnected = false;
+          this.lastDisconnectedAt = Date.now();
           this.clearHeartbeat();
         }
+        const reasonStr = reasonBuf && reasonBuf.length > 0 ? reasonBuf.toString('utf8') : undefined;
+        emitDiagnostic({
+          service: 'svg-mcp',
+          kind: 'bridge_event',
+          event: 'disconnected',
+          status: 'disconnected',
+          errorKind: 'disconnect',
+          closeCode: code,
+          wasClean: code === 1000,
+          pendingCount: pendingForSocket,
+          ...(reasonStr ? { reason: reasonStr } : {}),
+        });
       });
 
-      ws.on('error', () => {
+      ws.on('error', (err) => {
+        const pendingForSocket = Array.from(this.pending.values()).filter((p) => p.socket === ws).length;
         this.failPendingForSocket(ws, 'Studio browser WebSocket encountered an error while command was in flight.');
         if (this.activeClient === ws) {
           this.activeClient = null;
           this.healthState.wsConnected = false;
+          this.lastDisconnectedAt = Date.now();
           this.clearHeartbeat();
         }
+        emitDiagnostic({
+          service: 'svg-mcp',
+          kind: 'bridge_event',
+          event: 'error',
+          status: 'error',
+          errorKind: 'disconnect',
+          pendingCount: pendingForSocket,
+          error: err instanceof Error ? err.message : String(err),
+        });
       });
     });
 
     this.wss.on('error', (err) => {
+      emitDiagnostic({
+        service: 'svg-mcp',
+        kind: 'bridge_event',
+        event: 'server_error',
+        status: 'error',
+        errorKind: 'transport_error',
+        error: err.message,
+      });
       console.error(`[studio-bridge] WebSocket server error: ${err.message}`);
     });
   }
@@ -379,9 +448,29 @@ export class StudioWebSocketBridge {
   ): Promise<BridgeCommandResult<T>> {
     const cmdType = String(command.type ?? 'unknown');
     const startedAt = Date.now();
+    const diagEnabled = isDiagnosticsEnabled();
+    const diagCtx = diagEnabled ? getDiagnosticContext() : undefined;
+    const parentId = diagCtx?.requestId;
+    const internalReason = diagCtx?.internalReason;
 
     if (!this.activeClient || this.activeClient.readyState !== WebSocket.OPEN) {
       console.error(`[MCP] -> ${cmdType} (0ms, ERROR: no browser tab connected)`);
+      if (diagEnabled) {
+        emitDiagnostic({
+          service: 'svg-mcp',
+          kind: 'bridge_command',
+          origin: internalReason ? 'internal' : (diagCtx?.origin ?? 'external'),
+          ...(internalReason ? { internalReason } : {}),
+          parentId,
+          commandType: cmdType,
+          status: 'disconnected',
+          durationMs: 0,
+          reqBytes: 0,
+          resBytes: 0,
+          errorKind: 'bridge_offline',
+          error: `No VectorMotion Studio browser tab is connected on ws://localhost:${this.port}.`,
+        });
+      }
       return Promise.resolve({
         ok: false,
         commandType: cmdType,
@@ -392,12 +481,35 @@ export class StudioWebSocketBridge {
     }
 
     const requestId = `mcp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    const serializedCommand = JSON.stringify({
+      requestId,
+      kind: 'execute_command',
+      payload: command,
+    });
+    const reqBytes = diagEnabled ? Buffer.byteLength(serializedCommand, 'utf8') : 0;
 
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(requestId);
         const elapsed = Date.now() - startedAt;
         console.error(`[MCP] -> ${cmdType} (${elapsed}ms, TIMEOUT after ${timeoutMs}ms)`);
+        if (diagEnabled) {
+          emitDiagnostic({
+            service: 'svg-mcp',
+            kind: 'bridge_command',
+            origin: internalReason ? 'internal' : (diagCtx?.origin ?? 'external'),
+            ...(internalReason ? { internalReason } : {}),
+            requestId,
+            parentId,
+            commandType: cmdType,
+            status: 'timeout',
+            durationMs: elapsed,
+            reqBytes,
+            resBytes: 0,
+            errorKind: 'timeout',
+            error: `Command "${cmdType}" timed out after ${timeoutMs}ms waiting for Studio browser tab.`,
+          });
+        }
         resolve({
           ok: false,
           commandType: cmdType,
@@ -409,6 +521,7 @@ export class StudioWebSocketBridge {
       this.pending.set(requestId, {
         resolve: (result) => {
           const elapsed = Date.now() - startedAt;
+          let imageMeta: { mimeType: string; bytes: number } | undefined;
           if (!result.ok) {
             console.error(`[MCP] -> ${cmdType} (${elapsed}ms, ERR: ${result.error || 'failed'})`);
           } else if (cmdType === 'inspect_scene' && result.data && typeof result.data === 'object') {
@@ -417,13 +530,36 @@ export class StudioWebSocketBridge {
               const mimeMatch = snap.match(/^data:(image\/(?:jpeg|png|webp));base64,/i);
               const detectedMime = mimeMatch ? mimeMatch[1].toLowerCase() : 'image/jpeg';
               const clean = snap.replace(/^data:image\/[^;]+;base64,/i, '');
-              const kb = Math.max(1, Math.round(Buffer.byteLength(clean, 'base64') / 1024));
+              const rawImgBytes = Buffer.byteLength(clean, 'base64');
+              imageMeta = { mimeType: detectedMime, bytes: rawImgBytes };
+              const kb = Math.max(1, Math.round(rawImgBytes / 1024));
               console.error(`[MCP] -> ${cmdType} (${elapsed}ms, ${detectedMime} ${kb}KB)`);
             } else {
               console.error(`[MCP] -> ${cmdType} (${elapsed}ms, no image)`);
             }
           } else {
             console.error(`[MCP] -> ${cmdType} (${elapsed}ms, OK)`);
+          }
+          if (diagEnabled) {
+            const errorKind = !result.ok ? classifyErrorKind(result.error, 'tool_error') : undefined;
+            emitDiagnostic({
+              service: 'svg-mcp',
+              kind: 'bridge_command',
+              origin: internalReason ? 'internal' : (diagCtx?.origin ?? 'external'),
+              ...(internalReason ? { internalReason } : {}),
+              requestId,
+              parentId,
+              commandType: cmdType,
+              status: !result.ok
+                ? (errorKind === 'timeout' ? 'timeout' : errorKind === 'disconnect' ? 'disconnected' : 'error')
+                : 'ok',
+              durationMs: elapsed,
+              reqBytes,
+              resBytes: utf8ByteLength(result),
+              ...(imageMeta ? { contentSummary: { itemCount: 1, textBytes: 0, imageCount: 1, images: [imageMeta] } } : {}),
+              ...(errorKind ? { errorKind } : {}),
+              ...(!result.ok && result.error ? { error: result.error } : {}),
+            });
           }
           resolve(result as BridgeCommandResult<T>);
         },
@@ -434,18 +570,30 @@ export class StudioWebSocketBridge {
       });
 
       try {
-        targetSocket.send(
-          JSON.stringify({
-            requestId,
-            kind: 'execute_command',
-            payload: command,
-          })
-        );
+        targetSocket.send(serializedCommand);
       } catch (err) {
         clearTimeout(timer);
         this.pending.delete(requestId);
         const msg = err instanceof Error ? err.message : String(err);
-        console.error(`[MCP] -> ${cmdType} (${Date.now() - startedAt}ms, SEND_ERR: ${msg})`);
+        const elapsed = Date.now() - startedAt;
+        console.error(`[MCP] -> ${cmdType} (${elapsed}ms, SEND_ERR: ${msg})`);
+        if (diagEnabled) {
+          emitDiagnostic({
+            service: 'svg-mcp',
+            kind: 'bridge_command',
+            origin: internalReason ? 'internal' : (diagCtx?.origin ?? 'external'),
+            ...(internalReason ? { internalReason } : {}),
+            requestId,
+            parentId,
+            commandType: cmdType,
+            status: 'disconnected',
+            durationMs: elapsed,
+            reqBytes,
+            resBytes: 0,
+            errorKind: 'disconnect',
+            error: `WebSocket send failed: ${msg}`,
+          });
+        }
         resolve({
           ok: false,
           commandType: cmdType,

@@ -24,6 +24,16 @@ if (!fs.existsSync(tscJs)) throw new Error(`TypeScript not found at ${tscJs}. Ru
 execFileSync(process.execPath, [tscJs, '--noEmit'], { cwd: serverDir, stdio: 'inherit' });
 execFileSync(process.execPath, [tscJs], { cwd: serverDir, stdio: 'inherit' });
 
+for (const rel of ['httpServer.js', 'hubClient.js', 'tools.js']) {
+  const filePath = path.join(distDir, 'src', rel);
+  if (fs.existsSync(filePath)) {
+    fs.writeFileSync(
+      filePath,
+      fs.readFileSync(filePath, 'utf8').replaceAll("from '../../shared/", "from '../../../shared/")
+    );
+  }
+}
+
 fs.writeFileSync(path.join(distDir, 'index.js'), "import './src/httpServer.js';\n", 'utf8');
 const trackedFiles = [];
 collectTsFiles(path.join(serverDir, 'src'), trackedFiles);
