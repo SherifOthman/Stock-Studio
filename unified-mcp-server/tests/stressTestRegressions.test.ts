@@ -53,8 +53,15 @@ test('Unified Hub registers svg_carve_shaded_region, svg_fit_or_align, and force
 
   registerUnifiedHubTools(fakeServer, fakeRouter);
 
-  assert.ok(registered.has('svg_carve_shaded_region'), 'svg_carve_shaded_region Hub shortcut must be registered');
+  assert.ok(registered.has('svg_apply_lighting'), 'svg_apply_lighting canonical Hub shortcut must be registered');
+  assert.ok(registered.has('svg_project_shadow'), 'svg_project_shadow canonical Hub shortcut must be registered');
+  assert.ok(registered.has('svg_carve_shaded_region'), 'svg_carve_shaded_region Hub shortcut must remain registered');
   assert.ok(registered.has('svg_fit_or_align'), 'svg_fit_or_align Hub shortcut must be registered');
+
+  await registered.get('svg_apply_lighting')!({ receiverLayerId: 'Floor', lights: [] });
+  await registered.get('svg_project_shadow')!({ source: { layerId: 'Col' }, receiverLayerId: 'Floor' });
+  assert.ok(calls.some((c) => c.studio === 'svg' && c.tool === 'apply_lighting'));
+  assert.ok(calls.some((c) => c.studio === 'svg' && c.tool === 'project_shadow'));
 
   const runAudits = registered.get('svg_run_audits');
   assert.ok(runAudits);

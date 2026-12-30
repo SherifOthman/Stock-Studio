@@ -38,6 +38,8 @@ import {
   runWrapToCylinder,
 } from './vectorToolsEngine.js';
 import { runCarveShadedRegion } from './shadingAndLightingEngine.js';
+import { ColorCompositingError, ShadowEffectSpec } from './colorCompositingEngine.js';
+import { bakeReceiverWithEffects, samplePathDToPolygon } from './lightingEngine.js';
 import { runGenerateSurfaceDetail } from './detailGeneratorsEngine.js';
 import {
   getInspectionShotsDir,
@@ -2937,13 +2939,84 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
     }
   );
 
-  // 5.3 project_shadow (Always Non-Destructive + 100% Opaque Surface-Blended EPS-10 Standard)
+  // 5.3 project_shadow (Canonical Shadow Tool — Explicit Known Receiver Required, ZERO Fake #E2E8F0 Fallback)
   studioServer.tool(
     'project_shadow',
-    'Project a solid flat-base layer/path union silhouette into ONE clean 100% OPAQUE directional cast shadow anchored flush to a flat or sloped baseline, with optional surface clipping via `clipToLayerId` or `clipPolygon` so shadows never spill off tabletops or ledges. STRICT 100% OPAQUE EPS-10 OUTPUT (ZERO OPACITY, ZERO MIX-BLEND-MODE): always pre-blends the shadow tint against `surfaceColor` (ALWAYS pass `surfaceColor: "#RRGGBB"` matching the exact floor/table surface hex!) into a 100% opaque `#RRGGBB` solid or 100% opaque `<linearGradient>` fading cleanly to `surfaceColor` with ZERO `stop-opacity < 1` and ZERO `mix-blend-mode`. Supports opt-in `contactBoost` (defaults to `false`) and auto-hoists `<defs>` on upsert. SEMANTIC GROUPING: pass `parentId` so the shadow lives inside its parent prop group — NEVER leave loose root-level `Shadow_*` layers. WHEN TO USE: solid, flat-base grounded objects whose bottom rests on one plane. WHEN NOT TO USE: multi-legged 3D furniture (draw one unified 100% opaque surface-blended gradient shadow polygon anchored to the feet inside the furniture group instead) or multi-colored water reflections (use `create_water_reflection`).',
+    'Canonical shadow tool for 100% OPAQUE EPS-10 cast shadows and contact AO anchored flush to a flat or sloped baseline. STRICT KNOWN-BACKGROUND CONTRACT: always requires an explicit opaque receiving surface via `surfaceColor: "#RRGGBB"` OR a resolvable `receiverLayerId` / `receiverLayerIds` / `clipToLayerId` — hard-fails with `UNSUPPORTED_UNKNOWN_BACKGROUND` instead of fabricating fake transparency over `#E2E8F0`. RECEIVER-BAKED MODE (recommended for lit, gradient, or tiled/seam receivers): pass `receiverLayerId` or `receiverLayerIds` with `shadowType: "cast" | "contact" | "both"`, `softnessPx`, and optional `contact`; recomputes atomically from preserved original receiver geometry/paint (`base -> lights[] -> shadows[]`) keeping disconnected seams separate (zero `unary_union` inflation). Preview with `apply: false` (default in receiver-baked mode); commit atomically with `apply: true`. Returns compact stats (no raw SVG dump in receiver-baked mode). LEGACY SEPARATE-LAYER MODE: pass `targetLayerId` with `surfaceColor` or `clipToLayerId` (keeps all existing compatibility params including `preserveTexture`, `textureLinesLayerId`, `baseline`, `clipPolygon`, `mode: "reflection"`).',
     {
       ...OptionalTabIdField,
       source: PathInputSchema,
+      receiverLayerId: z
+        .string()
+        .min(1)
+        .max(80)
+        .optional()
+        .describe('Receiver layer ID to bake cast/contact shadow directly onto using preserved original geometry/paint (`base -> lights[] -> shadows[]`).'),
+      receiverLayerIds: z
+        .array(z.string().min(1).max(80))
+        .min(1)
+        .max(20)
+        .optional()
+        .describe('Multiple receiver layer IDs (e.g. floor + separate unmerged seam layers) to bake atomically in one call.'),
+      shadowId: z
+        .string()
+        .min(1)
+        .max(80)
+        .optional()
+        .describe('Stable shadow effect ID for idempotent replacement on receiver layer(s).'),
+      shadowType: z
+        .enum(['cast', 'contact', 'both'])
+        .optional()
+        .describe('Shadow composition in receiver-baked mode: "cast", "contact", or "both" (default "both" when receiverLayerId(s) provided).'),
+      softnessPx: z
+        .number()
+        .min(0)
+        .max(300)
+        .optional()
+        .describe('Gaussian penumbra softness in px for receiver-baked cast shadows (default 26).'),
+      contact: z
+        .object({
+          cx: z.number().optional(),
+          cy: z.number().optional(),
+          rx: z.number().positive().optional(),
+          ry: z.number().positive().optional(),
+          color: z.string().optional(),
+          strength: z.number().min(0).max(1).optional(),
+          cutoffSigma: z.number().min(0.6).max(6).optional(),
+        })
+        .optional()
+        .describe('Optional contact AO ellipse override in receiver-baked mode (auto-centered at source base anchor if omitted).'),
+      replaceShadows: z
+        .boolean()
+        .optional()
+        .describe('When true in receiver-baked mode, replaces all existing shadow effects on the receiver(s) (lights preserved).'),
+      removeEffectIds: z
+        .array(z.string().min(1))
+        .optional()
+        .describe('Optional effect IDs to remove from receiver(s) before recomputing.'),
+      clearEffects: z
+        .boolean()
+        .optional()
+        .describe('When true in receiver-baked mode, restores original unbaked receiver geometry/paint.'),
+      budget: z
+        .object({
+          maxPaths: z.number().int().min(1).optional(),
+          maxGradientDefs: z.number().int().min(1).optional(),
+          maxAnchors: z.number().int().min(4).optional(),
+          maxEstimatedSvgBytes: z.number().int().min(1024).optional(),
+          minRowHeightPx: z.number().min(0.1).max(18).optional(),
+          maxRowHeightPx: z.number().min(0.5).max(120).optional(),
+          coarseTolRgb: z.number().min(0.25).max(20).optional(),
+          localTolRgb: z.number().min(0.25).max(10).optional(),
+          stopPruneErrRgb: z.number().min(0.2).max(8).optional(),
+          uniformXIntervals: z.number().int().min(8).max(128).optional(),
+        })
+        .optional()
+        .describe('Optional EPS-aware complexity budget caps (fails explicitly with BUDGET_EXCEEDED, never degrades silently).'),
+      apply: z
+        .boolean()
+        .optional()
+        .describe('Receiver-baked mode defaults to `false` (non-mutating preview/validation). Pass `apply: true` to commit atomically. Legacy separate-layer mode applies when `targetLayerId` is passed and `apply !== false`.'),
       mode: z.enum(['cast', 'reflection']).optional(),
       baselineY: z
         .number()
@@ -2976,26 +3049,26 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       blendMode: z
         .enum(['multiply', 'opaque', 'alpha'])
         .optional()
-        .describe('Legacy optional compatibility parameter (always defaults to `"opaque"` even when `surfaceColor` is omitted). All outputs are baked in strict 100% opaque EPS-10 mode with ZERO `mix-blend-mode` and ZERO `opacity < 1`.'),
+        .describe('Legacy optional compatibility parameter (always defaults to `"opaque"`). All outputs are baked in strict 100% opaque EPS-10 mode with ZERO `mix-blend-mode` and ZERO `opacity < 1`.'),
       surfaceColor: z
         .string()
         .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/)
         .optional()
-        .describe('Hex `#RRGGBB` color of the receiving floor/table surface so the 100% opaque shadow gradient fades seamlessly into the surface (auto-sampled from `clipToLayerId` when omitted).'),
+        .describe('Explicit opaque `#RRGGBB` color of the receiving surface (required unless `receiverLayerId` / `receiverLayerIds` / `clipToLayerId` resolves a known opaque surface).'),
       softFalloff: z
         .boolean()
         .optional()
-        .describe('When true (default for mode="cast"), emits a directional `userSpaceOnUse` 100% opaque `<linearGradient>` fading cleanly to `surfaceColor` (zero `stop-opacity`, zero `mix-blend-mode`). Set false for crisp solid-color opaque shadow fills.'),
+        .describe('When true (default for mode="cast"), emits a directional `userSpaceOnUse` 100% opaque `<linearGradient>` fading cleanly to `surfaceColor`.'),
       contactBoost: z
         .boolean()
         .optional()
-        .describe('When true (defaults to false), adds a secondary tighter contact-occlusion core along the base anchor. Leave false for one clean single directional gradient shadow path without double-shadow artifacts.'),
+        .describe('When true (defaults to false), adds a secondary tighter contact-occlusion core along the base anchor in legacy separate-layer mode.'),
       clipToLayerId: z
         .string()
         .min(1)
         .max(80)
         .optional()
-        .describe('Optional existing Studio layer ID whose united silhouette clips the projected shadow so it stays strictly on that surface (also auto-samples `surfaceColor` when omitted).'),
+        .describe('Optional existing Studio layer ID whose united silhouette clips the projected shadow (also auto-samples `surfaceColor` when omitted).'),
       clipPolygon: z
         .array(z.object({ x: z.number(), y: z.number() }))
         .min(3)
@@ -3004,13 +3077,13 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
       preserveTexture: z
         .boolean()
         .optional()
-        .describe('Optional (default false): when true alongside `textureLinesLayerId`, extracts intersecting surface seams/textures (<line>/<path>/<polyline>/<polygon>/<rect>), geometrically trims & intersects coordinates against the shadow polygon via Paper.js (ZERO `<clipPath>`), skips full base slabs (>=90% coverage), and darkens colors/gradients by `textureDarkenFactor` (100% opaque, zero mix-blend-mode).'),
+        .describe('Legacy optional (default false): extracts intersecting seams/textures from `textureLinesLayerId`, trims via Paper.js, and darkens.'),
       textureLinesLayerId: z
         .string()
         .min(1)
         .max(80)
         .optional()
-        .describe('Optional Studio layer ID containing ONLY surface texture lines/seams (wood planks, deck slats, concrete joints, floor tiles) — pass the seams layer rather than a full floor/deck base slab — to clone, trim to shadow bounds, and darken inside the shadow when `preserveTexture: true`.'),
+        .describe('Optional Studio layer ID containing ONLY surface texture lines/seams (seams-only-layer, never a full floor/deck base slab) for legacy `preserveTexture: true`.'),
       textureDarkenFactor: z
         .number()
         .min(0.05)
@@ -3023,23 +3096,166 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
         .min(1)
         .max(80)
         .optional()
-        .describe('Optional shadow layer ID to auto-upsert onto the Studio canvas (automatically hoists gradient <defs>, ZERO <clipPath>).'),
+        .describe('Legacy separate shadow layer ID to upsert onto the canvas.'),
       targetName: z.string().min(1).max(80).optional(),
       parentId: z
         .string()
         .min(1)
         .max(80)
         .optional()
-        .describe('Parent prop group ID so the shadow nests cleanly inside the prop `<g>` rather than floating loose at root.'),
+        .describe('Parent prop group ID so a separate shadow layer nests cleanly inside the prop `<g>`.'),
       insertBelowSource: z
         .boolean()
         .optional()
-        .describe('When true (default) and both targetLayerId and source.layerId are provided, automatically moves the shadow layer directly beneath the source layer.'),
+        .describe('When true (default) and both targetLayerId and source.layerId are provided, moves the shadow layer directly beneath the source layer.'),
     },
     async (args) => {
       const targetTabId = resolveTargetTabId(args.tabId);
       return runSerialized(targetTabId, async () => {
         try {
+          const receiverIds = Array.from(
+            new Set([
+              ...(args.receiverLayerIds ?? []),
+              ...(args.receiverLayerId ? [args.receiverLayerId] : []),
+            ])
+          );
+
+          // ---- PATH A: Receiver-Baked Analytical Shadow Mode (shared sRGB engine) ----
+          if (receiverIds.length > 0) {
+            const artboardBounds = await resolveTabArtboardSize(targetTabId);
+            const shouldApply = args.apply === true;
+            const shadowType = args.shadowType ?? 'both';
+            const shadowBaseId = (args.shadowId ?? (args.source.layerId ? `shd_${args.source.layerId}` : 'shd_cast')).trim();
+            const shadowColor = args.fill ?? args.style?.fill ?? '#27364F';
+            const shadowStrength = args.opacity ?? args.style?.opacity ?? 0.54;
+            const incomingShadows: ShadowEffectSpec[] = [];
+
+            if (!args.clearEffects) {
+              const { resolved, canvasLayer } = await resolvePathInput(args.source, targetTabId);
+              const projSurfaceHex = args.surfaceColor ?? '#000000';
+              const proj = runProjectShadow({
+                source: resolved,
+                mode: 'cast',
+                baselineY: args.baselineY,
+                baseline: args.baseline,
+                lightAngleDeg: args.lightAngleDeg,
+                stretch: args.stretch,
+                direction: args.direction,
+                fill: shadowColor,
+                opacity: shadowStrength,
+                surfaceColor: projSurfaceHex,
+                softFalloff: false,
+                artboard: artboardBounds,
+              });
+
+              if (shadowType === 'cast' || shadowType === 'both') {
+                const poly = proj.d ? samplePathDToPolygon(proj.d) : [];
+                if (poly.length >= 3) {
+                  incomingShadows.push({
+                    id: `${shadowBaseId}_cast`,
+                    kind: 'cast',
+                    polygon: poly,
+                    softnessPx: args.softnessPx ?? 26,
+                    color: shadowColor,
+                    strength: shadowStrength,
+                  });
+                }
+              }
+
+              if (shadowType === 'contact' || shadowType === 'both') {
+                const sb = canvasLayer?.boundingBox ?? proj.bbox;
+                const cx = args.contact?.cx ?? sb.x + sb.width * 0.5;
+                const cy = args.contact?.cy ?? args.baselineY ?? proj.baselineY;
+                const rx = args.contact?.rx ?? Math.max(12, sb.width * 0.5);
+                const ry = args.contact?.ry ?? Math.max(8, sb.width * 0.14);
+                incomingShadows.push({
+                  id: `${shadowBaseId}_contact`,
+                  kind: 'contact',
+                  cx,
+                  cy,
+                  rx,
+                  ry,
+                  color: args.contact?.color ?? '#1A263C',
+                  strength: args.contact?.strength ?? Math.min(1, shadowStrength + 0.04),
+                  cutoffSigma: args.contact?.cutoffSigma ?? 3,
+                });
+              }
+            }
+
+            // Phase 1: Validate & bake ALL receivers strictly in memory (zero partial canvas mutations!)
+            const bakedResults = [];
+            for (const rid of receiverIds) {
+              const receiverLayer = await fetchCanvasLayer(rid, targetTabId);
+              const baked = bakeReceiverWithEffects({
+                receiverLayerId: rid,
+                currentInnerSvg: receiverLayer.innerSvg,
+                currentReferencedDefsSvg: receiverLayer.referencedDefsSvg,
+                updateShadows: incomingShadows,
+                replaceShadows: args.replaceShadows,
+                removeEffectIds: args.removeEffectIds,
+                clearEffects: args.clearEffects,
+                artboard: artboardBounds,
+                budget: args.budget,
+              });
+              bakedResults.push(baked);
+            }
+
+            // Phase 2: Commit atomically only when apply === true
+            if (shouldApply) {
+              const combinedDefs = bakedResults.map((b) => b.defsSvg).filter(Boolean).join('\n');
+              const removeDefIds = Array.from(new Set(bakedResults.flatMap((b) => b.removeDefIds)));
+              const patchRes = await executeForTab<{
+                prunedDefsCount?: number;
+                auditStatus?: unknown;
+              }>(
+                {
+                  type: 'batch_upsert_layers',
+                  layers: bakedResults.map((b) => ({
+                    id: b.receiverLayerId,
+                    innerSvg: b.innerSvg,
+                  })),
+                  ...(combinedDefs ? { defsSvg: combinedDefs } : {}),
+                  ...(removeDefIds.length > 0 ? { removeDefIds } : {}),
+                  pruneUnusedDefs: true,
+                },
+                targetTabId,
+                90_000
+              );
+              if (!patchRes.ok) {
+                return formatToolResult({
+                  ok: false,
+                  error: patchRes.error || 'Failed to apply receiver-baked shadow atomically.',
+                });
+              }
+            }
+
+            return formatToolResult({
+              ok: true,
+              data: {
+                applied: shouldApply,
+                mode: 'receiver-baked',
+                shadowType,
+                totalPathCount: bakedResults.reduce((s, b) => s + b.pathCount, 0),
+                totalGradientCount: bakedResults.reduce((s, b) => s + b.gradientCount, 0),
+                totalAnchorCount: bakedResults.reduce((s, b) => s + b.anchorCount, 0),
+                receivers: bakedResults.map((b) => ({
+                  receiverLayerId: b.receiverLayerId,
+                  mode: b.mode,
+                  pathCount: b.pathCount,
+                  gradientCount: b.gradientCount,
+                  anchorCount: b.anchorCount,
+                  estimatedSvgBytes: b.estimatedSvgBytes,
+                  lightCount: b.lightCount,
+                  shadowCount: b.shadowCount,
+                  removedDefCount: b.removeDefIds.length,
+                  errorMetrics: b.errorMetrics,
+                  warnings: b.warnings,
+                })),
+              },
+            });
+          }
+
+          // ---- PATH B: Legacy Separate Shadow Layer Mode (Explicit Known Background Enforced) ----
           const { resolved, canvasLayer } = await resolvePathInput(args.source, targetTabId);
           let clipInput: GeometryPathInput | undefined;
           let sampledClipSurfaceHex: string | undefined;
@@ -3060,6 +3276,14 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           }
 
           const resolvedSurfaceColor = args.surfaceColor ?? sampledClipSurfaceHex;
+          if (!resolvedSurfaceColor) {
+            return formatToolResult({
+              ok: false,
+              error:
+                'UNSUPPORTED_UNKNOWN_BACKGROUND: project_shadow requires a known opaque receiving surface (`surfaceColor: "#RRGGBB"`, `receiverLayerId`, or a solid `clipToLayerId`). Refusing to fabricate transparency against a fake default background.',
+            });
+          }
+
           const artboardBounds = await resolveTabArtboardSize(targetTabId);
 
           const result = runProjectShadow({
@@ -3104,7 +3328,7 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           let upsertedLayerId: string | undefined;
           let orderedBelowSource = false;
 
-          if (args.targetLayerId) {
+          if (args.targetLayerId && args.apply !== false) {
             const parentId = args.parentId ?? canvasLayer?.parentId ?? undefined;
             const upsertRes = await executeForTab(
               {
@@ -3149,9 +3373,10 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
             },
           });
         } catch (err) {
+          const code = err instanceof ColorCompositingError ? `${err.code}: ` : '';
           return formatToolResult({
             ok: false,
-            error: err instanceof Error ? err.message : String(err),
+            error: `${code}${err instanceof Error ? err.message : String(err)}`,
           });
         }
       });
@@ -6445,6 +6670,185 @@ export function registerStudioTools(server: McpServer, bridge: StudioWebSocketBr
           return formatToolResult({
             ok: false,
             error: err instanceof Error ? err.message : String(err),
+          });
+        }
+      });
+    }
+  );
+
+  // 9.3 apply_lighting (Canonical Lighting Tool — Shared sRGB Prototype Engine, Atomic Preview/Apply)
+  studioServer.tool(
+    'apply_lighting',
+    'Canonical lighting tool for 100% OPAQUE EPS-10 radial glows, multi-light compositing, narrow hotspots, and surface-aware lighting on known receiver layer(s). ALWAYS recomputes from preserved original receiver geometry/paint in deterministic order (`base -> lights[] -> shadows[]`) so repeated or updated calls never double-shade or erase shadows baked on the same receiver. Prefers 1 native `userSpaceOnUse` `<radialGradient>` (zero `fx`/`fy`) for a single isotropic light on a uniform solid receiver, and uses source-aware locally adaptive horizontal `<linearGradient>` strips otherwise (keeps disconnected shapes separate, preserves holes, ZERO `<clipPath>`, ZERO `opacity < 1`). Hard-fails explicitly on unknown/transparent backgrounds (`UNSUPPORTED_UNKNOWN_BACKGROUND`), unsupported SVG features, or budget breaches (`BUDGET_EXCEEDED`). Preview with `apply: false` (default); commit atomically with `apply: true`. Returns compact stats only (no huge SVG dump). For geometric overlay clipping use `carve_shaded_region`; for cast/contact shadows use `project_shadow`.',
+    {
+      ...OptionalTabIdField,
+      receiverLayerId: z
+        .string()
+        .min(1)
+        .max(80)
+        .optional()
+        .describe('Single existing receiver layer ID to light.'),
+      receiverLayerIds: z
+        .array(z.string().min(1).max(80))
+        .min(1)
+        .max(20)
+        .optional()
+        .describe('Multiple existing receiver layer IDs to light atomically in one call.'),
+      lights: z
+        .array(
+          z.object({
+            id: z.string().min(1).max(80).optional(),
+            cx: z.number(),
+            cy: z.number(),
+            rx: z.number().positive(),
+            ry: z.number().positive(),
+            color: z.string().regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/),
+            strength: z.number().min(0).max(1),
+            cutoffSigma: z.number().min(0.6).max(6).optional(),
+          })
+        )
+        .max(16)
+        .optional()
+        .describe('Radial/point light specs (`cx, cy, rx, ry, color: "#RRGGBB", strength: 0..1`).'),
+      replaceLights: z
+        .boolean()
+        .optional()
+        .describe('When true, replaces all existing light effects on the receiver(s) while preserving shadows.'),
+      removeEffectIds: z
+        .array(z.string().min(1))
+        .optional()
+        .describe('Optional effect IDs to remove before recomputing.'),
+      clearEffects: z
+        .boolean()
+        .optional()
+        .describe('When true, restores original unbaked receiver geometry/paint and clears lights & shadows.'),
+      budget: z
+        .object({
+          maxPaths: z.number().int().min(1).optional(),
+          maxGradientDefs: z.number().int().min(1).optional(),
+          maxAnchors: z.number().int().min(4).optional(),
+          maxEstimatedSvgBytes: z.number().int().min(1024).optional(),
+          minRowHeightPx: z.number().min(0.1).max(18).optional(),
+          maxRowHeightPx: z.number().min(0.5).max(120).optional(),
+          coarseTolRgb: z.number().min(0.25).max(20).optional(),
+          localTolRgb: z.number().min(0.25).max(10).optional(),
+          stopPruneErrRgb: z.number().min(0.2).max(8).optional(),
+          uniformXIntervals: z.number().int().min(8).max(128).optional(),
+        })
+        .optional()
+        .describe('Optional EPS-aware complexity budget caps (fails explicitly with BUDGET_EXCEEDED, never degrades silently).'),
+      apply: z
+        .boolean()
+        .optional()
+        .describe('Default `false` (non-mutating preview/validation). Pass `apply: true` to commit all receivers atomically.'),
+    },
+    async (args) => {
+      const targetTabId = resolveTargetTabId(args.tabId);
+      return runSerialized(targetTabId, async () => {
+        try {
+          const receiverIds = Array.from(
+            new Set([
+              ...(args.receiverLayerIds ?? []),
+              ...(args.receiverLayerId ? [args.receiverLayerId] : []),
+            ])
+          );
+          if (receiverIds.length === 0) {
+            return formatToolResult({
+              ok: false,
+              error:
+                'UNSUPPORTED_UNKNOWN_BACKGROUND: apply_lighting requires `receiverLayerId` or `receiverLayerIds` identifying known opaque receiving surface(s). Cannot bake outward glow against an unknown or transparent background.',
+            });
+          }
+
+          const shouldApply = args.apply === true;
+          const incomingLights = (args.lights ?? []).map((l, idx) => ({
+            id: (l.id ?? `light_${idx + 1}`).trim(),
+            kind: 'radial' as const,
+            cx: l.cx,
+            cy: l.cy,
+            rx: l.rx,
+            ry: l.ry,
+            color: l.color,
+            strength: l.strength,
+            ...(l.cutoffSigma !== undefined ? { cutoffSigma: l.cutoffSigma } : {}),
+          }));
+
+          const artboard = await resolveTabArtboardSize(targetTabId);
+
+          // Phase 1: Validate & bake ALL receivers strictly in memory (zero partial canvas mutations!)
+          const bakedResults = [];
+          for (const rid of receiverIds) {
+            const layer = await fetchCanvasLayer(rid, targetTabId);
+            const baked = bakeReceiverWithEffects({
+              receiverLayerId: rid,
+              currentInnerSvg: layer.innerSvg,
+              currentReferencedDefsSvg: layer.referencedDefsSvg,
+              updateLights: incomingLights,
+              replaceLights: args.replaceLights,
+              removeEffectIds: args.removeEffectIds,
+              clearEffects: args.clearEffects,
+              artboard,
+              budget: args.budget,
+            });
+            bakedResults.push(baked);
+          }
+
+          // Phase 2: Commit atomically only when apply === true
+          if (shouldApply) {
+            const combinedDefs = bakedResults.map((b) => b.defsSvg).filter(Boolean).join('\n');
+            const removeDefIds = Array.from(new Set(bakedResults.flatMap((b) => b.removeDefIds)));
+            const patchRes = await executeForTab<{
+              prunedDefsCount?: number;
+              auditStatus?: unknown;
+            }>(
+              {
+                type: 'batch_upsert_layers',
+                layers: bakedResults.map((b) => ({
+                  id: b.receiverLayerId,
+                  innerSvg: b.innerSvg,
+                })),
+                ...(combinedDefs ? { defsSvg: combinedDefs } : {}),
+                ...(removeDefIds.length > 0 ? { removeDefIds } : {}),
+                pruneUnusedDefs: true,
+              },
+              targetTabId,
+              90_000
+            );
+            if (!patchRes.ok) {
+              return formatToolResult({
+                ok: false,
+                error: patchRes.error || 'Failed to apply lighting atomically.',
+              });
+            }
+          }
+
+          return formatToolResult({
+            ok: true,
+            data: {
+              applied: shouldApply,
+              totalPathCount: bakedResults.reduce((s, b) => s + b.pathCount, 0),
+              totalGradientCount: bakedResults.reduce((s, b) => s + b.gradientCount, 0),
+              totalAnchorCount: bakedResults.reduce((s, b) => s + b.anchorCount, 0),
+              receivers: bakedResults.map((b) => ({
+                receiverLayerId: b.receiverLayerId,
+                mode: b.mode,
+                pathCount: b.pathCount,
+                gradientCount: b.gradientCount,
+                anchorCount: b.anchorCount,
+                estimatedSvgBytes: b.estimatedSvgBytes,
+                lightCount: b.lightCount,
+                shadowCount: b.shadowCount,
+                removedDefCount: b.removeDefIds.length,
+                errorMetrics: b.errorMetrics,
+                warnings: b.warnings,
+              })),
+            },
+          });
+        } catch (err) {
+          const code = err instanceof ColorCompositingError ? `${err.code}: ` : '';
+          return formatToolResult({
+            ok: false,
+            error: `${code}${err instanceof Error ? err.message : String(err)}`,
           });
         }
       });

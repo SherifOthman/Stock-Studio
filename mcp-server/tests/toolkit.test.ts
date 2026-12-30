@@ -123,6 +123,7 @@ test('project_shadow: flat cast shadow anchors flush at baselineY, reflection ha
     baselineY: 300,
     lightAngleDeg: 35,
     stretch: 0.5,
+    surfaceColor: '#E2E8F0',
   });
   assert.ok(Math.abs(cast.bbox.y - 300) <= 1, `Shadow top should anchor at baselineY=300, got ${cast.bbox.y}`);
   assert.ok(Math.abs(cast.bbox.height - 100) <= 1.5, `Expected 200*0.5=100px cast height, got ${cast.bbox.height}`);
@@ -134,6 +135,7 @@ test('project_shadow: flat cast shadow anchors flush at baselineY, reflection ha
     mode: 'reflection',
     baselineY: 300,
     stretch: 0.6,
+    surfaceColor: '#E2E8F0',
   });
   assert.ok(Math.abs(refl.bbox.x - 200) <= 1);
   assert.ok(Math.abs(refl.bbox.width - 80) <= 1);
@@ -144,6 +146,7 @@ test('project_shadow: flat cast shadow anchors flush at baselineY, reflection ha
     baseline: { x1: 100, y1: 300, x2: 500, y2: 360 },
     lightAngleDeg: 20,
     stretch: 0.4,
+    surfaceColor: '#E2E8F0',
   });
   assert.ok(sloped.d.length > 10);
 });

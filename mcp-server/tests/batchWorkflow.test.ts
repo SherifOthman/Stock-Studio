@@ -682,13 +682,23 @@ test('batch_patch_documents + batch_finalize_tabs + batch_update_tabs: surgical 
   }
 });
 
-test('Global FIFO Bridge Dispatch Queue + project_shadow default opaque blendMode', async () => {
-  // 1) project_shadow without surfaceColor or blendMode MUST default to opaque (zero mix-blend-mode)
+test('Global FIFO Bridge Dispatch Queue + project_shadow explicit known-background contract', async () => {
+  // 1a) project_shadow without surfaceColor MUST fail explicitly with UNSUPPORTED_UNKNOWN_BACKGROUND
+  assert.throws(
+    () =>
+      runProjectShadow({
+        source: { d: 'M 100 100 L 200 100 L 200 200 L 100 200 Z' },
+        mode: 'cast',
+      }),
+    /UNSUPPORTED_UNKNOWN_BACKGROUND/
+  );
+  // 1b) With explicit surfaceColor, project_shadow bakes opaque (zero mix-blend-mode)
   const shadow = runProjectShadow({
     source: { d: 'M 100 100 L 200 100 L 200 200 L 100 200 Z' },
     mode: 'cast',
+    surfaceColor: '#E2E8F0',
   });
-  assert.equal(shadow.blendMode, 'opaque', 'project_shadow must default blendMode to "opaque" even without surfaceColor');
+  assert.equal(shadow.blendMode, 'opaque', 'project_shadow must emit opaque blendMode');
   assert.equal(shadow.opaqueBaked, true);
   assert.equal(/mix-blend-mode/i.test(shadow.svg), false, 'project_shadow output must never contain mix-blend-mode');
 

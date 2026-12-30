@@ -715,7 +715,8 @@ test('LIVE WEBSOCKET BRIDGE: real TCP/WS handshake, FIFO serialization, MCP tool
 test('META-AUDIT: 100% of all 78 registered MCP tools in tools.ts are actively tested across mcp-server/tests/', () => {
   const toolsSrc = fs.readFileSync(path.resolve(__dirname, '../src/tools.ts'), 'utf8');
   const registered = [...toolsSrc.matchAll(/studioServer\.tool\(\s*'([^']+)'/g)].map((m) => m[1]);
-  assert.equal(registered.length, 76, `Expected 76 registered tools in tools.ts, found ${registered.length}`);
+  assert.equal(registered.length, 77, `Expected 77 registered tools in tools.ts, found ${registered.length}`);
+  assert.equal(registered.includes('apply_lighting'), true, 'apply_lighting canonical tool must be registered');
   assert.equal(registered.includes('blend_shapes'), false, 'blend_shapes must not be registered');
   assert.equal(registered.includes('generate_organic_asset'), false, 'generate_organic_asset must be unregistered in v1.0');
   assert.equal(registered.includes('generate_botanical_cluster'), false, 'generate_botanical_cluster must not be registered');

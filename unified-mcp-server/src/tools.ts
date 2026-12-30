@@ -453,8 +453,66 @@ export function registerUnifiedHubTools(
   );
 
   registerTool(
+    'svg_apply_lighting',
+    '[SVG Studio] Canonical lighting tool. Applies radial/point/multi-light opaque EPS-10 lighting onto known receiver layer(s) using native radialGradient first or source-aware adaptive local strips. Recomputes from preserved original geometry/paint (base -> lights[] -> shadows[]). Preview with `apply: false` (default); commit atomically with `apply: true`. Hard-rejects unknown backgrounds, unsupported features, and budget breaches.',
+    {
+      tabId: z.string().optional(),
+      receiverLayerId: z.string().min(1).max(80).optional(),
+      receiverLayerIds: z.array(z.string().min(1).max(80)).min(1).max(20).optional(),
+      lights: z.array(z.record(z.unknown())).max(16).optional(),
+      replaceLights: z.boolean().optional(),
+      removeEffectIds: z.array(z.string().min(1)).optional(),
+      clearEffects: z.boolean().optional(),
+      budget: z.record(z.unknown()).optional(),
+      apply: z.boolean().optional(),
+    },
+    async (args) => router.callStudioTool('svg', 'apply_lighting', args)
+  );
+
+  registerTool(
+    'svg_project_shadow',
+    '[SVG Studio] Canonical shadow tool. Cast and contact AO shadows onto explicit known opaque receivers (`surfaceColor` or resolvable `receiverLayerId` / `clipToLayerId`). Pass `receiverLayerId` / `receiverLayerIds` to bake onto lit/gradient/tiled receivers cleanly (unmerged seams, preview `apply: false`, commit `apply: true`).',
+    {
+      tabId: z.string().optional(),
+      source: z.record(z.unknown()),
+      receiverLayerId: z.string().min(1).max(80).optional(),
+      receiverLayerIds: z.array(z.string().min(1).max(80)).min(1).max(20).optional(),
+      shadowId: z.string().min(1).max(80).optional(),
+      shadowType: z.enum(['cast', 'contact', 'both']).optional(),
+      mode: z.enum(['cast', 'reflection']).optional(),
+      baselineY: z.number().optional(),
+      baseline: z.record(z.unknown()).optional(),
+      lightAngleDeg: z.number().optional(),
+      stretch: z.number().optional(),
+      direction: z.enum(['down', 'up']).optional(),
+      softnessPx: z.number().optional(),
+      contact: z.record(z.unknown()).optional(),
+      fill: z.string().optional(),
+      opacity: z.number().optional(),
+      surfaceColor: z.string().optional(),
+      softFalloff: z.boolean().optional(),
+      contactBoost: z.boolean().optional(),
+      clipToLayerId: z.string().optional(),
+      clipPolygon: z.array(z.record(z.unknown())).optional(),
+      preserveTexture: z.boolean().optional(),
+      textureLinesLayerId: z.string().optional(),
+      textureDarkenFactor: z.number().optional(),
+      replaceShadows: z.boolean().optional(),
+      removeEffectIds: z.array(z.string().min(1)).optional(),
+      clearEffects: z.boolean().optional(),
+      budget: z.record(z.unknown()).optional(),
+      apply: z.boolean().optional(),
+      targetLayerId: z.string().optional(),
+      targetName: z.string().optional(),
+      parentId: z.string().optional(),
+      insertBelowSource: z.boolean().optional(),
+    },
+    async (args) => router.callStudioTool('svg', 'project_shadow', args)
+  );
+
+  registerTool(
     'svg_carve_shaded_region',
-    '[SVG Studio] Geometrically intersect or subtract stripes, wing trims, solar grids, shadows, or highlights strictly flush inside any curved/angled host silhouette (ZERO <clipPath>, ZERO overhangs).',
+    '[SVG Studio] Pure Paper.js geometric boolean overlay clipping (`intersect` / `subtract`) flush inside any curved/angled host silhouette (ZERO <clipPath>, ZERO overhangs). NOT a light-physics tool — use `svg_apply_lighting` for lights/glows and `svg_project_shadow` for cast/contact shadows.',
     {
       tabId: z.string().optional(),
       host: z.record(z.unknown()),

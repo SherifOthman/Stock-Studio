@@ -575,9 +575,9 @@ test('UNIT project_shadow edge cases: extreme angles, reflection, up/down, ascen
   const pillar = { svg: '<rect x="400" y="100" width="80" height="200" />' };
 
   // 3a. Extreme light angles -75, 0, +75
-  const castLeft = runProjectShadow({ source: pillar, baselineY: 300, lightAngleDeg: -75, stretch: 0.4 });
-  const castZero = runProjectShadow({ source: pillar, baselineY: 300, lightAngleDeg: 0, stretch: 0.4 });
-  const castRight = runProjectShadow({ source: pillar, baselineY: 300, lightAngleDeg: 75, stretch: 0.4 });
+  const castLeft = runProjectShadow({ source: pillar, baselineY: 300, lightAngleDeg: -75, stretch: 0.4, surfaceColor: '#E2E8F0' });
+  const castZero = runProjectShadow({ source: pillar, baselineY: 300, lightAngleDeg: 0, stretch: 0.4, surfaceColor: '#E2E8F0' });
+  const castRight = runProjectShadow({ source: pillar, baselineY: 300, lightAngleDeg: 75, stretch: 0.4, surfaceColor: '#E2E8F0' });
   assertNoNaN(castLeft.d, 'castLeft');
   assertNoNaN(castZero.d, 'castZero');
   assertNoNaN(castRight.d, 'castRight');
@@ -586,11 +586,11 @@ test('UNIT project_shadow edge cases: extreme angles, reflection, up/down, ascen
   assert.ok(castRight.bbox.x + castRight.bbox.width > 480, 'Positive lightAngle must cast shadow to the right');
 
   // 3b. Direction "up" casts above baselineY
-  const castUp = runProjectShadow({ source: pillar, baselineY: 300, lightAngleDeg: 20, stretch: 0.5, direction: 'up' });
+  const castUp = runProjectShadow({ source: pillar, baselineY: 300, lightAngleDeg: 20, stretch: 0.5, direction: 'up', surfaceColor: '#E2E8F0' });
   assert.ok(castUp.bbox.y < 300, `direction="up" should project above baselineY=300, got y=${castUp.bbox.y}`);
 
   // 3c. Reflection mode has zero shear even when lightAngleDeg is passed
-  const refl = runProjectShadow({ source: pillar, mode: 'reflection', baselineY: 300, lightAngleDeg: 60, stretch: 0.8 });
+  const refl = runProjectShadow({ source: pillar, mode: 'reflection', baselineY: 300, lightAngleDeg: 60, stretch: 0.8, surfaceColor: '#E2E8F0' });
   assert.ok(Math.abs(refl.bbox.x - 400) <= 1);
   assert.ok(Math.abs(refl.bbox.width - 80) <= 1);
   assert.ok(Math.abs(refl.bbox.height - 160) <= 1.5);
@@ -601,12 +601,14 @@ test('UNIT project_shadow edge cases: extreme angles, reflection, up/down, ascen
     baseline: { x1: 200, y1: 260, x2: 700, y2: 360 },
     lightAngleDeg: 25,
     stretch: 0.5,
+    surfaceColor: '#E2E8F0',
   });
   const slopedRL = runProjectShadow({
     source: pillar,
     baseline: { x1: 700, y1: 360, x2: 200, y2: 260 },
     lightAngleDeg: 25,
     stretch: 0.5,
+    surfaceColor: '#E2E8F0',
   });
   assertNoNaN(slopedLR.d, 'slopedLR');
   assertNoNaN(slopedRL.d, 'slopedRL');
@@ -620,6 +622,7 @@ test('UNIT project_shadow edge cases: extreme angles, reflection, up/down, ascen
     source: pillar,
     baseline: { x1: 440, y1: 300, x2: 440, y2: 300 },
     stretch: 0.5,
+    surfaceColor: '#E2E8F0',
   });
   assertNoNaN(degBaseline.d, 'degBaseline');
   assertValidBBox(degBaseline.bbox, 'degBaseline');
@@ -628,7 +631,7 @@ test('UNIT project_shadow edge cases: extreme angles, reflection, up/down, ascen
   const lampGroup = {
     svg: '<g><rect x="420" y="200" width="40" height="100" /><circle cx="440" cy="180" r="55" /></g>',
   };
-  const lampShadow = runProjectShadow({ source: lampGroup, baselineY: 300, lightAngleDeg: 20, stretch: 0.5 });
+  const lampShadow = runProjectShadow({ source: lampGroup, baselineY: 300, lightAngleDeg: 20, stretch: 0.5, surfaceColor: '#E2E8F0' });
   assertNoNaN(lampShadow.d, 'lampShadow');
   assert.ok(lampShadow.bbox.height > 80);
 });
@@ -1461,6 +1464,7 @@ test('E2E STRESS: full multi-room architectural scene with nested groups, shared
       baselineY: 1850,
       lightAngleDeg: 28,
       stretch: 0.38,
+      surfaceColor: '#E2E8F0',
       style: { fill: '#020617', opacity: 0.3 },
       targetLayerId: 'Monitor_Cast_Shadow',
     });
@@ -1472,6 +1476,7 @@ test('E2E STRESS: full multi-room architectural scene with nested groups, shared
       mode: 'reflection',
       baselineY: 1850,
       stretch: 0.32,
+      surfaceColor: '#E2E8F0',
       fill: '#38BDF8',
       opacity: 0.14,
       targetLayerId: 'Monitor_Desk_Reflection',

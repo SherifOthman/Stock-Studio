@@ -1,5 +1,13 @@
 import { createRequire } from 'node:module';
 
+import {
+  ColorCompositingError,
+  mixSrgb,
+  normalizeStrictOpaqueHex,
+  parseStrictOpaqueHex,
+  rgbToHexUpper,
+} from './colorCompositingEngine.js';
+
 const require = createRequire(import.meta.url);
 
 // Pure-JS headless Paper.js (jsdom-backed, zero node-canvas / node-gyp native dependencies)
@@ -681,20 +689,9 @@ function normalizeShadowHex(hex?: string): string | null {
 }
 
 function blendHexOverSurface(fgHex: string, alpha: number, surfaceHex: string): string {
-  const fg = parseShadowHexRgb(fgHex);
-  const bg = parseShadowHexRgb(surfaceHex);
-  if (!fg || !bg) return fgHex;
-  const a = Math.max(0, Math.min(1, alpha));
-  const r = Math.max(0, Math.min(255, Math.round(fg.r * a + bg.r * (1 - a))));
-  const g = Math.max(0, Math.min(255, Math.round(fg.g * a + bg.g * (1 - a))));
-  const b = Math.max(0, Math.min(255, Math.round(fg.b * a + bg.b * (1 - a))));
-  return (
-    '#' +
-    [r, g, b]
-      .map((n) => n.toString(16).padStart(2, '0'))
-      .join('')
-      .toUpperCase()
-  );
+  const fg = parseStrictOpaqueHex(fgHex, 'shadow fill');
+  const bg = parseStrictOpaqueHex(surfaceHex, 'surfaceColor');
+  return rgbToHexUpper(mixSrgb(bg, fg, alpha));
 }
 
 type TextureMat2D = [number, number, number, number, number, number];
@@ -1781,11 +1778,17 @@ export function runProjectShadow(params: {
   const opacity = Math.max(0.02, Math.min(1, params.opacity ?? 0.28));
   const softFalloff = params.softFalloff ?? mode === 'cast';
   const contactBoost = params.contactBoost ?? false;
-  const validSurfaceHex = normalizeShadowHex(params.surfaceColor) ?? '#E2E8F0';
+  if (!params.surfaceColor || !params.surfaceColor.trim()) {
+    throw new ColorCompositingError(
+      'UNSUPPORTED_UNKNOWN_BACKGROUND',
+      'project_shadow requires a known opaque receiving background (pass `surfaceColor: "#RRGGBB"` or a resolvable `receiverLayerId` / `clipToLayerId`). Refusing to fabricate transparency against a fake default background.'
+    );
+  }
+  const validSurfaceHex = normalizeStrictOpaqueHex(params.surfaceColor, 'surfaceColor');
   const validFillHex = normalizeShadowHex(fill) ?? '#0B1220';
   // Strictly 100% Opaque EPS-10 Standard: always pre-blend shadow fills & gradients against
-  // `surfaceColor` (defaulting to neutral #E2E8F0 if omitted) — ZERO mix-blend-mode, ZERO opacity < 1,
-  // ZERO stop-opacity < 1.
+  // the explicit known `surfaceColor` via shared sRGB prototype math (ZERO mix-blend-mode,
+  // ZERO opacity < 1, ZERO stop-opacity < 1).
   const resolvedBlendMode: ShadowBlendMode = 'opaque';
   const canOpaqueBake = true;
 

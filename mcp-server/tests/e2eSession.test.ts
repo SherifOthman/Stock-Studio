@@ -496,6 +496,7 @@ test('E2E MCP Session: exercises all 8 geometry/perspective tools, shared <defs>
         stretch: 0.45,
         fill: '#0B1220',
         opacity: 0.28,
+        surfaceColor: '#1E293B',
         targetLayerId: 'Pedestal_Cast_Shadow',
         targetName: 'Pedestal Cast Shadow',
       }
