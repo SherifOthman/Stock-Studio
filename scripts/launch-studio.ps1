@@ -144,6 +144,14 @@ try {
   }
 } catch {}
 
+function Test-IsAdmin {
+  try {
+    return ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+  } catch {
+    return $false
+  }
+}
+
 function Stop-PidTree {
   param([int]$TargetPid, [string]$Reason = '')
   if ($TargetPid -le 4 -or $ProtectedPids.Contains($TargetPid)) { return }
@@ -153,12 +161,17 @@ function Stop-PidTree {
     Write-Host "[CLEANUP] Stopping $($proc.ProcessName) (PID $TargetPid) - $Reason" -ForegroundColor Yellow
   }
   try {
-    Stop-Process -Id $TargetPid -Force -ErrorAction SilentlyContinue
-  } catch {}
+    Stop-Process -Id $TargetPid -Force -ErrorAction Stop
+  } catch {
+    Write-Host "[WARN] Stop-Process failed for PID $TargetPid ($($proc.ProcessName)): $($_.Exception.Message)" -ForegroundColor DarkYellow
+  }
   Start-Sleep -Milliseconds 150
   if (Get-Process -Id $TargetPid -ErrorAction SilentlyContinue) {
     try {
-      & taskkill /PID $TargetPid /T /F *> $null
+      $tkOut = & taskkill /PID $TargetPid /T /F 2>&1
+      if ($LASTEXITCODE -ne 0 -and $tkOut) {
+        Write-Host "[WARN] taskkill failed for PID $TargetPid ($($proc.ProcessName)): $($tkOut -join ' ')" -ForegroundColor DarkYellow
+      }
     } catch {}
   }
 }
@@ -240,6 +253,9 @@ function Clear-StudioPortsAndBackground {
       $procLabel = if ($leftProc) { "$($leftProc.ProcessName) (PID $($leftover.OwningProcess))" } else { "PID $($leftover.OwningProcess)" }
       if ($leftProc -and $leftProc.ProcessName -eq 'tailscaled') {
         throw "Port $port is held ($($leftover.State)) by $procLabel as an ephemeral Windows outbound port. Run PowerShell as Administrator once and execute:`n  netsh int ipv4 set dynamicport tcp start=49152 num=16384`n  netsh int ipv6 set dynamicport tcp start=49152 num=16384`n  Restart-Service Tailscale"
+      }
+      if (-not (Test-IsAdmin)) {
+        throw "Port $port is still in use ($($leftover.State)) by $procLabel. It appears to be running elevated (for example, started by an Administrator Antigravity session) and this terminal is not running as Administrator."
       }
       throw "Port $port is still in use ($($leftover.State)) by $procLabel even after cleanup."
     }

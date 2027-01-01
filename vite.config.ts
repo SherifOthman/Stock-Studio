@@ -283,6 +283,13 @@ function resolveBackupDirs(repoRoot: string): {
   const hasDDrive = fs.existsSync('D:\\');
   const localDir = hasDDrive ? 'D:\\VectorMotion-Backups' : path.resolve(repoRoot, '.backups');
   const latestDir = localDir;
+
+  // The centralized coordinator owns the cloud copy; the local backup stays enabled.
+  if (process.platform === 'win32') {
+    const localAppData = process.env.LOCALAPPDATA?.trim() || path.win32.join(os.homedir(), 'AppData', 'Local');
+    const coordinatorMarker = path.win32.join(localAppData, 'StockBackupCoordinator', 'centralized-backup.enabled');
+    if (fs.existsSync(coordinatorMarker)) return { localDir, latestDir, driveDir: null };
+  }
   const gDriveRoot = 'G:\\My Drive';
   const hDriveRoot = 'H:\\My Drive';
   const driveRoot = fs.existsSync(gDriveRoot)

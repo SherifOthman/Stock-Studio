@@ -17,43 +17,59 @@ loadMcpServerEnv();
 export async function startStdioServer(): Promise<void> {
   warnIfDistStale(__dirname);
   const bridgePort = Number(process.env.STUDIO_BRIDGE_PORT || process.env.MCP_HTTP_PORT || 4110);
+  const enableHttpBridgeRaw = String(process.env.MCP_STDIO_ENABLE_HTTP_BRIDGE || '').trim().toLowerCase();
+  const enableHttpBridge = enableHttpBridgeRaw === '1' || enableHttpBridgeRaw === 'true';
   const bridge = new StudioWebSocketBridge(bridgePort);
-  const { httpServer, stopCleanup } = createMcpHttpApp({ bridge });
-  bridge.start(httpServer);
 
-  httpServer.on('error', (err: NodeJS.ErrnoException) => {
-    if (err.code === 'EADDRINUSE') {
-      console.error(
-        `[vectormotion-mcp] Port ${bridgePort} already in use (stdio continues without local HTTP/WS takeover): ${err.message}`
-      );
-      return;
-    }
-    console.error('[vectormotion-mcp] Non-fatal HTTP server error on stdio bridge:', err.message);
-  });
+  let httpServer: ReturnType<typeof createMcpHttpApp>['httpServer'] | null = null;
+  let stopCleanup: (() => void) | null = null;
+  let stopTunnelMonitor: (() => void) | null = null;
 
-  await new Promise<void>((resolve) => {
-    const onListen = () => {
-      httpServer.off('error', onErrOnce);
-      console.error(
-        `[vectormotion-mcp] Dual-mode HTTP + WebSocket bridge listening on http://127.0.0.1:${bridgePort}`
-      );
-      resolve();
-    };
-    const onErrOnce = () => {
-      httpServer.off('listening', onListen);
-      resolve();
-    };
-    httpServer.once('listening', onListen);
-    httpServer.once('error', onErrOnce);
-    httpServer.listen(bridgePort);
-  });
+  if (enableHttpBridge) {
+    const httpApp = createMcpHttpApp({ bridge });
+    httpServer = httpApp.httpServer;
+    stopCleanup = httpApp.stopCleanup;
+    bridge.start(httpServer);
 
-  const stopTunnelMonitor = startNgrokTunnelMonitor({
-    port: bridgePort,
-    intervalMs: 10_000,
-    timeoutMs: 2_000,
-    onUpdate: (result) => bridge.updateHealth(result),
-  });
+    httpServer.on('error', (err: NodeJS.ErrnoException) => {
+      if (err.code === 'EADDRINUSE') {
+        console.error(
+          `[vectormotion-mcp] Port ${bridgePort} already in use (stdio continues without local HTTP/WS takeover): ${err.message}`
+        );
+        return;
+      }
+      console.error('[vectormotion-mcp] Non-fatal HTTP server error on stdio bridge:', err.message);
+    });
+
+    await new Promise<void>((resolve) => {
+      const serverRef = httpServer!;
+      const onListen = () => {
+        serverRef.off('error', onErrOnce);
+        console.error(
+          `[vectormotion-mcp] Dual-mode HTTP + WebSocket bridge listening on http://127.0.0.1:${bridgePort}`
+        );
+        resolve();
+      };
+      const onErrOnce = () => {
+        serverRef.off('listening', onListen);
+        resolve();
+      };
+      serverRef.once('listening', onListen);
+      serverRef.once('error', onErrOnce);
+      serverRef.listen(bridgePort);
+    });
+
+    stopTunnelMonitor = startNgrokTunnelMonitor({
+      port: bridgePort,
+      intervalMs: 10_000,
+      timeoutMs: 2_000,
+      onUpdate: (result) => bridge.updateHealth(result),
+    });
+  } else {
+    console.error(
+      `[vectormotion-mcp] Stdio-only mode active (port ${bridgePort} left free; set MCP_STDIO_ENABLE_HTTP_BRIDGE=1 to enable dual-mode HTTP/WS bridge).`
+    );
+  }
 
   const server = new McpServer(
     {
@@ -71,10 +87,10 @@ export async function startStdioServer(): Promise<void> {
   await server.connect(transport);
 
   const shutdown = () => {
-    stopCleanup();
-    stopTunnelMonitor();
+    stopCleanup?.();
+    stopTunnelMonitor?.();
     bridge.close();
-    httpServer.close();
+    httpServer?.close();
     process.exit(0);
   };
   process.on('SIGINT', shutdown);
