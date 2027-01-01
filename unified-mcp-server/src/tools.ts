@@ -23,7 +23,7 @@ For new work, inspect open tabs, create a separate blank tab and pass its tabId 
    - \`"video"\` -> 4K seamless looping 3D WebGL & 2D Canvas motion graphics, smoke/flame/gradient loops, VFX overlays, brush wipes.
    - \`"svg"\` -> Pure 100% opaque EPS-10 vector illustrations & icons for Adobe Illustrator.
 2. \`select_studio\` switches the app UI to that studio tab automatically and returns **ONLY** that studio's instructions, live tabs, and native tool names/params. Strictly obey ONLY the instructions of the active studio corridor — never mix SVG EPS-10 rules into Video/Image or vice versa.
-3. Call any tool inside the active studio via the typed shortcut tools (\`img_*\`, \`vid_*\`, \`svg_*\`), \`studio_call(studio, tool, args)\`, or \`studio_batch(studio, calls)\`. Never guess native tool schemas — call \`get_tool_schema\` if you need exact parameter definitions. **Batch rule:** when authoring multiple Video scenes inside \`studio_batch\`, pass \`renderDraft: false\` on each scene build first and trigger \`vid_request_inspection\` at the end (strictly \`<= 10\` files total in the unified review folder) so batches never time out.`;
+3. Call any tool inside the active studio via the typed shortcut tools (\`img_*\`, \`vid_*\`, \`svg_*\`), \`studio_call(studio, tool, args)\`, or \`studio_batch(studio, calls)\`. **Minimize tool calls:** send all SVG layers and \`<defs>\` in **one** \`svg_batch_upsert_layers\` call (backend auto-chunks internally) and combine multi-step writes into a single \`studio_batch\` call rather than repeated small calls. Never guess native tool schemas — call \`get_tool_schema\` if you need exact parameter definitions. **Batch rule:** when authoring multiple Video scenes inside \`studio_batch\`, pass \`renderDraft: false\` on each scene build first and trigger \`vid_request_inspection\` at the end (strictly \`<= 10\` files total in the unified review folder) so batches never time out.`;
 
 export function registerUnifiedHubTools(
   server: McpServer,
@@ -36,6 +36,7 @@ export function registerUnifiedHubTools(
     'get_sdk_examples',
     'get_render_health',
     'get_hub_status',
+    'get_quality_report',
     'get_tool_schema',
     'img_list_catalog',
     'vid_list_catalog',
@@ -44,9 +45,17 @@ export function registerUnifiedHubTools(
     'img_request_inspection',
     'vid_request_inspection',
   ]);
+  const idempotentWrites = new Set([
+    'select_studio',
+    'svg_batch_upsert_layers',
+    'img_set_status',
+    'vid_set_status',
+  ]);
   const annotationsFor = (name: string) => queries.has(name)
     ? { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
-    : { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+    : idempotentWrites.has(name)
+      ? { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+      : { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 
   const originalTool = server.tool.bind(server);
   const registerTool: McpServer['tool'] = ((
@@ -447,8 +456,8 @@ export function registerUnifiedHubTools(
 
   registerTool(
     'svg_batch_upsert_layers',
-    '[SVG Studio] Insert or update multiple SVG vector layers & <defs> cleanly in chunks.',
-    { tabId: z.string().optional(), defsSvg: z.string().optional(), layers: z.array(z.record(z.unknown())).min(1).max(30) },
+    '[SVG Studio] Insert or update all SVG vector layers & <defs> in ONE single call (backend auto-chunks internally — do NOT split into multiple calls).',
+    { tabId: z.string().optional(), defsSvg: z.string().optional(), layers: z.array(z.record(z.unknown())).min(1).max(150) },
     async (args) => router.callStudioTool('svg', 'batch_upsert_layers', args)
   );
 
